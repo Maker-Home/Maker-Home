@@ -1,0 +1,8 @@
+# Secrets and local settings are never committed.
+.env
+.env.*
+*.local
+
+# Output of the tests under proofOfConceptsToTestFirst/ can describe a real account.
+proofOfConceptsToTestFirst/**/*.txt
+proofOfConceptsToTestFirst/**/*.log

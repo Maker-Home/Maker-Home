@@ -1,0 +1,2283 @@
+# Tampa Hackerspace member system: design
+
+**Status: draft. Specification stage; nothing is built.** Section 20 lists the questions still open, and a section that depends on one says so. What has been decided and what this draft only proposes are listed separately in section 19. The system has no name yet (question 7); these documents call it "the member system".
+
+Companion documents: `overview.md` gives the plan in brief, with every feature and everything Wild Apricot does for the hackerspace now. `workflows.md` walks every workflow step by step. `migrationPlan.md` is the order of the move off Wild Apricot. `codingStandards.md` is how the code is written.
+
+## 1. Purpose
+
+Tampa Hackerspace runs its membership on Wild Apricot and wants to stop. The member system replaces it completely and adds what Wild Apricot cannot do: decide, at a door or a machine, whether the person standing there may use it.
+
+It does six jobs:
+
+1. **Members.** Who they are, which plan they hold, whether they are in good standing, which liability waiver they signed and whether it is still current, and which extra services (storage, for one) they pay for. With the roll come the things that depend on it: the voting roll, the member directory and members-only pages.
+2. **Payments.** Dues, service fees, class fees and donations, collected through outside payment providers. The system holds tokens and never card numbers. Failed payments are common, so getting a member to fix one and following through until it is fixed is designed as carefully as taking the payment.
+3. **Certifications.** Which person is signed off on which tool, how they earned it, and when it runs out.
+4. **Access.** A small reader at a device or a door sends a scanned credential and gets back yes or no.
+5. **Events and classes.** A public calendar where members and nonmembers register and pay, promoted on Meetup and other calendars. Members can ask for a class, and a class without a teacher can find one.
+6. **Messages.** Notifications, mailing lists, email blasts and Slack, reaching each person on the channel that works for them.
+
+Two requirements run across all six:
+
+- **Every outside system is a drop-in part** (P3). A payment provider, a calendar, an email service, Slack or a door controller is a piece of code that meets a published PHP interface.
+- **It is secure from the first operation** (P12), because registration and payment are open to the public internet.
+
+## 2. Scope
+
+**Built for Tampa Hackerspace, and nothing in the code says so** (D24). One organization per install. Its name, branding, addresses, plans, policies and wording are settings or data, never code, so another organization could start its own instance by configuring it (OPS-9).
+
+**In scope:** the six jobs above; a server with a published API; a reference web frontend with public pages, a member portal that installs on a phone, and admin screens; a member directory; members-only pages; reporting; an import from Wild Apricot, including taking over the saved cards; the specification of the access check a reader makes, and a reference reader.
+
+**Out of scope:**
+- Holding card numbers or bank details in any form.
+- Double-entry accounting. The system keeps a ledger of what members owe and paid, and exports to an accounting package.
+- A website builder. The public website stays where it is and links to or embeds the calendar. Members-only pages (section 12.1) are plain pages with an audience, nothing more.
+- Reader hardware as a product. Any device that can make the access check works; the project supplies the API and one reference build.
+- Hosting several organizations in one install (D24). A second organization means a second instance.
+- Running board elections. The system produces the voting roll; the vote itself is kept in section 22, which exists only so the architecture leaves room for it.
+- Signing members in to the wiki and the hackerspace's other tools (D100). It is a future feature, kept in section 5.6 so the architecture leaves room for it.
+
+**Assumed until answered:** a few hundred members and a few thousand people on record; tens of readers; volunteers as admins (questions 4 and 5).
+
+### 2.1 How the hackerspace runs today
+
+Taken from the hackerspace's public website and wiki (section 21), so the design fits what already happens. Anything wrong or out of date here should be corrected before it shapes a requirement.
+
+| Topic | Today |
+|---|---|
+| Organization | A volunteer-run 501(c)(3) nonprofit with a board of seven. Three adjoining units: 4931, 4933 (storage) and 4935 (the big classroom). |
+| Plans | Regular at $50 a month or $500 a year. Family at $75 a month or $750 a year, covering up to three people, each with their own access card. The wiki also mentions a Supporting plan at $100 a month. All renew automatically. |
+| Joining | An in-person tour first, then online paperwork, then New Member Orientation. A new member shows ID and a local address. The access card is handed over at the end of orientation. |
+| Access | Members have 24/7 access with an access card, which is looked up in a database of its own. Open Make Night is free and public every Tuesday evening. Members may bring nonmembers with them, who may not use tools. |
+| Classes | Two kinds. Safety sign-off classes are free to members and required before using most tools. Make & Take classes are open to everyone, with a member discount. Some classes are members only. Seats are limited. |
+| Certifications | "Signed off" on a tool after its class. At least one chain exists: the second laser cutter requires the first laser's sign-off plus an online course with a quiz. |
+| No-shows | A written policy: cancel at least 24 hours ahead; a late arrival counts as a no-show unless the instructor accepts it; the first no-show is a warning, then $10, $20, $30 and rising; an unpaid fee blocks new registrations; appeals go to the board within 7 days; fees go to the instructor of the missed class. |
+| Instructors | Mostly volunteers. They take attendance by scanning QR codes in the Wild Apricot admin app. |
+| Storage | 27-gallon totes at $5 a month, billed yearly, and pallets at $30 a month, paid through a Square store. Nothing ties a paid tote to its holder's standing. Supporting members, shop stewards and instructors get totes free. |
+| Events | Classes and events are hosted on the membership site. Meetup promotes the free and public ones and sends people to the site to register. The big classroom is also booked for private events. |
+| Closures | For storms the board decides; classes are canceled and the closure is announced by email, Slack and social media. |
+| Board elections | Contested seats are voted on electronically, in Wild Apricot. Standing for the board needs six consecutive months in good standing. Two members validate and tally. |
+| Payments | Wild Apricot charges members' saved cards through an AffiniPay account that the hackerspace itself owns. Some legacy members still pay through PayPal subscriptions, which PayPal charges on its own schedule. PayPal notifies a small legacy program of each event, and the program tries to record each payment in Wild Apricot: it finds the member by a PayPal subscription value held on their Wild Apricot record, and falls back to their email address. Dues are in Wild Apricot and storage is in Square, so following up on what a member owes means looking in two places. |
+| Sales tax | Wild Apricot can add up to two taxes, at rates an admin types in, to membership, event, store and manual invoices, and never to donations. Whether the hackerspace has any switched on today is not known. The account inventory reports it (MIG-40). |
+| Systems in use | Wild Apricot (membership, joining, events, invoices, email blasts, board election voting, the member directory, members-only pages, the member and admin phone apps), AffiniPay (the payment company behind Wild Apricot's charges), Square (store, storage fees, donations), PayPal (legacy members' subscriptions) with its small legacy program, QuickBooks Online (the books), Meetup, Slack (the main member channel), an online course site (Moodle), a wiki, shared drives for release forms and manuals, and text messages to people who opted in. |
+
+## 3. Principles
+
+These settle most design arguments before they start. Each has a number so a review can cite it.
+
+- **P1. API first.** Every capability is an operation in the API specification before it is a screen. The specification is written first and is the contract.
+- **P2. The frontend has no privileges.** The reference frontend talks only to the published API. It has no database access and no private endpoint. Anything it does, a phone app, a kiosk or a member's script can do with the right credential.
+- **P3. Outside systems sit behind interfaces.** The core knows capabilities (`paymentProvider`, `messageTransport`), never products. A provider is a self-contained directory that can be added, replaced or removed without touching the core.
+- **P4. No card data.** Card numbers are typed into the payment provider's own fields. The system keeps the provider's token and display hints only.
+- **P5. One decider.** Each decision has one piece of code that makes it. `accessDecision` decides access; the billing schedule decides when to charge. Everything else carries the answer out.
+- **P6. Derived, not stored.** Standing, whether a certification or a waiver is current, whether a seat is free and whether something needs attention are computed from recorded facts when asked. No scheduled job keeps a status column up to date, so nothing is ever wrong until a job catches up.
+- **P7. The ledger is the record.** Money rows are never edited or deleted. A correction is a new row.
+- **P8. Integrations never break the operation.** A change is committed first; announcing it to providers and outside systems happens afterwards and can be retried. A slow or failed integration never slows or fails what a person is doing. The payment call that is itself the operation is the one exception.
+- **P9. The building keeps working.** A reader always gives the person in front of it an answer and a reason. What each door and device does when the network is down is a setting made on purpose, never an accident.
+- **P10. Everything is audited.** Every write records who, when, what changed and through which credential.
+- **P11. A person can always see why.** A refusal, at a reader or on a screen, says what is missing and what to do about it.
+- **P12. Secure from the first operation.** The public side faces the open internet and takes payments from strangers. Every operation states who may call it and how often before it can exist. Rate limiting, input checking and audit are part of the layer every request passes through, never something added afterwards.
+- **P13. Nothing depends on one volunteer.** Work that needs a person goes to a role and sits in a queue until the fact behind it changes. It is never a message to one named person that can be missed.
+- **P14. The hackerspace owns its business.** When a renewal is due, what is owed, who is in good standing and what happens when a payment fails are all decided here. An outside system carries out one action when told: take this payment, send this message, publish this event. None of them holds a schedule, a rule or a status that the hackerspace runs on. So any of them can be replaced, and a member can be moved from one payment system to another, without the business noticing.
+
+## 4. Vocabulary
+
+One name per thing, used the same way in documents, screens, the API and code.
+
+| Word | Meaning |
+|---|---|
+| **person** | Any human the system knows: member, nonmember, instructor, admin. One record per human. |
+| **member** | A person who holds a membership. |
+| **nonmember** | A person with no membership: someone taking a class, a visitor, someone a member has brought along. Never called a guest. |
+| **admin** | A member who holds one or more roles that grant permissions: board members, shop stewards, instructors and the other volunteers who run things, a helper given a role for one event included. Every admin signs in with a second factor (SEC-2). There is no paid staff, and everyone else is a member. The **system admin** is the role that looks after the system itself. |
+| **permission** | One named thing a person or a key may do. Every API operation requires one. |
+| **role** | A named set of permissions given to an admin: treasurer, shop steward. |
+| **level** | How much of an area a role may do: view, work or manage. |
+| **shop steward** | The volunteer responsible for a shop area and its devices. |
+| **household** | Persons whose memberships are paid together by one payer, as on a Family plan. |
+| **age band** | The range of ages a person falls in, worked out from their date of birth (AGE-2). Each device, area and course says what a band may do there. |
+| **guardian** | The adult on record for a person under 18. They sign the waiver for them, and their presence is what a "with a guardian" line asks for. |
+| **payer** | The person whose payment method is charged. Usually the member; on a Family plan, one of them. |
+| **account** | Everything one payer pays for, seen together: memberships, services, the payment method, what is owed. |
+| **plan** | A kind of membership: its price, term and what it grants. |
+| **membership** | One person's holding of a plan over time. |
+| **standing** | Where a membership stands right now, from pending to ended (MEM-6). Always derived (P6). |
+| **agreement** | A document a person must sign: the liability waiver, the member agreement. Versioned. A person is **current** in one when they have signed any version of it and, where it is set to expire, the signature has not run out (AGR-3). |
+| **service** | An extra a member pays for on top of their plan: a storage tote, a pallet. It has its own price and term and can expire. |
+| **unit** | One numbered thing a service hands out: tote 14, pallet 3. |
+| **certification** | A named approval: "Laser cutter". The one record that a person has completed something and is still current in it. A person **holds** it. On the floor people say they are "signed off" on a tool; that means holding its certification. |
+| **renewal** | Extending something for another period: a membership or a service by its next payment, a certification by its refresher. |
+| **device** | A physical machine or tool that access is controlled to: a laser cutter, a table saw. |
+| **area** | A room, door or zone that access is controlled to. |
+| **room** | A place an event happens in. A room can also be an area. |
+| **reader** | The small controller at a device or area that scans a credential and asks the server. To the API it is an integration like any other (section 5.3). |
+| **credential** | What a person presents to a reader: the rotating badge, an access card, a printed code, a class pass. The word is also used for what a caller presents to the API: a token or an integration key (section 5.3). |
+| **badge** | The rotating code shown on a member's phone. |
+| **enrollment** | One phone's registered badge key. A person can have several. |
+| **session** | One person's use of a device, from badging on to the end. |
+| **event** | Anything posted on the calendar. The hackerspace posts classes and general events (Open Make Night, a meetup, a workday), and both are events here. |
+| **course** | The reusable definition of a class: what it teaches, what it requires, what certification it grants. |
+| **class** | An event that teaches a course. It can require certifications and can grant one. |
+| **instructor** | A person recorded as teaching a class. A class has one or several. |
+| **registration** | One person's seat at an event. |
+| **pass** | The QR code in a registration's confirmation. It checks the person in and, where the class is set to, lets them through named doors and onto named devices for a limited time on the day. |
+| **check-in** | Recording that a registered person arrived. |
+| **no-show** | A registration whose person neither canceled in time nor was checked in. |
+| **class request** | A person's ask for a course to be scheduled. |
+| **closure** | A period the board declares the hackerspace closed, as for a storm. |
+| **provider** | A drop-in implementation of a capability interface: the PayPal payment provider, the Amazon SES message transport, the Slack message transport. |
+| **legacy subscription** | A recurring payment that a member set up at a payment provider before this system, and that the provider runs itself. Recorded, never made (section 8.8). |
+| **capability** | A kind of integration, defined by one PHP interface. |
+| **hook** | A named announcement that something happened (`membership.lapsed`). Never called an "event", which means the calendar. |
+| **webhook** | A hook delivered to an outside URL, or a call an outside system makes to us. |
+| **rule** | A provider's typed say inside a decision, such as an extra access rule. |
+| **notification** | A message the system sends by itself because something happened, to the person concerned or to a role. |
+| **mailing list** | A named set of recipients, either computed from the roll or subscribed to. |
+| **blast** | One message a person writes and sends to one or more mailing lists. |
+| **recovery case** | The open record of one failed renewal, from the first failure until it is paid or the membership ends. |
+| **queue** | A list of things that need a person, shown to the role that handles them. The word alone always means this (D111). The technical lines the server works through are the **job queue** and the **webhook queue**, never "the queue". |
+| **directory** | The list of members who chose to be listed, visible to other members. |
+| **page** | A piece of written content with an audience: everyone, members, a role. |
+| **sign-in session** | One browser signed in as one person, from the sign-in until it ends (SEC-21). Never called a session alone, which means a person's use of a device. |
+| **token** | The long random value that stands for a signed-in person at the API (section 5.3). A **personal token** is one a member makes for their own scripts. |
+| **integration key** | A named credential for something that is not a person: a script, an outside system, a reader, a frontend. Also called a key. |
+| **client** | A frontend or an app that a system admin has registered to send people to the sign-in pages and to receive their tokens (API-14). |
+| **scope** | The named list of operations a token is good for, where that is less than its person may do (API-24). |
+| **second factor** | A second proof at sign-in: a code from an authenticator app, or a passkey or security key (SEC-2). |
+| **fresh proof** | A person proving again who they are at the moment of an action (SEC-59). |
+| **the building's own network** | The list of network ranges that the hackerspace sets as its own (SEC-60). Being on it grants nothing. |
+| **identity provider** | The system that others trust to say who a person is and whether they are a member. Also called a single sign-on provider. What the member system would be for the hackerspace's other tools, once that future feature is built (section 5.6). |
+| **connected tool** | Another system or outside service (the wiki, the course site, the hackerspace's Google accounts) that would let people sign in through the member system. A future feature (section 5.6). |
+| **hand-over** | An admin passing their device to a person so that person can fill in their own details. |
+| **reference frontend** | The example PHP web application: public pages, portal and admin screens. |
+| **portal** | The member-facing part of the reference frontend. |
+
+## 5. Architecture
+
+### 5.1 Components
+
+```
+ Visitors          Members             Admins         Readers at doors     Other clients
+ (public)       (phone, desktop)                       and devices        (scripts, kiosks)
+    |                 |                  |                  |                   |
+    v                 v                  v                  |                   |
+ +----------------------------------------------+           |                   |
+ |  Reference frontend (PHP)                    |           |                   |
+ |  public pages | member portal | admin screens|           |                   |
+ +----------------------+-----------------------+           |                   |
+                        |  HTTPS, JSON                      |                   |
+                        v                                   v                   v
+ +---------------------------------------------------------------------------------+
+ |  Sign-in pages    served by the server: the one place a password is typed       |
+ |  API  /api/v1     the only way in: permission, rate limit, input check, audit   |
+ +---------------------------------------------------------------------------------+
+ |  Core: people, memberships, services, ledger, certifications, access decision,  |
+ |        events, notifications, mailing lists, reports                            |
+ |  Provider registry | Hooks (outbox) | Rules | Jobs and scheduler | Audit        |
+ +------+---------------+----------------+----------------+----------------+-------+
+        |               |                |                |                |
+  paymentProvider  messageTransport   eventPublisher    accessController  importSource ...
+    PayPal           Amazon SES         Meetup            (door systems)    Wild Apricot
+    AffiniPay        Slack, text        Google Calendar
+    Square
+```
+
+The **server** is the API, the sign-in pages, the core, the provider registry, a job queue with workers and the database. It runs inside the building (D84). The **reference frontend** is a separate PHP application that can run on the same machine or a different one. The two are separate folders of one repository and share no code (D113). The frontend, the sign-in pages and the API are all open to the internet from the first day, and people outside come in through a Cloudflare tunnel (D104, D120, section 15.9). **Readers** and every other client talk to the same API, each with a credential from section 5.3.
+
+### 5.2 The API
+
+The API has to serve two very different callers well, and it is designed from both ends.
+
+| | The simplest caller | The most demanding caller |
+|---|---|---|
+| Who | A small device at a door or a machine, holding an ordinary integration key | An outside service that trusts the member system to say who a person is |
+| What it sends | One scanned credential: the number from a barcode, a card, or the badge on a phone | A person arriving to sign in |
+| What it needs back | One answer: may this person use this device, true or false | Proof of who the person is, and what they are entitled to |
+| How much of the API it must implement | One request | A published standard, so nothing is written specially for it |
+| Where | Section 10.4 | Section 5.6, a future feature (D100) |
+
+Everything else in the API sits between these two. If either end stops being easy, the design has gone wrong.
+
+- **API-1 Specification first.** The API is described in one OpenAPI document in the repository. An operation is written there before its code, and tests check each against the other.
+- **API-2 Versioned.** Paths start `/api/v1`. Within a version the API only grows; a breaking change is a new version, and the old one keeps working for an announced period.
+- **API-3 One error shape.** Every refusal carries a stable `code`, a `message` for the person, a `devMessage` for the developer and, for a form, the fields at fault. A `devMessage` goes to every caller, so it never says whether another record exists and never carries a query, a path or a secret.
+- **API-4 Safe to retry.** Any call that moves money, creates a registration or sends a message accepts an idempotency key and answers a repeat with the first result.
+- **API-5 Lists** are paged by cursor and can be filtered and sorted on declared fields, and only on fields the caller may see (SEC-10).
+- **API-6 Formats.** JSON. Times in UTC. Money as an integer count of minor units with a currency code.
+- **API-7 The kinds of caller,** and the credential of each, are section 5.3.
+- **API-8 Nothing private.** The reference frontend uses only operations in the published specification (P2), the one by which it exchanges a sign-in code for a token included (API-14). The sign-in pages are pages of the server and not operations (API-13).
+- **API-9 Published.** The specification is served by the server with readable documentation, so a member writing a script or a volunteer building a reader has everything in one place.
+- **API-10 Permission, rate limit, proof and scope declared.** Each operation's entry in the specification names who may call it, its rate limit class, whether it asks for a fresh proof, and which scopes of token include it (SEC-1, SEC-7, SEC-59, API-24). All four are enforced by the API layer before the operation's own code runs.
+- **API-11 The simplest call stays simple.** A device gets its answer with one request carrying one credential, and can act on a single true or false without implementing anything else in the API (ACC-8). No later feature may add a required step, a required field or a second request to that call.
+- **API-12 Withdrawn** (D104). It had each operation declare whether a request from outside the building could reach it.
+
+### 5.3 Signing in and API credentials
+
+Every request to the API is public or carries a credential. This section says, for each kind of caller, what the credential is, how it is obtained, where it lives, how long it lasts and how it ends. The API specification takes its security definitions from it. How each is protected (the second factor, passwords, how long a sign-in lasts, which actions ask for proof again) is section 15.3.
+
+| Caller | Credential | Can reach |
+|---|---|---|
+| **Public** | None. Rate-limited | The calendar, event pages, plans, the public feeds, starting a registration or a membership, donating, mailing list sign-up, asking for a class |
+| **Person** | A token, issued after the person signs in on the server's own sign-in pages (API-13 to API-16) | What the person's roles allow. A member reaches their own records, and another person's only through a relationship on record (PRM-15) |
+| **Person, with less** | A token with a narrower scope: a personal token, a single-purpose link's, a hand-over's, a check-in tablet's (API-18 to API-21, API-24). The private calendar feed is the smallest of these (API-23) | Only the operations the scope names |
+| **Integration** | A named key (API-22): a script, an outside system, a reader, the card system, or a frontend speaking for itself (API-17) | Only the permissions it was given, on the devices and areas it was limited to |
+| **A provider calling in** | The provider's signature on the call, or proof by asking the provider back (SEC-26) | The one address that provider was given (INT-9) |
+
+A reader is not a kind of its own. It is an integration whose key has one fixed shape (ACC-24). A class pass is a credential shown to a reader, never to the API (section 11.7).
+
+Sign-in at launch is by email address, with a password or a one-time link sent by email (D110). Every admin also gives a second factor, a code from an authenticator app or a passkey or security key, and a member may turn one on (D117, D123, SEC-2). Signing in with a passkey in place of a password comes after launch. Signing in here with a Google or other outside account is not wanted (D37).
+
+- **API-13 People prove who they are only on the server's own sign-in pages** (D121). The sign-in part of the server (SSO-13) serves the pages where a person types a password, opens an emailed sign-in link, gives a second factor, resets a password, claims a record (MIG-4), sets up or removes a second factor, or gives a fresh proof (SEC-59). Nothing else does: no frontend or app shows a field for a password or a second factor, and no API operation accepts one. The pages are served at one host name, set when the system is installed and not changed afterwards (SSO-17). What that name is, is question 57.
+- **API-14 A client gets a person's token by exchanging a one-time code** (D121). A client is a frontend or an app that a system admin has registered, with its name and the exact addresses it may send people back to. The faces of the reference frontend are the clients at launch. The exchange has the shape of the OAuth 2 authorization code flow with PKCE, while the tokens are the member system's own:
+  1. The client makes a random secret, keeps it, and sends the person's browser to the sign-in pages with its own name, the address to return to, a one-way fingerprint of the secret, and a random value that ties the answer to this request.
+  2. The person signs in there. A browser that is already signed in at the sign-in pages is not asked again.
+  3. The sign-in pages send the browser back to the client's registered address with a one-time code. The code works once, within a short set time, and only for that client and that secret.
+  4. The client calls the exchange operation, which is in the published API like any other, with the code, the secret and its own key (API-17). It gets back the person's token and a renewal value.
+
+  An address that is not registered exactly is refused. A code presented a second time is refused, and the token it gave is revoked.
+- **API-15 What a token is.** A long random value, of at least 128 bits, from the system's random source. The server keeps only its fingerprint, with a record of: the person; the client it was issued to; its scope (API-24); when it was issued; when and how each factor was last proven (a password, an emailed link, an authenticator code, a passkey or security key); and the sign-in session it belongs to. The one check of SSO-14 returns all of it, and how long ago a factor was proven (SEC-21, SEC-59) is read from it. A token lasts a short set time, a setting. The client renews it with the renewal value: each renewal gives a new token and a new renewal value and retires the old ones, and an old renewal value presented again ends the whole sign-in session, because it means the value was copied. A token ends when it runs out, when it or its sign-in session is ended (SEC-21), or when the person is suspended (MEM-10).
+- **API-16 Where a person's token lives, and what a browser holds.** The token and its renewal value are held by the client that made the exchange, on a server. The reference frontend keeps them in its session store (SEC-19) and gives the browser only a cookie that names the entry. A browser never receives a person's token, and the API never accepts a cookie as a credential. So a browser holds two cookies, one from the frontend and one from the sign-in pages, each unreadable by scripts and set for its exact host (SEC-18). A phone with the badge also holds the badge key, and the name and standing that are shown offline (section 10.3, POR-3). A browser calls the API itself only for public operations, with no credential (EVT-16). Everything a signed-in person does goes from the browser to the frontend, and from the frontend to the API. A client that runs wholly in a browser or on a phone, and so would hold a token there, is not registered at launch: it comes with members' apps (section 5.7).
+- **API-17 A frontend is a caller too, with a key of its own.** Each deployed face of a frontend has a named integration key that holds exactly one permission: stating the address of the person it is calling for. It presents the key on every call: alone for a public operation, beside the person's token for a signed-in one, and at the exchange (API-14). The API believes a stated address from such a key and from nothing else (SEC-54), and records which key vouched for it. The key reads no record and opens nothing by itself: without a person's token it reaches only what the public can. A system admin makes it, like any key (API-22). It lives in that frontend's environment, never in a browser, and the server keeps its fingerprint. It lasts until it is replaced, and is revoked in one step.
+- **API-18 A personal token** (D128). From launch a member can make a token for their own scripts. It reads that member's own records and the public calendar, and acts for the member: registering for an event, canceling a registration, updating their own details. Its scope is fixed. It carries none of the person's roles, it cannot enroll a badge, and it can do nothing that asks for a fresh proof (SEC-59), which needs the person present: changing the sign-in address, changing the payment method, downloading all their data, viewing a stored identity document. The member makes it while signed in, sees it once, and keeps it wherever their script runs. The server keeps its fingerprint. It lasts until the member revokes it, which they can do at any time (POR-16), and it does not work while the person is suspended. It is limited as a source of its own (SEC-7), and everything it does is recorded as done with that token (AUD-1).
+- **API-19 A single-purpose link** (SEC-32). The credential is a secret in the link's address, sent by the system to one person, and it lives wherever that message does: a mailbox, a text, a Slack direct message. On arrival the frontend exchanges it for a token whose scope is that link's one thing, and the secret leaves the address. The server keeps the secret's fingerprint. How long each kind lasts, and whether it works once, is the table in SEC-32. The links by which a person signs in, resets a password or claims a record carry the same kind of secret and lead to the sign-in pages (API-13).
+- **API-20 A hand-over** (SEC-33, ADM-10). The credential is a token whose scope is the hand-over's fixed list, for one person. A signed-in volunteer with the permission starts it. It lives on the device that was handed over, which holds nothing else meanwhile, or on the person's own phone, opened by a one-time code (ADM-11). It ends when the person presses Done or after a short time idle.
+- **API-21 A check-in tablet** (ADM-7). The credential is a token whose scope is one event's check-in and waiver operations. An admin, or an instructor of that event, makes it while signed in. It lives on the tablet, which does not hold its maker's own sign-in. It ends when the event's window ends or when its maker ends it, and it is listed among its maker's sign-in sessions.
+- **API-22 An integration key.** A named key for something that is not a person. A system admin makes it, with a fresh proof (SEC-59), and a reader's key is also made by the shop steward of its shop (ACC-7). It is given permissions from the catalogue and, where wanted, limited to chosen devices and areas, within the rules of PRM-12: never more than its maker holds, and never a permission that is for a person only (PRM-14). It is at least 128 random bits with a fixed, recognizable prefix and a short public id, so that a key pasted somewhere public can be found by a search, and a key can be named in a list or a log without being shown. It is shown once, and the server keeps a hash. It has no end date unless it reads personal data (PRM-12), and it is disabled or replaced in one step. It works from anywhere (D105), except a reader's key and the card system's key, which work only from the building's own network (SEC-60, D115). Its health is INT-14, and unusual use of it alerts (SEC-28).
+- **API-23 The private calendar feed** (EVT-14). A calendar application cannot sign in, so a person's private feed is a secret address, which the person takes from the portal and gives to their calendar. The secret is long and random, the server keeps its fingerprint, and it lasts until the person replaces it, which they can do at any time. The feed shows titles and times and nothing else.
+- **API-24 One scope model.** A token that may do less than its person carries a scope: a named list of operations, fixed in the specification, and each operation's entry says which scopes include it (API-10). The scopes at launch are: everything the person may do, which is what the reference frontend's tokens carry; the personal token's (API-18); one for each kind of single-purpose link (SEC-32); the hand-over's (SEC-33); and the check-in tablet's (ADM-7). The one answer of PRM-11 takes the token's scope together with the person's roles. A scope that an app asks for (APP-5) would be one more row.
+
+Where this meets the future sign-in for other tools (section 5.6): the sign-in pages, their host name and their own browser session are what a connected tool would be passed through, and the exchange already has the standard's shape. When that feature is built, the standard protocol from an established library (SSO-10) takes over issuing tokens to tools, and no operation and no frontend changes its part (SSO-13, SSO-14, SSO-17 to SSO-20). Until then nothing here claims to be that standard, and nothing outside the member system signs in through it (D100).
+
+### 5.4 The reference frontend
+
+One PHP application with three faces, all built on the published API. None of them shows a sign-in form: each sends the person to the server's sign-in pages and receives a one-time code (API-13, API-14).
+
+- **Public pages:** the calendar, event pages, registration and checkout, joining, mailing list sign-up.
+- **Portal:** the member's own pages, responsive, installable on a phone, with the badge (section 12).
+- **Admin screens:** queues, the roll, the ledger, certifications, devices and integration keys, events, messages, reports, providers (section 13).
+
+Its first version is built with Bootstrap and plain designs (D69). Nothing else about how it looks is fixed here.
+
+It is called a reference because it is replaceable: another group could write a different frontend, or the hackerspace's existing website could embed the calendar (EVT-16), without asking for anything new from the server. Each face is deployed on a host name of its own, and what a frontend holds is SEC-19.
+
+### 5.5 Background work
+
+Work that does not belong inside a request is of two kinds, and each has its own mechanism (section 17).
+
+- **Work that happens on the clock** (charging renewals that fall due, announcing that something has lapsed or expired, sending a scheduled report or blast, purging old logs) is a scheduled job. One tick a minute fires the schedules, and every run is logged (OPS-12).
+- **Work that follows from something that happened** (delivering a hook, sending a message, pushing an event to a calendar, processing an incoming webhook, building a heavy report) goes on the job queue, which worker processes drain. An item is retried with increasing delays and ends in a visible failed state that admins can see and retry.
+
+A watchdog reports a stuck worker; it never does the worker's job.
+
+### 5.6 Sign-in for the hackerspace's other tools (*Future*)
+
+**Not built now (D100).** At launch a person signs in to the member system, and to nothing else through it. The wiki, the online course site and the hackerspace's Google accounts keep their own sign-ins, as today. Like section 22, this section is out of scope (section 2). It stays in the design so that nothing built for launch gets in the feature's way, and so that what was worked out is not lost. Apart from what is prepared now (SSO-12 to SSO-20), everything below describes the feature as it would be.
+
+The idea: the member system becomes the identity provider for the hackerspace's other tools and services, the one place a person signs in and the one the others trust (D28). It would follow the OpenID Connect standard, so that anything supporting the standard is connected by configuration, not by code: the wiki, the online course site, the public website, and outside services such as the hackerspace's Google accounts. The direction is one way only (D37): the member system vouches for a person to the wiki, to Google and to the rest, and never asks Google or anyone else to vouch for a person to it.
+
+What a member would experience: they sign in once, at the member system. When they then open the wiki and press its sign-in button, they are passed straight through without typing anything, and the same at each connected tool. They are not signed in to a tool they have not opened, and each tool still shows its own sign-in button.
+
+Why it is worth doing here, and what it costs:
+
+| For | Against |
+|---|---|
+| The roll becomes the one source of who is a member, everywhere. A lapsed membership closes the members-only parts of the wiki without anyone editing a list | The member system becomes something every tool depends on to sign people in (SSO-7) |
+| One password, and one place where admins need a second factor | The sign-in server is the most valuable target in the system, so it must not be home-made (SSO-10) |
+| The member system already holds the sign-in page, the roll and the facts a tool would ask about, so what is added is the protocol | Each tool has to be connected and tested once |
+| The tools named so far support it: the wiki software through a maintained extension, and Google accounts by configuration (section 21; both to confirm when connected) | Slack offers this only on its higher plans, so Slack is reached as a message channel instead (section 14.4) |
+
+**Three ways to build it, and none is chosen** (D100):
+
+| Way | What it is | For | Against |
+|---|---|---|---|
+| A library inside the member system | The PHP League's OAuth 2 server, with a maintained OpenID Connect layer on top | One system to run. Fits the rule of no framework and few libraries (OPS-18) | Speaks OpenID Connect only. The layer on top has to be chosen for how well it is kept up |
+| SimpleSAMLphp inside the member system | An established sign-on package, built on the same library, that speaks both OpenID Connect and SAML | No tool is left out for speaking only SAML | A larger piece of software to configure and keep updated |
+| A separate identity server | A dedicated sign-on server beside the member system, such as Keycloak | Does the most: every protocol, and admin screens of its own | A second system to run, back up and keep in step with the roll. People would sign in there, and the member system would trust its answer |
+
+**What is prepared now,** so that any of the three can be added without reworking what was built for launch:
+
+- **SSO-12 One stable id for each person,** random, never reused and not the record number, fit to be the identifier a tool is given.
+- **SSO-13 Signing in is one part with one boundary.** The sign-in pages, passwords, the second factor and sign-in sessions sit behind one interface, and nothing else reads a password, a sign-in session or a token. That part serves its own pages (API-13). It can later issue tokens to other tools (the first two ways), or hand signing in to a separate server and trust its answer (the third).
+- **SSO-14 A token is checked in one place.** Every operation asks one part whether a token is good and whose it is. At launch that part knows the member system's own tokens. A second kind of token, issued under a standard, would change that part and no operation.
+- **SSO-15 What a tool would be told is already a fact the system can state:** whether a person is a member in good standing, their plan, their roles and the certifications they hold, each from the same functions the rest of the system uses (P6), and whether their email address has been proven.
+- **SSO-16 Nothing at launch depends on it.** Members-only pages are served by the member system itself (section 12.1), not by another tool trusting it.
+- **SSO-17 The sign-in part has its own pages, host name and browser session** (API-13, API-14). They are what a connected tool would pass a person through without asking again. The host name is the issuer address such a tool would store, which is why it is set once at install.
+- **SSO-18 A token already carries its client, its scope and when each factor was proven** (API-15), and the one answer of PRM-11 takes the scope into account (API-24). A tool's or an app's narrower token is then new rows and no new code.
+- **SSO-19 One list of what no delegated credential may hold** (PRM-14), applied to keys and personal tokens now, and to tools and apps when they come.
+- **SSO-20 A sign-in address belongs to one person** (MEM-20), so tying an account that already exists in a tool to a person by a proven address (SSO-11) is safe.
+
+What it would have to do, when it is built:
+
+- **SSO-1 The standard, not a variant.** An OpenID Connect provider with a discovery document, the authorization code flow with PKCE, signed identity tokens, a user-info endpoint and published signing keys that rotate.
+- **SSO-2 Connected tools are registered** by a system admin: the tool's name, the exact addresses it may return people to, what it is allowed to learn, and a secret shown once.
+- **SSO-3 What a tool can learn.** Always: a stable identifier for the person that is not their record number, their name and their email. Only where granted for that tool: whether they are a member in good standing, their plan, their roles and the certifications they hold. This is what lets the wiki keep a page for members only, or the course site open a course to holders of a certification.
+- **SSO-4 Standing follows quickly.** Tokens are short-lived, so a tool learns of a lapsed membership at the next refresh. A tool that supports being told is told at once when a person is suspended or signs out everywhere.
+- **SSO-5 The person can see** which tools they have signed in to and can end any of them.
+- **SSO-6 The same protections as signing in here.** Admins pass their second factor before reaching any tool. The sign-in endpoints carry rate limits. Every sign-in to a tool is in the audit trail.
+- **SSO-7 If the member system is down, nobody can newly sign in anywhere.** That raises what is asked of its availability (OPS-10). People already signed in to a tool stay signed in.
+- **SSO-8 Other standards** (SAML) only if a tool the hackerspace needs cannot use OpenID Connect.
+- **SSO-9 Withdrawn** (D37). Signing in to the member system with a Google or other outside account is not wanted.
+- **SSO-10 Built on an established library, never written by hand.** The protocol itself (issuing and signing tokens, the standard endpoints) comes from a widely used, maintained library or server, one of the three ways above (question 51). The member system supplies only what is its own: the sign-in page, the roll, and what each tool may learn. Before any tool is connected, the result is run against the OpenID Foundation's public conformance tests.
+- **SSO-11 Accounts that already exist in a tool** are tied to the right person the first time that person signs in to the tool through the member system, by an email address they have proven. An account that matches nobody is listed for a system admin and is never joined to a person by guesswork.
+
+Which tools would connect first (question 44) waits with the feature.
+
+### 5.7 Apps written by members
+
+Members of a hackerspace like making software, and sooner or later some will want to build their own apps on the member system: a wall display of tonight's classes, a bot, a phone widget. The API is on the internet from the first day (D104), and a member's own script has a personal token from the first day (APP-6). What an app for other people still needs is a way to act for a member with that member's consent, and that part is not built at launch.
+
+What is true from the first day, so that it can be added:
+
+- **APP-1 Nothing relies on the API being hidden.** Every protection is applied by the API itself to every request, whoever sent it (SEC-47). The frontend is one client among others (P2). The one thing the API takes on a frontend's word, under that frontend's own key, is the address a request came from (API-17, SEC-54).
+- **APP-2 The API is described well enough for a stranger to use it:** the published specification and documentation (API-9), and a stated promise about how long a version keeps working (API-2).
+- **APP-3 The seams are there.** Signing in is one part and a token is checked in one place (SSO-13, SSO-14). A client already gets a token by sending the person to the sign-in pages and exchanging a one-time code (API-14), and a token already carries a scope (API-24). What an app adds is the person's consent, scopes of the member's choosing, and members registering apps themselves. It is the same piece of work as sign-in for other tools (section 5.6), and would be chosen with it.
+- **APP-6 A token of one's own, from launch** (D128). A member can make a personal token for their own scripts, limited to their own records and to acting for themselves, and can revoke it (API-18). Narrowing one to scopes of the member's choosing comes with the rest (Later).
+
+What is added when the hackerspace decides to let members' apps in (Later):
+
+- **APP-4 An app acts for a member, with their consent.** The member sees what the app is asking for, agrees or not, and can take the agreement back at any time. The app never sees their password.
+- **APP-5 An app gets less than the member has, never more.** It asks for named scopes, such as "read my membership", "read the calendar" or "register me for a class". What it can never be given is the list of PRM-14: the access check, an identity document, an export of personal data, and a change to roles, settings or a provider's keys are all on it, and so is the badge's key, which does not leave the member's phone.
+- **APP-7 Registering an app.** A member registers an app with its name and the addresses it returns people to. An app used only by its author needs nothing more. Before other members can use it, a system admin approves it.
+- **APP-8 Limits for each app and each member.** An app that misbehaves is slowed or cut off alone, without touching its author's own membership or anyone else's app.
+- **APP-9 A sandbox.** A separate copy of the system with made-up members, where an app can be built and tested without touching anything real.
+- **APP-10 Every action says which app did it,** in the audit trail and the logs (AUD-1, LOG-1).
+
+## 6. Integrations: providers, hooks and rules
+
+Everything else in the design leans on this part. Outside code takes part in three ways, each with a different job.
+
+| Mechanism | What it is for | Can it stop the operation? |
+|---|---|---|
+| **Provider** | The core needs something done by an outside system: take a payment, send a message, publish an event | It is the operation, or part of it |
+| **Hook** | Something happened and others may care | No. It is announced after the fact |
+| **Rule** | A decision should take an extra opinion into account | Yes, with a typed verdict and a reason |
+
+### 6.1 Providers
+
+- **INT-1 One PHP interface per capability.** The interface, its typed request and result objects and its documented refusals are the whole contract. The core is written against the interface and never against a product.
+- **INT-2 A provider is a drop-in directory.** It holds a manifest and the classes that implement the interface. The manifest names the capability and interface version, the settings and secrets the provider needs, the webhooks it receives and the hooks it listens to. Installing a provider is placing the directory (or requiring its Composer package) and enabling it on the admin screen. No core file changes.
+- **INT-3 Dependency injection.** Core services receive their collaborators through their constructors, typed by interface. A small container assembles them from configuration. Swapping a provider is a configuration change.
+- **INT-4 Declared abilities.** Providers differ: one payment provider can charge a saved token, another cannot refund in part. Each interface names its optional abilities, and a provider declares which it has. The core asks; it never guesses from the provider's name.
+- **INT-5 A conformance suite and a fake for every interface.** The suite is a set of tests any provider of that capability must pass. The fake is a working in-memory provider used in development and tests. A contributor writing a new provider starts from both.
+- **INT-6 Settings and secrets.** The admin screen for a provider is drawn from the manifest's settings list. Secrets are stored encrypted and never shown again after entry. The manifest also states the least authority the provider's key needs at the outside system, such as a mail key that can only send, or a payment key that cannot change where money is paid out, and the set-up screen says so.
+- **INT-11 Isolation.** A provider that throws, times out or returns nonsense is caught at the interface boundary, logged with context and reported as a provider fault. It cannot corrupt core state.
+- **INT-12 Interface versions.** An interface carries a version. A provider states the version it was built for, and the registry refuses a mismatch with a clear message instead of failing later.
+- **INT-13 Several providers of one capability can be active.** Two payment providers at once is normal. Each stored payment method remembers its provider. Where exactly one must be chosen (which transport sends email), that is a setting.
+- **INT-14 Every integration key has a health.** Admins see when each key last called. A key can be marked as expected to call at least every so often; when it goes quiet that is announced (`integration.quiet`) and put in a queue, and announced again when it is heard from. This is how a reader that has lost power or network is noticed, with nothing built for readers alone.
+- **INT-15 A provider can be wound down in steps.** A provider is in one of four states: in use; closing, where it takes on nothing new and goes on serving what it already has; history only, where it does nothing new and can still be asked about the past (a refund, a dispute, a delivery record); and off. A provider is switched off only when nothing still depends on it.
+
+### 6.2 Capabilities
+
+| Interface | What it does | First providers | When |
+|---|---|---|---|
+| `paymentProvider` | Hosted card entry, charges, refunds, saved payment methods (section 8.2) | AffiniPay, PayPal, Square | Launch |
+| `messageTransport` | Carries a message by email, text or Slack, to a person or to a shared place (a mailing list, a channel), and reports bounces and complaints back. A transport may also keep a channel's membership in step with a mailing list (section 14) | Amazon SES for email; Slack | Launch |
+| `eventPublisher` | Creates, updates and cancels an event listing somewhere else | Meetup, Google Calendar, a Slack channel, social media | Launch |
+| `importSource` | Reads people, memberships, payments, events and lists from another system | Wild Apricot | Launch |
+| `storageProvider` | Stores files: signed agreements, photos, exports | Local disk | Launch |
+| `challengeProvider` | Puts a challenge in front of a public form when abuse is suspected (SEC-15) | To choose | Launch |
+| `learningProvider` | Hears from an outside course site that a person passed, so a certification can be granted (CERT-14) | Moodle | Next |
+| `accessController` | Pushes who-may-enter into an outside door system that makes its own decisions (section 10.6) | None planned. Today's card system asks the API instead (ACC-21) | Later |
+| `accountingExporter` | Sends ledger totals to an accounting package | QuickBooks Online | Next |
+| `agreementSigner` | Collects a signature on an agreement in an outside service | Built-in signing first | Later |
+
+Text is one more channel on `messageTransport`, with its own provider (question 34). The built-in calendar feed (EVT-14) is part of the core and needs no provider.
+
+### 6.3 Hooks
+
+- **INT-7 Hooks leave through an outbox.** When something happens, a hook row is written in the same database transaction as the change itself. A worker delivers it afterwards. A hook therefore exists if and only if the change did, and delivery can be retried without redoing the change.
+- Each hook has a name, an id, the time it happened, a version and a payload of ids plus a snapshot of the facts at that moment.
+- Delivery is at least once. Every listener must cope with seeing a hook twice.
+
+The launch hooks, by area:
+
+| Area | Hooks |
+|---|---|
+| People | `person.created`, `person.updated`, `person.merged`, `agreement.signed`, `agreement.expiring`, `agreement.versionPublished` |
+| Membership | `membership.started`, `membership.renewed`, `membership.planChanged`, `membership.graceStarted`, `membership.lapsed`, `membership.paused`, `membership.resumed`, `membership.canceled`, `membership.suspended`, `membership.reinstated` |
+| Services | `service.started`, `service.renewed`, `service.expiring`, `service.expired`, `service.ended` |
+| Payments | `payment.succeeded`, `payment.failed`, `payment.refunded`, `payment.disputed`, `paymentMethod.expiring`, `recoveryCase.opened`, `recoveryCase.needsContact`, `recoveryCase.closed` |
+| Certifications | `certification.granted`, `certification.expiring`, `certification.expired`, `certification.revoked` |
+| Access | `access.granted`, `access.denied`, `session.started`, `session.ended`, `device.outOfService`, `device.inService`, `device.problemReported` |
+| Integrations | `integration.quiet`, `integration.heard` |
+| Events | `event.published`, `event.changed`, `event.canceled`, `event.needsTeacher`, `event.attendanceDue`, `registration.confirmed`, `registration.canceled`, `registration.waitlistOffered`, `registration.checkedIn`, `registration.completed`, `noShow.recorded`, `noShow.appealed`, `classRequest.created`, `closure.declared`, `closure.lifted` |
+| Messages | `message.bounced`, `message.complained`, `mailingList.subscribed`, `mailingList.unsubscribed` |
+
+Hooks such as `membership.lapsed`, `certification.expired` and `service.expired` mark a moment that arrives with the clock and not with a write. A scheduled job announces them. It announces only: the standing itself is derived (P6) and is already correct whether or not the job has run.
+
+### 6.4 Webhooks
+
+- **INT-8 Outgoing.** An admin with the permission can subscribe an outside URL to chosen hooks. A hook sent to an outside address carries ids and the names of the fields that changed, and no personal values, unless the subscription is marked as carrying personal data. Marking it so needs the permission to export personal data and a fresh proof (SEC-59). Such a subscription appears in the report of PRM-8, and each delivery on it counts as an export (REP-7). Each delivery is signed with a secret of that subscription, kept encrypted (SEC-4), over the body and the time, so that the receiver can prove where it came from and refuse an old one. A delivery is retried with increasing delays, and is recorded in a delivery log that admins with the permission can read and replay from. Where an address may point is SEC-65.
+- **INT-9 Incoming.** A provider that receives calls from its outside system (a payment provider reporting a refund, the email service reporting a bounce, a text service reporting a STOP reply) declares so in its manifest and gets its own address. The provider's code verifies the call is authentic (SEC-26); the server stores it, answers at once and processes it from the webhook queue. Processing the same call twice has no further effect. A stored message can hold a payer's address or a reference to a payment method, so stored messages are encrypted at rest, kept for a set time, and shown on the log page only under a permission. A message that can only be proven by asking its sender waits apart until it is (PAY-54).
+- **INT-16 A notification is a prompt, not the record.** A notification that would change money or standing makes the server read the charge's state from the provider (section 8.2, "Read a charge") wherever the provider allows it, and act on what it reads. Where it does not, as with PayPal's legacy notifications, a subscription's notifications are applied in the order of the provider's own times, and an older one never undoes a newer.
+
+### 6.5 Rules
+
+- **INT-10 Rules are few, named and typed.** A rule lets a provider take part in a decision without owning it. Three exist at launch:
+  - `accessRule` adds a check to the access decision (section 10.1). It answers allow, deny with a reason code, or no opinion.
+  - `priceRule` adjusts a price (member discount, coupon, scholarship) and says why.
+  - `taxRule` works out the tax on an invoice line and says which taxes and rates it used (section 8.10). The first one reads the treasurer's table.
+- A rule reads and answers. It never writes. A rule that fails is treated as a denial with its own reason code, and the failure is logged. For `priceRule` and `taxRule` a denial means the charge is not made (D103): the person is asked to try again shortly, a system admin sees the fault, and a wrong amount is never charged because a rule could not answer.
+
+### 6.6 What adding a provider looks like
+
+A volunteer wants to add a new payment provider:
+
+1. Reads the `paymentProvider` interface and its documentation.
+2. Copies the fake provider as a starting point into a new directory.
+3. Fills in the manifest: name, settings (API keys), the webhook it receives.
+4. Implements the interface against the provider's sandbox.
+5. Runs the conformance suite until it passes.
+6. A system admin enables the provider and enters its keys.
+
+No core file was edited, and step 5 is the acceptance test.
+
+## 7. People and memberships
+
+- **MEM-1 One record per human.** A person is a member, a nonmember, an instructor or an admin by what they hold, not by which table they are in. A nonmember who later joins keeps their history.
+- **MEM-2 Households.** Several persons can be paid for together by one payer, each with their own sign-in (MEM-20), credentials, certifications and vote. A Family plan is a household with a limit on its size. What the payer may see and do on the others' records is PRM-15.
+- **MEM-3 Plans.** A plan sets its price, its term (monthly, yearly), how many people it covers, which areas and hours it grants, its price on classes, the services it includes without charge (SVC-11), its start conditions (MEM-5), its grace period, and whether the public can buy it or only admins can assign it.
+- **MEM-4 Joining online.** A visitor picks a plan, gives their details, signs the agreements and pays, without an admin's involvement unless the plan requires a step that a person must confirm. The form answers the same way whether or not the address is already on file (SEC-16).
+- **MEM-5 A member at once; access after orientation** (D44). A person is a member from the moment they join: when their first payment is received and the agreements are signed, their standing is good. Member prices, members-only classes, the portal and Slack are theirs straight away. What they do not yet have is a way in by themselves. Access is granted at the orientation walk-through, where their ID is checked (MEM-18) and their access card is handed over (ACC-18). Orientation is modeled as a certification that the doors and devices require (section 9), so "no access until orientation" needs no special machinery. Until then a reader refuses them with the reason `certificationMissing` and the words "Orientation needed". A plan can still be set to need an admin's approval before it starts. Whether the tour the hackerspace asks for before joining is enforced the same way is question 8.
+- **MEM-6 Standing is derived** from the paid-through date, the plan's grace period, pauses and suspensions:
+
+  | Standing | Meaning | Access |
+  |---|---|---|
+  | pending | Joining was started and the first payment or an agreement is not complete | No |
+  | good | Paid through today or later | Yes |
+  | grace | Past the paid-through date, inside the plan's grace period | Yes, with a warning at the reader and in the portal |
+  | lapsed | Past the grace period | No |
+  | paused | The member asked to pause; no charges | No |
+  | suspended | Admins suspended the person | No |
+  | ended | Canceled and past its last paid day | No |
+
+  Standing says whether a person is a member. It does not open a door by itself: the access decision also asks for the orientation certification (MEM-5), and for whatever else the device or area requires (ACC-2).
+
+- **MEM-7 Changing plan.** A member or an admin can move a membership to another plan. The money is settled by proration (section 8.6).
+- **MEM-8 Pausing.** A membership can be paused for a period and resumes by itself or on request, if the plan allows it.
+- **MEM-9 Canceling.** A member can cancel in the portal. The membership runs to the end of what is paid and then ends. No further charge is made.
+- **MEM-10 Suspension.** Admins can suspend a person at once, with a reason. It stops access everywhere immediately and is separate from payment: lifting it restores whatever standing the facts give.
+- **MEM-11 Admin-assigned memberships.** Honorary, sponsored, scholarship and volunteer memberships: no charge or a reduced one, a recorded reason and an optional end date.
+- **MEM-12 Agreements,** the liability waiver above all, are section 7.1.
+- **MEM-13 Profile.** Contact details, emergency contact, photo (optional) and fields the hackerspace defines for itself.
+- **MEM-14 Duplicates.** The system warns when a new person looks like an existing one and lets admins merge two records, keeping both histories. A merge where either record has a sign-in belongs to a system admin and asks for a fresh proof (SEC-59). It keeps exactly one sign-in, chosen on the screen, and tells both addresses.
+- **MEM-15 Visits, and nonmembers a member brings** (Next). A nonmember signs in and signs the waiver; one brought by a member is recorded against that member.
+- **MEM-16 Extra services** are section 7.2.
+- **MEM-17 The voting roll.** The system can list, for any date, who is eligible to vote and who is eligible to stand for the board. Eligibility that depends on continuous good standing over a period is worked out from the recorded history. Running the vote itself is not planned (section 22).
+- **MEM-18 The identity check** (D31, D114). A new member shows a government ID, and proof of a local address where the ID does not show it. The check is made on the document itself, in person, at orientation. What the system keeps of it is an admin setting with two choices:
+  - **The record alone:** the kind of document, who checked it and when. No image is taken or kept.
+  - **The image as well:** a photograph of each document, attached to the profile and encrypted (SEC-35). The member photographs it in the portal or during a hand-over (ADM-10), or an admin scans it.
+
+  Either way admins see that a person's ID was checked, and by whom, without opening anything. Recording that an ID was checked is a permission of its own, apart from opening a stored image, and it is the one an orientation instructor holds (PRM-3): an instructor never needs to open an image. Changing the setting changes what is kept from then on. What becomes of images already held is to confirm. How images are protected is SEC-35.
+- **MEM-19 Leaving.** When a membership ends or lapses, admins see what that person still holds: active credentials (already refused by the dates), storage units, upcoming registrations, instructor duties and anything the hackerspace handed over outside the system. The automatic Slack channels are not on that list, because the system removes the person from them itself (SLK-4).
+- **MEM-20 One sign-in address, one person** (D124). The email address a person signs in with is theirs alone. No two records sign in with the same address, and one that another record already uses is refused in a way that does not tell who else is on file (SEC-16). A person can be on record with no sign-in address: a young child, or someone who has not yet claimed their record (MIG-4). A guardian acts for a child from the guardian's own sign-in (PRM-15), and nobody shares one.
+- **MEM-21 Changing a sign-in address.** It is never done from a link, in a hand-over or with a personal token (SEC-32, SEC-33, API-18). There are two ways:
+  - **By the person,** signed in, with a fresh proof (D123, SEC-59). The notice to the old address carries a way to undo the change for a set time, a setting.
+  - **For the person, by a volunteer** who holds the permission for it (D119). The volunteer first checks a photo ID against the person in front of them, and the system records that an ID was seen, of what kind and by whom. This is also how a person whose address is dead or shared is given a sign-in (MIG-4). For a person who holds a role, it belongs to a system admin.
+
+  Either way the new address is confirmed from the new address before it replaces the old, a notice goes to the old address (MSG-2), every other sign-in session of the person ends (SEC-21), and the change is recorded (AUD-3).
+
+### 7.1 Agreements and the liability waiver
+
+The system has to answer two questions about any person at any time: are they current, and exactly which waiver did they sign.
+
+- **AGR-1 Versions.** An agreement (the liability waiver, the member agreement, a minor's waiver) is kept as numbered versions. Each version holds its exact text and when it took effect. A published version is never edited; a change is a new version.
+- **AGR-2 A signature is a record.** It holds the person, the agreement and version, when and where it was signed (online registration, the portal, the check-in tablet, on paper), the name as signed and, for a minor, the guardian who signed. One signed at a check-in tablet also names who set the tablet up, since nobody else was watching (ADM-7). The exact text that was signed is kept with it and can be shown or downloaded later. A signature is never altered or deleted while policy says it must be kept.
+- **AGR-3 Current is derived** (P6), and a change of wording never ends it (D70). A person who has signed an agreement stays current when a new version is published; only people signing from then on sign the new one. Whether a signature expires with time is a setting on the agreement, and the admin setting it up is asked. The answer defaults to no, since most of the hackerspace's insurance does not call for it. Where it is set to expire, a person is current while their signature is inside that period.
+- **AGR-4 What requires the waiver.** Membership, every device and area (ACC-2), and every class and event by default. An event can be marked as not needing one (an online class).
+- **AGR-5 Where it is signed.** During online registration or joining, in the portal, on the check-in tablet, or on a person's own phone from a link. Each attendee signs for themselves: a registration made for someone else sends that person their own link.
+- **AGR-6 Checked at check-in.** The check-in screen shows each attendee's waiver state. A person who is not current is not checked in until they sign, which they can do on the spot (EVT-9).
+- **AGR-7 Paper.** Admins can record a waiver signed on paper, with a scan attached. This is also how release forms already on file come across (question 30).
+- **AGR-8 Minors.** A minor's waiver is signed by a guardian, who is named on the record (AGE-8). On the member's eighteenth birthday that signature stops counting and they sign for themselves (AGE-7).
+- **AGR-9 Reports.** Who is current and who is not; who signed which version and when; whose signature runs out soon, where the agreement expires; who is registered for an upcoming event and has not signed. Each can be exported.
+- **AGR-10 Told ahead.** Where an agreement is set to expire, a person whose signature is about to run out is told ahead of time with a link to sign. A change of wording asks nobody to sign again (AGR-3).
+
+### 7.2 Extra services
+
+Storage is the first extra service. Today it is paid through a separate store, with nothing tying a paid tote to a member's standing (section 2.1).
+
+- **SVC-1 A service is defined once:** its name, price, how often it is billed (a tote is priced by the month and billed by the year), who may take it (members in good standing by default) and, where it is limited, its numbered units and where they are.
+- **SVC-2 A member takes a service** in the portal, or admins assign it. Where units are numbered, a free one is assigned and shown to the member.
+- **SVC-3 Billing.** A service is billed through the same ledger and payment methods as dues (section 8): on the account's billing day, on its own term, and in one charge with anything else due that day (PAY-33). A service can be offered on more than one term. A small charge made by itself loses a noticeable share to the payment company's fee for each charge (to confirm against the hackerspace's rates), so a small service can also be offered by the year, as totes are today.
+- **SVC-4 A service can expire.** Each service a member holds has a paid-through date. Its state is derived from that date like standing (P6): active, grace, expired, ended. A fixed-term service ends on its date unless renewed.
+- **SVC-5 Tied to membership.** When a membership lapses or ends, its services stop renewing, and admins are shown what that member still holds (MEM-19).
+- **SVC-6 Told ahead, and at expiry.** The member is told before a service expires and when it does. Admins are told at expiry, because an expired tote or pallet usually means something has to be moved.
+- **SVC-7 Reports.** Services by state; expired, with the unit each still occupies and for how long; expiring soon; free units; income by service.
+- **SVC-8 Ending.** A member can end a service in the portal. It runs to the end of what is paid, and the unit is freed when admins confirm it is empty.
+- **SVC-9 A service can grant access** (Next): a storage room that opens only for people who hold a storage service.
+- **SVC-10 Waiting for a unit.** When every unit is taken, a member joins a waiting list for that service and is offered the next one that frees.
+- **SVC-11 Included services.** A plan or a role can include a number of units without charge (two totes for a supporting member or a shop steward; class-material totes for an instructor). An included unit is tracked like a paid one and ends when the plan or role that included it does.
+- **SVC-12 A unit has a holder.** Admins can look up any unit and see who holds it and whether it is paid, which is what answers "whose tote is this?"
+
+### 7.3 The member directory
+
+- **DIR-1 By choice.** A member is not listed until they choose to be, and they choose each thing shown: name, photo, interests and skills, how to reach them, the certifications they hold.
+- **DIR-2 Members only.** The directory is visible to signed-in members in good standing. It is never public, cannot be exported, and its searches are rate-limited so it cannot be harvested.
+- **DIR-3 Finding help.** A member can search by name, skill or certification, which answers "who is signed off on the laser and willing to help?"
+- **DIR-4 Leaving.** A person leaves the directory when their membership ends.
+- **DIR-5 Brought across.** Listings come from Wild Apricot at migration with each member's existing choice of what to show; anything unclear is treated as not shown.
+
+### 7.4 Age
+
+- **AGE-1 Age is derived from a date of birth** (P6). The date of birth is recorded for every member, and for a nonmember where an event or a device has an age limit. There is no stored "is a minor" mark to go stale: the band a person is in is worked out when it is asked.
+- **AGE-2 Age bands are settings.** They start as under 16, 16 to 17, and 18 and over (D42). The lines can be moved or a band added without code. The bands are defined in the permission system (PRM-9).
+- **AGE-3 Age changes nothing about the account itself** (D73). A person of any age who has an account signs in, carries a badge and uses the portal like anyone else. Age is used in one place only: the lines on devices, areas and courses (AGE-4). Each band also has a default line, which a newly added device, area or course starts from.
+- **AGE-4 Age rules are set on each device, area and course** (D72). Where a device, an area or a course is defined, its configuration carries one line for each age band, and each line is one of three settings:
+
+  | Setting | At a device or an area | For a course or an event |
+  |---|---|---|
+  | Alone | Can enter or use it by themselves | Can attend by themselves |
+  | With a guardian | Can enter or use it only while their guardian is present | Can attend only with their guardian attending too |
+  | Not at all | Refused, whatever else they hold | Cannot register |
+
+  So the table saw can be closed to anyone under 16, open to 16 and 17 with a guardian, and open to adults, while the 3D printers are open to all three. The lines belong to the thing they govern and are set by whoever is permitted to configure it (PRM-13).
+- **AGE-10 A certification does not lift an age line.** A young person who completed the class and holds the certification still needs their guardian present wherever the device's line for their age says so. A course's own lines decide who may take the class; the device's lines decide who may use the device afterwards.
+- **AGE-5 The access decision applies all of it** (ACC-2), with the reasons `ageLimit` and `guardianRequired`. A guardian counts as present when they have badged in to the same area shortly before; how long before is a setting. An entry that a reader reports from a time it was offline never counts as presence (ACC-11).
+- **AGE-6 Registration checks age on the day of the event,** not the day of registering. An event can require that a young attendee comes with their guardian, and then the two are registered together.
+- **AGE-7 Birthdays change things by themselves.** Nothing has to be edited when a member turns 16 or 18: the new band's rules apply from that day. Ahead of it, the member and their guardian are told what changes. At 18 the member signs the waiver for themselves (AGR-8).
+- **AGE-8 A guardian is a person on record,** tied to each young person they answer for. One guardian can have several, and a young person can have more than one guardian. What a guardian may see and do on the young person's record, from the guardian's own sign-in, is PRM-15.
+- **AGE-9 Reports.** Members by band; young members with no guardian on record; members about to change band.
+
+## 8. Payments
+
+### 8.1 What is and is not held
+
+- **PAY-1 No card data.** The system never receives, stores or logs a card number, a security code or a bank account number.
+- **PAY-2 Provider-hosted entry only.** A payer types card details into fields served by the payment provider, or on the provider's own page. This keeps the hackerspace at the lightest level of card-industry compliance (SAQ A).
+- **PAY-3 A saved payment method is a token.** The system stores the provider's name, its token (encrypted) and display hints: brand, last four digits, expiry month and year.
+- **PAY-4 More than one provider at a time** (INT-13). A member can pay through any of them, and each saved method stays with the provider that issued it.
+
+### 8.2 The payment provider contract
+
+What every payment provider must do, in plain terms. The typed interface is written from this list at build time.
+
+| Operation | Purpose |
+|---|---|
+| Begin checkout | Give the frontend what it needs to show the provider's card fields or to send the payer to the provider's page |
+| Complete checkout | Turn the result of the payer's entry into a charge, a saved payment method, or both |
+| Charge a saved method | Take a payment when the payer is not present (a renewal) |
+| Refund | Return all or part of a charge to where it came from |
+| Remove a saved method | Delete the token at the provider |
+| Read a charge | Fetch a charge's current state, for reconciliation |
+| Verify and read a webhook | Prove an incoming call is authentic and translate it into the system's own terms |
+
+Every result is given in the system's own terms, whatever the provider calls them: succeeded, pending, or failed with one of a fixed set of reasons (try again later; this method will never work; the payer must act; provider fault). Every charge and refund carries an idempotency key.
+
+Optional abilities a provider declares (INT-4):
+
+- charging a saved method;
+- adopting saved methods that already exist at the provider (MIG-12);
+- authorizing without capturing;
+- refunding in part;
+- bank debit;
+- receiving saved methods handed over from another provider (PAY-48);
+- reporting settlements and fees;
+- reporting disputes;
+- updating expired cards automatically;
+- reporting subscriptions that the provider runs itself, for those that already exist (section 8.8);
+- reporting payments taken at the provider outside the member system, such as at a register (section 8.9).
+
+Notes on the first providers:
+
+- **AffiniPay** documents hosted fields that keep the merchant at SAQ A, and charging saved methods and recurring charges through its API (section 21). Its developer documentation is published under the name 8am. Members' saved cards are already in the hackerspace's own AffiniPay account (section 2.1). Proving the member system can use them is section 16.1.
+- **PayPal** carries the legacy subscriptions (section 8.8). For new payments it takes one-time payments through its own pages. Whether the hackerspace's PayPal account may charge a saved method without the payer present is to confirm. If it may not, PayPal takes one-time payments only (PAY-6).
+- **Square** is the third provider (D88), in use today for the store, storage fees and donations (section 2.1). The store itself stays in Square (section 8.9). Whether its payment form keeps the hackerspace at the lightest level of card-security obligations is to confirm (PAY-2). By its documentation (section 21):
+  - its payment form hands the server a single-use token;
+  - a card can be saved on file with the customer's permission and charged later with no buyer present;
+  - the hackerspace can use its own account with its own access token, with no partner application;
+  - payments taken at its register can be read through the same API;
+  - its notifications are signed, and it has a separate sandbox.
+
+### 8.3 Billing
+
+- **PAY-5 The ledger.** Invoices, payments, refunds and credits, each an append-only row (P7). An invoice has lines (a membership term, a service term, a class seat, a materials fee, a no-show fee). What a person owes is the sum of the rows. Tax, where there is any, is an amount on the line it belongs to (section 8.10).
+- **PAY-6 The member system owns the schedule** (D77, P14). It decides when a renewal is due and tells the provider to charge the saved method. No new renewal schedule is ever made at a payment provider, so a provider that can take renewals only by running a schedule of its own takes one-time payments and is not used for renewals. The only schedules that exist are the legacy subscriptions members set up at PayPal before this system, which are recorded and run down (section 8.8). Moving a member from one provider to another therefore changes nothing but the saved method (section 8.7).
+- **PAY-7 Renewal.** On the due date the system raises the invoice, charges the saved method and, on success, moves the paid-through date forward and sends a receipt.
+- **PAY-8 Failed payment.** A failed renewal opens a recovery case and starts the process in section 8.4. Standing moves to grace and then to lapsed by the dates alone (MEM-6).
+- **PAY-9 Updating a payment method.** A member replaces their saved method in the portal through the provider's fields. Replacing or removing a saved method always asks the member for a fresh proof, wherever it is started (D123, SEC-59). Saving a method where none is saved, and paying an invoice with a method that is not saved, ask for none. Everything overdue on the account is retried at once, each thing on its own case (PAY-34).
+- **PAY-10 Refunds.** Admins with the permission can refund all or part of a payment through the provider. The refund is a new ledger row tied to the payment.
+- **PAY-11 Disputes.** When a provider reports a chargeback, the system records it, announces `payment.disputed` and puts it in an admin queue. It takes no automatic action against the member.
+- **PAY-12 Payments made outside.** Admins can record cash, a check or a bank transfer against an invoice, with a note.
+- **PAY-13 Receipts and invoices** are emailed and always available in the portal.
+- **PAY-14 Reconciliation.** Admins can compare the ledger with what each provider reports for a period and see every difference.
+- **PAY-15 Accounting export** (Next) through `accountingExporter`, with a plain file export at launch. The treasurer keeps the books in QuickBooks Online, so that is the first package a provider is written for (D93). What its API needs is to confirm when that provider is built.
+- **PAY-16 Never twice.** A retry, a double click or a repeated webhook never produces a second charge or a second refund (API-4).
+- **PAY-17 Discounts and coupons** through `priceRule`: a code that takes an amount or a share off a membership, a class or an event, with limits on who may use it, how often and until when. Wild Apricot's discount codes are in use, so this is needed at launch (D52).
+- **PAY-18 Donations** (D91). The member system takes them itself at launch, through the same payment providers: a donate page open to the public, and an optional donation line at any checkout. A donation is one-time or recurring, from a member or the public, and the member system owns a recurring one's schedule as it does for dues (PAY-6). Each gets an emailed receipt whose wording the treasurer supplies, saying what a nonprofit's receipt must say. A recurring donation can be stopped from the portal, or from a link in any of its receipts (SEC-32). Donations taken at a register are read into the same ledger (PAY-61), so all of them are seen in one place. Wild Apricot's donation page is in use, so this is needed at launch (D52).
+- **PAY-19 One-off charges.** Admins with the permission can raise an invoice to a person for a stated reason (a no-show fee, a replaced saw cartridge). It is paid like any other. A kind of invoice can be marked as blocking new registrations until paid (EVT-21).
+
+### 8.4 Failed payments: getting them fixed
+
+Failed payments are common, and each one is dues the hackerspace loses unless a person acts.
+
+- **PAY-20 Head it off.** A member whose card will expire before their next renewal is told ahead of time. A yearly renewal is announced ahead, since the amount is large and long forgotten. Where a provider can update expired cards by itself, that ability is used. After launch (Next, D112), a member can keep a second payment method that is tried when the first fails.
+- **PAY-21 Read the reason.** Every failure is sorted into the fixed set in section 8.2, and the reason picks the response. A "try again later" failure is retried automatically, on days 3 and 7 after the first failure (D63). A "this method will never work" failure is not retried at all: the member is asked for a new method at once.
+- **PAY-22 One recovery case per failed renewal.** The case opens on the first failure and stays open until the invoice is paid, the membership ends, or admins close it with a reason. Where it stands is derived (P6): retrying, waiting on the member, with admins, recovered, ended. A case cannot be lost or forgotten, because it is not a task anyone has to create.
+- **PAY-23 A sequence that widens.** The member is contacted in steps, each on more channels than the last: email and a portal banner first; then a Slack direct message and a text, where the member has linked Slack and agreed to texts; the reader's display at every badge-in while in grace; and a final notice before access stops. The grace period is 14 days, with access continuing throughout and stopping when it ends (D63). The steps, their timing and their wording are settings, starting from those figures. Every step first checks that the case is still open, so a payment that has been fixed silences everything at once.
+- **PAY-24 The fix is one tap.** Every message carries a link that opens the payment page for that one recovery case directly. The link works for a limited time and for that one purpose only (SEC-32). The member enters a method in the provider's fields, the overdue invoice is charged immediately, and the result is shown on the spot. Standing returns to good the moment the payment succeeds. Paying what is overdue asks for nothing more. Keeping the new method for later renewals, where one is already saved, is replacing a saved method, and asks the member to prove who they are (PAY-9). Attempts through one link are counted against that link and against the limits on card testing (SEC-12).
+- **PAY-25 Other ways to pay.** From the same page a member can pay the one invoice through a different provider without saving a method, and admins can record cash or a check (PAY-12).
+- **PAY-26 A person follows through.** On day 7 without a fix (D63), the case goes to the admin role that handles membership (P13). The recovery queue shows each case: member, amount, days overdue, reason, what has been sent and whether it was opened, the last personal contact, notes and the next step. Admins can log a contact, record a promised-by date, hold the sequence for a hardship, or extend the grace for one member with a reason.
+- **PAY-27 Admins see it where they work.** A daily summary goes to the admin channel in Slack: new failures, cases that now need a personal contact, and what was recovered. No member's payment state is ever posted where other members can see it (SLK-9).
+- **PAY-28 Household members are told.** Before a Family plan's access stops, every person on it is told, not only the payer.
+- **PAY-29 After lapse.** A lapsed member gets a short series of messages with a one-tap way back. Rejoining restores the membership without repeating orientation, and certifications that have not expired still count. A member who comes back after their membership has ended starts a new term that day, and that day becomes their billing day.
+- **PAY-30 Services too.** A failed service renewal goes through the same process, on a case of its own (PAY-34).
+- **PAY-31 Measured.** Recovery rate, days to recover, the amount at risk, failures by reason, and which step led to the fix (REP-4).
+
+### 8.5 One account, one bill
+
+Tracking what each member pays for across dues and extra services, and chasing each separately, is a major pain today (D29, section 2.1). Here all of it is one account.
+
+- **PAY-32 One account page per payer,** the same for the member and for admins: the membership, each service with its unit, the state of each, the next charge with its breakdown, the payment method, the history, and any open recovery case.
+- **PAY-33 One billing day, and one charge for whatever falls due on it** (D75).
+  - Every account has one billing day: the anniversary of the day the member signed up (D78). For a monthly term that is the same day each month, and for a yearly term the same date each year. A member who signed up on a day that a shorter month does not have is billed on that month's last day.
+  - Each thing on the account keeps its own term and is billed on the billing day when that term comes round. Paying for the membership by the year does not make a monthly tote yearly: the tote is billed on that day every month, and the membership on that day once a year.
+  - Whatever falls due on the same day is collected in one charge, with one receipt that lists each line. For a member who pays monthly, dues and tote are always one charge. For a member who pays yearly, the tote is a small charge of its own in the months when the membership is not due, and joins the membership's charge in the month when it is.
+  - A service taken partway through is charged for the days up to the next billing day, so that it falls into step (PAY-43).
+
+  This is how subscription billing is usually done.
+- **PAY-34 A follow-up for each thing that failed** (D106). When a charge fails, each thing that was on it gets a recovery case of its own: one for the membership, one for each service. Each case has its own messages, its own link and its own retries from then on, so a member can put one right and leave another. A failed tote puts only the tote into grace, never the membership (PAY-30). Messages still keep to the limits of NTF-7.
+- **PAY-35 The payments board.** Admins have one list of everyone who is behind on anything, membership or service: the amount, how many days, what is affected, and where the recovery case stands. From it they can open the person, log a contact or send a message.
+- **PAY-36 Updating is easy.** A member changes their payment method or their details in the portal. A link in any message about a payment pays what is owed in one tap (PAY-24), and a volunteer can help in person (ADM-10, ADM-11). Replacing a saved method is always the member's own act, signed in and with a fresh proof (PAY-9).
+- **PAY-37 Details stay fresh.** Once a year, and whenever a message to them fails, a member is asked to confirm their contact details and emergency contact on a single screen. From the link in the message they can say that nothing has changed. To see or correct anything they sign in (SEC-32).
+
+### 8.6 Changing plan: proration
+
+A member who changes plan partway through a term has paid for time on the old plan that they will not use, and owes for time on the new one. Proration settles the two fairly (D47).
+
+- **PAY-38 By the day.** The unused part of what was paid is the old plan's price for the term, times the share of the term's days still to come. The cost of the new plan for those same days is worked out the same way. The change is the difference between the two. Amounts are worked out in the smallest currency unit and rounded once, at the end, in the member's favor.
+- **PAY-39 Shown first.** Before the member confirms, the page shows the credit, the charge, the difference, when the change takes effect and what the next renewal will be. An admin sees the same figures, and the API gives them as a preview that changes nothing.
+- **PAY-40 Moving up.** A change to a dearer plan takes effect at once, and the difference is charged then to the saved payment method. If that charge fails, the plan does not change.
+- **PAY-41 Moving down.** A change to a cheaper plan takes effect at the next renewal by default, so there is nothing to credit. Where the hackerspace allows it at once, the credit stays on the account and is used against coming charges. A credit is paid out as a refund only by an admin (question 9).
+- **PAY-42 On the ledger.** A proration is two lines on one invoice, a credit for the old plan and a charge for the new, each stating the days and the rate it was worked from, so anyone can check the sum. Nothing already on the ledger is edited (P7).
+- **PAY-43 The same arithmetic everywhere.** Changing between monthly and yearly, adding or removing a person on a Family plan, taking or ending a service partway through a term (PAY-33) and resuming after a pause all use the same proration, from one piece of code (P5).
+- **PAY-44 The billing day never moves.** A plan change keeps the member's billing day (PAY-33). A change in the length of the term, monthly to yearly or back, takes effect on the next billing day.
+
+### 8.7 Moving a member from one payment provider to another
+
+Because the member system owns the schedule and the ledger (P14, PAY-6), which payment provider holds a member's saved method is a detail that can change: for one member who prefers another way to pay, or for the whole hackerspace if it changes payment company.
+
+- **PAY-45 What moves, and what does not.** Only the saved payment method moves. The membership, its plan, its billing day, its paid-through date, its services, its invoices and its history are the member system's and are untouched. The member's next charge is made through the new provider.
+- **PAY-46 One method for renewals, at one provider, at any moment.** An account has exactly one saved method that renewals are charged to, so a member can never be charged by two providers for the same thing. The change from the old method to the new one is a single step. A second method kept as a backup (PAY-20) can be at a different provider.
+- **PAY-47 A member moves by saving a method at the new provider,** in that provider's own fields, signed in to the portal and with a fresh proof, since it replaces a saved method (PAY-9). A link in a message takes them to that page. The member system then uses the new method for the next charge and removes the old one at the old provider. No card number passes through the member system at any point (PAY-1).
+- **PAY-48 Saved methods can be handed over between providers, where both allow it.** Some payment companies will transfer saved cards to another company directly, without the member doing anything. Where that is possible it is arranged between the two companies, and the member system records the new reference each member's method now has. A provider declares whether it can receive methods this way. Whether a given pair of companies will do it is to confirm with them.
+- **PAY-49 Moving everyone.** When the hackerspace changes payment company, the old provider is set to closing (INT-15): no new methods are saved there, and it goes on charging the members who have not yet moved. Members are asked to save a method at the new provider, with the same widening sequence and admin queue as a failed payment (section 8.4), and a list shows who has moved and who has not. Nobody loses access because a move is under way.
+- **PAY-50 The past stays where it happened.** A payment remains tied to the provider that took it. A refund or a dispute on it goes through that provider, which is why a provider that is no longer charging is kept as history only until nothing can still come back to it.
+- **PAY-51 Seen in reports.** Members by provider, the progress of a move, and what each provider took and cost over a period.
+
+Leaving Wild Apricot is the same idea one level up: the membership stays, and what bills it changes in one step (MIG-14).
+
+### 8.8 Subscriptions that already live at a provider
+
+The member system replaces the small legacy program that records legacy members' PayPal subscription payments in Wild Apricot today (D89, section 2.1). The rules below are written for any provider that runs a subscription of its own; PayPal is the one that exists.
+
+- **PAY-52 Recorded, not run.** A legacy subscription belongs to the member's own agreement with the provider. The member system does not charge it, retry it or change its amount. It records what the provider reports. This is the one exception to owning the schedule, and it covers only subscriptions that already exist (PAY-6). PayPal itself calls this kind of notification a legacy method that it still supports (section 21).
+- **PAY-53 What is held for each.** The provider, the provider's id for the subscription, the member and membership it pays for, the amount and interval last seen, and the last notification. The id is the key (D90). It is copied from the field in Wild Apricot that holds it today (MIG-33).
+- **PAY-54 The listener.** One API operation receives the provider's notifications. It is that provider's "verify and read a webhook" (section 8.2), and it is called with no sign-in, so each message is proven genuine before anything is done (SEC-26). A message that can only be proven by asking the provider back cannot be proven at the door, so it does not go straight onto the webhook queue as others do (OPS-13). For PayPal's notifications that means:
+  1. Answer at once, and put the message in a holding store apart from proven messages. The holding store has a capped size and a rate limit class of its own, counted by address and overall (SEC-7), so that a stranger cannot fill the webhook queue through an address that needs no sign-in.
+  2. Send the message back to PayPal exactly as it came, and go on only when PayPal answers that it is genuine. A proven message moves to the webhook queue. One that PayPal does not confirm is discarded and counted (SEC-28).
+  3. Check that it was meant for the hackerspace's own PayPal account.
+  4. Set aside one already handled, judged by the payment's id together with its status, since PayPal warns that the id alone is not enough (section 21).
+  5. Apply a subscription's messages in the order of PayPal's own times (INT-16).
+- **PAY-55 Finding the member.** First by the subscription's id. If no subscription on record has that id, by the payer's email address (D90), and only when all of these hold: exactly one person has that address; that person was imported as a legacy subscriber (MIG-33); the message is of a subscription's own kind; and the amount equals the last seen for that person. The id is then kept, the audit trail says the match was made by email, and the treasurer confirms the id before the next payment relies on it. In every other case the payment is held, whole, in a queue for the treasurer's role to assign (QUE-3). A payment received is never dropped and never guessed.
+- **PAY-56 What each notification does.**
+
+  | The provider reports | The member system |
+  |---|---|
+  | A payment received | Records the payment in the ledger against the member's dues for that term, and moves the paid-through date forward. Whether a receipt is sent is a setting, since PayPal sends its own |
+  | A payment failed or skipped | Opens a recovery case (section 8.4). The messages ask the member to fix it at PayPal or to save a card in the portal, since the system cannot retry it |
+  | The subscription canceled or ended | Marks it ended. The membership runs to its paid-through date, and the member is invited to save a method in the portal. It is not taken as resigning |
+  | A refund or a reversal | Records it against the payment (PAY-10, PAY-11) |
+  | Anything else | Kept with the subscription's history, and acted on by nobody |
+
+- **PAY-57 What PayPal takes is what is recorded.** A legacy subscription may take an amount that differs from today's price for the plan. What is received is recorded as it is. Whether an old rate is honored for the term or leaves a balance owing is a setting the board decides (question 55).
+- **PAY-58 A payment that does not come.** Because the provider holds the schedule, silence is news too. The next payment is expected one interval after the last. When it is some days late (a setting) with no word from the provider, standing follows the dates as for anyone (MEM-6) and the same recovery case opens.
+- **PAY-59 Moving a legacy member to a saved method.** A subscription cannot be handed over the way a saved card can (PAY-48); the member has to act. They save a method in the portal, the first charge to it is set for their paid-through date, and they are shown how to cancel the subscription at PayPal. If the hackerspace's PayPal account is able to cancel it for them, the system does that in the same step (to confirm). The membership has one biller throughout (MIG-14): a PayPal payment that still arrives after the move is recorded as a credit and queued for the treasurer to refund or apply, never kept silently.
+- **PAY-60 Seen in reports.** Legacy subscribers and what each pays; notifications matched by email; payments held unassigned; subscriptions gone quiet; anyone paying twice; and the count running down over time.
+
+### 8.9 Payments taken at a provider's own register
+
+The store stays in Square (D88): its products, its stock and its register are Square's. What the member system wants is the money in one view.
+
+- **PAY-61 Read in, not rung up.** A provider that declares the ability reports the payments taken at it outside the member system. Each is read into the ledger as a sale made elsewhere: the amount, the tax the provider collected where it reports it, the time, the place, and the person when the provider knows the customer and exactly one member matches. A sale with no person belongs to nobody, which is normal at a register.
+- **PAY-62 Never counted twice.** A payment the member system itself started at that provider is known by its id and is not read in again.
+- **PAY-63 It changes nobody's standing.** These rows are for the treasurer's one view of the money, the reports and the accounting export (PAY-15). They are not dues, they pay no invoice, and no access depends on them.
+- **PAY-64 Square is also a way to pay.** It is an ordinary payment provider under section 8.2 as well: a member may save a card there and have renewals and services charged to it, by the same rules as at any other provider (PAY-4, PAY-46).
+
+### 8.10 Sales tax
+
+Most of what the hackerspace charges is not taxed, and a little of it is. The table is a reading of what Florida's statutes and its Department of Revenue say (section 21), given so that the design is the right size for it. It is not advice (PAY-72).
+
+| Kind of charge | Florida sales tax | How sure |
+|---|---|---|
+| Membership dues | Exempt, because the hackerspace is a 501(c)(3). The statute exempts dues, membership fees and admission charges imposed by such an organization | High |
+| A class fee, for instruction | Not taxed. Instruction is not among the services Florida taxes | Fairly high |
+| A class's materials or kit, charged as its own line | Likely taxed, as a sale of goods. No source read settles it | Medium |
+| A storage tote or pallet space | Not taxed. The tax on renting commercial property has been repealed | Fairly high |
+| A donation with nothing given in return | Not a sale | Fairly high |
+| Merchandise and consumables | Taxed. A nonprofit's exemption certificate covers what it buys, not what it sells, and it registers to collect tax on its sales | High |
+
+The combined rate in Tampa was 7.5% when this was written: 6% for the state and 1.5% of county surtax. The surtax can change from one year to the next.
+
+No payment provider works tax out: by their documentation, AffiniPay, PayPal and Square's payment call charge the amount they are given (section 21). Wild Apricot works tax out itself today (section 2.1), and the member system does the same (D95).
+
+- **PAY-65 The member system can charge sales tax, and charges none until it is told to** (D95). Every kind of charge starts untaxed. A kind of charge is taxed because the treasurer's table says so, never because of code.
+- **PAY-66 The tax table.** It is kept by the treasurer's role, behind the highest level of the money area (section 13.3). Each kind of invoice line (a membership term, a service term, a class seat, a materials fee, a donation, a fee, and any kind added later) is in a tax class. A class is taxed or not. A taxed class names its taxes, each with a name, a rate and the day it starts. Two taxes can apply together, the state's and the county's, because that is how the rate is made up and how the return reports it. A new rate starts on its day and never changes an invoice already raised (P7).
+- **PAY-67 One line can be set apart.** An event or a service can put its own line in a different class from the usual one for its kind: one class's materials fee is for goods the student takes home, another's is for the use of a machine.
+- **PAY-68 Shown as its own amount.** Tax is worked out line by line, shown on the invoice and the receipt under the tax's name, and included in the one total the payment provider is told to charge. Where a provider accepts the tax as a separate figure, it is passed along. No provider is asked to work it out.
+- **PAY-69 Refunds and the tax report.** A refund returns the tax with the amount it belonged to. For any period the tax report gives taxable sales, untaxed sales by class and the tax collected under each tax, in the shape the return asks for. Tax collected at a register is read in with each sale (PAY-61), so one report covers all of it. The same figures go into the accounting export (PAY-15).
+- **PAY-70 Kept simple on purpose.** Everything is sold at one place, the building, so the rate never depends on the buyer's address. Prices are shown before tax. Marking a buyer as exempt, such as a school that holds a certificate of its own, is not built at launch.
+- **PAY-71 A tax service can be dropped in later.** Working tax out is a rule (`taxRule`, INT-10). A rule that asks a tax calculation service could take the place of the one that reads the table, if the hackerspace ever sold to buyers somewhere else. None is planned.
+- **PAY-72 Confirmed before it is switched on.** The table at the top of this section is where the treasurer's accountant starts, not the answer: the accountant confirms each row before a rate is switched on. Switching a class to taxed records who did it and on whose advice (AUD-1).
+
+## 9. Certifications
+
+A certification is the single record that a person has completed something and is still current in it. That one mechanism carries tool sign-offs, class order, refreshers, orientation and who may teach.
+
+- **CERT-1 Definition.** A certification has a name, a description, how long it stays valid (or forever), which course grants it, which course refreshes it, and who may grant it by hand.
+- **CERT-2 Devices and areas require certifications.** A device lists the certifications a person must hold to use it, beside its line for each age band (AGE-4). Several devices can share one (six identical printers), and one device can need several.
+- **CERT-3 Granted by completing a class.** When an instructor marks an attendee as having completed a class, the certification its course grants is recorded with the class as its source (EVT-10).
+- **CERT-4 Granted by hand.** A person allowed to grant a certification can do so directly after a one-to-one check, with a note. Who may grant what is itself recorded (question 24).
+- **CERT-5 Order: X before Y.** A course lists the certifications a person must hold before registering. Completing the wood shop safety class grants the certification the router table class asks for. A course that controls no device can still grant a certification, so any chain of classes can be expressed.
+- **CERT-6 Certifications expire.** A certification can be given a validity period. Where it stands is worked out from its dates alone (P6):
+
+  | State | Meaning | Counts at a device, or for a course that requires it |
+  |---|---|---|
+  | current | Inside its validity period | Yes |
+  | due for renewal | Still current, and inside the renewal window before it runs out | Yes, with a reminder |
+  | expired | Past its validity period, but still within the time it can be renewed | No |
+  | lapsed | Expired for longer than that | No. It has to be earned again from the start |
+
+  A certification with no validity period is always current.
+- **CERT-7 Renewal.** Renewing a certification gives it another validity period without earning it again (D53). Each certification says:
+  - how it may be renewed: by its refresher course, usually shorter than the original; by retaking the full course; by a new grant from someone permitted to give it; or by an online course where there is one (CERT-14);
+  - how long before it runs out renewal opens;
+  - how long after expiry it can still be renewed, before it lapses.
+
+  Renewing early loses nothing: the new period runs from the end of the old one, not from the day of renewal. Only holders of the certification, current or expired, can register for its refresher.
+- **CERT-8 Warning before expiry.** The holder is told ahead of time, more than once, with a link to the next refresher. If no refresher is scheduled, the expiring holders count as class requests for it (EVT-17), so the people who schedule classes see the demand before anyone is locked out.
+- **CERT-9 Revocation.** Admins with the permission can revoke a certification at once, with a reason. Access to what it gates stops immediately.
+- **CERT-10 The member's view.** In the portal a member sees every certification they hold, when each expires, every device and what it would take to use it, and the next class that would get them there (P11).
+- **CERT-11 Who may teach.** A course names the certification its teacher must hold ("Instructor: laser cutter"). Becoming an instructor for a course is being granted that certification.
+- **CERT-12 Existing records.** Certifications already earned are brought in at migration with their original dates (question 38), approvals to teach included. Where a validity period is set for a certification that had none, it runs for existing holders from the day it is set, so that nobody expires on the first day.
+- **CERT-13 History.** Every grant, renewal, expiry and revocation is kept with who did it and on what evidence.
+- **CERT-14 Granted by an online course** (Next). Where a certification is earned by passing an online course with a quiz, as the second laser cutter is today, a `learningProvider` reports the pass and the certification is granted, provided the person holds what that certification itself requires.
+
+Open in this area (question 24): whether an expired first certification should also switch off the one built on it, and whether regular use of a device should count as a refresher.
+
+## 10. Access to devices and areas
+
+### 10.1 The decision
+
+- **ACC-1 One decision.** `accessDecision` takes a person, a device or area and a moment, and answers allowed or not with reasons. Every path uses it: a reader's check, the portal's "what can I use", an admin's "why was this refused", a cached list for an offline door, a push to an outside door system.
+- **ACC-2 What it checks, in order:**
+  1. The credential resolves to one person.
+  2. The person is not suspended.
+  3. The device or area is in service and free.
+  4. The person has a reason to be there: a membership in good standing or grace whose plan covers this area at this hour, a pass for a class happening there now (section 11.7), or an admin role.
+  5. The person's required agreements are current.
+  6. The person is old enough for this device or area, and their guardian is present where their age band requires it (section 7.4).
+  7. The person holds every certification the device or area requires, unexpired.
+  8. Any `accessRule` a provider adds.
+- **ACC-3 Reasons are fixed codes** with a message for the person: `credentialUnknown`, `badgeExpired`, `badgeReplayed`, `enrollmentRevoked`, `suspended`, `outOfService`, `inUse`, `noMembership`, `membershipPending`, `membershipLapsed`, `membershipPaused`, `outsideHours`, `passNotValidNow`, `passNotValidHere`, `agreementMissing`, `ageLimit`, `guardianRequired`, `certificationMissing`, `certificationExpired`, `ruleDenied`. The reader shows the first; the portal shows all of them (P11).
+- **ACC-14 Asking without acting.** An integration with the right permission can ask "may this person use this device?" and get the same answer without opening anything or writing an access record. It is the access check a reader makes (ACC-8) with `action` set to `ask`, and it is the general authorization API for other systems. Asking is a permission of its own. A reader's key and the card system's key never hold it (ACC-24), so a key taken from a reader cannot try codes without leaving a record of each.
+- **ACC-16 Hours.** A plan and an area can each carry a schedule. Members have 24/7 access today, so the schedules start empty; they exist for a plan or an area that should be limited.
+
+### 10.2 Credentials
+
+- **ACC-4 Two ways to be recognized** (D46). A member is let through a door or onto a device by the badge or the access card. A registration can carry a third credential, the class pass:
+
+  | Credential | What it is | Where it works | Strength |
+  |---|---|---|---|
+  | The badge | The code on the member's phone, shown as a QR code that changes every few seconds (section 10.3) | At any reader with a camera or 2D scanner to read it | A photo, screenshot or forwarded copy of it is useless within seconds |
+  | The access card | The security code card assigned to the member at orientation | At any reader that reads cards, including the ones in place today | Fixed, so it can be copied or cloned, depending on the card type |
+  | A class pass | The QR code in the confirmation of a registration (section 11.7) | At a reader with a camera or 2D scanner, within the limits its class sets (EVT-34) | Fixed, but narrow: one class, named places, a few hours |
+
+  Each device or area says which of these it accepts. A printed code on a card or sticker, where one is wanted, is a credential of its own: a long random value bound to one person, and never the card's number, so that a card's number shown as a barcode opens nothing.
+
+- **ACC-6 The access card** is never the member number and can be replaced in one step when lost. It serves people without a suitable phone, readers with no camera, and doors that must work with the network down (section 10.5).
+- **ACC-21 Today's card system asks the member system.** Instead of looking cards up in a database of its own, the card system will call the member system's API with the access card number and get back an approval or a refusal (D45, D49). It is one more caller of the access check (ACC-8), and its integration key holds that single permission: it cannot sign in, read a member, or reach any other part of the API. The key's shape is fixed: the access check with `start`, the bare answer of yes or no with nothing about the person, and no other operation (ACC-24). It works only from the building's own network (SEC-60). The cards members already carry keep working, and one decision covers both credentials. To confirm before this is built (question 18): the type of card in use and the length of its number, since a short number can be guessed, and where the card system would keep its key.
+- **ACC-22 The card is expected to be retired over time** (D46), with the badge taking its place. The design allows for that without forcing it:
+  - Card acceptance is a setting per device and area, so it can be switched off in one place at a time and finally everywhere.
+  - A report shows how many entries still use a card, where, and which members have never used the badge, so the hackerspace can see when retiring it would hurt nobody.
+  - Two things have to be settled before the last card goes. Members whose phones cannot show the badge need another way in. And the plan for a network outage rests on cards, so readers that can check a badge without the server would have to come first (section 10.5).
+- **ACC-17 Raising the bar.** A sensitive action (overriding an out-of-service device) can be set to require the rotating badge and refuse static credentials. That guards against a copied card. It is not proof that the person holding the phone is the member (ACC-26).
+- **ACC-18 Issuing a card.** A blank card is bound to a person by scanning it, in person. The instructor of an orientation class binds cards for the people completing that class, as happens at the end of orientation, and the membership role binds one for anyone (PRM-3). Binding a card that already belongs to someone is refused. A person has one active card: binding a new one unbinds the old. Unbinding a card, and revoking another person's enrollment, go with the same permission. The person is told on every channel they have when their card changes (NTF-9).
+
+### 10.3 The rotating badge
+
+The badge shows two things at once: which member's enrollment this is, and that the code was made in the last few seconds with that enrollment's key. It resists copying by a bystander. It does not prove that the person holding the phone is the member, because enrolling needs only the member's sign-in (ACC-26) and the server cannot tell a phone's key from one made elsewhere.
+
+**Enrolling a phone.** The first time a member opens the badge in the portal on a phone:
+
+1. The browser creates a key pair using the phone's built-in cryptography, with the private key marked non-extractable. No script, including ours, can read the private key; it can only be asked to sign. Ed25519 is the only type (D99). A phone whose browser cannot do it is told so plainly and asked to update the browser, and the member uses their access card meanwhile (ACC-6). The badge's format carries a version, so another type can be added later if too many phones are left out.
+2. The key pair is kept in the browser's on-device database.
+3. The public key is sent to the server, which records an enrollment for that person: an id, the public key, a label for the phone, and when it was created and last used.
+
+**Showing the badge.** Every eight seconds the phone signs a short message and shows it as a QR code:
+
+```
+mb.v1.<base64url(personId|enrollmentId|issuedAt)>.<base64url(signature)>
+```
+
+`issuedAt` is the phone's clock in seconds. The whole code is about 120 characters. Making it needs no network: the key is on the phone, so the badge works with no signal.
+
+**Checking the badge.** When a reader sends the code, the server:
+
+1. Parses it and finds the enrollment. An unknown or revoked enrollment, or one that belongs to someone else, is refused.
+2. Verifies the signature against the enrollment's public key.
+3. Checks the time: the code must be no more than 15 seconds old and no more than 5 seconds ahead of the server's clock.
+4. Checks for replay: `issuedAt` must be later than the last one accepted for this enrollment. The check and the update are a single atomic step, so two readers sent the same code at the same moment cannot both win. It is kept for each enrollment, so two phones of one member whose clocks differ by a few seconds do not refuse each other.
+5. Hands the person to the access decision.
+
+Requirements:
+
+- **ACC-5** The rotating badge works as described above. The person and the enrollment are named in a code by their random ids (SEC-10), never by record numbers.
+- **ACC-26 Enrolling needs only that the member is signed in** (D116). A phone is enrolled from a sign-in session, however that began, with no confirmation in the building and no admin's approval. It cannot be done in a hand-over, from a single-purpose link, or with a personal token or a key (SEC-33, SEC-32, PRM-14), since in none of those is the member signed in. A member can enroll more than one phone, up to a set number, a setting. The member is told of a new enrollment on every channel they have (NTF-9), and the reader's display says so at their next badge-in.
+- **ACC-27 A code made ahead of time stops working.** The private key cannot be read, but a script on the page, or the member, can ask it to sign codes for times to come and send the list away. So beside the fields shown above, the message the phone signs carries a value that the server gives the phone whenever the phone is online, and the server stops accepting a value a set time after it gave it out. The time is a setting, about a week to start with (R29). A phone that has been offline for longer says so and asks to connect. Inside that time the badge works with no signal as before, and a list of codes made in advance dies within days.
+- **ACC-28 What ends an enrollment.** The member revokes it (POR-5), or an admin with the permission revokes it for them (ACC-18). Signing out on a phone discards its key, and the server revokes that enrollment. When a sign-in session runs out, the badge goes on working, which is what lets it work offline (POR-4). A suspension revokes nothing: the access decision refuses a suspended person, and the badge works again when the suspension is lifted. Whether ending every sign-in session of a person (SEC-21) also revokes their enrollments is a setting, which starts as yes (R30).
+- The phone side (showing the badge, enrolling, listing and revoking enrollments) is POR-4 and POR-5.
+- The portal compares the phone's clock with the server's whenever it is online and tells the member if the clock is too far off to work.
+- A reader that accepts badges needs a 2D scanner that reads phone screens, and must pass the scanned text through unchanged. The code contains dots, dashes and underscores, so a reader must never split or trim on them.
+- Which browsers support this signature type, and what share of members' phones that covers, is to confirm (question 42).
+- Some phones clear a website's on-device storage after weeks without use unless the site is installed to the home screen. The portal asks the browser to keep its storage, encourages installing, and makes enrolling again a single step when the phone is online.
+
+### 10.4 Readers and the access check
+
+A reader is the small controller at a door or a machine: a microcontroller with a scanner module, a relay and a small display is enough. It is deliberately simple: scan, ask, act.
+
+**To the API a reader is not a special kind of client. It is an integration like any other** (section 5.3, D38). Every operation a reader uses is one that any integration with that permission could call, and nothing in the system is built for readers alone: no separate credential, no separate set of addresses, no separate health monitor. What this section specifies is about doors and machines whoever is asking: the access check, sessions, out of service, and what happens offline.
+
+- **ACC-7 Putting a reader in place** (D109, D126). The shop steward of a shop sets up any device or area in that shop, a door to it included: what it requires, which credentials it accepts and what it does when the network is down. The steward then creates the reader's key. A system admin does the same for what belongs to no shop, such as the front door, and can do it for any shop (ACC-29). The key is loaded into the reader. Creating a reader's key belongs to the access area's highest level (section 13.3) and asks for a fresh proof (SEC-59). No other kind of key can be made that way, and system admins see new keys in a daily summary (SEC-28). The key is shown once and can be disabled or replaced at any time, like any key. Because the key is limited to what the reader guards, the reader never has to say which device it is asking about.
+- **ACC-24 What a reader's key may do.** A reader's key has one fixed shape, whoever makes it. All that is chosen when it is made is what it guards (one device or area, or several devices, ACC-20) and which kinds of credential the reader's hardware can read. The key can:
+  - make the access check with `start`, and get the full answer. It cannot `ask` (ACC-14);
+  - end a session that the same key opened, and no other;
+  - read the state of its own device or devices;
+  - fetch the cached list and send in the decisions it took offline, where what it guards is set to cached list, and only then (ACC-11).
+
+  The server refuses a credential of a kind the key's reader cannot read, with the same answer as for a code that belongs to nobody. So an access card's number is accepted only from the key of a reader that reads cards. The card system's key is narrower still (ACC-21). A `start` from an address not seen before for that key is marked on the access record itself (ACC-13) and alerts (SEC-28).
+- **ACC-29 Every device and area belongs to one shop or to none** (D126). The record of a device or an area names its shop, and that is what a shop steward's role is limited by (PRM-5). What belongs to no shop is a system admin's. An area is also marked as an outside door of the building where it is one (EVT-34).
+- **ACC-8 The access check.** One request, one small flat answer with every field always present:
+
+  ```
+  POST /api/v1/access/check
+  Authorization: Bearer <integration key>
+
+  {"credential": "mb.v1.MTA0Mnw3fDE3OTQ1...", "action": "start"}
+  ```
+  ```
+  {"allowed": true,  "reason": "",                     "line1": "Sam R.",        "line2": "Laser 1 ready",     "sessionId": "8f3c2a", "seconds": 14400}
+  {"allowed": false, "reason": "certificationMissing", "line1": "Not certified", "line2": "Take Laser Basics", "sessionId": "",       "seconds": 0}
+  ```
+
+  This is the whole of what a simple device has to implement (API-11): send the credential it scanned, read `allowed`, switch the relay. The credential can be the badge code, a class pass's code, an access card's number or a printed code; the device does not need to know which. The server does: from each key it accepts only the kinds that key's reader can read (ACC-24). Everything else in the answer is optional for it to use. The card system's key receives the bare answer, `allowed` alone with the other fields left empty, since it should learn nothing about the person (ACC-21). Which answer a key gets is fixed by its kind and is not chosen when it is made (ACC-24).
+
+  `action` says what the caller is doing. `start` opens the door or starts a session and is recorded as an entry. `ask` only asks: nothing opens and no entry is recorded (ACC-14).
+
+  Every decision is HTTP 200, allowed or not, so the caller branches on one field. Other statuses mean the caller itself has a problem (wrong key, too many requests, server fault). `line1` and `line2` are sized for a two-line display. An allowed answer can still carry a notice in `line2`, such as a payment that is overdue (PAY-23).
+
+- The other access operations:
+
+  | Operation | Purpose |
+  |---|---|
+  | `POST /api/v1/access/sessions/{id}/end` | The member badged off, the time ran out, or the tool went idle |
+  | `GET /api/v1/devices/{id}` | The device's state: in service or not, free or in use. A reader with a display asks for this now and then, and each time it asks it is also showing that it is alive (INT-14) |
+  | `GET /api/v1/access/allowlist` | Only where the offline setting permits: the static credentials that would be allowed, as hashes |
+  | `POST /api/v1/access/offlineDecisions` | Decisions made while the server could not be reached, sent later with their times |
+
+- **ACC-9 Sessions.** An area's reader opens the door for a moment. A device's reader starts a session, and each device is set to one of two ways of ending it (D79):
+
+  | Setting | How it works | What is recorded |
+  |---|---|---|
+  | On only | The member badges on, and the device is enabled for a set time and then switches off by itself. Badging on again before it runs out extends it | Who started it and when |
+  | On and off | The member badges on, then badges off or presses Done when finished. A time limit, or the reader reporting the tool idle, ends it if they forget | Who used it, and for exactly how long |
+
+  The time is set for each device in both cases. Either way the record answers who was on a machine when something went wrong. Billing by use (section 22.3) would need the second setting.
+- **ACC-10 A quiet reader is noticed** the way any quiet integration is: its key is marked as expected to call regularly (INT-14).
+- **ACC-12 Out of service.** A person with the permission can mark a device out of service with a reason. Every check is refused with `outOfService` until it is returned to service, except for the people allowed to maintain it. A reader with a display shows the state without anyone having to scan.
+- **ACC-13 The access record** (D101). Every scan at a door or a machine is recorded, allowed or refused: that is every `start`. A check made with no scan, an `ask`, writes no access record (ACC-14) and appears only in the request log. The record holds the key that asked, the device or area, the person if known, credential kind, time, answer and reason. An entry also says when it is a reader's claim from a time it was offline (ACC-11), when it came from an address not seen before for that key (ACC-24), and when it has been marked doubtful because the key that made it was taken (SEC-22). How long it is kept is question 37.
+- **ACC-19 Reporting a problem.** Anyone signed in can report a problem with a device from the portal or from Slack. The report goes to the device's shop steward and its channel, and a steward can turn it into an out-of-service mark in one step.
+- **ACC-20 One key, several devices.** A key limited to more than one device (a controller with several relays) names which device it is asking about in the request.
+- **ACC-25 Unknown codes are capped** (D125). A reader that keeps seeing codes that belong to nobody is capped for its key, by the hour and by the day. Past either cap that key's unknown codes are no longer answered: the call is refused as over the limit (SEC-7), and admins are alerted (SEC-28). A code that belongs to someone is always answered at once, whatever the count, so nobody's guessing shuts a door on a member. The two caps are settings, set low enough that a guesser gets a few hundred tries at most (R31).
+
+### 10.5 When the network is down
+
+Each device and area has an offline setting, chosen on purpose (P9):
+
+- **Refuse.** No server, no access. The default, and the right choice for dangerous machines.
+- **Cached list.** The reader keeps the list from `allowlist` and uses it for static credentials while the server cannot be reached, for a limited time. The right choice for the outside doors, so a network fault does not lock members out.
+- Never "allow everyone".
+
+- **ACC-11** The offline setting works as above, within these limits:
+  - The cached list is issued only to the key of a device or area that is set to cached list. Each fetch is recorded (AUD-2), and a fetch from an address not seen before for that key alerts (SEC-28).
+  - The list holds hashes, and the hash of a short card number is reversed in seconds. So the list is treated as the cards themselves: when a reader on a cached list is taken or opened, every card on its list is replaced (SEC-22).
+  - Decisions taken offline are uploaded afterwards. They are accepted only from the key of a device or area set to cached list, and only for times at which the server recorded that key as silent (INT-14). They are marked as the reader's claim, and never count towards a later decision, such as a guardian's presence (AGE-5).
+- The rotating badge needs the server for its replay check, so at launch it works only while the reader is online. A reader that can verify badges by itself is a later option.
+- The server is inside the building (D84), so losing the internet connection changes nothing at a door or a machine. The offline setting is for the rarer case: the building's own network, or the server itself, being down.
+
+### 10.6 Outside door systems
+
+- **ACC-15** (Later) Some door systems keep their own list of who may enter and decide by themselves. For those, an `accessController` provider pushes the answer of the access decision into the outside system whenever it changes: a membership lapses and the card stops working there. The outside system still decides nothing; it holds a copy. Today's card system does not need this, since it asks the API about each card (ACC-21). It is kept only for a door system that cannot ask.
+
+### 10.7 An example reader: the laser cutter
+
+A reader is something a volunteer can build in an evening from inexpensive parts (D74). This example puts one beside the laser cutter.
+
+- **ACC-23 A worked example is kept current.** This section, and the program for it once building starts, are kept in step with the access check, so that a volunteer can build a reader from the documents alone.
+
+**What the member does**
+
+1. Opens the portal on their phone and taps the badge. A QR code appears and changes every few seconds.
+2. Holds the phone a hand's width from the scanner mounted beside the laser.
+3. Hears a beep and sees a green light and the words "Sam R. / Laser 1 ready". The laser can now be started.
+4. When finished, presses the reader's Done button. The laser is disabled and the time on it is recorded.
+
+A member who is not signed off sees a red light and "Not certified / Take Laser Basics", and nothing is enabled.
+
+**The parts**
+
+| Part | What to look for |
+|---|---|
+| A small computer on the network | A Raspberry Pi is the easiest to start with. A microcontroller with Wi-Fi, of the kind programmed with the Arduino tools, does the same job for less once the first reader is proven |
+| A 2D scanner module | The embedded kind sold for kiosks and turnstiles, with a USB or serial connection. It must be a 2D scanner that reads from phone screens, which most do. It lights the code, decodes it and hands over plain text |
+| A relay | A relay module the computer can switch, rated for the circuit it controls |
+| Something to tell the member | Two lights and a buzzer are enough. A small two-line display can show the two lines the answer carries |
+| A Done button | To end the session. Needed because the laser is set to "on and off" (ACC-9). A device set to "on only" has no use for one |
+| A power supply and a box | |
+
+**How it is connected**
+
+```
+  phone showing        2D scanner        small computer            member system
+  the badge      -->   module      -->   (the reader)     <----->  POST /api/v1/access/check
+                       USB or serial        |      |       HTTPS
+                                            |      +--> lights, buzzer, display
+                                            +--> relay --> the laser's enable circuit
+```
+
+**What the reader's program does**
+
+This is the whole of it:
+
+1. Wait for the scanner to hand over a line of text.
+2. Send it, unchanged, to the access check with the reader's key (ACC-8), saying `"action": "start"`.
+3. If `allowed` is true: switch the relay on, show `line1` and `line2`, keep the `sessionId`, and start a timer for `seconds`.
+4. If it is false: show `line1` and `line2` with the red light. Do nothing else.
+5. When Done is pressed or the timer runs out: switch the relay off and tell the server the session has ended.
+6. Once a minute, ask for the device's state, so that "Out of service" shows without anyone scanning. Asking is also how the server knows the reader is alive (INT-14).
+7. If the server cannot be reached: keep the relay off and say so. The laser's offline setting is "refuse" (section 10.5).
+
+**What catches people out**
+
+- **Use the scanner's serial mode, not its keyboard mode,** if it offers both. As a keyboard it types the code, and a keyboard layout setting can change characters such as the dash and the underscore, both of which the badge contains.
+- **Let the scanner end each code with a line ending, and strip only that.** Everything else is sent exactly as scanned.
+- **Switch the machine's own low-voltage enable or interlock circuit,** where it has one. Do not switch mains power with a hobby relay. Where mains has to be switched, use a properly rated contactor or a certified networked socket, fitted by someone qualified.
+- **Off must mean disabled.** Wire the relay so that a reader with no power, or one that has crashed, leaves the machine off (SEC-24).
+- **Check the server's certificate.** A reader that skips this can be told "allowed" by anything on the network. Trust the authority that issues the certificate, not the one certificate, so that a renewal changes nothing at the reader (SEC-57).
+- **Keep the key where only the reader's program can read it.** The key works for this one laser and nothing else, and only from the building's own network (SEC-22, SEC-60), so a lost reader means one key to revoke.
+- **A dim screen scans badly.** The badge page sets the phone to full brightness by itself (POR-4).
+
+**The same idea elsewhere**
+
+| Where | What changes |
+|---|---|
+| A door | The relay drives the door strike for a few seconds and then releases. There is no session and no Done button. The door still opens from the inside without the reader (SEC-24) |
+| A socket for a small tool | The relay is a rated relay box feeding the socket, or a networked socket that the reader switches over the local network |
+| A member with a card and no phone | A printed code, which is a credential of its own (ACC-4), is read by the same scanner. For proximity cards, a card reader is a second input that sends the card's number as the credential, and the reader's key says that it reads cards (ACC-24) |
+| A camera in place of the scanner | A small camera board that decodes the code itself works on a bench, but it is slow and fussy about glare, focus and the fine detail of a badge on a phone screen. A scanner module is made for exactly this and costs about the same. Treat the camera as an experiment |
+
+## 11. Events and classes
+
+### 11.1 The calendar and registration
+
+- **EVT-1 Events, classes and courses.** Everything posted on the calendar is an event. A **class** teaches a course; the course holds what every offering shares (description, required certifications, the certification it grants, default price, length and capacity). A **general event** (Open Make Night, a meetup, a workday) has no course. Both are posted, listed, registered for and checked in the same way.
+- **EVT-2 Public calendar.** Anyone can see published events by month, week and list, filter them, and open an event's page. Members-only events and member prices appear once a member signs in.
+- **EVT-3 Members register** in the portal at the member price, with a saved payment method if they wish.
+- **EVT-4 Nonmembers register without joining.** A nonmember gives a name and email, signs the liability waiver if the event requires it and they are not already current (AGR-4), and pays if there is a fee. No account is created up front. The confirmation email carries three separate things: a link that manages the registration, a button that proves the address when it is pressed, and the code that checks the person in (EVT-33). The registration joins an existing person's record only once the email address is proven, or by an admin.
+- **EVT-5 Prices.** An event can be free or priced, with different prices for members and nonmembers and a separate materials fee. A safety class can be free to members and priced for nonmembers, or members only. Payment goes through a payment provider exactly as dues do (PAY-1 to PAY-4).
+- **EVT-6 Capacity, holds and waitlist.** A seat is held for a few minutes while its checkout completes, then released. A full event takes a waitlist, and a seat that frees is offered to the people on it (EVT-31). Nobody has to check a payment by hand before a seat is confirmed.
+- **EVT-7 Canceling a registration.** Each event carries a cancellation deadline and a refund policy (full until a point, partial, none). A person cancels from the portal or from the link in their email, and the refund follows the policy. Admins can override.
+- **EVT-8 Changes by the hackerspace.** When an event is moved or canceled, everyone registered is told, refunds are made where owed, and every outside listing is updated (EVT-13).
+- **EVT-9 Check-in, three ways,** all recording the same thing. The teacher card and the web page show the roster: who has arrived, who has not, and each attendee's waiver state. The tablet is left unattended, so it shows no roster (ADM-7).
+  - **The teacher card** in the portal on the instructor's phone (POR-12): tap a name, or scan an attendee's badge or the code on their confirmation with the phone's camera.
+  - **A tablet** at the room, in check-in mode (ADM-7): attendees check themselves in by scanning their badge or confirmation code, or by typing their name.
+  - **A web page** on any computer: the full roster with a check-in control on each row.
+
+  A person who is not current in the waiver signs before they are checked in (AGR-6).
+- **EVT-10 Completion.** After a class the instructor marks each attendee as completed or not. Completion grants the course's certification (CERT-3), and adds the person to the course's Slack channel where it has one (SLK-12).
+- **EVT-11 Instructors.** Every class records who teaches it: one instructor or several (D82). Each must hold the certification its course asks of a teacher (CERT-11). Being an instructor of a class gives a person a little more over that one class than anyone else has:
+
+  | An instructor of a class may | And may not |
+  |---|---|
+  | Edit the text about it: the description, what to bring and wear, the materials list, the pictures | Cancel it, or change its price, its number of seats, its room, its date or time, its refund terms or where it is published (D107). Those stay with the events role, and an instructor can ask |
+  | See the roster and send a message to the people registered | See more about an attendee than the class needs: their name, whether they have arrived, their waiver state |
+  | Check people in, mark who completed, and hand in attendance | |
+  | Open the room and the devices for the class (EVT-32) | |
+
+  An edit to the text is recorded with who made it, and goes out to the outside listings (EVT-13). An event that is not a class can have its hosts recorded the same way.
+- **EVT-12 Requirements.** A course's required certifications (CERT-5), an age limit and a members-only setting are checked at registration, and the refusal says what is missing and how to get it. The liability waiver is required by default (AGR-4). A requirement completed somewhere else beforehand, such as an online module, is a certification like any other.
+- **EVT-15 Series.** An event can have several meetings (four Tuesday evenings) registered as one, and an event can repeat on a pattern (every Tuesday).
+- **EVT-28 Drop-in events.** An event can need no registration at all. It still appears on the calendar and can still take check-ins, which is how visits to Open Make Night are counted.
+- **EVT-29 Kinds and places.** An event has a category the hackerspace defines (safety class, Make & Take, meetup, workday, private), which the calendar filters on, and is either in a room or online. An online event sends its link to registered people only.
+- **EVT-31 A waitlist offer must be confirmed.** When a seat opens, the first person waiting is told at once, on the channels they chose, and the seat is held for them for a set time. The seat is theirs only when they confirm, paying if there is a fee. Having been sent the message is never treated as having accepted. They can also decline, which passes the seat on at once. Confirming and declining are each a press on the page, never the opening of a link (SEC-32). If the time runs out with no answer, the seat is offered to the next person; the first is told it has passed and keeps their place for the next opening. When the event is too close for a full offer period, everyone still waiting is offered the seat together and the first to confirm has it. The lengths are settings (question 47).
+- **EVT-30 What an instructor is owed** is section 11.8.
+
+### 11.2 Asking for a class, and classes that need a teacher
+
+- **EVT-17 Class requests.** A person can ask for a course to be scheduled, with the days and times that suit them. Requests add up per course. A person can also suggest a class that does not exist yet, which goes to admins to consider. When a class for a requested course is published, everyone who asked is told first. Expiring certifications feed the same count for their refresher course (CERT-8). Who may ask is question 25.
+- **EVT-18 Needs a teacher.** A course with demand and nobody to teach it, and a scheduled class whose instructor has dropped out, are both marked as needing a teacher. A board lists them with the demand behind each. Everyone who holds the course's instructor certification (CERT-11) is told, in Slack as well as by their usual channel. An instructor offers to take one, with dates; admins confirm; the class is created or the instructor assigned. A class cannot be published without an instructor.
+- **EVT-19 Offering to teach something new** (Next). A person proposes a new course; admins review it, and approving it creates the course and grants the proposer its instructor certification.
+- **EVT-20 Demand board.** Admins see, per course: open requests, certifications about to expire, waitlist lengths on recent offerings, how long since it was last taught, and whether it is marked as not meeting demand (REP-10).
+
+### 11.3 Publishing to other calendars
+
+- **EVT-13 The member system is the source.** Each event says where it is published. Publishing pushes it through the chosen `eventPublisher` providers; changing or canceling it updates each listing. Each listing links back to the event's page here for registration and payment. By default only free and public events go to Meetup, which is the hackerspace's practice today. A publisher that fails is retried and shown to admins; it never blocks the event.
+- **EVT-38 Where events are posted at launch** (D97): the Meetup group, a Slack channel (through the Slack message transport, SLK-5), a Google calendar the hackerspace owns, and social media. Each has a default by kind of event. Where a place gives a program no way in, or the hackerspace's account there does not allow it, the publisher prepares the text, the picture and the link instead, and the listing waits in a queue for a volunteer to post by hand and mark as posted (QUE-3). The event's page shows where it is posted and what is still waiting. Which of the four can be posted by program is to confirm for each (question 28): Meetup depends on the group's subscription, and social networks restrict it most.
+- **EVT-14 Calendar feeds.** The server offers standard calendar feeds (iCalendar): one public feed of all events, feeds by category, and a private feed per person of the events they are registered for or teaching. Any calendar application can subscribe. A private feed is reached by a secret address, which is a credential in its own right (API-23).
+- **EVT-16 Embedding.** The hackerspace's own website can show the calendar from the API's public operations or a small embed, without the reference frontend.
+- **Meetup.** Meetup's own pages tie API access to its Pro subscription (section 21). Without API access the Meetup listing is prepared and posted by hand (EVT-38), and nothing else in the design changes.
+- Sign-ups made on Meetup itself do not hold a seat here, which also matches today's practice.
+
+### 11.4 No-shows
+
+The hackerspace has a written no-show policy, and running it by hand is work for the board. The system carries the policy out.
+
+- **EVT-21 The policy is settings.** Which events it covers (those with limited seats, free safety classes included), the cancellation deadline, whether a late arrival counts, and the ladder of consequences per repeat: a warning that must be acknowledged, then fees that rise, then removal from other registrations until paid. The hackerspace's published ladder is the starting configuration.
+- A registration becomes a no-show by the facts (P6): the event ended, the person did not cancel before the deadline and was not checked in. Whether a fee is issued automatically or only after a board member confirms is question 26.
+- An unpaid no-show fee blocks new registrations (PAY-19), and from the configured repeat onwards the person's other registrations move to the waitlist until it is paid.
+- **EVT-22 Appeals.** The person can appeal from a link in the notice within the policy's window, giving a reason. The appeal goes to an admin queue; waiving or reducing the fee is a ledger entry with the reason recorded.
+- **EVT-23 Where the fee goes.** A no-show fee is credited to the instructor of the missed class in the record of what they are owed (EVT-30), or to the general fund if the instructor declines. Where a class has several instructors the fee is shared between them as the class is set, equally unless it says otherwise.
+- **EVT-24 Attendance must be handed in.** An event whose attendance has not been submitted by the deadline after it ends is put in front of its instructor again and then in an admin queue, since no-shows cannot be worked out without it.
+
+### 11.5 Rooms and private events
+
+- **EVT-25 Rooms.** Every in-person event names a room. Two events cannot take one room at the same time, and the person scheduling is told about the clash before saving.
+- **EVT-26 Private events.** A room can be booked for a private event that holds the room, appears on the admin calendar and is hidden from, or shown without detail on, the public one.
+- A class can also hold the devices it uses, so that nobody starts a session on the laser while a laser class is running (Next).
+
+### 11.6 Closures
+
+- **EVT-27 Declaring a closure.** A person with the permission declares the hackerspace closed for a period. In one action: every event in the period is listed; each is canceled, or its instructor is asked to decide, as the board chooses; registered people are told and refunded where owed; outside listings are updated; and the announcement goes out by email, Slack and text. Lifting the closure sends the reopening announcement. A closure does not change access unless the board says so.
+
+### 11.7 Getting into a class
+
+People in a class often have no access of their own. A nonmember has no badge and no card, and nobody in a sign-off class is yet signed off on the machine being taught. Two ways in are supported (D80). Each class is set to use either or both.
+
+- **EVT-32 The instructor opens it.** An instructor of the class badges on to the room and to each device the class uses. The session belongs to the class, is recorded under that instructor, and runs for the length of the class. The people in the class use the device under the instructor's supervision and are given no access of their own.
+- **EVT-33 A pass with the registration.** The confirmation a person gets when they register carries a QR code, which already checks them in (EVT-9). Where the class is set to, the same code is a pass: shown at a reader, it lets that person through the doors and onto the devices the class names, the front door included, within the limits of EVT-34. The code is a value of its own, apart from the link that manages the registration: it checks in and opens, and can do nothing else (SEC-36).
+- **EVT-34 What limits a pass.** The first four are set where the class is defined, and the last three apply to every pass:
+
+  | Limit | How it is set |
+  |---|---|
+  | Which doors and devices | A list on the class. Anything not on the list refuses the pass |
+  | The date and the time | A window around each meeting of the class: from so many minutes before it starts to so many after it ends. A class with several meetings has a window for each |
+  | The person | One registration, one person. The pass is not good for anyone else's seat |
+  | Whether an instructor must be there first | At an outside door, the pass opens it only once an instructor of that class has badged in at the building. That is the default, and a class can be set otherwise (D122). For each device: usable on the pass alone, or only once an instructor has badged on to it or has checked the person in |
+  | Age | The door's or device's own line for the person's age still applies (AGE-4) |
+  | The waiver | The person must be current, as for any access (ACC-2) |
+  | The address | A pass opens a door only when the registration's email address has been proven by a press from its confirmation (EVT-4) |
+
+- **EVT-35 A pass follows its registration.** It works only while the registration is confirmed. It stops the moment the registration is canceled or refunded, or the class is canceled, and if the class is moved its window moves with it. Nothing has to be revoked by hand, because the window and the list are read at the moment the pass is shown (P6).
+- **EVT-36 A pass is for anyone registered,** not only nonmembers. A member's registration for a sign-off class lets them onto the machine for the class in the same way, using their own badge.
+- **EVT-37 Every use is on the record:** which pass, which door or device, when, and the answer. The class's page shows who came in on a pass and when.
+
+A pass is a fixed code sent by email, so it is weaker than the badge. That is why it is narrow (SEC-36). A reader that cannot reach the server refuses a pass.
+
+### 11.8 Instructors' time and pay
+
+The treasurer pays instructors for some classes and not for others, depending on the class (D83).
+
+- **INS-1 Who taught is a record.** Every meeting of a class records each instructor who taught it (EVT-11). A class nobody was paid for is recorded as well, so that the hours people give are counted.
+- **INS-2 Start and stop times.** For each meeting, each instructor has the time the class was scheduled to start and end and the time they really started and stopped, taken from the buttons on their dashboard (POR-12). Where a button was not pressed the scheduled time stands, and the record says so. An admin with the permission can correct a time, with a reason, and the correction is audited.
+- **INS-3 A pay arrangement on each class.** Each class says how its instructors are paid, starting from what its course says and changeable for that class by the events role or the treasurer:
+
+  | Arrangement | Worked out from |
+  |---|---|
+  | None | Nothing is owed. The class is taught by a volunteer |
+  | A set amount | For the class, or for each meeting of it |
+  | By the hour | The hours scheduled, or the hours really taught (INS-2), as the class says |
+  | By the head | The number of people who showed up |
+  | A share of the fees | The class fees really collected, after refunds, with or without the materials fee |
+
+  No-show fees are added to whichever applies (EVT-23). Where a class has several instructors, the class says how the amount is shared.
+- **INS-4 Earnings are worked out when attendance is handed in.** Each is a line for one instructor and one class, and it shows the facts it was worked from: the hours, the head count, the fees collected, the rate. Lines are only ever added (P7). A refund made afterwards, or a correction, is a new line that says what it corrects.
+- **INS-5 The treasurer reviews before anything is owed.** New earnings wait in the treasurer's queue. The treasurer approves them, or changes an amount with a reason.
+- **INS-6 Payment is recorded, not made.** The treasurer pays instructors outside the system, by check or transfer, and records the payment against the approved lines it covers: how it was paid and its reference. Those lines then show as paid. Paying through a payment provider is a later option.
+- **INS-7 The instructor sees their own.** In the portal: every class they taught, the times, what each earned, what is approved and what has been paid. They can question a line, which goes to the treasurer's queue.
+- **INS-8 Reports for the treasurer.**
+
+  | Report | Shows |
+  |---|---|
+  | Owed now | Approved and unpaid earnings, by instructor, with the classes behind each |
+  | By instructor, for a period | Classes and meetings taught; hours scheduled and hours really taught; people registered, showed up and passed; fees collected; earnings by arrangement; approved, paid and still owed |
+  | By class | What the class took in, what its instructors earned, what was left |
+  | Paid in a year | The total paid to each instructor, for the hackerspace's tax reporting |
+  | To look at | Classes with no pay arrangement set; meetings with no start or stop recorded; earnings waiting longer than they should |
+
+  Each can be run for any past period, exported, and sent on a schedule (REP-2, REP-5).
+
+## 12. The member portal
+
+- **POR-1 Responsive.** Every portal page works from a 360-pixel phone to a desktop, with the same abilities.
+- **POR-2 Installable.** On a phone the portal installs to the home screen and opens like an app, full screen, with its own icon. It replaces the Wild Apricot member app and admin app that members and instructors use today.
+- **POR-3 Works offline.** Once installed, the portal opens with no network. It shows the member's name, their last known standing with how long ago it was checked, and a banner saying it is offline. Anything that needs the network is greyed out. The cached page itself holds no personal data; the phone fills it in from what the portal stored at sign-in. The service worker caches that generic page and never an answer to a signed-in request, and a test asserts it. The stored name and standing are cleared at sign-out, and no credential for the API is kept on the phone (API-16).
+- **POR-4 The badge** is one tap from the home screen, full brightness, and works offline for as long as ACC-27 allows (section 10.3).
+- **POR-5 Enrollments.** A member sees the phones enrolled for their badge, when each was last used, and can revoke any.
+- **POR-6 Membership, services and payments.** Standing in plain words, next charge and amount, invoices and receipts, changing the payment method, changing plan, pausing and canceling. The extra services the member holds, the unit and expiry of each, and taking or ending one (section 7.2). A payment problem is a banner at the top of every page until it is fixed (PAY-23).
+- **POR-7 Certifications and devices** are CERT-10.
+- **POR-8 Events.** The calendar, my registrations, waitlist offers, canceling, asking for a class (EVT-17). Instructors get the needs-a-teacher board (EVT-18).
+- **POR-9 Profile and preferences.** Contact details, emergency contact, agreements signed with the version of each and whether the member is current, signing a new one, mailing list subscriptions, how to be notified (NTF-3), linking Slack (SLK-2).
+- **POR-10 Device board** (Next). Which devices are free, in use or out of service.
+- **POR-11 Accessible.** WCAG 2.1 AA.
+- **POR-12 The teacher card.** The instructor's dashboard: a very simple screen made for a phone (D83). An instructor's portal home shows the class they are teaching today or next: time, room, how many are registered and how many have arrived. Opening it gives:
+  - a **Start class** and an **End class** button, which record when the instructor really started and stopped (INS-2);
+  - the roster, with two marks beside each name: **showed up** and **passed**. A tap sets each; scanning a person's badge or pass sets "showed up" (EVT-9);
+  - each person's waiver state, and a way to send the class a message;
+  - **Hand in**, which closes the class's attendance (EVT-24) and grants the certification to everyone marked as passed (EVT-10).
+
+  Nothing else is on it. It works one-handed, with large targets, and keeps working on the building's network when the internet is down.
+- **POR-13 Notices in the portal** (Next). A list of the member's recent notifications, and push notifications to the installed portal on phones that support them.
+- **POR-14 The directory** (section 7.3): searching it, and choosing whether and how to be listed.
+- **POR-15 Pages** (section 12.1): the members-only pages and files.
+- **POR-16 Sign-in and security.** A member sees where they are signed in and can end any one or all of them (SEC-21), turns a second factor on or off (SEC-2), and makes or revokes a personal token (API-18). Whatever touches how they sign in is done on the server's sign-in pages, which the portal sends them to (API-13).
+
+### 12.1 Pages and files
+
+The hackerspace keeps pages and documents in Wild Apricot that only members should see.
+
+- **CNT-1 A page has an audience.** Admins write a page (formatted text, images, attached files) and choose who may see it: everyone, members in good standing, a role, or holders of a certification.
+- **CNT-2 Shown where it belongs.** Pages appear in the portal's navigation for the people who may see them. A signed-out person following a link to a members-only page is asked to sign in; a person without the right to it is told why.
+- **CNT-3 Files obey the page.** A file attached to a page can be fetched only by someone who may see the page. Its address cannot be guessed, and it is never served from a public folder.
+- **CNT-4 Versions.** Every change to a page is kept, with who made it.
+- **CNT-5 Not a website builder.** No themes and no layouts. The public website and the wiki remain what they are, and the wiki restricts its own pages by its own sign-in. Doing that through a shared sign-in is a future feature (section 5.6).
+- **CNT-6 Brought across.** The existing members-only pages and files are moved at migration (question 45).
+
+## 13. Admin screens
+
+- **ADM-1 Lists.** People, memberships, services, invoices, events, registrations, certifications, devices, integration keys and access records each have a list with search, filters, saved views and export.
+- **ADM-2 The person page** shows everything about one person in one place: standing, ledger, services, agreements, certifications, credentials and enrollments, registrations and no-shows, messages sent, access record and audit trail, with the actions admins can take.
+- **ADM-3 Roles and permissions** are section 13.3.
+- **ADM-4 Providers.** Install, enable, configure and test each provider, and see its recent faults.
+- **ADM-5 Hooks and webhooks.** Subscriptions, the delivery log, failed deliveries and replay.
+- **ADM-6 Reports** are section 13.2.
+- **ADM-7 Tablet check-in mode.** An admin, or an instructor of the event, sets a tablet up for one event. The tablet then holds a token of its own, good only for that event's check-in and waiver operations, and not its maker's own sign-in (API-21). So it can be left at the door: attendees check themselves in and sign the waiver on it (EVT-9, AGR-5). It finds a name only as the name is typed, never shows the roster, and shows nothing else about a person. Its token ends when the event's window ends or when its maker ends it, and it is listed among its maker's sign-in sessions (SEC-21). A waiver signed on it names the tablet's maker as its host (AGR-2). Whether a waiver signed that way is good enough is question 59.
+- **ADM-8 Front desk mode** (Next). The same tablet idea at the entrance, with a token of its own in the same way: nonmember sign-in, waiver signing, recording a tour.
+- **ADM-9 Queues** are section 13.1.
+- **ADM-10 Hand-over.** A person turns up on the night and their details are missing or out of date. A volunteer signed in on a tablet or laptop finds the person, or starts a new record, and hands the device over. The screen now shows only that person's own forms, and shows them empty: contact details, emergency contact, agreements to sign, a photo of their ID taken with the device where the hackerspace keeps the image (MEM-18), a payment method in the provider's fields where none is saved, paying what is owed, and registration for tonight's event. The forms and the provider's card fields refuse the browser's saved values where the browser allows it. Nothing else can be reached from the device (SEC-33). Finishing, or a short time idle, locks the screen. The volunteer reopens it with their own second factor or PIN, sees what the person entered beside what was on file, and accepts it. The audit trail records that the person entered the details themselves, in a hand-over started by that volunteer (AUD-5). The device recommended is the person's own phone (ADM-11) or a tablet kept for the purpose. A person who needs a new sign-in address is helped under MEM-21, not in a hand-over.
+- **ADM-11 Or on their own phone.** From the same screen the volunteer shows a code the person scans. The code works once and for a few minutes, and opens the same hand-over, with the same narrow scope, on the person's phone (SEC-33). The volunteer's screen shows when the code has been used and when the person is done.
+- **ADM-12 The payments board** is PAY-35.
+
+### 13.1 Queues: what needs a person
+
+A volunteer who signs in should see what needs doing without hunting for it (P13).
+
+- **QUE-1 Each role has a home** listing its queues with a count on each.
+- **QUE-2 An item is in a queue because of a fact, and leaves when the fact changes** (P6). Nobody ticks an item off; paying the invoice, signing the waiver or assigning the instructor removes it. A person can add a note or take an item so that two people do not work the same one.
+- **QUE-3 The launch queues:**
+
+  | Queue | Role | An item is |
+  |---|---|---|
+  | Payments to recover | Membership | An open recovery case that needs personal contact (PAY-26) |
+  | Members without access yet | Membership | Joined, and no orientation after longer than it should take |
+  | Guardian missing | Membership | A member under 18 with no guardian on record (AGE-8). They are refused wherever a guardian is required until one is added |
+  | Leaving | Membership | A membership ended with something still held (MEM-19) |
+  | Expired services | Shop steward, membership | A service expired with its unit still occupied (SVC-6) |
+  | Waivers missing | Events | Registered for an upcoming event and not current (AGR-9) |
+  | Attendance due | Events | An event ended and attendance was not handed in (EVT-24) |
+  | Instructor pay | Treasurer | Earnings waiting for approval, approved earnings not yet paid, and lines an instructor has questioned (INS-5, INS-7) |
+  | No-shows to confirm | Board | A no-show awaiting confirmation, or an appeal (EVT-21, EVT-22) |
+  | Needs a teacher | Events, instructors | A course with demand or a class without an instructor (EVT-18) |
+  | Listings to post | Events | An event published somewhere that has to be posted by hand, or changed or canceled after it was (EVT-38) |
+  | Class demand | Events | Requests or expiring certifications over the threshold with nothing scheduled, or a course not meeting demand (EVT-20, REP-10) |
+  | Device problems | Shop steward | A reported problem, or a device out of service (ACC-19) |
+  | Gone quiet | System admin | An integration key that should call regularly has not: a reader that lost power or network, a script that stopped (INT-14) |
+  | Disputes | Treasurer | A chargeback to answer (PAY-11) |
+  | Payments with no member | Treasurer | A payment a provider reported that matched nobody, or that arrived after the member moved to another method, or a subscription matched by email whose id waits to be confirmed (PAY-55, PAY-59) |
+  | Unreachable | Membership | A person whose email bounces and who has no other working channel (NTF-6) |
+  | System faults | System admin | Failed jobs, failed hook deliveries, provider faults |
+
+- **QUE-4 Queues reach Slack.** A queue can post a daily summary, or each new item, to an admin channel (SLK-6).
+
+### 13.2 Reports
+
+Reports serve people who meet monthly and decide things, so each one has to be right, be the same every time it is asked, and arrive without being fetched.
+
+- **REP-1 Every number has one definition.** "Active member", "joined", "left", "recovered" and every other counted thing is defined once in writing, shown beside the report, and computed the same way wherever it appears.
+- **REP-2 Any date, not only today.** Because standing and the other states are derived from recorded facts (P6), a report can be run for any past date and give what was true then: members in good standing on the last day of a quarter, who held a certification on the day of an incident.
+- **REP-3 Every list is a report.** Any admin list can be filtered, grouped, totaled, saved as a named view and exported.
+- **REP-4 A catalogue of built-in reports,** below, each with fixed definitions.
+- **REP-5 Delivered on a schedule.** Any report or saved view can be sent to a role or posted to a Slack channel daily, weekly or monthly. The board's monthly summary is one of these.
+- **REP-6 Reports are API operations** (P1). A spreadsheet or an outside tool can pull a report with an integration key that holds the permission for it (PRM-12).
+- **REP-7 Permissions and audit.** A report shows only what the reader's role may see. Any path by which the personal data of more than one person leaves the system is an export: a list exported from a screen (ADM-1, REP-3), a report or saved view sent on a schedule (REP-5), a report pulled with a key (REP-6), a webhook marked as carrying personal data (INT-8). Each needs the permission to export personal data, and each is recorded: who, what, how many rows, and to whom. For a scheduled send the recipients are worked out when it is sent, not when it was set up.
+- **REP-8 Heavy reports run in the background** and tell the person when they are ready.
+- **REP-9 Trends.** Reports that count something over time show the trend and the comparison with the period before.
+- **REP-10 Unmet demand is measured.** For each course: how many times it was offered, how often it filled, how quickly, how many people were still on the waitlist when it started, how many waitlist offers ran out unanswered, and how many people asked for it while nothing was scheduled. A course that regularly starts with people still waiting is flagged as not meeting demand on the events report, the board summary and the demand board (EVT-20). What counts as "regularly" is a setting.
+
+The catalogue at launch:
+
+| Area | Reports |
+|---|---|
+| Board summary | One page: members by plan and standing, joins and departures, income by kind, failed payments and recovery, class activity, anything in a queue too long |
+| Membership | The roll by plan and standing; joins, departures and net change by month; how long members stay; the joining funnel (tour, paperwork, payment, orientation, first visit); members not seen for a while; lapsed members; households; the voting roll (MEM-17); members by age band, young members with no guardian on record and members about to change band (AGE-9) |
+| Money | Income by kind and month (dues, services, classes, fees, donations); sales tax collected, with taxable and untaxed sales (PAY-69); what providers paid out against the ledger, with fees; who is behind on what, across membership and services (PAY-35); invoices outstanding by age; renewals expected in the coming weeks; refunds and disputes |
+| Failed payments | Open cases by age and state; recovery rate and days to recover; amount at risk and amount lost; failures by reason; which step led to the fix (PAY-31) |
+| Services | By state; expired with the unit still held; expiring soon; free units; waiting lists; income by service; included units by plan and role (SVC-7) |
+| Waivers | Current and not current; by version; running out soon; unsigned for upcoming events (AGR-9) |
+| Certifications | Holders of each; expiring soon and expired; grants by month and by who granted; how many members can use each device |
+| Events | Seats filled; registrations, attendance and no-shows; income per event; by course, category and instructor; courses not meeting demand, with waitlist and request numbers behind each (REP-10); courses not taught for a while; nonmembers who later joined |
+| Instructors | The treasurer's reports on instructors' time and pay (INS-8) |
+| Access | Entries by hour and day; device hours; refusals by reason; reader uptime; time out of service per device; how much the access cards are still used (ACC-22) |
+| Messages | Blasts delivered, bounced, complained about and unsubscribed from; list sizes over time; notifications that could not be delivered |
+| System and security | Provider faults, failed jobs, rate limit hits, refused sign-ins, permission refusals; every admin with their roles and when each was last used (PRM-8) |
+
+What the board and the treasurer look at every month today is question 36; those reports are built first and checked against Wild Apricot's numbers during the side-by-side period (MIG-6).
+
+### 13.3 Permissions
+
+Admins are not all permitted the same things, and what a member may do depends on their age. One permission system holds both (D50, D51), so there is a single place to see and to set who may do what.
+
+- **PRM-1 Everything is a permission.** Every API operation requires one named permission (SEC-1). The names form a fixed catalogue, grouped by area: members, money, events, certifications, access, messages, reports, system. Nothing is allowed by default.
+- **PRM-2 Levels within an area.** In each area the permissions fall into levels, each including the ones below it:
+
+  | Level | Means | Example, in money |
+  |---|---|---|
+  | View | See it | Read a member's invoices |
+  | Work | Do the everyday job | Record a check; log a contact on a recovery case |
+  | Manage | Change how it runs, and take the sensitive actions | Refund; change a plan's price; waive a fee |
+
+  A few permissions stand apart from the levels because each is sensitive by itself: opening an identity document, exporting personal data, changing roles, changing a provider's keys, suspending a person, confirming a no-show fee or an appeal, changing another person's sign-in address, resetting a second factor, and merging two records where either has a sign-in.
+- **PRM-3 Roles are data.** A role says which level it has in each area, plus any of the permissions that stand apart. A system admin creates, changes or retires a role on a screen, with no code. The system starts with a few. The table is a proposal for the board to correct (question 52), not a decision:
+
+  | Role | Members | Money | Events | Certifications | Access | Messages | Reports | System |
+  |---|---|---|---|---|---|---|---|---|
+  | System admin | Manage | View | Manage | Manage | Manage | Manage | Manage | Manage |
+  | Board member | Manage | View | View | View | View | Work | Manage | None |
+  | Membership | Manage | Work | View | View | View | Work | View | None |
+  | Treasurer | View | Manage | View | None | None | None | View | None |
+  | Events | View | Work | Manage | View | None | Work | View | None |
+  | Instructor, for their own classes | View | None | Work | Work | None | Work | None | None |
+  | Shop steward, for their own shop | View | None | View | Manage | Manage | Work | View | None |
+  | Communications | View | None | View | None | None | Manage | View | None |
+  | Front desk | Work | View | Work | None | None | None | None | None |
+
+  Of the permissions that stand apart: changing roles and provider keys belong to the system admin; suspending a person, and confirming a no-show fee or an appeal, to the board; opening an identity document to membership and the board; exporting personal data to the system admin and the board; resetting a second factor to the system admin (D118), with merging two records where either has a sign-in; changing another person's sign-in address to membership and front desk, and for a person who holds a role to the system admin (MEM-21). The instructor of an orientation class is also given two single permissions, for the people completing that class: recording that an ID was checked (MEM-18) and binding a card (ACC-18). Who holds these additions is proposed (R35).
+- **PRM-4 A person can hold several roles** and has the most that any of them gives.
+- **PRM-5 A role can be limited** to one shop area, one course or one mailing list: the shop steward of the wood shop, an instructor for their own classes.
+- **PRM-6 A role can be given for a time** and ends by itself, as for a helper at one event.
+- **PRM-7 Nobody raises themselves.** A person cannot change their own roles and cannot grant a permission they do not hold, and the last system admin cannot be removed. Granting or changing a role asks for a fresh proof (SEC-59), takes effect at once and is in the audit trail, and making someone a system admin is also told to the board afterwards (D127). The same holds for a key: its maker cannot give it a permission they do not hold (PRM-12). As the starting table stands, nobody holds both the permission to change roles and the money area's highest level, so nobody could give the treasurer's role. How that is settled is question 60.
+- **PRM-8 Seeing who may do what.** For any person: what they may do, and which role gives it. For any permission: who holds it. For any refusal: which permission was missing. A report lists every admin with their roles and when each was last used, so powers nobody uses can be taken back. The same report lists every key that reads personal data, with its end date and last use (PRM-12), every webhook subscription that carries personal data (INT-8), and who may have a shell on the server (OPS-31).
+- **PRM-9 Age bands are defined in the same place** (D51): where the lines between them are drawn, and each band's default line for a newly added device, area or course. Age gives and takes nothing at the level of the account (D73). What a band may do at a device, area or course is set there (PRM-13).
+- **PRM-10 An age line is a limit; a role is a grant.** A device's, area's or course's line for a person's age says the most they may do there, and no role lifts it: a seventeen-year-old who is made an instructor is still seventeen. An exception for one person is an explicit grant by someone permitted to make it, with a reason and an end, and it is recorded.
+- **PRM-11 One answer.** "May this caller do this, to this record?" is answered by one piece of code (P5), from the person's roles, their age band, any exception, their relationship to the record (PRM-15), and the scope of the credential they came with (API-24). The API asks it before every operation, the screens ask it to decide what to show, and the access decision (section 10.1) asks it for the age part of its answer. Because the credential's scope is part of the question from the first day, a narrower credential of a new kind is new rows and no new code.
+- **PRM-12 Integration keys use the same catalogue.** A key is given named permissions from it and can be narrowed further to chosen devices and areas (section 5.3). A maker cannot give a key a permission they do not hold, or one that is for a person only (PRM-14), and making or replacing a key asks for a fresh proof (SEC-59). A key that reads the personal data of more than one person can be made only by someone who holds the permission to export personal data. It is made at once, with no second person and no delay, and the board is told afterwards (D127). It carries an end date, appears in the report of PRM-8 with its last use, and every pull it makes is recorded as an export (REP-7). The card system's key and a reader's key have fixed shapes (ACC-21, ACC-24), and a frontend's key holds one permission (API-17).
+- **PRM-13 Granular by device, area and course** (D72). Every device, area and course carries a line for each age band (AGE-4). Whoever is permitted to configure it sets its lines, so a shop steward sets them for the machines in their own shop and an events admin for a course. A newly added one starts from each band's default (AGE-3). Any change to a line is audited like any other permission change, and the screen shows who it lets in and who it shuts out before it is saved.
+- **PRM-14 What a delegated credential may never hold.** One list, kept here and applied to every credential that is not a person signed in:
+  - **No integration key, personal token or app, whoever makes it:** opening an identity document; changing roles or what a role may do; a provider's keys and settings, and system settings; making or replacing a key; a refund; resetting a second factor; changing a sign-in address. The catalogue marks these permissions as for a person only.
+  - **No personal token or app, in addition:** anything that asks for a fresh proof (SEC-59), any export of personal data, the access check, enrolling a badge, and the badge's key itself, which does not leave the member's phone.
+
+  A key reads personal data only under PRM-12.
+- **PRM-15 Acting for another person** (D124). A person reaches another person's record only through one of these relationships, each of them on record, and only as far as its row says. PRM-11 answers for each, and the test of SEC-10 has a case for each. The rows give each relationship the least that the other requirements need (R34).
+
+  | Relationship | What it may see | What it may do |
+  |---|---|---|
+  | Payer of a household (MEM-2) | The account: what each person on it is charged for, and what is owed and paid (PAY-32) | Pay; change the account's payment method (PAY-9); add a person to the plan or take one off |
+  | Guardian of a person under 18 (AGE-8) | That person's profile, agreements and registrations | Sign their agreements (AGR-8); register them for an event and cancel it (AGE-6); keep their contact details and emergency contact up to date |
+  | Instructor of a class (EVT-11) | The roster: each attendee's name, whether they have arrived, and their waiver state | Check in, mark who completed, hand in attendance, send the class a message |
+  | The person who registered someone else (AGR-5) | That one registration | Cancel it |
+
+  Nothing else of the other person's record is reached: not their access record, their sign-in, their payment method or their documents. A guardian acts from their own sign-in and never shares the young person's (MEM-20), and a guardian's reach ends on the eighteenth birthday (AGE-7). What more a payer may see of another adult on their account, or a guardian of a young person, is question 61.
+
+## 14. Messages, notifications and mailing lists
+
+### 14.1 Transports and channels
+
+- **MSG-1 One messaging interface.** Every message leaves through `messageTransport`, whatever it travels on: email, text or Slack. A transport declares which of these it carries and which kinds of destination it can reach: one person, or a shared place such as a mailing list or a Slack channel. **Amazon SES is the first transport, for email.** Slack is the second (section 14.4). Text is a third, with its own provider (question 34). Another chat service, or another email service, would be one more transport and nothing else.
+- **MSG-6 Bounces and complaints.** The transport reports back when an address fails or a recipient marks a message as spam. The address goes on a do-not-send list that every later send obeys, and the person's record shows that the channel is not working so admins or the member can fix it.
+- **MSG-8 The message record.** Every message to a person is kept on their page with its channel and delivery state.
+- **MSG-9 SMS.** Texts are sent today, so they are needed at launch (D52). The system itself sends a text for three things only (D94): a payment problem that email did not fix (PAY-23), a waitlist place that has to be confirmed soon (EVT-31), and a closure of the building (EVT-27). An admin can also send a blast by text to the people who agreed to texts (MSG-4, D102). Every other notification goes by email and Slack. Sending texts needs recorded consent per person, handling of STOP and HELP replies, and sender registration with the carriers. The consent wording follows the terms the hackerspace already publishes for its text messages. Which service carries texts today is a fact still to find (question 34).
+- **MSG-10 Sending health.** Before the member system sends its first message to members, which is the invitation to claim their records (MIG-4), the sending domain is set up so mail is trusted (SPF, DKIM, DMARC) and the SES account is approved for production sending.
+
+### 14.2 Notifications
+
+A notification is a message the system sends by itself because something happened. There are many, so they are defined in one place and behave the same way.
+
+- **NTF-1 One catalogue.** Each notification is defined once: the hook that triggers it, who is told (the person concerned, the payer, a role, a channel), the channels it may use, whether the person can turn it off, when it goes (at once, at a decent hour, in a daily summary) and its wording per channel. Admins can read the whole catalogue, edit the wording, preview it and send themselves a test (MSG-2).
+- **NTF-2 Channels.** Email, text, Slack direct message, Slack channel, the portal (POR-13), and the reader's display for the few things worth saying at the door.
+- **NTF-3 Preferences.** A person chooses, per kind of notification, which channels they want. Notices about their own money, registrations, waiver, certifications, security and closures cannot be switched off entirely: the person picks the channel, and at least one stays on.
+- **NTF-4 Sequences.** A notification can be a series of steps over days that widens its channels as it goes (PAY-23). Each step first checks that its reason still holds, so nobody is chased for something already done.
+- **NTF-5 Admin notices go to roles and channels,** never to one named person (P13).
+- **NTF-6 Falling back.** When the chosen channel fails (an email bounces), the next one the person allows is tried. A person with no working channel appears in the Unreachable queue.
+- **NTF-7 No storms.** Repeats are collapsed, optional notices are capped per person per day, and low-urgency ones are gathered into a summary. Texts and push notifications keep to decent hours.
+- **NTF-8 On the record.** Every notification sent is on the person's page (MSG-8).
+- **NTF-9 Some security notices go everywhere.** A new enrollment, a card bound or changed, a changed sign-in address, a reset second factor and a claimed record are told on every channel the person has, whatever they chose (NTF-3), because the one channel they chose may be the one an intruder is reading.
+
+- **MSG-2 The launch catalogue:**
+
+  | About | The person is told when |
+  |---|---|
+  | Membership and money | Joined; a step is still to do; payment received; renewal coming (yearly plans); card expiring; payment failed (the sequence in section 8.4); grace ending; lapsed; plan changed; paused, resumed, canceled; refund made |
+  | Services | Taken; unit assigned; expiring; expired; a unit is free for someone waiting |
+  | Waiver | Unsigned before an upcoming event; signature running out, where the agreement is set to expire |
+  | Certifications | Granted; expiring, with the next refresher; expired; revoked |
+  | Events | Registered; reminder before the event; changed; canceled; a waitlist seat offered, with the time left to confirm; the offer about to run out; the offer passed to the next person; a requested class is scheduled; no-show recorded, with the appeal link; fee due |
+  | Instructors | A class needs a teacher; assigned to a class; roster summary before class; attendance due |
+  | Access and security | New phone enrolled; credential replaced; sign-in from a new device; password changed; sign-in address changed, sent to the old address; second factor set up, removed or reset; record claimed; identity document opened |
+  | Everyone | A closure declared and lifted |
+
+### 14.3 Mailing lists and blasts
+
+- **MSG-3 Mailing lists, two kinds.**
+  - A **computed list** follows the roll by itself: all members in good standing, members on a plan, holders of a certification, people registered for an event, instructors. It is derived when used (P6), so it is never out of date and never maintained by hand.
+  - A **subscribed list** is one people join and leave: the newsletter, class announcements. The public can join from the website, and an address is added only after its owner confirms it from an email.
+- **MSG-4 Blasts.** Admins write a message, preview it, send themselves a test, pick one or more lists and send now or at a set time. A person on several chosen lists gets one copy. Sending is paced to what the transport allows. A blast can go by email, by text to those who agreed to texts, to a Slack channel, or any mix of these, from launch (D102).
+- **MSG-5 Consent and unsubscribing.** Every blast carries a one-click unsubscribe, in the message and in the header mail applications use, and the hackerspace's postal address. A person manages their subscriptions in the portal or from the link without signing in. The one-click unsubscribe of mail applications is a request of its own kind. Opening any other link changes nothing until a button on its page is pressed (SEC-32). Notifications about a person's own business (NTF-3) are not blasts.
+- **MSG-7 Who may send.** Sending to a list is a permission, and it can be granted per list: a shop steward may write to holders of their shop's certifications and no one else.
+- **MSG-11 Moving the lists.** The mailing lists, subscriptions and, above all, the unsubscribe records and the consent to texts come across at migration from wherever each is kept today (MIG-2, MIG-9), so nobody who opted out is contacted again. Where consent to texts cannot be shown, it is asked for again before any text is sent.
+
+### 14.4 Slack
+
+Slack is where members and admins already talk, so the system reaches people there instead of asking them to look somewhere new.
+
+**Slack is not a separate kind of integration. It is one more message transport, beside email and text** (MSG-1, D41). A notification or a blast addressed to a person arrives as a direct message, and one addressed to a shared place arrives in a channel. The core never names Slack.
+
+- **SLK-1 What the Slack transport can do.** Like any transport it declares its abilities (INT-4): delivering to a person, delivering to a channel, and keeping a channel's membership in step with a mailing list. The email transport declares the first two, with a mailing list as its shared place.
+- **SLK-2 A person's Slack address.** A person's Slack account is one of their contact points, like their email address and their phone number. They add it in the portal, it is matched by email and confirmed by them, and admins can see who has one and who has not.
+- **SLK-3 Invited at joining.** A new member is invited to the workspace as part of joining. Where the Slack plan does not allow that by API (question 33), admins get a one-step prompt to do it.
+- **SLK-4 Channels follow the roll.** An automatic channel is one tied to a computed mailing list (MSG-3). The system adds people when they qualify and removes them when they no longer do, with no person involved (D96).
+  - **The members' channel** is the one automatic channel at the start, tied to members in good standing or in grace. A person is removed when their membership has lapsed past its grace period, never during it: a failed payment that is still being put right removes nobody. They are removed from the channel, not from the workspace, they are told, and coming back adds them again by the same rule.
+  - **A settings screen** lets an admin with the permission make a channel automatic by tying it to a list (an instructors' channel to holders of instructor certifications, an admin channel to a role), or take one off. Taking a channel off stops the adding and removing and leaves the people in it where they are.
+  - Where Slack's API does not allow adding and removing on the workspace's plan (question 33), admins get a one-step prompt, as in SLK-3.
+- **SLK-5 Notifications addressed to a channel.** A notification's audience can be a channel (NTF-1). Admins choose which channel, with the wording. The launch ones: a class published or with few seats left; a class that needs a teacher; a requested class over the threshold; a device reported broken, out of service or back in service; a closure declared or lifted; a new member's welcome.
+- **SLK-6 Admin alerts.** Queue summaries and urgent items go to admin channels: failed payments and cases needing contact, expired services, attendance due, readers offline, provider faults, disputes, security alerts.
+- **SLK-7 Direct messages** carry a person's own notifications when they choose Slack as a channel (NTF-3).
+- **SLK-8 Acting on a Slack message.** A direct message carries single-purpose links, each doing one thing, exactly as an email does (SEC-32). A post in a channel is read by everyone in it, so a link there carries no authority: it opens the member system at the right page, where the person signs in and acts under their own permission, and the audit trail has a person. That is how an instructor offers to teach from the needs-a-teacher post, an admin marks a recovery case as contacted from the alert, and a member opens the form to report a broken device (ACC-19). Nothing runs inside Slack. Typed commands that answer inside Slack ("what can I use") are Later.
+- **SLK-9 Nothing personal in a channel.** A person's payment state, standing, no-shows or waiver state is only ever sent to that person directly or to a private admin channel.
+- **SLK-10 Reports on a schedule** can be sent to a channel like any other message (REP-5).
+- **SLK-11 Slack down changes nothing else** (P8). Posts and messages wait and retry; the notification falls back to another channel (NTF-6).
+- **SLK-12 A channel for the people who completed a course** (D98). A course's settings ask for a Slack channel, which is optional. It is an automatic channel like any other (SLK-4) and appears on the same settings screen. Everyone who completes a class of that course is added from the moment the instructor hands in the class with them marked as passed (EVT-10). By default the channel follows completion alone, so nobody is ever removed. The course can instead tie it to holding the certification now, and then an expired or revoked certification removes the person, as the members' channel does for a lapsed membership.
+
+What the hackerspace's Slack plan permits through its API, particularly inviting people and managing channel membership, is to confirm (question 33).
+
+## 15. Security, privacy and audit
+
+Registration, joining, checkout and mailing list sign-up are on the public side, open to anyone on the internet. A site that takes card payments from strangers is probed by automated tools within days of going live. Security is therefore part of the design from the first operation, not a later pass (P12).
+
+### 15.1 Who may call, and how often
+
+- **SEC-1 A permission on every operation.** Every API operation declares who may call it in the specification. An operation that declares nothing cannot be deployed: a test fails.
+- **SEC-7 A rate limit on every operation, from the start.** Every API operation also declares its rate limit class in the specification, and the same test fails without one. The limiter is part of the API layer that every request passes through; no operation can be written around it.
+  - Limits are counted **by source** (network address for the public, the person for a signed-in caller, the token for a personal token, the key for an integration, a reader's key included) and also **by target** (sign-in attempts per account, emailed links per address, seat holds per event). An IPv6 caller is counted by its /64 prefix at least, since one home connection has more addresses than any counter. An attacker who rotates addresses still cannot flood one inbox, guess one password or hold every seat in one class.
+  - The classes at launch: public reading, public writing, sign-in, checkout, signed-in member, admin, integration, access check, incoming notification. The numbers are settings, not code.
+  - A caller over the limit gets HTTP 429 with the time to wait. A real person who trips a limit sees a plain message, never a broken page.
+  - Limits hold across every server process, and the caller's address is worked out as SEC-54 says and in no other way.
+  - Admins can see what is being limited and can block an address or a range.
+- **SEC-10 Only your own records, and what a relationship gives.** A member's token reaches that member's records, and another person's only through a relationship on record (PRM-15).
+  - Every operation that takes an id is tested with another person's id and must refuse, with a case for each relationship.
+  - A record that is not the caller's is answered as not found, exactly as one that does not exist, so nobody can count records by the answers.
+  - Every id that leaves the server, in an API path, an answer, a link or a code, is a long random value, never a counter and never a database key. A person's is the one of SSO-12.
+  - Every field of a person is in a visibility class declared in the specification. One operation returns different fields to different callers by those classes (SEC-6, EVT-11, DIR-1), and lists are filtered and sorted only on fields the caller may see (API-5).
+- **SEC-11 Least privilege throughout** (section 13.3). Roles carry only the permissions they need. An integration key is limited to chosen permissions, never more than its maker holds (PRM-12). A reader's key can do a reader's operations for its own device or area and nothing else (SEC-22).
+- **SEC-32 Single-purpose links.** A link sent to one person, in an email, a text or a Slack direct message, does exactly one thing, and never signs the person in to anything else.
+  - **Opening a link never acts.** It shows a page, and the act is a press on that page, because mail scanners and message previews open every link they see. The one exception is the one-click unsubscribe that mail applications use, which is a request of its own kind and not the opening of a link (MSG-5).
+  - **No link changes how a person signs in or is recognized:** not a sign-in address, a password, a second factor, an enrollment or a card. Each of those needs the person signed in (MEM-21, SEC-2, ACC-26, ACC-18).
+  - **The secret** in a link has at least 128 random bits and is kept on the server as a fingerprint. On arrival it is exchanged for a token good for that link's one thing, and is taken out of the address (API-19). A page opened from a link sends no referrer, and the secret is never logged (LOG-3).
+  - **A link posted to a shared place,** such as a Slack channel, carries no authority. It leads to sign-in (SLK-8).
+  - **Payment attempts** through one link are counted against that link and against the limits of SEC-12.
+
+  Each kind of link, what it may show, the one thing it may do, and how long it lives. The lifetimes are settings, starting as shown (R33):
+
+  | Link | Shows | Does | Lives | Works |
+  |---|---|---|---|---|
+  | Pay what is overdue (PAY-24), or what restarts a lapsed membership (PAY-29) | What is owed on that one case, and for what | Pays it, in the provider's fields | While the case is open | Until it is paid |
+  | Sign an agreement (AGR-5, AGR-10) | The agreement's text | Records that person's signature | Until it is signed | Once |
+  | Manage one registration (EVT-4, EVT-7) | That registration | Cancels it | Until the event ends | Once |
+  | Prove a registration's address (EVT-4) | Nothing | Marks the address proven | Until the event ends | Once |
+  | A waitlist offer (EVT-31) | The offer and the time left | Confirms, paying if there is a fee, or declines | The offer's own time | Once |
+  | Appeal one no-show (EVT-22) | The no-show and its fee | Sends one appeal | The policy's window for appeals | Once |
+  | Confirm details (PAY-37) | Nothing that is on file | Records that the person says nothing has changed | Some days | Once |
+  | Confirm a mailing list sign-up (MSG-3) | The list's name | Adds that address | Some days | Once |
+  | Manage subscriptions, and unsubscribe (MSG-5) | The lists that address is on | Changes them | While the address is on a list | Any number of times |
+  | Stop a recurring donation (PAY-18) | The donation's amount and day | Stops it | While the donation recurs | Once |
+
+  The links by which a person signs in, resets a password, claims a record or takes up a place on a Family plan are not of this kind: they lead to the sign-in pages (SEC-20, MIG-4). A hand-over continued on a person's own phone is opened by a one-time code, not by a link (ADM-11).
+- **SEC-33 A hand-over is its own narrow session** (ADM-10, R20). Its token is good for a short fixed list of operations, written in the specification: the forms of ADM-10, for that one person.
+  - It can never change a sign-in address, a password or a second factor, enroll a badge, bind a card, replace a saved payment method, ask for the download of the person's data, open a stored document, or cancel or change a plan.
+  - It shows nothing that is already on file. The person types afresh.
+  - It cannot read another record or reach an admin screen, and it ends when the person presses Done or after a short time idle, a setting.
+  - While a device is handed over it holds the hand-over's token and nothing else. The volunteer's own sign-in session is parked on the server, and only the volunteer's second factor, or their PIN, brings it back.
+  - The PIN is kept, and is defined (R36). The volunteer sets it for that device when they hand the device over. It is good only for bringing that one parked session back, on that device, within a short set time, and after a few wrong tries a full sign-in is needed. Like the second factor, it is typed on the sign-in pages (API-13). Its least length, the number of tries and the time are settings.
+- **SEC-34 Connected tools** (*Future*, section 5.6) get only what a system admin granted each one, are bound to exact return addresses, must use PKCE, and have their secrets stored hashed.
+- **SEC-35 A stored identity document is the most sensitive thing the system can hold** (MEM-18). Where the hackerspace keeps only the record that an ID was checked (D114), there is no image and nothing below applies. Where it keeps the image, a copy of a driver license is exactly what a thief wants. So:
+  - Each image is encrypted at rest under a key derived from the master key, with a derived key of its own, in the same way as stored credentials (D114, SEC-4), and is stored outside the web root, through `storageProvider`.
+  - An admin opening one needs a permission of its own that few roles carry, and a fresh proof (SEC-59).
+  - The member can view their own only after a fresh proof (D123). Otherwise the portal shows that a document is on file, its kind and who checked it.
+  - Every opening is recorded, the member's own included: who, when, whose document. The member is told of each.
+  - An image never appears in a list, a report, an export, a message, a connected tool or the offline portal, and no key, personal token or link can reach one (PRM-14).
+  - The copy of their data that a person can ask for (SEC-5) lists their documents and includes the images, and it too asks for a fresh proof (D123). Nobody else's copy ever does.
+  - Images are deleted on a schedule once the membership has ended (question 37), and the deletion is recorded.
+  - An image uploaded or viewed from outside the building passes through the front (SEC-56).
+
+### 15.2 The public side
+
+- **SEC-12 Card testing.** Thieves use small payments to test stolen card numbers. Every public payment form counts: an event's checkout, the donation page (PAY-18), joining (MEM-4), a payment link (PAY-24) and paying one invoice another way (PAY-25). Attempts are limited across all of them together, by address, by email and, where the provider gives one, by the payment method's fingerprint, and for each event as well. A burst of declines first puts a challenge on every checkout (SEC-15). Only past a second, higher threshold does public checkout pause by itself. Both alert admins, and both thresholds are settings. The payment provider's own fraud checks stay switched on.
+- **SEC-13 Seat hoarding.** Seat holds are short, limited per address and per email, and never outnumber what one person could plausibly want (EVT-6).
+- **SEC-14 No mail bombing.** Any form that sends email or a text to an address a stranger typed (a registration, a sign-in link, a list sign-up) is limited per address, and the first message to an unconfirmed address carries no text the stranger supplied.
+- **SEC-15 A challenge when needed.** Any public form can demand a challenge (a CAPTCHA or similar) once a threshold is passed. The challenge service sits behind the `challengeProvider` interface.
+- **SEC-16 No telling who is a member.** Public answers and the sign-in pages answer the same way, and take the same time, whether or not an email address is on file ("if that address is known, a link has been sent"). That holds for signing in, resetting a password, joining (MEM-4) and adding a person to a household by their address (MEM-2). A form never offers a password field only to the accounts that have one, and a refusal to sign in never says which part was wrong.
+- **SEC-17 Every input is checked** against the API specification before any code acts on it. Uploaded files (a scanned waiver, a photo) are checked for type and size, stored outside the web root and never served as a page.
+- **SEC-18 The browser.** HTTPS only.
+  - A content security policy on every page. On checkout pages the only outside script allowed is the payment provider's. On the portal no inline script is allowed, and no connection to any host but its own (SEC-19).
+  - Cookies are unreadable by scripts and are set for the exact host only, in the form a browser refuses to let another host overwrite. The API never accepts a cookie as a credential (API-16).
+  - A browser treats every host under one registered name as the same site, so a cookie's site rule is not the protection against forged requests. Every state-changing request to a frontend carries a secret value tied to that browser's entry in the frontend's session store, which the page must present, or is refused on its Origin header. A test sends one from a sibling host name.
+  - No credential is kept in any browser store that a script can read.
+- **SEC-19 Separate faces, and what a frontend holds.**
+  - The public pages, the portal and the admin screens are each deployed on a host name of their own, so the part strangers reach carries no admin function at all. Whether those names sit under a registered name of the member system's own is question 57.
+  - The admin face is a deployment of its own, with its own key (API-17) and its own session store.
+  - The portal's origin holds the badge keys, and any script running there can ask a key to sign (ACC-27). So the portal serves no markup or script written by anyone but the system: text and pictures that people write (EVT-11, CNT-1, DIR-1) are shown there as plain text, or are served from another host name.
+  - A frontend has no database access (P2) and never sees a password or a second factor (API-13). It is still inside the trust boundary for credentials, because its session store holds the token of everyone signed in through it. That store is encrypted, stays on the frontend's host, and loses an entry when the sign-in session ends, from either side (SEC-21). The cookie that names an entry is replaced at sign-in and at each fresh proof.
+- **SEC-62 Nothing private is kept along the way.** Every answer to a signed-in caller or a key, and every file that is not public (an invoice, a members-only file, an export, an image of a document), says that it must not be stored. A test fails without it, and the front's settings never override it. A front stores files of common types by default unless the answer forbids it (section 21), and a stored copy would be served to anyone who asked for the same address.
+- **SEC-63 Every automatic brake says who can trip it and what it costs an honest person.**
+
+  | Brake | Who can trip it | What it costs an honest person |
+  |---|---|---|
+  | Limits by address (SEC-7) | Anyone at that address or, for IPv6, in that /64 | A wait, with a plain message |
+  | Sign-in attempts for one account (SEC-20) | Anyone who knows the address | Slower answers, never a lockout |
+  | Emailed links for one address (SEC-14, SEC-20) | Anyone who knows the address | Nothing in a browser that has signed in before as that person. Elsewhere, a wait |
+  | Seat holds for one event (SEC-13) | Anyone | A seat that looks taken for a few minutes |
+  | The challenge on checkout (SEC-12) | Anyone with a handful of bad cards | One more step when paying |
+  | The pause on public checkout (SEC-12) | The same, past a higher threshold | No class sales and no joining until an admin resumes it |
+  | The cap on unknown codes at a reader (ACC-25) | Anyone at that reader's scanner, or anyone holding its key inside the building | Nothing for a card or badge that is on record. A code the server does not know gets no answer until the cap resets |
+
+### 15.3 Signing in
+
+- **SEC-2 A second factor** (D110, D117, D123).
+  - Every admin signs in with one. That is anyone who holds a role, an instructor, a shop steward and a helper given a role for one event included. A role's powers do not start until its holder has set one up.
+  - It is a code from an authenticator app, or a passkey or security key, whichever the person chooses, for any role. A code sent by email or by text never counts: beside a sign-in link sent by email it would be one factor used twice.
+  - A member may turn a second factor on for their own account, of the same kinds, and from then on signs in with it.
+  - Recovery codes are given when a factor is set up, shown once and kept as fingerprints.
+  - It is typed only on the server's sign-in pages (API-13). A sensitive action asks for it again (SEC-59).
+- **SEC-61 A lost second factor** (D118). A system admin resets an admin's lost second factor, and the reset takes effect at once: the person signs in and sets up a new one. No check of the person and no wait is required. The reset asks the system admin for a fresh proof of their own (SEC-59), is recorded (AUD-3), is told to the person on every channel they have (NTF-9), and is told to every system admin. A member's second factor is reset the same way. A system admin's own is reset by another system admin and, where no system admin can sign in, by the command line tool on the server (OPS-31).
+- **SEC-20 Passwords and links.**
+  - Passwords are stored with a modern slow hash and checked against lists of known-breached passwords. Where those lists come from, and how they are kept current, is to confirm: an outside lookup would be one more provider (P3).
+  - A password has a least length and no rules about kinds of character. The length is a setting, starting at 15 characters where the password is the only factor and 8 where a second factor is always used (R28).
+  - Repeated wrong guesses slow down. They never lock the real member out.
+  - Emailed sign-in and reset links work once and expire within minutes. A link signs in the browser that opens it, never the one that asked for it, and only after a press on the page it opens, which says what is about to happen (SEC-32).
+  - A person who knows only someone's address cannot keep them from signing in. Asking for a new link does not cancel one that has not expired, and a browser that has signed in before as that person is not held to the limit on links for one address (SEC-7).
+- **SEC-21 Sign-in sessions.**
+  - A sign-in session lasts while it is used: a member's phone stays signed in for weeks. It ends when it has sat idle for longer than a set time, when it reaches a set greatest age, when the person signs out, or when it is ended from elsewhere. Both times are settings (R27).
+  - Tokens are short-lived, and the client that holds one renews it (API-15).
+  - A role's powers are live only for a set time after the second factor was last proven in that session, and for a shorter time idle: about twelve hours and thirty minutes to start with (R27). Outside that time the session is a member's session. The portal goes on working, and using a role again asks for the second factor. So an admin's phone neither carries a role's powers for weeks nor signs them out of their own portal every few hours.
+  - A person sees their sign-in sessions: the device, when each was first seen and last used, and whether a badge is enrolled there. Their personal tokens and any check-in tablet they set up are listed with them (API-18, API-21). They can end any one, or sign out everywhere.
+  - A change of password, a change of sign-in address and a reset of the second factor each end every other sign-in session of that person. A suspension ends them all (MEM-10). A change of role takes effect on the next request.
+  - Ending a sign-in session ends every token issued under it at once, and the frontend's copy with it (SEC-19).
+- **SEC-59 A fresh proof, declared on every operation** (D123, D127). A fresh proof is a person proving again who they are at the moment of an action: an admin with their second factor, and a member with their second factor where they have one, otherwise with their password or a new emailed link. It is given on the sign-in pages and nowhere else (API-13).
+  - Every API operation declares in the specification whether it asks for one, beside its permission and its rate limit class (API-10). The test that fails an operation with no permission fails one that says nothing here (SEC-1).
+  - An operation declares one of three: no proof; a proof **each time**; or a **recent** proof, for repeats of low risk, where one given in the last few minutes is enough. How many minutes is a setting.
+  - A proof given each time is tied to its action. The client asks for it naming the operation and the record, the sign-in page says in the server's own words what is about to be done ("Refund this amount to this person"), and the proof then counts for that one call and no other.
+  - A proof is recorded on the token's record, which is where the API layer reads it (API-15). A token with a narrower scope can never give one, so a personal token, a link, a hand-over and a check-in tablet can never do what asks for one (API-24).
+  - No action waits for a second person or for a delay (D127). An admin with the permission and their second factor does it at once, and it is recorded. Five are also told to the board's role afterwards (NTF-5): exporting personal data, changing a provider's keys, sending data to a new outside address, making a key that reads personal data, and making someone a system admin.
+
+  The two tables below are the one home of the list, and any other mention points here. The first holds what a decision names or the requirements call for:
+
+  | Who | Action | Proof |
+  |---|---|---|
+  | Member | Changing the sign-in email address (D123, MEM-21) | Each time |
+  | Member | Replacing or removing the saved payment method (D123, PAY-9) | Each time |
+  | Member | Downloading all their data (D123, SEC-5) | Each time |
+  | Member | Viewing a stored identity document (D123, SEC-35) | Each time |
+  | Member | Changing a password; setting up or removing a second factor (API-13) | Each time |
+  | Admin | A refund | Each time |
+  | Admin | Giving, changing or ending a role, making someone a system admin included; changing what a role or an age band may do (PRM-7) | Each time |
+  | Admin | Exporting personal data, by any path (REP-7) | Each time |
+  | Admin | Changing a provider's keys or settings; changing a system setting | Each time |
+  | Admin | Adding or changing an outgoing webhook (INT-8) | Each time |
+  | Admin | Making or replacing an integration key, a reader's included; registering a client (PRM-12, ACC-7, API-14) | Each time |
+  | Admin | Opening an identity document (SEC-35) | Each time |
+  | Admin | Suspending or reinstating a person (MEM-10) | Each time |
+  | Admin | Resetting a second factor (SEC-61); changing another person's sign-in address (MEM-21); merging two records where either has a sign-in (MEM-14) | Each time |
+  | Admin | Scheduling a job (OPS-12) | Each time |
+
+  The second is proposed (R32): actions that a stolen admin sign-in could otherwise reach with no further proof.
+
+  | Who | Action | Proof |
+  |---|---|---|
+  | Admin | Installing or enabling a provider (SEC-25); changing the tax table (PAY-66) | Each time |
+  | Admin | Revoking an integration key; binding or unbinding a card; revoking another person's enrollment | Recent |
+  | Admin | Granting a certification by hand; changing what a device or area requires, which credentials it accepts or its offline setting; returning a device to service | Recent |
+  | Admin | Assigning a membership without charge; recording a payment made outside; raising an invoice that is charged to a saved method | Recent |
+  | Admin | Editing a notification's wording; sending a blast | Recent |
+  | Admin | Searching the logs; reading the access record; reading the webhook delivery log | Recent |
+
+### 15.4 Readers and the building
+
+- **SEC-22 A reader holds one narrow key.** Its key can do a reader's own operations for what it guards and nothing else (ACC-24), and it works only from the building's own network (SEC-60). A stolen or opened reader gives up that one key, which the shop steward or a system admin revokes in one step. The entries made with the key since it was last known good are then marked doubtful on the access record (ACC-13). A reader on a cached list also gives up its list, which is treated as the cards themselves: every card on it is replaced (ACC-11).
+- **SEC-60 A reader's key and the card system's key work only from the building's own network** (D115). The building's own network is a list of network ranges that a system admin sets on purpose. It starts empty, so until it is set those two kinds of key work from nowhere. A request that presents one of them is refused unless it reached the server directly, not through the tunnel, from an address on the list (SEC-54), and a refusal for this reason alerts (SEC-28). This takes away and never gives. Every other key, and every person, works from anywhere (D104, D105), and being on the list grants a request nothing (SEC-44).
+- **SEC-23 Guessing at a reader** is capped and reported (ACC-25).
+- **SEC-24 Leaving never depends on the system.** The member system controls entry only. Every door opens from the inside by mechanical means, whatever the server, the reader or the power is doing. A device's power fails to off.
+- **SEC-36 A class pass is narrow by construction** (EVT-34). It is good for one registration, at the doors and devices one class names, inside a window on the day. It is a long random value, so it cannot be guessed, and the server keeps it as a fingerprint. It is a different value from the link that manages the registration, so a code that is shown to readers, tablets and instructors' phones cannot cancel or refund anything. Unknown codes at a reader are capped like any other (SEC-23). It stops working when the registration does, with nothing to revoke.
+
+### 15.5 Providers, webhooks and dependencies
+
+- **SEC-25 A provider is trusted code.** A provider runs with the server's privileges. Installing or updating one is a system admin's action, recorded in the audit trail, and done only with code the hackerspace has reason to trust. The manifest states what the provider needs, and anything beyond that is a finding in review.
+- **SEC-26 Incoming calls are proven before anything is done.** An incoming webhook is accepted only with a valid signature and a recent timestamp. Where a provider gives no signature, as PayPal's older notifications do not, the message is proven by asking the provider itself (PAY-54). Any address that a provider's code fetches while proving a message is fixed in that provider's settings and is never read from the message. Whether Amazon's notification service needs this is to confirm when the SES provider is written. Outgoing webhooks are INT-8.
+- **SEC-65 Calls out.** Every call the server makes to an outside system checks the other side's certificate, and no setting turns that off. A call to an address that came from a setting (an outgoing webhook, a provider's settings and its test, a calendar publisher) resolves the name at the time of the call, refuses a private, loopback or link-local result, connects to the address it checked, and follows no redirect. The server is inside the building, so this holds at every call and not only when the address is saved.
+- **SEC-27 Dependencies** are pinned and checked for known vulnerabilities on every build.
+
+### 15.6 Data and privacy
+
+- **SEC-3 Audit.** Every write is recorded with who, when, before and after, and the credential used. The audit trail cannot be edited through the API. The full requirements are section 15.8.
+- **SEC-4 Secrets come from the environment** (D43). No secret is ever written in code, in the repository, or in a file that is committed.
+  - The secrets the server starts with are environment variables set on the host: the database credentials and the master encryption key. So the server starts again by itself after a power cut, with nobody needed to unlock it (D129).
+  - Every other secret (a provider's keys, signing keys) is stored encrypted under a key derived from that master key, with a separate derived key for each purpose, so one leak is not all of them. A copy of the database without the environment is useless. The machine itself holds both, and what protects them there is OPS-29.
+  - Secrets that only need comparing, such as integration keys, are stored hashed.
+  - A frontend's own secrets, its key and the key that encrypts its session store, come from that frontend's environment and are none of the server's (OPS-21).
+  - Development, test and production each have their own environment and share no secret.
+  - A secret never appears in a log, an error message, a report or an export, and a screen shows only whether one is set.
+- **SEC-5 Personal data.** A person can get a copy of their data, after a fresh proof (D123, SEC-59), and can ask for deletion. Deletion removes personal details and keeps what the law and the ledger require, detached from the person. How long each kind of record is kept is written policy (question 37).
+- **SEC-64 Encryption keys can be replaced.** Every encrypted value names the version of the key that encrypted it. A documented procedure replaces the master key, or one derived key, and encrypts again what it protected.
+- **SEC-6 Minors.** A person under 18 has an account like anyone else (D73). Their record names a guardian, who signs the waiver for them, and their date of birth is visible only to the roles that need it. What they may do at a device, a room or a class follows that thing's own line for their age (AGE-4).
+- **SEC-8 The access record is personal data.** Who entered when is visible only to the roles that need it and is kept only as long as policy says.
+- **SEC-9 Members see members only by choice.** Any member directory shows only what each person has opted to share (question 37).
+
+### 15.7 Staying secure
+
+- **SEC-28 Security events are watched.** Failed sign-ins, rate limit hits, permission refusals, bursts of declined cards and unknown credentials at readers are logged, counted and alerted on. So are these:
+  - Unusual use of a key (D105): a key used from an address not seen before for it; a reader's key or the card system's key presented from outside the building's own network (SEC-60); a reader's key used for anything but its own operations (ACC-24); a volume far from that key's norm. Each alerts. Revoking the key is a person's step.
+  - One person's badge accepted at two places closer together in time than a person can walk.
+  - A notification that could not be proven (PAY-54).
+
+  System admins also get a daily summary of the keys made and replaced, and are told at once of a reset second factor (SEC-61). The front's own account log is reviewed with these (OPS-32).
+- **SEC-29 One-step responses.** Signing everyone out, revoking a key, disabling a provider, pausing public checkout, blocking an address range, replacing the master key (SEC-64) and taking the system off the internet (SEC-51) are each a single documented action. Signing everyone out ends no key: keys are revoked one by one.
+- **SEC-30 Reviewed before it takes money.** Each area gets a written threat review as it is specified, and the public side gets an independent security test before the first real payment.
+- **SEC-31 A way to report a problem.** The site publishes a security contact.
+
+### 15.8 Audit and logs
+
+Everything is audited, and the logs are detailed (D57, P10). The two are different things. The audit trail is the permanent record of what was done and by whom, kept to answer for it later. The logs are the working detail of how the system ran, kept to find out what went wrong.
+
+**The audit trail**
+
+- **AUD-1 Every change is recorded.** For each one: who did it (the person, the integration key or, for a write from the command line, the person it was made for, OPS-31); through which credential and with what scope; when; which record; each field's value before and after, as its class allows (AUD-9); the operation used; and where the request came from. That last is three things: the address stated, the address of the connection itself, and what vouched for the first (SEC-54). Nothing changes a record without leaving an entry, because every write goes through the one path that writes it.
+- **AUD-2 Sensitive reading is recorded too.** Opening an identity document, the member's own included; every export of personal data (REP-7); running a report that contains personal data; looking up who entered the building; an admin opening another person's record; and each fetch of a cached list (ACC-11).
+- **AUD-3 Signing in and security are recorded:** sign-ins that succeed and that fail; each fresh proof and what it was for; a second factor set up, removed or reset; password and sign-in address changes, with the ID that was seen where a volunteer made the change (MEM-21); enrollments made and revoked, and cards bound and unbound; role and permission changes; integration keys and personal tokens made and revoked; a provider's settings changed.
+- **AUD-4 What the system does by itself is recorded as the system's doing,** with what caused it: a renewal charged on its due date, a notification sent because of a hook, a record brought in by an import, a membership switched from one biller to the other. A job that a person scheduled is the system's doing at that person's request, and the entry names them (OPS-12).
+- **AUD-5 Acting for someone is shown as that.** A hand-over (ADM-10) records both the volunteer who started it and the person who typed.
+- **AUD-6 It cannot be altered.** Entries are only ever added. No screen, API operation or admin role can edit or remove one. Each entry carries a fingerprint of the one before it, so a missing or changed entry shows. The fingerprint is taken over the entry without the values that AUD-9 keeps apart, so removing a person's details (AUD-8) breaks no chain. The trail is copied off the server on a schedule, encrypted as the backups are (OPS-3). Where the copy goes and who can read it is question 58.
+- **AUD-7 It can be read.** On any record: its history, field by field. On any person: everything done to their record, and everything they did as an admin. Across everything: search by time, by who, by what kind of change, and export.
+- **AUD-8 How long it is kept** is written policy (question 37). Where a person's details must be deleted (SEC-5), the entries stay and the values kept apart from them are removed (AUD-9).
+- **AUD-9 What an entry holds depends on the field.** Every field is in one of three classes, declared with the field. For a **secret** field (a password's hash, a second factor's secret, a payment token, a key's hash) the entry records that it changed and never its value. For a **sensitive** field (a date of birth, an access card's number, a contact detail) the value is kept apart from the entry, under a key of its own, so that it can be removed. An **ordinary** field's values are in the entry.
+
+**The logs**
+
+- **LOG-1 Detailed by default.** Every request (who called, which operation, the answer, how long it took), every call to a provider (which one, what for, the outcome, the provider's own reference), every job, every hook delivered, every message sent, every access check. The request log records the operation, and never a query string or a secret that travels in an address. The frontend's web server and the front are set the same way (to confirm for the front). It records the caller's address as AUD-1 does.
+- **LOG-2 One id ties it together.** Each request gets an id that appears on every log line, provider call, hook, job and audit entry it led to, so one click can be followed from the screen to the payment company and back.
+- **LOG-3 Never a secret.** None of these is ever written to a log: a password; a key; a person's token or its renewal value; a sign-in, reset, claim or single-purpose link; a pass code; a private calendar feed's address; a second factor's secret or code; a webhook's signing secret; the body of an incoming notification; a payment token; a scanned credential; an identity document. Personal details are kept to the id of the record wherever that is enough.
+- **LOG-4 Readable by the people who need them.** An admin with the permission can search the logs on a screen by time, by id, by person and by level, without access to the server.
+- **LOG-5 Errors are not left in a file.** An error raises an alert and appears in the system faults queue (QUE-3).
+- **LOG-6 Kept for a set time,** long enough to investigate a problem reported weeks later, then removed. Detail is turned up or down by level, never by leaving information out of an entry.
+- **LOG-7 Where the log goes is one setting, decided by the environment** (D59): standard output, a named file or the host's system log. Changing it is changing an environment variable, never code. In a container the log goes to standard output, where the container collects it. A test run sends it to a file of its own. Every part of the system honors the same setting: the API, the reference frontend, the workers and the command line tool. How code must log is in the coding standards.
+
+### 15.9 Reaching the system from the internet
+
+The core server runs inside the building (D84). The website, the sign-in pages and the API are all open to the internet from the first day, through a filtering front (D104), which is a Cloudflare tunnel and no other route (D120). Where a request comes from grants nothing: the credential, the permission, the second factor and the rate limit decide. It refuses one thing only, a reader's key or the card system's key used away from the building (SEC-60).
+
+- **SEC-37 Open from the first day, behind a filtering front** (D104). The API and the frontend are reached from the internet through the front of SEC-52. A request from outside is treated as one from inside: it needs the same credential and the same permission, and an admin the same second factor (SEC-2). The one difference is a reader's key or the card system's key, which is refused from outside (SEC-60). A payment company's or PayPal's call arrives the same way and is proven genuine before anything is done (SEC-26).
+- **SEC-38 Withdrawn** (D104). It sorted every request into internal or remote.
+- **SEC-39 Withdrawn** (D104). It made every operation internal only unless it was opened.
+- **SEC-40 Withdrawn** (D104). It listed what was open to remote requests.
+- **SEC-41 Withdrawn** (D104). It listed what could never be opened to remote requests. What protects those operations now is SEC-22, SEC-35 and SEC-59.
+- **SEC-42 Withdrawn** (D104). It closed admin work from outside unless it was opened role by role. An admin works from anywhere, with the second factor (SEC-2).
+- **SEC-43 Withdrawn** (D104). It defined the list of network ranges that counted as internal.
+- **SEC-44 Where a request came from is never a credential.** Being on the building's own network gives a request nothing. The credential and the permission decide, wherever it came from. The one rule by address takes away and never gives: a reader's key and the card system's key are refused anywhere else (SEC-60).
+- **SEC-45 Outside systems are asked, not listened to, where there is a choice.** The server prefers to fetch a provider's reports, such as bounced emails and payment results, over giving the provider an address to call. Where a provider can only call in, that one address takes its calls, and each is proven genuine (SEC-26).
+- **SEC-46 The network is closed as well.** The building's firewall lets nothing in from the internet: the tunnel is opened outward (SEC-53). Inside, the server sits on a part of the network that members' and visitors' devices reach only on the web port, so the database, the job queue's store and a shell cannot be reached from the members' Wi-Fi. The server's own checks rely on neither (SEC-47).
+
+**The API on the internet**
+
+- **SEC-47 The API protects itself.** Permission, rate limit, input checking and audit are applied by the API's own layer to every request, whoever sent it. Nothing is left to the frontend, the front or the firewall to enforce.
+- **SEC-48 Limits on size and cost.** A request has a largest size, a list has a largest page, a search or a report has a largest cost, and every request has a time limit, so that one caller cannot wear the server out.
+- **SEC-49 The origin rule is a courtesy to browsers, not a control.** It only tells a browser whether a page from another site may read an answer. It stops no request, and no caller that is not a browser, and the control is SEC-47. Public reading answers any origin (EVT-16). An operation that takes a credential answers only an origin that has been registered, and at launch none is (API-16).
+- **SEC-50 Tested as a public service.** The independent security test before the first payment (SEC-30) covers the API as well as the public pages, since both are on the internet from the first day.
+- **SEC-51 Closing is one step.** Taking the system off the internet is stopping the tunnel's connector, and it is one of the one-step responses (SEC-29). The building's own network still reaches the server, so doors, readers and check-in carry on (SEC-57).
+
+**The filtering front**
+
+- **SEC-52 The public comes in through a filtering front: a Cloudflare tunnel** (D87, D120). From the first day, people outside the building reach the system through a service that stands in front of it and turns away bad traffic and bots before they reach the building. The website, the sign-in pages and the API are all reached through it.
+- **SEC-53 One route in: a tunnel that the server opens outward** (D120). A small connector beside the server dials out to the front and keeps that connection open. The building accepts nothing from the internet, its router forwards nothing, and its address is not published. No other route is supported. A router that forwards web traffic and lets in the front's network addresses would not prove that a request came through the hackerspace's own account, because those addresses are shared by all of the front's customers (section 21).
+- **SEC-54 One trusted chain for the caller's address.** The caller's address, which the rate limits and the audit trail use, comes from one function:
+  - A connection from the tunnel's connector is the front's. The connector reaches the web server on a listener that nothing else can reach, and only there is the front's header believed (Cloudflare's is `CF-Connecting-IP`; its name is a setting). What makes that connection the front's is the tunnel itself, which carries only the traffic of the hackerspace's own account. A range of network addresses is never that proof.
+  - Any other connection speaks for itself: the caller's address is the address of the connection, and the header is ignored.
+  - Where a frontend calls the API for a person, it states that person's address under its own key, and the API believes a stated address from such a key and from nothing else (API-17).
+
+  The audit trail and the logs record the address stated, the address of the connection itself, and what vouched for the first: the front, or which frontend's key (AUD-1). The frontend shares no code with the server (D113), so it works the address out in a function of its own, and both functions pass the same tests. The tests include the header arriving on a connection that is not the connector's, and an address stated by a key that lacks the permission.
+- **SEC-55 The front is the first line, never the only one.** The server's own rate limits and challenges (SEC-7, SEC-47) are complete, and are tested, with no front at all. The system is therefore safe if the front's filtering is switched off or changed, and a request from the building's own network, which never passes the front, meets the same protections. Nothing in the code is written for one front: its name appears in settings, never in logic.
+- **SEC-56 What the front can see.** A front can only filter what it can read. The encrypted connection from a person's browser therefore ends at the front, and the front's operator can see what passes through: a password or a second-factor code typed on the sign-in pages, the cookies that stand for a sign-in, a personal token or a key sent from outside the building, a member's own pages, and an identity document uploaded or viewed from outside (to confirm for the tunnel). Whoever controls the hackerspace's account at the front could read or redirect all of it, which is why that account is held as OPS-32 says. This is accepted as the price of filtering, and the front is listed among the outside services that handle members' data. Card details never pass this way: they go straight from the person's browser to the payment provider (PAY-2).
+- **SEC-57 Inside stays inside.** A request from the building's own network goes straight to the server. It does not go out through the front and back, so doors, readers and check-in keep working when the internet or the front is down (OPS-1). The host names are the same inside and outside. Inside, the building's name service answers them with the server's own address, so the portal is one origin wherever the phone is, and a badge enrolled at home works in the building. The server holds a publicly trusted certificate for those names, renewed automatically, so that a reader can check it and go on checking it after a renewal (section 10.7). How it is renewed with nothing open to the internet is to confirm.
+- **SEC-58 The front's own limits.** Cloudflare's lower plans refuse a request larger than 100 MB. The largest request the server accepts (SEC-48) is set below the front's, so that the refusal a person sees is the system's own.
+
+## 16. Leaving Wild Apricot
+
+The goal is to turn Wild Apricot off entirely, with nothing left behind that the hackerspace still depends on.
+
+The order things move in, stage by stage, is `migrationPlan.md`. This section holds the requirements that plan relies on.
+
+- **MIG-1 The checklist first.** List everything Wild Apricot does for the hackerspace today, using the checklist in `overview.md` appendix B, and decide for each item: replaced here, moved elsewhere, or dropped (question 2).
+- **MIG-2 An importer behind `importSource`.** It reads people, plans, memberships and renewal dates, invoices and payments, events, registrations and attendance, mailing lists and opt-outs, from Wild Apricot's API and exports. It also brings what later rules depend on: enough membership history to work out past standing (MEM-17), signatures on joining paperwork held there, directory choices, and the payment company's own reference on a payment wherever Wild Apricot holds one.
+- **MIG-3 Repeatable and checked.** The import can be run any number of times and only brings changes. It defaults to a dry run. Every run produces a comparison with Wild Apricot: counts by plan and status, totals owed and paid, counts of events, registrations, mailing list members and opt-outs, and every record it could not place.
+- **MIG-4 Sign-ins.** Passwords cannot be brought across. Each person claims their record through a link sent to the email address on file, in order of need: members in good standing first.
+  - A claim link works once, for a set number of days, and only sets up the sign-in, on the sign-in pages (API-13). It shows nothing from the record until that is done.
+  - A person not seen for longer than a set time is not sent one, since an address abandoned years ago may now be someone else's. They claim at the door.
+  - A sign-in address belongs to one person (MEM-20). Of two people who share an address only one can claim with it, and the other gives an address of their own.
+  - A person whose address is dead or shared, or who never claims, keeps their record. A volunteer gives them a sign-in at the door after checking a photo ID (MEM-21).
+  - A claimed record that holds a saved payment method or a role is told of the claim on every other channel on file (NTF-9).
+- **MIG-5 Saved cards stay usable.** Members' cards are saved in an AffiniPay account the hackerspace owns, so no member should have to enter a card again. Proving that, early and in stages, is section 16.1. Only for a card that cannot be taken over is the member asked to re-enter it, using the recovery process in section 8.4.
+- **MIG-6 Running side by side.** Before cutover the import runs on a schedule, so the member system mirrors Wild Apricot and can be tested against real data, reports included. Parts that do not handle money, such as readers and badges, can go live in this period, taking standing from the mirror (question 39).
+- **MIG-7 Cutover is where a process ends, not one step.** Billing moves membership by membership, in groups (section 16.1). Cutover is the point at which no membership is billed by Wild Apricot: a final import with a clean comparison, and members told.
+- **MIG-8 Shutdown.** Old web addresses are redirected, a final export is archived read-only, every integration that read from Wild Apricot is confirmed gone, and the subscription is canceled. The member system has its own web address from the start, and addresses are redirected as each part moves wherever Wild Apricot allows it (to confirm). Where the archive is kept, who may open it and for how long are written down before it is made (question 37).
+- **MIG-9 What lives elsewhere today.** Each of these is brought in by its own one-off import, checked by the people who know it: storage paid through the Square store; release forms on a shared drive; certifications and approvals to teach, wherever they are recorded; access cards and their holders, from whatever reads them today; consent to texts, from the service that sends them; and the tally of no-shows and what instructors are owed.
+
+### 16.1 Taking over the saved cards
+
+Members' saved cards and automatic renewals were set up through Wild Apricot, in an AffiniPay account the hackerspace owns (D25, section 8.2). The cards should therefore keep working under the member system. "Should" is not enough to stake the hackerspace's income on, so this is proven first, in stages, and the rest of the design does not lean on it until it is.
+
+What the vendors' documentation says, and what it leaves open (section 21):
+
+| Point | Documented | Open |
+|---|---|---|
+| Where cards are | Card details go straight to AffiniPay and are never stored in Wild Apricot | Which of AffiniPay's two kinds of saved method Wild Apricot creates. One of them, the Card Vault, is documented as requiring a partner application |
+| Who starts each renewal | AffiniPay can run a recurring charge on a schedule by itself | Whether Wild Apricot uses that, or starts each charge itself. This decides how a double charge is prevented (question 43) |
+| Whose credentials work | A partner such as Wild Apricot acts on the merchant's account through an authorization the merchant granted. A card in the Card Vault is charged with the merchant's own secret key, not the partner's token | Whether the hackerspace's key alone can list the saved methods and so learn the ids it would charge |
+| Disconnecting | The authorization can be revoked | What revoking does to the saved cards |
+| Testing | A charge can be authorized without being captured, then voided, so a card is tested without money moving. Test mode works only on test accounts | So a real saved card can only be proven in live mode, with care |
+
+- **MIG-10 A proof of concept comes first** (D26), before any other payment work. A small script using the hackerspace's own AffiniPay credentials answers four things in order, each step run only after the one before succeeds:
+  1. Reading only: can it list the saved payment methods and recurring charges on the account?
+  2. Do the ones Wild Apricot created appear in that list?
+  3. On each of two or three volunteers who have agreed: can it authorize a small amount on their saved card without capturing it, and void it?
+  4. On the same volunteers: can it take one real charge and refund it, and what appears on their statement?
+
+  The script is not part of the member system and is thrown away afterwards. It lives under `proofOfConceptsToTestFirst/savedCardProof/` until its result is written into this section.
+- **MIG-11 Written answers from AffiniPay** to the open points above:
+  - whether saved methods created through Wild Apricot can be charged by the account's own credentials or by another application;
+  - what revoking Wild Apricot's authorization does to them;
+  - how they can be reassigned if they cannot be used as they are;
+  - how automatic card updating applies;
+  - whether a charge Wild Apricot made can be refunded, and a dispute on it answered, with the account's own credentials.
+
+  The answers are kept with the sources.
+- **MIG-12 The result picks the path.**
+  - It works: the member system adopts the saved methods where they are. No member does anything.
+  - It works only through a partner application: the hackerspace registers its own, or AffiniPay reassigns the saved methods.
+  - It does not work: members re-enter their cards (MIG-5), and the plan and timetable are revised.
+- **MIG-13 Every card matched to its member.** Each member on automatic renewal in Wild Apricot is matched to exactly one saved method at AffiniPay, and each saved method to a member or marked as unused. The match report lists everything unmatched on either side, and cutover does not start with a row unexplained. By its documentation, Wild Apricot's API holds no reference to the saved card, only the last digits of the card on each payment (section 21; the inventory test confirms it for this account). The match is therefore made from the payment side: a saved card's last digits, and the amount and day of its recent charges, against each member's payments. A match is accepted when exactly one member fits. Anything else is settled by a person, and a saved card that fits nobody (a recurring donation, a member who left) is marked as unused, not guessed at.
+- **MIG-14 One biller per membership, always.** While both systems are running, every membership records who bills it: Wild Apricot or the member system. The member system refuses to charge a membership that Wild Apricot bills. A membership changes hands in one step that also stops its renewal in Wild Apricot and cancels any schedule AffiniPay holds for it. This guard is what makes a double charge impossible instead of unlikely.
+- **MIG-15 Shadow billing.** For at least one full monthly cycle before any member changes hands, the member system works out each day what it would have charged and to whom, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained before anyone is switched.
+- **MIG-16 Switched in groups.** Volunteers first, then a small group, then everyone else, each group watched through its first charges before the next begins. A membership can be handed back to Wild Apricot at any point until Wild Apricot's authorization at AffiniPay is revoked (MIG-18). After that there is no way back, which is why that step waits.
+- **MIG-17 The first cycle is watched daily.** Expected charges are compared with actual ones, and anyone charged twice or not at all is flagged the same day and put right at once. A yearly member's card cannot be proven by a charge until their renewal comes round, so they are told ahead of it and asked to check their card (PAY-20). If the proof shows that authorizing without capturing works on a saved card (MIG-10), each yearly member's card is checked that way, with the member told first, before the way back closes.
+- **MIG-18 Wild Apricot's authorization at AffiniPay is the last billing arrangement removed.** It is not revoked until AffiniPay has answered in writing what that does, and a full monthly cycle has run clean without it being used. Only the redirects, the archive and canceling the subscription come after it.
+- **MIG-27 Members who do not pay by saved card** (an invoice, cash, a check) have no card to match. They are listed and switched as a group of their own, with nothing to stop at AffiniPay. Members who pay through a PayPal subscription are section 16.4.
+- **MIG-19 Members are told** before their group is switched: that there is nothing for them to do, what their statement will show (which the proof's last step establishes), whether their charge changes because storage now joins it (MIG-28), and which role to ask.
+- **MIG-20 Each stage ends with a short written result** that two people accept before the next stage starts. This holds for every stage of the migration, not only these. For a stage that moves money the two are the treasurer and a second board member; for the others the board names them.
+
+### 16.2 What is in Wild Apricot
+
+- **MIG-21 An inventory, not a feasibility test.** Getting data out of Wild Apricot is well understood: it has a documented API and exports, and nothing needs proving there. What documentation cannot say is what is in this account. A small read-only test (D36) reports:
+  - how many people, members, events, invoices and payments there are;
+  - every field the hackerspace has added, and how well each is filled;
+  - where certifications, access card numbers, consent to email and texts, and directory choices are recorded;
+  - whether each member's link to their saved card is exposed. The documentation says it is not, so the card matching is planned from the payment side (MIG-13);
+  - which field holds a legacy member's PayPal subscription value, and whether it agrees with the PayPal payments on record (MIG-33);
+  - whether sales tax is charged in Wild Apricot today, on which kinds of invoice, under what names and rates, and how much (MIG-40);
+  - what the API will not give at all.
+
+  It prints counts and field names and never a person's data. Its findings set the importer's scope (MIG-2) and answer part of question 38. It lives under `proofOfConceptsToTestFirst/wildApricotInventory/` until its result is written into this section.
+
+  What Wild Apricot's own API documentation already says (section 21), before the test is run:
+
+  | Wanted | Documented |
+  |---|---|
+  | Each member's link to their saved card | Not there. A payment carries only the last digits of the card. Automatic renewal is a setting on a plan, not a fact about a member |
+  | Passwords | Can be set, never read |
+  | Email opt-outs | No property of their own. If kept, they are fields the hackerspace or Wild Apricot defined, which the test looks for |
+  | Directory choices | There. Each field, and each person's value, carries who may see it |
+  | Web page content | No way to read the site's pages |
+  | Files and pictures | Only one at a time by id; no list |
+  | Requests allowed | A stated number a minute, lowest for the list of people, so a full read takes a while |
+
+### 16.3 While both systems run
+
+From the first import until shutdown the hackerspace runs two systems. These rules keep that from confusing members or corrupting either.
+
+- **MIG-22 An import is silent.** No hook is written for a record brought in by an import, so no notification, no Slack post, no outside listing and no webhook follows. Only what happens in the member system after a record has arrived is announced.
+- **MIG-23 History is history.** Each area has a starting point: the moment the member system takes that job over. Anything dated before it is kept as a record and never acted on. A past registration with no check-in is not a no-show, a past event does not wait for attendance, and a member who lapsed long ago gets no come-back messages.
+- **MIG-24 Existing members are not treated as new.** A member in good standing at import is granted what a new member would have had to earn: the tour and orientation certifications. Nothing new is required of them on the first day (D39). A waiver already on file counts and is not asked for again. A waiver from a member with none on file, and every member's ID check (MEM-18), are asked for over the following weeks, with reminders, and no paid-up member is refused at the door for lacking them.
+- **MIG-25 One system in charge of each kind of record,** and exactly one, at every moment. The import never overwrites what the member system is in charge of, and the member system shows as read-only, with the reason, what Wild Apricot is still in charge of. Proposed:
+
+  | Kind of record | Wild Apricot is in charge until | Then |
+  |---|---|---|
+  | A person's contact details | That person claims their record | The member system; the import stops bringing them for that person |
+  | A membership's dates and standing | That membership's biller changes (MIG-14) | The member system |
+  | An event and its registrations | The event ends, if it was opened in Wild Apricot | New events are opened only in the member system |
+  | A mailing list and its unsubscribes | That list's final import | The member system, which alone sends to it |
+  | Certifications, access, waivers signed here | Never | The member system from the start |
+
+- **MIG-26 The order of the move.** Events, mailing lists, pages and the directory move before billing, so that a member whose renewal is stopped in Wild Apricot has nothing left there to lose. What stopping a renewal does to a member's status and emails in Wild Apricot is to confirm. Joining moves at one stated point: after shadow billing is clean and before the first group is switched.
+- **MIG-28 Storage comes across by a count.** Who holds which tote and pallet is established from the store's records and from walking the racks, since units that came free with a plan or a role were never in the store. Each member is told before their storage joins their dues charge. The charge at the store is stopped in the same step that the member system starts charging, so a unit, like a membership, has one biller.
+- **MIG-29 How fresh the mirror is, is stated.** The import runs on a known schedule. A member who has paid in Wild Apricot since the last import and is refused at a reader is told why, and admins can refresh one person on the spot.
+- **MIG-30 Real data needs real protection from the first import.** Before the first import of real people, the server meets the requirements of sections 15 and 17 that protect data: the machine in the building, protected where it stands, and its public front in place (OPS-1, OPS-29, SEC-52), encrypted backups with a tested restore and the keys held as OPS-30 says, a second factor for admins, the audit trail, and a written threat review.
+- **MIG-31 People are told, and volunteers are shown.** Before each stage, the people it affects are told what changes, what does not, and which role to ask. Volunteers and instructors are shown each screen before it replaces the one they use in Wild Apricot.
+- **MIG-32 Every door is rehearsed.** Before a door or device changes over, the access decision is asked about every member in good standing (ACC-14), and every refusal is explained or fixed first.
+- **MIG-40 Tax carries on, or stops on purpose.** The account inventory reports what Wild Apricot taxes today (MIG-21). Whatever is taxed there on the day of the switch is taxed the same way in the member system from its first charge (PAY-66), unless the treasurer has decided in writing that it should stop. Nothing becomes taxed or untaxed by accident of moving.
+- **MIG-41 No tool is left depending on Wild Apricot to sign people in.** Before shutdown, each tool that signs people in (the wiki, the online course site, the hackerspace's Google accounts) is confirmed to do so by itself. One that turns out to sign people in through Wild Apricot is given a sign-in of its own first, since signing in through the member system is a future feature (D100).
+
+### 16.4 The legacy PayPal subscribers
+
+Members who pay through a PayPal subscription have no card at AffiniPay to take over (section 16.1). What has to move for them is the small legacy program that tells Wild Apricot about each payment (section 8.8).
+
+- **MIG-33 Find the field, and prove it** (D90). The account inventory test (MIG-21) names the Wild Apricot field that holds the PayPal subscription value, without anyone having to remember what it is called: it looks for fields by their names and by the shape of their values. It then checks the field against the payments on record. Nearly every member with PayPal payments should have a value, and the values should all be different. The members who have PayPal payments and no value are the ones matched by email today.
+- **MIG-34 Read the legacy program before replacing it.** Its code, its settings and its logs say which notifications it acts on, how it matches, what it writes into Wild Apricot, where it runs and which address PayPal calls. That is written into this section, and the listener (PAY-54) is checked against it.
+- **MIG-35 Count at PayPal as well.** The live subscriptions in the hackerspace's PayPal account (how many, what amounts, what intervals) are compared with the field in Wild Apricot. A subscription with no member, and a member with a value but no live subscription, are each explained before the switch.
+- **MIG-36 The id comes across with the member.** The importer copies the value onto the person as a legacy subscription (PAY-53). PayPal takes the payment before and after the switch. What changes hands is which system records it: that is the membership's biller in the sense of MIG-14, and it changes in the same one step.
+- **MIG-37 Side by side, then one step.** While Wild Apricot is the system of record the legacy program runs unchanged, and the member system learns of the payments through the mirror. Before the switch, the listener is given the same notifications, and what it would have recorded is compared with what Wild Apricot recorded, through a full monthly cycle. The switch is one step: the notifications go to the member system and the legacy program is turned off. Until Wild Apricot is shut down, the way back is to point them at the legacy program again.
+- **MIG-38 The old address keeps answering.** PayPal sends to the address set on the account, unless one was fixed on the payment when it was set up, in which case that one wins (section 21). Whether the address fixed on an existing subscription can be changed is not documented, so the plan assumes it cannot. For as long as any subscription notifies the old address, that address goes on answering, either by pointing its name at the member system or by leaving a forwarder there.
+- **MIG-39 Nobody is made to move by the migration.** Legacy subscriptions go on being honored after Wild Apricot is gone. Whether and when their holders are asked to move to a saved method is the board's (question 55).
+
+## 17. Operating requirements
+
+- **OPS-1 The server is inside the building** (D84). The API, the database, the workers and the scheduler run on one modest machine on the hackerspace's own network. Doors, readers, check-in and class passes therefore keep working when the internet connection is down. What stops then is whatever needs the outside: taking a payment, sending a message, the public reaching the site. Each waits and is tried again. The machine has a battery to ride out short power cuts, and its backups go off the premises (OPS-3). People outside reach the system through a Cloudflare tunnel that the server opens outward (SEC-52, SEC-53).
+- **OPS-2 Speed.** The server answers a reader's check in under 300 ms for 95 of 100 checks, so a person waits under a second at the door. A portal page appears within two seconds on a phone connection.
+- **OPS-3 Backups.** Daily, encrypted with a key of their own (OPS-30), kept off the server, with a restore that is actually tested on a schedule.
+- **OPS-4 Watching.** A health address for monitoring; admin views of when each integration key last called (readers included), failed jobs, failed hook deliveries, failed renewals and provider faults.
+- **OPS-5 Upgrades.** One command pulls the code, applies the pending database patches and restarts the services (OPS-11, OPS-14). The previous version can be restored.
+- **OPS-6 Environments.** Development and test use provider sandboxes and fake providers. They cannot send real messages, take real payments, post to the real Slack workspace or reach a real reader.
+- **OPS-7 Size.** Designed for up to 5,000 people on record, 1,000 active members, 100 readers and 50,000 messages a month, with room to spare (question 4).
+- **OPS-8 Platform.** PHP 8.3 or later and PostgreSQL (D62), on an ordinary Linux server. The libraries are OPS-18.
+- **OPS-9 Nothing about the organization is in the code.** Its name, logo, colors, addresses, time zone, currency, plans, services, rooms, policies, chat channel names and every message's wording are settings or data. No code, page template or built-in text contains the hackerspace's name. A fresh install starts with neutral branding and asks a signed-in system admin for these, so a second instance needs configuration and no code change. No set-up page is open to the web: the first system admin is made from the command line (OPS-31).
+- **OPS-10 Availability.** Doors, checkout and sign-in depend on the server, so planned downtime is short, announced and outside busy hours, and an unplanned outage alerts system admins at once. No target figure is set yet. It follows from the machine in the building and its connection (OPS-1).
+- **OPS-29 The machine is protected where it stands.** It is kept in a locked enclosure, in a building that members enter at any hour. Its disk is encrypted and is unlocked by the machine's own hardware, so that it still starts by itself after a power cut (D129). What the chosen machine can do is to confirm. The master key is an environment variable on this machine (SEC-4), so whoever can read the running machine can read everything it holds: the lock, and the limit on who has a shell (OPS-31), are what stand in the way. Who holds the key to the enclosure is question 58.
+- **OPS-30 Keys are held in more than one place.** A sealed copy of the master key is kept off the premises, so that a dead disk does not lose every saved payment method and every stored document. Backups are encrypted with a key of their own, which is not the master key and is held the same way, so that a backup alone is not the whole system. The restore test (OPS-3) includes recovering with those copies. Each is held by roles and never by one person (P13). Which roles is question 58.
+- **OPS-31 The command line is for system admins, and it names who it acts for.** A shell on the server is limited to named holders of the system admin role, each signing in to it with a key of their own, and the list is reviewed with the report of PRM-8. The first system admin is made by the command line tool on the server and in no other way. The same tool is the only way to restore access when no system admin can sign in (SEC-61). A write made from the command line names the person it is made for, and the audit trail records it as: command line, host, operating-system account, for that person (AUD-1).
+- **OPS-32 The outside accounts the system stands on.** Whoever controls one of these can read, redirect or speak for the system. So each is owned by a role and never by one person (P13), has a second factor, can be entered by at least two people, and is taken from a person when they leave the role.
+
+  | Account | What its holder could do |
+  |---|---|
+  | The account at the front (SEC-52) | Read and change every request that passes, or point the names elsewhere (SEC-56) |
+  | The registration of the domain, and its name service | Point the names elsewhere |
+  | The mail sending account (MSG-10) | Send as the hackerspace |
+  | Each payment company's dashboard | Refund, export, and change where money is paid out |
+
+  Which role owns each is question 58. The front's own account log is reviewed with the security events (SEC-28).
+- **OPS-33 No copy of production data is used for development.** A developer looks at production through the log screen (LOG-4) and the reports, under their own permission, and never by taking a copy.
+
+### 17.1 Carried over as they stand
+
+Some parts of the system are not designed here: the project lead already has them built and proven elsewhere, and they are copied as they are (D66, D67). Each is described in `codingStandards.md`. The copied code is the authority on detail, and none of them is to be redesigned.
+
+- **OPS-11 The database patch system.** Every schema change is a patch directory holding files that run during the upgrade, files that run afterwards in the background, and cleanup files that run only once the background work has succeeded. A background file states how much free disk it needs, and refuses to run unless the database host reports that much. The one adaptation is for PostgreSQL: each upgrade file runs in a single transaction.
+- **OPS-12 The scheduled-job system.** One tick a minute fires the schedules: every minute, every ten, hourly, daily, at two fixed times of day, weekly, and once at a set time (their names are in `codingStandards.md`). Built-in jobs are one list in code, and jobs a person schedules are made on an admin page. That page is narrowed in one way, and the mechanism is not changed: only a class that declares itself a schedulable job can be put on a schedule, and its parameters are checked against what that job declares, so the page cannot be used to call any method as the system. Scheduling asks for a fresh proof (SEC-59), and the run is recorded as the system's doing at that person's request (AUD-4). Every run is logged with its status, host, start and end, and the page shows each job's history and last success.
+- **OPS-13 Incoming webhooks through the webhook queue.** Verified at the door, stored, answered at once, and processed by worker processes, with a log page that can replay any delivery (INT-9). The one exception is a message that can only be proven by asking its sender, which waits in a holding store of its own until it is proven (PAY-54). Stored messages are encrypted and kept for a set time (INT-9).
+- **OPS-14 One command line tool** for the database, the tests, the standards check, the scheduler, one-off scripts and upgrades. Who may use it on the server, and how what it writes is recorded, is OPS-31.
+- **OPS-15 One-off scripts** that take every parameter through one helper and default to a dry run.
+- **OPS-16 Settings in the database,** read through one class, with secrets encrypted and structured settings changed in place.
+- **OPS-17 Withdrawn** (D69). A help system for pages and the particulars of how screens are built are not carried over.
+
+- **OPS-18 A short list of libraries, and no framework** (D65). The system is built from its own code and the parts above, plus a few libraries, each with a reason:
+
+  | For | Library | Why not written by hand |
+  |---|---|---|
+  | Logging | Monolog | The standard logger, with standard output, file and system log already built |
+  | A person's sign-in token | PHP's built-in random source and hashing | Nothing to add: a token is a long random value, kept as a fingerprint. Sign-on for other tools is a future feature and would add one of three candidates (section 5.6) |
+  | The badge's signature | PHP's built-in sodium | Nothing to add |
+  | Password storage | PHP's built-in password hashing | Nothing to add |
+  | The second factor: codes from an authenticator app, and passkeys and security keys (D117) | An established library for each, to choose. Choosing is the project lead's call (D65) | A security protocol is not written by hand |
+  | Calls to outside systems | PHP's built-in curl, or a provider's own client where it is small and maintained | Decided for each provider |
+  | Unit and integration tests | PHPUnit | The standard |
+  | Browser tests | Playwright | The standard |
+  | The parse check of the standards | A PHP parser | Parsing PHP is not a job to redo |
+  | Questions asked by one-off scripts on a terminal | A small prompts library | Small, and only used at a terminal |
+
+  With no framework, the plumbing a framework would supply is this project's own to build once, in the layer every request passes through: sessions, protection against cross-site requests, rate limiting and input checking. Section 15 states each as a requirement, and the independent test before the first payment (SEC-30) is the check on them.
+
+Also carried over: the rotating badge (section 10.3), test runs that each have their own database, temp directory and log, the parse check of the coding standards, and logging whose destination is set by the environment (LOG-7).
+
+### 17.2 Containers
+
+Development runs in containers defined with Docker Compose, in the arrangement the project lead already uses (D71). A fresh checkout and two commands give a working system: one starts the containers, and one installs the database with sample data. The rules for writing the files are in `codingStandards.md`.
+
+- **OPS-19 Two compose files.** `compose.yml` holds what every environment shares. `compose.override.yml` is the development file, adding the development settings, the published ports and the mounts: Docker Compose merges it by itself, so `docker compose up -d` is all a developer types to start them. Production has a file of its own, or runs the same image directly on a host under unit files. Which is not yet decided.
+- **OPS-20 The services:**
+
+  | Service | What it is | To know |
+  |---|---|---|
+  | Web server | nginx, serving the API, the sign-in pages and the reference frontend, and handing PHP to the server and frontend services | Publishes one HTTP and one HTTPS port to the host, with a development certificate |
+  | Server | `server/` under PHP-FPM, built from the repository's own Dockerfile | Two build stages: a base stage used everywhere, and a development stage that adds the debugger |
+  | Frontend | `referenceFrontend/` under PHP-FPM, from the same base stage | Its environment holds the API's address, its own key and the key that encrypts its session store, and nothing of the server's: no database credentials and no master encryption key (P2, API-17, SEC-19). The admin face runs as a second service of the same image, with a key and a store of its own |
+  | Scheduler | The same image, running the system's cron with the one line that fires the tick every minute (OPS-12) | Its entrypoint first writes the container's environment to where cron's child processes can read it, since they do not inherit it |
+  | Worker | The same image, running the worker for the job queue and the webhook queue (OPS-13) | One in development. Production runs several, and the number is how fast those queues drain |
+  | Database | PostgreSQL, with its data in a named volume | Publishes a port to the host, so that tools and tests run from the host can reach it |
+  | Browser tests | A Playwright container | Used only by the browser tests, which reach the test server by its service name |
+
+- **OPS-21 One block of environment for the server's services.** The environment's name, the database's host, name, user and password, where the log goes and the encryption key are written once in the compose file and given to the server, scheduler and worker services alike. The frontend service gets none of it, and has a short block of its own (OPS-20). This is how the settings of SEC-4 and LOG-7 reach the code.
+- **OPS-22 The repository is mounted into the containers,** so an edit shows at once with no rebuild. Logs go to standard output, so one command shows every service's log.
+- **OPS-23 Long-running services restart by themselves.** A worker that exits on purpose, after a set number of jobs or when new code arrives, comes straight back.
+- **OPS-24 Fixed, written-down ports** on the host for the web server (HTTP and HTTPS), the database and the debugger, chosen so as not to collide with other projects on the same machine.
+- **OPS-25 Every service is commented.** Each service in a compose file, each entrypoint and each stage of the Dockerfile carries a comment saying why it exists and what would trip up a newcomer (`codingStandards.md`, Containers).
+- **OPS-26 Development values only.** The committed compose files hold development values and never a real secret: production takes its secrets from the host's environment (SEC-4).
+- **OPS-27 Tests fit the same arrangement.** Unit and integration tests run from the host or inside the server container, against the containers' database, each run in a database of its own. The browser tests start their own test server inside the server container and drive it from the Playwright container.
+- **OPS-28 The tunnel's connector is one more service.** The connector runs as a container in the same arrangement, commented like the rest (OPS-25), with its credential from the environment (SEC-4). It makes outbound connections only: Cloudflare's connector needs port 7844 allowed out, for TCP and UDP. It reaches the web server on a listener of its own, which nothing else can reach (SEC-54). Development and the tests need no front.
+
+## 18. Phases
+
+A proposed order of building. Question 3 (what hurts most today) and question 39 (cutover) may change it. The order in which things move off Wild Apricot is `migrationPlan.md`, whose stages name the phase each depends on.
+
+| Phase | Delivers | Wild Apricot |
+|---|---|---|
+| 0. Specification | These documents agreed; the API specification and the interfaces drafted; the saved-card proof of concept run, AffiniPay's written answers received and the Wild Apricot inventory taken, with the PayPal field identified (MIG-10, MIG-11, MIG-21, MIG-33) | In use |
+| 1. Foundation | People, sign-in, roles, audit, rate limiting, the provider registry, hooks, notifications by email and Slack, queues, the admin shell. Plans, memberships, paid-through dates and standing as records, filled by the Wild Apricot importer running as a mirror. The protections real data needs (MIG-30) | In use; mirrored |
+| 2. Access | Certifications, devices, areas, readers, the rotating badge, the portal with the badge offline, members claiming their records | In use; standing read from the mirror |
+| 3. Events | Calendar, registration, nonmember checkout, waivers, check-in (teacher card, tablet, web page), no-shows, class requests and needs-a-teacher, rooms, closures, publishing out. The first payment provider and the first real payments, for class fees, after the independent security test (SEC-30) | Events move here |
+| 4. Membership and billing | Plans, joining, the one-account view, renewals, failed-payment recovery, extra services, hand-over, the second and third payment providers, the listener for legacy PayPal subscriptions, sales at the register read in, mailing lists and blasts, texts, the directory, members-only pages, donations, discount codes, the full report catalogue. Shadow billing, then members switched in groups (section 16.1) | Cutover |
+| 5. Shutdown | Redirects, archive, cancel | Gone |
+
+Access comes early in this proposal because it is the part Wild Apricot does not do at all and it can run beside Wild Apricot without moving any money. Billing comes last because it is the riskiest thing to move and benefits most from everything else being proven.
+
+## 19. Decisions
+
+### Decided
+
+In the order they were made.
+
+| # | Decision |
+|---|---|
+| D1 | Client and server, API first. PHP server; a reference frontend in PHP that uses only the API. |
+| D2 | Integrations are drop-in providers behind PHP interfaces, with hooks and dependency injection. |
+| D3 | PayPal and AffiniPay are the first payment providers. |
+| D4 | No payment information is held, only tokens. |
+| D5 | Wild Apricot is phased out completely. |
+| D6 | Access covers devices and areas. A small reader pings a simple API with a member's scanned credential. |
+| D7 | Members carry a rotating badge on their phone, usable offline. |
+| D8 | Classes are scheduled here and pushed to Meetup and to calendars. |
+| D9 | Nonmembers register for classes without joining, and pay when there is a fee, from a public calendar. |
+| D10 | The member page is fully responsive and installs on a phone. |
+| D11 | Mailing lists and email blasts are part of the system, behind a messaging interface (email, possibly SMS). Amazon SES is implemented first. |
+| D12 | Members can request a class, and a class that needs a teacher can find one. |
+| D13 | Classes have an order (complete X before Y). Certifications can expire and can require a refresher. |
+| D14 | The coding standards in `docs/codingStandards.md` apply: strict types, fully declared functions, lowerCamelCase naming. |
+| D15 | Specification and requirements come first. No code yet. |
+| D16 | Check-in to a class happens three ways: a teacher card in the phone app, a tablet, and a web page. |
+| D17 | The liability waiver is required for nearly all classes and events. The system tracks who is current and which waiver each person signed. |
+| D18 | The hackerspace posts both classes and general events, and both are on the calendar. |
+| D19 | Extra services a member pays for, such as storage, are tracked, can expire, and are reported on, expired ones included. |
+| D20 | Registering for classes and events is on the public side. Security is a primary design concern, and rate limiting is built in from the start. |
+| D21 | Reporting and notifications are designed requirements, not afterthoughts. |
+| D22 | Failed payments are common. Getting the member to update their payment method, and following through until they do, is critical. |
+| D23 | Slack is used for communication, and Slack integrations are required. |
+| D24 | The system is built for Tampa Hackerspace alone, one organization per install. It is coded so that name, branding and everything else specific to the organization are settings, so another instance could be started for someone else. (Question 1.) |
+| D25 | The hackerspace owns the AffiniPay account in which Wild Apricot holds members' recurring payments. Those saved cards must stay usable under the member system, and that needs a lot of validation. (Questions 11 and 13, in part.) |
+| D26 | An early test and proof of concept of using the saved cards happens before the design relies on it. |
+| D27 | Wild Apricot is used today for email blasts, board election voting, the member directory and members-only pages. (Question 2, in part.) |
+| D28 | The member system is the single sign-on source for the hackerspace's other tools, and implements the OpenID standards. (Question 32, in part.) |
+| D29 | Managing what each member pays for across membership, follow-up and their different extra services is a major pain today. Reporting on it must be easy, notifying must be automatic, and members must be able to update their own information easily. |
+| D30 | When someone shows up on the night with details to update, a signed-in volunteer can let them fill in their own information, on the volunteer's device or on another. |
+| D31 | A member's driver license and similar documents are stored, attached to their profile. (Question 31.) Changed by D114. |
+| D32 | Elections are moved to a Future section. That section is there for architecture reasons only: nothing in it is planned. (Question 17.) |
+| D33 | The API design must be good enough for a simple device to ask whether a user's barcode id may use a device and get back true or false, and also for the system to act as a sign-on provider to services such as Google's. |
+| D34 | Events have waitlists. When a spot opens the next person is notified automatically and must confirm; being sent the message is not acceptance, and without a confirmation the spot goes to the next person. |
+| D35 | Reporting shows classes that regularly have too many people on the waitlist: demand that is not being met. |
+| D36 | A second read-only test takes an inventory of what can be pulled out of Wild Apricot. |
+| D37 | "Sign in with Google" is not wanted. The member system is the provider that tells Google, the wiki and the others that a person is OK: a person signs in to the member system and is signed in everywhere. (Question 48, in part.) |
+| D38 | A reader is a regular integration, not a special kind of client. The design carries nothing built for readers alone. |
+| D39 | On the day the doors change over, an existing member needs to have done nothing new to keep getting in. (Question 49.) |
+| D40 | There is no staff. There are members, and there are admins: the members who run things. Their screens are admin screens, and the word "staff" is not used. |
+| D41 | Slack is not a separate thing. It is an expansion of the message interface, alongside email and text. |
+| D42 | Accounts have age requirements and limits: under 16, 16 to 17, and 18 and over. (Question 29, in part.) |
+| D43 | All secrets use environment variables. |
+| D44 | A new member is a member right away. They do not get access until an orientation walk-through happens; then they are granted access and their access card. |
+| D45 | The access card looks itself up in a database today. That could be redirected to the member system. (Questions 18 and 21, in part.) |
+| D46 | A member is authorized for equipment or a door by their QR code, where the device has a camera to read it, or by their assigned security code card. Card access will most likely be retired as time goes on. |
+| D47 | Prorating logic is needed when a plan is changed. (Question 9, in part.) |
+| D48 | The feature list becomes the document a person reads first: the proposed plan and the key features people care about, without all the detail. |
+| D49 | The current card access system will call the member system's API to get an approval or not, based on the access card number. It does not authenticate any deeper into the API: only the access or no-access answer. (Question 18.) |
+| D50 | There is a permission system for admins, with different levels of what each is permitted to do. |
+| D51 | The age bands are configurable in the permission system. |
+| D52 | The hackerspace uses nearly every feature of Wild Apricot. The overview does not ask which are in use. (Question 2.) |
+| D53 | Certifications expire, and there is a concept of renewal. |
+| D54 | Equipment booking is a future feature. |
+| D55 | The documents carry no survey of what other systems do. That is research, not for the people reading these documents. |
+| D56 | Billing by use, such as laser time or 3D printer filament, goes in the Future section. |
+| D57 | Everything is fully audited, and logs are detailed. |
+| D58 | Admin levels are set per area, not as one ladder. (Question 52, in part.) |
+| D59 | Logging works so that it can be redirected easily, in containers and in unit tests. |
+| D60 | The coding standards cover logging, how unit tests are written and run, and the Playwright browser tests. |
+| D61 | The coding standards are kept under `docs/`, for people to read and review. |
+| D62 | The project uses PostgreSQL from the start. (Question 41.) |
+| D63 | When a payment fails: retries on days 3 and 7; a 14-day grace period with access continuing; the membership role steps in personally on day 7; access stops when the grace period ends. (Question 10.) |
+| D64 | For database names the project sticks to common practice: snake_case, the PostgreSQL convention. Names stay lowerCamelCase in code and in the API. |
+| D65 | The project lead's own guidelines are kept: the naming and style in the coding standards stay as they are. No framework: the project maintains its own short list of libraries, and a framework would be brought in only if a major reason were identified. (Question 40.) |
+| D66 | The database patch system (SQL patches, PHP patches, deferred files and the rest) is a straight copy of the project lead's existing one. Direct copies of existing work are fine; the documents describe the way it works. |
+| D67 | The scheduled-job system is copied the same way. |
+| D68 | Other ways of working that the project lead already uses are identified and carried over. |
+| D69 | The help system is not carried over, and neither are the particulars of how screens are built. The first frontend to be tried will be Bootstrap with plain designs. |
+| D70 | The waiver is signed on screen. A signature cannot expire because the waiver's wording changes. Whether it expires with time is asked of the admin setting it up; most of the hackerspace's insurance would have it not expire. (Question 30, in part.) |
+| D71 | Development uses Docker, with Docker Compose creating the containers, arranged and commented the way the project lead's existing setup is. |
+| D72 | Age rules are granular. Where a device, a room or a class is defined, its configuration says which age bands get access and which need a guardian present. |
+| D73 | An account has an age, and having an account means signing in like anyone else. Age has no effect on the account itself; it matters only where a device, a room or a class is configured to use it. (Question 29.) |
+| D74 | The documents carry an example of a reader: an inexpensive 2D scanner on a Raspberry Pi or an Arduino-class board, placed at the laser cutter, where a member walks up and scans the badge on their phone to unlock a socket, a machine or a door. |
+| D75 | Extras are billed on the same day as the membership. Where both are monthly they line up in one charge. Otherwise they are billed on the same day but separately: a member can pay for the membership by the year without the tote having to be yearly. |
+| D76 | The focus now is the back end. What a front end offers or defaults to is left to whoever designs it, after the test front end, and such questions are not asked now. |
+| D77 | The member system owns all aspects of the business, the renewal schedule included. That also lets a member be moved from one payment system to another. (Question 12.) |
+| D78 | Everyone is billed on the anniversary of their sign-up date. (Question 9.) |
+| D79 | At a device, both ways are supported and each device is set to one: badge on only, or badge on and off. (Question 22.) |
+| D80 | Two ways into a class are supported, each with its workflow. The instructor grants access with their badge in order to teach. And when a nonmember registers for a class, the email carries a QR code that grants limited access on the day of the class: to the devices it needs and even the front door, within limits of date and time. (Question 23.) |
+| D81 | A person without a membership is called a nonmember everywhere, never a guest. |
+| D82 | A class has an instructor, or several. Who they are is recorded, and they have a little more permission over that class: its content and the text about it. |
+| D83 | Instructors get a very simple dashboard that fits a phone: the roster, who showed up, who passed, and the instructor's own start and stop time. Reporting on it must be good, because the treasurer pays instructors for some classes. Instructor payments need clear workflows. |
+| D84 | The core API server is inside the building. (Question 20.) |
+| D85 | Security is also by network address. Requests from inside the building and from outside are told apart, most API operations are locked to inside only, and inside-only is the default. The frontend is what deals with outside requests. Replaced by D104. |
+| D86 | The frontend is reachable by the public. Because members of a hackerspace will want to write their own apps, the back-end API will probably have to be public as well one day. It is hardened and ready for that day, even though it is not public on release day. Changed by D104: the API is on the internet from the first day. |
+| D87 | People outside come in through Cloudflare from the first day, as a tunnel or another of its offerings, so that bad traffic and bots are filtered before they reach the building. The server supports both routes in, a tunnel or an open address, set per install, and stays safe with no front at all. (Question 53.) Changed by D120: the tunnel is the only route. |
+| D88 | Square is a payment provider too, the third. The store stays in Square, and what is taken there is read into the one ledger. (Question 11.) |
+| D89 | Legacy members pay through PayPal subscriptions. PayPal's notifications go to a small legacy program that tries to record each payment in Wild Apricot. The member system replaces that program. (Question 11.) |
+| D90 | The PayPal subscription value held on a member's Wild Apricot record is the key that ties a subscription to its member, with the email address as the fallback. It is copied across. The Wild Apricot inventory test identifies the field and verifies it. |
+| D91 | The member system takes donations itself, at launch: a donate page and a donation line at checkout, with receipts. Donations taken at Square's register are read into the same ledger. (Question 15.) |
+| D92 | Replaced by D95. It said the member system collects no sales tax at all. (Question 15.) |
+| D93 | The books are kept in QuickBooks Online. It is the first accounting package an export provider is written for, after launch; launch has the plain file export. (Question 16.) |
+| D94 | At launch a text message is sent for three things only: a payment problem that email did not fix, a waitlist place that must be confirmed soon, and a closure of the building. Everything else is email and Slack. (Question 34.) Extended by D102. |
+| D95 | The member system works sales tax out itself, from a table the treasurer keeps: each kind of charge is taxed or not, with its rates. Everything starts untaxed, and tax shows as its own amount with a report for the return. No payment provider or tax service is asked to work it out. Replaces D92. (Question 15.) |
+| D96 | Slack channels that follow the roll add people and remove them automatically, with no admin confirming. At the start that is only the members' channel: a member is removed once their membership has lapsed past its grace period. A settings screen lets an admin add and remove automatic channels. (Question 33.) |
+| D97 | At launch a published event is posted to all four: the Meetup group, a Slack channel, a Google calendar and social media. Where a place cannot be posted to by program, the text is prepared and a volunteer posts it. (Question 28.) |
+| D98 | A course's settings ask for a Slack channel. Everyone who completes a class of that course is added to it automatically. |
+| D99 | The badge signs with Ed25519 only, with no second type. A phone that cannot do it is asked to update its browser, and its owner uses the access card meanwhile. (Question 42.) |
+| D100 | Signing members in to the wiki and other tools through the member system moves to Future. The three ways to build it are listed as candidates and none is chosen: a library inside the member system, SimpleSAMLphp, or a separate identity server. The design is prepared so that any of them can be added. Changes when D28 happens, not whether. (Question 51.) |
+| D101 | The access record holds every scan at a door or a machine, granted or refused. A check made with no scan, such as the member page working out what a person can use or a rehearsal before a door changes over, is not written to it. |
+| D102 | An admin can send a blast by text, from launch, to the people who agreed to texts. This adds to D94, which stays the rule for the texts the system sends by itself. |
+| D103 | If a rule that works out a price or a tax fails while someone is paying, the payment is stopped. A wrong amount is never charged. |
+| D104 | The security rule by network address is removed everywhere. No operation is limited to the building's network, and the website and the API are both open to the internet from the first day, through Cloudflare. Sign-in, permissions, the second factor for admins and rate limits protect them. The server stays in the building (D84), so doors and machines keep working without the internet. Replaces D85 and changes D86. |
+| D105 | A key is limited by its permissions and its devices only. It is not tied to network addresses. A stolen key is handled by its rate limit, by noticing unusual use and by revoking it. Narrowed by D115 for reader keys. |
+| D106 | Dues and each extra service are always followed up separately when a payment fails, even when they were on the same charge: a recovery case, messages and a link for each. |
+| D107 | An instructor cannot cancel their own class. They ask the events role, as for a change of time or room. |
+| D108 | A member under 18 with no guardian on record sits in the membership role's queue until a guardian is added, and also appears in the age report. |
+| D109 | The shop steward of a shop sets up its devices and also creates and revokes the keys their readers use, with no system admin needed. A system admin can do the same for any shop. |
+| D110 | People sign in to the member system with their email address and either a password or a one-time link sent by email. Admins also use a second factor. Passkeys come after launch. (Question 32.) |
+| D111 | "Queue" alone always means a role's list of work. The technical ones are always called the job queue and the webhook queue. |
+| D112 | A backup payment method, tried when the first one fails, comes after launch. At launch a member has one saved method. |
+| D113 | One repository, with a folder for each deployed part, named for its role: `server/` for the PHP API server and `referenceFrontend/` for the PHP and Bootstrap site, with `api/` for the contract, `reader/` for the reference reader, `tests/e2e/` and `dev/`. The server and the frontend share no code. A frontend in React or anything else can be added later as its own folder; none is planned. |
+| D114 | What is kept of an identity document is an admin setting with two choices: only a record that the ID was checked, or the image itself, encrypted with the system's own encryption key in the same way as stored credentials. Changes D31. |
+| D115 | A reader's key and the card system's key work only from the building's own network. Every other key, and every person, can be anywhere, and being in the building still grants nothing by itself. Narrows D105. |
+| D116 | Enrolling a phone as a badge needs only that the member is signed in. No confirmation in the building and no admin approval is asked. |
+| D117 | An admin's second factor is either a code from an authenticator app or a passkey or security key, whichever the admin chooses, for any role. This brings passkeys forward to launch as a second factor (D110 left them for later). |
+| D118 | A system admin can reset an admin's lost second factor, and it takes effect at once. |
+| D119 | Before a volunteer changes a person's sign-in email address for them, the volunteer checks a photo ID. The system records that an ID was seen and by whom, and a notice goes to the old address. |
+| D120 | The server is reached from the internet through a Cloudflare tunnel that it opens outward, and by no other route. The open-address route is dropped, because trusting Cloudflare's network addresses does not prove a request came through the hackerspace's own account. Changes D87. (Question 54.) |
+| D121 | People type their password, and admins their second factor, only on a sign-in page that the server itself serves. A website or an app sends the person there and receives a one-time code that it swaps for the person's token. No frontend sees a password, and no API operation accepts one. |
+| D122 | A class pass opens an outside door only once an instructor of that class has badged in. That is the default, and a class can be set otherwise. |
+| D123 | A member may turn on a second factor for their own account, an authenticator app or a passkey. A few actions always ask a member to prove again who they are at that moment: changing the sign-in email address, changing the payment method, downloading all their data, and viewing a stored identity document. |
+| D124 | Each person signs in with an email address of their own. Two people cannot share a sign-in address. A guardian acts for a child on the child's record under a stated rule, without sharing a sign-in. |
+| D125 | A reader that keeps seeing codes that belong to nobody is capped: past a set number in an hour or a day it stops answering unknown codes and admins are alerted. A real member's card or badge is always answered at once. The numbers are settings. |
+| D126 | A shop steward sets up any device or area in their own shop, a door to it and its behavior when the network is down included. A system admin handles what belongs to no shop, such as the front door. Extends D109. |
+| D127 | The highest-impact admin actions need no second person and no delay: exporting personal data, changing a provider's keys, sending data to a new outside address, making a key that reads personal data, making someone a system admin. An admin with the permission and their second factor does them at once. Each is recorded and the board is told afterwards. |
+| D128 | From launch a member can create a personal token for their own scripts. It can read that member's own records and the public calendar, and act for the member: register for a class, cancel, update their details. The member can revoke it at any time. This brings part of the members' apps feature forward. |
+| D129 | The master encryption key is kept as an environment variable on the server, like every other secret (D43). The server therefore starts again by itself after a power cut, with nobody needed to unlock it. |
+
+### Proposed in this draft, not yet confirmed
+
+These are the drafter's choices where the brief was silent. Each stands until someone objects.
+
+| # | Proposal | Where |
+|---|---|---|
+| R1 | One hackerspace per install | Confirmed as D24 |
+| R2 | Standing is derived from dates, never a stored status | MEM-6 |
+| R3 | Confirmed as D77: the member system owns the renewal schedule; providers charge when told | PAY-6 |
+| R4 | A certification is the one record of "completed and current"; class order, refreshers, the tour, orientation and who-may-teach are all certifications | Section 9 |
+| R5 | Calendar things are "events"; announcements are "hooks" | Section 4 |
+| R6 | The device, not the reader, is what access is granted to; a reader's key is limited to it on the server | ACC-7 |
+| R7 | Offline: refuse by default, cached list for chosen doors, never open | Section 10.5 |
+| R8 | Confirmed as D45 and D46: the access cards members already carry keep working beside the badge | ACC-21, ACC-22 |
+| R9 | Sign-ups on Meetup do not hold a seat; the listing links here | Section 11.3 |
+| R10 | Access goes live before billing moves | Section 18, question 39 |
+| R11 | Confirmed as D65: no full framework; small libraries and the project's own guidelines | Question 40 |
+| R12 | Badge code prefix `mb.v1.` | Section 10.3 |
+| R13 | Storage moves from the separate store into the member system as a service tied to standing | Section 7.2 |
+| R14 | Work for people sits in queues that empty by fact, not by ticking | Section 13.1 |
+| R15 | Withdrawn by D41. Slack is one more message transport, not a provider of two interfaces | Section 14.4 |
+| R16 | A failed renewal is a recovery case that exists until it is resolved | PAY-22 |
+| R17 | Everything a payer owes is collected in one charge on one date (PAY-33). Its second half, that a failure is one case, is withdrawn (D106) | PAY-33, PAY-34 |
+| R18 | During migration every membership has exactly one biller, and the member system refuses to charge the other's | MIG-14 |
+| R19 | Members-only pages are plain pages with an audience, not a website builder | Section 12.1 |
+| R20 | A hand-over is a narrow session of its own, not the volunteer's session with things hidden | ADM-10, SEC-33 |
+| R21 | Identity documents sit behind their own permission, are opened only with the second factor, and every opening is recorded | SEC-35 |
+| R22 | Withdrawn (D100). It proposed building sign-on for other tools inside the member system on an established library. That is now one of three candidates for a future feature, with none chosen (section 5.6) | SSO-8, SSO-10 |
+| R23 | While both systems run: an import is silent, history is not acted on, existing members are not treated as new, and each kind of record has one system in charge | Section 16.3 |
+| R24 | Cards are matched to members from the payment side, by last digits, amount and day, since Wild Apricot holds no reference to them | MIG-13 |
+| R25 | Levels per area is confirmed as D58. Still proposed: three levels (view, work, manage) with a few permissions that stand apart; an age band is a limit that no role lifts; the starting table of roles | Section 13.3, question 52 |
+| R26 | Because nearly every Wild Apricot feature is in use, discount codes, donations and texts are planned for launch, not after | PAY-17, PAY-18, MSG-9 |
+| R27 | A member's sign-in session lasts for weeks while it is used. A role's powers last about twelve hours after the second factor, and thirty minutes idle. Those two figures are from NIST SP 800-63B and are to confirm against its current text | SEC-21 |
+| R28 | A password is at least 15 characters where it is the only factor and 8 where a second factor is always used, with no rules about kinds of character. From NIST SP 800-63B, to confirm against its current text | SEC-20 |
+| R29 | A badge works for about a week without the phone going online | ACC-27 |
+| R30 | Ending every sign-in session of a person also revokes their enrollments | ACC-28 |
+| R31 | The caps on unknown codes at a reader are set so that a guesser gets a few hundred tries at most. The figures are chosen once each door's real traffic is known | ACC-25 |
+| R32 | The second table of actions that ask for a fresh proof: those that no decision names | SEC-59 |
+| R33 | The lifetime of each kind of single-purpose link | SEC-32 |
+| R34 | What a payer, a guardian, an instructor and a person who registered someone else may see and do on another person's record: the least that the other requirements need | PRM-15, question 61 |
+| R35 | Who holds the permissions added to those that stand apart, and the two single permissions given to an orientation's instructor | PRM-3, question 52 |
+| R36 | The PIN that brings a volunteer's parked sign-in back after a hand-over is kept and defined, where it could have been removed | SEC-33 |
+
+## 20. Open questions
+
+Most have a recommendation. An answered question becomes a decision in section 19 and keeps its number here, so references to question numbers never shift.
+
+The work now is the back end (D76), so each open question carries a mark saying whether the back end waits on it:
+
+| Mark | Meaning |
+|---|---|
+| **Back end** | The answer shapes how the back end is built. These were asked first, and all are now answered |
+| **Setting** | The back end allows every answer, and the choice is made later: by an admin configuring the system, or by whoever designs the front end. Not asked now |
+| **Migration** | Needed before or during the move off Wild Apricot, not to design the back end |
+| **Project** | About the project itself: who, where, what it is called |
+
+**About the project**
+
+1. **One hackerspace, or a product any hackerspace can install?** Answered (D24): Tampa Hackerspace alone, with nothing about it hard-coded.
+2. **Which Wild Apricot features are in use today?** Answered (D27, D52): nearly every one, so every row of the checklist in `overview.md` appendix B is treated as in use (MIG-1). Still worth listing: anything outside Wild Apricot that reads from it through its API.
+3. (**Project**) **What are the three worst problems with Wild Apricot today?** They set the order of the phases.
+4. (**Project**) **How big?** Members, people on record, doors and devices to control, people who will act as admins.
+5. (**Project**) **Who builds it, who runs it, and on what budget?** Volunteers, a contractor, hosting costs.
+6. (**Project**) **Is the code open source?** D24 makes a second instance possible but does not say how another organization would get the code. *Recommend:* yes, under a permissive license, so members can read it and contribute providers; publishing the code is not a promise to support anyone else running it.
+7. (**Project**) **What is the system called?**
+
+**Membership and money**
+
+8. (**Setting**) **Plans.** Confirm the list in section 2.1 (Regular, Family, Supporting; monthly and yearly) and what each includes. Is the order tour, paperwork, payment, orientation fixed? Is there a minimum age?
+9. (**Setting**) **When are members charged, and how is a plan change settled?** Answered (D47, D78): on the anniversary of sign-up, with a plan change prorated (section 8.6). Left as a setting: whether a move to a cheaper plan takes effect at once, leaving a credit, or at the next billing day. It starts as the next billing day.
+10. **Failed payments.** Answered (D63): two retries, a 14-day grace period and a personal follow-up (section 8.4).
+11. **Payment accounts.** Answered (D25, D88, D89): AffiniPay in the hackerspace's own account, PayPal for legacy subscriptions (section 8.8) and Square as the third provider (section 8.9). To confirm with PayPal, which is a fact to find and not a decision: whether its account can charge a saved method without the payer present, and whether it can cancel a member's subscription for them (PAY-59).
+12. **Who owns the renewal schedule?** Answered (D77): the member system (PAY-6).
+13. (**Migration**) **Can the saved cards be used?** Answered in principle (D25, D26): they must stay usable, which is proven by the stages in section 16.1, not assumed.
+14. (**Setting**) **Extra services.** Answered in part (D75): an extra is billed on the membership's billing day and keeps its own term (PAY-33). Still to answer: which extra services exist besides totes and pallets, and how many units of each? For a member who pays by the year, is a tote offered by the year by default, with monthly as a choice? What happens to a tote or pallet when its service expires, and after how long? *Recommend:* yearly by default for a yearly member, to avoid twelve small charges; a 14-day grace period; admins told at expiry.
+15. **Donations and tax.** Answered (D91, D95): the member system takes donations itself at launch (PAY-18) and works sales tax out itself (section 8.10). What is taxed is question 56.
+16. **Which accounting package** receives the export? Answered (D93): QuickBooks Online, after a plain file export at launch (PAY-15).
+17. **Voting.** Answered (D32): the system produces the voting roll. Running the vote is kept in section 22 and is not planned.
+
+**Access**
+
+18. **What controls doors today?** Answered (D45, D49): the card system, which will ask the member system's API for a yes or no and reach nothing else (ACC-21). Facts to find before that is built, since ACC-21 waits on them: the type of card in use and the length of its number, and where the card system would keep its key. Also useful to know when it is connected: what the card system is, who looks after it, and whether anything on a machine is controlled today.
+19. (**Project**) **What will new readers be?** *Recommend:* the example in section 10.7. The first one is a Raspberry Pi with a 2D scanner module at the laser cutter, since it is the easiest to build and to change. A microcontroller version follows for the rest once the first is proven.
+20. **Where does the server live, and what must still work when the internet is down?** Answered (D84): inside the building, so doors, readers and check-in work without the internet (OPS-1). How the public reaches the public pages is answered under question 53.
+21. **Do today's access cards keep working?** Answered (D45, D46): yes, beside the badge (ACC-21, ACC-22).
+22. **Device sessions.** Answered (D79): each device is set to one of two ways, on only or on and off (ACC-9). Billing for time is not planned (section 22.3).
+23. **Does a nonmember in a class get into the room or onto the device during the class?** Answered (D80): two ways, both supported: the instructor's badge, or the pass in the registration's confirmation (section 11.7).
+
+**Certifications and classes**
+
+24. (**Setting**) **Certifications.** Who may grant one by hand? Which expire, after how long? Does an expired first certification switch off the one built on it? How long before it runs out can a certification be renewed, and how long after? Should regular use of a device count as a refresher? Does the online course site stay? *Recommend:* renewal opens 60 days before and stays possible for 90 days after, then the full course again; instructors and shop stewards grant for their own shop; expiry set per certification; an expired prerequisite does not switch off what was built on it; use does not renew at launch; the online course site stays and reports passes.
+25. (**Setting**) **Class requests and teachers.** Can nonmembers ask for a class or only members? How does a person become approved to teach a course? Are instructors paid a share of class fees? *Recommend:* anyone can ask; admins grant the instructor certification; what instructors are owed is recorded here and paid outside.
+26. (**Setting**) **No-shows.** Is a fee issued automatically, or only after a board member confirms each one? *Recommend:* the system records the no-show and prepares the notice; a board member confirms with one press for the first while, then it becomes automatic.
+27. (**Setting**) **Class money.** The standard refund policy, and what happens when too few sign up.
+28. **Meetup and other listings.** Answered (D97): events are posted to Meetup, a Slack channel, a Google calendar and social media at launch (EVT-38). Facts still to find: whether the Meetup group's subscription allows API access, and which social networks the hackerspace posts to.
+29. **Age limits.** Answered (D42, D72, D73): lines at 16 and at 18, and what each band may do is set on each device, area and class (section 7.4).
+30. (**Setting**) **The liability waiver.** Answered in part (D70): signed on screen, and a signature never expires because the wording changed (AGR-3). Still to answer: where are the signed ones kept today? Which events do not need one? How long must signed waivers be kept after a person leaves? *Recommend:* forms on paper today are scanned in.
+31. **The identity check.** Answered (D31, D114): what is kept is an admin setting, either a record that the ID was checked or the image itself, encrypted (MEM-18).
+
+**Sign-in, messages and privacy**
+
+32. **Sign-in.** Answered (D100, D110, D117, D121, D123, D124): people sign in to the member system only, and sign-in for the hackerspace's other tools is a future feature (section 5.6). How people sign in here is answered too (section 5.3): email with a password or an emailed one-time link at launch, on the server's own sign-in pages; a second factor for every admin, which a member may also turn on; one sign-in address for each person; and signing in with a passkey in place of a password next.
+33. **Slack.** Answered (D96): channels that follow the roll add and remove people automatically, the members' channel first (SLK-4). A fact still to find: which plan the workspace is on, since that decides what Slack's API allows (SLK-3, SLK-4). Which notifications go to which channel is set in the catalogue, not decided here (SLK-5, SLK-6).
+34. **Text messages.** Answered (D94, D102): at launch the system texts for payment problems, waitlist offers and closures only, and an admin can send a blast by text to people who agreed. A fact still to find, in the first stage of the migration: which service sends texts today, and what it sends.
+35. (**Setting**) **Mailing lists.** Which lists exist today and who may send to each?
+36. (**Setting**) **Reports.** What do the board and the treasurer look at each month today? Those come first.
+37. (**Setting**) **Privacy.** A member directory exists today (D27): is being listed each member's choice? How long is the access record kept? How long are identity documents kept after a person leaves? Where is the final archive of Wild Apricot kept, who may open it, and for how long? *Recommend:* directory by opt-in only; access record kept 12 months; identity documents deleted once the membership has ended and nothing is owed, unless an obligation says longer.
+
+**Migration**
+
+38. (**Migration**) **What history comes across?** How many years of payments and events? Where are certifications recorded today?
+39. (**Migration**) **Cutover.** All at once, or access first as section 18 proposes? Is there a point that matters, such as the Wild Apricot renewal?
+
+**Technical**
+
+40. **Framework.** Answered (D65): no framework, and a short list of libraries (OPS-18). No major reason to bring a framework in has been found: each thing one would supply is either copied from the project lead's existing work (section 17.1) or covered by one focused library or a built-in.
+41. **Database.** Answered (D62): PostgreSQL, from the start.
+42. **Badge signature type.** Answered (D99): Ed25519 only. To check before launch, as a fact and not a decision: how many of the phones members carry are left out.
+
+**Added later**
+
+43. (**Migration**) **Who starts each renewal today?** In the AffiniPay dashboard, do members' renewals appear as recurring charges on a schedule, or only as separate charges against saved cards? If AffiniPay holds schedules, each one must be canceled as its member is switched (MIG-14). *Expect:* Wild Apricot starts each charge itself; confirm by looking.
+44. **Which tools sign in through the member system first?** Not needed now (D100): the feature is future. For that day the recommendation stands: the wiki, then the online course site.
+45. (**Setting**) **What is on the members-only pages today,** and roughly how many pages and files?
+46. (**Migration**) **Who volunteers for the saved-card proof?** Two or three members on automatic renewal who agree to a test authorization and one charge that is refunded (MIG-10). *Recommend:* board members.
+47. (**Setting**) **Waitlist offers.** How long does a person have to confirm a seat? After how many missed offers are they taken off the list? How close to the start does the offer go to everyone at once? *Recommend:* 24 hours to confirm; they stay on the list however many they miss; everyone at once inside the last 24 hours.
+48. **Sign-on for outside services.** Answered (D37, D100): members do not sign in here with a Google account, and outside services signing in through the member system is a future feature (section 5.6). For that day: the wiki first, then the online course site, then Google accounts for the volunteers who have one.
+49. **Existing members on the first day.** Answered (D39): nothing new is required of them (MIG-24).
+50. (**Migration**) **Elections after Wild Apricot.** The vote is not part of the member system (D32). How will the board run an election once Wild Apricot is gone, and can shutdown be kept clear of an election?
+51. **Technical: the sign-on library.** Answered (D100): none is chosen. The three ways to build it are listed in section 5.6.
+52. (**Setting**) **Admin levels.** Answered in part (D58): a level per area, not one ladder. Still to answer: which roles should exist on the first day, and what level each has in each area? *Recommend:* the starting table under PRM-3, corrected by the board.
+53. **How do people outside the building reach the public pages, and later the API?** Answered (D87, D104, D120): through a Cloudflare tunnel from the first day (SEC-52 to SEC-58). The website and the API are both on the internet from the first day (SEC-37).
+54. **Which Cloudflare offering carries the public traffic?** Answered (D120): the tunnel, and only the tunnel. To confirm before it is set up: what it costs on the plan the hackerspace would use, and what Cloudflare can read on it (SEC-56).
+55. (**Migration**) **Legacy PayPal subscribers.** Are they asked to move to a saved card by a date, or left until they stop of their own accord? Is a rate from years ago honored? *Recommend:* invite them with no deadline, and honor what they pay, until few are left; then the board sets a date.
+56. (**Setting**) **What is taxed.** For the treasurer's accountant, using the table in section 8.10: is a class's materials fee taxable, is the hackerspace registered to collect, and does anything else it charges need tax? *Recommend:* start with what Wild Apricot taxes today (MIG-40) and nothing else, and switch on class materials once the accountant confirms.
+57. (**Project**) **Does the member system get a registered name of its own, and what are its host names?** The sign-in pages need one host name that is never changed afterwards (API-13), and the public pages, the portal and the admin screens need one each (SEC-19). A browser treats every host under one registered name as the same site, so a fault in the wiki or the public website could reach into the member system if they share a name with it. *Recommend:* a registered name of its own, apart from the wiki and the public website, chosen with the system's name (question 7).
+58. (**Project**) **Who holds the keys?** The key to the server's enclosure, the sealed copy of the master key and the backups' key (OPS-29, OPS-30), the place the audit trail's copy goes and who can read it (AUD-6), and each outside account the system stands on (OPS-32). *Recommend:* two named roles for each and never one person, so the system survives one volunteer leaving and one machine dying.
+59. (**Setting**) **Is a waiver signed at an unattended tablet good enough?** The record says that it was signed at a tablet and who set the tablet up (ADM-7, AGR-2). Nobody watched the person sign. *Recommend:* accept it, and ask the insurer once.
+60. (**Setting**) **Who gives a role that carries more than the giver holds?** PRM-7 forbids granting a permission one does not hold. In the starting table only the system admin changes roles and only the treasurer has the money area's highest level (PRM-3), so nobody could appoint a treasurer. *Recommend:* whoever holds the permission to change roles may give any role but their own, with a fresh proof, recorded and told to the board, as D127 does for making a system admin.
+61. (**Setting**) **What more may a payer see of another adult on their account, and a guardian of a young person?** PRM-15 gives each the least that the other requirements need. *Recommend:* leave a payer with the account alone; let a guardian also see the young person's certifications, and never their access record.
+
+## 21. Sources
+
+Where the facts about the hackerspace and about outside systems came from. Anything not listed here is to confirm.
+
+| Fact | Source |
+|---|---|
+| Plans and prices; the joining path; what membership includes | https://member.tampahackerspace.com/join-us and https://tampahackerspace.com/membership/ |
+| Shop areas and equipment; storage prices | https://tampahackerspace.com/our-facilities/ |
+| Nonmembers, kids, identification, family memberships, conduct | https://wiki.tampahackerspace.com/Member_Policies |
+| Storage rules; totes included for supporting members, shop stewards and instructors | https://wiki.tampahackerspace.com/Member_Storage |
+| The no-show policy | https://wiki.tampahackerspace.com/Class_No-Show |
+| Text message terms | https://wiki.tampahackerspace.com/SMS_Terms_of_Use_%26_Privacy_Policy |
+| Slack channels and how people join | https://wiki.tampahackerspace.com/Using_Slack |
+| Closure procedure | https://wiki.tampahackerspace.com/Hurricane_Preparations |
+| The board, elections and eligibility | https://wiki.tampahackerspace.com/Board_of_Directors |
+| The laser cutter's class and online course | https://wiki.tampahackerspace.com/Tools:_Universal_PLS6.75_Laser_Cutter |
+| Events are hosted on the membership site; Meetup promotes public ones | https://www.meetup.com/tampa-hackerspace/ and https://member.tampahackerspace.com/events |
+| AffiniPay hosted fields keep card details off the merchant's server (SAQ A) | https://developers.affinipay.com/collect/create-payment-form-hosted-fields |
+| AffiniPay's API supports recurring charges and changing the payment method on one | https://developers.affinipay.com/charge/recurring-charge |
+| Card information is not stored in Wild Apricot; it is sent to AffiniPay | https://supportcenter.affinipay.com/en/articles/9458067-payment-processing-in-wild-apricot |
+| AffiniPay's saved cards and its Card Vault, which requires a partner application | https://developers.8am.com/charge/charge-card-vault |
+| Recurring charges the gateway runs on a schedule; canceling one; changing its payment method | https://developers.8am.com/charge/recurring-charge |
+| A partner application's authorization on a merchant account can be revoked | https://developers.8am.com/connect/deauthorize-oauth |
+| Test mode works only on test accounts; authorizing without capture; voids | https://developers.8am.com/reference/api |
+| Failed scheduled payments are reported through events and webhooks | https://developers.8am.com/resources/notifications |
+| The gateway's address, the key presented as the HTTP Basic user, the list addresses and paging used by the saved-card test | https://developers.8am.com/reference/api |
+| Google accepts an outside sign-in provider configured with a client id, an issuer address and a client secret (from a search summary; to confirm on the page itself) | https://knowledge.workspace.google.com/admin/apps/setting-up-sso |
+| The wiki software signs people in through an outside OpenID Connect provider with a maintained extension, and can take group membership from it (from a search summary) | https://www.mediawiki.org/wiki/Extension:OpenID_Connect and https://www.mediawiki.org/wiki/Extension:PluggableAuth |
+| Slack offers sign-on through an outside provider only on its Business+ and Enterprise plans (from a search summary) | https://slack.com/help/articles/203772216-Single-sign-on |
+| The PHP League's OAuth 2 server has no OpenID Connect of its own; separate packages add it (from a search summary) | https://packagist.org/packages/ronvanderheijden/openid-connect and https://packagist.org/packages/charithar/oauth2-openid-connect-server |
+| SimpleSAMLphp's OpenID Connect module is built on the same library and documents how to run the conformance tests | https://simplesamlphp.org/docs/contrib_modules/oidc/1-oidc.html |
+| Wild Apricot's API: address, limits on requests a minute | https://gethelp.wildapricot.com/en/articles/182 |
+| Wild Apricot's API: how a key is exchanged for a token | https://gethelp.wildapricot.com/en/articles/484 |
+| Wild Apricot's API: who can make a key, and the read-only setting | https://gethelp.wildapricot.com/en/articles/180 |
+| Wild Apricot's API: the list of people, its filters and paging | https://gethelp.wildapricot.com/en/articles/502 and https://gethelp.wildapricot.com/en/articles/2911 |
+| Wild Apricot's API: every address and field, including what a payment and a person's field carry | https://api.swaggerhub.com/apis/WildApricot/wild-apricot_public_api/9.6.1-oas3?resolved=true |
+| Meetup ties API access to Meetup Pro; the API can create events | https://www.meetup.com/lp/meetup-pro-features and https://www.meetup.com/api/schema |
+| Cloudflare's tunnel connector dials out, so the building needs no public address and opens nothing inbound; it needs port 7844 allowed out, TCP and UDP | https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/ and https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/configure-tunnels/tunnel-with-firewall/ |
+| Cloudflare tells the server the caller's address in the `CF-Connecting-IP` header | https://developers.cloudflare.com/fundamentals/reference/http-headers/ |
+| Cloudflare's lower plans refuse a request body over 100 MB | https://developers.cloudflare.com/support/troubleshooting/http-status-codes/4xx-client-error/error-413/ |
+| The certificate Cloudflare shares between all its accounts proves only that a request came from Cloudflare's network, not from one account; a program run at Cloudflare can set the headers that carry the caller's address on a request to an address that is not a Cloudflare customer's; the tunnel has neither fault | https://developers.cloudflare.com/ssl/origin-configuration/authenticated-origin-pull/ and https://developers.cloudflare.com/fundamentals/reference/http-headers/ and https://developers.cloudflare.com/fundamentals/security/protect-your-origin-server/ |
+| Cloudflare stores files of common types by default, PDF, picture, CSV and office files among them, unless the answer says not to | https://developers.cloudflare.com/cache/concepts/default-cache-behavior/ |
+| PayPal's notifications: how one is proven genuine, how long PayPal goes on resending, where the address is set and which address wins, the kinds of notification for subscriptions, what each field means, and that PayPal calls the method legacy | https://developer.paypal.com/api/nvp-soap/ipn/IPNIntro/ and https://developer.paypal.com/api/nvp-soap/ipn/IPNImplementation/ and https://developer.paypal.com/api/nvp-soap/ipn/IPNSetup/ and https://developer.paypal.com/api/nvp-soap/ipn/IPNandPDTVariables/ |
+| Square's payment form gives the server a single-use token; a card can be saved on file with permission and charged later with no buyer present | https://developer.squareup.com/docs/web-payments/overview and https://developer.squareup.com/docs/cards-api/overview and https://developer.squareup.com/docs/payments-api/take-payments/card-payments |
+| A Square seller can use its own account with its own access token; the sandbox is separate | https://developer.squareup.com/docs/build-basics/access-tokens |
+| Payments taken at Square's register can be read through the same API | https://developer.squareup.com/docs/payments-api/retrieve-payments |
+| Square's notifications are signed | https://developer.squareup.com/docs/webhooks/overview |
+| Florida exempts dues, membership fees and admission charges imposed by a 501(c)(3) | https://www.leg.state.fl.us/statutes/index.cfm?App_mode=Display_Statute&URL=0200-0299/0212/Sections/0212.04.html and https://www.flrules.org/gateway/ruleNo.asp?id=12A-1.005 and https://floridarevenue.com/TaxLaw/Documents/24A-011.pdf |
+| A Florida nonprofit's exemption certificate covers what it buys; to sell goods it registers and collects tax | https://floridarevenue.com/rules/pdf/DR-5_0725.pdf |
+| Instruction is not a service Florida taxes (an advisement about painting classes) | https://floridarevenue.com/TaxLaw/Documents/14A-007.pdf |
+| Florida's tax on renting commercial property is repealed, and self-storage is named as no longer taxed | https://floridarevenue.com/taxes/tips/Documents/TIP_25A01-04.pdf |
+| Florida's state rate, and the county surtax for Hillsborough | Section 212.05 of the Florida Statutes, and the Department of Revenue's surtax table (form DR-15DSS) |
+| Wild Apricot's taxes: up to two, at rates an admin types in, on membership, event, store and manual invoices and never on donations; its API gives the tax on each invoice line | https://gethelp.wildapricot.com/en/articles/44-taxes and the API specification above |
+| AffiniPay's charge takes an amount and has no tax field; Square's payment call takes an amount; PayPal's takes the tax it is given | https://developers.8am.com/reference/api and https://developer.squareup.com/reference/square/payments-api/create-payment and https://developer.paypal.com/api/orders/v2/schema.json |
+| Tax calculation is offered as a separate kind of service | https://docs.stripe.com/tax/custom and https://developers.taxjar.com/api/reference/ |
+
+Not yet checked against a vendor's own documentation:
+
+- PayPal charging a saved method without the payer present.
+- Amazon SES sending limits and approval steps.
+- What Slack's API allows on each plan.
+- Browser versions that support Ed25519 signing.
+- Phone browsers' storage-clearing behavior.
+- What Cloudflare's tunnel costs on each plan, and exactly what Cloudflare can read on the offering chosen.
+- Whether the address an existing PayPal subscription notifies can be changed, and whether the hackerspace's PayPal account can cancel a member's subscription.
+- Whether Square's payment form keeps the lightest level of card-security obligations.
+- Whether a class's materials fee is taxable in Florida, which no source read settles.
+- Whether QuickBooks Online accepts a tax amount worked out elsewhere.
+- NIST SP 800-63B's current figures for the length of a password and for how long a sign-in may last and sit idle (R27, R28).
+- Where lists of known-breached passwords come from, and how they are kept current (SEC-20).
+- The type of access card in use today and the length of its number (question 18).
+- What Cloudflare logs of a request's address on the tunnel, and whether that can be switched off (LOG-1).
+- Whether Amazon's notification service names the address of its signing certificate inside each message (SEC-26).
+- How a publicly trusted certificate is renewed for a server that accepts nothing from the internet (SEC-57).
+- Whether the machine chosen for the server can unlock an encrypted disk by itself at start (OPS-29).
+
+Not documented anywhere that was read, and so to be proven (section 16.1):
+
+- Whether saved methods created through Wild Apricot can be charged with the hackerspace's own AffiniPay credentials.
+- Who starts each renewal.
+- What revoking Wild Apricot's authorization does.
+
+Wild Apricot's own pages on automatic renewals could not be read.
+
+Not read on the hackerspace's side: the membership agreement and bylaws, the storage policy document, the release forms.
+
+## 22. Future
+
+Nothing in this section is planned, scheduled or counted in any phase. It is here only so that the architecture leaves room for it: if a choice made now would make one of these hard to add, that is worth knowing before the choice is made. A requirement here has an id only so that it can be referred to. Section 5.6, sign-in for the hackerspace's other tools, is future in the same sense (D100). It stays in the architecture chapter because that is where what it needs is kept open.
+
+### 22.1 Board elections
+
+The hackerspace votes for its board electronically today, in Wild Apricot (D27). The member system produces the voting roll from launch (MEM-17). Running the vote is not planned (D32), so once Wild Apricot is turned off an election is run by other means from that roll until this is built.
+
+What an election would need:
+
+- **VOT-1 An election** has the seats being filled, a nomination period, a voting period and the point at which its roll is taken.
+- **VOT-2 Eligibility is derived** (MEM-17). Who may vote and who may stand are worked out from recorded standing at the moment the roll is taken, including any requirement of continuous good standing. Each member of a household votes for themselves.
+- **VOT-3 Nominations.** A member is nominated, accepts, and adds a statement. Where there are no more candidates than seats, no ballot is needed and the result is declared.
+- **VOT-4 One member, one ballot.** An eligible member votes once, signed in, in the portal.
+- **VOT-5 The ballot is secret.** The system records that a member voted, and separately what was voted, with nothing that connects the two.
+- **VOT-6 Told and reminded.** Eligible members are told when voting opens, and those who have not voted are reminded. Nobody is told how anyone voted.
+- **VOT-7 Two tellers.** Results are released only after two named members who are not candidates each confirm the tally.
+- **VOT-8 The record.** The roll, the turnout, the counts and both confirmations are kept.
+
+What the architecture keeps open for it:
+
+| An election needs | So the architecture must |
+|---|---|
+| The roll at a past moment | Work out standing for any past date. It does, from launch (P6, REP-2). |
+| A vote stored with no link to the voter | Let the audit trail record that a person did something without recording what, for a declared kind of record. "Every write is audited" (P10) must not force the voter onto the ballot row. |
+| A result that two people must confirm | Let a permission require two different people before an action takes effect. The same would suit a large refund. |
+| Reminders to those who have not voted | Send to a computed list (MSG-3) without revealing anything else about its members. It does. |
+| A ballot page for signed-in members | Nothing new: the portal and the API are enough. |
+
+### 22.2 Equipment booking
+
+A member reserving time on a machine ahead of using it (D54). Today a courtesy rule covers it: the laser is left free during a class and shortly before one.
+
+What booking would need:
+
+- **BKG-1 A device can be bookable,** with the length of a slot, how far ahead it can be booked, and how much time one person may hold.
+- **BKG-2 Only someone who could use the device can book it.** The same access decision is asked, for the time of the booking.
+- **BKG-3 A booking is honored at the reader.** During a booked slot the device starts for its holder. Whether anyone else is refused or only warned is a setting.
+- **BKG-4 An unused booking is released** a set time after it starts, and bookings repeatedly left unused are handled like no-shows.
+- **BKG-5 A class holds the devices it uses** for its time, ahead of any booking.
+
+What the architecture keeps open for it:
+
+| Booking needs | So the architecture must |
+|---|---|
+| To know whether a person could use a device at a future time | Let the access decision be asked about a moment other than now. It already takes a moment (ACC-1). |
+| A device that is held for someone | Keep "free" and "in use" as things worked out from sessions, never a stored switch (P6), so bookings can join the sum. |
+| The reader to treat the holder of a booking differently | Keep the access check as it is (API-11). A booking adds a reason to the answer, not a second call. |
+| A calendar of a device's time | Refuse clashes for a room in a way that would serve a device too (EVT-25). |
+| A consequence for bookings left unused | Keep the no-show policy as settings (EVT-21), so it can cover bookings. |
+
+### 22.3 Billing by use
+
+Charging a member for what they use, on top of dues (D56): time on the laser, filament on a 3D printer. The hackerspace does not charge this way today.
+
+What billing by use would need:
+
+- **USE-1 A device can have a rate:** an amount for each minute of a session, or for each unit of a material it consumes (a gram of filament).
+- **USE-2 Use is measured, not typed in.** Time comes from the session, which is recorded from launch (ACC-9). A material comes from whatever ends the session reporting how much was used, or from a person entering a weight where nothing can measure it.
+- **USE-3 A plan can include an allowance:** so many minutes or grams in each term, before any charge.
+- **USE-4 Use is added to the account,** each line showing the device, the time and the amount, and is collected with the member's next charge (PAY-33). The member can see it building up in the portal.
+- **USE-5 A member can be told, or stopped, at a limit** they or the hackerspace set.
+
+What the architecture keeps open for it:
+
+| Billing by use needs | So the architecture must |
+|---|---|
+| How long each person used a device | Record every session with its start and end. It does, from launch (ACC-9). |
+| How much material a session used | Let the call that ends a session carry measurements (a name, a number, a unit) that are stored even though nothing reads them yet. |
+| A charge that is neither dues nor a class | Let an invoice line be of any kind, with its own description (PAY-5, PAY-19). |
+| A price that depends on the plan, and an allowance | Work prices out through `priceRule` (INT-10), never in the code that records the session. |
+| One bill | Collect everything on an account in one charge (PAY-33). |
+
+### 22.4 Other ideas
+
+The ideas in `overview.md` appendix D are held under the same rule: not planned, and listed so that nothing built now rules them out.

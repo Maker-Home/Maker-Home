@@ -1,0 +1,287 @@
+# Tampa Hackerspace member system: migration plan
+
+**Status: draft, for review.** A high-level plan for moving Tampa Hackerspace off Wild Apricot: the stages in order, what each is for, and how to tell it is done. It is not a runbook and it has no timetable. It adds no requirement and makes no decision: anything it suggests beyond the design is marked "proposed". Where it depends on something not yet settled it says so. Section 8 lists what the design did not answer when this plan was written, and where each of those gaps stands now.
+
+Companion documents: `design.md` (the specification), `workflows.md` and `overview.md`. An id such as MIG-14 is a requirement in `design.md`. W-78 is a workflow in `workflows.md`. "Question 43" is a question in `design.md` section 20. "Gap 5" is a row in section 8.1 of this plan.
+
+## 1. What the migration is
+
+The hackerspace runs its membership on Wild Apricot. A new system, called the member system until it has a name (question 7), replaces it completely (D5). The migration is everything that has to move, be decided or be switched off for that to happen. Most of it is in Wild Apricot today: the member roll, sign-ins, saved cards and billing, events, mailing lists, members-only pages and the directory. Some of it is kept elsewhere and comes in at the same time: storage fees paid through the Square store, signed release forms on a shared drive, certifications (the record that a person is signed off on a tool), and the PayPal subscriptions that legacy members pay through, with the small legacy program that records their payments (D89).
+
+The migration is done when Wild Apricot is switched off and its subscription canceled with nothing still depending on it: no membership billed by it, no page or link served by it, no tool reading from it, and an archive of what it held that can be read without it.
+
+| Term | Meaning in this plan |
+|---|---|
+| Import | A run that reads Wild Apricot and brings what changed into the member system. It can be repeated. A dry run reports what it would do and writes nothing (rule 7). |
+| Comparison | The report every import run produces, setting the member system against Wild Apricot: counts and totals on both sides, and every record it could not place (MIG-3). |
+| Mirror | The member system kept in step with Wild Apricot by an import on a schedule. Wild Apricot is still in charge; the mirror is a copy to test against (MIG-6). |
+| Saved card | A member's card as stored at AffiniPay, the payment company, in an account the hackerspace owns. Neither Wild Apricot nor the member system holds the card number. |
+| Biller | The one system that charges a membership: Wild Apricot or the member system (MIG-14). |
+| Shadow billing | The member system works out each day what it would charge, charges nothing, and is compared with what Wild Apricot really charged (MIG-15). |
+| Written result | A short note at the end of a stage: what was checked, what was found, what is still open (rule 4). |
+| Hook | The member system's announcement that something happened. Notifications and Slack posts are sent because of hooks. |
+
+Roles are the design's (ADM-3): system admin, board member, membership, treasurer, events, instructor, shop steward, communications, front desk. "Board" means the board deciding as a body. The project lead answers the open questions. The developer is whoever builds the member system (question 5).
+
+## 2. The rules the migration runs by
+
+| # | Rule | From the design |
+|---|---|---|
+| 1 | Every membership has exactly one biller at every moment. The member system refuses to charge a membership that Wild Apricot bills. | MIG-14 |
+| 2 | The saved cards are proven usable before anything is built on them. | D26, MIG-10, MIG-12 |
+| 3 | Nothing in Wild Apricot is switched off until what replaces it has run beside it on real data and the stage's written result is accepted. | MIG-6, MIG-15, MIG-18, MIG-20 |
+| 4 | Every stage ends with a written result that two people accept before the next stage starts: the treasurer and a second board member for a stage that moves money, and two people the board names for the others. | MIG-20 |
+| 5 | Wild Apricot's authorization on the AffiniPay account is the last billing arrangement removed: only after AffiniPay has said in writing what revoking it does, and after a full monthly cycle has run clean without it. | MIG-18 |
+| 6 | A membership can be handed back to Wild Apricot at any point until rule 5 is carried out. | MIG-16; gap 7 |
+| 7 | An import is a dry run by default, and no stage starts with a row of its comparison unexplained. | MIG-3, MIG-13 |
+| 8 | No card number moves or is asked for. The member system uses only the reference AffiniPay gives for a saved card (a token), and a member who must give a card types it into the payment company's own fields. | PAY-1, PAY-2, D4 |
+| 9 | Nobody who opted out is contacted again. Unsubscribes and text consent are in the member system before it sends its first blast. | MSG-11, MSG-9 |
+| 10 | Passwords do not come across. Each person claims their record through a link sent to the email address on file. | MIG-4 |
+| 11 | Identity documents never pass through a list, an export, a message or a shared folder. | SEC-35 |
+| 12 | The tests run before building change nothing in Wild Apricot. The saved-card proof reads before it writes, and each of its steps runs only after the one before succeeded. | MIG-10, MIG-21 |
+| 13 | Work belongs to a role, never to one person, and nothing about one member is said in a public channel. | P13, SLK-9 |
+| 14 | Running a board election is not part of the member system. This plan covers only what the board must arrange before Wild Apricot goes. | D32, section 22 |
+
+## 3. The stages at a glance
+
+The design's phases (section 18) say what is built in what order. The stages here say what moves in what order. The last column ties the two together.
+
+| Stage | What it achieves | Depends on | Done when | Phase |
+|---|---|---|---|---|
+| 1. Checklist and decisions | Everything Wild Apricot and the other systems do today is listed, and each item has a decision and an owner | Nothing; it starts now | Every checklist row is marked and decided, and the questions that stages 2 and 3 wait on are answered | 0 |
+| 2. Saved-card proof and account inventory | A known answer to whether the saved cards can be used, and a count of what is really in the Wild Apricot account, which also names the legacy PayPal field and reports sales tax | The hackerspace's own AffiniPay credentials, read access to Wild Apricot's data, volunteers. Runs beside stage 1 | The results are written into the design, AffiniPay's written answers are on file, and a path for the cards is chosen | 0 |
+| 3. The mirror | The member system holds the same people, memberships and money records as Wild Apricot, and members notice nothing | Stages 1 and 2; phase 1 built | Scheduled imports end with a clean comparison several runs in a row; each one-off import is accepted by the people who know the records; no member has been sent anything | 1 |
+| 4. Sign-in, certifications and doors | Members claim their records, and the member system decides who may enter and who may use a device | Stage 3; phase 2 built | Every member in good standing has claimed their record or is on a list the membership role is working; every door and device answers from the member system; the time doors run side by side (section 5) has passed with every refusal explained | 1, 2 |
+| 5. Events and classes | The calendar, registration, check-in and no-shows run in the member system, which takes its first real payments (class fees) | Stage 4; phase 3 built | Wild Apricot has no event open for registration; a class of each kind has run from posting to attendance handed in; outside listings point to the member system | 3 |
+| 6. Messages, pages, directory and tools | Everything else a member uses, apart from dues, has moved | Stage 4; the matching parts of phase 4 built. Can run beside stage 5 | A blast has gone to each mailing list from the member system with no opted-out person contacted; pages and the directory are checked by their audiences; no tool depends on Wild Apricot to sign people in | 4 |
+| 7. Billing | Every membership and every storage unit is billed by the member system on the saved cards, and legacy members' PayPal payments are recorded by it | The stage 2 result; stages 3 to 6 accepted; billing built | No membership has Wild Apricot as its biller; a full monthly cycle has run with expected charges equal to actual ones; Wild Apricot's authorization at AffiniPay is revoked and the charges after it succeed | 4 |
+| 8. Shutdown | Wild Apricot is gone | Stage 7 | Every checklist row is closed with proof; old addresses lead somewhere; the archive has been opened and read; the subscription is canceled | 5 |
+
+## 4. The stages, step by step
+
+Each table lists the steps to cover, the role that owns each, and what it relies on in the design. Gap 31 lists the steps that had no requirement behind them when this plan was written.
+
+### Stage 1. Checklist and decisions
+
+Nothing here needs the member system to exist.
+
+| Step | What | Owner | Relies on |
+|---|---|---|---|
+| 1.1 | Go through every row of the checklist of what Wild Apricot does (`overview.md` appendix B). Nearly all of it is in use (D52), so confirm for each row what happens to it: replaced, moved elsewhere or dropped. | Board, with each role that uses the function | MIG-1; question 2 |
+| 1.2 | Do the same for each of the other systems in use (`overview.md` appendix C). | Board | MIG-9; questions 11, 18, 24, 28, 33, 34 |
+| 1.3 | List everything that reads from Wild Apricot or links to it: tools that use its data, links on the public website and the wiki, Meetup listings, calendar subscriptions, printed codes, the two phone apps. | System admin | MIG-8; the checklist's last row |
+| 1.4 | Name the role that owns each stage, and the two people who accept each written result. | Board | MIG-20, P13 |
+| 1.5 | Decide how a board election is run once Wild Apricot is gone, using the voting roll from the member system, and that shutdown will not fall inside an election. | Board | MEM-17, W-64, section 22.1; question 50 |
+| 1.6 | Set out what members and volunteers are told at each stage, by whom, and which role they ask. | Communications | MIG-31, MIG-19 |
+| 1.7 | Answer the open questions each stage waits on (section 7). | Project lead | `design.md` section 20 |
+
+### Stage 2. Saved-card proof and account inventory
+
+The two tests are small and run before any payment work.
+
+| Step | What | Owner | Relies on |
+|---|---|---|---|
+| 2.1 | Run the saved-card proof: its four steps in order, from listing what is saved on the AffiniPay account to one real charge, refunded, on a volunteer who agreed. | Treasurer, developer, two or three volunteers | MIG-10, W-77; question 46 |
+| 2.2 | Find out who starts each renewal today: Wild Apricot, or a schedule held at AffiniPay. This decides what has to be stopped when a member is switched. | Treasurer | Question 43, MIG-14 |
+| 2.3 | Get AffiniPay's answers, in writing, to the points the documentation leaves open about the saved cards. | Treasurer | MIG-11 |
+| 2.4 | Run the account inventory, reading only: what is in the Wild Apricot account, and what cannot be got out of it at all. | System admin | MIG-21, W-85 |
+| 2.5 | Choose the path for the cards from the proof's result, one of the three the design sets out. If members must re-enter their cards, this plan is revised. | Treasurer and a second board member | MIG-12, MIG-20 |
+| 2.6 | Write both results into the design and delete the two tests. | Project lead, developer | MIG-10, MIG-21 |
+| 2.7 | Legacy PayPal subscribers. From the account inventory, name the Wild Apricot field that holds each one's PayPal subscription value, and check it against the PayPal payments on record. Read the legacy program that passes PayPal's notifications to Wild Apricot. Count the live subscriptions in the PayPal account and compare them with the field. Write the result into the design with the others. | System admin, treasurer | MIG-33 to MIG-35, W-104 |
+| 2.8 | Sales tax. From the account inventory, find whether tax is charged in Wild Apricot today, on which kinds of invoice and at what rates. The treasurer's accountant confirms what should be taxed in the member system. | Treasurer | MIG-40, PAY-72; question 56 |
+
+### Stage 3. The mirror
+
+| Step | What | Owner | Relies on |
+|---|---|---|---|
+| 3.1 | Make the server fit to hold real personal data before the first real import: the machine in the building and its public front (Cloudflare) in place, backups with a tested restore, a written threat review. | System admin | MIG-30, OPS-1, OPS-3, SEC-30, SEC-52 |
+| 3.2 | Enter the plans as they are today, so every membership has a plan to land on. | Membership | MEM-2, MEM-3; question 8 |
+| 3.3 | Run the import as a dry run until the comparison is clean, then for real, then on a schedule: people, households, plans, memberships and renewal dates, invoices and payments. | System admin | MIG-2, MIG-3, MIG-6, W-71 |
+| 3.4 | Decide how much history of payments and events comes across. | Board | Question 38; gap 15 |
+| 3.5 | Review the likely duplicates the import reports, and merge them. | Membership | MEM-14 |
+| 3.6 | Keep the member system silent while it mirrors: nothing is sent or posted because a record was imported. | System admin | MIG-22, MIG-23 |
+| 3.7 | Bring across unsubscribes, opt-outs and text consent, and count them against the source. | Communications | MSG-11, MIG-2, MSG-9; questions 34, 35; gaps 12, 13 |
+| 3.8 | Storage: record which member holds which tote or pallet and how each is paid for, from the Square store's records and a count on the floor. Charging stays at Square for now. | Shop stewards, treasurer | MIG-9, SVC-11, SVC-12; question 14; gap 11 |
+| 3.9 | Signed release forms on the shared drive: record each against its person as a waiver signed on paper, with the scan. | Membership | MIG-9, AGR-7, W-19; question 30 |
+| 3.10 | Certifications: bring in who holds what, with the original dates, from wherever it is recorded today, the online course site included. Each shop steward checks the list for their own area. | Shop stewards | MIG-9, CERT-12; questions 24, 38; gap 29 |
+| 3.11 | Identity documents: confirm whether any copies exist today, and where. Any that do go straight into the protected store. | Membership, system admin | MEM-18, SEC-35; gap 28 |
+| 3.12 | Produce the monthly reports the board and the treasurer use from the mirror, and compare them with Wild Apricot's. | Treasurer, board | MIG-6, REP-1; question 36 |
+
+### Stage 4. Sign-in, certifications and doors
+
+The first thing members see, and the first thing the member system does that Wild Apricot never did. No money moves.
+
+| Step | What | Owner | Relies on |
+|---|---|---|---|
+| 4.1 | Give volunteers their roles, each with a second factor (a second step at sign-in), and train them on the person page, the queues and hand-over. | System admin | ADM-3, W-65, SEC-2, MIG-31 |
+| 4.2 | Give existing members what they start with, as decided (D39): members in good standing are granted the Tour and Orientation certifications, and a waiver on file counts. A waiver where none is on file, and a copy of each member's ID, are asked for over the following weeks, and nobody paid-up is refused for lacking them. | Membership | MIG-24, MEM-5, ACC-2, AGR-3, MEM-18; question 30 |
+| 4.3 | Tell members what is coming. Then send each person the link to claim their record: they set up a sign-in, confirm their details, sign any agreement not on file, install the portal and put the badge on their phone. | Communications, membership | MIG-4, W-72, W-25, MSG-10; gap 18 |
+| 4.4 | Help the people the link does not reach: a dead or shared address, no reply. A volunteer finds them at the door and hands the device over. | Membership, front desk | ADM-10, W-76, NTF-6 |
+| 4.5 | Set up certifications, courses, devices and areas, and what each device requires. | Events, shop stewards | CERT-1, CERT-2, W-34 |
+| 4.6 | Access cards: record which card each member carries, so that today's cards keep working beside the badge. | Membership, system admin | ACC-6, ACC-18; questions 18, 21; gap 19 |
+| 4.7 | Doors and devices: have the existing access card system ask the member system's API about each card, in place of its own database (D49, ACC-21), put a reader into service wherever the badge is to be accepted, and choose for each what happens when the network is down. | System admin, shop stewards | ACC-7, ACC-11, ACC-15, W-32; questions 18, 19, 20 |
+| 4.8 | Before any door or device changes over, ask the access decision about every member in good standing and explain every refusal. | System admin | MIG-32, ACC-1, ACC-14 |
+| 4.9 | Start sending admin alerts and queue summaries to a private admin channel in Slack. | System admin | SLK-6, QUE-4 |
+
+### Stage 5. Events and classes
+
+| Step | What | Owner | Relies on |
+|---|---|---|---|
+| 5.1 | Have the public side tested by someone independent before the first real payment, and set up the first payment provider. | System admin, treasurer | SEC-30; question 11 |
+| 5.2 | Enter courses, rooms, prices, the refund policy and the no-show policy as settings. | Events, board | EVT-1, EVT-21, EVT-25; questions 25, 26, 27, 47 |
+| 5.3 | Choose the changeover rule. Proposed: an event already open in Wild Apricot finishes there, and every new event is posted in the member system. | Events | MIG-25 |
+| 5.4 | Bring across past events, registrations and attendance, and each person's place on the no-show ladder, without the past producing new no-shows, fees or queue items. | Events, board | MIG-2, MIG-9, MIG-23, EVT-21; question 38 |
+| 5.5 | Train instructors on the three ways to check in and on handing in attendance. Wild Apricot's admin app is no longer used at the door. | Events | EVT-9, POR-12, ADM-7, EVT-24, POR-2 |
+| 5.6 | Point Meetup listings, the public website's links and calendar subscriptions at the member system. | Events, communications | EVT-13, EVT-14, EVT-16; question 28; gap 22 |
+| 5.7 | Tell members, nonmembers with open registrations and instructors where to register and check in from now on. | Communications | MIG-31 |
+
+### Stage 6. Messages, pages, directory and tools
+
+This stage comes before billing so that a member whose billing later changes has nothing left to lose in Wild Apricot (MIG-26, gap 5).
+
+| Step | What | Owner | Relies on |
+|---|---|---|---|
+| 6.1 | Mailing lists: set up each list as computed from the roll or subscribed to, take a final import of unsubscribes, then send that list only from the member system. | Communications | MSG-3, MSG-5, MSG-11, W-56; question 35; gap 4 |
+| 6.2 | Text messages: choose the service, and send no text until each person's consent is on record. | Communications | MSG-9; question 34; gap 12 |
+| 6.3 | Automatic emails: check that each one Wild Apricot sends today has a notification in the member system, and review its wording. | Communications | NTF-1, MSG-2 |
+| 6.4 | Members-only pages and files: move each, set its audience, and have someone in the audience and someone outside it try the link. | Communications | CNT-1, CNT-3, CNT-6, W-82; question 45 |
+| 6.5 | Directory: listings come across with each member's choices, anything unclear is not shown, and members are asked to review their listing. | Membership | DIR-1, DIR-5, W-81; question 37 |
+| 6.6 | Slack: members link their accounts, and the members' channel starts following the roll, adding and removing people automatically (D96). | Communications, system admin | SLK-2, SLK-4, W-60; question 33 |
+| 6.7 | Tools that sign people in: confirm that the wiki, the online course site and the hackerspace's Google accounts each sign people in without Wild Apricot. One that depends on it is given a sign-in of its own before shutdown, since signing in to them through the member system is a future feature (D100). Until the course site can report a pass by itself, the certification is granted by hand. | System admin | MIG-41, CERT-4, CERT-14; question 24 |
+| 6.8 | For each checklist row that is not replaced by launch (board election voting, forums), confirm in writing what takes its place when Wild Apricot stops. The donation page and discount codes are replaced at launch (D52, D91). | Board | MIG-1, PAY-17, PAY-18; questions 15, 50 |
+| 6.9 | Tell members where the pages, the directory and their mailing list choices now live, and train the communications role on sending a blast. | Communications, system admin | POR-9, W-56, MIG-31 |
+
+### Stage 7. Billing
+
+Billing moves last because it is the riskiest thing to move and gains most from everything else being proven (section 18).
+
+| Step | What | Owner | Relies on |
+|---|---|---|---|
+| 7.1 | Set the billing settings as decided: when members are charged (D78), and the retries, the grace period and when a person steps in (D63). | Board | PAY-6, PAY-23; questions 9, 10, 12 |
+| 7.2 | Match every member on automatic renewal to exactly one saved card, and every saved card to a member or mark it unused. Explain everything unmatched. | Treasurer, system admin | MIG-13, MIG-27, W-78 |
+| 7.3 | Run shadow billing for at least one full monthly cycle, and explain every difference from what Wild Apricot charged. | Treasurer | MIG-15 |
+| 7.4 | Train the membership role and the treasurer on the recovery queue, the payments board, refunds and month end. | System admin | PAY-26, PAY-35, W-17, MIG-31 |
+| 7.5 | Move joining: from a stated point, new members join in the member system. | Membership | MIG-26, MEM-4, W-2 |
+| 7.6 | Tell each group before it is switched: what changes, what does not, who to ask. | Communications | MIG-19 |
+| 7.7 | Switch in groups: volunteers, then a small group, then everyone else. One step per membership changes its biller, stops its renewal in Wild Apricot and cancels any schedule at AffiniPay. | Treasurer, system admin | MIG-14, MIG-16, W-78; gap 5 |
+| 7.8 | Watch each group's first cycle daily, expected charges against actual. Anyone charged twice or not at all is put right the same day. | Treasurer | MIG-17, PAY-14 |
+| 7.9 | A saved card that cannot be taken over: the member is asked for a card by the same sequence as a failed payment, and stays billed by Wild Apricot until they give one. | Membership | MIG-5, W-73, PAY-23, PAY-24 |
+| 7.10 | Tell yearly members ahead of their first renewal here, and ask them to check their card. | Membership | MIG-17, PAY-20; gap 8 |
+| 7.11 | Storage: put each member's units on their account, stop the charge at Square, and tell the member how their charge changes. | Treasurer, shop stewards | MIG-28, SVC-3, PAY-33; questions 11, 14 |
+| 7.12 | Keep the books whole while two systems charge through one AffiniPay account: month end is reconciled across both. | Treasurer | PAY-14, PAY-15, W-17; question 16; gap 17 |
+| 7.13 | The last group: a final import with a clean comparison, no membership left with Wild Apricot as its biller, then one full cycle watched daily. | Board, system admin | MIG-7, MIG-17, W-74 |
+| 7.14 | Revoke Wild Apricot's authorization at AffiniPay, once rule 5 is met. | Treasurer and a second board member | MIG-18, MIG-11 |
+| 7.15 | Legacy PayPal subscribers, switched as a group of their own before the last group (7.13). Check that each subscription value came across with its member. Run the member system's listener beside the legacy program for the time in section 5, and compare what it would have recorded with what Wild Apricot recorded. Then, in one step, point PayPal's notifications at the member system and turn the legacy program off. Keep the old address answering while any subscription calls it. | Treasurer, system admin | MIG-36 to MIG-39, PAY-54, PAY-55, W-104 |
+
+### Stage 8. Shutdown
+
+| Step | What | Owner | Relies on |
+|---|---|---|---|
+| 8.1 | Close the checklist: every row marked replaced, moved or dropped, each with the written result that shows it. | Board | MIG-1, W-75 |
+| 8.2 | Confirm that nothing reads from Wild Apricot any more, item by item from step 1.3. | System admin | MIG-8 |
+| 8.3 | Redirect the old web addresses: joining, events, sign-in and members-only pages lead to their new homes. | System admin | MIG-8; gap 22 |
+| 8.4 | Take the final export and archive it read-only. Open it once without Wild Apricot to show it can be read. Record where it is, who may open it and for how long. | System admin, board | MIG-8; question 37; gap 23 |
+| 8.5 | Confirm the election arrangement from step 1.5 is ready, with a voting roll produced from the member system. | Board | MEM-17, W-64 |
+| 8.6 | Tell members and instructors that the old site and its phone apps are gone. | Communications | POR-2, MIG-31 |
+| 8.7 | Cancel the subscription, having first confirmed what Wild Apricot does with the account's data afterwards. | Treasurer, board | MIG-8; question 39 |
+
+## 5. What runs side by side, and the way back
+
+A length marked "proposed" is this plan's suggestion and is not in the design.
+
+| What (stage) | Both systems run for | In charge meanwhile | Way back |
+|---|---|---|---|
+| The checklist and the two tests (1, 2) | Nothing runs in the member system yet | Wild Apricot | Nothing to undo. Wild Apricot is not changed (rule 12), and the one real charge in the proof is refunded |
+| Member roll: people, memberships, dates, payment history (3) | From stage 3 until the last membership is switched in stage 7 | Wild Apricot. The mirror is a copy (gap 4) | Stop the scheduled import. Nothing in Wild Apricot has changed |
+| Sign-in (4) | From claiming in stage 4 until shutdown. Members have two sign-ins for that time | Each system for its own | None needed. Wild Apricot's sign-in is untouched |
+| Doors and devices (4) | Until the stage 4 result is accepted. A week is proposed | The member system, on standing from the mirror (gap 20) | Return each door to what controlled it before. To confirm when the card system is connected (question 18) |
+| Events (5) | Until the last event opened in Wild Apricot has ended and its attendance is in (proposed) | One system for each event (proposed) | Post new events in Wild Apricot again. Registrations already taken in the member system finish there |
+| Mailing lists (6) | No overlap for any one list (proposed) | Wild Apricot until a list's final unsubscribe import, then the member system | Send from Wild Apricot again, after carrying new unsubscribes back by hand. To confirm |
+| Pages and directory (6) | From the move until shutdown, with Wild Apricot's copy no longer edited (proposed) | The member system, once each audience has checked | Wild Apricot's copy is still there until shutdown |
+| Reports (3 to 7) | At least one monthly board report produced from both and compared (proposed; MIG-6 gives no length) | Wild Apricot's numbers, until every difference is explained | Keep using Wild Apricot's reports |
+| Billing, shadow (7) | At least one full monthly cycle before anyone is switched (MIG-15) | Wild Apricot bills everyone | Nothing to undo. No charge was made |
+| Billing, groups (7) | Each group through its first charges before the next begins (MIG-16). For monthly members that is up to one monthly cycle a group | One biller for each membership (MIG-14) | Hand the membership back to Wild Apricot (MIG-16, gap 7) |
+| Billing, after the last group (7) | One full cycle clean before the authorization is revoked (MIG-18) | The member system | Hand back, until the authorization is revoked. After that Wild Apricot can no longer charge, so there is none |
+| Yearly members (7 and after) | Up to a full year before each has had a first charge in the member system (MIG-17) | The member system | Ask the member for a new card (W-73). Handing back ends when the authorization is revoked (gap 8) |
+| Storage fees (7) | No overlap: each unit changes hands in one step (MIG-28) | Square, until a member's units are on their account | Keep charging at Square |
+| Legacy PayPal payments (2, 7) | One monthly cycle, with the listener given the same notifications and nothing it records counting yet (MIG-37) | The legacy program, recording into Wild Apricot | Point PayPal's notifications back at the legacy program, until Wild Apricot is shut down |
+| Shutdown (8) | Nothing: Wild Apricot is off | The member system | None once the subscription is canceled. The archive is what remains |
+
+## 6. The main risks
+
+The middle column says how far the design itself is sure.
+
+| Risk | Where the design stands | What reduces it |
+|---|---|---|
+| The saved cards cannot be charged with the hackerspace's own credentials | Unproven. The vendors' documents leave it open (section 16.1) | The proof runs first (MIG-10). If it fails, members re-enter cards through the failed-payment sequence and this plan is revised (MIG-12) |
+| A member is charged twice, or not at all, during the switch | Who starts each renewal today is unknown (question 43) | One biller for each membership, shadow billing, small groups first, the first cycle watched daily (MIG-14 to MIG-17) |
+| Revoking Wild Apricot's authorization breaks the saved cards | Unknown. The documents say only that it can be revoked | AffiniPay's written answer first; revoked last, after a clean cycle (MIG-11, MIG-18) |
+| Cards cannot be matched to members | By its documentation Wild Apricot holds no link to the saved card, which the account inventory confirms for this account (MIG-13, MIG-21) | Cards are matched from the payment side, and no switch starts with a row unexplained (MIG-13); gap 9 |
+| A legacy PayPal payment is recorded against nobody, or against the wrong member | The field that ties a subscription to its member is not yet identified, and some members are matched by email today | The inventory names and checks the field (MIG-33). The email fallback acts only on exactly one match, and anything else waits for the treasurer (PAY-55) |
+| PayPal goes on sending to the legacy program's old address | Not documented whether the address an existing subscription notifies can be changed | The old address keeps answering for as long as any subscription calls it (MIG-38) |
+| A yearly member's card fails long after the way back has closed | Accepted. It cannot be proven sooner by a charge | Told ahead and asked to check their card (MIG-17, PAY-20); gap 8 |
+| The import announces itself to members: notifications, Slack posts, duplicate listings | An import writes no hook, so nothing follows from it (MIG-22; gap 1) | Step 3.6 keeps the member system silent while it mirrors |
+| Someone who opted out gets an email or a text | Where text consent is recorded is unknown (gap 12) | Opt-outs in place before the first blast; one sender for each list; consent asked again where it cannot be shown |
+| Members are refused at the door on the first day | Reduced: existing members need nothing new to get in (D39, MIG-24) | The access decision is asked about every member before each door changes over (ACC-14); the old way in stays until the result is accepted; gap 20 |
+| Members do not claim their records, or the address on file is wrong | Expected for some | Help at the door through hand-over (ADM-10); the Unreachable queue (NTF-6); gap 18 |
+| The first large mailings are held back or land in spam | Amazon SES limits and approval are not yet checked (section 21) | Sending health in place before the claim links go out (MSG-10); paced sending (MSG-4) |
+| History that rules depend on is incomplete: six months of standing for the voting roll, the no-show ladder, certification dates | Unknown until the account inventory reports (MIG-21) | Question 38 answered early; each import checked by the people who know the records; gaps 14, 15, 29 |
+| What outside services allow is assumed: Slack's plan, Meetup's subscription, PayPal charging a saved card, phones that can show the badge | To confirm (questions 33, 28, 11, 42) | The design has a fallback for each: a prompt to admins, listing by hand, AffiniPay first, the access card |
+| The migration rests on a few volunteers | Question 5 is open | Stage owners are roles; each stage ends in a written result another person can pick up |
+| Doors and checkout stop when one server stops | By design (OPS-10) | The server is in the building, with a battery for short power cuts (D84, OPS-1); outside doors on a cached list; a tested restore (OPS-3) |
+| An election falls due after shutdown with no way to run it | Section 22.1 says "by other means" and no more | Decided in stage 1, confirmed in stage 8 (question 50); gap 16 |
+
+## 7. What must be decided or confirmed before each stage
+
+Question numbers are `design.md` section 20. The table lists only what still holds a stage up: an answered question and a closed gap are left out. "The fact under question 34" means the question is answered and section 20 still names a fact to find. Question 6 holds up the build, not a stage of the migration.
+
+| Before stage | Decide or confirm first |
+|---|---|
+| 1 | Questions 3, 4, 5 and 39. |
+| 2 | Questions 43 and 46. Which role holds the AffiniPay credentials and the read access to Wild Apricot's data is to confirm. |
+| 3 | Questions 8, 14, 30, 35, 37, 38 and 54. The fact under question 34. |
+| 4 | Questions 7, 19, 24, 32 and 52. The fact under question 42. |
+| 5 | Questions 25, 26, 27, 47 and 56. The facts under questions 11 and 28. Gaps 4 (MIG-25 is still a proposal) and 14. |
+| 6 | Questions 35, 37 and 45. The facts under questions 33 and 34. Gap 12. |
+| 7 | Questions 14, 36 and 55, and the stage 2 result, which answers question 13. The facts under question 11. Gaps 5, 7 and 17. |
+| 8 | Question 37 for the archive, question 39, and question 50 for how elections are run. Gaps 16, 22 and 23. |
+
+## 8. Gaps found while writing this plan
+
+For the project lead. Each gap is something this plan needed and the documents did not say, a step with no requirement behind it, or a place where the documents disagreed. The table in section 8.1 gives each gap in a line and where it stands now. "Closed" means the design has a requirement for it, "Partly" says what is left, and "Open" means it waits on a question. What is still open is given in full.
+
+### 8.1 What has been done about each gap
+
+| # | Where | The gap | Status |
+|---|---|---|---|
+| 1 | `design.md` MIG-2, MIG-3, MIG-6; INT-7, NTF-1, EVT-13, SLK-5 | Nothing said whether an import run writes hooks, sends notifications, posts to Slack or pushes imported events to Meetup. | Closed: MIG-22, an import is silent. |
+| 2 | P6, EVT-21, EVT-24, PAY-29, QUE-3 | No rule said what in imported history predates the member system and is exempt from derived states: no-shows, attendance due, come-back messages. | Closed: MIG-23, history is not acted on. |
+| 3 | MEM-5, ACC-2, AGR-3, CERT-12, MEM-18 | Nothing said what existing members start with: the Tour and Orientation certifications, old waiver signatures, the identity check. Without an answer they would have been refused on the first day. | Closed: MIG-24 and D39. Existing members need to have done nothing new on the first day. |
+| 4 | MIG-3, MIG-14 | Which system is in charge of each kind of record while both run was settled for billing only. | Closed, as a proposal: MIG-25 names the system in charge of each kind of record. |
+| 5 | MIG-14, section 18 | What stopping a renewal in Wild Apricot leaves behind: the member's status there, any automatic emails Wild Apricot then sends, and access to whatever still lives there. Section 18 gave events, lists, pages and the directory no order against billing. | Partly: MIG-26 sets the order. What stopping a renewal does inside Wild Apricot is still to confirm from Wild Apricot's own documentation. |
+| 6 | MIG-7 against MIG-16, W-78, W-74 | MIG-7 described cutover as one planned step while MIG-16 switches members in groups, and neither said when the join form moves. | Closed: MIG-7 reworded; MIG-26 says when joining moves. |
+| 7 | MIG-16, W-78 | Handing a membership back to Wild Apricot was promised until shutdown, with no workflow. It is unclear whether it still works after the member has entered a new card in the member system, or after a schedule at AffiniPay was canceled. | Partly: MIG-16 now ends handing back when the authorization is revoked, and W-86 describes it. Whether it works after a new card was entered is for the saved-card proof. |
+| 8 | MIG-17, MIG-18 | "A full cycle" was not said to be monthly, so the way back could close before any yearly member's card had been charged by the member system. | Closed: MIG-17 and MIG-18. The cycle is monthly, and yearly members' cards are checked by an authorization that is not captured, if the proof shows that works. |
+| 9 | MIG-13, MIG-21 | MIG-13 named no way to match cards, and no bar for accepting a match, if Wild Apricot does not show each member's link to their saved card. | Closed: MIG-13. Wild Apricot's documentation says it holds no link to the saved card, so cards are matched from the payment side. |
+| 10 | MIG-13 to MIG-17; section 2.1; D3, question 11 | How memberships not renewed through a saved card at AffiniPay change biller was not described: those paid by invoice, cash or check, and any paid through PayPal. | Closed: MIG-27 covers members who pay by invoice, cash or check. Members who pay through a PayPal subscription are `design.md` sections 8.8 and 16.4 (PAY-52 to PAY-60, MIG-33 to MIG-39). |
+| 11 | MIG-9, MIG-14, MIG-19, PAY-33 | Storage had one line. Missing: how a Square customer is matched to a member, what stops Square's charge, how units and holders are established, the member's agreement to storage joining the dues charge, and what MIG-19 tells a member whose amount changes. | Closed: MIG-28 for storage; MIG-19 reworded. |
+| 12 | MSG-11, MIG-9, section 2.1, `overview.md` appendices B and C | Text consent: the separate text message service was not listed as a source to import from. | Partly: MSG-11 and MIG-9 bring consent from wherever it is kept. Which service sends texts is question 34. Whether consent given to one sending service carries to another is to confirm (MSG-9). |
+| 13 | MIG-3 | The comparison measured plans, statuses and money, and not whether events, registrations, mailing lists and opt-outs came across complete. | Closed: MIG-3 now counts events, registrations, list members and opt-outs. |
+| 14 | MIG-2, MIG-9, EVT-21, EVT-30 | No-show history (each person's place on the ladder, unpaid fees, what instructors are already owed) was in neither import list. | Partly: MIG-9 brings the no-show tally. Where it is kept today is not yet known, and section 2.1 does not say. |
+| 15 | MEM-17, MIG-2, question 38 | The voting roll needs six consecutive months of standing. For the first six months after billing moves, that history is Wild Apricot's. | Partly: MIG-2 asks for the history. Whether past lapses can be rebuilt from what is imported is for the account inventory, and question 38 does not mention it. |
+| 16 | Section 22.1; `overview.md` appendix B | Elections after shutdown are "by other means". No decision names the means, and the bylaws have not been read (section 21). Nothing says shutdown must avoid an election. | Open: question 50. |
+| 17 | PAY-10, PAY-11, PAY-14, MIG-2, MIG-11 | Refunds and chargebacks on charges Wild Apricot made, arriving after the switch or after shutdown: whether imported payments carry AffiniPay's id for the charge, whether the hackerspace's own credentials can refund such a charge, and how reconciliation reads an account that both systems charge through. | Partly: MIG-11 asks AffiniPay about refunds on Wild Apricot's charges, and MIG-2 brings the payment company's reference where one exists. Reconciling one account that two systems charge through is still to design. |
+| 18 | MIG-4, W-72, MSG-10 | Claiming: whether every person on record or only members get the link, and what happens with an address two people share, a dead address, a minor, or a person who never claims. Sending health was needed by then, well before billing. | Closed: MIG-4 and MSG-10. Minors waited on question 29, which D73 answers. |
+| 19 | ACC-6, ACC-15, ACC-18, MIG-9; questions 18, 21 | No requirement imported existing access cards and their holders, and the access card system was neither listed as a source nor planned for in stage 4. | Closed: MIG-9 brings the cards and their holders, and the card system will ask the member system's API about each card (ACC-21, D49). |
+| 20 | MIG-6 | Mirror freshness: no requirement said how often the import runs, or what a member who has just paid in Wild Apricot is told at a reader. How Wild Apricot treats a late renewal and how the member system does (question 10) can also disagree. | Closed: MIG-29. |
+| 21 | Section 18, MIG-6, OPS-6, SEC-30 | Section 18 against the migration: the mirror and standing needed records that the phases delivered later, event payments began during the mirror, and nothing said which protections must exist before the first import of real personal data. | Closed: section 18 revised; MIG-30 for protecting real data. |
+| 22 | MIG-8 | Old web addresses: events and joining move long before shutdown, but redirects were a shutdown step. The membership site's host name can point at one system at a time, and the member system's host name while both run was not stated. | Partly: MIG-8. Whether Wild Apricot can redirect single pages while still in use is to confirm. |
+| 23 | MIG-8, SEC-5, question 37 | The final archive: where it is kept, who may open it, for how long, in what form it stays readable, and how a deletion request applies to it. What Wild Apricot does with the account's data after cancellation is to confirm. | Open: question 37. |
+| 24 | MIG-20, MIG-16 | MIG-20 read as covering the saved-card stages only, while this plan applies it, and rule 3, to every stage. The second acceptor for a stage without money may need to be another role. Only memberships had a stated way back. | Closed: MIG-20 now covers every stage. The ways back for doors, events and lists are in section 5 of this plan only. |
+| 25 | MIG-7, MIG-17, MIG-19 | Members were told about billing only. No requirement covered telling them when sign-in, doors, events or lists change, named the role they ask, or covered training volunteers and instructors on the screens that replace Wild Apricot's. | Closed: MIG-31. |
+| 26 | `overview.md` appendices A and B; PAY-17, PAY-18 | The donation page and discount codes were planned for after launch, so shutdown would have removed them. A recurring donation in Wild Apricot would also appear as an unexplained saved card in MIG-13. | Closed: nearly every Wild Apricot feature is in use (D52), so discount codes, donations and texts are planned for launch. |
+| 27 | SSO-2, SSO-3, SLK-2, SLK-4; `overview.md` appendix B | No requirement tied the accounts that already exist in the wiki, the online course site, Google and Slack to people in the member system, beyond Slack's match by email. Section 2.1 does not say how those tools sign people in today. Nothing covered people in a Slack channel who are not on the roll when the channel first follows it. | Closed for now: sign-on for other tools is a future feature (D100), so each tool keeps its own accounts. How each signs people in today is confirmed in step 6.7 (MIG-41). Slack channels are SLK-4. |
+| 28 | MIG-2, MIG-9, MEM-18; question 30 | Joining paperwork signed in Wild Apricot's join form was in neither import list. Section 2.1 does not say whether copies of identity documents exist today, or where. | Partly: MIG-2 brings paperwork signatures. Where copies of identity documents are today is not yet known. |
+| 29 | CERT-6, CERT-11, CERT-12; question 24 | Certifications come across with their original dates, so a validity period set afterwards would have expired old ones on the first day. Instructor certifications had no stated source. | Closed: CERT-12. |
+| 30 | Section 18; MIG-1, MIG-21; section 21; W-74, W-75 | Smaller points. Phase 0 did not list the account inventory. "Inventory" named both the checklist of MIG-1 and the count of MIG-21. Section 21 cited no source for Wild Apricot's API and exports. MIG-18 called the authorization "the last thing removed", though W-75 follows it with redirects, the archive and cancellation. | Closed: phase 0 lists the inventory; MIG-1 is "the checklist"; Wild Apricot's API sources are in section 21; MIG-18 reworded. |
+| 31 | This plan, section 4 | Steps with no requirement behind them: 1.3 in part, 1.4, 1.5, 1.6, 3.6, the training in 4.1, 5.5, 6.9 and 7.4, 4.8, 5.3, 5.7, 7.5 and 8.6. Each is covered by a gap above except 1.3, 1.4 and 4.8, which are new. | Partly: steps 1.4 and 4.8 now have requirements (MIG-20, MIG-32). Step 1.3 does not. |
