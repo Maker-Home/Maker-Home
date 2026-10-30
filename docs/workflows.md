@@ -94,6 +94,11 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-60 | Linking Slack, and channels that follow the roll | Member, system |
 | W-61 | Addressing a notification to a Slack channel | System admin |
 | **Sign-in, directory and pages** | | |
+| W-107 | Signing in | Member, admin |
+| W-108 | An action that asks for proof again | Member, admin |
+| W-109 | Setting up, losing and resetting a second factor | Member, admin, system admin |
+| W-110 | Changing a sign-in address | Member, volunteer |
+| W-111 | A member makes a personal token for a script | Member |
 | W-79 | Signing in to another tool through the member system (*Future*) | Member |
 | W-80 | Connecting a tool (*Future*) | System admin |
 | W-81 | The directory: being listed, and finding someone | Member |
@@ -105,6 +110,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-84 | A member confirms their details | Member |
 | W-63 | The monthly board summary | Board |
 | W-64 | The voting roll | Board |
+| W-113 | The first system admin, and restoring access | System admin |
 | W-65 | Giving a volunteer a role | System admin |
 | W-88 | Changing what a role or an age band may do | System admin |
 | W-66 | Adding a provider | Volunteer developer, system admin |
@@ -112,6 +118,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-68 | A person asks for their data, or to be forgotten | Person, system admin |
 | W-69 | Someone is testing stolen cards on the checkout | System, system admin |
 | W-70 | A reader is stolen or a key leaks | System admin |
+| W-112 | Someone tries codes at a reader | System, admins |
 | W-99 | A request from outside the building | Member, admin |
 | W-100 | A member writes an app against the API (*Later*) | Member, system admin |
 | W-106 | The treasurer sets what is taxed | Treasurer |
@@ -148,49 +155,54 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 **Who:** a visitor. **Starts when:** they open the join page.
 1. They pick a plan and give their details.
 2. They sign the member agreement and the waiver, unless already current.
-3. They pay through the payment provider's fields. The method is saved as a token for renewals.
+3. They pay through the payment provider's fields. Where more than one provider is on offer, AffiniPay is offered first, as the setting starts. The method is saved as a token for renewals.
 4. They are a member in good standing from this moment, and what membership gives is theirs at once (MEM-5).
 5. The page says the one thing still ahead: they cannot let themselves in until they have had the orientation walk-through. They are offered the next sessions and register for one.
 6. They are invited to Slack. Linking their account, and the channels that follow, are W-60.
 
 **Ends with:** a member in good standing who does not yet have access, and a seat at orientation.
-**Goes wrong:** the payment is declined (they try again; nothing is created twice); the form is abused by a script (SEC-12, SEC-15).
-**Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-3, PAY-5, PAY-16, SLK-3. **Open:** question 8.
+**Goes wrong:** the payment is declined (they try again; nothing is created twice); the form is abused by a script (SEC-12, SEC-15); the email address is already on file (the form answers the same way whether it is or not, SEC-16).
+**Needs:** MEM-3, MEM-4, MEM-5, AGR-1 to AGR-5, PAY-1 to PAY-5, PAY-16, SLK-3. **Open:** question 8.
 
 ### W-3 Orientation, the access card and first entry
 **Who:** a new member and the orientation instructor. **Starts when:** the orientation class begins.
 1. The instructor checks the member in from the teacher card (W-95).
-2. The member photographs their ID, and proof of address if the ID does not show it, in the portal or on a device handed to them. The instructor checks them against the person and marks them checked.
-3. After the session the instructor marks the member as completed. The member now holds the "Orientation" certification.
-4. The instructor scans a blank access card to bind it to the member.
-5. Access is now granted: the doors and devices, which require the orientation certification, now accept them.
-6. The member installs the portal and puts the badge on their phone (W-25).
-7. The member lets themselves in with the card or the badge (W-26).
+2. The member shows their ID, and proof of a local address if the ID does not show it. The instructor checks the document itself against the person and records the check: the kind of document, who checked it and when.
+3. What else is kept is a setting. Where the hackerspace keeps the record alone, no image is taken. Where it keeps the image as well, the member photographs each document in the portal or during a hand-over (W-76), or an admin scans it. The instructor never needs to open an image.
+4. After the session the instructor marks the member as completed. The member now holds the "Orientation" certification.
+5. The instructor scans a blank access card to bind it to the member. The member is told on every channel they have that a card was bound.
+6. Access is now granted: the doors and devices, which require the orientation certification, now accept them.
+7. The member installs the portal and puts the badge on their phone (W-25).
+8. The member lets themselves in with the card or the badge (W-26).
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
-**Goes wrong:** the card is already bound to someone (refused, ACC-18); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-**Needs:** MEM-5, MEM-6, MEM-18, SEC-35, CERT-3, ACC-18, EVT-9, EVT-10, QUE-3.
+**Goes wrong:** the card is already bound to someone (refused, ACC-18); the member already has a card (binding the new one unbinds the old); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
+**Needs:** MEM-5, MEM-6, MEM-18, SEC-35, CERT-3, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
-1. The payer enters the person's name and email. The plan's limit on people is checked.
-2. The person gets a link, sets up their own sign-in and signs their own agreements.
-3. They take the tour and orientation like anyone else (W-1, W-3) and get their own card.
+1. The payer enters the person's name and that person's own email address. Two people cannot sign in with one address. The plan's limit on people is checked.
+2. The person gets a link. It leads to the sign-in pages, where they set up their own sign-in (W-107).
+3. Signed in, they sign their own agreements.
+4. They take the tour and orientation like anyone else (W-1, W-3) and get their own card.
+5. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, changes the payment method, or adds and takes off a person.
 
-**Ends with:** a second member on the same household, with their own credentials, certifications and vote.
-**Needs:** MEM-2, MEM-3, AGR-5.
+**Ends with:** a second member on the same household, with their own sign-in, credentials, certifications and vote.
+**Goes wrong:** the address is already someone's sign-in address (the page answers the payer the same way whether it is on file or not, and never says whose it is); the person has no address of their own, as a young child has none (they are on record with no sign-in, and their guardian acts for them from the guardian's own, W-87).
+**Needs:** MEM-2, MEM-3, MEM-20, AGR-5, SEC-16, SEC-32, API-13, PRM-15.
 
 ### W-87 A member under 18, and turning 16 or 18
 **Who:** a young person and their guardian. **Starts when:** a person under 18 has an account.
-1. The date of birth is on the record, and the age band follows from it. The account itself is like anyone else's: they sign in and carry a badge.
+1. The date of birth is on the record, and the age band follows from it. The account itself is like anyone else's: with an email address of their own they sign in and carry a badge.
 2. A guardian is named on the record and signs the waiver for them.
-3. At a reader, the answer comes from that device's or room's own line for the member's age: let in alone, let in only when their guardian has badged in shortly before, or refused. The reader says which. A certification they have earned does not change the line.
-4. Ahead of a sixteenth or eighteenth birthday, the member and their guardian are told what will change.
-5. On the birthday the new band's rules apply by themselves. At 18 the member is asked to sign the waiver for themselves.
+3. The guardian acts from their own sign-in, never the young person's. From it they see the young person's profile, agreements and registrations, register them for an event or cancel it, and keep their contact details and emergency contact up to date. A guardian who is an adult on the same family account also views the entire account, as any adult on it does (W-4).
+4. At a reader, the answer comes from that device's or room's own line for the member's age: let in alone, let in only when their guardian has badged in shortly before, or refused. The reader says which. A certification they have earned does not change the line.
+5. Ahead of a sixteenth or eighteenth birthday, the member and their guardian are told what will change.
+6. On the birthday the new band's rules apply by themselves. At 18 the member is asked to sign the waiver for themselves, and the guardian's reach into their record ends.
 
 **Ends with:** limits that follow the member's age without anyone editing a record.
-**Goes wrong:** no guardian on record (the member sits in the membership role's "Guardian missing" queue and in the age report, and is refused where a guardian is required); the date of birth was entered wrong (corrected by an admin, with the change audited).
-**Needs:** AGE-1 to AGE-10, PRM-13, AGR-8, ACC-2, SEC-6, MEM-2.
+**Goes wrong:** no guardian on record (the member sits in the membership role's "Guardian missing" queue and in the age report, and is refused where a guardian is required); the date of birth was entered wrong (corrected by an admin, with the change audited); a young child has no email address of their own (they are on record with no sign-in, and the guardian acts for them).
+**Needs:** AGE-1 to AGE-10, PRM-13, PRM-15, AGR-8, ACC-2, SEC-6, MEM-2, MEM-20.
 
 ### W-5 A renewal succeeds
 **Who:** the system. **Starts when:** a membership's renewal falls due.
@@ -211,12 +223,15 @@ A legacy PayPal subscriber's payment is W-101.
 4. If nothing changes, the next step adds a Slack direct message and a text.
 5. Each time the member badges in, the reader's display says a payment is due.
 6. On day 7 the case appears in the "Payments to recover" queue and in the admin channel's daily summary. A volunteer contacts the member and logs it (W-83).
-7. The member taps the link, enters a new card in the provider's fields, and everything overdue is charged at once, each case closing as its part is paid.
-8. Standing is **good** again. The case closes. Every pending message is dropped.
+7. The member taps the link. The page shows what is owed on that case, and opening it does nothing more. They enter a card in the provider's fields and pay.
+8. In that one step the card pays what is overdue and becomes their saved card for later renewals, with nothing more to prove. Anything else overdue on the account is tried on it at once, each case closing as its part is paid.
+9. Standing is **good** again. The case closes. Every pending message is dropped.
+
+Replacing a saved card any other way asks for a fresh proof, and is W-8.
 
 **Ends with:** dues collected and a record of what it took.
-**Goes wrong:** the link has expired (the page offers a fresh one by email); the new card is also declined (the case stays open, the reason is shown); the member says they will pay on a certain day (admins record the promise and the sequence holds until then).
-**Needs:** PAY-8, PAY-20 to PAY-27, PAY-31, PAY-34, NTF-4, NTF-6, SEC-32, QUE-3, SLK-6, SLK-9.
+**Goes wrong:** the link is opened after the case was paid (it no longer works); the new card is also declined (the case stays open, the reason is shown); card after card is tried through one link (the tries are counted against that link and against the limits on card testing, W-69); the member says they will pay on a certain day (admins record the promise and the sequence holds until then).
+**Needs:** PAY-8, PAY-9, PAY-20 to PAY-27, PAY-31, PAY-34, NTF-4, NTF-6, SEC-12, SEC-32, QUE-3, SLK-6, SLK-9.
 
 ### W-7 A renewal fails and is never fixed
 **Who:** the system and admins. **Starts when:** the grace period runs out with the case still open (W-6).
@@ -232,14 +247,17 @@ A legacy PayPal subscriber's payment is W-101.
 
 ### W-8 A card is about to expire, or a member changes how they pay
 **Who:** a member. **Starts when:** the saved card's expiry falls before the next renewal, or the member opens their payment page.
-1. For an expiring card, the member is told ahead with a one-tap link.
-2. The member enters a new method in the provider's fields. The old token is removed at the provider.
-3. Any overdue invoice is charged at once.
+1. For an expiring card, the member is told ahead of time.
+2. Signed in (W-107), the member opens their payment page in the portal.
+3. Replacing or removing a saved method asks for a fresh proof (W-108). Saving a method where none is saved asks for none.
+4. The member enters a new method in the provider's fields. It becomes the saved one, and the old token is removed at the provider.
+5. Anything overdue on the account is tried on it at once, each thing on its own case.
 
-A renewal that has already failed is W-6. Moving to a different provider is W-90.
+A renewal that has already failed is W-6: the card entered from its link is saved with no proof asked. Moving to a different provider is W-90.
 
 **Ends with:** a working method before the renewal needs it.
-**Needs:** PAY-9, PAY-20, PAY-3.
+**Goes wrong:** the member cannot give the proof (the saved method stays as it was); it is tried in a hand-over or with a personal token (a saved method cannot be replaced there, W-76, W-111).
+**Needs:** PAY-3, PAY-9, PAY-20, PAY-36, SEC-33, SEC-59, API-18.
 
 ### W-9 Changing plan
 **Who:** a member. **Starts when:** they choose another plan in the portal.
@@ -272,10 +290,10 @@ A renewal that has already failed is W-6. Moving to a different provider is W-90
 ### W-12 A lapsed member comes back
 **Who:** a former member. **Starts when:** they tap the link in a come-back message or sign in.
 1. They see their old plan and what is owed to restart.
-2. They pay. Standing is **good**.
-3. Certifications that have not expired count again, orientation included. Their card works again if it was not replaced.
+2. They pay. From the link, the payment card they enter pays what is owed and becomes their saved card in the same step, as in W-6. Standing is **good**.
+3. Certifications that have not expired count again, orientation included. Their access card works again if it was not replaced.
 
-**Needs:** PAY-29, MEM-6, CERT-6.
+**Needs:** PAY-24, PAY-29, MEM-6, CERT-6, SEC-32.
 
 ### W-13 Admins assign a membership without charge
 **Who:** admins with the permission. **Starts when:** the board grants an honorary, sponsored or volunteer membership.
@@ -286,27 +304,28 @@ A renewal that has already failed is W-6. Moving to a different provider is W-90
 
 ### W-14 Suspending and reinstating a person
 **Who:** a board member. **Starts when:** the board decides to suspend.
-1. The board member opens the person's page, chooses Suspend, gives the reason and confirms with their second factor.
-2. Every reader refuses the person from that moment. Their sessions and sign-ins end.
-3. To reinstate, the same in reverse. Standing returns to whatever the dates give.
+1. The board member opens the person's page, chooses Suspend and gives the reason.
+2. They give a fresh proof on the sign-in pages (W-108), and the suspension takes effect at once.
+3. Every reader refuses the person from that moment. Every sign-in session of theirs ends, and their personal tokens stop working. Their badge enrollments are not revoked.
+4. To reinstate, the same in reverse, with a fresh proof again. Standing returns to whatever the dates give, and the badge works again.
 
-**Needs:** MEM-10, ACC-2, SEC-2, SEC-3.
+**Needs:** MEM-10, ACC-2, ACC-28, API-18, SEC-2, SEC-3, SEC-21, SEC-59.
 
 ### W-15 Recording an outside payment, and refunding
 **Who:** the treasurer.
 1. For cash or a check: open the invoice, record the payment with a note. The paid-through date moves as for any payment.
-2. For a refund: open the payment, choose the amount, confirm with the second factor. The provider returns the money and the ledger gains a refund row.
+2. For a refund: open the payment and choose the amount. A refund asks for a fresh proof every time (W-108): the sign-in page names the amount and the person. The provider then returns the money and the ledger gains a refund row.
 
-**Needs:** PAY-10, PAY-12, PAY-5, SEC-2.
+**Needs:** PAY-10, PAY-12, PAY-5, SEC-2, SEC-59.
 
 ### W-16 A chargeback arrives
 **Who:** the treasurer. **Starts when:** the payment provider reports a dispute.
 1. The dispute is recorded against the payment and appears in the "Disputes" queue and the admin channel.
 2. The treasurer sees the member's history, the signed agreements and the access record for the period, and answers the provider.
-3. The outcome arrives by webhook and is recorded.
+3. The outcome arrives by webhook, which is proven genuine before anything is done. Where the provider allows it, the server reads the charge's state from the provider and records what it reads.
 
 **Ends with:** nothing done to the member automatically.
-**Needs:** PAY-11, QUE-3, INT-9.
+**Needs:** PAY-11, QUE-3, INT-9, INT-16, SEC-26.
 
 ### W-17 Month end
 **Who:** the treasurer.
@@ -318,20 +337,23 @@ A renewal that has already failed is W-6. Moving to a different provider is W-90
 **Needs:** PAY-14, PAY-15, PAY-69, REP-4.
 
 ### W-90 A member moves to another payment provider
-**Who:** a member. **Starts when:** they choose a different way to pay, in the portal or from a link they were sent.
-1. They pick the other provider and enter a payment method in that provider's own fields.
-2. In one step the new method becomes the one their renewals are charged to. The old method is removed at the old provider.
-3. Nothing else about the membership changes (PAY-45). Their next charge goes through the new provider.
+**Who:** a member. **Starts when:** they choose a different way to pay on their payment page in the portal. A link in a message takes them to that page, where they sign in (W-107).
+1. The move replaces a saved method, so they give a fresh proof (W-108).
+2. They pick the other provider and enter a payment method in that provider's own fields.
+3. In one step the new method becomes the one their renewals are charged to. The old method is removed at the old provider.
+4. Nothing else about the membership changes (PAY-45). Their next charge goes through the new provider.
+
+A card entered from a failed-payment link is W-6.
 
 **Ends with:** the same membership, paid a different way.
 **Goes wrong:** the new method is refused (the old one stays in use and the member is told); a payment was overdue (it is charged to the new method at once).
-**Needs:** PAY-45, PAY-46, PAY-47, PAY-6, PAY-9.
+**Needs:** PAY-45, PAY-46, PAY-47, PAY-6, PAY-9, SEC-59.
 
 ### W-91 The hackerspace changes payment provider
 **Who:** the treasurer, a system admin, and every member who pays by a saved method. **Starts when:** the board decides to use a different payment company.
 1. The new provider is installed and tested (W-66). The old one is set to closing: it saves no new methods and goes on charging the members it already has.
 2. If the two companies will hand saved cards over between themselves, that is arranged, and each member's new reference is recorded. Those members do nothing.
-3. Everyone else is asked to save a method at the new provider, by the same widening sequence as a failed payment (W-6).
+3. Everyone else is asked to save a method at the new provider, by the same widening sequence as a failed payment (W-6). The link in these messages takes the member to their payment page in the portal, where they sign in (W-90).
 4. A list shows who has moved and who has not. After a set time the ones who have not are in an admin's queue to be contacted.
 5. Each member moves as in W-90, in one step when their new method is saved. Nobody is charged by both, and nobody loses access because the move is under way.
 6. When nobody is left on the old provider, it is set to history only, so refunds and disputes on past payments can still go through it. It is switched off once nothing can come back to it.
@@ -341,25 +363,25 @@ A renewal that has already failed is W-6. Moving to a different provider is W-90
 
 ### W-101 A legacy PayPal payment arrives
 **Who:** the system; the treasurer when something does not match. **Starts when:** PayPal takes a legacy subscriber's payment and sends its notification.
-1. The listener answers PayPal at once and puts the message on the webhook queue.
-2. A worker proves the message with PayPal itself, checks that it was meant for the hackerspace's account, and sets aside one already handled (PAY-54).
-3. It finds the member by the subscription's id, or failing that by the payer's email address when exactly one person has it (PAY-55).
+1. The listener answers PayPal at once and puts the message on the webhook queue, as any incoming webhook is handled.
+2. A worker proves the message by sending it back to PayPal, checks that it was meant for the hackerspace's account, and sets aside one already handled (PAY-54). A subscription's messages are applied in the order of PayPal's own times, and an older one never undoes a newer.
+3. It finds the member by the subscription's id. Failing that, it finds them by the payer's email address when exactly one person has it: nothing else is asked and nobody confirms the match. The id is then kept so the next notification matches directly, and the audit trail says the match was made by email (PAY-55).
 4. The payment is recorded against the member's dues and their paid-through date moves forward.
 
 **Ends with:** the member paid up, with nobody having touched anything.
-**Goes wrong:** nobody matches, or two people share the email (the payment waits, whole, in the treasurer's queue until it is assigned); PayPal reports a failed or skipped payment (a recovery case opens as in W-6, asking the member to fix it at PayPal or to save a card); no notification comes when one was due (the same case opens once it is some days late); the listener is down (PayPal sends again for up to four days).
-**Needs:** PAY-52 to PAY-58, QUE-3, OPS-13, SEC-26.
+**Goes wrong:** nobody matches, or two people share the email (the payment waits, whole, in the treasurer's queue until it is assigned); PayPal does not confirm a message (it is discarded and counted); PayPal reports a failed or skipped payment (a recovery case opens as in W-6, asking the member to fix it at PayPal or to save a card); no notification comes when one was due (the same case opens once it is some days late); the listener is down (PayPal sends again for up to four days).
+**Needs:** PAY-52 to PAY-58, INT-9, INT-16, QUE-3, OPS-13, SEC-26, SEC-28.
 
 ### W-102 A legacy PayPal subscriber moves to a saved card
 **Who:** a member who pays through a PayPal subscription. **Starts when:** they choose to, from the portal or from an invitation.
 1. The portal shows that they pay through PayPal, what they pay and when the next payment is expected.
-2. They save a card in the payment provider's fields, as in W-90. Nothing is charged: the first charge is set for the day they are paid through to.
+2. Signed in, they save a card in the payment provider's fields. No method was saved before, so no fresh proof is asked (PAY-9). Nothing is charged: the first charge is set for the day they are paid through to.
 3. They are shown how to cancel the subscription at PayPal, with a link to the right page. If the hackerspace's PayPal account can cancel it for them, it is canceled in the same step.
 4. From then on they renew like everyone else.
 
 **Ends with:** one way of paying, and it is the one the member system runs.
 **Goes wrong:** they do not cancel at PayPal and PayPal charges them again (the payment is recorded as a credit and goes to the treasurer to refund or apply, and the member is told); the saved card fails on its first charge (W-6).
-**Needs:** PAY-59, PAY-46, PAY-47, MIG-14.
+**Needs:** PAY-9, PAY-59, PAY-46, PAY-47, MIG-14.
 
 ### W-103 A sale at the Square register reaches the ledger
 **Who:** the system; the treasurer reads the result. **Starts when:** someone buys something at the store, or gives a donation there.
@@ -376,11 +398,11 @@ A renewal that has already failed is W-6. Moving to a different provider is W-90
 1. They choose an amount, and whether it is once or repeating.
 2. They pay through the payment provider's fields, alone or in the same payment as a class or their dues.
 3. A receipt is emailed, with the wording the treasurer supplied.
-4. A repeating donation is charged on its day by the member system, to the method they saved, and they can stop it from the portal or from a link in any receipt.
+4. A repeating donation is charged on its day by the member system, to the method they saved. They can stop it from the portal, or from a link in any receipt: the link shows the donation, and a press on its page stops it.
 
 **Ends with:** the donation in the ledger as a donation, beside the ones taken at the register (W-103).
 **Goes wrong:** a repeating donation's card fails (they are told once, and it is tried again as a renewal would be, but it never affects their membership or their access); a nonmember gives with no account (the receipt goes to the email they typed, and nothing else is kept beyond what the receipt needs).
-**Needs:** PAY-18, PAY-6, PAY-61.
+**Needs:** PAY-18, PAY-6, PAY-61, SEC-32.
 
 ## Waiver
 
@@ -438,14 +460,15 @@ A renewal that has already failed is W-6. Moving to a different provider is W-90
 ## Access
 
 ### W-25 Putting the badge on a phone
-**Who:** a member. **Starts when:** they open the badge in the portal on a phone for the first time.
+**Who:** a member. **Starts when:** signed in to the portal on a phone (W-107), they open the badge there for the first time.
 1. The portal suggests installing to the home screen.
-2. The phone creates its key. The public half goes to the server, which records the enrollment.
-3. The badge appears and changes every few seconds. It now works without signal.
-4. The member is told by their usual channel that a new phone was enrolled.
+2. The phone creates its key. The public half goes to the server, which records the enrollment. Being signed in is all that is asked.
+3. The badge appears and changes every few seconds. From then on it works without signal, however long the phone stays offline.
+4. The member is told on every channel they have that a new phone was enrolled, and the reader's display says so at their next badge-in.
 
-**Goes wrong:** the phone cannot make the key (the portal says so and asks them to update the browser, and they use the access card meanwhile); the phone's clock is wrong (the portal says so).
-**Needs:** ACC-5, POR-2 to POR-5.
+**Ends with:** a phone that is a badge, and stays one when its sign-in session runs out.
+**Goes wrong:** the phone cannot make the key (the portal says so and asks them to update the browser, and they use the access card meanwhile); the phone's clock is wrong (the portal says so); the member already has the set number of phones enrolled (they revoke one first, W-30); it is tried in a hand-over, from a link in a message or with a personal token (it cannot be done there, since the member is not signed in); the member did not enroll that phone (the notices tell them, and they revoke it, W-30); they sign out on the phone (its key is discarded and the enrollment revoked, and they enroll again after signing in).
+**Needs:** ACC-5, ACC-26, ACC-28, NTF-9, POR-2 to POR-5.
 
 ### W-26 Entering the building
 1. The member taps their access card at the door's reader, or shows the badge on their phone if the reader has a camera.
@@ -471,59 +494,66 @@ A renewal that has already failed is W-6. Moving to a different provider is W-90
 ### W-29 The network is down
 **Starts when:** the building's own network, or the server, is down. Losing the internet alone changes nothing at a door or a device, because the server is inside the building.
 1. A device's reader cannot reach the server and refuses. Its display says why.
-2. An outside door set to "cached list" accepts access cards it already knows are good, for a limited time. Badges do not work until the network is back.
-3. When the network returns, the reader uploads what it decided.
+2. An outside door set to "cached list" accepts access cards it already knows are good, for a limited time. Badges and class passes do not work until the network is back.
+3. When the network returns, the reader uploads what it decided. The server takes it only from the key of a door set to cached list, and only for the time it recorded that key as silent.
+4. Each uploaded entry is marked on the access record as the reader's claim. It never counts towards a later decision, such as a guardian having badged in.
 
-**Needs:** ACC-11, SEC-24, OPS-1.
+**Goes wrong:** a reader on a cached list is taken or opened (its list is treated as the cards themselves, W-70).
+**Needs:** ACC-11, ACC-13, AGE-5, EVT-33, INT-14, SEC-24, OPS-1.
 
 ### W-30 A lost phone or a lost card
-1. From any signed-in browser the member revokes the lost phone's enrollment. Admins can do it for them.
-2. For a card, admins unbind it and bind a new one.
-3. The old credential is refused from that moment.
+1. From any signed-in browser the member revokes the lost phone's enrollment. An admin who holds the permission to bind and unbind cards can revoke it for them.
+2. The lost phone was signed in as well, so the member ends that sign-in session, or signs out everywhere (W-107). As the setting starts, signing out everywhere also revokes every enrollment.
+3. For a card, the membership role binds a new one to the member, in person. A person has one active card, so binding the new one unbinds the old. With no new card to hand, the old one is unbound by itself, under the same permission.
+4. The old credential is refused from that moment. The member is told on every channel they have that their card changed.
 
-**Needs:** POR-5, ACC-6, ACC-18.
+**Needs:** POR-5, POR-16, ACC-6, ACC-18, ACC-28, SEC-21, NTF-9, PRM-3.
 
 ### W-31 A broken device: reported, out of service, back in service
-1. A member reports the problem from the portal or from Slack. It goes to the device's shop steward and its channel.
+1. A member reports the problem from the portal, or from the link on a Slack post. That link carries no authority: it opens the report form in the member system, where they sign in. The report goes to the device's shop steward and its channel.
 2. A steward marks the device out of service with a reason. Readers refuse everyone except maintainers, and the display says so.
 3. When it is fixed, the steward returns it to service. The channel is told.
 
 **Needs:** ACC-19, ACC-12, SLK-5, SLK-8, QUE-3.
 
 ### W-32 Putting a new reader into service
-1. The shop steward of that shop, or a system admin, sets up the device or area: what it requires, which credentials it accepts and what it does when the network is down.
-2. They create the reader's key, limited to checking access for that device or area, and mark it as expected to call regularly.
-3. The key is shown once and loaded into the reader.
-4. The reader's first call shows on the list of integration keys with when it was last heard from.
-5. A test scan with an admin's badge confirms the relay acts.
+**Who:** the shop steward of the shop the device or area belongs to, or a system admin. What belongs to no shop, such as the front door, is a system admin's.
+1. Before the first reader, a system admin sets the building's own network: the list of network ranges the hackerspace counts as its own. The list starts empty, and until it is set no reader's key works from anywhere.
+2. The steward or the system admin sets up the device or area, a door to the shop included: the shop it belongs to, what it requires, which credentials it accepts and what it does when the network is down.
+3. They create the reader's key, with a fresh proof (W-108). All they choose is what the key guards and which kinds of credential the reader's hardware can read. Everything else about a reader's key is fixed. They mark it as expected to call regularly.
+4. The key is shown once and loaded into the reader.
+5. The reader's first call shows on the list of integration keys with when it was last heard from. System admins see the new key in their daily summary.
+6. A test scan with an admin's badge confirms the relay acts.
 
 Building a reader is W-89.
 
-**Needs:** ACC-7, ACC-10, ACC-11, INT-14, SEC-22. **Open:** question 19.
+**Goes wrong:** the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential its key was not made for, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to set up something outside their own shop (refused).
+**Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60. **Open:** question 19.
 
 ### W-89 A volunteer builds a reader for the laser cutter
 **Who:** a volunteer and the laser's shop steward. **Starts when:** the laser is to be opened only to people signed off on it.
 1. The volunteer gathers the parts listed in `design.md` section 10.7.
-2. The shop steward sets up the laser as a device: the certification it requires, its line for each age band, and "refuse" for when the network is down.
-3. The shop steward creates the reader's key, limited to checking access for that laser, and gives it to the volunteer once (W-32).
-4. The volunteer sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the key and the reader's program.
+2. The shop steward sets up the laser as a device in their shop: the certification it requires, its line for each age band, and "refuse" for when the network is down.
+3. The shop steward creates the reader's key, with a fresh proof, and gives it to the volunteer once (W-32). The key guards that laser, and says that its reader reads badges.
+4. The volunteer sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the key and the reader's program. The program checks the server's certificate, trusting the authority that issues it.
 5. They run three tests: a person signed off (the laser is enabled, and Done disables it), a person not signed off (red light, "Not certified"), and the network cable out (the laser stays off).
 6. The reader shows on the list of integration keys with when it was last heard from, and the laser's sessions start to appear on its record.
 
 **Ends with:** a laser that runs only for members signed off on it, and a record of who used it and for how long.
-**Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is taken (one key to revoke, W-70).
-**Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, INT-14, SEC-22, SEC-24. **Open:** question 19.
+**Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is tried away from the building, as on a bench at home (refused: its key works only from the building's own network); the reader is taken (one key to revoke, W-70).
+**Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, ACC-24, ACC-29, INT-14, SEC-22, SEC-24, SEC-57, SEC-59, SEC-60. **Open:** question 19.
 
 ### W-33 Another system asks whether a person may use something
-1. Another system holding an integration key asks "may this person use this device now?"
-2. It makes the same access check a reader makes, saying it is only asking. It gets the same answer and reasons, and nothing is opened or recorded as an entry.
+1. Another system asks "may this person use this device now?" Its integration key holds the permission to ask, which is a permission of its own.
+2. It makes the same access check a reader makes, saying it is only asking. It gets the same answer and reasons. Nothing is opened and no access record is written: the question shows only in the request log.
 
-**Needs:** ACC-14, API-7.
+**Goes wrong:** a reader's key or the card system's key is used to ask (refused: neither ever holds the permission, so a key taken from a reader cannot try codes without a record of each).
+**Needs:** ACC-13, ACC-14, ACC-24, API-7.
 
 ## Certifications
 
 ### W-34 Setting up a certification, its course and what it unlocks
-1. Create the certification: name, how long it stays valid, who may grant it by hand.
+1. Create the certification: name, how long it stays valid, who may grant it by hand, and whether its expiry or revocation takes a person out of the course's Slack channel. That option starts as no.
 2. Create the course that grants it: description, the certifications required first, default price, length and seats, and the certification its teacher must hold. Name a Slack channel for the people who complete it, if it should have one.
 3. If it expires, name its refresher course.
 4. On each device it unlocks, add it to the device's requirements.
@@ -541,10 +571,10 @@ Building a reader is W-89.
 1. When the renewal window opens, the member is told that the certification is due for renewal, with the ways to renew it and the next refresher class. It still counts.
 2. If no refresher is scheduled, their need counts on the demand board, and the events role sees it.
 3. The member renews: by the refresher, by retaking the course, or by a new grant from someone permitted to give it. Renewing early costs nothing (CERT-7).
-4. If they do not, it expires by the date. The device refuses with `certificationExpired`. For a set time it can still be renewed in the same way.
+4. If they do not, it expires by the date. The device refuses with `certificationExpired`. Where the certification is set to, they are also taken out of the course's Slack channel. For a set time it can still be renewed in the same way.
 5. After that it has lapsed, and has to be earned again from the start.
 
-**Needs:** CERT-6, CERT-7, CERT-8, CERT-13, EVT-20. **Open:** question 24.
+**Needs:** CERT-6, CERT-7, CERT-8, CERT-13, EVT-20, SLK-12. **Open:** question 24.
 
 ### W-37 Earning a certification from an online course (*Next*)
 1. The member, who holds what the certification requires, takes the online course and passes its quiz.
@@ -554,9 +584,9 @@ Building a reader is W-89.
 
 ### W-38 Revoking a certification
 1. Admins open the member, choose the certification, give the reason and confirm.
-2. What it unlocked is refused from that moment. The member is told.
+2. What it unlocked is refused from that moment. The member is told. Where the certification is set to, they are also taken out of the course's Slack channel.
 
-**Needs:** CERT-9, CERT-13.
+**Needs:** CERT-9, CERT-13, SLK-12.
 
 ## Events and classes
 
@@ -564,7 +594,7 @@ Building a reader is W-89.
 1. For a class, pick the course; its description, requirements, price and seats are filled in and can be changed for this offering. For a general event, start from blank or from a previous one.
 2. Set the time or the repeating pattern, the room or "online", prices for members and nonmembers, the cancellation deadline, and whether it is members only.
 3. Name the instructor, or instructors. Each must be approved to teach the course. From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
-4. Set how people get in: the instructor opens the room and devices (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and devices it opens, how long before the start and after the end it works, and for each device whether an instructor has to be there first.
+4. Set how people get in: the instructor opens the room and devices (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and devices it opens, how long before the start and after the end it works, and for each device whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
 5. The system refuses a room clash and warns if an instructor is already teaching then.
 6. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this kind of event. By default only free public events go to Meetup.
 7. Publish. It appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for a volunteer to post by hand. People who requested this course are told first.
@@ -582,10 +612,12 @@ Building a reader is W-89.
 1. The nonmember opens the event on the public calendar and chooses Register.
 2. They give a name and email, and sign the waiver if the event needs it.
 3. A seat is held while they pay in the payment provider's fields.
-4. They get a confirmation with a QR code and a link that manages the registration. No account was needed. The code checks them in on the day and, where the class is set to, is their pass through the door (W-93).
+4. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed.
+5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have.
+6. The code checks them in on the day and, where the class is set to, is their pass through the door (W-93). It can do nothing else: it is a different value from the link that manages the registration.
 
-**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69).
-**Needs:** EVT-4, EVT-5, EVT-6, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16.
+**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92).
+**Needs:** EVT-4, EVT-5, EVT-6, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36.
 
 ### W-42 Refused for a missing requirement
 1. Registration is refused, and the page says exactly why: a certification not held or expired, members only, an unpaid no-show fee, an age limit.
@@ -596,24 +628,25 @@ Building a reader is W-89.
 ### W-43 A full class and its waitlist
 1. The person joins the waitlist and sees their place. No payment is taken.
 2. A seat frees. The first person waiting is told at once, on the channels they chose, how long they have to confirm. The seat is held for them.
-3. They confirm, paying if there is a fee, and the seat is theirs. Or they decline, and it passes on at once.
+3. They confirm, paying if there is a fee, and the seat is theirs. Or they decline, and it passes on at once. Each is a press on the page the message opens: opening the link does neither.
 4. If they do neither, they are reminded before the time runs out. When it does, the seat is offered to the next person. The first person is told it has passed and keeps their place for the next opening.
 5. Close to the start, everyone still waiting is offered the seat together and the first to confirm has it.
 
 **Ends with:** every freed seat filled by someone who said yes, never by someone assumed to have seen a message.
 **Goes wrong:** the message cannot be delivered (the next channel is tried, and the clock still runs so the seat is not stuck); two people confirm in the same moment (one gets the seat, the other is told at once and stays first in line).
-**Needs:** EVT-6, EVT-31, NTF-1, NTF-6, REP-10. **Open:** question 47.
+**Needs:** EVT-6, EVT-31, NTF-1, NTF-6, REP-10, SEC-32. **Open:** question 47.
 
 ### W-44 Canceling a registration
-1. The person cancels from the portal or the link in their email. The page shows what will be refunded under the event's policy.
+1. The person cancels from the portal, or from the link in their confirmation that manages the registration. The page shows what will be refunded under the event's policy.
 2. They confirm. The refund is made, the seat goes to the waitlist, and the instructor's roster updates.
 3. After the deadline, canceling is still possible, and the page says it will count as a no-show (W-47).
 
-**Needs:** EVT-7, EVT-6, EVT-21. **Open:** question 27.
+**Goes wrong:** someone has only the QR code, as from a photo of it (the code checks in and opens, and cannot cancel or refund anything).
+**Needs:** EVT-7, EVT-6, EVT-21, SEC-32, SEC-36. **Open:** question 27.
 
 ### W-92 The instructor opens the room and the machine for a class
 **Who:** an instructor of the class. **Starts when:** they arrive to teach.
-1. They badge in at the door, as any member does.
+1. They badge in at the door, as any member does. From then on a pass for this class opens the outside door, where the class gives one (W-93).
 2. They badge on to each device the class uses. As an instructor of a class happening now on that device, their session is the class's and runs for the length of the class.
 3. The people in the class use the device under the instructor's supervision. None of them has been given any access.
 4. At the end the instructor badges off, or the session ends by itself when the class does.
@@ -622,21 +655,22 @@ The other way in, a pass with the registration, is W-93.
 
 **Ends with:** the device used for the class, recorded under the instructor and the class.
 **Goes wrong:** the device is out of service (the reader says so, and the class's page shows it beforehand); a second instructor needs to take over (any instructor of the class can badge on).
-**Needs:** EVT-11, EVT-32, ACC-9, ACC-12.
+**Needs:** EVT-11, EVT-32, EVT-34, ACC-9, ACC-12.
 
 ### W-93 A nonmember gets in with the code from their confirmation
-**Who:** a nonmember registered for a class that is set to give a pass. **Starts when:** they arrive on the day.
+**Who:** a nonmember registered for a class that is set to give a pass. **Starts when:** they arrive on the day, having pressed the button in their confirmation that proves their email address (W-41).
 1. They open the confirmation email and hold its QR code to the reader at the front door.
-2. The server checks the pass against the class's limits (EVT-34), and the door opens.
-3. In the room, the same code checks them in, by the instructor's phone or the tablet (W-45).
-4. At a device on the class's list, the code enables it, or does so only once an instructor has badged on or checked them in, as that device is set for the class.
-5. When the window closes after the class, the code opens nothing.
+2. The server checks the pass against the class's limits (EVT-34). At an outside door that includes an instructor of the class having badged in at the building, unless the class is set otherwise.
+3. The door opens.
+4. In the room, the same code checks them in, by the instructor's phone or the tablet (W-45).
+5. At a device on the class's list, the code enables it, or does so only once an instructor has badged on or checked them in, as that device is set for the class.
+6. When the window closes after the class, the code opens nothing.
 
 The other way in, the instructor opening the room and the devices, is W-92.
 
-**Ends with:** a person who got to their class without anyone having to let them in, and a record of each door and device the pass was used at.
-**Goes wrong:** they arrive too early or on the wrong day (refused: "Not valid yet", with the time it starts to work); they try another door (refused: "Not valid here"); the registration was canceled (refused); the class was moved (the window moved with it); their age needs a guardian at that door (refused until the guardian has badged in).
-**Needs:** EVT-33 to EVT-37, ACC-2, ACC-8, AGR-4, AGE-4, SEC-36.
+**Ends with:** a person who got to their class, and a record of each door and device the pass was used at.
+**Goes wrong:** they arrive before any instructor of the class has badged in (refused at the outside door until one has); their email address was never proven (refused at the door); they arrive too early or on the wrong day (refused: "Not valid yet", with the time it starts to work); they try another door (refused: "Not valid here"); the registration was canceled (refused); the class was moved (the window moved with it); their age needs a guardian at that door (refused until the guardian has badged in); the reader cannot reach the server (a pass is refused, W-29).
+**Needs:** EVT-4, EVT-33 to EVT-37, ACC-2, ACC-8, AGR-4, AGE-4, SEC-36.
 
 ### W-94 An instructor edits the text about their class
 **Who:** an instructor of the class. **Starts when:** they want to change what people are told about it.
@@ -650,13 +684,16 @@ The other way in, the instructor opening the room and the devices, is W-92.
 
 ### W-45 Check-in on the day
 **Who:** the instructor and the attendees.
-1. Attendees are checked in one of three ways: the instructor taps a name or scans a badge or confirmation code on the teacher card; attendees scan themselves in at a tablet by the door; or someone uses the roster page on a computer. Each shows the roster, who has arrived and each person's waiver state.
-2. A person who is not current in the waiver is asked to sign on the tablet or their own phone, and is then checked in.
-3. A person not on the roster can be added if a seat is free, paying on their own phone.
+1. Attendees are checked in one of three ways: the instructor taps a name or scans a badge or confirmation code on the teacher card; attendees check themselves in at a tablet by the door; or someone uses the roster page on a computer. The teacher card and the roster page show the roster, who has arrived and each person's waiver state.
+2. For the tablet, an admin or an instructor of the event sets it up for that one event while signed in. From then on the tablet holds a token of its own, good only for that event's check-in and waiver, and not its maker's sign-in. So it can be left at the door.
+3. At the tablet an attendee scans their badge or confirmation code, or types their name. The tablet finds a name only as it is typed. It never shows the roster, and shows nothing else about a person.
+4. A person who is not current in the waiver is asked to sign on the tablet or their own phone, and is then checked in. A waiver signed on the tablet names who set the tablet up, and is accepted like one signed anywhere else.
+5. A person not on the roster can be added if a seat is free, paying on their own phone.
+6. The tablet's token ends when the event's window ends, or when its maker ends it from their list of sign-in sessions.
 
 The teacher card, with its roster and marks, is W-95.
 
-**Needs:** EVT-9, AGR-6, POR-12, ADM-7.
+**Needs:** EVT-9, AGR-2, AGR-6, POR-12, ADM-7, API-21, SEC-21.
 
 ### W-46 After class: completion and attendance
 1. An instructor of the class marks who completed it and hands in attendance from the teacher card.
@@ -744,7 +781,7 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 **Starts when:** a course has demand and no instructor, or a scheduled class loses its instructor.
 1. It is marked as needing a teacher and appears on the board with the demand behind it.
 2. Everyone who holds the course's instructor certification is told, and a post goes to the instructors channel.
-3. An instructor offers, from the portal or the link on the Slack post, with dates.
+3. An instructor offers, with dates, from the portal. The link on the Slack post opens the same page and carries no authority: they sign in there and offer as themselves.
 4. The events role confirms. The class is created, or the instructor is assigned to the existing one.
 5. If a scheduled class still has no teacher close to its start, the events role is prompted to cancel it (W-49).
 
@@ -758,10 +795,10 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 
 ### W-53 Open Make Night
 1. The event repeats weekly on the calendar with no registration.
-2. Visitors sign the waiver and are checked in on a tablet, so the hackerspace knows how many came and who.
+2. Visitors sign the waiver and are checked in on a tablet, so the hackerspace knows how many came and who. The tablet is set up for the event as in W-45: it holds a token of its own, shows no roster, and can be left at the door.
 3. A visitor who takes the tour has it recorded (W-1).
 
-**Needs:** EVT-28, EVT-15, AGR-5.
+**Needs:** EVT-28, EVT-15, AGR-5, ADM-7.
 
 ### W-54 Booking a room for a private event
 1. Admins create a private event in the room for the period.
@@ -789,15 +826,17 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 **Needs:** MSG-3, MSG-4, MSG-5, MSG-7. **Open:** question 35.
 
 ### W-57 Joining and leaving a mailing list
-1. Anyone enters their email on the public sign-up. They are added only after confirming from an email.
+1. Anyone enters their email on the public sign-up. They are added only after confirming from an email: its link opens a page, and a press there adds the address.
 2. Every blast has a one-click unsubscribe that needs no sign-in.
 
-**Needs:** MSG-3, MSG-5, SEC-14.
+**Needs:** MSG-3, MSG-5, SEC-14, SEC-32.
 
 ### W-58 An email bounces
 1. The email service reports the failure. The address goes on the do-not-send list.
 2. Notifications for that person fall back to their next channel.
 3. If they have none, they appear in the "Unreachable" queue, and the portal asks them to fix their email at next sign-in.
+
+Where the address that bounced is the one they sign in with, changing it is W-110.
 
 **Needs:** MSG-6, NTF-6, QUE-3.
 
@@ -825,6 +864,79 @@ A course's own channel is named in W-34 and filled in W-95.
 **Needs:** SLK-5, SLK-9.
 
 ## Sign-in, directory and pages
+
+### W-107 Signing in
+**Who:** a member or an admin. **Starts when:** they choose Sign in on the public pages, or open the portal or an admin screen while signed out.
+1. The page they are on shows no sign-in form. It sends their browser to the server's own sign-in pages, which are at the server's address and not the frontend's.
+2. They give their email address, and either type their password or ask for a one-time link by email.
+3. For a link, they open it within minutes. The page it opens says what is about to happen, and they press the button there. The browser that opened the link is the one signed in.
+4. An admin then gives their second factor, and so does a member who has turned one on (W-109).
+5. The sign-in pages send the browser back to the frontend with a one-time code, which the frontend exchanges for the person's token. They land signed in, where they were going.
+6. The person is told when the sign-in is from a device not seen before.
+7. The browser stays signed in while it is used: a member's phone for weeks. A role's powers lapse sooner, and return with the second factor (W-62).
+8. In the portal the person sees where they are signed in, and can end any one of them or all of them. Signing out on a phone also discards that phone's badge key (W-25).
+
+**Ends with:** a sign-in session in that browser, with what the person's own roles allow.
+**Goes wrong:** the address is not on file, or the password is wrong (the answer is the same, takes the same time, and never says which part was wrong); wrong guesses are repeated (the answers slow down, and the real member is never locked out); the link has run out or was already used (they ask for another); someone else keeps asking for links to the person's address (a link that has not expired still works, and a browser that has signed in before as that person is not held to the limit); the password is forgotten (a reset link, which works once and for minutes, leads to the sign-in pages; the new password ends every other sign-in session, and the person is told); the browser is already signed in at the sign-in pages (it is not asked again).
+**Needs:** API-13 to API-16, SEC-2, SEC-16, SEC-20, SEC-21, POR-16, ACC-28, MSG-2.
+
+### W-108 An action that asks for proof again
+**Who:** a member or an admin, signed in. **Starts when:** they start one of the actions that ask for a fresh proof. The two tables in SEC-59 are the list.
+1. The person starts the action: a member replaces their saved card, or an admin makes a refund.
+2. The frontend sends them to the sign-in pages, naming the action and the record. The page says in the server's own words what is about to be done: "Refund this amount to this person".
+3. They prove again who they are. An admin gives their second factor. A member gives theirs where they have one, and otherwise their password or a new emailed link.
+4. They are sent back, and the action is done at once. The proof counts for that one action and no other.
+5. For some everyday actions of low risk, a proof given in the last few minutes is enough, and the person is not asked again within that time.
+6. The proof, and what it was for, are recorded. For the few actions of highest impact, the board's role is also told afterwards.
+
+**Ends with:** the action done by a person who was there to prove it, and a record that says so.
+**Goes wrong:** the person cannot give the proof (nothing is done); the action is tried with a personal token, from a link in a message, in a hand-over or at a check-in tablet (refused: none of those can give a proof); an admin has lost their second factor (W-109).
+**Needs:** SEC-59, SEC-2, API-10, API-13, API-15, API-24, AUD-3, NTF-5.
+
+### W-109 Setting up, losing and resetting a second factor
+**Who:** an admin or a member; a system admin for a reset. **Starts when:** a person is given a role (W-65), a member chooses to turn a second factor on, or a person has lost theirs.
+1. A person given a role is asked to set a second factor up, and the role's powers do not start until they have. A member who wants one turns it on from the sign-in and security page of the portal.
+2. The portal sends them to the sign-in pages, where they give a fresh proof (W-108) and choose the kind: a code from an authenticator app, or a passkey or security key. A code sent by email or by text does not count as one.
+3. They are shown recovery codes, once.
+4. From then on they sign in with it (W-107). They are told that it was set up.
+5. A person who has lost theirs asks a system admin.
+6. The system admin opens the person and resets it, with a fresh proof of their own. The reset takes effect at once.
+7. The person is told on every channel they have, and every system admin is told. Every other sign-in session of the person ends.
+8. The person signs in and sets up a new one.
+
+A member who no longer wants theirs turns it off from the same page, with a fresh proof.
+
+**Ends with:** a second factor that only its holder has, and a record of each time one was set up, removed or reset.
+**Goes wrong:** the person who lost theirs is a system admin (another system admin resets it; where no system admin can sign in, it is the command line tool on the server, W-113); the person did not ask for the reset (the notices on every channel are how they hear of it, and every system admin hears too).
+**Needs:** SEC-2, SEC-61, SEC-59, SEC-21, API-13, POR-16, NTF-9, MSG-2, AUD-3, OPS-31.
+
+### W-110 Changing a sign-in address
+**Who:** a member; or a volunteer who holds the permission, for a person standing in front of them. **Starts when:** a person's email address changes, or the address on file is dead or is shared with someone else.
+1. By the member: signed in, they choose to change the address they sign in with. The portal sends them to the sign-in pages, where they give a fresh proof (W-108) and enter the new address.
+2. At the door, for a person who cannot do that: the volunteer checks a photo ID against the person in front of them, records the kind of ID seen, and enters the new address with a fresh proof of their own.
+3. Either way a message goes to the new address, and nothing changes until the change is confirmed from there.
+4. The new address then replaces the old. A notice goes to the old address, and the person is told on every channel they have. Every other sign-in session of the person ends.
+5. Where the member made the change, the notice to the old address carries a way to undo it for a set time.
+
+This is also how a person who cannot claim their record by email is given a sign-in (W-72).
+
+**Ends with:** one sign-in address for one person, and a record of who changed it and, at the door, of the ID that was seen.
+**Goes wrong:** the new address is already another record's sign-in address (refused, in a way that does not tell who else is on file); the person holds a role (the change at the door belongs to a system admin); it is tried from a link in a message, in a hand-over or with a personal token (it cannot be done there); the member did not make the change (the undo in the notice to the old address).
+**Needs:** MEM-20, MEM-21, SEC-16, SEC-21, SEC-59, API-13, POR-16, NTF-9, AUD-3, PRM-3.
+
+### W-111 A member makes a personal token for a script
+**Who:** a member who writes their own scripts. **Starts when:** they want a script to act for them.
+1. Signed in, they open the sign-in and security page of the portal and make a personal token.
+2. The token is shown once. They keep it wherever their script runs.
+3. The script calls the published API with it. It reads the member's own records and the public calendar, and acts for the member: registering for an event, canceling a registration, updating their own details.
+4. Everything it does is recorded as done with that token, and it is rate-limited as a source of its own.
+5. The token is listed with the member's sign-in sessions. It lasts until the member revokes it, which they can do at any time.
+
+An app that other people use is W-100.
+
+**Ends with:** a script that acts for its author inside a fixed, narrow scope.
+**Goes wrong:** the script tries something that asks for a fresh proof, such as changing the payment method or the sign-in address (refused: a token cannot give one, W-108); it tries to use one of the member's roles, to enroll a badge or to make the access check (refused: the token carries none of these); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it).
+**Needs:** API-9, API-18, API-24, APP-6, POR-16, PRM-14, SEC-7, SEC-21, AUD-1.
 
 ### W-79 Signing in to another tool through the member system (*Future*)
 **Who:** a member. **Starts when:** they open the wiki, the course site, a Google account the hackerspace gave them or another connected tool, and choose to sign in.
@@ -860,11 +972,13 @@ A course's own channel is named in W-34 and filled in W-95.
 ## Admins
 
 ### W-62 A volunteer sits down to work
-1. They sign in with their second factor and see their role's queues with a count on each.
+1. They sign in with their second factor (W-107) and see their role's queues with a count on each.
 2. They open a queue, take an item so nobody else duplicates the work, and act on it.
 3. The item leaves the queue when the fact behind it changes.
+4. The role's powers stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using the role again asks for the second factor.
+5. The most sensitive actions ask for it every time, and some everyday ones when it was last given more than a few minutes ago (W-108).
 
-**Needs:** QUE-1 to QUE-4, SEC-2.
+**Needs:** QUE-1 to QUE-4, SEC-2, SEC-21, SEC-59.
 
 ### W-63 The monthly board summary
 1. On its schedule the summary is built and sent to the board role and posted to the board's channel.
@@ -874,40 +988,57 @@ A course's own channel is named in W-34 and filled in W-95.
 
 ### W-64 The voting roll
 1. A board member runs the roll for the day of the meeting: who may vote and who may stand, by the rules on continuous good standing.
-2. They export it. The vote itself is run outside the member system (`design.md` section 22).
+2. They export it. The roll is personal data about many people, so the export needs the permission for that and a fresh proof (W-108), and it is recorded.
+3. The vote itself is run outside the member system (`design.md` section 22).
 
-**Needs:** MEM-17, REP-2.
+**Needs:** MEM-17, REP-2, REP-7, SEC-59.
+
+### W-113 The first system admin, and restoring access
+**Who:** whoever installs the system; afterwards, a system admin who has a shell on the server. **Starts when:** the system is freshly installed, or no system admin can sign in.
+1. A fresh install has no admin, and no set-up page is open to the web.
+2. On the server, the command line tool makes the first system admin, naming the person. A first system admin is made in no other way.
+3. The audit trail records it as done from the command line: the host, the operating-system account, and the person it was done for.
+4. That person signs in (W-107) and sets up a second factor, which the role's powers wait for (W-109).
+5. Signed in, they are asked for what makes the install the hackerspace's own: its name, its logo, its plans and the rest. They give the other roles (W-65).
+6. Later, when no system admin can sign in, as when the only one has lost their second factor, the same tool restores access. Only the named holders of a shell on the server can run it, and it is recorded the same way.
+
+**Ends with:** a system admin who can sign in, and a record of how that came about.
+**Goes wrong:** the last system admin is about to be removed (refused); a person who has left the role still has a shell (the list of who has one is reviewed with the report of roles and their last use).
+**Needs:** OPS-9, OPS-14, OPS-31, SEC-2, SEC-61, AUD-1, PRM-7, PRM-8.
 
 ### W-65 Giving a volunteer a role
-1. A system admin opens the person and adds a role. The screen shows what the role allows: its level in each area (view, work or manage).
-2. They limit it to one shop, course or mailing list if that is all it is for, give it an end if it is temporary, and confirm with their second factor.
-3. The volunteer sets up a second factor before the role takes effect.
+1. A system admin opens the person and adds a role. The system admin role carries the global admin permission, and only its holder gives, changes or ends a role. They can give any role.
+2. The screen shows what the role allows: its level in each area (view, work or manage).
+3. They limit it to one shop, course or mailing list if that is all it is for, and give it an end if it is temporary.
+4. They give a fresh proof (W-108). The role is given at once and recorded. When the role is system admin, the board is told afterwards.
+5. The volunteer sets up a second factor before the role's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).
 
-**Goes wrong:** the admin tries to give a permission they do not hold themselves, or to change their own roles (refused).
-**Needs:** PRM-2 to PRM-7, SEC-2, SEC-3, SEC-11.
+**Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused).
+**Needs:** PRM-2 to PRM-7, SEC-2, SEC-3, SEC-11, SEC-59.
 
 ### W-88 Changing what a role or an age band may do
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
 1. They open the permission screen: roles and age bands across the top, areas down the side.
 2. For a role, they set its level in each area and tick any of the permissions that stand apart, such as opening identity documents.
 3. For the age bands, they set where the lines between them fall and each band's default for a newly added device, room or class. The lines for one particular device, room or class are set on that thing (W-34).
-4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with their second factor.
+4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a fresh proof (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.
 
 **Ends with:** one place that says who may do what, and a record of who changed it.
-**Needs:** PRM-1 to PRM-3, PRM-8 to PRM-11, AGE-2, AGE-3. **Open:** question 52.
+**Needs:** PRM-1 to PRM-3, PRM-7 to PRM-11, AGE-2, AGE-3, SEC-59. **Open:** question 52.
 
 ### W-76 Someone shows up on the night and fills in their own details
 **Who:** a volunteer and a person at the door. **Starts when:** someone arrives for a class or Open Make Night and their details are missing or out of date: no waiver, an old phone number, a card that failed.
-1. The volunteer, signed in on a tablet or laptop, finds the person or starts a new record, and chooses Hand over.
-2. The screen changes to that person's own forms and nothing else: contact details, emergency contact, the waiver, a photo of their ID if it is needed, their payment method in the provider's fields, registration for tonight.
-3. The person fills in what applies and presses Done. Or the volunteer shows a code instead, and the person does the same on their own phone.
-4. The screen locks. The volunteer unlocks it with their own PIN or second factor and sees what was completed.
-5. The person is checked in (W-45).
+1. The volunteer, signed in on a tablet or laptop, finds the person or starts a new record, and chooses Hand over. They set a PIN for that device as they hand it over.
+2. The screen changes to that person's own forms and nothing else, and every form is empty: nothing already on file is shown. The forms are contact details, emergency contact, agreements to sign, a photo of their ID where the hackerspace keeps the image, a payment method in the provider's fields where none is saved, paying what is owed, and registration for tonight.
+3. The person types afresh what applies and presses Done. Or the volunteer shows a code instead, which works once and for a few minutes, and the person does the same on their own phone. The volunteer's screen shows when the code has been used and when the person is done.
+4. The screen locks. The volunteer brings their own sign-in back with their second factor or that PIN.
+5. The volunteer sees what the person entered beside what was on file, and accepts it.
+6. The person is checked in (W-45).
 
 **Ends with:** a complete, current record entered by the person it belongs to, and a volunteer who never typed anyone's card or saw another member's data on a shared screen.
-**Goes wrong:** the person walks off with the device mid-form (it locks by itself when idle); the person tries to leave the forms (there is nowhere to go).
-**Needs:** ADM-10, ADM-11, SEC-32, SEC-33, AGR-5, MEM-18, PAY-36, EVT-9.
+**Goes wrong:** the person walks off with the device mid-form (it locks by itself when idle, and holds only the hand-over: the volunteer's own sign-in is parked on the server); the person tries to leave the forms (there is nowhere to go); the PIN is typed wrong a few times, or too late (a full sign-in is needed); the person wants a different saved card (not in a hand-over: they do it signed in, W-8, or from a failed-payment link, W-6); the person needs a new sign-in address (not in a hand-over: W-110).
+**Needs:** ADM-10, ADM-11, SEC-33, API-20, AUD-5, AGR-5, MEM-18, MEM-21, PAY-9, PAY-36, EVT-9.
 
 ### W-83 Who is behind on what
 **Who:** the membership role or the treasurer. **Starts when:** they open the payments board.
@@ -920,76 +1051,103 @@ A course's own channel is named in W-34 and filled in W-95.
 
 ### W-84 A member confirms their details
 **Starts when:** a year has passed since they last confirmed, or a message to them failed (W-58).
-1. The member is shown one screen with their contact details and emergency contact and asked to confirm or correct them, in the portal or from a one-tap link.
-2. A correction to the email address is confirmed from the new address before it replaces the old one.
+1. The member is asked to confirm their contact details and emergency contact.
+2. From the link in the message they can say that nothing has changed, with a press on the page it opens. The link shows nothing that is on file and changes nothing else.
+3. To see or correct anything they sign in (W-107), and do it on a single screen in the portal.
+4. The address they sign in with is not changed here. That is W-110.
 
-**Needs:** PAY-37, NTF-6, SEC-32.
+**Needs:** PAY-37, NTF-6, SEC-32, MEM-21.
 
 ### W-66 Adding a provider
-1. A volunteer developer writes the provider against the interface, starting from the fake, until the conformance suite passes.
-2. A system admin installs it, enters its settings and secrets, and runs its test.
-3. It is enabled. Nothing in the core changed.
+1. A volunteer developer writes the provider against the interface, starting from the fake, until the conformance suite passes. Its manifest states the least authority its key needs at the outside system.
+2. A system admin installs it and enters its settings and secrets, with a fresh proof (W-108). The set-up screen says what authority the key should have, such as a mail key that can only send.
+3. They run its test and enable it. Nothing in the core changed.
+4. A change to a provider's keys is told to the board's role afterwards.
 
-**Needs:** INT-1 to INT-6, INT-12, SEC-25.
+**Goes wrong:** an address in its settings points at a private address, such as one inside the building (the call is refused, in the test and at every call after it).
+**Needs:** INT-1 to INT-6, INT-12, SEC-25, SEC-59, SEC-65.
 
 ### W-67 Telling an outside system when something happens
-1. A system admin adds a webhook: the address and the hooks it should receive.
-2. Each delivery is signed, retried on failure and listed in the delivery log, where it can be replayed.
+1. A system admin adds a webhook, with a fresh proof (W-108): the address and the hooks it should receive.
+2. A delivery carries ids and the names of the fields that changed, and no personal values.
+3. To send personal values, the subscription is marked as carrying personal data, which needs the permission to export it. Each delivery then counts as an export, and the board's role is told afterwards that data goes to a new outside address.
+4. Each delivery is signed with a secret of that subscription, over the body and the time, and is retried on failure. It is listed in the delivery log, where an admin with the permission can replay it.
 
-**Needs:** INT-7, INT-8, SEC-26.
+**Goes wrong:** the address resolves to a private address, such as the server itself or something inside the building (refused, at every delivery and not only when it is saved); the address answers with a redirect (not followed).
+**Needs:** INT-7, INT-8, REP-7, PRM-8, SEC-59, SEC-65.
 
 ### W-68 A person asks for their data, or to be forgotten
-1. The person requests a copy from the portal and receives a download.
-2. For deletion, a system admin reviews what must be kept (the ledger, signed waivers within their retention) and confirms. Personal details are removed and what remains is detached from the person.
+1. The person requests a copy from the portal, signed in, and gives a fresh proof (W-108). They receive a download. It lists their identity documents and includes the images, where the hackerspace keeps them.
+2. For deletion, a system admin reviews what must be kept (the ledger, signed waivers within their retention) and confirms. Personal details are removed and what remains is detached from the person. The audit trail keeps its entries, without the values that were kept apart from them.
 
-**Needs:** SEC-5, SEC-3. **Open:** question 37.
+**Goes wrong:** the copy is asked for with a personal token, from a link in a message or in a hand-over (refused: none of those can give the proof).
+**Needs:** SEC-5, SEC-3, SEC-35, SEC-59, AUD-8. **Open:** question 37.
 
 ### W-69 Someone is testing stolen cards on the checkout
-1. Declines pile up from a few addresses. Limits slow them and a challenge appears.
-2. Past the threshold, public checkout pauses by itself and system admins are alerted in Slack.
-3. A system admin blocks the range, reviews what got through, refunds any successful test charges, and resumes checkout.
+1. Declines pile up from a few addresses. The tries are counted across every public payment form together: an event's checkout, the donation page, joining, a payment link and paying one invoice another way. Limits slow them.
+2. Past a first threshold, a challenge goes on every checkout, and admins are alerted in Slack. An honest person pays with one more step.
+3. Only past a second, higher threshold does public checkout pause by itself. Admins are alerted again. Nobody can buy a class or join until an admin resumes it.
+4. A system admin blocks the range, reviews what got through, refunds any successful test charges, and resumes checkout.
 
-**Needs:** SEC-7, SEC-12, SEC-15, SEC-28, SEC-29.
+**Needs:** SEC-7, SEC-12, SEC-15, SEC-28, SEC-29, SEC-63.
 
 ### W-70 A reader is stolen or a key leaks
 1. The key is revoked in one step: by a system admin, or for a reader by the shop steward of its shop. A reader's key is an integration key like any other, so it is the same step.
-2. For a door on a cached list, the static credentials it held are reviewed.
-3. The audit trail shows what that credential did.
+2. The entries made with a reader's key since it was last known good are marked doubtful on the access record.
+3. For a reader on a cached list, the list is treated as the cards themselves: every card on it is replaced (W-30).
+4. The audit trail shows what the key did.
+5. The reader gets a new key when it is back in place (W-32).
 
-**Needs:** SEC-22, SEC-29, SEC-3.
+A reader's key works only from the building's own network, so one carried away opens nothing from outside (W-99).
+
+**Needs:** SEC-22, SEC-29, SEC-3, SEC-60, ACC-11, ACC-13, ACC-18.
+
+### W-112 Someone tries codes at a reader
+**Who:** the system; admins when the alert comes. **Starts when:** a reader keeps sending codes that belong to nobody: someone is holding made-up codes to its scanner, or is using its key from inside the building.
+1. Each unknown code is refused, and is counted against that reader's key, by the hour and by the day.
+2. Past either cap, that key's unknown codes are no longer answered: the call is refused as over the limit. Admins are alerted.
+3. A code that belongs to someone is still answered at once at that reader, whatever the count. Nobody's guessing shuts a door on a member.
+4. Admins decide what to do. Revoking the key, if it may have been taken, is a person's step (W-70).
+5. Unknown codes are answered again when the cap resets.
+
+**Ends with:** a guesser held to the few tries the caps allow, and a reader that never stopped answering members.
+**Goes wrong:** the code is of a kind that reader's key was not made for, as a card's number sent with the key of a reader that reads only badges (answered as a code that belongs to nobody); the codes being guessed are class passes (capped like any other unknown code).
+**Needs:** ACC-24, ACC-25, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
 
 ### W-99 A request from outside the building
 **Who:** a member or an admin who is not at the hackerspace. **Starts when:** they do something from home or from their phone.
-1. Their request goes through the filtering front (Cloudflare), which turns away bad traffic and bots, and reaches the server in the building.
-2. It is handled exactly as it would be from inside: the same sign-in, the same permission and the same rate limit decide.
-3. An admin gives their second factor, and gives it again for a sensitive action such as a refund or opening an identity document.
+1. Their request goes through the filtering front, which turns away bad traffic and bots. The front is a Cloudflare tunnel that the server opens outward, and it is the only route in: the building accepts nothing from the internet.
+2. The request reaches the server in the building and is handled exactly as it would be from inside: the same sign-in, the same permission and the same rate limit decide. Where it came from grants nothing.
+3. An admin gives their second factor at sign-in (W-107), and a fresh proof for a sensitive action such as a refund or opening an identity document (W-108).
 
 **Ends with:** people doing from anywhere what they are allowed to do.
-**Goes wrong:** the internet or the front is down (people outside wait; doors, readers and check-in inside carry on); a reader's key is stolen and used from outside (it can only ask about the one device it guards, its rate limit slows it, and a system admin revokes it).
-**Needs:** SEC-2, SEC-37, SEC-44, SEC-47, SEC-52 to SEC-58.
+**Goes wrong:** the internet or the front is down (people outside wait; inside, requests go straight to the server, so doors, readers and check-in carry on); a reader's key or the card system's key is used from outside the building (refused, not slowed: those two kinds of key work only from the building's own network; the refusal alerts, and the key is revoked, W-70); the system has to come off the internet (a system admin stops the tunnel's connector, which is one step, and everything inside the building carries on).
+**Needs:** SEC-2, SEC-37, SEC-44, SEC-47, SEC-51 to SEC-60.
 
 ### W-100 A member writes an app against the API (*Later*)
 **Who:** a member who writes software, and a system admin. **Starts when:** the hackerspace has switched on apps for members.
 1. The member reads the published documentation and builds against the sandbox, which holds made-up members and nothing real.
 2. They register the app: its name and the addresses it returns people to. For their own use that is all.
-3. When someone uses the app, the member system shows that person what the app is asking for, and they agree or not. The app gets a token limited to that, and never their password.
+3. When someone uses the app, it sends them to the member system's sign-in pages, as the frontend does (W-107). There the person is shown what the app is asking for, and agrees or not. The app gets a token limited to that, and never their password.
 4. For other members to use it, a system admin approves the app first.
 5. Everything the app does is recorded as done by that app for that member. If it misbehaves it is slowed or cut off alone. A member can take their agreement back at any time.
 
+Two parts of this exist from launch and are not Later. A member's own script has a personal token (W-111). And the way an app would get a token is already how the frontend gets one: the person is sent to the sign-in pages, a one-time code is exchanged, and the token carries a scope. What is Later is the person's consent, scopes of the member's choosing, and members registering apps themselves.
+
 **Ends with:** members building on the system without being handed anything they could not already do themselves.
 **Goes wrong:** the app asks for something no app may have, such as an identity document (it cannot be granted); the app floods the API (its own limit stops it, and nobody else's).
-**Needs:** APP-1 to APP-10, SEC-47 to SEC-51, API-2, API-9.
+**Needs:** APP-1 to APP-10, API-14, API-24, PRM-14, SEC-47 to SEC-51, API-2, API-9.
 
 ### W-106 The treasurer sets what is taxed
 **Who:** the treasurer. **Starts when:** the accountant has confirmed what is taxable, or a rate changes.
 1. The treasurer opens the tax table. Every kind of charge is listed, each marked taxed or not. At the start nothing is taxed.
-2. They mark class materials as taxed, name the taxes that apply with their rates, and give the day they start. They note on whose advice.
+2. They mark class materials as taxed, name the taxes that apply with their rates, and give the day they start. They note on whose advice, and save the change with a fresh proof (W-108).
 3. From that day a checkout that includes a materials fee shows the tax as its own amount, and so does the receipt.
 4. At the end of the period the tax report gives the figures for the return (PAY-69), with the register's sales beside them.
 
 **Ends with:** tax collected where it is owed and nowhere else, and a report that matches the return.
 **Goes wrong:** a rate changes during the year (the new rate gets a start day, and invoices already raised keep theirs); a taxed line is refunded (the tax goes back with it, and the report shows it); one class's materials turn out not to be goods (that class's line is put in an untaxed class).
-**Needs:** PAY-65 to PAY-72, PAY-15, MIG-40.
+**Needs:** PAY-65 to PAY-72, PAY-15, MIG-40, SEC-59.
 
 ## Leaving Wild Apricot
 
@@ -1003,10 +1161,13 @@ A course's own channel is named in W-34 and filled in W-95.
 **Needs:** MIG-2, MIG-3, MIG-6, MIG-9, MIG-22, MIG-23, MIG-25, MIG-29, MIG-30, MSG-11, DIR-5, CNT-6, CERT-12.
 
 ### W-72 Members claim their records
-1. Each person gets an email with a link to set up their sign-in.
-2. They confirm their details, sign any agreement not on file, and install the portal.
+1. Each person gets an email, at the address on file, with a link to claim their record. The emails go out in order of need, members in good standing first.
+2. The link works once, for a set number of days. It leads to the sign-in pages and only sets up the sign-in (W-107). It shows nothing from the record until that is done.
+3. Signed in, they confirm their details, sign any agreement not on file, and install the portal.
+4. Where the claimed record holds a saved payment method or a role, the person is told of the claim on every other channel on file.
 
-**Needs:** MIG-4, MIG-24, AGR-5, MSG-10.
+**Goes wrong:** two people share the address on file (only one of them can claim with it, and the other gives an address of their own); the address is dead or shared, or the person never claims (they keep their record, and a volunteer gives them a sign-in at the door after checking a photo ID, W-110); the person has not been seen for longer than a set time (no link is sent, since the address may now be someone else's, and they claim at the door).
+**Needs:** MIG-4, MIG-24, MEM-20, MEM-21, API-13, NTF-9, AGR-5, MSG-10.
 
 ### W-77 Proving the saved cards can be used
 **Who:** the treasurer, whoever writes the script, and two or three volunteers. **Starts when:** the specification is under way; this comes before any other payment work.
@@ -1058,9 +1219,10 @@ A course's own channel is named in W-34 and filled in W-95.
 
 ### W-73 A saved card that cannot be taken over
 1. The member is asked to enter a card, with the one-tap link, by the same widening sequence as a failed payment (W-6).
-2. Until they do, their membership stays billed by Wild Apricot, or is handled by the membership role if Wild Apricot is about to be shut down.
+2. The card they enter from the link becomes their saved card in that one step, with nothing more to prove, as in W-6.
+3. Until they do, their membership stays billed by Wild Apricot, or is handled by the membership role if Wild Apricot is about to be shut down.
 
-**Needs:** MIG-5, PAY-23, PAY-24, PAY-26.
+**Needs:** MIG-5, PAY-9, PAY-23, PAY-24, PAY-26.
 
 ### W-74 The last group, and the end of billing in Wild Apricot
 1. A final import runs and its comparison is clean (W-71).

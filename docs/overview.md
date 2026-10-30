@@ -17,15 +17,16 @@ It is built for Tampa Hackerspace, and one copy serves one organization. The hac
 | | |
 |---|---|
 | **Joining** | Join and pay online and be a member at once. Their own way into the building comes at the orientation walk-through, with the access card. |
+| **Signing in** | With their email address and either a password or a link sent to that address. Each person uses an address of their own. A few actions ask them to prove again who they are at that moment, such as changing that address, replacing a saved card, downloading all their data or viewing a stored copy of their ID. A member can also turn on a second factor, a second proof at sign-in: a code from an authenticator app, or a passkey, which is a key held on their phone, their computer or a small security key. |
 | **Getting in** | The access card they carry today keeps working. A badge on their phone also works wherever the scanner has a camera: a QR code that changes every few seconds and needs no signal. |
 | **Using the tools** | The same card or badge switches on a machine they are signed off on, meaning cleared to use, usually by taking its class. A refusal says why and what to do: "Take Laser Basics". |
 | **Their phone** | A member page that installs like an app: membership, payments, classes, sign-offs, and what it would take to use the machines they are not yet cleared for. |
-| **Paying** | Dues and storage on one account, billed on the same day, in a single charge whenever both are due together. |
-| **When a payment fails** | A clear message with a one-tap link to fix it, by email, then Slack and text. Access continues for 14 days while it is put right, and stops after that until it is paid. |
-| **Classes and events** | One calendar. A full class has a waitlist that offers a freed seat and waits for their yes. They can ask for a class that is not scheduled. The QR code in the confirmation checks them in. Where a class is set up for it, the same code opens the front door and the class's machines for the hours of the class, for nonmembers too. |
+| **Paying** | Dues and storage on one account, billed on the same day, in a single charge whenever both are due together. On a family account, any adult on it can see the whole account. |
+| **When a payment fails** | A clear message with a one-tap link to fix it, by email, then Slack and text. The card they enter there pays what is owed and becomes their saved card. Access continues for 14 days while it is put right, and stops after that until it is paid. |
+| **Classes and events** | One calendar. A full class has a waitlist that offers a freed seat and waits for their yes. They can ask for a class that is not scheduled. The QR code in the confirmation checks them in. Where a class is set up for it, the same code opens the front door and the class's machines for the hours of the class, for nonmembers too. It opens a door only after they have pressed the button in the confirmation that proves their email address, and the front door waits until an instructor of the class has badged in, unless the class is set otherwise. |
 | **Staying current** | A sign-off can expire. They are told ahead and renew it with a short refresher class, not by starting again. The liability waiver is signed once, on screen. New wording does not ask them to sign again, and whether a signature ever expires is a setting that starts as no. |
 | **Messages** | Email or Slack, as they choose. Texts for the urgent few, and for announcements if they agreed to texts. One click to leave a mailing list. |
-| **Younger members** | An account is the same at any age. Each machine, room and class says, for under 16, for 16 and 17 and for adults, whether a person may use it alone, only with their guardian present, or not at all. |
+| **Younger members** | An account is the same at any age. Each machine, room and class says, for under 16, for 16 and 17 and for adults, whether a person may use it alone, only with their guardian present, or not at all. A guardian signs the waiver for them, registers them for classes and keeps their contact details current, from the guardian's own sign-in. |
 
 ## 3. What the people who run things would notice
 
@@ -43,10 +44,10 @@ There is no staff. There are members, and there are admins: the members who run 
 | **No-shows** | The written policy carried out by the system: the warning, the rising fees, the block on registering, the appeal. |
 | **Planning classes** | Which classes people asked for, which keep filling with people left waiting, which sign-offs are about to expire with no refresher scheduled, and which need a teacher. |
 | **Waivers** | Who is current, which version each person signed, and who is registered for an event without one. |
-| **At the door** | Hand a tablet to someone who turns up on the night. They fill in their own details, sign the waiver and pay, and see nothing else. |
+| **At the door** | Hand a tablet to someone who turns up on the night. They fill in their own details, sign the waiver and pay, and see nothing else. To change the email address a person signs in with, a volunteer checks a photo ID first. |
 | **Nonmembers** | Register and pay for a class from the public calendar without joining. |
 | **Reports** | A monthly summary to the board by email or in Slack. Any report can be run for a past date. |
-| **Who may do what** | Each role has a level in each area: view, do the everyday work, or manage. A treasurer can refund; a shop steward cannot. |
+| **Who may do what** | Each role has a level in each area: view, do the everyday work, or manage. A treasurer can refund; a shop steward cannot. Only a system admin, the role that looks after the system itself, gives someone a role. Everyone who holds a role signs in with a second factor, and the sensitive actions, a refund among them, ask for it again at that moment. |
 | **A full record** | Every change is recorded: who made it, when, and what it was before and after. Nobody can alter that record. |
 | **Closing for a storm** | One action cancels or flags the classes, refunds, and tells everyone. |
 
@@ -56,6 +57,9 @@ A reader, the small scanner at a door or a machine, sends the member system the 
 
 - So a reader can be built from inexpensive parts. `design.md` section 10.7 shows one for the laser cutter: a QR code scanner on a Raspberry Pi, a small low-cost computer.
 - Today's access card system will ask the member system about each card in the same way, and learns only yes or no.
+- Each reader, and the card system, has a key of its own: a secret it presents with every question. The key works only from inside the building and only for what it guards.
+- A reader that is shown codes that belong to nobody stops answering them past a set number in an hour or a day, and the admins are alerted, so a code cannot be guessed at a door. A card or badge that belongs to someone is always answered at once.
+- The shop steward sets up the machines and doors of their own shop, and makes and cancels the keys of its readers. A system admin does the same for what belongs to no shop, such as the front door.
 - A machine can be marked out of service in one step, and its reader then refuses everyone but the people who maintain it.
 - Time on a machine is recorded, which also answers who was using it when something went wrong.
 - The server is in the building, so losing the internet changes nothing at a door or a machine. For the rarer case that the building's own network or the server is down, each door and machine has a setting chosen ahead of time: refuse everyone, which suits a dangerous machine, or go on accepting the access cards on a stored list for a limited time, which suits the outside doors.
@@ -64,10 +68,11 @@ A reader, the small scanner at a door or a machine, sends the member system the 
 
 ## 5. How it is put together
 
-- **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, with a key the hackerspace issues.
+- **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key.
 - **Plug-in parts for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Meetup, Google Calendar, Slack, social media). Each is a separate part, called a provider, that can be added or swapped without changing the rest.
 - **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing (paid up) are decided by the member system. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and the member system only records.
-- **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It has a battery for short power cuts, and its backups are kept somewhere else. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows, and admins give a second proof of who they are.
+- **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and its backups are kept somewhere else. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows.
+- **One address for the website, and one place to sign in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its sign-in page. A password is typed only on that sign-in page: the website, or any other program, sends the person there and never sees it. Everyone who holds a role gives their second factor there too.
 - **No card numbers, ever.** Cards are typed into the payment company's own fields. The system keeps only a reference.
 - **Secure from the first line.** Class registration and payment are open to the internet, so nothing can be added to the server without first stating who may use it and how often.
 
@@ -81,7 +86,7 @@ Three things are left out on purpose: a website builder, signing in with a Googl
 | A website builder | The public website stays as it is and can show the calendar |
 | Signing in with a Google account | Not wanted. People sign in to the member system itself |
 | Selling goods | The store stays in Square |
-| Members' own apps using the API | Not at release. The API is on the internet from the first day, but a way for a member's app to act for that member, with their consent, comes later |
+| Apps that members write for other members | Not at release. The API is on the internet from the first day, and from that day a member can make a personal token, a key of their own that they can cancel at any time, so that their own scripts can read their records and register them for a class. A way for an app to act for another member, with that member's consent, comes later |
 | Signing in to the wiki and other tools through the member system | A future feature. Those tools keep their own sign-ins |
 | Booking time on a machine | A future feature |
 | Charging by use, such as laser time or printer filament | A future feature. Time on each machine is recorded from the start |
@@ -136,6 +141,7 @@ Every question that decides how the server is built has been answered by the pro
 - Whether members on a PayPal subscription are asked to move to a saved card, and when.
 - Which extra services are offered besides storage, and whether each is billed by the month or the year by default.
 - Which admin roles exist, and what each may do.
+- Whether the member system gets a registered name of its own for its web addresses, apart from the wiki and the public website.
 
 The files below are in the project's `docs/` folder, next to this one.
 
@@ -185,7 +191,9 @@ The last column gives the requirement, decision, section or question in `design.
 | Joining online with payment and agreements | Launch | WA | MEM-4 |
 | A member from the moment of joining; access granted at the orientation walk-through | Launch | Asked | MEM-5, D44 |
 | Identity checked at orientation, and the access card bound to the member and handed over | Launch | Hand | MEM-18, ACC-18 |
-| Driver license and similar documents kept on the profile, behind their own permission | Launch | Asked | MEM-18, SEC-35 |
+| What is kept of an identity document is a setting: only the record that it was checked, or the image as well, encrypted and behind its own permission | Launch | Asked | MEM-18, SEC-35 |
+| Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15, D142 |
+| Changing a sign-in address: by the person, proving again who they are, or by a volunteer who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 |
 | Members asked to confirm their details once a year | Launch | Asked | PAY-37 |
 | Standing worked out from dates, never set by hand | Launch | Asked | MEM-6 |
 | Change plan, pause, cancel from the portal | Launch | WA | MEM-7 to MEM-9 |
@@ -242,7 +250,7 @@ The last column gives the requirement, decision, section or question in `design.
 | One account page: membership, every service, method, history | Launch | Asked | PAY-32 |
 | One billing day for an account, each item on its own term, and one charge and one receipt for whatever falls due together | Launch | Asked | PAY-33 |
 | The payments board: everyone behind on anything, in one list | Launch | Asked | PAY-35 |
-| Updating payment and details from the portal, a link, or in person | Launch | Asked | PAY-36 |
+| Updating payment and details in the portal, with a volunteer's help in person, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 |
 | Automatic renewals on the system's own schedule, never the payment company's | Launch | Asked | PAY-6, PAY-7 |
 | A member moved from one payment provider to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 |
 | The whole hackerspace moved to a new payment company, with a list of who has moved | Launch | Asked | PAY-49, INT-15 |
@@ -263,7 +271,7 @@ The last column gives the requirement, decision, section or question in `design.
 | A recovery case that stays open until resolved | Launch | Asked | PAY-22 |
 | A separate follow-up for each thing on a failed charge: dues and each service have their own case, messages and link | Launch | Asked | PAY-34 |
 | A sequence that widens: email, portal, Slack, text, the door | Launch | Asked | PAY-23 |
-| One-tap link to fix it, charged at once | Launch | Asked | PAY-24 |
+| One-tap link to fix it: the card entered is charged at once and becomes the saved card | Launch | Asked | PAY-24 |
 | Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 |
 | Daily summary in the admin channel | Launch | Asked | PAY-27 |
 | Come-back messages after lapse | Launch | Asked | PAY-29 |
@@ -302,6 +310,9 @@ The last column gives the requirement, decision, section or question in `design.
 | Out of service: one step, shown at the device | Launch | Useful | ACC-12 |
 | Reporting a problem with a device, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 |
 | A reader is an ordinary integration with a key limited to what it guards | Launch | Asked | ACC-7, D38 |
+| A reader's key has one fixed shape: a reader's own work for what it guards, and nothing else | Launch | Safe | ACC-24 |
+| The shop steward sets up the devices and areas of their own shop and makes and revokes its readers' keys; a system admin does the same for what belongs to no shop | Launch | Asked | ACC-7, ACC-29 |
+| Unknown codes at a reader are capped by the hour and by the day, with admins alerted; a card or badge on record is always answered at once | Launch | Asked | ACC-25 |
 | Chosen behavior when the network is down | Launch | Safe | ACC-11 |
 | The access record | Launch | Useful | ACC-13 |
 | Asking "may this person use this?", for other systems | Launch | Asked | ACC-14 |
@@ -318,7 +329,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Member registration at member prices | Launch | WA | EVT-3 |
 | One or several instructors recorded on each class, with the right to edit its text, see its roster and run its check-in | Launch | Asked | EVT-11 |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 |
-| A QR code in the confirmation that grants limited access on the day: named doors and devices, inside set times | Launch | Asked | EVT-33 to EVT-37 |
+| A QR code in the confirmation that grants limited access on the day: named doors and devices, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven | Launch | Asked | EVT-33 to EVT-37 |
 | Nonmember registration and payment without an account | Launch | Asked | EVT-4, EVT-5 |
 | Members-only events; free-to-members classes | Launch | WA | EVT-5, EVT-12 |
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 |
@@ -339,7 +350,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | Teacher card on the instructor's phone | Launch | Asked | POR-12, EVT-9 |
-| Tablet check-in at the room | Launch | Asked | ADM-7, EVT-9 |
+| Tablet check-in at the room: set up for one event and left at the door, it shows no roster | Launch | Asked | ADM-7, EVT-9 |
 | Web page roster check-in | Launch | Asked | EVT-9 |
 | The instructor marks who completed the class | Launch | Asked | EVT-10 |
 | Attendance chased until handed in | Launch | Hand | EVT-24 |
@@ -370,6 +381,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Installs on a phone like an app | Launch | Asked | POR-2 |
 | Opens with no network; badge works offline | Launch | Asked | POR-3, POR-4 |
 | Managing enrolled phones | Launch | Safe | POR-5 |
+| Sign-in and security: seeing where they are signed in and ending any one or all, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 |
 | Membership, services, payments, receipts | Launch | WA | POR-6 |
 | Events, registrations, class requests | Launch | WA | POR-8 |
 | Profile, agreements, notification choices, Slack link | Launch | WA | POR-9 |
@@ -386,6 +398,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Per-person channel choices | Launch | Asked | NTF-3 |
 | Multi-step sequences that stop when the reason goes away | Launch | Asked | NTF-4 |
 | Fallback to another channel; unreachable people flagged | Launch | Asked | NTF-6 |
+| Security notices sent on every channel a person has: a phone enrolled, a card changed, a sign-in address changed, a second factor reset, a record claimed | Launch | Safe | NTF-9 |
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 |
 | Blasts: preview, test, schedule, results | Launch | Asked | MSG-4 |
@@ -406,7 +419,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | Notifications addressed to a channel | Launch | Asked | SLK-5 |
 | Admin alerts and queue summaries | Launch | Asked | SLK-6 |
 | Personal notifications by direct message | Launch | Asked | SLK-7 |
-| Links on posts that do one thing: offer to teach, mark contacted | Launch | Asked | SLK-8 |
+| Links on posts that open the right page, where the person signs in and acts: offer to teach, mark contacted | Launch | Asked | SLK-8 |
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 |
 
 ### Admin screens, queues and reports
@@ -416,6 +429,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | The person page | Launch | WA | ADM-2 |
 | Admin roles with a level in each area: view, work, manage | Launch | Asked | PRM-2, PRM-3 |
 | Roles limited to one shop, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 |
+| Only a system admin gives, changes or ends a role | Launch | Asked | PRM-7, D141 |
 | Who may do what, and which role gives it | Launch | Asked | PRM-8 |
 | Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 |
 | Queues per role that empty by fact | Launch | Asked | QUE-1 to QUE-3 |
@@ -424,8 +438,8 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | The report catalogue, board summary first | Launch | Asked | REP-4 |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 |
 | Reports through the API | Launch | Asked | REP-6 |
-| Hand-over: a person fills in their own details on a volunteer's device | Launch | Asked | ADM-10 |
-| The same forms on the person's own phone from a scanned code | Launch | Asked | ADM-11 |
+| Hand-over: a person fills in their own details on a volunteer's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address | Launch | Asked | ADM-10, SEC-33 |
+| The same forms on the person's own phone, from a scanned code that works once and for a few minutes | Launch | Asked | ADM-11 |
 | Front desk mode | Next | Useful | ADM-8 |
 
 ### Sign-in for other tools
@@ -443,30 +457,37 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Built on an established library and run against the public conformance tests | Future | Safe | SSO-10 |
 | Signing in to the member system with a Google or other outside account | Out | | D37 |
 | Other sign-on standards | Future | Useful | SSO-8 |
-| Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token | Launch | Asked | SSO-12 to SSO-16 |
+| Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token | Launch | Asked | SSO-12 to SSO-20 |
 
 ### Security
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | A permission and a rate limit on every operation | Launch | Asked | SEC-1, SEC-7 |
 | The server inside the building, with the website and the API open to the internet from the first day | Launch | Asked | OPS-1, SEC-37 |
-| The public comes in through Cloudflare, which filters bad traffic and bots, by a tunnel or an open address chosen per install; the system stays safe with no front at all | Launch | Asked | SEC-52 to SEC-58 |
-| Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside | Launch | Asked | SEC-44 |
+| The public comes in through Cloudflare, which filters bad traffic and bots, by a tunnel that the server opens outward and by no other route; the system's own protections are complete with no front at all | Launch | Asked | SEC-52 to SEC-58 |
+| Two domain names: one for the whole frontend (the public pages, the portal and the admin screens), and one for the back end (the API and the server's own sign-in pages) | Launch | Asked | SEC-19, D138 |
+| Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside. The one limit by place: a reader's key and the card system's key work only from the building's own network | Launch | Asked | SEC-44, SEC-60 |
+| Signing in with an email address and a password or an emailed link, only on the server's own sign-in pages; a website or an app sends the person there and never sees the password | Launch | Asked | API-13, API-14, SEC-20 |
 | The API safe on the internet: it protects itself, with limits on size and cost | Launch | Asked | APP-1 to APP-3, SEC-47, SEC-48 |
-| Members' own apps: consent, scopes, personal tokens, a sandbox, limits for each app | Later | Asked | APP-4 to APP-10 |
+| A personal token a member makes for their own scripts: it reads their own records and the public calendar, acts for them, and can be revoked at any time | Launch | Asked | APP-6, API-18 |
+| Members' apps for other people: consent, scopes, registering an app, a sandbox, limits for each app | Later | Asked | APP-4, APP-5, APP-7 to APP-10 |
 | Limits by source and by target | Launch | Asked | SEC-7 |
-| Members reach only their own records, tested per operation | Launch | Safe | SEC-10 |
-| Card-testing defenses and automatic checkout pause | Launch | Safe | SEC-12 |
+| Members reach only their own records, and another person's only through a relationship on record, tested per operation | Launch | Safe | SEC-10 |
+| Card-testing defenses: a challenge on checkout first, and an automatic pause of public checkout past a higher threshold | Launch | Safe | SEC-12 |
 | Challenge on public forms when needed | Launch | Safe | SEC-15 |
-| Second factor for admins | Launch | Safe | SEC-2 |
+| A second factor for everyone who holds a role, and for a member who turns one on: a code from an authenticator app, or a passkey or security key. A system admin resets a lost one | Launch | Safe | SEC-2, SEC-61 |
+| Sensitive actions ask a person to prove again who they are at that moment: changing a sign-in address or a saved card, a refund, a change of role, an export and the like. Each is then done at once and recorded, and the board is told afterwards of the five with the most at stake | Launch | Asked | SEC-59 |
 | Single-purpose links in messages | Launch | Safe | SEC-32 |
-| Full audit of every change and of sensitive reading, which nobody can alter | Launch | Asked | AUD-1 to AUD-8 |
+| Full audit of every change and of sensitive reading, which nobody can alter | Launch | Asked | AUD-1 to AUD-9 |
 | Detailed logs, tied together by one id for each request | Launch | Asked | LOG-1 to LOG-6 |
 | All secrets from environment variables; none in code or the repository | Launch | Asked | SEC-4 |
 | Data export and deletion on request | Launch | Safe | SEC-5 |
 | One-step emergency actions | Launch | Safe | SEC-29 |
 | Independent security test before taking money | Launch | Safe | SEC-30 |
-| Passkeys | Next | Safe | question 32 |
+| The server protected where it stands: a locked enclosure, an encrypted disk, and copies of its keys held off the premises by roles, never by one person | Launch | Safe | OPS-29, OPS-30 |
+| The first system admin is made from the command line on the server, which is also the way back in when no system admin can sign in | Launch | Safe | OPS-31 |
+| Each outside account the system stands on is owned by a role, has a second factor, and can be entered by at least two people | Launch | Safe | OPS-32 |
+| Signing in with a passkey in place of a password | Next | Safe | question 32 |
 
 ### The integration platform
 | Feature | When | Why | Requirement |
@@ -502,7 +523,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | One biller per membership, so nobody is charged twice | Launch | Safe | MIG-14 |
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 |
 | Members switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 |
-| Members claim their records by emailed link | Launch | WA | MIG-4 |
+| Members claim their records by an emailed link that works once and only sets up their sign-in; a person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | WA | MIG-4, MEM-21 |
 | Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is found and checked, and the small program that records their payments in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 |
 | No tool is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 |
