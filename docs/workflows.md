@@ -236,7 +236,7 @@ Replacing a saved card any other way asks for a fresh proof, and is W-8.
 ### W-7 A renewal fails and is never fixed
 **Who:** the system and admins. **Starts when:** the grace period runs out with the case still open (W-6).
 1. Before the end, the member gets a final notice. On a Family plan every person on it is told.
-2. The grace period ends. Standing is **lapsed** by the date alone. Readers refuse with `membershipLapsed`.
+2. The grace period ends. Standing is **lapsed** by the date alone. Readers refuse with `membershipLapsed`. While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
 3. The member's services stop renewing.
 4. The member is removed from the members' channel automatically, and told (W-60).
 5. The "Leaving" queue shows what the person still holds: a tote, registrations.
@@ -281,7 +281,7 @@ A renewal that has already failed is W-6: the card entered from its link is save
 **Who:** a member, then admins. **Starts when:** the member cancels in the portal.
 1. The page shows the last day of access and what they still hold.
 2. The member confirms. No further charge is made.
-3. On the last paid day, standing becomes **ended**, and they are removed from the members' channel automatically (W-60).
+3. On the last paid day, standing becomes **ended**, and they are removed from the members' channel automatically (W-60). While Wild Apricot is still used, their membership there is ended the same day (MIG-42).
 4. The "Leaving" queue lists what is left: storage to empty, the card, registrations.
 
 **Ends with:** a clean departure and a person record that keeps its history.
@@ -1221,10 +1221,10 @@ Two parts of this exist from launch and are not Later. A member's own script has
 **Needs:** MIG-5, PAY-9, PAY-23, PAY-24, PAY-26.
 
 ### W-74 The last group, and the end of billing in Wild Apricot
-1. A final import runs and its comparison is clean (W-71).
+1. A last import of memberships runs and its comparison is clean (W-71). The import goes on for what is still in Wild Apricot, such as events.
 2. The last memberships are switched (W-78). No membership has Wild Apricot as its biller.
 3. A full cycle runs clean, watched daily. Yearly members are told ahead of their first renewal here.
-4. Only then, and only after AffiniPay's written answer, is Wild Apricot's authorization on the AffiniPay account revoked.
+4. Wild Apricot's authorization on the AffiniPay account is revoked later still: only after AffiniPay's written answer, and only once nothing in Wild Apricot takes a payment through it, which means after events have moved too (MIG-18).
 
 **Needs:** MIG-7, MIG-14, MIG-17, MIG-18, MIG-20, PAY-6. **Open:** question 39.
 
@@ -1241,7 +1241,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 ### W-75 Shutting Wild Apricot down
 1. Old addresses redirect to the new pages.
 2. A final export is archived read-only.
-3. Every item on the checklist in `overview.md` appendix B is marked replaced, moved or dropped.
+3. Every item on the checklist in `overview.md` appendix A is marked replaced, moved or dropped.
 4. Everything that read from Wild Apricot or linked to it is confirmed gone, one by one. That includes any tool that signed people in through it: each has its own sign-in first.
 5. Members and instructors are told the old site and its phone apps are gone.
 6. The subscription is canceled.

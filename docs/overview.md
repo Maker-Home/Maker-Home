@@ -1,147 +1,8 @@
 # MakerHome, the Tampa Hackerspace member system: read this first
 
-**Status: draft, for review.** MakerHome replaces Wild Apricot. This page lists what it does, what it leaves out, the order it would be built in, how the move off Wild Apricot goes, and what is still undecided. The appendices hold the full lists. The last one says why it is built the way it is.
+**Status: draft, for review.** MakerHome replaces Wild Apricot. This page starts with the table of every feature and when it is planned. After it come what is left out, the order of work, the move off Wild Apricot, and what is still undecided. The appendices hold the other lists, and the last one says why it is built the way it is.
 
-## 1. What it does
-
-### For members
-
-- **Join online** and be a member right away. Their own way into the building comes at the orientation walk-through, with the access card.
-- **Sign in** with an email address and a password, or with a link sent by email. Each person uses an email address of their own.
-- **Get in** with the access card they carry today, or with a badge on their phone: a QR code that changes every few seconds and works with no signal.
-- **Use the tools** they are signed off on with the same card or badge. A refusal says why and what to do, such as "Take Laser Basics".
-- **A member page on their phone** that installs like an app: membership, payments, classes and sign-offs.
-- **One bill.** Dues and storage are on one account and charged together when they fall due on the same day.
-- **A failed payment is fixed in one tap.** A message, by email and then Slack and text, carries a link. The card entered there pays what is owed and becomes the saved card. Access continues for 14 days while it is put right.
-- **Classes and events on one calendar.** A full class has a waitlist that offers a freed seat and waits for a yes. Members can ask for a class that is not scheduled.
-- **A QR code in the class confirmation** checks them in. Where a class is set up for it, the same code opens the door and the class's machines once the instructor has arrived, for nonmembers too.
-- **Sign-offs can expire.** Members are told ahead and renew with a short refresher class.
-- **The liability waiver** is signed once, on screen. New wording does not ask anyone to sign again.
-- **Messages** by email or Slack, as each person chooses. Texts for urgent things, and for announcements if they agreed to texts. One click leaves a mailing list.
-- **Slack.** Members are added to the members' channel by themselves, matched by email address, and removed when a membership ends. A class can have a channel for the people who completed it.
-- **Younger members.** Each machine, room and class says what a person under 16, and a person of 16 or 17, may do: use it alone, only with a guardian present, or not at all. A guardian signs the waiver and registers them for classes.
-- **Family accounts.** Any adult on the account can see the whole account.
-- **A member directory and members-only pages,** as today. Being listed is each member's choice.
-- **Donations** from a donate page, or added when paying for something else.
-- **Stronger sign-in for those who want it:** a code from an authenticator app, or a passkey.
-- **A key for their own scripts.** A member who writes software can make a personal key, so their own programs can read their records and register them for a class.
-
-### For the people who run things
-
-- **A to-do list for each role.** Treasurer, membership, events and each shop steward open to their own list: payments to chase, expired storage, waivers missing for tonight's class, classes with no teacher. An item leaves the list when the thing is done.
-- **Failed payments** are retried and chased automatically. A person follows up from day 7, and nothing drops off the list until it is paid or the membership ends.
-- **Who owes what.** One list of everyone behind on dues or storage.
-- **The money in one place.** Dues, storage, class fees and donations go through MakerHome. Sales at the Square store are read in. Sales tax follows a table the treasurer keeps, and nothing is taxed until the treasurer switches it on. Totals go to QuickBooks.
-- **Storage.** Who holds which tote and pallet, whether it is paid, and what has expired.
-- **Teaching a class.** A simple screen on the instructor's phone: Start and End, the roster, and two marks for each person, showed up and passed. Passing grants the sign-off.
-- **Paying instructors.** Each class says how its instructors are paid, if at all. What each earned is worked out from the hours, who showed up and the fees. The treasurer approves it and has the reports.
-- **No-shows.** The written policy carried out by the system: the warning, the fees, the block on registering, the appeal.
-- **Planning classes.** Which classes people asked for, which keep filling up, which sign-offs are about to expire with no refresher scheduled, and which classes need a teacher.
-- **Waivers.** Who is current, which version each person signed, and who is registered for an event without one.
-- **At the door.** Hand a tablet to someone who turns up on the night. They fill in their own details, sign the waiver and pay, and see nothing else.
-- **Nonmembers** register and pay for a class from the public calendar without joining.
-- **Email blasts and mailing lists,** with a preview and a test first. A blast can also go to a Slack channel, or by text to people who agreed to texts.
-- **Events posted for you** to Meetup, a Slack channel, Google Calendar and social media. Where a place cannot be posted to automatically, the text is prepared for a volunteer.
-- **Reports.** A monthly summary to the board by email or in Slack. Any report can be run for a past date.
-- **Who may do what.** Each role can view, do the everyday work, or manage, area by area. A treasurer can refund; a shop steward cannot. Only a system admin gives someone a role. Everyone who holds a role signs in with a second proof, an app code or a passkey.
-- **A full record.** Every change is recorded: who made it, when, and what it was before and after.
-- **Closing the building.** One action cancels the classes, refunds, and tells everyone.
-
-### At the doors and machines
-
-- **A small scanner at each door and machine** sends the code it read and gets back yes or no. One can be built from inexpensive parts: `design.md` section 10.7 shows one for the laser cutter.
-- **Today's access card system** asks the same question about each card, and learns only yes or no.
-- **A machine can be marked out of service** in one step. Its scanner then refuses everyone but the people who maintain it.
-- **Time on each machine is recorded,** which also answers who was using it when something went wrong.
-- **Shop stewards set up their own shop:** its machines, its doors and their scanners. A system admin does the same for what belongs to no shop, such as the front door.
-- **Guessing at a door does not work.** A scanner shown codes that belong to nobody stops answering them and the admins are alerted. A real card or badge is always answered at once.
-- **The internet going down changes nothing** at a door or a machine, because the server is in the building. If the building's own network goes down, each door and machine does what was chosen for it ahead of time: refuse everyone, or go on accepting the access cards on a stored list for a while.
-- **Every door opens from the inside,** whatever the system is doing.
-- **The access card is expected to be retired** in favor of the phone badge, one door at a time, once nobody depends on it.
-
-## 2. What is not planned
-
-| Not planned | Instead |
-|---|---|
-| A website builder | The public website stays as it is and can show the calendar |
-| Signing in with a Google account | Not wanted. People sign in to MakerHome itself |
-| Selling goods | The store stays in Square |
-| Running board elections | A future feature. Until then the system produces the voting roll and the vote is run another way |
-| Signing in to the wiki and other tools through MakerHome | A future feature. Those tools keep their own sign-ins |
-| Apps that members write for other members | A future feature. A member's key for their own scripts is there from the first day |
-| Booking time on a machine | A future feature |
-| Charging by use, such as laser time or printer filament | A future feature. Time on each machine is recorded from the start |
-
-A future feature is not scheduled. The design leaves room for it.
-
-## 3. The order of work
-
-Nothing is built yet. The work so far is these documents, and building waits until they are agreed.
-
-Two small tests come first, because the rest of the plan leans on their answers:
-
-1. **Can the saved cards be used?** Members' cards are saved with AffiniPay, in an account the hackerspace owns. The test shows whether MakerHome can see and charge them, so that nobody has to enter a card again.
-2. **What is in Wild Apricot?** A test that changes nothing counts what is there. It also finds the field that ties a member to their PayPal subscription, and whether sales tax is charged there today.
-
-Then, in this proposed order:
-
-| Phase | What is built | Wild Apricot meanwhile |
-|---|---|---|
-| 1. Foundation | Sign-in, roles, messages, the to-do lists, and a copy of Wild Apricot's data kept up to date | In use |
-| 2. Access | Sign-offs, doors, machines, the badge, the member page | In use |
-| 3. Events | The calendar, registration, check-in, waivers, no-shows | Events move |
-| 4. Membership and billing | Joining, dues, storage, failed payments, mailing lists, reports | Billing moves, in groups |
-| 5. Shutdown | Old web addresses redirected, an archive kept | Gone |
-
-## 4. Moving off Wild Apricot
-
-The full plan is `migrationPlan.md`. The rules that keep the move safe:
-
-- Nothing in Wild Apricot is switched off until its replacement has run beside it on real data.
-- Each membership is billed by one system at a time, so nobody can be charged twice.
-- Before any member is switched, MakerHome spends at least a month working out what it would charge, charging nothing, and is compared with what Wild Apricot really charged.
-- Members are switched in groups, the volunteers who run things first, and each group is watched.
-- Existing members need to do nothing new to keep getting in. Their access cards go on working.
-- Members who pay through a PayPal subscription go on paying exactly as they do.
-- Each stage ends with a short written result that two people accept: the treasurer and a second board member where money moves.
-
-What could go wrong, and the answer to each:
-
-- **The saved cards cannot be taken over.** The first test finds out before anything else is built. If it fails, members are asked to enter a card again.
-- **A member is charged twice, or not at all, during the switch.** One system bills each membership, the month of comparison comes first, and the first groups are small.
-- **A stage goes badly.** Until the very end, a membership can be handed back to Wild Apricot.
-- **Everything depends on one server in the building.** It has a battery and backups kept elsewhere, and restoring from a backup is tested.
-
-## 5. What is still open, and where the detail is
-
-The decisions made so far are listed in `design.md` section 19, and the open questions in section 20. The whole draft, decisions included, is for review. The open questions that shape the most:
-
-- Who builds it, who looks after it, and on what budget.
-- Whether members on a PayPal subscription are asked to move to a saved card, and when.
-- Which extra services are offered besides storage, and whether each is billed by the month or the year.
-- Which admin roles exist, and what each may do.
-- Whether MakerHome gets a registered name of its own for its web addresses.
-
-The files below are in the `docs/` folder, next to this one.
-
-| To find | Read |
-|---|---|
-| Every feature, with when it is planned | Appendix A, below |
-| Everything Wild Apricot does today, to be checked off | Appendix B |
-| The other systems in use and what happens to each | Appendix C |
-| Ideas held for later | Appendix D |
-| Why it is built the way it is | Appendix E |
-| Every requirement, the decisions, the open questions, and what each word means | `design.md` |
-| Each task step by step, as a person would do it | `workflows.md` |
-| The move off Wild Apricot, stage by stage | `migrationPlan.md` |
-| How the code is to be written and tested | `codingStandards.md` |
-| The two tests to run first | The `proofOfConceptsToTestFirst/` folder |
-
----
-
-Everything below is reference.
-
-## Appendix A. Every feature, and when it is planned
+## 1. Every feature, and when it is planned
 
 ### How to read the tables
 
@@ -504,10 +365,93 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Members switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 |
 | Members claim their records by an emailed link that works once and only sets up their sign-in; a person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | WA | MIG-4, MEM-21 |
 | Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is found and checked, and the small program that records their payments in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 |
+| Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added | Launch | Safe | MIG-26, MIG-42 |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 |
 | No tool is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 |
 
-## Appendix B. Everything Wild Apricot does
+## 2. What is not planned
+
+| Not planned | Instead |
+|---|---|
+| A website builder | The public website stays as it is and can show the calendar |
+| Signing in with a Google account | Not wanted. People sign in to MakerHome itself |
+| Selling goods | The store stays in Square |
+| Running board elections | A future feature. Until then the system produces the voting roll and the vote is run another way |
+| Signing in to the wiki and other tools through MakerHome | A future feature. Those tools keep their own sign-ins |
+| Apps that members write for other members | A future feature. A member's key for their own scripts is there from the first day |
+| Booking time on a machine | A future feature |
+| Charging by use, such as laser time or printer filament | A future feature. Time on each machine is recorded from the start |
+
+A future feature is not scheduled. The design leaves room for it.
+
+## 3. The order of work
+
+Nothing is built yet. The work so far is these documents, and building waits until they are agreed.
+
+Two small tests come first, because the rest of the plan leans on their answers:
+
+1. **Can the saved cards be used?** Members' cards are saved with AffiniPay, in an account the hackerspace owns. The test shows whether MakerHome can see and charge them, so that nobody has to enter a card again.
+2. **What is in Wild Apricot?** A test that changes nothing counts what is there. It also finds the field that ties a member to their PayPal subscription, and whether sales tax is charged there today.
+
+Then, in this proposed order:
+
+| Phase | What is built | Wild Apricot meanwhile |
+|---|---|---|
+| 1. Foundation | Sign-in, roles, messages, the to-do lists, and a copy of Wild Apricot's data kept up to date | In use |
+| 2. Membership and billing | Joining, dues, storage, failed payments, the member page, mailing lists, money reports | Billing moves, in groups |
+| 3. Events | The calendar, registration, check-in, waivers, sign-offs, no-shows | Events move |
+| 4. Access | Doors, machines, the phone badge | Until now the access cards work as they do today |
+| 5. Shutdown | Old web addresses redirected, an archive kept | Gone |
+
+## 4. Moving off Wild Apricot
+
+The full plan is `migrationPlan.md`. The rules that keep the move safe:
+
+- Nothing in Wild Apricot is switched off until its replacement has run beside it on real data.
+- Each membership is billed by one system at a time, so nobody can be charged twice.
+- Before any member is switched, MakerHome spends at least a month working out what it would charge, charging nothing, and is compared with what Wild Apricot really charged.
+- Billing moves first. Members are switched in groups, the volunteers who run things first, and each group is watched.
+- While classes and members-only pages are still in Wild Apricot, a member already billed by MakerHome is kept active there at no charge. One who stops paying is ended there the same day, so their access card stops working, because the card system follows Wild Apricot.
+- Existing members need to do nothing new to keep getting in. Their access cards go on working.
+- Members who pay through a PayPal subscription go on paying exactly as they do.
+- Each stage ends with a short written result that two people accept: the treasurer and a second board member where money moves.
+
+What could go wrong, and the answer to each:
+
+- **The saved cards cannot be taken over.** The first test finds out before anything else is built. If it fails, members are asked to enter a card again.
+- **A member is charged twice, or not at all, during the switch.** One system bills each membership, the month of comparison comes first, and the first groups are small.
+- **A stage goes badly.** Until the very end, a membership can be handed back to Wild Apricot.
+- **Everything depends on one server in the building.** It has a battery and backups kept elsewhere, and restoring from a backup is tested.
+
+## 5. What is still open, and where the detail is
+
+The decisions made so far are listed in `design.md` section 19, and the open questions in section 20. The whole draft, decisions included, is for review. The open questions that shape the most:
+
+- Who builds it, who looks after it, and on what budget.
+- Whether members on a PayPal subscription are asked to move to a saved card, and when.
+- Which extra services are offered besides storage, and whether each is billed by the month or the year.
+- Which admin roles exist, and what each may do.
+- Whether MakerHome gets a registered name of its own for its web addresses.
+
+The files below are in the `docs/` folder, next to this one.
+
+| To find | Read |
+|---|---|
+| Everything Wild Apricot does today, to be checked off | Appendix A |
+| The other systems in use and what happens to each | Appendix B |
+| Ideas held for later | Appendix C |
+| Why it is built the way it is | Appendix D |
+| Every requirement, the decisions, the open questions, and what each word means | `design.md` |
+| Each task step by step, as a person would do it | `workflows.md` |
+| The move off Wild Apricot, stage by stage | `migrationPlan.md` |
+| How the code is to be written and tested | `codingStandards.md` |
+| The two tests to run first | The `proofOfConceptsToTestFirst/` folder |
+
+---
+
+Everything below is reference.
+
+## Appendix A. Everything Wild Apricot does
 
 The hackerspace uses nearly every feature of Wild Apricot, so every row below has to be replaced, moved somewhere else or deliberately dropped before Wild Apricot can be turned off. This is the checklist for that (MIG-1). Ids, sections and questions are those of `design.md`.
 
@@ -544,7 +488,7 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Online store | Moved: the store is on Square |
 | Anything outside Wild Apricot that reads from it through its API | Each one becomes a provider or a webhook, or is dropped |
 
-## Appendix C. The other systems in use
+## Appendix B. The other systems in use
 
 Ids, sections and questions are those of `design.md`.
 
@@ -564,7 +508,7 @@ Ids, sections and questions are those of `design.md`.
 | Access card system | Reads the access cards and looks them up in a database of its own | Stays. It will ask the member system's API about each card and learn only yes or no (ACC-21). Most likely retired over time (ACC-22). |
 | The public website | Information, links to join and to classes | Stays, and can embed the calendar (EVT-16). |
 
-## Appendix D. Ideas held for later
+## Appendix C. Ideas held for later
 
 Not designed and not promised. Each is here so it is not forgotten, and so the design does nothing that would rule it out.
 
@@ -587,7 +531,7 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | Label printing for totes and pallets | Units and holders are known from launch. |
 | A printed or on-screen "today at the hackerspace" board | From the calendar and device states. |
 
-## Appendix E. Why it is built this way
+## Appendix D. Why it is built this way
 
 For whoever builds it. The reasons behind the plan, and the ideas the design holds to.
 
@@ -608,4 +552,4 @@ For whoever builds it. The reasons behind the plan, and the ideas the design hol
 - **No card numbers, ever.** Cards are typed into the payment company's own fields. The system keeps only a reference.
 - **Secure from the first line.** Class registration and payment are open to the internet, so nothing can be added to the server without first stating who may use it and how often.
 
-**Why this order of work.** Access comes early because it is what Wild Apricot does not do at all, and it moves no money. Billing comes last because it is the riskiest thing to move.
+**Why this order of work.** Membership and billing come first because they matter most. Access comes last of the launch features: until then the access cards keep working as they do today, so nothing changes at the doors while the money moves.

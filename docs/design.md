@@ -48,7 +48,7 @@ Taken from the hackerspace's public website and wiki (section 21), so the design
 | Organization | A volunteer-run 501(c)(3) nonprofit with a board of seven. Three adjoining units: 4931, 4933 (storage) and 4935 (the big classroom). |
 | Plans | Regular at $50 a month or $500 a year. Family at $75 a month or $750 a year, covering up to three people, each with their own access card. The wiki also mentions a Supporting plan at $100 a month. All renew automatically. |
 | Joining | An in-person tour first, then online paperwork, then New Member Orientation. A new member shows ID and a local address. The access card is handed over at the end of orientation. |
-| Access | Members have 24/7 access with an access card, which is looked up in a database of its own. Open Make Night is free and public every Tuesday evening. Members may bring nonmembers with them, who may not use tools. |
+| Access | Members have 24/7 access with an access card, which is looked up in a database of its own. That database follows each member's status in Wild Apricot automatically. Open Make Night is free and public every Tuesday evening. Members may bring nonmembers with them, who may not use tools. |
 | Classes | Two kinds. Safety sign-off classes are free to members and required before using most tools. Make & Take classes are open to everyone, with a member discount. Some classes are members only. Seats are limited. |
 | Certifications | "Signed off" on a tool after its class. At least one chain exists: the second laser cutter requires the first laser's sign-off plus an online course with a quiz. |
 | No-shows | A written policy: cancel at least 24 hours ahead; a late arrival counts as a no-show unless the instructor accepts it; the first no-show is a warning, then $10, $20, $30 and rising; an unpaid fee blocks new registrations; appeals go to the board within 7 days; fees go to the instructor of the missed class. |
@@ -1179,6 +1179,7 @@ A volunteer who signs in should see what needs doing without hunting for it (P13
   |---|---|---|
   | Payments to recover | Membership | An open recovery case that needs personal contact (PAY-26) |
   | Members without access yet | Membership | Joined, and no orientation after longer than it should take |
+  | Wild Apricot out of step | Membership | While both systems run: a person whose membership in Wild Apricot does not match their standing here (MIG-42) |
   | Guardian missing | Membership | A member under 18 with no guardian on record (AGE-8). They are refused wherever a guardian is required until one is added |
   | Leaving | Membership | A membership ended with something still held (MEM-19) |
   | Expired services | Shop steward, membership | A service expired with its unit still occupied (SVC-6) |
@@ -1620,7 +1621,7 @@ The goal is to turn Wild Apricot off entirely, with nothing left behind that the
 
 The order things move in, stage by stage, is `migrationPlan.md`. This section holds the requirements that plan relies on.
 
-- **MIG-1 The checklist first.** List everything Wild Apricot does for the hackerspace today, using the checklist in `overview.md` appendix B, and decide for each item: replaced here, moved elsewhere, or dropped (question 2).
+- **MIG-1 The checklist first.** List everything Wild Apricot does for the hackerspace today, using the checklist in `overview.md` appendix A, and decide for each item: replaced here, moved elsewhere, or dropped (question 2).
 - **MIG-2 An importer behind `importSource`.** It reads people, plans, memberships and renewal dates, invoices and payments, events, registrations and attendance, mailing lists and opt-outs, from Wild Apricot's API and exports. It also brings what later rules depend on: enough membership history to work out past standing (MEM-17), signatures on joining paperwork held there, directory choices, and the payment company's own reference on a payment wherever Wild Apricot holds one.
 - **MIG-3 Repeatable and checked.** The import can be run any number of times and only brings changes. It defaults to a dry run. Every run produces a comparison with Wild Apricot: counts by plan and status, totals owed and paid, counts of events, registrations, mailing list members and opt-outs, and every record it could not place.
 - **MIG-4 Sign-ins.** Passwords cannot be brought across. Each person claims their record through a link sent to the email address on file, in order of need: members in good standing first.
@@ -1630,8 +1631,8 @@ The order things move in, stage by stage, is `migrationPlan.md`. This section ho
   - A person whose address is dead or shared, or who never claims, keeps their record. A volunteer gives them a sign-in at the door after checking a photo ID (MEM-21).
   - A claimed record that holds a saved payment method or a role is told of the claim on every other channel on file (NTF-9).
 - **MIG-5 Saved cards stay usable.** Members' cards are saved in an AffiniPay account the hackerspace owns, so no member should have to enter a card again. Proving that, early and in stages, is section 16.1. Only for a card that cannot be taken over is the member asked to re-enter it, using the recovery process in section 8.4.
-- **MIG-6 Running side by side.** Before cutover the import runs on a schedule, so the member system mirrors Wild Apricot and can be tested against real data, reports included. Parts that do not handle money, such as readers and badges, can go live in this period, taking standing from the mirror (question 39).
-- **MIG-7 Cutover is where a process ends, not one step.** Billing moves membership by membership, in groups (section 16.1). Cutover is the point at which no membership is billed by Wild Apricot: a final import with a clean comparison, and members told.
+- **MIG-6 Running side by side.** Before cutover the import runs on a schedule, so the member system mirrors Wild Apricot and can be tested against real data, reports included. Nothing goes live on the mirror alone: billing is the first thing to move (D151).
+- **MIG-7 Cutover is where a process ends, not one step.** Billing moves membership by membership, in groups (section 16.1). Cutover is the point at which no membership is billed by Wild Apricot: a last import of memberships with a clean comparison, and members told. The import goes on for whatever is still in Wild Apricot, such as events, until that has moved too (MIG-25).
 - **MIG-8 Shutdown.** Old web addresses are redirected, a final export is archived read-only, every integration that read from Wild Apricot is confirmed gone, and the subscription is canceled. The member system has its own web address from the start, and addresses are redirected as each part moves wherever Wild Apricot allows it (to confirm). Where the archive is kept, who may open it and for how long are written down before it is made (question 37).
 - **MIG-9 What lives elsewhere today.** Each of these is brought in by its own one-off import, checked by the people who know it: storage paid through the Square store; release forms on a shared drive; certifications and approvals to teach, wherever they are recorded; access cards and their holders, from whatever reads them today; consent to texts, from the service that sends them; and the tally of no-shows and what instructors are owed.
 
@@ -1673,7 +1674,7 @@ What the vendors' documentation says, and what it leaves open (section 21):
 - **MIG-15 Shadow billing.** For at least one full monthly cycle before any member changes hands, the member system works out each day what it would have charged and to whom, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained before anyone is switched.
 - **MIG-16 Switched in groups.** Volunteers first, then a small group, then everyone else, each group watched through its first charges before the next begins. A membership can be handed back to Wild Apricot at any point until Wild Apricot's authorization at AffiniPay is revoked (MIG-18). After that there is no way back, which is why that step waits.
 - **MIG-17 The first cycle is watched daily.** Expected charges are compared with actual ones, and anyone charged twice or not at all is flagged the same day and put right at once. A yearly member's card cannot be proven by a charge until their renewal comes round, so they are told ahead of it and asked to check their card (PAY-20). If the proof shows that authorizing without capturing works on a saved card (MIG-10), each yearly member's card is checked that way, with the member told first, before the way back closes.
-- **MIG-18 Wild Apricot's authorization at AffiniPay is the last billing arrangement removed.** It is not revoked until AffiniPay has answered in writing what that does, and a full monthly cycle has run clean without it being used. Only the redirects, the archive and canceling the subscription come after it.
+- **MIG-18 Wild Apricot's authorization at AffiniPay is the last billing arrangement removed.** It is not revoked until AffiniPay has answered in writing what that does, nothing in Wild Apricot still takes a payment through it, and a full monthly cycle has run clean without it being used. Billing moves before events (D151), so class fees may still be taken in Wild Apricot through that authorization until events have moved (to confirm). Only the redirects, the archive and canceling the subscription come after it.
 - **MIG-27 Members who do not pay by saved card** (an invoice, cash, a check) have no card to match. They are listed and switched as a group of their own, with nothing to stop at AffiniPay. Members who pay through a PayPal subscription are section 16.4.
 - **MIG-19 Members are told** before their group is switched: that there is nothing for them to do, what their statement will show (which the proof's last step establishes), whether their charge changes because storage now joins it (MIG-28), and which role to ask.
 - **MIG-20 Each stage ends with a short written result** that two people accept before the next stage starts. This holds for every stage of the migration, not only these. For a stage that moves money the two are the treasurer and a second board member; for the others the board names them.
@@ -1720,14 +1721,15 @@ From the first import until shutdown the hackerspace runs two systems. These rul
   | A mailing list and its unsubscribes | That list's final import | The member system, which alone sends to it |
   | Certifications, access, waivers signed here | Never | The member system from the start |
 
-- **MIG-26 The order of the move.** Events, mailing lists, pages and the directory move before billing, so that a member whose renewal is stopped in Wild Apricot has nothing left there to lose. What stopping a renewal does to a member's status and emails in Wild Apricot is to confirm. Joining moves at one stated point: after shadow billing is clean and before the first group is switched.
+- **MIG-26 The order of the move** (D151). Billing moves first, then events, then access. While events, mailing lists, pages or the directory are still in Wild Apricot, a member whose billing has moved is kept active there at no charge, so that they lose nothing they use there: member prices, members-only pages, their place on a list. Wild Apricot still never bills them (MIG-14). How Wild Apricot is made to keep a membership active without charging it is to confirm, and it is tried on the first group before any other is switched. The rest of keeping Wild Apricot's roll right meanwhile is MIG-42. Joining moves at one stated point: after shadow billing is clean and before the first group is switched.
 - **MIG-28 Storage comes across by a count.** Who holds which tote and pallet is established from the store's records and from walking the racks, since units that came free with a plan or a role were never in the store. Each member is told before their storage joins their dues charge. The charge at the store is stopped in the same step that the member system starts charging, so a unit, like a membership, has one biller.
-- **MIG-29 How fresh the mirror is, is stated.** The import runs on a known schedule. A member who has paid in Wild Apricot since the last import and is refused at a reader is told why, and admins can refresh one person on the spot.
+- **MIG-29 How fresh the mirror is, is stated.** The import runs on a known schedule. While a member is still billed by Wild Apricot, a payment made there shows in the member system only after the next import, and admins can refresh one person on the spot.
 - **MIG-30 Real data needs real protection from the first import.** Before the first import of real people, the server meets the requirements of sections 15 and 17 that protect data: the machine in the building, protected where it stands, and its public front in place (OPS-1, OPS-29, SEC-52), encrypted backups with a tested restore and the keys held as OPS-30 says, a second factor for admins, the audit trail, and a written threat review.
 - **MIG-31 People are told, and volunteers are shown.** Before each stage, the people it affects are told what changes, what does not, and which role to ask. Volunteers and instructors are shown each screen before it replaces the one they use in Wild Apricot.
 - **MIG-32 Every door is rehearsed.** Before a door or device changes over, the access decision is asked about every member in good standing (ACC-14), and every refusal is explained or fixed first.
 - **MIG-40 Tax carries on, or stops on purpose.** The account inventory reports what Wild Apricot taxes today (MIG-21). Whatever is taxed there on the day of the switch is taxed the same way in the member system from its first charge (PAY-66), unless the treasurer has decided in writing that it should stop. Nothing becomes taxed or untaxed by accident of moving.
 - **MIG-41 No tool is left depending on Wild Apricot to sign people in.** Before shutdown, each tool that signs people in (the wiki, the online course site, the hackerspace's Google accounts) is confirmed to do so by itself. One that turns out to sign people in through Wild Apricot is given a sign-in of its own first, since signing in through the member system is a future feature (D100).
+- **MIG-42 Wild Apricot's roll is kept in step while it is still used.** From the first switched member until events and access have moved, class prices, members-only pages, mailing lists and the card system at the doors all still read a person's membership in Wild Apricot (section 2.1). So the member system keeps it matching their standing here. A switched member in good standing or in grace is active there at no charge (MIG-26). One who lapses, leaves or is suspended is ended there the same day, so that their card stops working. A person who joins here once joining has moved is added there, unbilled. This is done through Wild Apricot's API where it allows it (to confirm), and otherwise by the membership role from a queue (QUE-3). A daily comparison lists every person whose status differs between the two (MIG-3).
 
 ### 16.4 The legacy PayPal subscribers
 
@@ -1827,18 +1829,18 @@ Development runs in containers defined with Docker Compose, in the arrangement t
 
 ## 18. Phases
 
-A proposed order of building. Question 3 (what hurts most today) and question 39 (cutover) may change it. The order in which things move off Wild Apricot is `migrationPlan.md`, whose stages name the phase each depends on.
+The order of building (D151). Question 39 (cutover) may still change the detail. The order in which things move off Wild Apricot is `migrationPlan.md`, whose stages name the phase each depends on.
 
 | Phase | Delivers | Wild Apricot |
 |---|---|---|
 | 0. Specification | These documents agreed; the API specification and the interfaces drafted; the saved-card proof of concept run, AffiniPay's written answers received and the Wild Apricot inventory taken, with the PayPal field identified (MIG-10, MIG-11, MIG-21, MIG-33) | In use |
 | 1. Foundation | People, sign-in, roles, audit, rate limiting, the provider registry, hooks, notifications by email and Slack, queues, the admin shell. Plans, memberships, paid-through dates and standing as records, filled by the Wild Apricot importer running as a mirror. The protections real data needs (MIG-30) | In use; mirrored |
-| 2. Access | Certifications, devices, areas, readers, the rotating badge, the portal with the badge offline, members claiming their records | In use; standing read from the mirror |
-| 3. Events | Calendar, registration, nonmember checkout, waivers, check-in (teacher card, tablet, web page), no-shows, class requests and needs-a-teacher, rooms, closures, publishing out. The first payment provider and the first real payments, for class fees, after the independent security test (SEC-30) | Events move here |
-| 4. Membership and billing | Plans, joining, the one-account view, renewals, failed-payment recovery, extra services, hand-over, the second and third payment providers, the listener for legacy PayPal subscriptions, sales at the register read in, mailing lists and blasts, texts, the directory, members-only pages, donations, discount codes, the full report catalogue. Shadow billing, then members switched in groups (section 16.1) | Cutover |
+| 2. Membership and billing | Members claiming their records, the portal, plans, joining, the one-account view, renewals, failed-payment recovery, extra services, hand-over, the payment providers, the listener for legacy PayPal subscriptions, sales at the register read in, donations, discount codes, sales tax, mailing lists and blasts, texts, the directory, members-only pages, the money reports. The first real payments come after the independent security test (SEC-30). Shadow billing, then members switched in groups (section 16.1) | Billing moves, in groups. A member billed here is kept active in Wild Apricot at no charge while anything they use is still there (MIG-26) |
+| 3. Events | Calendar, registration, nonmember checkout, waivers, check-in (teacher card, tablet, web page), certifications and the courses that grant them, no-shows, class requests and needs-a-teacher, instructors' time and pay, rooms, closures, publishing out, the rest of the report catalogue | Events move here |
+| 4. Access | Devices, areas, readers, the rotating badge and the portal's badge offline, the card system asking the access check, access after orientation | Until this phase the access cards work through the card system exactly as they do today |
 | 5. Shutdown | Redirects, archive, cancel | Gone |
 
-Access comes early in this proposal because it is the part Wild Apricot does not do at all and it can run beside Wild Apricot without moving any money. Billing comes last because it is the riskiest thing to move and benefits most from everything else being proven.
+Membership and billing come first because they matter most to the hackerspace (D151). Access is the last of the launch features: until then the access cards go on working through the card system exactly as they do today, so nothing changes at the doors while the money moves. The cost of this order is that billing moves while events and members-only pages are still in Wild Apricot, which MIG-26 covers.
 
 ## 19. Decisions
 
@@ -1998,6 +2000,7 @@ In the order they were made.
 | D148 | Members are not asked once a year to confirm their details. The project lead never asked for it, and PAY-37 is withdrawn. |
 | D149 | A member's Slack account is found automatically, by matching on email address or something similar. Members do not link their account themselves. |
 | D150 | Confirmed as wanted, where the draft had added them unasked: the warning before a card expires or a yearly renewal, the daily summary of failed payments, come-back messages after a lapse and the report on recovery (PAY-20, PAY-27, PAY-29, PAY-31); reports with written definitions, for any past date, sent on a schedule (REP-1, REP-2, REP-5, SLK-10); each person's choice of channel and falling back to another channel (NTF-3, NTF-6); admin alerts in Slack and links on posts (SLK-6, SLK-8); the warning before a sign-off expires and telling the people who asked for a class when it is scheduled (CERT-8, EVT-17). |
+| D151 | Membership and billing is the most important part. It is built and moved first, after the foundation. Events follow, and access is the last of the launch features, not the first. The order is: foundation, membership and billing, events, access, shutdown. |
 
 ### Proposed in this draft, not yet confirmed
 
@@ -2014,7 +2017,7 @@ These are the drafter's choices where the brief was silent. Each stands until so
 | R7 | Offline: refuse by default, cached list for chosen doors, never open | Section 10.5 |
 | R8 | Confirmed as D45 and D46: the access cards members already carry keep working beside the badge | ACC-21, ACC-22 |
 | R9 | Sign-ups on Meetup do not hold a seat; the listing links here | Section 11.3 |
-| R10 | Access goes live before billing moves | Section 18, question 39 |
+| R10 | Withdrawn (D151). It proposed that access go live before billing moves | Section 18 |
 | R11 | Confirmed as D65: no full framework; small libraries and the project's own guidelines | Question 40 |
 | R12 | Badge code prefix `mb.v1.` | Section 10.3 |
 | R13 | Storage moves from the separate store into the member system as a service tied to standing | Section 7.2 |
@@ -2058,8 +2061,8 @@ The work now is the back end (D76), so each open question carries a mark saying 
 **About the project**
 
 1. **One hackerspace, or a product any hackerspace can install?** Answered (D24): Tampa Hackerspace alone, with nothing about it hard-coded.
-2. **Which Wild Apricot features are in use today?** Answered (D27, D52): nearly every one, so every row of the checklist in `overview.md` appendix B is treated as in use (MIG-1). Still worth listing: anything outside Wild Apricot that reads from it through its API.
-3. (**Project**) **What are the three worst problems with Wild Apricot today?** They set the order of the phases.
+2. **Which Wild Apricot features are in use today?** Answered (D27, D52): nearly every one, so every row of the checklist in `overview.md` appendix A is treated as in use (MIG-1). Still worth listing: anything outside Wild Apricot that reads from it through its API.
+3. (**Project**) **What are the three worst problems with Wild Apricot today?** Answered in part (D151): membership and billing matter most and are built first, and access is the last of the launch features. Still worth knowing, to order the work inside each phase: the worst problems as the people who do the work see them.
 4. (**Project**) **How big?** Members, people on record, doors and devices to control, people who will act as admins.
 5. (**Project**) **Who builds it, who runs it, and on what budget?** Volunteers, a contractor, hosting costs.
 6. (**Project**) **Is the code open source?** D24 makes a second instance possible but does not say how another organization would get the code. *Recommend:* yes, under a permissive license, so members can read it and contribute providers; publishing the code is not a promise to support anyone else running it.
@@ -2080,7 +2083,7 @@ The work now is the back end (D76), so each open question carries a mark saying 
 
 **Access**
 
-18. **What controls doors today?** Answered (D45, D49): the card system, which will ask the member system's API for a yes or no and reach nothing else (ACC-21). Facts to find before that is built, since ACC-21 waits on them: the type of card in use and the length of its number, and where the card system would keep its key. Also useful to know when it is connected: what the card system is, who looks after it, and whether anything on a machine is controlled today.
+18. **What controls doors today?** Answered (D45, D49): the card system, which will ask the member system's API for a yes or no and reach nothing else (ACC-21). Facts to find before that is built, since ACC-21 waits on them: the type of card in use and the length of its number, and where the card system would keep its key. Known: the card system follows membership status in Wild Apricot automatically (section 2.1, MIG-42). Also useful to know when it is connected: what the card system is, who looks after it, and whether anything on a machine is controlled today.
 19. (**Project**) **What will new readers be?** *Recommend:* the example in section 10.7. The first one is a Raspberry Pi with a 2D scanner module at the laser cutter, since it is the easiest to build and to change. A microcontroller version follows for the rest once the first is proven.
 20. **Where does the server live, and what must still work when the internet is down?** Answered (D84): inside the building, so doors, readers and check-in work without the internet (OPS-1). How the public reaches the public pages is answered under question 53.
 21. **Do today's access cards keep working?** Answered (D45, D46): yes, beside the badge (ACC-21, ACC-22).
@@ -2110,7 +2113,7 @@ The work now is the back end (D76), so each open question carries a mark saying 
 **Migration**
 
 38. (**Migration**) **What history comes across?** How many years of payments and events? Where are certifications recorded today?
-39. (**Migration**) **Cutover.** All at once, or access first as section 18 proposes? Is there a point that matters, such as the Wild Apricot renewal?
+39. (**Migration**) **Cutover.** Answered in part (D151): billing moves first, in groups, then events, then access. Still to answer: is there a point in the year that matters, such as Wild Apricot's own renewal?
 
 **Technical**
 
@@ -2301,4 +2304,4 @@ What the architecture keeps open for it:
 
 ### 22.4 Other ideas
 
-The ideas in `overview.md` appendix D are held under the same rule: not planned, and listed so that nothing built now rules them out.
+The ideas in `overview.md` appendix C are held under the same rule: not planned, and listed so that nothing built now rules them out.
