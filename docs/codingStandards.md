@@ -1,8 +1,8 @@
-# Tampa Hackerspace member system: coding standards
+# MakerHome, the Tampa Hackerspace member system: coding standards
 
 **Status: draft, for review.** The one document for how this project's code is written, for the people who write it and the people who review it. The mechanical PHP rules are enforced by parse (see **Enforcement and review**); everything else is what a standards review checks by reading. Nothing is built yet. Until it is, these rules govern every code sample in the other documents and the tests under `proofOfConceptsToTestFirst/`.
 
-Two names stand in until the system has a name of its own: `cli` for the command line tool, and `APP_` for the short name that will prefix every environment variable.
+The system is MakerHome (`docs/design.md` D143). Its command line tool is `mh`, and every environment variable begins with `MH_`.
 
 ## Repository layout
 One repository, with a folder for each part that is deployed, named for its role and not for its technology (`docs/design.md` D113). Paths in this document are given from the repository root.
@@ -17,7 +17,7 @@ One repository, with a folder for each part that is deployed, named for its role
 | `tests/e2e/` | The browser tests, which drive the frontend against a real server |
 | `dev/` | Entrypoints and service configuration for the containers |
 | `compose.yml`, `compose.override.yml` | The containers (**Containers**) |
-| `cli` | The command line tool, run from the root |
+| `mh` | The command line tool, run from the root |
 
 - **The server and the frontend are separate folders and share no code** (**API**). Nothing under `referenceFrontend/` includes anything under `server/`, and the standards check fails a file that does. What they share is the client generated from `api/openapi.yaml`.
 - **Each has its own `composer.json`,** its own autoloading and its own container.
@@ -96,16 +96,16 @@ One repository, with a folder for each part that is deployed, named for its role
 
 ## Logging
 - **One logger, built in one place.** The application has a single PSR-3 logger (Monolog), created where the application is assembled and handed to whatever needs it through its constructor. No class builds its own logger or opens a log file, and nothing writes with `echo`, `print`, `error_log()` or `var_dump()`.
-- **Where the log goes is one setting, and the environment decides it.** Sending the log somewhere else is changing an environment variable, never changing code. `APP_LOG_WRITE` takes one of three values:
+- **Where the log goes is one setting, and the environment decides it.** Sending the log somewhere else is changing an environment variable, never changing code. `MH_LOG_WRITE` takes one of three values:
 
   | Value | The log goes to | Used for |
   |---|---|---|
   | `stdout` | Standard output | Containers, where the container's own log collects it, and development |
-  | `file` | The path in `APP_LOG_FILE` | Test runs, each of which gets a file of its own, and a one-off script that wants its own log |
+  | `file` | The path in `MH_LOG_FILE` | Test runs, each of which gets a file of its own, and a one-off script that wants its own log |
   | `syslog` | The host's system log | A server run directly on a host. This is the default when nothing is set |
 
 - **Every entry point honors the same setting:** the API front controller, the reference frontend, the worker, the scheduler and the command line tool. An entry point that should also show its log somewhere else (a worker on its console) adds a second destination. It never replaces the configured one.
-- **The level is a setting too** (`APP_LOG_LEVEL`). Detail is turned up or down by level, never by leaving context out of an entry: the detail is there for the day the debug log is needed.
+- **The level is a setting too** (`MH_LOG_LEVEL`). Detail is turned up or down by level, never by leaving context out of an entry: the detail is there for the day the debug log is needed.
 - **Context is added once, by processors, not by every caller:** the request id, the person or integration key acting, where the request came from, and the job or hook being worked. Where it came from is three things, as in the audit trail: the address stated, the address of the connection, and what vouched for the first (`docs/design.md` AUD-1). A log call adds only what is particular to it, as named context fields and never pasted into the message:
   `$this->log->info('Renewal charged', ['membershipId' => $membershipId, 'invoiceId' => $invoiceId]);`
 - **Every log line carries the request id** it belongs to, and so does every provider call, job and hook that the request leads to. Log the id of a record, not the person's details, wherever the id is enough.
@@ -123,7 +123,7 @@ One repository, with a folder for each part that is deployed, named for its role
 - **The request log records which operation was called,** never the query string and never a secret that travels in an address (`docs/design.md` LOG-1). The web server's own log, set in its site file under `dev/`, keeps the same rule.
 - **The log is not the audit trail.** A change is recorded by the audit path. A log line about it is extra, and nothing reads the log to find out what happened to a record.
 - **An alert is one more log destination** at `error`: a push message, a chat channel. It is attached only in web and worker processes, and never in a test run.
-- **A test run has its own log.** The test bootstrap sets `APP_LOG_WRITE=file` and points `APP_LOG_FILE` inside that run's temp directory. When the run ends the file is copied to `server/tests/testLog`, so the last run's log is always in one known place. A test that asserts on logging is given a logger that records in memory. It never reads a log file from disk.
+- **A test run has its own log.** The test bootstrap sets `MH_LOG_WRITE=file` and points `MH_LOG_FILE` inside that run's temp directory. When the run ends the file is copied to `server/tests/testLog`, so the last run's log is always in one known place. A test that asserts on logging is given a logger that records in memory. It never reads a log file from disk.
 
 ## Database and data
 - The database is PostgreSQL, reached through PDO. Prepared statements everywhere, never a value written into SQL text. Integers and booleans arrive as PHP ints and bools.
@@ -163,19 +163,19 @@ The patch system is carried over as it stands from the project lead's existing i
 - **The commands:**
 
   ```
-  cli db create <name> [--load-samples]   Create a database from scratch
-  cli db install [--load-samples]         Fresh install into an existing database
-  cli db upgrade                          Apply pending patches
-  cli db status                           Show the version and the pending patches
-  cli db reapply [name]                   Run one patch again
-  cli db redefer [name]                   Schedule a patch's deferred files again, for the next tick
-  cli db run-deferred [name]              Run a patch's deferred files now, in the foreground, disk guard waived
-  cli db release                          Fold the base file and the patches into a new base file
+  mh db create <name> [--load-samples]   Create a database from scratch
+  mh db install [--load-samples]         Fresh install into an existing database
+  mh db upgrade                          Apply pending patches
+  mh db status                           Show the version and the pending patches
+  mh db reapply [name]                   Run one patch again
+  mh db redefer [name]                   Schedule a patch's deferred files again, for the next tick
+  mh db run-deferred [name]              Run a patch's deferred files now, in the foreground, disk guard waived
+  mh db release                          Fold the base file and the patches into a new base file
   ```
 
-- **The base file is generated.** `server/setup/*.base.sql` is written by `cli db release`, which is run only when the project lead asks. Never edit it by hand.
+- **The base file is generated.** `server/setup/*.base.sql` is written by `mh db release`, which is run only when the project lead asks. Never edit it by hand.
 - **Never amend an applied patch.** A patch runs once by name, so a change folded into a committed patch never reaches a host that already applied it. Any further change is a new patch directory. Before a production cutover, compare the real columns of every table the change writes against development's; do not trust the version number alone.
-- **Abandoning a patch that ran on a development database** means reverting its schema, setting the patch version back to the newest real patch, deleting its rows from the patch log, and confirming with `cli db status`. Otherwise the next patch numbered at or below the stale version is silently skipped.
+- **Abandoning a patch that ran on a development database** means reverting its schema, setting the patch version back to the newest real patch, deleting its rows from the patch log, and confirming with `mh db status`. Otherwise the next patch numbered at or below the stale version is silently skipped.
 - **A patch file is safe to run twice** (`IF NOT EXISTS` and the like), carries a comment saying what it changes and why, and names new things in snake_case.
 - **Code survives a pending patch.** Anything that reads a new table or column must not crash while its patch has not yet been applied.
 - **Adapted for PostgreSQL, and changed in nothing else:** each `patch.N.sql` file runs in one transaction, so it applies whole or not at all. A statement PostgreSQL will not run inside a transaction, such as building an index without locking the table, goes in a deferred file. How the database host's free space is read on PostgreSQL has to be worked out; the rule that it is measured and never estimated stays.
@@ -202,10 +202,10 @@ The scheduled-job system is carried over as it stands from the project lead's ex
 - **The commands:**
 
   ```
-  cli cron tick                       Run the every-minute tick
-  cli cron run [schedule]             Force one schedule to run
-  cli cron run-job [class] [method]   Run a single built-in job directly
-  cli cron list                       Show the built-in schedule
+  mh cron tick                       Run the every-minute tick
+  mh cron run [schedule]             Force one schedule to run
+  mh cron run-job [class] [method]   Run a single built-in job directly
+  mh cron list                       Show the built-in schedule
   ```
 
 - **A scheduled job announces and collects; it never decides a derived state.** Standing, expiry and age are right whether or not the job has run.
@@ -213,7 +213,7 @@ The scheduled-job system is carried over as it stands from the project lead's ex
 - **An incoming webhook is verified at the door, stored, answered at once, and processed from the webhook queue.** Only the sources on a fixed list can be reached at all. Workers claim a delivery, process it and mark it finished; the number of workers is the rate at which it drains. A log page lists every delivery and can replay one. A source that can only be proven by asking it back is proven by the worker as its first step (`docs/design.md` PAY-54), and an address fetched to prove a message is fixed in the provider's settings, never read from the message (SEC-26).
 
 ## One-off scripts
-- They live in `server/oneOffScript/` and are run with `cli oneoff <name>`. They are for manual data fixes, backfills and one-time operations.
+- They live in `server/oneOffScript/` and are run with `mh oneoff <name>`. They are for manual data fixes, backfills and one-time operations.
 - **Every parameter comes through the parameter helper,** never from the raw command line. The helper reads flags when they are given, asks on a terminal when they are not, and takes the defaults silently when there is no terminal.
 - **Every script has a `dry-run` confirm that defaults to true,** and says what it would change before it changes anything.
 - A script opens with a comment block giving what it does and examples of its use.
@@ -223,8 +223,9 @@ The scheduled-job system is carried over as it stands from the project lead's ex
 - One tool runs everything a developer or a system admin does from a terminal: the database commands, the tests, the standards check, the scheduler, one-off scripts, and these:
 
   ```
-  cli config generate-key   Generate the master encryption key for the environment
-  cli update                Pull the code, apply pending patches and restart the services
+  mh config generate-key   Generate the master encryption key for the environment
+  mh update                Pull the code, apply pending patches and restart the services
+  mh admin add <email>     Add a system admin and print their one-time sign-in link (the first one, a new one, or to restore access)
   ```
 
 - Run with no arguments on a terminal, it shows a menu. It can generate its own shell completions.
@@ -238,7 +239,7 @@ The scheduled-job system is carried over as it stands from the project lead's ex
 - **A shared structured setting is changed in place,** through the one method that patches it. Never read it, change it and write it back: a process holding an older snapshot would overwrite every edit made since it started.
 
 ## Containers
-The arrangement is `docs/design.md` section 17.2 (OPS-19 to OPS-28): which services there are, the two compose files (`compose.yml` and `compose.override.yml`), the shared environment block, the mounts, the restarts and the ports. A fresh checkout becomes a working system with two commands: `docker compose up -d`, then `cli db install --load-samples`. `docker compose logs` shows every service's log in one place. The rules for writing the files:
+The arrangement is `docs/design.md` section 17.2 (OPS-19 to OPS-28): which services there are, the two compose files (`compose.yml` and `compose.override.yml`), the shared environment block, the mounts, the restarts and the ports. A fresh checkout becomes a working system with two commands: `docker compose up -d`, then `mh db install --load-samples`. `docker compose logs` shows every service's log in one place. The rules for writing the files:
 
 - **A setting every server process needs goes in the shared environment block** and nowhere else. The frontend's service gets none of it.
 - **The frontend is one service with a short environment block of its own:** the API's address, its own key and the key that encrypts its session store, and nothing of the server's (`docs/design.md` OPS-20, OPS-21). One service serves every face, the public pages, the portal and the admin screens, on the frontend's domain name. The API and the server's sign-in pages are served on the back end's (D138).
@@ -301,14 +302,14 @@ The arrangement is `docs/design.md` section 17.2 (OPS-19 to OPS-28): which servi
 Through the command line tool, never by calling a runner by hand, because the tool sets the run up and takes it down.
 
 ```
-cli test all                    PHPUnit, then the browser tests. Stops at the first failure
-cli test phpunit                Both PHPUnit suites, with a coverage report
-cli test phpunit unit           Unit tests only
-cli test phpunit integration    Integration tests only
-cli test e2e                    Every browser test, with an HTML report
-cli test e2e portal             One browser project
-cli test sandbox                The provider sandboxes. Run on purpose, never as part of a gate
-cli lint standards              The parse check for these standards, on demand
+mh test all                    PHPUnit, then the browser tests. Stops at the first failure
+mh test phpunit                Both PHPUnit suites, with a coverage report
+mh test phpunit unit           Unit tests only
+mh test phpunit integration    Integration tests only
+mh test e2e                    Every browser test, with an HTML report
+mh test e2e portal             One browser project
+mh test sandbox                The provider sandboxes. Run on purpose, never as part of a gate
+mh lint standards              The parse check for these standards, on demand
 ```
 
 - A change runs the tests scaled to it: the classes it touched and what depends on them.
@@ -316,7 +317,7 @@ cli lint standards              The parse check for these standards, on demand
 
 ### Unit and integration tests (PHPUnit)
 - **Two suites.** `server/tests/unit` tests one class with its collaborators faked. `server/tests/integration` runs real classes together against a real database, with outside systems faked.
-- **Every run is a world of its own.** The bootstrap gives each run a uniquely named database, a temp directory of its own (exported as `TMPDIR`) and a log file inside it. All three are removed when the run ends, and what a killed run left behind is cleared by the next run to start. Any number of runs can go at once on one machine and one database server. `APP_TEST_KEEP=1` keeps a run's database to look at afterwards.
+- **Every run is a world of its own.** The bootstrap gives each run a uniquely named database, a temp directory of its own (exported as `TMPDIR`) and a log file inside it. All three are removed when the run ends, and what a killed run left behind is cleared by the next run to start. Any number of runs can go at once on one machine and one database server. `MH_TEST_KEEP=1` keeps a run's database to look at afterwards.
 - **So nothing is shared by name.** Never a fixed path (nothing named under `/tmp`, nothing under the repository), and never a fixed port (a child server takes a free one).
 - **State is built by fixtures, through production code.** `server/tests/fixtures/` holds fixture classes (`personFixture::member()`, `eventFixture::classWithSeats(3)`). `server/tests/support/` holds the fakes: the fake provider for each interface, the logger that records in memory, the clock that stands still.
 - **Time is passed in.** Code takes the time from a clock it is given, and tests give it a fixed one, because standing, expiry and age are all derived from dates. No `sleep()`, and no test that depends on today's date.
@@ -352,7 +353,7 @@ cli lint standards              The parse check for these standards, on demand
 
 ## Enforcement and review
 - A unit test walks every PHP file with a parser and fails on any violation of the mechanical rules: `strictTypes`, `paramType`, `returnType`, `propertyType`, `phpdoc`, `functionName`, `paramName`, `variableName`, `className`, `constantName`.
-- The same check runs on demand (`cli lint standards`) and prints file, function and rule for each finding.
+- The same check runs on demand (`mh lint standards`) and prints file, function and rule for each finding.
 - A standards review of a change runs the parser over the changed functions, then reads them against every section above, and names each finding as file, function and rule.
 - Changing a rule in this document is the project lead's call.
 

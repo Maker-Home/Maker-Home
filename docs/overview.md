@@ -1,4 +1,4 @@
-# Tampa Hackerspace member system: read this first
+# MakerHome, the Tampa Hackerspace member system: read this first
 
 **Status: draft, for review.** This is the plan in brief: what is proposed, what members and the people who run the hackerspace would notice, how it would be built, and how the move off Wild Apricot would go. Section 9 says where the detail is, and the appendices hold the full lists.
 
@@ -194,11 +194,10 @@ The last column gives the requirement, decision, section or question in `design.
 | What is kept of an identity document is a setting: only the record that it was checked, or the image as well, encrypted and behind its own permission | Launch | Asked | MEM-18, SEC-35 |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15, D142 |
 | Changing a sign-in address: by the person, proving again who they are, or by a volunteer who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 |
-| Members asked to confirm their details once a year | Launch | Asked | PAY-37 |
 | Standing worked out from dates, never set by hand | Launch | Asked | MEM-6 |
 | Change plan, pause, cancel from the portal | Launch | WA | MEM-7 to MEM-9 |
 | Suspend a person at once | Launch | Hand | MEM-10 |
-| Honorary, sponsored and volunteer memberships | Launch | WA | MEM-11 |
+| Sponsored and volunteer memberships | Launch | WA | MEM-11 |
 | Duplicate warning and merge | Launch | WA | MEM-14 |
 | What a departing member still holds | Launch | Hand | MEM-19 |
 | Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 |
@@ -412,7 +411,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 
 | Feature | When | Why | Requirement |
 |---|---|---|---|
-| Members link their Slack account | Launch | Asked | SLK-2 |
+| A member's Slack account found automatically by their email address, with nothing for the member to do | Launch | Asked | SLK-2 |
 | Invited to Slack at joining | Launch | Hand | SLK-3 |
 | The members' Slack channel follows the roll, adding and removing people automatically; a settings screen adds and removes automatic channels | Launch | Asked | SLK-4 |
 | A Slack channel for everyone who completed a course, named in the course's settings | Launch | Asked | SLK-12 |
@@ -481,7 +480,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Full audit of every change and of sensitive reading, which nobody can alter | Launch | Asked | AUD-1 to AUD-9 |
 | Detailed logs, tied together by one id for each request | Launch | Asked | LOG-1 to LOG-6 |
 | All secrets from environment variables; none in code or the repository | Launch | Asked | SEC-4 |
-| Data export and deletion on request | Launch | Safe | SEC-5 |
+| Data export and deletion on request. Deleting a person's data never deletes a liability waiver they signed | Launch | Safe | SEC-5, AGR-2 |
 | One-step emergency actions | Launch | Safe | SEC-29 |
 | Independent security test before taking money | Launch | Safe | SEC-30 |
 | The server protected where it stands: a locked enclosure, an encrypted disk, and copies of its keys held off the premises by roles, never by one person | Launch | Safe | OPS-29, OPS-30 |

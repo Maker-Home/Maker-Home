@@ -1,4 +1,4 @@
-# Tampa Hackerspace member system: design
+# MakerHome, the Tampa Hackerspace member system: design
 
 **Status: draft. Specification stage; nothing is built.** Section 20 lists the questions still open, and a section that depends on one says so. What has been decided and what this draft only proposes are listed separately in section 19. The system has no name yet (question 7); these documents call it "the member system".
 
@@ -86,6 +86,7 @@ One name per thing, used the same way in documents, screens, the API and code.
 
 | Word | Meaning |
 |---|---|
+| **MakerHome** | The name of the system these documents specify (D143). They also call it the member system. |
 | **person** | Any human the system knows: member, nonmember, instructor, admin. One record per human. |
 | **member** | A person who holds a membership. |
 | **nonmember** | A person with no membership: someone taking a class, a visitor, someone a member has brought along. Never called a guest. |
@@ -227,7 +228,7 @@ A reader is not a kind of its own. It is an integration whose key has one fixed 
 
 Sign-in at launch is by email address, with a password or a one-time link sent by email (D110). Every admin also gives a second factor, a code from an authenticator app or a passkey or security key, and a member may turn one on (D117, D123, SEC-2). Signing in with a passkey in place of a password comes after launch. Signing in here with a Google or other outside account is not wanted (D37).
 
-- **API-13 People prove who they are only on the server's own sign-in pages** (D121). The sign-in part of the server (SSO-13) serves the pages where a person types a password, opens an emailed sign-in link, gives a second factor, resets a password, claims a record (MIG-4), sets up or removes a second factor, or gives a fresh proof (SEC-59). Nothing else does: no frontend or app shows a field for a password or a second factor, and no API operation accepts one. The pages are served at the server's host name, beside the API (SEC-19). That name is set when the system is installed and not changed afterwards (SSO-17). What that name is, is question 57.
+- **API-13 People prove who they are only on the server's own sign-in pages** (D121). The sign-in part of the server (SSO-13) serves the pages where a person types a password, opens an emailed sign-in link, gives a second factor, resets a password, claims a record (MIG-4), sets up or removes a second factor, or gives a fresh proof (SEC-59). A sign-in is also set up there for the first time: from a link sent to the address a person gave when joining (MEM-4), or from the one-time link the command line tool gives for a system admin it has just made (OPS-31). Nothing else does: no frontend or app shows a field for a password or a second factor, and no API operation accepts one. The pages are served at the server's host name, beside the API (SEC-19). That name is set when the system is installed and not changed afterwards (SSO-17). What that name is, is question 57.
 - **API-14 A client gets a person's token by exchanging a one-time code** (D121). A client is a frontend or an app that a system admin has registered, with its name and the exact addresses it may send people back to. The reference frontend is the one client at launch. The exchange has the shape of the OAuth 2 authorization code flow with PKCE, while the tokens are the member system's own:
   1. The client makes a random secret, keeps it, and sends the person's browser to the sign-in pages with its own name, the address to return to, a one-way fingerprint of the secret, and a random value that ties the answer to this request.
   2. The person signs in there. A browser that is already signed in at the sign-in pages is not asked again.
@@ -437,7 +438,7 @@ No core file was edited, and step 5 is the acceptance test.
 - **MEM-1 One record per human.** A person is a member, a nonmember, an instructor or an admin by what they hold, not by which table they are in. A nonmember who later joins keeps their history.
 - **MEM-2 Households.** Several persons can be paid for together by one payer, each with their own sign-in (MEM-20), credentials, certifications and vote. A Family plan is a household with a limit on its size. What the payer may see and do on the others' records is PRM-15.
 - **MEM-3 Plans.** A plan sets its price, its term (monthly, yearly), how many people it covers, which areas and hours it grants, its price on classes, the services it includes without charge (SVC-11), its start conditions (MEM-5), its grace period, and whether the public can buy it or only admins can assign it.
-- **MEM-4 Joining online.** A visitor picks a plan, gives their details, signs the agreements and pays, without an admin's involvement unless the plan requires a step that a person must confirm. The form answers the same way whether or not the address is already on file (SEC-16).
+- **MEM-4 Joining online.** A visitor picks a plan, gives their details, signs the agreements and pays, without an admin's involvement unless the plan requires a step that a person must confirm. A link sent to the address they gave sets up their sign-in (API-13). The form answers the same way whether or not the address is already on file (SEC-16).
 - **MEM-5 A member at once; access after orientation** (D44). A person is a member from the moment they join: when their first payment is received and the agreements are signed, their standing is good. Member prices, members-only classes, the portal and Slack are theirs straight away. What they do not yet have is a way in by themselves. Access is granted at the orientation walk-through, where their ID is checked (MEM-18) and their access card is handed over (ACC-18). Orientation is modeled as a certification that the doors and devices require (section 9), so "no access until orientation" needs no special machinery. Until then a reader refuses them with the reason `certificationMissing` and the words "Orientation needed". A plan can still be set to need an admin's approval before it starts. Whether the tour the hackerspace asks for before joining is enforced the same way is question 8.
 - **MEM-6 Standing is derived** from the paid-through date, the plan's grace period, pauses and suspensions:
 
@@ -457,7 +458,7 @@ No core file was edited, and step 5 is the acceptance test.
 - **MEM-8 Pausing.** A membership can be paused for a period and resumes by itself or on request, if the plan allows it.
 - **MEM-9 Canceling.** A member can cancel in the portal. The membership runs to the end of what is paid and then ends. No further charge is made.
 - **MEM-10 Suspension.** Admins can suspend a person at once, with a reason. It stops access everywhere immediately and is separate from payment: lifting it restores whatever standing the facts give.
-- **MEM-11 Admin-assigned memberships.** Honorary, sponsored, scholarship and volunteer memberships: no charge or a reduced one, a recorded reason and an optional end date.
+- **MEM-11 Admin-assigned memberships.** Sponsored, scholarship and volunteer memberships (D146): no charge or a reduced one, a recorded reason and an optional end date.
 - **MEM-12 Agreements,** the liability waiver above all, are section 7.1.
 - **MEM-13 Profile.** Contact details, emergency contact, photo (optional) and fields the hackerspace defines for itself.
 - **MEM-14 Duplicates.** The system warns when a new person looks like an existing one and lets admins merge two records, keeping both histories. A merge where either record has a sign-in belongs to a system admin and asks for a fresh proof (SEC-59). It keeps exactly one sign-in, chosen on the screen, and tells both addresses.
@@ -482,7 +483,7 @@ No core file was edited, and step 5 is the acceptance test.
 The system has to answer two questions about any person at any time: are they current, and exactly which waiver did they sign.
 
 - **AGR-1 Versions.** An agreement (the liability waiver, the member agreement, a minor's waiver) is kept as numbered versions. Each version holds its exact text and when it took effect. A published version is never edited; a change is a new version.
-- **AGR-2 A signature is a record.** It holds the person, the agreement and version, when and where it was signed (online registration, the portal, the check-in tablet, on paper), the name as signed and, for a minor, the guardian who signed. One signed at a check-in tablet also names who set the tablet up, since nobody else was watching (ADM-7). The exact text that was signed is kept with it and can be shown or downloaded later. A signature is never altered or deleted while policy says it must be kept.
+- **AGR-2 A signature is a record.** It holds the person, the agreement and version, when and where it was signed (online registration, the portal, the check-in tablet, on paper), the name as signed and, for a minor, the guardian who signed. One signed at a check-in tablet also names who set the tablet up, since nobody else was watching (ADM-7). The exact text that was signed is kept with it and can be shown or downloaded later. A signature is never altered or deleted while policy says it must be kept, and a signed liability waiver is kept even when its signer has their personal data deleted (SEC-5, D147).
 - **AGR-3 Current is derived** (P6), and a change of wording never ends it (D70). A person who has signed an agreement stays current when a new version is published; only people signing from then on sign the new one. Whether a signature expires with time is a setting on the agreement, and the admin setting it up is asked. The answer defaults to no, since most of the hackerspace's insurance does not call for it. Where it is set to expire, a person is current while their signature is inside that period.
 - **AGR-4 What requires the waiver.** Membership, every device and area (ACC-2), and every class and event by default. An event can be marked as not needing one (an online class).
 - **AGR-5 Where it is signed.** During online registration or joining, in the portal, on the check-in tablet, or on a person's own phone from a link. Each attendee signs for themselves: a registration made for someone else sends that person their own link.
@@ -638,7 +639,7 @@ Tracking what each member pays for across dues and extra services, and chasing e
 - **PAY-34 A follow-up for each thing that failed** (D106). When a charge fails, each thing that was on it gets a recovery case of its own: one for the membership, one for each service. Each case has its own messages, its own link and its own retries from then on, so a member can put one right and leave another. A failed tote puts only the tote into grace, never the membership (PAY-30). Messages still keep to the limits of NTF-7.
 - **PAY-35 The payments board.** Admins have one list of everyone who is behind on anything, membership or service: the amount, how many days, what is affected, and where the recovery case stands. From it they can open the person, log a contact or send a message.
 - **PAY-36 Updating is easy.** A member changes their payment method or their details in the portal. A link in any message about a failed payment pays what is owed and saves the new method in one tap (PAY-24), and a volunteer can help in person (ADM-10, ADM-11). Replacing a saved method any other way is the member's own act, signed in and with a fresh proof (PAY-9).
-- **PAY-37 Details stay fresh.** Once a year, and whenever a message to them fails, a member is asked to confirm their contact details and emergency contact on a single screen. From the link in the message they can say that nothing has changed. To see or correct anything they sign in (SEC-32).
+- **PAY-37 Withdrawn** (D148). It had members asked once a year, and whenever a message to them failed, to confirm their contact details.
 
 ### 8.6 Changing plan: proration
 
@@ -1341,7 +1342,7 @@ Slack is where members and admins already talk, so the system reaches people the
 **Slack is not a separate kind of integration. It is one more message transport, beside email and text** (MSG-1, D41). A notification or a blast addressed to a person arrives as a direct message, and one addressed to a shared place arrives in a channel. The core never names Slack.
 
 - **SLK-1 What the Slack transport can do.** Like any transport it declares its abilities (INT-4): delivering to a person, delivering to a channel, and keeping a channel's membership in step with a mailing list. The email transport declares the first two, with a mailing list as its shared place.
-- **SLK-2 A person's Slack address.** A person's Slack account is one of their contact points, like their email address and their phone number. They add it in the portal, it is matched by email and confirmed by them, and admins can see who has one and who has not.
+- **SLK-2 A person's Slack address.** A person's Slack account is one of their contact points, like their email address and their phone number. The system finds it by itself, by matching the person's email address to the address on a Slack account in the workspace (D149). The member does nothing and links nothing. Where no account matches, because the person uses another address in Slack or has not joined the workspace, admins see it on the list of who has an account and who has not, and an admin can tie the two by hand. Whether Slack lets the system look an account up by its email address on the workspace's plan is to confirm (question 33).
 - **SLK-3 Invited at joining.** A new member is invited to the workspace as part of joining. Where the Slack plan does not allow that by API (question 33), admins get a one-step prompt to do it.
 - **SLK-4 Channels follow the roll.** An automatic channel is one tied to a computed mailing list (MSG-3). The system adds people when they qualify and removes them when they no longer do, with no person involved (D96).
   - **The members' channel** is the one automatic channel at the start, tied to members in good standing or in grace. A person is removed when their membership has lapsed past its grace period, never during it: a failed payment that is still being put right removes nobody. They are removed from the channel, not from the workspace, they are told, and coming back adds them again by the same rule.
@@ -1394,7 +1395,6 @@ Registration, joining, checkout and mailing list sign-up are on the public side,
   | Prove a registration's address (EVT-4) | Nothing | Marks the address proven | Until the event ends | Once |
   | A waitlist offer (EVT-31) | The offer and the time left | Confirms, paying if there is a fee, or declines | The offer's own time | Once |
   | Appeal one no-show (EVT-22) | The no-show and its fee | Sends one appeal | The policy's window for appeals | Once |
-  | Confirm details (PAY-37) | Nothing that is on file | Records that the person says nothing has changed | Some days | Once |
   | Confirm a mailing list sign-up (MSG-3) | The list's name | Adds that address | Some days | Once |
   | Manage subscriptions, and unsubscribe (MSG-5) | The lists that address is on | Changes them | While the address is on a list | Any number of times |
   | Stop a recurring donation (PAY-18) | The donation's amount and day | Stops it | While the donation recurs | Once |
@@ -1532,7 +1532,7 @@ Registration, joining, checkout and mailing list sign-up are on the public side,
   - A frontend's own secrets, its key and the key that encrypts its session store, come from that frontend's environment and are none of the server's (OPS-21).
   - Development, test and production each have their own environment and share no secret.
   - A secret never appears in a log, an error message, a report or an export, and a screen shows only whether one is set.
-- **SEC-5 Personal data.** A person can get a copy of their data, after a fresh proof (D123, SEC-59), and can ask for deletion. Deletion removes personal details and keeps what the law and the ledger require, detached from the person. How long each kind of record is kept is written policy (question 37).
+- **SEC-5 Personal data.** A person can get a copy of their data, after a fresh proof (D123, SEC-59), and can ask for deletion. Deletion removes personal details and keeps what the law and the ledger require, detached from the person. It never deletes a signed liability waiver (D147): every waiver the person signed stays on record as it is, with the name as signed and the exact text (AGR-2). How long each kind of record is kept is written policy (question 37).
 - **SEC-64 Encryption keys can be replaced.** Every encrypted value names the version of the key that encrypted it. A documented procedure replaces the master key, or one derived key, and encrypts again what it protected.
 - **SEC-6 Minors.** A person under 18 has an account like anyone else (D73). Their record names a guardian, who signs the waiver for them, and their date of birth is visible only to the roles that need it. What they may do at a device, a room or a class follows that thing's own line for their age (AGE-4).
 - **SEC-8 The access record is personal data.** Who entered when is visible only to the roles that need it and is kept only as long as policy says.
@@ -1755,7 +1755,7 @@ Members who pay through a PayPal subscription have no card at AffiniPay to take 
 - **OPS-10 Availability.** Doors, checkout and sign-in depend on the server, so planned downtime is short, announced and outside busy hours, and an unplanned outage alerts system admins at once. No target figure is set yet. It follows from the machine in the building and its connection (OPS-1).
 - **OPS-29 The machine is protected where it stands.** It is kept in a locked enclosure, in a building that members enter at any hour. Its disk is encrypted and is unlocked by the machine's own hardware, so that it still starts by itself after a power cut (D129). What the chosen machine can do is to confirm. The master key is an environment variable on this machine (SEC-4), so whoever can read the running machine can read everything it holds: the lock, and the limit on who has a shell (OPS-31), are what stand in the way. Who holds the key to the enclosure is the hackerspace's own operating procedure (D139).
 - **OPS-30 Keys are held in more than one place.** A sealed copy of the master key is kept off the premises, so that a dead disk does not lose every saved payment method and every stored document. Backups are encrypted with a key of their own, which is not the master key and is held the same way, so that a backup alone is not the whole system. The restore test (OPS-3) includes recovering with those copies. Each is held by roles and never by one person (P13). Which roles is the hackerspace's own operating procedure and not part of this design (D139).
-- **OPS-31 The command line is for system admins, and it names who it acts for.** A shell on the server is limited to named holders of the system admin role, each signing in to it with a key of their own, and the list is reviewed with the report of PRM-8. The first system admin is made by the command line tool on the server and in no other way. The same tool is the only way to restore access when no system admin can sign in (SEC-61). A write made from the command line names the person it is made for, and the audit trail records it as: command line, host, operating-system account, for that person (AUD-1).
+- **OPS-31 The command line is for system admins, and it names who it acts for.** A shell on the server is limited to named holders of the system admin role, each signing in to it with a key of their own, and the list is reviewed with the report of PRM-8. A brand-new system admin is added by the command line tool on the server (D144), and the first one in no other way. The tool makes the person, gives them the role and prints a one-time link, with which they set their password and second factor on the sign-in pages (API-13). The same tool is the only way to restore access when no system admin can sign in (SEC-61). A write made from the command line names the person it is made for, and the audit trail records it as: command line, host, operating-system account, for that person (AUD-1).
 - **OPS-32 The outside accounts the system stands on.** Whoever controls one of these can read, redirect or speak for the system. So each is owned by a role and never by one person (P13), has a second factor, can be entered by at least two people, and is taken from a person when they leave the role.
 
   | Account | What its holder could do |
@@ -1983,13 +1983,20 @@ In the order they were made.
 | D133 | Everything is served on one web address: the public pages, the member portal, the admin screens and the sign-in pages. Separate addresses are not required. The review's requirement of a host name for each, with the admin screens as their own deployment, is declined. |
 | D134 | Of the two changes the review made to parts that are carried over as they stand, one is kept: the scheduling page can schedule only jobs marked as schedulable. Incoming notifications are handled exactly as carried over, with no separate holding area and no change to how they are stored. |
 | D135 | Whether an expired certification removes a person from the course's Slack channel is an option on the certification. It starts as no. |
-| D136 | The rules for keeping the specification documents live in `docs/documentStandards.md`, for people to read, in the same way as the coding standards. The files under `.claude/rules/` are pointers and hold no rules. |
+| D136 | The rules for keeping the specification documents live in `docs/documentStandards.md`, for people to read, in the same way as the coding standards. The files under `.claude/rules/` are pointers and hold no rules. Replaced by D145. |
 | D137 | Where several payment providers are available, AffiniPay is the first choice. |
 | D138 | There are two domain names: one for the entire frontend (the public pages, the member portal and the admin screens together) and one for the back end (the API and the sign-in pages the server serves). Refines D133. (Question 57, in part.) |
 | D139 | Who holds each key and each outside account is the hackerspace's own operating procedure, not a question for the design. (Question 58.) |
 | D140 | A waiver signed at an unattended tablet is accepted. (Question 59.) |
 | D141 | Only a holder of the global admin permission gives, changes or ends a role, and can give any role. Nobody else gives a role. (Question 60.) |
 | D142 | On a family account, any adult on the account can view the entire account. (Question 61.) |
+| D143 | The system is called MakerHome. (Question 7.) |
+| D144 | A brand-new system admin is added with the command line tool. |
+| D145 | There is no separate document standards file. The rules for keeping the documents are in `CLAUDE.md`. Replaces D136. |
+| D146 | Honorary memberships are dropped from the memberships an admin can assign. Sponsored, scholarship and volunteer memberships stay. |
+| D147 | Deleting a person's private information does not delete the liability waivers they signed. |
+| D148 | Members are not asked once a year to confirm their details. The project lead never asked for it, and PAY-37 is withdrawn. |
+| D149 | A member's Slack account is found automatically, by matching on email address or something similar. Members do not link their account themselves. |
 
 ### Proposed in this draft, not yet confirmed
 
@@ -2055,7 +2062,7 @@ The work now is the back end (D76), so each open question carries a mark saying 
 4. (**Project**) **How big?** Members, people on record, doors and devices to control, people who will act as admins.
 5. (**Project**) **Who builds it, who runs it, and on what budget?** Volunteers, a contractor, hosting costs.
 6. (**Project**) **Is the code open source?** D24 makes a second instance possible but does not say how another organization would get the code. *Recommend:* yes, under a permissive license, so members can read it and contribute providers; publishing the code is not a promise to support anyone else running it.
-7. (**Project**) **What is the system called?**
+7. **What is the system called?** Answered (D143): MakerHome. Its command line tool is `mh` and its settings begin `MH_` (`codingStandards.md`).
 
 **Membership and money**
 

@@ -1,4 +1,4 @@
-# Tampa Hackerspace member system: migration plan
+# MakerHome, the Tampa Hackerspace member system: migration plan
 
 **Status: draft, for review.** A high-level plan for moving Tampa Hackerspace off Wild Apricot: the stages in order, what each is for, and how to tell it is done. It is not a runbook and it has no timetable. It adds no requirement and makes no decision: anything it suggests beyond the design is marked "proposed". Where it depends on something not yet settled it says so. Section 8 lists what the design did not answer when this plan was written, and where each of those gaps stands now.
 
@@ -6,7 +6,7 @@ Companion documents: `design.md` (the specification), `workflows.md` and `overvi
 
 ## 1. What the migration is
 
-The hackerspace runs its membership on Wild Apricot. A new system, called the member system until it has a name (question 7), replaces it completely (D5). The migration is everything that has to move, be decided or be switched off for that to happen. Most of it is in Wild Apricot today: the member roll, sign-ins, saved cards and billing, events, mailing lists, members-only pages and the directory. Some of it is kept elsewhere and comes in at the same time: storage fees paid through the Square store, signed release forms on a shared drive, certifications (the record that a person is signed off on a tool), and the PayPal subscriptions that legacy members pay through, with the small legacy program that records their payments (D89).
+The hackerspace runs its membership on Wild Apricot. A new system, MakerHome, called the member system in these documents, replaces it completely (D5). The migration is everything that has to move, be decided or be switched off for that to happen. Most of it is in Wild Apricot today: the member roll, sign-ins, saved cards and billing, events, mailing lists, members-only pages and the directory. Some of it is kept elsewhere and comes in at the same time: storage fees paid through the Square store, signed release forms on a shared drive, certifications (the record that a person is signed off on a tool), and the PayPal subscriptions that legacy members pay through, with the small legacy program that records their payments (D89).
 
 The migration is done when Wild Apricot is switched off and its subscription canceled with nothing still depending on it: no membership billed by it, no page or link served by it, no tool reading from it, and an archive of what it held that can be read without it.
 

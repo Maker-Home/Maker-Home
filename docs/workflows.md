@@ -1,10 +1,10 @@
-# Tampa Hackerspace member system: workflows
+# MakerHome, the Tampa Hackerspace member system: workflows
 
 **Status: draft, for review.** A workflow is one thing the member system has to support, written as what a person does and what the system does in answer. If something the hackerspace does every week is not in the index below, the design has a hole.
 
 How to read one: the numbered steps are who does what, in order. **Who**, **Starts when**, **Ends with** and **Goes wrong** appear where they add something. **Needs** lists the requirements in `design.md` that the workflow relies on, by id. The detail is in the requirement and is not repeated here. **Open** names a question in `design.md` section 20 that is not yet answered. Where two workflows share ground, one line says which of them covers it. Words from the vocabulary in `design.md` section 4 mean the same here.
 
-Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it.
+Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it. *Withdrawn* is no longer part of the design; its number is kept so that references do not shift.
 
 ## Index
 
@@ -91,7 +91,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-57 | Joining and leaving a mailing list | Anyone |
 | W-58 | An email bounces | System, admins |
 | W-59 | Choosing how to be notified | Member |
-| W-60 | Linking Slack, and channels that follow the roll | Member, system |
+| W-60 | Slack accounts matched, and channels that follow the roll | System, admins |
 | W-61 | Addressing a notification to a Slack channel | System admin |
 | **Sign-in, directory and pages** | | |
 | W-107 | Signing in | Member, admin |
@@ -107,7 +107,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-62 | A volunteer sits down to work | Any admin role |
 | W-76 | Someone shows up on the night and fills in their own details | Volunteer, person |
 | W-83 | Who is behind on what | Membership, treasurer |
-| W-84 | A member confirms their details | Member |
+| W-84 | A member confirms their details (*Withdrawn*) | Member |
 | W-63 | The monthly board summary | Board |
 | W-64 | The voting roll | Board |
 | W-113 | The first system admin, and restoring access | System admin |
@@ -156,9 +156,9 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 1. They pick a plan and give their details.
 2. They sign the member agreement and the waiver, unless already current.
 3. They pay through the payment provider's fields. Where more than one provider is on offer, AffiniPay is offered first, as the setting starts. The method is saved as a token for renewals.
-4. They are a member in good standing from this moment, and what membership gives is theirs at once (MEM-5).
+4. They are a member in good standing from this moment, and what membership gives is theirs at once (MEM-5). A link sent to the address they gave sets up their sign-in (W-107).
 5. The page says the one thing still ahead: they cannot let themselves in until they have had the orientation walk-through. They are offered the next sessions and register for one.
-6. They are invited to Slack. Linking their account, and the channels that follow, are W-60.
+6. They are invited to Slack. Their Slack account is matched by their email address, and the channels follow, with nothing for them to do (W-60).
 
 **Ends with:** a member in good standing who does not yet have access, and a seat at orientation.
 **Goes wrong:** the payment is declined (they try again; nothing is created twice); the form is abused by a script (SEC-12, SEC-15); the email address is already on file (the form answers the same way whether it is or not, SEC-16).
@@ -296,7 +296,7 @@ A renewal that has already failed is W-6: the card entered from its link is save
 **Needs:** PAY-24, PAY-29, MEM-6, CERT-6, SEC-32.
 
 ### W-13 Admins assign a membership without charge
-**Who:** admins with the permission. **Starts when:** the board grants an honorary, sponsored or volunteer membership.
+**Who:** admins with the permission. **Starts when:** the board grants a sponsored or volunteer membership.
 1. Admins pick the person and the plan, give the reason and an end date if there is one.
 2. The membership starts without an invoice. The other start conditions still apply.
 
@@ -847,14 +847,14 @@ Where the address that bounced is the one they sign in with, changing it is W-11
 
 **Needs:** NTF-3, MSG-9.
 
-### W-60 Linking Slack, and channels that follow the roll
-1. The member links their Slack account from the portal and confirms.
+### W-60 Slack accounts matched, and channels that follow the roll
+1. The system finds the member's Slack account by itself, by matching their email address. The member does nothing.
 2. They are added to the automatic channels tied to lists they belong to. At the start that is the members' channel; an admin adds and removes automatic channels on a settings screen.
 3. When they stop qualifying they are removed from those channels automatically, and told. For the members' channel that is once a membership has lapsed past its grace period, never during it. Coming back adds them again.
 
 A course's own channel is named in W-34 and filled in W-95.
 
-**Goes wrong:** the workspace's Slack plan does not let the system add or remove people (admins get a one-step prompt for each instead).
+**Goes wrong:** no Slack account has that email address (the member shows on the admins' list of people with no account, and an admin can tie the two by hand); the workspace's Slack plan does not let the system add or remove people (admins get a one-step prompt for each instead).
 **Needs:** SLK-2, SLK-3, SLK-4.
 
 ### W-61 Addressing a notification to a Slack channel
@@ -996,15 +996,15 @@ An app that other people use is W-100.
 ### W-113 The first system admin, and restoring access
 **Who:** whoever installs the system; afterwards, a system admin who has a shell on the server. **Starts when:** the system is freshly installed, or no system admin can sign in.
 1. A fresh install has no admin, and no set-up page is open to the web.
-2. On the server, the command line tool makes the first system admin, naming the person. A first system admin is made in no other way.
+2. On the server, the command line tool adds the system admin, naming the person, and prints a one-time link for them. A first system admin is made in no other way, and a later one can be added the same way.
 3. The audit trail records it as done from the command line: the host, the operating-system account, and the person it was done for.
-4. That person signs in (W-107) and sets up a second factor, which the role's powers wait for (W-109).
+4. That person opens the link, sets their password and a second factor on the sign-in pages, and is signed in (W-107, W-109). The role's powers wait for the second factor.
 5. Signed in, they are asked for what makes the install the hackerspace's own: its name, its logo, its plans and the rest. They give the other roles (W-65).
 6. Later, when no system admin can sign in, as when the only one has lost their second factor, the same tool restores access. Only the named holders of a shell on the server can run it, and it is recorded the same way.
 
 **Ends with:** a system admin who can sign in, and a record of how that came about.
 **Goes wrong:** the last system admin is about to be removed (refused); a person who has left the role still has a shell (the list of who has one is reviewed with the report of roles and their last use).
-**Needs:** OPS-9, OPS-14, OPS-31, SEC-2, SEC-61, AUD-1, PRM-7, PRM-8.
+**Needs:** OPS-9, OPS-14, OPS-31, API-13, SEC-2, SEC-61, AUD-1, PRM-7, PRM-8.
 
 ### W-65 Giving a volunteer a role
 1. A system admin opens the person and adds a role. The system admin role carries the global admin permission, and only its holder gives, changes or ends a role. They can give any role.
@@ -1049,14 +1049,10 @@ An app that other people use is W-100.
 **Ends with:** nothing owed that nobody is looking at.
 **Needs:** PAY-32, PAY-35, PAY-26, QUE-3.
 
-### W-84 A member confirms their details
-**Starts when:** a year has passed since they last confirmed, or a message to them failed (W-58).
-1. The member is asked to confirm their contact details and emergency contact.
-2. From the link in the message they can say that nothing has changed, with a press on the page it opens. The link shows nothing that is on file and changes nothing else.
-3. To see or correct anything they sign in (W-107), and do it on a single screen in the portal.
-4. The address they sign in with is not changed here. That is W-110.
+### W-84 A member confirms their details (*Withdrawn*)
+Withdrawn (D148). Members are not asked to confirm their details on a schedule. A member changes their own details in the portal at any time (PAY-36), and a person whose messages fail is in the Unreachable queue (NTF-6).
 
-**Needs:** PAY-37, NTF-6, SEC-32, MEM-21.
+**Needs:** PAY-36, NTF-6.
 
 ### W-66 Adding a provider
 1. A volunteer developer writes the provider against the interface, starting from the fake, until the conformance suite passes. Its manifest states the least authority its key needs at the outside system.
@@ -1078,7 +1074,7 @@ An app that other people use is W-100.
 
 ### W-68 A person asks for their data, or to be forgotten
 1. The person requests a copy from the portal, signed in, and gives a fresh proof (W-108). They receive a download. It lists their identity documents and includes the images, where the hackerspace keeps them.
-2. For deletion, a system admin reviews what must be kept (the ledger, signed waivers within their retention) and confirms. Personal details are removed and what remains is detached from the person. The audit trail keeps its entries, without the values that were kept apart from them.
+2. For deletion, a system admin reviews what must be kept and confirms. Personal details are removed, and what the ledger and the law require remains, detached from the person. Every liability waiver the person signed is kept as it is, with the name as signed: deleting a person's data never deletes one (SEC-5). The audit trail keeps its entries, without the values that were kept apart from them.
 
 **Goes wrong:** the copy is asked for with a personal token, from a link in a message or in a hand-over (refused: none of those can give the proof).
 **Needs:** SEC-5, SEC-3, SEC-35, SEC-59, AUD-8. **Open:** question 37.

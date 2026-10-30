@@ -1,0 +1,27 @@
+# MakerHome
+
+MakerHome is a member management system for Tampa Hackerspace, meant to replace Wild Apricot: the member roll, dues and payments, tool sign-offs, access to doors and machines, classes and events, and messages.
+
+This repository holds its specification. The stage the project is at is stated at the top of `docs/design.md`.
+
+## Start here
+
+**Read [`docs/overview.md`](docs/overview.md) first.** It is the plan in brief, in plain language: what members and the people who run the hackerspace would notice, how the system is put together, the order of work, how the move off Wild Apricot goes, and what is still open. Its first nine sections take about ten minutes. Everything after them is reference.
+
+## The documents
+
+All of them are in the [`docs/`](docs/) folder.
+
+| Document | What it is | Read it when |
+|---|---|---|
+| [`overview.md`](docs/overview.md) | The plan in brief, with the lists of every feature and of everything Wild Apricot does today | First |
+| [`design.md`](docs/design.md) | The full specification: numbered requirements, the decisions made and the questions still open | You want the detail behind something in the overview |
+| [`workflows.md`](docs/workflows.md) | Every task step by step, as a person would do it | You want to check that the design covers how something is really done |
+| [`migrationPlan.md`](docs/migrationPlan.md) | The move off Wild Apricot, stage by stage | You are planning or reviewing the move |
+| [`codingStandards.md`](docs/codingStandards.md) | How the code is to be written, tested and run | Before writing any code |
+
+## The rest of the repository
+
+- [`proofOfConceptsToTestFirst/`](proofOfConceptsToTestFirst/) holds small tests to run before anything is built on their answers. Its README says what each one is for.
+- `api/`, `server/`, `referenceFrontend/`, `reader/`, `tests/` and `dev/` are where the code will live. Each has a short README, and the layout is described in `docs/codingStandards.md`.
+- `CLAUDE.md` is the set of instructions for coding assistants working in this repository.

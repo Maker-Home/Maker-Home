@@ -1,13 +1,13 @@
 # CLAUDE.md
 
-Project map for the Tampa Hackerspace member system: where things are, the few rules a session breaks unless it is told, and pointers to everything else. It stays short on purpose. A fact about the project lives in the document that owns it. This file points there and does not repeat it.
+Project map for MakerHome, the Tampa Hackerspace member system: where things are, the rules a session breaks unless it is told, and pointers to everything else. It stays short on purpose. A fact about the project lives in the document that owns it. This file points there and does not repeat it.
 
 ## Git
 - Commit and push only when explicitly told to, in that moment. Approval covers that one action and does not carry forward. After finishing work, stop at the working tree and report.
 - Prefix commit messages `New: `, `Update: `, `Fixed: ` or `Dev: `.
 
 ## What this is
-A member management system for Tampa Hackerspace that replaces Wild Apricot: the member roll, payments, certifications, access to doors and machines, classes and events, and messages. `docs/overview.md` is the plan in brief. Read it first.
+MakerHome is a member management system for Tampa Hackerspace that replaces Wild Apricot: the member roll, payments, certifications, access to doors and machines, classes and events, and messages. `docs/overview.md` is the plan in brief. Read it first.
 
 ## Stage
 The status line at the top of `docs/design.md` says what stage the project is at. Until it says the specification is approved, the deliverables are the documents under `docs/`: write no application code, database schema or OpenAPI file. A short illustrative snippet inside a document is fine, and it follows the coding standards.
@@ -17,26 +17,36 @@ The one exception is `proofOfConceptsToTestFirst/`: small throwaway tests that a
 ## Where things are
 | Path | What it holds | Open it |
 |---|---|---|
+| `README.md` | The entry point for people: what the project is, and to read the overview first | When the list of documents or folders changes |
 | `docs/overview.md` | The plan in brief, for people. Its appendices are the reference lists: every feature, the Wild Apricot checklist, the other systems in use, ideas held for later | First, and whenever explaining the project |
 | `docs/design.md` | The specification: how the hackerspace runs today, principles, vocabulary, numbered requirements, decisions, open questions, sources | Before changing or relying on any requirement |
 | `docs/workflows.md` | Every workflow step by step, each naming the requirements it needs | To check that a requirement is complete, or to add one |
 | `docs/migrationPlan.md` | The move off Wild Apricot: stages, steps, owners, risks, gaps | Before planning or reviewing any step of the move |
 | `docs/codingStandards.md` | The one coding standards document: how code is written, named, logged, tested, run and reviewed | Before writing any code, test or code sample |
-| `docs/documentStandards.md` | How the specification documents are kept: questions and decisions, permanent ids, which document is the home of which kind of information | Before changing anything under `docs/` |
 | `proofOfConceptsToTestFirst/` | The tests to run first, each with a `README.md` | To run one, or to write its result into the design |
 | `api/`, `server/`, `referenceFrontend/`, `reader/`, `tests/e2e/`, `dev/` | The code folders, each with a `README.md`. The layout is `docs/codingStandards.md`, Repository layout | Before adding a file to one |
-| `.claude/rules/` | Pointers that load when matching files are touched: `specification.md` to the document standards, `code-standards.md` to the coding standards. They hold no rules | They load by themselves |
+| `.claude/rules/code-standards.md` | A pointer to the coding standards that loads when code is touched. It holds no rules | It loads by itself |
 
 ## Commands and connections
 Nothing runs yet, so there are none. When there are, the commands and ports a session needs every time are listed here, and only those. Everything else about running and testing is `docs/codingStandards.md`.
 
 ## Rules a session breaks unless told
-- **A fact has one home.** Requirements, decisions and open questions are in `docs/design.md`. Steps are in `docs/workflows.md`. The move is in `docs/migrationPlan.md`. How code is written is in `docs/codingStandards.md`, and how the documents are kept is in `docs/documentStandards.md`. Point at the home. Do not copy it into another document, or into this file.
 - **Coding conventions are in `docs/codingStandards.md` and nowhere else.** This file never restates one.
 - **The principles and the decisions bind every change:** `docs/design.md` section 3 (P1 to P14) and section 19. Only the project lead changes a decision. The principles most often at stake: no card data (P4), one decider for access (P5), derived and never stored (P6), an append-only ledger (P7), the core never names a provider (P3), the hackerspace owns its business (P14), and every operation declares who may call it and how often (P12).
 - **The words are the vocabulary** in `docs/design.md` section 4. Check it before using or coining a term.
-- **Ask the project lead one question at a time, recommended answer first,** and only what is policy. What the documents already settle is decided and written down, not asked. How questions and decisions are recorded is `docs/documentStandards.md`.
 - **No dates** in any document, comment or example: no calendar dates, no "as of", no "recently". The order of the decision log is the record.
 - **No names of individual people.** A role is named, never the person who holds it.
 - **This project stands alone.** Nothing in its documents or code refers to another private project or codebase. A mechanism borrowed from elsewhere is described in full here, in this project's words, without saying where it comes from.
-- **Nothing marked Future is built** or counted in a phase (`docs/design.md` section 22 and section 5.6).
+- **Nothing marked Future is built** or counted in a phase (`docs/design.md` section 22 and section 5.6). Do check a design choice against what each future feature needs kept open.
+
+## Keeping the documents
+- **A fact has one home.** Say it there once and point to it from anywhere else, this file included. What the system must do, facts about how the hackerspace runs today (section 2.1), decisions (section 19, one line each), open questions (section 20) and sources (section 21) are in `docs/design.md`. Who does what, step by step, is `docs/workflows.md`, which cites requirement ids and does not restate them. The order of the move, with owners, is `docs/migrationPlan.md`. How code is written is `docs/codingStandards.md`. `docs/overview.md` restates briefly, because summarizing is its job.
+- **Questions.** Open questions are `docs/design.md` section 20, each marked by kind. Ask the project lead only the kind that section says is asked now, one at a time, recommended answer first. What a screen offers, or which choice is the default, is never asked (D76). A question the principles or the decisions already answer is answered and written down, not asked.
+- **Decisions.** When a question is answered, add the decision to section 19, mark the question answered with the decision's id, and update every document the answer touches in the same change. A decision that replaces an earlier one says so in both rows.
+- **Ids are permanent.** A requirement id, decision, proposal, question number, workflow, migration step or gap number is never renumbered, merged or reused. One that is withdrawn, replaced or moved to Future keeps its id and says so, with the decision.
+- **The documents move together.** A changed requirement updates the workflows that name it, its row in the overview's appendix A, and the migration plan step that relies on it. A change a person would notice also updates the overview's sections 1 to 9, which stay short, plain and free of requirement ids.
+- **No special cases for one product** (D38, D41). Before adding an interface or a kind of client for one thing, show why the general one cannot carry it.
+- **Facts are checked, not remembered.** How the hackerspace runs today comes from its own site and wiki. How an outside system behaves comes from the vendor's own documentation. Cite the source in section 21 and mark anything unverified "to confirm".
+- **Some parts are copied, not designed** (`docs/design.md` section 17.1). They are supplied when building starts. Copy them as they are, adapt only what PostgreSQL forces, and do not redesign them.
+- **No survey of other products** in the documents, and no notes about legacy code or arguments against other conventions in the coding standards.
+- **Voice.** Plain, short, declarative sentences in everyday words. Say what a term means the first time a document uses it. A rule is stated once, as it now stands, never as a history of amendments.
