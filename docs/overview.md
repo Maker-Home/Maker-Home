@@ -1,165 +1,145 @@
 # MakerHome, the Tampa Hackerspace member system: read this first
 
-**Status: draft, for review.** This is the plan in brief: what is proposed, what members and the people who run the hackerspace would notice, how it would be built, and how the move off Wild Apricot would go. Section 9 says where the detail is, and the appendices hold the full lists.
+**Status: draft, for review.** MakerHome replaces Wild Apricot. This page lists what it does, what it leaves out, the order it would be built in, how the move off Wild Apricot goes, and what is still undecided. The appendices hold the full lists. The last one says why it is built the way it is.
 
-## 1. The idea
+## 1. What it does
 
-Replace Wild Apricot, the online service that runs the hackerspace's membership today, with a system built for the hackerspace. These documents call it the member system. It also does the one thing Wild Apricot cannot: let the building know who may come in and who may use which machine.
+### For members
 
-What hurts today: dues are in Wild Apricot and storage is in Square, so chasing what a member owes means looking in two places; failed payments are followed up by hand; and the access cards are checked against a list of their own, not against the member roll.
+- **Join online** and be a member right away. Their own way into the building comes at the orientation walk-through, with the access card.
+- **Sign in** with an email address and a password, or with a link sent by email. Each person uses an email address of their own.
+- **Get in** with the access card they carry today, or with a badge on their phone: a QR code that changes every few seconds and works with no signal.
+- **Use the tools** they are signed off on with the same card or badge. A refusal says why and what to do, such as "Take Laser Basics".
+- **A member page on their phone** that installs like an app: membership, payments, classes and sign-offs.
+- **One bill.** Dues and storage are on one account and charged together when they fall due on the same day.
+- **A failed payment is fixed in one tap.** A message, by email and then Slack and text, carries a link. The card entered there pays what is owed and becomes the saved card. Access continues for 14 days while it is put right.
+- **Classes and events on one calendar.** A full class has a waitlist that offers a freed seat and waits for a yes. Members can ask for a class that is not scheduled.
+- **A QR code in the class confirmation** checks them in. Where a class is set up for it, the same code opens the door and the class's machines once the instructor has arrived, for nonmembers too.
+- **Sign-offs can expire.** Members are told ahead and renew with a short refresher class.
+- **The liability waiver** is signed once, on screen. New wording does not ask anyone to sign again.
+- **Messages** by email or Slack, as each person chooses. Texts for urgent things, and for announcements if they agreed to texts. One click leaves a mailing list.
+- **Slack.** Members are added to the members' channel by themselves, matched by email address, and removed when a membership ends. A class can have a channel for the people who completed it.
+- **Younger members.** Each machine, room and class says what a person under 16, and a person of 16 or 17, may do: use it alone, only with a guardian present, or not at all. A guardian signs the waiver and registers them for classes.
+- **Family accounts.** Any adult on the account can see the whole account.
+- **A member directory and members-only pages,** as today. Being listed is each member's choice.
+- **Donations** from a donate page, or added when paying for something else.
+- **Stronger sign-in for those who want it:** a code from an authenticator app, or a passkey.
+- **A key for their own scripts.** A member who writes software can make a personal key, so their own programs can read their records and register them for a class.
 
-One system holds the member roll, dues, storage, waivers, tool sign-offs, classes and messages. Everything else the hackerspace already uses plugs into it: the payment companies, email, Slack, Meetup.
+### For the people who run things
 
-It is built for Tampa Hackerspace, and one copy serves one organization. The hackerspace's name, plans, prices and wording are settings, not code, so another organization could run a copy of its own.
+- **A to-do list for each role.** Treasurer, membership, events and each shop steward open to their own list: payments to chase, expired storage, waivers missing for tonight's class, classes with no teacher. An item leaves the list when the thing is done.
+- **Failed payments** are retried and chased automatically. A person follows up from day 7, and nothing drops off the list until it is paid or the membership ends.
+- **Who owes what.** One list of everyone behind on dues or storage.
+- **The money in one place.** Dues, storage, class fees and donations go through MakerHome. Sales at the Square store are read in. Sales tax follows a table the treasurer keeps, and nothing is taxed until the treasurer switches it on. Totals go to QuickBooks.
+- **Storage.** Who holds which tote and pallet, whether it is paid, and what has expired.
+- **Teaching a class.** A simple screen on the instructor's phone: Start and End, the roster, and two marks for each person, showed up and passed. Passing grants the sign-off.
+- **Paying instructors.** Each class says how its instructors are paid, if at all. What each earned is worked out from the hours, who showed up and the fees. The treasurer approves it and has the reports.
+- **No-shows.** The written policy carried out by the system: the warning, the fees, the block on registering, the appeal.
+- **Planning classes.** Which classes people asked for, which keep filling up, which sign-offs are about to expire with no refresher scheduled, and which classes need a teacher.
+- **Waivers.** Who is current, which version each person signed, and who is registered for an event without one.
+- **At the door.** Hand a tablet to someone who turns up on the night. They fill in their own details, sign the waiver and pay, and see nothing else.
+- **Nonmembers** register and pay for a class from the public calendar without joining.
+- **Email blasts and mailing lists,** with a preview and a test first. A blast can also go to a Slack channel, or by text to people who agreed to texts.
+- **Events posted for you** to Meetup, a Slack channel, Google Calendar and social media. Where a place cannot be posted to automatically, the text is prepared for a volunteer.
+- **Reports.** A monthly summary to the board by email or in Slack. Any report can be run for a past date.
+- **Who may do what.** Each role can view, do the everyday work, or manage, area by area. A treasurer can refund; a shop steward cannot. Only a system admin gives someone a role. Everyone who holds a role signs in with a second proof, an app code or a passkey.
+- **A full record.** Every change is recorded: who made it, when, and what it was before and after.
+- **Closing the building.** One action cancels the classes, refunds, and tells everyone.
 
-## 2. What a member would notice
+### At the doors and machines
 
-| | |
-|---|---|
-| **Joining** | Join and pay online and be a member at once. Their own way into the building comes at the orientation walk-through, with the access card. |
-| **Signing in** | With their email address and either a password or a link sent to that address. Each person uses an address of their own. A few actions ask them to prove again who they are at that moment, such as changing that address, replacing a saved card, downloading all their data or viewing a stored copy of their ID. A member can also turn on a second factor, a second proof at sign-in: a code from an authenticator app, or a passkey, which is a key held on their phone, their computer or a small security key. |
-| **Getting in** | The access card they carry today keeps working. A badge on their phone also works wherever the scanner has a camera: a QR code that changes every few seconds and needs no signal. |
-| **Using the tools** | The same card or badge switches on a machine they are signed off on, meaning cleared to use, usually by taking its class. A refusal says why and what to do: "Take Laser Basics". |
-| **Their phone** | A member page that installs like an app: membership, payments, classes, sign-offs, and what it would take to use the machines they are not yet cleared for. |
-| **Paying** | Dues and storage on one account, billed on the same day, in a single charge whenever both are due together. On a family account, any adult on it can see the whole account. |
-| **When a payment fails** | A clear message with a one-tap link to fix it, by email, then Slack and text. The card they enter there pays what is owed and becomes their saved card. Access continues for 14 days while it is put right, and stops after that until it is paid. |
-| **Classes and events** | One calendar. A full class has a waitlist that offers a freed seat and waits for their yes. They can ask for a class that is not scheduled. The QR code in the confirmation checks them in. Where a class is set up for it, the same code opens the front door and the class's machines for the hours of the class, for nonmembers too. It opens a door only after they have pressed the button in the confirmation that proves their email address, and the front door waits until an instructor of the class has badged in, unless the class is set otherwise. |
-| **Staying current** | A sign-off can expire. They are told ahead and renew it with a short refresher class, not by starting again. The liability waiver is signed once, on screen. New wording does not ask them to sign again, and whether a signature ever expires is a setting that starts as no. |
-| **Messages** | Email or Slack, as they choose. Texts for the urgent few, and for announcements if they agreed to texts. One click to leave a mailing list. |
-| **Younger members** | An account is the same at any age. Each machine, room and class says, for under 16, for 16 and 17 and for adults, whether a person may use it alone, only with their guardian present, or not at all. A guardian signs the waiver for them, registers them for classes and keeps their contact details current, from the guardian's own sign-in. |
+- **A small scanner at each door and machine** sends the code it read and gets back yes or no. One can be built from inexpensive parts: `design.md` section 10.7 shows one for the laser cutter.
+- **Today's access card system** asks the same question about each card, and learns only yes or no.
+- **A machine can be marked out of service** in one step. Its scanner then refuses everyone but the people who maintain it.
+- **Time on each machine is recorded,** which also answers who was using it when something went wrong.
+- **Shop stewards set up their own shop:** its machines, its doors and their scanners. A system admin does the same for what belongs to no shop, such as the front door.
+- **Guessing at a door does not work.** A scanner shown codes that belong to nobody stops answering them and the admins are alerted. A real card or badge is always answered at once.
+- **The internet going down changes nothing** at a door or a machine, because the server is in the building. If the building's own network goes down, each door and machine does what was chosen for it ahead of time: refuse everyone, or go on accepting the access cards on a stored list for a while.
+- **Every door opens from the inside,** whatever the system is doing.
+- **The access card is expected to be retired** in favor of the phone badge, one door at a time, once nobody depends on it.
 
-## 3. What the people who run things would notice
-
-There is no staff. There are members, and there are admins: the members who run things. For them:
-
-| | |
-|---|---|
-| **A list of what needs doing** | Each role, such as treasurer, membership, events or shop steward (the volunteer who looks after one shop), opens to its own queues, the lists of work waiting for it: payments to chase, expired storage, waivers missing for tonight's class, classes with no teacher. An item disappears when the thing is done, not when someone ticks it. |
-| **Failed payments** | Retried and chased automatically, and followed up by a person from day 7. A failed payment stays on the list until it is paid or the membership ends, so it cannot be forgotten. |
-| **Who owes what** | One list of everyone behind on dues or storage. Today that means looking in Wild Apricot for dues and in Square for storage. |
-| **The money in one view** | Dues, storage, class fees and donations go through the member system, and the store's sales in Square are read in. Sales tax follows a table the treasurer keeps, and nothing is taxed until the treasurer switches it on. |
-| **Storage** | Which member holds which tote and pallet, whether it is paid, and what has expired. |
-| **Teaching a class** | A very simple screen on the instructor's phone: Start and End buttons that record when they taught, the roster, and two marks for each person, showed up and passed. Passing grants the sign-off. Instructors can edit the text about their own class, and open its room and machines with their badge. |
-| **Paying instructors** | Each class says how its instructors are paid, if at all. What each earned is worked out from the hours taught, who showed up and the fees collected. The treasurer approves it, records the payment and has the reports. |
-| **No-shows** | The written policy carried out by the system: the warning, the rising fees, the block on registering, the appeal. |
-| **Planning classes** | Which classes people asked for, which keep filling with people left waiting, which sign-offs are about to expire with no refresher scheduled, and which need a teacher. |
-| **Waivers** | Who is current, which version each person signed, and who is registered for an event without one. |
-| **At the door** | Hand a tablet to someone who turns up on the night. They fill in their own details, sign the waiver and pay, and see nothing else. To change the email address a person signs in with, a volunteer checks a photo ID first. |
-| **Nonmembers** | Register and pay for a class from the public calendar without joining. |
-| **Reports** | A monthly summary to the board by email or in Slack. Any report can be run for a past date. |
-| **Who may do what** | Each role has a level in each area: view, do the everyday work, or manage. A treasurer can refund; a shop steward cannot. Only a system admin, the role that looks after the system itself, gives someone a role. Everyone who holds a role signs in with a second factor, and the sensitive actions, a refund among them, ask for it again at that moment. |
-| **A full record** | Every change is recorded: who made it, when, and what it was before and after. Nobody can alter that record. |
-| **Closing for a storm** | One action cancels or flags the classes, refunds, and tells everyone. |
-
-## 4. What it does for the building
-
-A reader, the small scanner at a door or a machine, sends the member system the code it scanned and gets back yes or no. That is all it has to do.
-
-- So a reader can be built from inexpensive parts. `design.md` section 10.7 shows one for the laser cutter: a QR code scanner on a Raspberry Pi, a small low-cost computer.
-- Today's access card system will ask the member system about each card in the same way, and learns only yes or no.
-- Each reader, and the card system, has a key of its own: a secret it presents with every question. The key works only from inside the building and only for what it guards.
-- A reader that is shown codes that belong to nobody stops answering them past a set number in an hour or a day, and the admins are alerted, so a code cannot be guessed at a door. A card or badge that belongs to someone is always answered at once.
-- The shop steward sets up the machines and doors of their own shop, and makes and cancels the keys of its readers. A system admin does the same for what belongs to no shop, such as the front door.
-- A machine can be marked out of service in one step, and its reader then refuses everyone but the people who maintain it.
-- Time on a machine is recorded, which also answers who was using it when something went wrong.
-- The server is in the building, so losing the internet changes nothing at a door or a machine. For the rarer case that the building's own network or the server is down, each door and machine has a setting chosen ahead of time: refuse everyone, which suits a dangerous machine, or go on accepting the access cards on a stored list for a limited time, which suits the outside doors.
-- Leaving never depends on the system: every door opens from the inside.
-- The access card is expected to be retired over time in favor of the badge, one door at a time, once a report shows nobody still depends on it.
-
-## 5. How it is put together
-
-- **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key.
-- **Plug-in parts for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Meetup, Google Calendar, Slack, social media). Each is a separate part, called a provider, that can be added or swapped without changing the rest.
-- **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing (paid up) are decided by the member system. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and the member system only records.
-- **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and its backups are kept somewhere else. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows.
-- **One address for the website, and one place to sign in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its sign-in page. A password is typed only on that sign-in page: the website, or any other program, sends the person there and never sees it. Everyone who holds a role gives their second factor there too.
-- **No card numbers, ever.** Cards are typed into the payment company's own fields. The system keeps only a reference.
-- **Secure from the first line.** Class registration and payment are open to the internet, so nothing can be added to the server without first stating who may use it and how often.
-
-## 6. What is not planned
-
-Three things are left out on purpose: a website builder, signing in with a Google account, and selling goods. The rest are future features: not scheduled, with room left for them in the design.
+## 2. What is not planned
 
 | Not planned | Instead |
 |---|---|
-| Running board elections | A future feature. Until then the system produces the voting roll and the vote is run another way |
 | A website builder | The public website stays as it is and can show the calendar |
-| Signing in with a Google account | Not wanted. People sign in to the member system itself |
+| Signing in with a Google account | Not wanted. People sign in to MakerHome itself |
 | Selling goods | The store stays in Square |
-| Apps that members write for other members | Not at release. The API is on the internet from the first day, and from that day a member can make a personal token, a key of their own that they can cancel at any time, so that their own scripts can read their records and register them for a class. A way for an app to act for another member, with that member's consent, comes later |
-| Signing in to the wiki and other tools through the member system | A future feature. Those tools keep their own sign-ins |
+| Running board elections | A future feature. Until then the system produces the voting roll and the vote is run another way |
+| Signing in to the wiki and other tools through MakerHome | A future feature. Those tools keep their own sign-ins |
+| Apps that members write for other members | A future feature. A member's key for their own scripts is there from the first day |
 | Booking time on a machine | A future feature |
 | Charging by use, such as laser time or printer filament | A future feature. Time on each machine is recorded from the start |
 
-## 7. The order of work
+A future feature is not scheduled. The design leaves room for it.
+
+## 3. The order of work
 
 Nothing is built yet. The work so far is these documents, and building waits until they are agreed.
 
-Two small tests come before anything else, because the rest of the plan leans on their answers:
+Two small tests come first, because the rest of the plan leans on their answers:
 
-1. **Can the saved cards be used?** Members' cards are saved with AffiniPay, the payment company Wild Apricot charges through, in an account the hackerspace owns. A test, which only reads at first and then tries the cards of two or three volunteers, shows whether the member system can see and charge them, so nobody has to re-enter a card.
-2. **What is in Wild Apricot?** A test that changes nothing counts what is there and lists the fields the hackerspace has added. It also finds the field that ties a member to their PayPal subscription, and whether sales tax is charged there today.
+1. **Can the saved cards be used?** Members' cards are saved with AffiniPay, in an account the hackerspace owns. The test shows whether MakerHome can see and charge them, so that nobody has to enter a card again.
+2. **What is in Wild Apricot?** A test that changes nothing counts what is there. It also finds the field that ties a member to their PayPal subscription, and whether sales tax is charged there today.
 
 Then, in this proposed order:
 
 | Phase | What is built | Wild Apricot meanwhile |
 |---|---|---|
-| 1. Foundation | Sign-in, roles, messages, the queues, and a copy of Wild Apricot's data kept up to date | In use |
+| 1. Foundation | Sign-in, roles, messages, the to-do lists, and a copy of Wild Apricot's data kept up to date | In use |
 | 2. Access | Sign-offs, doors, machines, the badge, the member page | In use |
 | 3. Events | The calendar, registration, check-in, waivers, no-shows | Events move |
 | 4. Membership and billing | Joining, dues, storage, failed payments, mailing lists, reports | Billing moves, in groups |
 | 5. Shutdown | Old web addresses redirected, an archive kept | Gone |
 
-Access comes early because it is what Wild Apricot does not do at all, and it moves no money. Billing comes last because it is the riskiest thing to move.
-
-## 8. Moving off Wild Apricot
+## 4. Moving off Wild Apricot
 
 The full plan is `migrationPlan.md`. The rules that keep the move safe:
 
 - Nothing in Wild Apricot is switched off until its replacement has run beside it on real data.
-- Every membership is billed by exactly one system at every moment, so nobody can be charged twice.
-- Before any member is switched, the member system spends at least a month working out what it would charge, charging nothing, and is compared with what Wild Apricot really charged.
+- Each membership is billed by one system at a time, so nobody can be charged twice.
+- Before any member is switched, MakerHome spends at least a month working out what it would charge, charging nothing, and is compared with what Wild Apricot really charged.
 - Members are switched in groups, the volunteers who run things first, and each group is watched.
 - Existing members need to do nothing new to keep getting in. Their access cards go on working.
-- Members who pay through a PayPal subscription go on paying exactly as they do. The member system takes over recording those payments.
-- Each stage ends with a short written result that two people accept: the treasurer and a second board member where money moves, and two people the board names otherwise.
+- Members who pay through a PayPal subscription go on paying exactly as they do.
+- Each stage ends with a short written result that two people accept: the treasurer and a second board member where money moves.
 
-What could go wrong, and what the plan does about it:
+What could go wrong, and the answer to each:
 
-- **The saved cards cannot be taken over.** That is why the first test comes before everything else. If it fails, members are asked to enter a card again and the plan is revised.
+- **The saved cards cannot be taken over.** The first test finds out before anything else is built. If it fails, members are asked to enter a card again.
 - **A member is charged twice, or not at all, during the switch.** One system bills each membership, the month of comparison comes first, and the first groups are small.
-- **A stage goes badly.** Until the very end, when Wild Apricot's permission to charge the cards is removed, a membership can be handed back to Wild Apricot.
-- **Everything depends on one server in the building.** It has a battery and backups kept elsewhere, restoring from a backup is tested, and the outside doors have their stored lists.
+- **A stage goes badly.** Until the very end, a membership can be handed back to Wild Apricot.
+- **Everything depends on one server in the building.** It has a battery and backups kept elsewhere, and restoring from a backup is tested.
 
-## 9. What is decided, what is open, and where the detail is
+## 5. What is still open, and where the detail is
 
-`design.md` section 19 lists every decision, and separately what the draft only proposes. Section 20 lists the questions, most with a recommended answer.
-
-Every question that decides how the server is built has been answered by the project lead while drafting. The whole draft, those answers included, is for review. The ones still open are about the project itself, the move off Wild Apricot, or settings chosen when the system is set up. Those that shape the most:
+The decisions made so far are listed in `design.md` section 19, and the open questions in section 20. The whole draft, decisions included, is for review. The open questions that shape the most:
 
 - Who builds it, who looks after it, and on what budget.
 - Whether members on a PayPal subscription are asked to move to a saved card, and when.
-- Which extra services are offered besides storage, and whether each is billed by the month or the year by default.
+- Which extra services are offered besides storage, and whether each is billed by the month or the year.
 - Which admin roles exist, and what each may do.
-- Whether the member system gets a registered name of its own for its web addresses, apart from the wiki and the public website.
+- Whether MakerHome gets a registered name of its own for its web addresses.
 
-The files below are in the project's `docs/` folder, next to this one.
+The files below are in the `docs/` folder, next to this one.
 
 | To find | Read |
 |---|---|
-| Every requirement, the decisions, the open questions, and what each word means | `design.md` |
-| Each task step by step, as a person would do it | `workflows.md` |
-| The move off Wild Apricot, stage by stage | `migrationPlan.md` |
-| How the code is to be written, logged and tested | `codingStandards.md` |
-| The two tests to run first | The `proofOfConceptsToTestFirst/` folder, beside `docs/` |
 | Every feature, with when it is planned | Appendix A, below |
 | Everything Wild Apricot does today, to be checked off | Appendix B |
 | The other systems in use and what happens to each | Appendix C |
 | Ideas held for later | Appendix D |
+| Why it is built the way it is | Appendix E |
+| Every requirement, the decisions, the open questions, and what each word means | `design.md` |
+| Each task step by step, as a person would do it | `workflows.md` |
+| The move off Wild Apricot, stage by stage | `migrationPlan.md` |
+| How the code is to be written and tested | `codingStandards.md` |
+| The two tests to run first | The `proofOfConceptsToTestFirst/` folder |
 
 ---
 
-Everything below is reference. It is complete where the sections above are brief.
+Everything below is reference.
 
 ## Appendix A. Every feature, and when it is planned
 
@@ -174,7 +154,7 @@ Everything below is reference. It is complete where the sections above are brief
 - **Out** means deliberately not done.
 
 **Why:**
-- **Asked**: named in the brief for this project.
+- **Asked**: the project lead asked for it or decided it. A decision in `design.md` section 19 stands behind it.
 - **WA**: Wild Apricot does it today and the hackerspace would miss it.
 - **Hand**: done by hand or in a separate tool today.
 - **Useful**: not asked for by name, but it makes the rest work well.
@@ -194,7 +174,7 @@ The last column gives the requirement, decision, section or question in `design.
 | What is kept of an identity document is a setting: only the record that it was checked, or the image as well, encrypted and behind its own permission | Launch | Asked | MEM-18, SEC-35 |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15, D142 |
 | Changing a sign-in address: by the person, proving again who they are, or by a volunteer who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 |
-| Standing worked out from dates, never set by hand | Launch | Asked | MEM-6 |
+| Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 |
 | Change plan, pause, cancel from the portal | Launch | WA | MEM-7 to MEM-9 |
 | Suspend a person at once | Launch | Hand | MEM-10 |
 | Sponsored and volunteer memberships | Launch | WA | MEM-11 |
@@ -246,7 +226,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Sales at the Square register read into the one ledger; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 |
 | Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 |
 | Append-only ledger of invoices, payments, refunds, credits | Launch | WA | PAY-5 |
-| One account page: membership, every service, method, history | Launch | Asked | PAY-32 |
+| One account page: membership, every service, method, history | Launch | Useful | PAY-32 |
 | One billing day for an account, each item on its own term, and one charge and one receipt for whatever falls due together | Launch | Asked | PAY-33 |
 | The payments board: everyone behind on anything, in one list | Launch | Asked | PAY-35 |
 | Updating payment and details in the portal, with a volunteer's help in person, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 |
@@ -265,16 +245,16 @@ The last column gives the requirement, decision, section or question in `design.
 ### Failed payments
 | Feature | When | Why | Requirement |
 |---|---|---|---|
-| Warning before a card expires; notice before a yearly renewal | Launch | Asked | PAY-20 |
+| Warning before a card expires; notice before a yearly renewal | Launch | Asked | PAY-20, D150 |
 | Retries chosen by the reason for the failure | Launch | Asked | PAY-21 |
 | A recovery case that stays open until resolved | Launch | Asked | PAY-22 |
 | A separate follow-up for each thing on a failed charge: dues and each service have their own case, messages and link | Launch | Asked | PAY-34 |
 | A sequence that widens: email, portal, Slack, text, the door | Launch | Asked | PAY-23 |
 | One-tap link to fix it: the card entered is charged at once and becomes the saved card | Launch | Asked | PAY-24 |
 | Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 |
-| Daily summary in the admin channel | Launch | Asked | PAY-27 |
-| Come-back messages after lapse | Launch | Asked | PAY-29 |
-| Recovery measured: rate, days, amount, which step worked | Launch | Asked | PAY-31 |
+| Daily summary in the admin channel | Launch | Asked | PAY-27, D150 |
+| Come-back messages after lapse | Launch | Asked | PAY-29, D150 |
+| Recovery measured: rate, days, amount, which step worked | Launch | Asked | PAY-31, D150 |
 | A second payment method tried when the first fails | Next | Useful | PAY-20 |
 
 ### Certifications
@@ -286,7 +266,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Order: this class before that one | Launch | Asked | CERT-5 |
 | Certifications that expire: current, due for renewal, expired, lapsed | Launch | Asked | CERT-6 |
 | Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 |
-| Warning before expiry, feeding class demand | Launch | Asked | CERT-8 |
+| Warning before expiry, feeding class demand | Launch | Asked | CERT-8, D150 |
 | Revocation | Launch | Useful | CERT-9 |
 | "What can I use, and what would it take" for each member, in the portal | Launch | Useful | CERT-10, POR-7 |
 | Who may teach a course | Launch | Hand | CERT-11 |
@@ -366,7 +346,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | Ask for a class; suggest a new one | Launch | Asked | EVT-17 |
-| Requesters told first when it is scheduled | Launch | Asked | EVT-17 |
+| Requesters told first when it is scheduled | Launch | Asked | EVT-17, D150 |
 | Needs-a-teacher board; instructors told | Launch | Asked | EVT-18 |
 | Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 |
 | Demand board: requests, expiring certifications, waitlists | Launch | Useful | EVT-20 |
@@ -394,9 +374,9 @@ The last column gives the requirement, decision, section or question in `design.
 |---|---|---|---|
 | A messaging interface with Amazon SES first | Launch | Asked | MSG-1 |
 | One catalogue of notifications, editable wording | Launch | Asked | NTF-1, MSG-2 |
-| Per-person channel choices | Launch | Asked | NTF-3 |
+| Per-person channel choices | Launch | Asked | NTF-3, D150 |
 | Multi-step sequences that stop when the reason goes away | Launch | Asked | NTF-4 |
-| Fallback to another channel; unreachable people flagged | Launch | Asked | NTF-6 |
+| Fallback to another channel; unreachable people flagged | Launch | Asked | NTF-6, D150 |
 | Security notices sent on every channel a person has: a phone enrolled, a card changed, a sign-in address changed, a second factor reset, a record claimed | Launch | Safe | NTF-9 |
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 |
@@ -416,9 +396,9 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | The members' Slack channel follows the roll, adding and removing people automatically; a settings screen adds and removes automatic channels | Launch | Asked | SLK-4 |
 | A Slack channel for everyone who completed a course, named in the course's settings | Launch | Asked | SLK-12 |
 | Notifications addressed to a channel | Launch | Asked | SLK-5 |
-| Admin alerts and queue summaries | Launch | Asked | SLK-6 |
+| Admin alerts and queue summaries | Launch | Asked | SLK-6, D150 |
 | Personal notifications by direct message | Launch | Asked | SLK-7 |
-| Links on posts that open the right page, where the person signs in and acts: offer to teach, mark contacted | Launch | Asked | SLK-8 |
+| Links on posts that open the right page, where the person signs in and acts: offer to teach, mark contacted | Launch | Asked | SLK-8, D150 |
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 |
 
 ### Admin screens, queues and reports
@@ -429,13 +409,13 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | Admin roles with a level in each area: view, work, manage | Launch | Asked | PRM-2, PRM-3 |
 | Roles limited to one shop, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 |
 | Only a system admin gives, changes or ends a role | Launch | Asked | PRM-7, D141 |
-| Who may do what, and which role gives it | Launch | Asked | PRM-8 |
+| Who may do what, and which role gives it | Launch | Useful | PRM-8 |
 | Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 |
 | Queues per role that empty by fact | Launch | Asked | QUE-1 to QUE-3 |
-| Reports with written definitions | Launch | Asked | REP-1 |
-| Any report for any past date | Launch | Asked | REP-2 |
+| Reports with written definitions | Launch | Asked | REP-1, D150 |
+| Any report for any past date | Launch | Asked | REP-2, D150 |
 | The report catalogue, board summary first | Launch | Asked | REP-4 |
-| Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 |
+| Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10, D150 |
 | Reports through the API | Launch | Asked | REP-6 |
 | Hand-over: a person fills in their own details on a volunteer's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address | Launch | Asked | ADM-10, SEC-33 |
 | The same forms on the person's own phone, from a scanned code that works once and for a few minutes | Launch | Asked | ADM-11 |
@@ -494,7 +474,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | A PHP interface per capability | Launch | Asked | INT-1 |
 | Drop-in provider directories with a manifest | Launch | Asked | INT-2 |
 | Dependency injection | Launch | Asked | INT-3 |
-| Conformance suite and fake for each interface | Launch | Asked | INT-5 |
+| Conformance suite and fake for each interface | Launch | Useful | INT-5 |
 | Hooks through an outbox | Launch | Asked | INT-7 |
 | Signed outgoing webhooks with a delivery log | Launch | Asked | INT-8 |
 | Rules: extra say in access, price and tax decisions | Launch | Asked | INT-10 |
@@ -507,7 +487,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | A repeatable import with a comparison against Wild Apricot | Launch | Asked | MIG-2, MIG-3 |
 | An early proof that the saved cards can be used | First | Asked | MIG-10 |
 | A read-only inventory of what is in the Wild Apricot account | First | Asked | MIG-21 |
-| The checklist of everything Wild Apricot does, each row decided | First | Asked | MIG-1 |
+| The checklist of everything Wild Apricot does, each row decided | First | Useful | MIG-1 |
 | An import announces nothing to members | Launch | Safe | MIG-22 |
 | Imported history is kept and never acted on | Launch | Safe | MIG-23 |
 | Existing members are not treated as new on the first day | Launch | Safe | MIG-24 |
@@ -606,3 +586,26 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | Outside groups renting the classroom, with invoicing | Private events hold the room at launch (EVT-26). |
 | Label printing for totes and pallets | Units and holders are known from launch. |
 | A printed or on-screen "today at the hackerspace" board | From the calendar and device states. |
+
+## Appendix E. Why it is built this way
+
+For whoever builds it. The reasons behind the plan, and the ideas the design holds to.
+
+**Why replace Wild Apricot.** Dues are in Wild Apricot and storage is in Square, so chasing what a member owes means looking in two places. Failed payments are followed up by hand. The access cards are checked against a list of their own, not against the member roll. And Wild Apricot cannot do the one thing the building needs: say who may come in and who may use which machine.
+
+**One system, with everything else plugged in.** MakerHome holds the member roll, dues, storage, waivers, tool sign-offs, classes and messages. Everything else the hackerspace already uses plugs into it: the payment companies, email, Slack, Meetup.
+
+**Built for Tampa Hackerspace, and not tied to it.** One copy serves one organization. The hackerspace's name, plans, prices and wording are settings, not code, so another organization could run a copy of its own.
+
+**How it is put together:**
+
+- **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key.
+- **Plug-in parts for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Meetup, Google Calendar, Slack, social media). Each is a separate part, called a provider, that can be added or swapped without changing the rest.
+- **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing are decided by MakerHome. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and MakerHome only records.
+- **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and its backups are kept somewhere else. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows.
+- **One address for the website, and one place to sign in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its sign-in page. A password is typed only on that sign-in page: the website, or any other program, sends the person there and never sees it.
+- **A key for each scanner.** Each scanner at a door or machine, and the card system, has a key of its own that it presents with every question. The key works only from inside the building and only for what it guards.
+- **No card numbers, ever.** Cards are typed into the payment company's own fields. The system keeps only a reference.
+- **Secure from the first line.** Class registration and payment are open to the internet, so nothing can be added to the server without first stating who may use it and how often.
+
+**Why this order of work.** Access comes early because it is what Wild Apricot does not do at all, and it moves no money. Billing comes last because it is the riskiest thing to move.

@@ -6,7 +6,7 @@ This repository holds its specification. The stage the project is at is stated a
 
 ## Start here
 
-**Read [`docs/overview.md`](docs/overview.md) first.** It is the plan in brief, in plain language: what members and the people who run the hackerspace would notice, how the system is put together, the order of work, how the move off Wild Apricot goes, and what is still open. Its first nine sections take about ten minutes. Everything after them is reference.
+**Read [`docs/overview.md`](docs/overview.md) first.** It is the plan in brief, in plain language, and it leads with the list of what the system does: for members, for the people who run the hackerspace, and at the doors and machines. Then come what is left out, the order of work, how the move off Wild Apricot goes, and what is still open. That part takes about ten minutes. The appendices after it are reference.
 
 ## The documents
 

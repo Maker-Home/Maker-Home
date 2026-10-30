@@ -1997,6 +1997,7 @@ In the order they were made.
 | D147 | Deleting a person's private information does not delete the liability waivers they signed. |
 | D148 | Members are not asked once a year to confirm their details. The project lead never asked for it, and PAY-37 is withdrawn. |
 | D149 | A member's Slack account is found automatically, by matching on email address or something similar. Members do not link their account themselves. |
+| D150 | Confirmed as wanted, where the draft had added them unasked: the warning before a card expires or a yearly renewal, the daily summary of failed payments, come-back messages after a lapse and the report on recovery (PAY-20, PAY-27, PAY-29, PAY-31); reports with written definitions, for any past date, sent on a schedule (REP-1, REP-2, REP-5, SLK-10); each person's choice of channel and falling back to another channel (NTF-3, NTF-6); admin alerts in Slack and links on posts (SLK-6, SLK-8); the warning before a sign-off expires and telling the people who asked for a class when it is scheduled (CERT-8, EVT-17). |
 
 ### Proposed in this draft, not yet confirmed
 
