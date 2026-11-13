@@ -23,3 +23,7 @@ parameters:
     excludePaths:
         - bootstrap/cache (?)
         - tests/coverage (?)
+    # The checker's worker processes are capped, so that several checkouts can be checked at once on one
+    # machine without exhausting its memory.
+    parallel:
+        maximumNumberOfProcesses: 4
