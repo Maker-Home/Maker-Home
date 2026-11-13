@@ -13,7 +13,8 @@ namespace App\Console\Front;
  * own container ({@see Workplace}). `unit` and `integration` name the suites `Unit` and `Feature`. The whole run asks for a coverage report when a coverage driver
  * is there; a named suite runs without one. Arguments after the suite go to PHPUnit unchanged. It brings
  * `vendor/` up to the lock file first. `sandbox` runs the group of tests that call providers' sandboxes,
- * which no other run includes. `e2e` hands over to the browser stage, and `all` runs PHPUnit and then the
+ * which no other run includes, and `stage` the group that brings the browser stage's holder up for real,
+ * which no other run includes either. `e2e` hands over to the browser stage, and `all` runs PHPUnit and then the
  * browser tests, stopping at the first failure.
  */
 final readonly class TestCommand
@@ -51,6 +52,7 @@ final readonly class TestCommand
         return match ($command) {
             'phpunit' => $this->phpunit($rest),
             'sandbox' => $this->runSuites(['--group', 'sandbox', ...$rest], false),
+            'stage' => $this->runSuites(['--group', 'stage', ...$rest], false),
             'e2e' => $this->browser($rest),
             'all' => $this->all(),
             default => $this->usage($command),
@@ -235,7 +237,7 @@ final readonly class TestCommand
             $this->terminal->error("mh test: there is no test command '{$given}'.");
         }
         $this->terminal->line('mh test phpunit [unit|integration] [PHPUnit arguments]');
-        $this->terminal->line('mh test sandbox | mh test e2e [project] | mh test all');
+        $this->terminal->line('mh test sandbox | mh test stage | mh test e2e [project] | mh test all');
 
         return $given === null ? ExitCode::Success->value : ExitCode::Error->value;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Stage;
 
 use App\Console\Front\E2e\BrowserStage;
+use App\Console\Front\E2e\CheckoutStorage;
 use App\Console\Front\E2e\StageRunFolder;
 use App\Console\Front\E2e\StageState;
 use App\Console\Front\E2e\StageStatus;
@@ -13,9 +14,10 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * The stage's holder for real (`mh:test:stage`): a database, two servers and a worker, then nothing left
- * once the run ends. Slow and heavy, so in a group of its own that the default run leaves out:
- * `mh test phpunit --group stage`.
+ * The stage's holder for real (`mh:test:stage`): a database, two servers and a worker, both apps keeping
+ * their storage in the stage's temp directory, then nothing left once the run ends, and nothing written
+ * in either app's storage folder in the checkout. Slow and heavy, so in a group of its own that the
+ * default run leaves out (server/phpunit.xml); `mh test stage` runs it.
  */
 #[Group('stage')]
 final class StageHolderTest extends TestCase
@@ -31,6 +33,7 @@ final class StageHolderTest extends TestCase
 
     public function test_the_holder_brings_a_stage_up_and_leaves_nothing_once_the_run_ends(): void
     {
+        $checkoutStorage = CheckoutStorage::look(dirname(base_path()));
         $run = StageRunFolder::open(dirname(base_path()).'/'.BrowserStage::FOLDER.'/'.BrowserStage::RUNS);
         $output = $run->path.'/'.BrowserStage::HOLDER_OUTPUT;
         $holder = proc_open([PHP_BINARY, '-d', 'xdebug.mode=off', 'artisan', 'mh:test:stage', $run->path], [
@@ -49,6 +52,7 @@ final class StageHolderTest extends TestCase
             $temporaryDirectory = sys_get_temp_dir().'/'.$world;
             $this->assertDirectoryExists($temporaryDirectory);
             $this->assertGreaterThanOrEqual(3, count($this->processesIn($temporaryDirectory)), 'the server, the frontend and the worker run in the stage\'s world');
+            $this->assertNotSame([], glob($temporaryDirectory.'/frontendStorage/framework/sessions/*') ?: [], 'the frontend keeps its sessions in the stage\'s storage');
 
             $run->endRun();
 
@@ -59,6 +63,7 @@ final class StageHolderTest extends TestCase
             $this->assertSame([], DB::select('select datname from pg_database where datname = ?', [$world]));
             $this->assertDirectoryDoesNotExist($temporaryDirectory);
             $this->assertSame([], $this->processesIn($temporaryDirectory));
+            $this->assertSame([], CheckoutStorage::look(dirname(base_path()))->changesSince($checkoutStorage), 'the stage wrote nothing in the checkout\'s storage');
         } finally {
             if (is_resource($holder)) {
                 proc_terminate($holder);

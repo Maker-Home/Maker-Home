@@ -81,6 +81,54 @@ final class BrowserStageTest extends TestCase
         $this->assertDirectoryExists($this->checkout.'/tests/e2e/runs/'.$another);
     }
 
+    public function test_a_run_removes_the_last_runs_logs_before_the_stage_is_built(): void
+    {
+        file_put_contents($this->checkout.'/tests/e2e/'.BrowserStage::SERVER_LOG, "an earlier run's line\n");
+        file_put_contents($this->checkout.'/tests/e2e/'.BrowserStage::FRONTEND_LOG, "an earlier run's line\n");
+        $processes = new StagingProcessRunner($this->checkout, $this->ready());
+        $foundDuring = null;
+        $processes->onPlaywright(function () use (&$foundDuring): void {
+            $foundDuring = glob($this->checkout.'/tests/e2e/*Log') ?: [];
+        });
+
+        $this->assertSame(0, $this->stage($processes)->run('admin', []));
+
+        $this->assertSame([], $foundDuring);
+        $this->assertFileDoesNotExist($this->checkout.'/tests/e2e/'.BrowserStage::SERVER_LOG);
+        $this->assertFileDoesNotExist($this->checkout.'/tests/e2e/'.BrowserStage::FRONTEND_LOG);
+    }
+
+    public function test_a_run_that_writes_into_the_checkouts_storage_fails_and_names_what_it_wrote(): void
+    {
+        $processes = new StagingProcessRunner($this->checkout, $this->ready());
+        $processes->onPlaywright(function (): void {
+            touch($this->checkout.'/referenceFrontend/storage/framework/sessions/aSession');
+            mkdir($this->checkout.'/server/storage/framework/cache/sessionLocks', 0700, true);
+            file_put_contents($this->checkout.'/server/storage/framework/.gitignore', "*\n!.gitignore\nmore\n");
+        });
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(1, $this->stage($processes, $terminal)->run('admin', []));
+
+        $this->assertStringContainsString("The browser stage wrote into the checkout's storage, which a stage never does:", $terminal->errors());
+        $this->assertStringContainsString('referenceFrontend/storage/framework/sessions/aSession (new)', $terminal->errors());
+        $this->assertStringContainsString('server/storage/framework/cache/sessionLocks (new)', $terminal->errors());
+        $this->assertStringContainsString('server/storage/framework/.gitignore (changed)', $terminal->errors());
+        $this->assertSame([], glob($this->checkout.'/tests/e2e/runs/*') ?: []);
+    }
+
+    public function test_a_failing_run_that_also_writes_into_the_checkouts_storage_keeps_playwrights_exit_code(): void
+    {
+        $processes = new StagingProcessRunner($this->checkout, $this->ready(), playwrightExit: 3);
+        $processes->onPlaywright(function (): void {
+            unlink($this->checkout.'/referenceFrontend/storage/framework/sessions/.gitignore');
+        });
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(3, $this->stage($processes, $terminal)->run('admin', []));
+        $this->assertStringContainsString('referenceFrontend/storage/framework/sessions/.gitignore (gone)', $terminal->errors());
+    }
+
     public function test_a_stage_that_stopped_by_itself_during_the_run_says_why(): void
     {
         $processes = new StagingProcessRunner($this->checkout, $this->ready(), playwrightExit: 1, stopReason: "the worker stopped:\nno such table");
@@ -306,6 +354,11 @@ final class BrowserStageTest extends TestCase
         touch($this->checkout.'/tests/e2e/playwright.config.js');
         touch($this->checkout.'/tests/e2e/package-lock.json', time() - 30);
         touch($this->checkout.'/tests/e2e/node_modules/.package-lock.json');
+        foreach (['server/storage/framework/sessions', 'referenceFrontend/storage/framework/sessions'] as $storage) {
+            mkdir($this->checkout.'/'.$storage, 0700, true);
+            file_put_contents($this->checkout.'/'.$storage.'/.gitignore', "*\n!.gitignore\n");
+            file_put_contents($this->checkout.'/'.dirname($storage).'/.gitignore', "*\n!.gitignore\n");
+        }
         $this->user = fileowner($this->checkout).':'.filegroup($this->checkout);
     }
 

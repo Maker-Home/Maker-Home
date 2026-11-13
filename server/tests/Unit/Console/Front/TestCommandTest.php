@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Console\Front;
 
 use App\Console\Front\BrowserTestRunner;
+use App\Console\Front\Menu;
 use App\Console\Front\ProcessOutput;
 use App\Console\Front\TestCommand;
 use App\Console\Front\Workplace;
@@ -123,6 +124,28 @@ final class TestCommandTest extends TestCase
         $this->command($processes, new FixedHostFacts(['pdo_pgsql']))->run(['sandbox']);
 
         $this->assertSame(['php vendor/bin/phpunit --group sandbox'], $processes->commandLines());
+    }
+
+    public function test_stage_runs_only_the_stage_group_and_is_named_in_the_help_and_the_menu(): void
+    {
+        $processes = new RecordingProcessRunner;
+        $terminal = new MemoryTerminal;
+        $command = $this->command($processes, new FixedHostFacts(['pdo_pgsql']), $terminal);
+
+        $command->run(['stage']);
+        $command->run([]);
+
+        $this->assertSame(['php vendor/bin/phpunit --group stage'], $processes->commandLines());
+        $this->assertStringContainsString('mh test stage', $terminal->output());
+        $this->assertArrayHasKey('test stage', Menu::FRONT_COMMANDS);
+    }
+
+    public function test_the_default_run_leaves_the_stage_group_out(): void
+    {
+        $configuration = simplexml_load_file(dirname(__DIR__, 4).'/phpunit.xml');
+
+        $this->assertNotFalse($configuration);
+        $this->assertContains('stage', array_map(strval(...), $configuration->xpath('/phpunit/groups/exclude/group') ?: []));
     }
 
     public function test_with_both_projects_a_filter_only_the_server_matches_runs_the_server_alone(): void

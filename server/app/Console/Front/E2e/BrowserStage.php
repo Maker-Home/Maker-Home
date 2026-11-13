@@ -31,8 +31,11 @@ use App\Console\Front\Workplace;
  * When Playwright ends, passing or failing, or the front is interrupted, the front lets the run lock go.
  * The holder sees that, stops what it started, drops its database and reports that it stopped; the front
  * waits for that, says why when the stage had stopped by itself during the run, moves the run's HTML
- * report to `tests/e2e/report/`, the one thing a run leaves, removes the folder and only then lets the
- * folder lock go. A front that dies without a word lets both go, so its stage still comes down, and the
+ * report to `tests/e2e/report/`, removes the folder and only then lets the folder lock go. Beside the
+ * report a run leaves only the stage's two logs, and it removes an earlier run's before it starts, so the
+ * logs there are always the last run's. It writes nothing in either app's storage folder in the
+ * checkout: the front looks at both before the stage is built and again after it is down, and a run
+ * that changed them fails, naming what changed ({@see CheckoutStorage}). A front that dies without a word lets both go, so its stage still comes down, and the
  * next run removes its folder. Two runs at once share nothing: each has its own folder, database, ports
  * and Playwright container.
  *
@@ -62,6 +65,12 @@ final readonly class BrowserStage implements BrowserTestRunner
 
     /** The holder's exit code, written in the run's folder once it has ended. */
     public const string HOLDER_EXIT = 'holder.exit';
+
+    /** The server's log the stage publishes in the browser tests' folder, for a person to read. */
+    public const string SERVER_LOG = 'serverLog';
+
+    /** The frontend's log the stage publishes there. */
+    public const string FRONTEND_LOG = 'frontendLog';
 
     /** The lock every run shares and an install of the packages takes alone, inside the browser tests' folder. */
     public const string PACKAGES_LOCK = 'node_modules.lock';
@@ -139,28 +148,64 @@ final readonly class BrowserStage implements BrowserTestRunner
             return ExitCode::Error->value;
         }
 
+        $this->removeLastLogs($folder);
+        $storage = CheckoutStorage::look($this->workplace->root);
         $run = StageRunFolder::open($folder.'/'.self::RUNS);
         $previous = $this->catchInterrupts($run);
         $stage = null;
+        $exit = ExitCode::Error->value;
         try {
             $stage = $this->startStage($run);
-            if ($stage === null) {
-                return ExitCode::Error->value;
+            if ($stage !== null) {
+                $playwright = $this->starter->start($this->playwrightCommand($run, $stage, $projects, $passThrough), $this->workplace->root);
+                while (($exit = $playwright()) === null) {
+                    usleep(self::LOOK_EVERY);
+                }
+                if ($exit !== 0) {
+                    $this->terminal->error("The browser tests failed (Playwright exited {$exit}).");
+                }
             }
-            $playwright = $this->starter->start($this->playwrightCommand($run, $stage, $projects, $passThrough), $this->workplace->root);
-            while (($exit = $playwright()) === null) {
-                usleep(self::LOOK_EVERY);
-            }
-            if ($exit !== 0) {
-                $this->terminal->error("The browser tests failed (Playwright exited {$exit}).");
-            }
-
-            return $exit;
         } finally {
             $this->takeDown($run, $stage !== null);
             $this->restoreInterrupts($previous);
             $packages->flock(LOCK_UN);
         }
+        if (! $this->checkoutUntouched($storage)) {
+            return $exit === 0 ? ExitCode::Error->value : $exit;
+        }
+
+        return $exit;
+    }
+
+    /**
+     * Remove the logs an earlier run published, so the ones there after this run are this run's: the
+     * stage publishes the frontend's only when it wrote something.
+     *
+     * @param  string  $folder  The browser tests' folder.
+     */
+    private function removeLastLogs(string $folder): void
+    {
+        foreach ([self::SERVER_LOG, self::FRONTEND_LOG] as $log) {
+            if (is_file($folder.'/'.$log)) {
+                @unlink($folder.'/'.$log);
+            }
+        }
+    }
+
+    /**
+     * Whether the run left the checkout's storage folders as it found them, said when it did not.
+     *
+     * @param  CheckoutStorage  $before  How they stood before the stage was built.
+     */
+    private function checkoutUntouched(CheckoutStorage $before): bool
+    {
+        $changes = CheckoutStorage::look($this->workplace->root)->changesSince($before);
+        if ($changes === []) {
+            return true;
+        }
+        $this->terminal->error("The browser stage wrote into the checkout's storage, which a stage never does:\n".implode("\n", $changes));
+
+        return false;
     }
 
     /**

@@ -26,6 +26,7 @@ final readonly class Menu
         'test e2e' => 'The browser tests',
         'test all' => 'PHPUnit, then the browser tests; stops at the first failure',
         'test sandbox' => 'The tests that call providers\' sandboxes; run on purpose only',
+        'test stage' => 'The browser stage brought up and taken down for real; run on purpose only',
     ];
 
     /**

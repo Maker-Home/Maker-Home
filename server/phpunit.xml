@@ -39,11 +39,13 @@
         Groups the default run leaves out. Naming one with the group option runs it.
         phaseGate: the checks that the phase is whole, taken into the default run when the phase closes.
         sandbox:   tests that call a provider's own test system (mh test sandbox).
+        stage:     the browser stage's holder brought up for real, slow and heavy (mh test stage).
     -->
     <groups>
         <exclude>
             <group>phaseGate</group>
             <group>sandbox</group>
+            <group>stage</group>
         </exclude>
     </groups>
 

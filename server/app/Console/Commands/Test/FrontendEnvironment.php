@@ -8,7 +8,9 @@ namespace App\Console\Commands\Test;
  * The reference frontend's whole environment on a browser stage ({@see StageCommand}), as `env -i` gives
  * it: its own short block (docs/design.md OPS-20, OPS-21) and nothing of the server's, so the frontend
  * holds no database credential and no master key. Its key and its client are placeholders, since the
- * stage's database registers neither; its session store's key is the stage's own.
+ * stage's database registers neither; its session store's key is the stage's own. Its storage folder is
+ * the stage's, which the frontend reads only because the built-in server is started to put the
+ * environment where Laravel looks for it ({@see BuiltInServer}).
  */
 final readonly class FrontendEnvironment
 {
@@ -52,5 +54,18 @@ final readonly class FrontendEnvironment
         ];
 
         return array_map(static fn (string $variableName, string $value): string => $variableName.'='.$value, array_keys($variables), array_values($variables));
+    }
+
+    /**
+     * The command that serves the frontend with only these variables, as the stage starts it.
+     *
+     * @param  list<string>  $variables  The variables, as {@see variables()} gives them.
+     * @param  string  $listenOn  The address it listens on, as `127.0.0.1:41001`.
+     * @param  string  $frontend  The frontend's root folder.
+     * @return list<string>
+     */
+    public static function command(array $variables, string $listenOn, string $frontend): array
+    {
+        return ['env', '-i', ...$variables, ...BuiltInServer::command($listenOn, BuiltInServer::router($frontend))];
     }
 }

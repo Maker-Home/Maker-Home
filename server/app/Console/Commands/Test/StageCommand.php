@@ -24,9 +24,10 @@ use Tests\TestRun;
  * directory, Laravel's storage, a log and a master key of its own, the testing environment, and a
  * database of the run's name, which `mh:db:install` fills with every migration. On that database, on
  * free ports of the container's loopback, it starts the server under PHP's built-in web server, as
- * `artisan serve` runs it; the reference frontend the same way, with a short environment of its own and
- * nothing of the server's ({@see FrontendEnvironment}), calling the server on the loopback; and a queue
- * worker. Each is tied to this process ({@see StageProcess}), so none outlives it. It reports in the
+ * `artisan serve` runs it, but with the environment where Laravel reads its storage path ({@see
+ * BuiltInServer}), so neither app writes into the checkout; the reference frontend the same way, with a
+ * short environment of its own and nothing of the server's ({@see FrontendEnvironment}), calling the
+ * server on the loopback; and a queue worker. Each is tied to this process ({@see StageProcess}), so none outlives it. It reports in the
  * run's folder ({@see StageStatus}): starting, then ready with both addresses as the browser names them
  * (`server.localhost` and `frontend.localhost`, each with its port), or failed with why. Ready means
  * answered: the server's health address and the frontend's home page have each answered 200, and the
@@ -74,12 +75,6 @@ final class StageCommand extends Command
     /** How long a process is given to end after SIGTERM, in seconds. */
     private const float STOP_GRACE_SECONDS = 5.0;
 
-    /** Laravel's router for PHP's built-in web server, as `artisan serve` uses it, from an app's root. */
-    private const string ROUTER = 'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php';
-
-    /** PHP's options for every program of the stage: the debugger off, since nothing listens for it. */
-    private const array PHP_OPTIONS = ['-d', 'xdebug.mode=off'];
-
     /** The signals that end the holder. */
     private const array SIGNALS = [SIGINT, SIGTERM, SIGHUP];
 
@@ -119,7 +114,7 @@ final class StageCommand extends Command
         $this->report($folder, $this->status);
 
         try {
-            $run = TestRun::start($repository.'/'.BrowserStage::FOLDER.'/serverLog');
+            $run = TestRun::start($repository.'/'.BrowserStage::FOLDER.'/'.BrowserStage::SERVER_LOG);
         } catch (\Throwable $failure) {
             $this->report($folder, $this->status->becoming(StageState::Stopped, 'its world could not be made: '.$failure->getMessage()));
 
@@ -198,14 +193,14 @@ final class StageCommand extends Command
         } catch (\RuntimeException|\PDOException $failure) {
             return 'its database could not be made: '.$failure->getMessage();
         }
-        $install = StageProcess::start('the install', [PHP_BINARY, ...self::PHP_OPTIONS, 'artisan', 'mh:db:install'], $app->basePath(), $run->temporaryDirectory.'/install.out');
+        $install = StageProcess::start('the install', [PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'mh:db:install'], $app->basePath(), $run->temporaryDirectory.'/install.out');
         if ($install->wait() !== 0) {
             return "mh db install failed:\n".$install->lastLines();
         }
 
         $server = $this->serve('the server', fn (int $port): array => [
             'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $port),
-            PHP_BINARY, ...self::PHP_OPTIONS, '-S', self::LISTEN_ON.':'.$port, $app->basePath().'/'.self::ROUTER,
+            ...BuiltInServer::command(self::LISTEN_ON.':'.$port, BuiltInServer::router($app->basePath())),
         ], $app->publicPath(), $run->temporaryDirectory.'/server.out', self::SERVER_HOST, self::SERVER_ANSWERS_AT);
         if (is_string($server)) {
             return $server;
@@ -214,12 +209,12 @@ final class StageCommand extends Command
         // Started before the frontend, so one that fails as it boots has had that long to show it.
         $worker = StageProcess::start('the worker', [
             'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server),
-            PHP_BINARY, ...self::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1',
+            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1',
         ], $app->basePath(), $run->temporaryDirectory.'/worker.out');
         $this->running[] = $worker;
 
         $frontend = $repository.'/referenceFrontend';
-        if (! is_file($frontend.'/'.self::ROUTER)) {
+        if (! is_file(BuiltInServer::router($frontend))) {
             return 'the reference frontend has no vendor/ to run with: start its container once, which installs it';
         }
         $frontendStorage = $this->frontendStorage($run);
@@ -231,10 +226,9 @@ final class StageCommand extends Command
             $this->address(self::SERVER_HOST, $server),
             $sessionStoreKey,
         );
-        $frontendPort = $this->serve('the frontend', fn (int $port): array => [
-            'env', '-i', ...$environment,
-            PHP_BINARY, ...self::PHP_OPTIONS, '-S', self::LISTEN_ON.':'.$port, $frontend.'/'.self::ROUTER,
-        ], $frontend.'/public', $run->temporaryDirectory.'/frontend.out', self::FRONTEND_HOST, self::FRONTEND_ANSWERS_AT);
+        $frontendPort = $this->serve('the frontend', fn (int $port): array => FrontendEnvironment::command(
+            $environment, self::LISTEN_ON.':'.$port, $frontend,
+        ), $frontend.'/public', $run->temporaryDirectory.'/frontend.out', self::FRONTEND_HOST, self::FRONTEND_ANSWERS_AT);
         if (is_string($frontendPort)) {
             return $frontendPort;
         }
@@ -326,7 +320,7 @@ final class StageCommand extends Command
         }
         $this->running = [];
         $log = $run->temporaryDirectory.'/frontendLog';
-        $published = $repository.'/'.BrowserStage::FOLDER.'/frontendLog';
+        $published = $repository.'/'.BrowserStage::FOLDER.'/'.BrowserStage::FRONTEND_LOG;
         if (is_file($log) && @copy($log, $published.'.'.$run->name)) {
             @rename($published.'.'.$run->name, $published);
         }

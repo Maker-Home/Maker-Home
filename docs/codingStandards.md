@@ -372,6 +372,7 @@ mh test phpunit unit           Unit tests only
 mh test phpunit integration    Integration tests only
 mh test e2e                    Every browser test, with an HTML report
 mh test e2e portal             One browser project
+mh test stage                  The test that brings a real browser stage up and takes it down. Left out of the default runs
 mh test sandbox                The provider sandboxes. Run on purpose, never as part of a gate
 mh lint                        The formatter, the code checker and the standards test, on demand
 mh lint --fix                  The same, with the formatter rewriting the files
@@ -400,7 +401,7 @@ mh lint standards              The standards test alone
 ### Browser tests (Playwright)
 - **One command builds the stage and takes it down.** It creates a fresh database with every migration applied, seeds it through the same fixture classes PHPUnit uses, starts the API and the reference frontend on free ports against that database, runs Playwright, and stops everything. The development database and servers are never touched.
 - **The browser reaches the test servers by local host names,** names ending in `.localhost`, on the server container's network, and never by a service name. A browser keeps the frontend's cookie and the sign-in pages' cookie (**JavaScript**) only in a secure context, and a service name over plain HTTP is not one (`docs/design.md` OPS-27, SEC-18). The ports are still free ones, never fixed.
-- **Seed data is known, not guessed.** Setup writes the ids it made to `tests/e2e/testData.json`. A spec reads them from there and never hard-codes an id.
+- **Seed data is known, not guessed.** Setup writes the ids it made to a file in the run's own folder, `tests/e2e/runs/<run>/testData.json`, so that two runs at once do not share it. A spec reads them from there and never hard-codes an id.
 - **Projects follow the faces and their screens,** each in its own directory under `tests/e2e/`:
 
   | Project | Screen | Covers |

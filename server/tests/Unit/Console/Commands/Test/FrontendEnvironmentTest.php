@@ -5,10 +5,40 @@ declare(strict_types=1);
 namespace Tests\Unit\Console\Commands\Test;
 
 use App\Console\Commands\Test\FrontendEnvironment;
+use App\Console\Commands\Test\StageCommand;
+use App\Console\Front\E2e\CheckoutStorage;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\E2e\ServedApp;
 
 final class FrontendEnvironmentTest extends TestCase
 {
+    private ?ServedApp $served = null;
+
+    public function test_the_frontend_served_as_the_stage_serves_it_keeps_its_sessions_and_views_in_the_storage_it_is_given(): void
+    {
+        $checkout = dirname(__DIR__, 6);
+        $stage = sys_get_temp_dir().'/frontendStage'.bin2hex(random_bytes(4));
+        $storage = $stage.'/frontendStorage';
+        foreach (['framework/cache/data', 'framework/sessions', 'framework/views', 'logs', 'bootstrapCache'] as $inside) {
+            mkdir($storage.'/'.$inside, 0700, true);
+        }
+        $before = CheckoutStorage::look($checkout);
+        $variables = FrontendEnvironment::variables($stage, $storage, 'http://127.0.0.1:9', 'http://server.localhost:9', str_repeat('ab', 32));
+        $this->served = ServedApp::start(
+            static fn (string $listenOn): array => FrontendEnvironment::command($variables, $listenOn, $checkout.'/referenceFrontend'),
+            $checkout.'/referenceFrontend/public',
+            $stage.'/frontend.out',
+        );
+
+        [$status, $body] = $this->served->get(StageCommand::FRONTEND_HOST, '/no-page-is-here');
+        $this->served->stop();
+
+        $this->assertSame(404, $status, $body);
+        $this->assertCount(1, glob($storage.'/framework/sessions/*') ?: [], 'the session is kept in the stage\'s storage');
+        $this->assertNotSame([], glob($storage.'/framework/views/*.php') ?: [], 'the page\'s views are compiled into the stage\'s storage');
+        $this->assertSame([], CheckoutStorage::look($checkout)->changesSince($before));
+    }
+
     public function test_the_frontend_gets_exactly_its_own_short_block(): void
     {
         $variables = $this->variables();
@@ -51,6 +81,12 @@ final class FrontendEnvironmentTest extends TestCase
         $this->assertMatchesRegularExpression('/^mhk_stageFront_[0-9a-f]{32}$/', $first['MH_FRONTEND_KEY']);
         $this->assertNotSame($first['MH_FRONTEND_KEY'], $second['MH_FRONTEND_KEY']);
         $this->assertNotSame($first['MH_CLIENT_SECRET'], $second['MH_CLIENT_SECRET']);
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->served?->stop();
     }
 
     /**
