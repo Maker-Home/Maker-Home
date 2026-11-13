@@ -30,6 +30,9 @@ docker compose up -d
                                       The samples include a system admin, admin@example.org, with the password admin
 ./mh signIn make-signing-key          A database installed before the signing pair was made at install; it makes none where one is in place
 docker compose restart mh-server      After either of the two above that made the signing pair, so PHP-FPM can read it
+./mh dev check-sign-in                Walk the sign-in round trip on this site as the sample admin, from the frontend to the
+                                      portal and out again, and say whether each step worked. It checks from inside the
+                                      stack, so it does not prove what a browser on the host sees of the certificate
 ./mh admin add <email> --name="<name>"   A system admin, with a one-time link that sets their password
 ```
 

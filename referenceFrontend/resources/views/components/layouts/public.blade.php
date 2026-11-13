@@ -1,6 +1,7 @@
 {{--
     The public face's layout: a top bar with the public pages and the way in, for anyone, on a phone and
-    on a desktop (docs/design.md section 5.4). It never needs a session, so an error page can use it.
+    on a desktop (docs/design.md section 5.4), and for a signed-in person that they are, their portal and
+    the way out. It never needs a session, so an error page can use it.
 --}}
 @props(['title'])
 @php
@@ -17,7 +18,12 @@
                 <a class="navbar-brand pe-0 pe-md-3" href="{{ route('public.home') }}">MakerHome</a>
                 <div class="navbar-nav flex-row order-md-last">
                     @if ($signedIn)
-                        <a class="btn btn-primary" href="{{ route('portal.home') }}">Your portal</a>
+                        <span class="align-self-center me-2" data-testid="signedIn">Signed in</span>
+                        <a class="btn btn-primary me-2" href="{{ route('portal.home') }}">Your portal</a>
+                        <form method="post" action="{{ route('signOut') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-secondary">Sign out</button>
+                        </form>
                     @else
                         <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => route('portal.home', [], false)]) }}">Sign in</a>
                     @endif

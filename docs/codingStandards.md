@@ -281,6 +281,7 @@ Scheduled jobs run on Laravel's scheduler, with two additions of this project's 
   mh admin add <email>         Add a system admin and print their one-time sign-in link (the first one, a new one, or to restore access, which resets a second factor the person has)
   mh admin sign-everyone-out   Sign everyone out and end every personal token. Run on the server after a breach
   mh client add                Register a client and print its id and its secret once (the first client, and the development client)
+  mh dev check-sign-in         Walk the sign-in round trip on the development site as the sample admin and say which step fails. Refused outside development
   mh backup run                Make a backup now and send it to the destination
   mh backup restore-test       Restore a backup into a scratch database and check it
   mh backup status             Show the last good backup and the last tested restore
@@ -288,7 +289,7 @@ Scheduled jobs run on Laravel's scheduler, with two additions of this project's 
   mh backup decrypt <name>     Write a backup's decrypted contents to standard output (proposed, R84)
   ```
 
-- **What each maps to.** `mh db`, `mh api`, `mh lint`, `mh config`, `mh admin`, `mh client`, `mh backup` and `mh oneoff` are artisan commands under `mh:db:`, `mh:api:`, `mh:lint:`, `mh:config:`, `mh:admin:`, `mh:client:`, `mh:backup:` and `mh:oneoff:`. `mh cron` is Laravel's own scheduler commands (**Scheduled jobs and background work**). `mh update` and `mh test` are `mh`'s own.
+- **What each maps to.** `mh db`, `mh api`, `mh lint`, `mh config`, `mh admin`, `mh client`, `mh dev`, `mh backup` and `mh oneoff` are artisan commands under `mh:db:`, `mh:api:`, `mh:lint:`, `mh:config:`, `mh:admin:`, `mh:client:`, `mh:dev:`, `mh:backup:` and `mh:oneoff:`. `mh cron` is Laravel's own scheduler commands (**Scheduled jobs and background work**). `mh update` and `mh test` are `mh`'s own.
 - Run with no arguments on a terminal, it shows a menu, made from artisan's own list of commands.
 - **A write from the command line names the person it is made for** (`docs/design.md` OPS-31). A command or a one-off script that changes a record takes that person as a parameter, `--for`, and writes nothing without one. The audit path records the entry as the command line's, with the host and the operating-system account, for that person.
 - **The first system admin is made by the tool, on the server, and in no other way** (`docs/design.md` OPS-31). No page that can be opened without signing in sets the system up or makes an admin (OPS-9). The same tool is the only way to restore access when no system admin can sign in (SEC-61).
