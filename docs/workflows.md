@@ -15,7 +15,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-2 | Joining online | Visitor |
 | W-3 | Orientation, the access card and first entry | New member, instructor |
 | W-4 | Adding a person to a Family plan | Payer, new person |
-| W-87 | A member under 18, and turning 16 or 18 | Young member, guardian |
+| W-87 | A member under 18, and turning 16 or 18 | Child, guardian |
 | W-5 | A renewal succeeds | System |
 | W-6 | A renewal fails and is recovered | Member, system, admins |
 | W-7 | A renewal fails and is never fixed | System, admins |
@@ -126,7 +126,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | **Leaving Wild Apricot** | | |
 | W-77 | Proving the saved cards can be used | Treasurer, volunteers |
 | W-85 | Taking an inventory of what is in Wild Apricot | System admin |
-| W-104 | Finding the PayPal field and replacing the legacy program | System admin, treasurer |
+| W-104 | Confirming the PayPal fields and replacing the legacy program | System admin, treasurer |
 | W-71 | An import run and its comparison | System admin |
 | W-72 | Members claim their records | Member |
 | W-78 | Shadow billing, then switching members in groups | Treasurer, system admin |
@@ -177,8 +177,8 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 8. The member lets themselves in with the card or the badge (W-26).
 
 **Ends with:** a member with access: a card, a badge and a first entry on the record.
-**Goes wrong:** the card is already bound to someone (refused, ACC-18); the member already has a card (binding the new one unbinds the old); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
-**Needs:** MEM-5, MEM-6, MEM-18, SEC-35, CERT-3, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
+**Goes wrong:** the card is already bound to someone (refused, ACC-18); the member already has a card (the new one is bound beside it, since a person can hold more than one, ACC-6); the member misses orientation (W-47 applies; the "Members without access yet" queue shows them); the member tries a door before orientation (refused with "Orientation needed", and they are still a member).
+**Needs:** MEM-5, MEM-6, MEM-18, SEC-35, CERT-3, ACC-6, ACC-18, PRM-3, NTF-9, EVT-9, EVT-10, QUE-3.
 
 ### W-4 Adding a person to a Family plan
 **Who:** the payer and the person being added. **Starts when:** the payer adds them in the portal.
@@ -189,7 +189,7 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 5. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, changes the payment method, or adds and takes off a person.
 
 **Ends with:** a second member on the same household, with their own sign-in, credentials, certifications and vote.
-**Goes wrong:** the address is already someone's sign-in address (the page answers the payer the same way whether it is on file or not, and never says whose it is); the person has no address of their own, as a young child has none (they are on record with no sign-in, and their guardian acts for them from the guardian's own, W-87).
+**Goes wrong:** the address is already someone's sign-in address (the page answers the payer the same way whether it is on file or not, and never says whose it is); the person has no address of their own, as a young child has none (they are on record with no sign-in, and their guardian acts for them from the guardian's own, W-87); the person's date of birth is not on record (until it is, they see of the account what a person under 18 sees, PRM-15).
 **Needs:** MEM-2, MEM-3, MEM-20, AGR-5, SEC-16, SEC-32, API-13, PRM-15.
 
 ### W-87 A member under 18, and turning 16 or 18
@@ -506,8 +506,8 @@ A card entered from a failed-payment link is W-6.
 ### W-30 A lost phone or a lost card
 1. From any signed-in browser the member revokes the lost phone's enrollment. An admin who holds the permission to bind and unbind cards can revoke it for them.
 2. The lost phone was signed in as well, so the member ends that sign-in session, or signs out everywhere (W-107). As the setting starts, signing out everywhere also revokes every enrollment.
-3. For a card, the membership role binds a new one to the member, in person. A person has one active card, so binding the new one unbinds the old. With no new card to hand, the old one is unbound by itself, under the same permission.
-4. The old credential is refused from that moment. The member is told on every channel they have that their card changed.
+3. For a card, the membership role replaces the lost card with a new one, in person. Another card the member holds is not touched, since a person can hold more than one. With no new card to hand, the lost one is unbound by itself, under the same permission.
+4. The lost credential is refused from that moment. The member is told on every channel they have that their card changed.
 
 **Needs:** POR-5, POR-16, ACC-6, ACC-18, ACC-28, SEC-21, NTF-9, PRM-3.
 
@@ -852,14 +852,14 @@ An address whose owner marked a message as spam goes on the list too. It still g
 **Needs:** NTF-3, MSG-9.
 
 ### W-60 Slack accounts matched, and channels that follow the roll
-1. The system finds the member's Slack account by itself, by matching their email address. The member does nothing.
+1. The system finds the member's Slack account by itself: from the account id the import brought from Wild Apricot, or else by matching their email address. The member does nothing.
 2. They are added to the automatic channels tied to lists they belong to. At the start that is the members' channel; an admin adds and removes automatic channels on a settings screen.
 3. When they stop qualifying they are removed from those channels automatically, and told. For the members' channel that is once a membership has lapsed past its grace period, never during it. Coming back adds them again.
 
 A course's own channel is named in W-34 and filled in W-95.
 
 **Goes wrong:** no Slack account has that email address (the member shows on the admins' list of people with no account, and an admin can tie the two by hand); the account is already tied to another person (refused); the workspace's Slack plan does not let the system add or remove people (admins get a one-step prompt for each instead).
-**Needs:** SLK-2, SLK-3, SLK-4.
+**Needs:** SLK-2, SLK-3, SLK-4, MIG-2.
 
 ### W-61 Addressing a notification to a Slack channel
 1. A system admin opens a notification in the catalogue and adds a Slack channel to who it is sent to, with the wording, and sends a test. It is the same screen that sets its email and text wording.
@@ -880,6 +880,8 @@ A course's own channel is named in W-34 and filled in W-95.
 6. The person is told when the sign-in is from a device not seen before.
 7. The browser stays signed in while it is used: a member's phone for weeks. A role's powers lapse sooner, and return with the second factor (W-62).
 8. In the portal the person sees where they are signed in, and can end any one of them or all of them. Signing out on a phone also discards that phone's badge key (W-25).
+
+A person with no sign-in yet sets one up on the same pages, from a link sent to them: on joining (W-2), on being added to a Family plan (W-4), on claiming a record (W-72), or from the command line tool (W-113). A page that asks for a new password says the least length and suggests a longer one (SEC-20).
 
 **Ends with:** a sign-in session in that browser, with what the person's own roles allow.
 **Goes wrong:** the address is not on file, or the password is wrong (the answer is the same, takes the same time, and never says which part was wrong); wrong guesses are repeated (the answers slow down, and the real member is never locked out); the password is right but shorter than the least length that applies to the person now (the page says so, and they come in by an emailed link and choose a longer one); wrong second-factor codes are repeated (after the first few, the next answer waits, a minute at first and an hour at most, and a browser where the second factor was already given is not held to it); the link has run out or was already used (they ask for another); the button on the link's page is pressed twice (it counts as one press); someone else keeps asking for links to the person's address (a link that has not expired still works, and a browser that has signed in before as that person is not held to the limit); the password is forgotten (a reset link, which works once and for minutes, leads to the sign-in pages; the new password ends every other sign-in session, and the person is told); the browser is already signed in at the sign-in pages (it is not asked again).
@@ -1007,9 +1009,11 @@ An app that other people use is W-100.
 5. Signed in, they are asked for what makes the install the hackerspace's own: its name, its logo and the rest. They give the other roles (W-65). The plans are entered by the treasurer's role, which alone creates and changes them.
 6. Later, when no system admin can sign in, as when the only one has lost their second factor, the same tool restores access. Run for that person, it asks to confirm, resets their second factor and prints a new one-time link. Only the named holders of a shell on the server can run it, and it is recorded the same way.
 
+A later client is registered, changed or removed by a signed-in system admin, with a fresh proof each time (W-108, API-14). On a development machine the sample data makes a sample system admin, who signs in at once with nothing to set up (OPS-37).
+
 **Ends with:** a system admin who can sign in, and a record of how that came about.
 **Goes wrong:** the last system admin is about to be removed (refused); a person who has left the role still has a shell (the list of who has one is reviewed with the report of roles and their last use).
-**Needs:** OPS-9, OPS-14, OPS-31, API-13, API-14, SEC-2, SEC-61, AUD-1, PRM-3, PRM-7, PRM-8.
+**Needs:** OPS-9, OPS-14, OPS-31, OPS-37, API-13, API-14, SEC-2, SEC-59, SEC-61, AUD-1, PRM-3, PRM-7, PRM-8.
 
 ### W-114 The nightly backup, and testing a restore
 **Who:** the system; a system admin who has a shell on the server. **Starts when:** each night, by itself; and when a restore is to be tested.
@@ -1034,7 +1038,7 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 When a role ends or its holder is suspended, an integration key they made with chosen permissions holds only what they still hold. A system admin who holds those permissions replaces the key to take it over (PRM-12).
 
 **Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused).
-**Needs:** PRM-2 to PRM-7, PRM-12, SEC-2, SEC-3, SEC-11, SEC-59.
+**Needs:** PRM-2 to PRM-7, PRM-12, SEC-2, SEC-3, SEC-11, SEC-59. **Open:** question 68.
 
 ### W-88 Changing what a role or an age band may do
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
@@ -1088,7 +1092,7 @@ Withdrawn (D148). Members are not asked to confirm their details on a schedule. 
 1. A system admin adds a webhook, with a fresh proof (W-108): the address and the hooks it should receive.
 2. A delivery carries ids and the names of the fields that changed, and no personal values.
 3. To send personal values, the subscription is marked as carrying personal data, which needs the permission to export it. Each delivery then counts as an export, and the board's role is told afterwards that data goes to a new outside address.
-4. Each delivery is signed with a secret of that subscription, over the body and the time, and is retried on failure. It is listed in the delivery log, where an admin with the permission can replay it.
+4. Each delivery is signed with a secret of that subscription, over the body and the time, and is retried on failure. It is listed in the delivery log, where an admin with the permission can replay it. Changing the subscription's address makes a new secret, which is shown once.
 
 **Goes wrong:** the address resolves to a private address, such as the server itself or something inside the building (refused, at every delivery and not only when it is saved); the address answers with a redirect (not followed).
 **Needs:** INT-7, INT-8, REP-7, PRM-8, SEC-59, SEC-65.
@@ -1117,7 +1121,9 @@ Withdrawn (D148). Members are not asked to confirm their details on a schedule. 
 
 A reader's key works only from the building's own network, so one carried away opens nothing from outside (W-99).
 
-**Needs:** SEC-22, SEC-29, SEC-3, SEC-60, ACC-11, ACC-13, ACC-18.
+A key that has not been taken, and whose secret is to change, is replaced and not revoked: in one step, with a fresh proof (W-108). Whoever replaces it becomes its maker, and system admins see the replacement in their daily summary (PRM-12, SEC-28).
+
+**Needs:** SEC-22, SEC-28, SEC-29, SEC-3, SEC-59, SEC-60, ACC-11, ACC-13, ACC-18, PRM-12.
 
 ### W-112 Someone tries codes at a reader
 **Who:** the system; admins when the alert comes. **Starts when:** a reader keeps sending codes that belong to nobody: someone is holding made-up codes to its scanner, or is using its key from inside the building.
@@ -1169,7 +1175,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 ## Leaving Wild Apricot
 
 ### W-71 An import run and its comparison
-1. A system admin starts a dry run. Nothing is written.
+1. A system admin starts a dry run. Nothing is written. A person at the source is matched to a person here by their email address (MIG-3).
 2. The comparison shows the counts and totals on both sides, and every record that could not be placed (MIG-3).
 3. Problems are fixed at the source or in the importer, and the run is repeated until the comparison is clean. Then it runs for real, and again on a schedule.
 4. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23).
@@ -1210,9 +1216,9 @@ Two parts of this exist from launch and are not Later. A member's own script has
 **Ends with:** the importer's scope set from what is really there.
 **Needs:** MIG-21, MIG-2, MIG-13, MIG-20.
 
-### W-104 Finding the PayPal field and replacing the legacy program
+### W-104 Confirming the PayPal fields and replacing the legacy program
 **Who:** a system admin and the treasurer. **Starts when:** the account inventory is run.
-1. The inventory test (W-85) names the field in Wild Apricot that holds each legacy member's PayPal subscription value, and checks it against the PayPal payments on record.
+1. The fields in Wild Apricot that hold each legacy member's PayPal subscription id and PayPal address are named (`migrationPlan.md`, step 2.9). The inventory test (W-85) confirms them, and checks the subscription id against the PayPal payments on record.
 2. The legacy program's code, settings and logs are read, and what it does is written down.
 3. The live subscriptions in the PayPal account are counted and compared with the field.
 4. The importer copies each value across with its member.

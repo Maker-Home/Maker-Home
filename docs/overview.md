@@ -43,6 +43,7 @@ The last column gives the requirement, decision, section or question in `design.
 | What a departing member still holds | Launch | Hand | MEM-19 |
 | Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 |
 | A guardian on record for a person under 18, who signs the waiver for them | Launch | Asked | AGE-8, AGR-8 |
+| A child sees who their guardians are, with each one's name and contact details. A person under 18 on a family account sees who is on it, who pays and which plan it is, and nothing more of the account | Launch | Asked | PRM-15, D186, D187 |
 | Age rules set on each device, room and class: alone, with a guardian present, or not at all | Launch | Asked | AGE-4, PRM-13 |
 | Age and guardian presence enforced at doors, devices and registration | Launch | Asked | AGE-5, AGE-6, AGE-10 |
 | Rules change by themselves on a sixteenth and eighteenth birthday | Launch | Asked | AGE-7 |
@@ -144,6 +145,7 @@ The last column gives the requirement, decision, section or question in `design.
 | One reader guarding several devices | Launch | Useful | ACC-20 |
 | Rotating badge on the phone, made offline | Launch | Asked | ACC-5 |
 | Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 |
+| A person can hold more than one access card at once, and each is replaced or unbound by itself | Launch | Asked | ACC-6, D195 |
 | Today's access card system asks the member system's API: card number in, approval or not out, and nothing else | Launch | Asked | ACC-21 |
 | Card access switched off device by device and retired over time, with a report of who still uses it | Launch | Asked | ACC-22 |
 | Device sessions, set for each device: on only for a set time, or on and off | Launch | Asked | ACC-9 |
@@ -181,7 +183,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Drop-in events with no registration | Launch | WA | EVT-28 |
 | Categories, rooms and online events | Launch | WA | EVT-29 |
 | Room clashes refused; private room bookings | Launch | Hand | EVT-25, EVT-26 |
-| Posted to Meetup, a Slack channel, Google Calendar and social media: by program where the place allows it, as prepared text for a volunteer where it does not | Launch | Asked | EVT-13, EVT-38 |
+| Posted to Meetup, a Slack channel, Google Calendar and social media: by program where the place allows it, as prepared text for a volunteer where it does not. The Meetup listing is posted by hand | Launch | Asked | EVT-13, EVT-38 |
 | Calendar feeds anyone can subscribe to | Launch | Asked | EVT-14 |
 | Calendar embedded in the hackerspace's website | Launch | WA | EVT-16 |
 | Closure: cancel, tell and refund in one action | Launch | Hand | EVT-27 |
@@ -228,6 +230,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Profile, agreements, notification choices | Launch | WA | POR-9 |
 | Members-only pages and files | Launch | WA | POR-15, CNT-1 to CNT-6 |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 |
+| A dark theme by default on every page of the website, and on the sign-in pages | Launch | Asked | `design.md` section 5.4, D190 |
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 |
 | Device board: free, in use, out of service | Next | Useful | POR-10 |
 | Notification list and push notifications | Next | Useful | POR-13 |
@@ -254,7 +257,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 
 | Feature | When | Why | Requirement |
 |---|---|---|---|
-| A member's Slack account found automatically by their email address, with nothing for the member to do | Launch | Asked | SLK-2 |
+| A member's Slack account found automatically, from the id brought across from Wild Apricot or by their email address, with nothing for the member to do | Launch | Asked | SLK-2, D193 |
 | Invited to Slack at joining | Launch | Hand | SLK-3 |
 | The members' Slack channel follows the roll, adding and removing people automatically; a settings screen adds and removes automatic channels | Launch | Asked | SLK-4 |
 | A Slack channel for everyone who completed a course, named in the course's settings | Launch | Asked | SLK-12 |
@@ -311,9 +314,10 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Two domain names: one for the whole frontend (the public pages, the portal and the admin screens), and one for the back end (the API and the server's own sign-in pages) | Launch | Asked | SEC-19, D138 |
 | Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside. The one limit by place: a reader's key and the card system's key work only from the building's own network | Launch | Asked | SEC-44, SEC-60 |
 | Signing in with an email address and a password or an emailed link, only on the server's own sign-in pages; a website or an app sends the person there and never sees the password | Launch | Asked | API-13, API-14, SEC-20 |
+| A password is at least 8 characters, and a page that asks for a new one suggests 15 or more | Launch | Asked | SEC-20, D191 |
 | A website or an app receives a person's sign-in by OAuth 2, the standard protocol for it, from an established library and not home-made | Launch | Asked | API-14, API-15, D167 |
 | The API safe on the internet: it protects itself, with limits on size and cost | Launch | Asked | APP-1 to APP-3, SEC-47, SEC-48 |
-| A personal token a member makes for their own scripts: it reads their own records and the public calendar, acts for them, and can be revoked at any time | Launch | Asked | APP-6, API-18 |
+| A personal token a member makes for their own scripts: it reads their own records and the public calendar, acts for them, and can be revoked at any time. Making one asks the member to prove again who they are | Launch | Asked | APP-6, API-18, D188 |
 | Members' apps for other people: consent, scopes, registering an app, a sandbox, limits for each app | Later | Asked | APP-4, APP-5, APP-7 to APP-10 |
 | Limits by source and by target | Launch | Asked | SEC-7 |
 | Members reach only their own records, and another person's only through a relationship on record, tested per operation | Launch | Safe | SEC-10 |
@@ -331,7 +335,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | The server protected where it stands: a locked enclosure, an encrypted disk, and copies of its keys held off the premises by roles, never by one person | Launch | Safe | OPS-29, OPS-30 |
 | MakerHome makes its own backups: every night, encrypted, and sent to a folder set in settings. Getting a copy off the premises is left to how that folder is set up. A command tests that a backup can be restored, and a screen shows the last good backup and the last tested restore | Launch | Asked | OPS-3, OPS-34 to OPS-36, D156, D180 |
 | A backup destination off the site, to which MakerHome sends each backup itself | Later | Asked | OPS-34, D180 |
-| The first system admin is made from the command line on the server, which is also the way back in when no system admin can sign in | Launch | Safe | OPS-31 |
+| The first system admin is made from the command line on the server, and the first client, the website, is registered there. The command line is also the way back in when no system admin can sign in | Launch | Safe | OPS-31, API-14 |
 | Each outside account the system stands on is owned by a role, has a second factor, and can be entered by at least two people | Launch | Safe | OPS-32 |
 | Signing in with a passkey in place of a password | Next | Safe | question 32 |
 
@@ -354,6 +358,8 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Feature | When | Why | Requirement |
 |---|---|---|---|
 | A repeatable import with a comparison against Wild Apricot | Launch | Asked | MIG-2, MIG-3 |
+| The import matches a person by their email address, and the name and the date of birth need not agree | Launch | Asked | MIG-3, D189 |
+| The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Meetup id, the Slack account id, and a legacy subscriber's PayPal address and subscription id | Launch | Asked | MIG-2, D193 |
 | The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other kind of record once its phase has built it | Launch | Asked | MIG-6, D179 |
 | An early proof that the saved cards can be used | First | Asked | MIG-10 |
 | A read-only inventory of what is in the Wild Apricot account | First | Asked | MIG-21 |
@@ -373,7 +379,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 |
 | Members switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 |
 | Members claim their records by an emailed link that works once and only sets up their sign-in; a person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | WA | MIG-4, MEM-21 |
-| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is found and checked, and the small program that records their payments in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 |
+| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named, and is confirmed and checked against the account, and the small program that records their payments in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added | Launch | Safe | MIG-26, MIG-42 |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 |
 | No tool is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 |
@@ -395,12 +401,12 @@ A future feature is not scheduled. The design leaves room for it.
 
 ## 3. The order of work
 
-Building has started, with the foundation.
+The foundation, phase 1, is nearly built, and phase 2 is being planned. The phases are built back to back, and nothing is released to the public between them (D183).
 
 Two small tests are still to be run, because the plan leans on their answers. The foundation does not wait for them, and moving the billing does:
 
 1. **Can the saved cards be used?** Members' cards are saved with AffiniPay, in an account the hackerspace owns. The test shows whether MakerHome can see and charge them, so that nobody has to enter a card again.
-2. **What is in Wild Apricot?** A test that changes nothing counts what is there. It also finds the field that ties a member to their PayPal subscription, and whether sales tax is charged there today.
+2. **What is in Wild Apricot?** A test that changes nothing counts what is there. It also confirms the fields the import is to bring, the one that ties a member to their PayPal subscription among them, and reports whether sales tax is charged there today.
 
 The phases, in the order decided (D151):
 
@@ -414,7 +420,7 @@ The phases, in the order decided (D151):
 
 ## 4. Moving off Wild Apricot
 
-The full plan is `migrationPlan.md`. The rules that keep the move safe:
+The full plan is `migrationPlan.md`. Whether the move goes in its stages or in one cutover is decided when the build is done, and the plan stands until then (D183). The rules that keep the move safe:
 
 - Nothing in Wild Apricot is switched off until its replacement has run beside it on real data.
 - Each membership is billed by one system at a time, so nobody can be charged twice.
@@ -488,7 +494,7 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Web pages on the membership site | Replaced by the member system's public pages |
 | Members-only pages and files | Replaced: section 12.1 |
 | Member directory | Replaced: section 7.3 |
-| Custom member fields | Replaced: MEM-13 |
+| Custom member fields | Replaced: MEM-13. The fields the hackerspace keeps there for its other systems are brought across by the import (MIG-2, D193) |
 | Saved searches and built-in reports | Replaced: ADM-1, section 13.2 |
 | Exports to spreadsheets | Replaced: ADM-1 |
 | Sign-in for other sites | Not replaced at launch: each tool is confirmed to sign people in by itself before shutdown (MIG-41). Signing in through the member system is a future feature (section 5.6) |
@@ -546,15 +552,15 @@ For whoever builds it. The reasons behind the plan, and the ideas the design hol
 
 **Why replace Wild Apricot.** Dues are in Wild Apricot and storage is in Square, so chasing what a member owes means looking in two places. Failed payments are followed up by hand. The access cards are checked against a list of their own, not against the member roll. And Wild Apricot cannot do the one thing the building needs: say who may come in and who may use which machine.
 
-**One system, with everything else plugged in.** MakerHome holds the member roll, dues, storage, waivers, tool sign-offs, classes and messages. Everything else the hackerspace already uses plugs into it: the payment companies, email, Slack, Meetup.
+**One system, with everything else plugged in.** MakerHome holds the member roll, dues, storage, waivers, tool sign-offs, classes and messages. Everything else the hackerspace already uses plugs into it: the payment companies, email and Slack.
 
-**Built for Tampa Hackerspace, and not tied to it.** One copy serves one organization. The hackerspace's name, plans, prices and wording are settings, not code, so another organization could run a copy of its own. The code is open source, under the GNU Affero General Public License, and every page of the website links to the source.
+**Built for Tampa Hackerspace, and not tied to it.** One copy serves one organization. The hackerspace's name, plans, prices and wording are settings, not code, so another organization could run a copy of its own. The code is open source, under version 3 of the GNU Affero General Public License or any later version, and every page of the website links to the source.
 
 **How it is put together:**
 
 - **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key. Many different programs are meant to connect, and the website is only the first example of one. So the description of the API that they all build against is written from what the code declares, with nothing guessed, and a check stops any change that would break a program already using it.
 - **Built on Laravel.** The server and the website are each built on Laravel, a widely used framework for PHP. It supplies the everyday plumbing, so that is not written by hand: handling requests, the database and changes to it, background work, scheduled jobs and the command line. The project lead's own ways of working are kept on top of it: a database change can carry slow steps that run afterwards, every scheduled run leaves a record, and every notice that arrives from an outside system is kept in a log and can be played again. What MakerHome builds itself is what is its own: the audit trail, the one place that decides who may do what, the plug-in parts and the rules of signing in.
-- **Plug-in parts for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Meetup, Google Calendar, Slack, social media). Each is a separate part, called a provider, that can be added or swapped without changing the rest.
+- **Plug-in parts for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Google Calendar, Slack, social media; the Meetup listing is posted by hand). Each is a separate part, called a provider, that can be added or swapped without changing the rest.
 - **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing are decided by MakerHome. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and MakerHome only records.
 - **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and is backed up every night to a folder. Getting a copy out of the building is left to how that folder is set up, and a destination off the site is added later. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows.
 - **One address for the website, and one place to sign in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its sign-in page. A password is typed only on that sign-in page: the website, or any other program, sends the person there and never sees it. That hand-off is OAuth 2, the standard protocol for it, and it comes from a widely used library. Nothing about it is home-made, and another program can use ordinary tools for it.

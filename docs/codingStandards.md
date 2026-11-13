@@ -60,7 +60,7 @@ One repository, with a folder for each part that is deployed, named for its role
 - The PHP version is the most current stable one (`docs/design.md` D174), which is 8.5, and the framework is Laravel 13. Each `composer.json` requires both, and the image fixes the release of PHP that runs (`dev/Dockerfile`). When a newer PHP is stable and the framework and every package support it, the version is raised in one change: both `composer.json` files, the image, and whatever the checks then report.
 
 ### Functions
-- **Every function is fully declared.** Each parameter carries a type declaration and a descriptive camelCase name. Every function and method declares its return type, `: void` included. Only `__construct` and `__destruct` are excepted, because PHP forbids a return type there.
+- **Every function is fully declared** (`docs/design.md` D172). Each parameter carries a type declaration and a descriptive camelCase name. Every function and method declares its return type, `: void` included. Only `__construct` and `__destruct` are excepted, because PHP forbids a return type there.
 - **The declared type is what the function really returns:** `true|Refusal`, `?int`, `Membership|Refusal`. Read every `return` statement and every caller before writing it. Never a convenient `mixed`. Never widen a type to make a caller fit: a caller passing the wrong type is the bug and gets its cast at the value's source (a value read from a query string is a string). Where an overridden method of the framework declares a parameter with no type, PHP allows only `mixed` there: it is declared, and the doc comment says the real type.
 - **A doc comment on every function** says what the types cannot: meaning, units, and what each refusal means. A test method's name is its sentence and needs no doc comment; neither do PHPUnit's lifecycle methods.
 - **Every property is typed.** A value object's properties are `readonly`. Where the framework offers an attribute in place of an untyped property to override (`#[Signature]`, `#[Description]`, `#[Table]`, `#[Fillable]`, `#[Guarded]`, `#[Tries]`), the attribute is used. An untyped property is allowed only where the framework declares the property with no type and offers no attribute, and its doc comment gives the type.
@@ -214,7 +214,7 @@ A database change is a Laravel migration. Deferred steps, a free-disk guard and 
   ```
   mh db create <name> [--load-samples]   Create a database from scratch
   mh db install [--load-samples]         Fresh install into an existing database
-  mh db load-samples                     Add the sample data to a development database: the development frontend's client and key. Refused in production
+  mh db load-samples                     Add the sample data to a development database: the sample admin (OPS-37) and the development frontend's client and key. Refused in production
   mh db upgrade                          Apply pending migrations, then record and schedule their deferred steps
   mh db status                           Show the migrations applied and pending, and the state of every deferred step
   mh db reapply [name]                   Run one migration again. For development only
