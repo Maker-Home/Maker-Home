@@ -23,6 +23,9 @@ parameters:
     excludePaths:
         - bootstrap/cache (?)
         - tests/coverage (?)
+    # The checker keeps its result cache inside this app's own storage, so that a second check reads only
+    # what changed, and the check of one app does not overwrite the cache of the other.
+    tmpDir: storage/framework/cache/phpstan
     # The checker's worker processes are capped, so that several checkouts can be checked at once on one
     # machine without exhausting its memory.
     parallel:

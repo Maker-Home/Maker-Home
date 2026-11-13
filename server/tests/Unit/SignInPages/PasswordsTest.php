@@ -8,8 +8,10 @@ use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SettingsReader;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
+use App\Support\SignInPages\PasswordCost;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Contracts\Hashing\Hasher;
+use Illuminate\Hashing\Argon2IdHasher;
 use Tests\Support\SignInPages\ChosenSecondFactors;
 use Tests\Support\SignInPages\CountingHasher;
 use Tests\Support\StaticSettings;
@@ -42,7 +44,7 @@ final class PasswordsTest extends TestCase
         $this->assertNotNull($passwords->refusalOf($alone, str_repeat('b', Passwords::GREATEST_LENGTH + 1)));
     }
 
-    public function test_a_check_for_nobody_is_made_once_against_a_hash_of_the_hasher_s_own_parameters_and_says_no(): void
+    public function test_a_check_for_nobody_is_made_once_against_a_hash_of_the_full_cost_and_says_no(): void
     {
         $real = $this->app->make('hash')->driver();
         $hasher = new CountingHasher($real);
@@ -53,7 +55,9 @@ final class PasswordsTest extends TestCase
 
         $this->assertFalse($passwords->matches(null, 'any password at all'));
         $this->assertSame(1, $hasher->checks);
-        $this->assertFalse($real->needsRehash($standIn), 'The stand-in is made with the method and parameters the hasher uses now.');
-        $this->assertSame($real->info($real->make('x'))['options'], $real->info($standIn)['options']);
+        // The stand-in is held to the full cost, which a test run does not hash at (config/hashing.php).
+        $full = new Argon2IdHasher([...PasswordCost::FULL, 'verify' => true]);
+        $this->assertFalse($full->needsRehash($standIn), 'The stand-in is made with the method and the full cost.');
+        $this->assertSame($full->info($full->make('x'))['options'], $full->info($standIn)['options']);
     }
 }

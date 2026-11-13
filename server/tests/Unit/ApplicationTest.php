@@ -104,6 +104,25 @@ final class ApplicationTest extends TestCase
         $this->assertSame(0, $local->exitCode(), $local->errorOutput());
     }
 
+    public function test_passwords_are_hashed_at_the_full_cost_everywhere_but_in_a_test_run(): void
+    {
+        $show = 'require "vendor/autoload.php"; $app = require "bootstrap/app.php"; '
+            .'$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); echo json_encode(config("hashing"));';
+
+        $this->assertSame('argon2id', config('hashing.driver'));
+        $this->assertSame(['memory' => 1024, 'threads' => 1, 'time' => 1, 'verify' => true], config('hashing.argon'));
+        foreach (['production', 'local', 'somethingElse'] as $environment) {
+            $shown = Process::path(base_path())->env(['MH_ENVIRONMENT' => $environment])->run([PHP_BINARY, '-r', $show]);
+
+            $this->assertSame(0, $shown->exitCode(), $environment.': '.$shown->errorOutput());
+            $this->assertSame(
+                ['driver' => 'argon2id', 'argon' => ['memory' => 65536, 'threads' => 1, 'time' => 4, 'verify' => true], 'rehash_on_login' => true],
+                json_decode($shown->output(), true),
+                $environment,
+            );
+        }
+    }
+
     public function test_an_empty_database_password_is_a_setting(): void
     {
         $booted = Process::path(base_path())->env(['MH_DB_PASSWORD' => ''])->run([PHP_BINARY, 'artisan', 'about', '--only=environment', '--json']);
