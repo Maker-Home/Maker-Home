@@ -73,6 +73,21 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertStringStartsWith('https://frontend.localhost:8191/', FrontendFixture::DEVELOPMENT_RETURN_ADDRESS);
     }
 
+    public function test_the_development_frontend_reaches_the_api_by_a_name_that_is_not_its_own_container(): void
+    {
+        $compose = (string) file_get_contents(dirname(base_path()).'/compose.override.yml');
+        $site = (string) file_get_contents(dirname(base_path()).'/dev/site.conf');
+
+        // An HTTP library answers any name under .localhost with the machine it runs on, so from the
+        // frontend's container server.localhost is the frontend itself and no call would arrive.
+        $this->assertSame(1, preg_match('/^\s+MH_API_URL: http:\/\/([a-z0-9.-]+)$/m', $compose, $found));
+        $name = $found[1] ?? '';
+        $this->assertNotSame('', $name);
+        $this->assertStringEndsNotWith('localhost', $name);
+        $this->assertMatchesRegularExpression('/^\s+'.preg_quote($name, '/').':$/m', $compose, 'The name is a service of the stack.');
+        $this->assertMatchesRegularExpression('/server_name server\.localhost '.preg_quote($name, '/').';/', $site, 'The server\'s site answers to the name.');
+    }
+
     public function test_production_registers_no_client_and_makes_no_key_with_values_that_are_given(): void
     {
         $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));

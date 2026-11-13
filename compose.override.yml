@@ -43,8 +43,11 @@ services:
             - ./referenceFrontend:/srv/makerhome/referenceFrontend:ro
         networks:
             default:
-                # The two host names resolve to the web server inside the stack too, so a service that
-                # calls the API by its address reaches it the way a browser does.
+                # The two host names resolve to the web server inside the stack too, for a program that
+                # asks the stack's name service. An HTTP library does not: it answers any name under
+                # .localhost with its own container. So a service that calls the API uses the web
+                # server's service name, mh-web, which the server's site answers to as well
+                # (dev/site.conf).
                 aliases:
                     - server.localhost
                     - frontend.localhost
@@ -67,7 +70,8 @@ services:
     mh-frontend:
         image: *developmentImage
         # The frontend's own short block, and nothing of the server's (OPS-20, OPS-21): the API's
-        # address as the frontend reaches it and the server's as a browser does, its own key, its id and
+        # address as the frontend reaches it (the web server by its service name, not server.localhost,
+        # which from inside a container is the container itself) and the server's as a browser does, its own key, its id and
         # secret as a registered client, the key that encrypts its session store, the address its pages
         # link to for the source (POR-17), the front's address header (none in development, which has no
         # connector), and where its log goes. The key, the client id and the secret are the development
@@ -76,7 +80,7 @@ services:
         # a test holds them to the values the server's fixture registers.
         environment:
             MH_ENVIRONMENT: local
-            MH_API_URL: http://server.localhost
+            MH_API_URL: http://mh-web
             MH_SIGN_IN_URL: https://server.localhost:8191
             MH_FRONTEND_KEY: mhk_developFront_keyForTheDevelopmentFrontendOnly
             MH_CLIENT_ID: developmentFrontClient
