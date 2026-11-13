@@ -100,10 +100,10 @@ The fields of step 2.9, as the project lead named them. Each is to confirm with 
 
 | Field in Wild Apricot | What it holds | Where it goes in the member system |
 |---|---|---|
-| `primary_hidcardno` | The member's access card number, as the card system knows it | The person's access card, when the doors move (stage 7) |
-| `primary_memberid` | The member's id. What uses it today is to confirm | To confirm |
-| `secondary_hidcardno` | The access card number of a second cardholder on the same membership | That person's access card (stage 7). How the second cardholder is on record is to confirm |
-| `secondary_memberid` | The second cardholder's member id | To confirm |
+| `primary_hidcardno` | The number of the member's access card, as the card system knows it | An access card of the person, when the doors move (stage 7) |
+| `primary_memberid` | The member id kept beside the first card. What uses it today is to confirm | To confirm |
+| `secondary_hidcardno` | The number of the member's second access card, where they have two (D195) | A second access card of the same person (stage 7) |
+| `secondary_memberid` | The member id kept beside the second card | To confirm |
 | `meetupid` | The member's id at Meetup | Kept with the person, to match who came to an event that was listed there (stage 5) |
 | `slackid` | The id of the member's Slack account | The person's chat account, tied by the import. Matching by email address serves a member with none (step 6.6) |
 | `Paypal Email` | The address of the PayPal account a legacy subscriber pays from | Matches a legacy PayPal payment to its member where the subscription id does not (step 2.7) |
