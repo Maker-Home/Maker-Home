@@ -1,0 +1,3 @@
+# The development certificate is made on each machine by dev/webCertificate.sh and never committed.
+*
+!.gitignore

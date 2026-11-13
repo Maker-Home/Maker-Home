@@ -1,0 +1,19 @@
+#!/bin/bash
+# The entrypoint of mh-worker.
+#
+# Why: the worker drains the job queue, `artisan queue:work` on the database queue. It exits on purpose
+# after 500 jobs or an hour, or when told to by `queue:restart` (mh update), and the container's restart
+# policy brings it straight back on the code as it is then (OPS-23).
+# Depends on: the repository mounted at /srv/makerhome, server/vendor installed, and the jobs and cache
+# tables, since `queue:work` reads the cache to know whether it is paused (dev/waitForServer.sh waits
+# for all three).
+# Production: several workers under unit files, with the same limits; their number is how fast the queue
+# drains.
+set -euo pipefail
+
+source /srv/makerhome/dev/waitForServer.sh
+/srv/makerhome/dev/phpEntrypoint.sh
+waitForServer worker jobs cache
+
+echo "The worker is running."
+exec php /srv/makerhome/server/artisan queue:work --max-jobs=500 --max-time=3600 --memory=256 --sleep=3

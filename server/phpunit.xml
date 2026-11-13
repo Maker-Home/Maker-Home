@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The server's PHPUnit suites. Run them through the command line (mh test phpunit [unit|integration]),
+    which runs them where the database driver is; tests/bootstrap.php gives each run its own world.
+
+    A test that prints, warns, raises a notice or a deprecation, or is risky fails the run. No result
+    cache is kept: it would be one file shared by runs going at once.
+-->
+<phpunit bootstrap="tests/bootstrap.php"
+         recordTestRunHistory="false"
+         colors="true"
+         beStrictAboutOutputDuringTests="true"
+         failOnRisky="true"
+         failOnWarning="true"
+         failOnNotice="true"
+         failOnDeprecation="true"
+         failOnPhpunitDeprecation="true"
+         failOnPhpunitWarning="true"
+         displayDetailsOnTestsThatTriggerWarnings="true"
+         displayDetailsOnTestsThatTriggerNotices="true"
+         displayDetailsOnTestsThatTriggerDeprecations="true"
+         displayDetailsOnTestsThatTriggerErrors="true"
+         displayDetailsOnPhpunitDeprecations="true"
+         executionOrder="default">
+
+    <testsuites>
+        <!-- One class with its collaborators faked, and each provider's own tests. No database. -->
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+            <directory suffix="Test.php">providers</directory>
+        </testsuite>
+        <!-- Real classes together against the run's own database, outside systems faked. -->
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+
+    <!--
+        Groups the default run leaves out. Naming one with the group option runs it.
+        phaseGate: the checks that the phase is whole, taken into the default run when the phase closes.
+        sandbox:   tests that call a provider's own test system (mh test sandbox).
+    -->
+    <groups>
+        <exclude>
+            <group>phaseGate</group>
+            <group>sandbox</group>
+        </exclude>
+    </groups>
+
+    <source>
+        <include>
+            <directory suffix=".php">app</directory>
+            <directory suffix=".php">providers</directory>
+        </include>
+    </source>
+
+    <php>
+        <ini name="memory_limit" value="512M"/>
+        <env name="MH_CACHE_STORE" value="array" force="true"/>
+        <env name="MH_SESSION_DRIVER" value="array" force="true"/>
+    </php>
+</phpunit>

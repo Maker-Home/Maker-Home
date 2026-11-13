@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Front;
+
+/**
+ * The facts of the machine, the PHP and the process actually running.
+ */
+final readonly class SystemHostFacts implements HostFacts
+{
+    /**
+     * @param  array<string, string>  $environment  The process's environment, as `getenv()` gives it.
+     */
+    public function __construct(private array $environment) {}
+
+    /**
+     * Whether this PHP has an extension loaded.
+     *
+     * @param  string  $extensionName  The extension's name.
+     */
+    #[\Override]
+    public function hasExtension(string $extensionName): bool
+    {
+        return extension_loaded($extensionName);
+    }
+
+    /**
+     * The running account as `<uid>:<gid>`.
+     *
+     * @return ?string Null without the posix extension.
+     */
+    #[\Override]
+    public function userAndGroup(): ?string
+    {
+        if (! function_exists('posix_getuid') || ! function_exists('posix_getgid')) {
+            return null;
+        }
+
+        return posix_getuid().':'.posix_getgid();
+    }
+
+    /**
+     * The PHP program running the front.
+     */
+    #[\Override]
+    public function phpBinary(): string
+    {
+        return PHP_BINARY;
+    }
+
+    /**
+     * Whether standard input and output are both a terminal.
+     */
+    #[\Override]
+    public function isInteractive(): bool
+    {
+        return function_exists('posix_isatty') && posix_isatty(STDIN) && posix_isatty(STDOUT);
+    }
+
+    /**
+     * One variable of the process's environment.
+     *
+     * @param  string  $variableName  The variable's name.
+     * @return ?string Null when it is unset or empty.
+     */
+    #[\Override]
+    public function variable(string $variableName): ?string
+    {
+        $value = $this->environment[$variableName] ?? '';
+
+        return $value === '' ? null : $value;
+    }
+}

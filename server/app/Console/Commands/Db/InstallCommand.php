@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands\Db;
+
+use App\Contracts\NamedLock;
+use App\Services\Database\DeferredStepRunner;
+use App\Services\Database\MigrationCatalogue;
+use App\Services\Database\RecordedSteps;
+use App\Support\Database\RuntimeEnvironment;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Database\ConnectionResolverInterface;
+
+/**
+ * `mh db install`: a fresh install into an existing, empty database: every migration, then every
+ * deferred step at once, in this process.
+ *
+ * A database that already has tables is refused, so an install never lands on data; that one is
+ * upgraded instead. The disk guard does not apply here: an empty database has nothing to protect, and a
+ * new server may not have the probe yet. `--load-samples` loads the sample data the fixtures build, and
+ * is refused in production.
+ */
+#[Signature('mh:db:install
+    {--load-samples : Also load the sample data, for development}
+    {--path=* : Another folder of migrations, as an absolute path}')]
+#[Description('Fresh install into an existing database')]
+final class InstallCommand extends DatabaseCommand
+{
+    /**
+     * Install.
+     *
+     * @param  NamedLock  $locks  The upgrade lock.
+     * @param  MigrationCatalogue  $catalogue  The migrations.
+     * @param  RecordedSteps  $recorded  What `migrate` recorded.
+     * @param  DeferredStepRunner  $runner  Runs the steps.
+     * @param  RuntimeEnvironment  $environment  Where this runs.
+     * @param  ConnectionResolverInterface  $connections  The database.
+     */
+    public function handle(
+        NamedLock $locks,
+        MigrationCatalogue $catalogue,
+        RecordedSteps $recorded,
+        DeferredStepRunner $runner,
+        RuntimeEnvironment $environment,
+        ConnectionResolverInterface $connections,
+    ): int {
+        $loadSamples = $this->option('load-samples') === true;
+        if ($loadSamples && $environment->isProduction()) {
+            $this->error('Sample data is for development and is refused in production; nothing was done.');
+
+            return self::FAILURE;
+        }
+        if (! $this->registerFolders($catalogue, $this->option('path'))) {
+            return self::FAILURE;
+        }
+        $connection = $connections->connection();
+        $tables = $connection->selectOne('SELECT count(*) AS tables FROM pg_tables WHERE schemaname = current_schema()');
+        $count = is_object($tables) ? (int) ($tables->tables ?? 0) : 0;
+        if ($count > 0) {
+            $this->error("The database {$connection->getDatabaseName()} already has {$count} tables, so nothing was installed. Use mh db upgrade to bring it up to date.");
+
+            return self::FAILURE;
+        }
+
+        return $this->holdingUpgradeLock($locks, function () use ($recorded, $runner, $loadSamples): int {
+            $recorded->take();
+            $this->line('Installing into an empty database.');
+            if ($this->call('migrate', ['--force' => true]) !== self::SUCCESS) {
+                $this->error('The install stopped at the last migration that applied.');
+
+                return self::FAILURE;
+            }
+            $failed = false;
+            foreach ($recorded->take() as $migration) {
+                $this->line("Running the deferred steps of {$migration} (a fresh install: the disk guard does not apply).");
+                $run = $runner->run($migration, true);
+                $this->printLines($run->lines);
+                $failed = $failed || ! $run->outcome->isSuccess();
+            }
+            if ($failed) {
+                $this->error('A deferred step failed, so the install is not complete: mh db status shows which.');
+
+                return self::FAILURE;
+            }
+            if ($loadSamples) {
+                $this->line('There are no samples to load yet: no part has a fixture that builds sample data.');
+            }
+            $this->info('Install complete.');
+
+            return self::SUCCESS;
+        });
+    }
+}

@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Http\Middleware\TraceRequest;
+use App\Support\Api\OperationDeclarations;
+use App\Support\Api\RefusalResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The base of every test of an operation (docs/codingStandards.md, Tests): it calls the operation as a
+ * caller would, through the whole kernel and every step of the API layer, and checks each answer against
+ * what the operation declares.
+ *
+ * Every answer carries a request id and `Cache-Control: no-store`. A success has the status the
+ * operation declares (200 with a body, 204 without, unless it declares another) and a body that is a
+ * JSON object. A refusal is exactly the one envelope, with a code from the catalogue that the operation
+ * can answer and the status that code's kind gives. A failure is the same envelope with its own code.
+ * The contract generator adds the check of each answer against the operation's schema.
+ */
+abstract class ApiTestCase extends TestCase
+{
+    /**
+     * Call an operation and check the answer against its declarations.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query: `/api/v1/people/<id>?limit=5`.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send, such as `Authorization`.
+     * @return TestResponse<Response>
+     */
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $server = $this->transformHeadersToServerVars($headers);
+        $content = '';
+        if ($body !== null) {
+            $content = json_encode((object) $body, JSON_THROW_ON_ERROR);
+            $server['CONTENT_TYPE'] = 'application/json';
+        }
+        $response = $this->call($method, $uri, [], [], [], $server, $content);
+        $this->assertAnswersAsDeclared($response);
+
+        return $response;
+    }
+
+    /**
+     * Check one answer against what the operation it reached declares.
+     *
+     * @param  TestResponse<Response>  $response  The answer.
+     */
+    protected function assertAnswersAsDeclared(TestResponse $response): void
+    {
+        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $response->headers->get(TraceRequest::HEADER), 'Every answer carries its request id.');
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'), 'Every answer to the API carries no-store.');
+
+        $route = $response->baseRequest instanceof Request ? $response->baseRequest->route() : null;
+        $operations = $this->app->make(OperationDeclarations::class);
+        $declaration = $route instanceof Route && $operations->isOperation($route) ? $operations->read($route) : null;
+        $status = $response->getStatusCode();
+        $content = (string) $response->getContent();
+
+        if ($status >= 200 && $status < 300) {
+            $this->assertNotNull($declaration, 'Only an operation answers with a success.');
+            $this->assertSame($declaration->answerStatus ?? ($content === '' ? 204 : 200), $status, 'The answer has the status the operation declares.');
+            if ($content !== '') {
+                $this->assertInstanceOf(\stdClass::class, json_decode($content, false, 512, JSON_THROW_ON_ERROR), 'A body is a JSON object.');
+            }
+
+            return;
+        }
+
+        $envelope = json_decode($content, false, 512, JSON_THROW_ON_ERROR);
+        $this->assertInstanceOf(\stdClass::class, $envelope);
+        $this->assertSame(['error'], array_keys((array) $envelope), 'A refusal is the one envelope.');
+        $error = $envelope->error;
+        $this->assertInstanceOf(\stdClass::class, $error);
+        $this->assertSame(['code', 'message', 'devMessage', 'fields'], array_keys((array) $error), 'The envelope has exactly its four fields.');
+        $this->assertIsString($error->message);
+        $this->assertIsString($error->devMessage);
+        $this->assertInstanceOf(\stdClass::class, $error->fields, 'fields is an object.');
+        $code = RefusalCode::tryFrom((string) $error->code);
+        $this->assertNotNull($code, "The code {$error->code} is in the catalogue.");
+        $this->assertSame(RefusalResponse::statusOf($code->kind()), $status, 'A refusal has the status of its kind.');
+        if ($declaration !== null) {
+            $this->assertContains($code, $declaration->answerableRefusals(), "The operation {$declaration->operationId} can answer {$code->value}.");
+        }
+    }
+}

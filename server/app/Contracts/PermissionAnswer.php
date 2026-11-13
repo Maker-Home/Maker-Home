@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Caller;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * "May this caller do this, to this record?" (docs/design.md PRM-11): the one permission function.
+ *
+ * It answers from the person's roles, their age band, any exception, their relationship to the record
+ * (PRM-15) and the scope of the credential they came with (API-24). The API layer asks it twice for an
+ * operation: once for the operation, before any record is looked at, and once for each record named in
+ * the path. Laravel's gate hands every `can` to it. Nothing else checks a role, an age, a level, a
+ * relationship or a scope by itself.
+ */
+interface PermissionAnswer
+{
+    /**
+     * Whether the caller may use an operation that requires the permission, before any record is named:
+     * true when the caller holds it, or could hold it for some record through a relationship.
+     *
+     * @param  Caller  $caller  Who is calling; never nobody, since the layer has refused that already.
+     * @param  Permission  $permission  What the operation requires.
+     * @return true|Refusal A refusal with code `permissionMissing` (its devMessage names the permission)
+     *                      or `secondFactorNeeded` (the role's powers are not live).
+     */
+    public function forOperation(Caller $caller, Permission $permission): true|Refusal;
+
+    /**
+     * Whether the caller holds the permission for one record. A record that is not the caller's is
+     * answered as not found by the layer, exactly as one that does not exist (SEC-10).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  object  $record  The record a path id was resolved to.
+     */
+    public function forRecord(Caller $caller, Permission $permission, object $record): bool;
+
+    /**
+     * The visibility classes of one person's fields that the caller may see (SEC-10).
+     *
+     * @param  Caller  $caller  Who is calling; nobody sees none.
+     * @param  PublicId  $personId  The person the fields belong to.
+     * @return list<VisibilityClass>
+     */
+    public function visibleClasses(Caller $caller, PublicId $personId): array;
+}

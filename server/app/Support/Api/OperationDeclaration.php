@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Api;
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+
+/**
+ * What one operation declares on its route (docs/design.md API-10, API-4), read back by
+ * {@see OperationDeclarations}: the four declarations every operation makes, and the three it makes
+ * only when they apply.
+ */
+final readonly class OperationDeclaration
+{
+    /**
+     * @param  string  $operationId  The operation's id: its controller's name in lowerCamelCase.
+     * @param  string  $controller  The controller's class.
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, as the route writes it, such as `api/v1/people/{personId}`.
+     * @param  ?Permission  $permission  The permission it requires; null when it is public.
+     * @param  RateLimitClass  $rateLimitClass  Its rate limit class.
+     * @param  FreshProof  $freshProof  Whether it asks for a fresh proof.
+     * @param  list<TokenScope>  $scopes  The scopes of token that include it; none when it is public.
+     * @param  bool  $takesIdempotencyKey  Whether it answers a repeated `Idempotency-Key` with the first answer.
+     * @param  list<RefusalCode>  $refusals  The refusals its own code can answer, beyond the layer's.
+     * @param  ?int  $answerStatus  The status of its answer, when it is not 200 with a body or 204 without.
+     */
+    public function __construct(
+        public string $operationId,
+        public string $controller,
+        public string $method,
+        public string $path,
+        public ?Permission $permission,
+        public RateLimitClass $rateLimitClass,
+        public FreshProof $freshProof,
+        public array $scopes,
+        public bool $takesIdempotencyKey,
+        public array $refusals,
+        public ?int $answerStatus,
+    ) {}
+
+    /**
+     * Whether the operation is public: it requires no permission and consults no scope.
+     */
+    public function isPublic(): bool
+    {
+        return $this->permission === null;
+    }
+
+    /**
+     * Every refusal the operation can answer: the API layer's own, for every operation and for what it
+     * declares, and its own.
+     *
+     * @return list<RefusalCode>
+     */
+    public function answerableRefusals(): array
+    {
+        $codes = [
+            RefusalCode::Malformed, RefusalCode::OverLimit, RefusalCode::NotFound, RefusalCode::AddressBlocked,
+            RefusalCode::RequestTooLarge, RefusalCode::Unexpected, RefusalCode::Unavailable,
+        ];
+        if ($this->takesIdempotencyKey) {
+            array_push($codes, RefusalCode::IdempotencyKeyReused, RefusalCode::IdempotencyKeyInFlight);
+        }
+        if (! $this->isPublic()) {
+            array_push($codes, RefusalCode::NoCredential, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::SecondFactorNeeded);
+        }
+        if ($this->freshProof !== FreshProof::None) {
+            $codes[] = RefusalCode::FreshProofNeeded;
+        }
+        foreach ($this->refusals as $code) {
+            if (! in_array($code, $codes, true)) {
+                $codes[] = $code;
+            }
+        }
+
+        return $codes;
+    }
+}

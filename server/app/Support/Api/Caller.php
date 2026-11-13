@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Api;
+
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
+use App\Support\PublicId;
+use Illuminate\Http\Request;
+
+/**
+ * Who is calling one request (docs/design.md section 5.3, API-17, API-24): what the API layer's first
+ * step after routing found, kept on the request for every later step.
+ *
+ * A person comes with a token (from signing in, or a personal one), named by the sign-in session it
+ * belongs to and carrying its scopes. A key comes alone, or beside a person's token when a frontend calls
+ * for a person. Nobody is a call that sent no credential. Every id is a public id.
+ */
+final readonly class Caller
+{
+    /** The request attribute it is kept under. */
+    private const string ATTRIBUTE = 'mh.caller';
+
+    /**
+     * @param  CredentialKind  $credential  The person's token kind, a key alone, or none.
+     * @param  ?PublicId  $personId  The person, when a token came.
+     * @param  ?PublicId  $signInSessionId  The sign-in session the token belongs to, when a token came.
+     * @param  list<TokenScope>  $scopes  The token's scopes; none without a token.
+     * @param  ?PublicId  $integrationKeyId  The key, when one came, alone or beside a token.
+     *
+     * @throws \InvalidArgumentException When the facts do not fit together.
+     */
+    public function __construct(
+        public CredentialKind $credential,
+        public ?PublicId $personId = null,
+        public ?PublicId $signInSessionId = null,
+        public array $scopes = [],
+        public ?PublicId $integrationKeyId = null,
+    ) {
+        $isToken = $credential === CredentialKind::Token || $credential === CredentialKind::PersonalToken;
+        if ($isToken !== ($personId !== null && $signInSessionId !== null)) {
+            throw new \InvalidArgumentException('A token names its person and its sign-in session, and only a token does.');
+        }
+        if ($isToken !== ($scopes !== [])) {
+            throw new \InvalidArgumentException('A token carries its scopes, and only a token does.');
+        }
+        if ($credential === CredentialKind::IntegrationKey && $integrationKeyId === null) {
+            throw new \InvalidArgumentException('A key alone names the key.');
+        }
+        if ($credential === CredentialKind::None && $integrationKeyId !== null) {
+            throw new \InvalidArgumentException('A call with no credential names no key.');
+        }
+        if ($credential === CredentialKind::CommandLine) {
+            throw new \InvalidArgumentException('The command line does not call the API.');
+        }
+    }
+
+    /**
+     * A call that sent no credential.
+     */
+    public static function nobody(): self
+    {
+        return new self(CredentialKind::None);
+    }
+
+    /**
+     * The caller the identifying step kept on a request.
+     *
+     * @param  Request  $request  A request that has passed that step.
+     *
+     * @throws \LogicException When the step has not run: a step is out of order.
+     */
+    public static function of(Request $request): self
+    {
+        $caller = $request->attributes->get(self::ATTRIBUTE);
+        if (! $caller instanceof self) {
+            throw new \LogicException('The caller is asked for before the API layer identified it.');
+        }
+
+        return $caller;
+    }
+
+    /**
+     * Keep this caller on a request, for the steps after.
+     *
+     * @param  Request  $request  The request.
+     */
+    public function keepOn(Request $request): void
+    {
+        $request->attributes->set(self::ATTRIBUTE, $this);
+    }
+
+    /**
+     * Whether no credential came.
+     */
+    public function isNobody(): bool
+    {
+        return $this->credential === CredentialKind::None;
+    }
+
+    /**
+     * Whether a person's token came, alone or beside a key.
+     */
+    public function hasToken(): bool
+    {
+        return $this->personId !== null;
+    }
+
+    /**
+     * The caller as the log names it: the person, or the key alone, or nobody.
+     */
+    public function logName(): string
+    {
+        return match (true) {
+            $this->personId !== null => 'person:'.$this->personId->value,
+            $this->integrationKeyId !== null => 'integrationKey:'.$this->integrationKeyId->value,
+            default => 'nobody',
+        };
+    }
+}

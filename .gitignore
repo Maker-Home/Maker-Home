@@ -1,4 +1,5 @@
-# Secrets and local settings are never committed.
+# Secrets and local settings are never committed. There is no .env: the environment comes from compose
+# or the host.
 .env
 .env.*
 *.local
@@ -6,3 +7,20 @@
 # Output of the tests under proofOfConceptsToTestFirst/ can describe a real account.
 proofOfConceptsToTestFirst/**/*.txt
 proofOfConceptsToTestFirst/**/*.log
+
+# Packages, installed from the lock files.
+/server/vendor/
+/referenceFrontend/vendor/
+/tests/e2e/node_modules/
+
+# What a Laravel app writes when run directly on a host (the services keep theirs on volumes) is kept
+# out by the .gitignore files inside storage/ and bootstrap/cache/.
+
+# What test runs leave: the last run's log, the coverage report, PHPUnit's cache.
+/server/tests/testLog
+/server/tests/coverage/
+/referenceFrontend/tests/testLog
+/referenceFrontend/tests/coverage/
+.phpunit.cache/
+
+# The development certificate is made on each machine (dev/certificates/.gitignore keeps the folder).

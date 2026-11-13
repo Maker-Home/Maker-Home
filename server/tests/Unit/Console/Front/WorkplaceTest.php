@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Console\Front;
+
+use App\Console\Front\ProcessOutput;
+use App\Console\Front\Workplace;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\FixedHostFacts;
+use Tests\Support\RecordingProcessRunner;
+
+final class WorkplaceTest extends TestCase
+{
+    public function test_a_host_with_the_driver_runs_artisan_itself(): void
+    {
+        $processes = new RecordingProcessRunner([4]);
+        $workplace = new Workplace(new FixedHostFacts(['pdo_pgsql']), $processes, '/checkout');
+
+        $this->assertFalse($workplace->usesContainer());
+        $this->assertSame(4, $workplace->artisan(['mh:config:generate-key', '--key-version=2']));
+        $this->assertSame(['php artisan mh:config:generate-key --key-version=2'], $processes->commandLines());
+        $this->assertSame('/checkout/server', $processes->runs()[0]['workingDirectory']);
+    }
+
+    public function test_a_host_without_the_driver_hands_the_command_to_the_server_container(): void
+    {
+        $processes = new RecordingProcessRunner([2]);
+        $workplace = new Workplace(new FixedHostFacts([], '1000:1000'), $processes, '/checkout');
+
+        $this->assertSame(2, $workplace->run(['php', 'vendor/bin/phpunit'], 'server', ['XDEBUG_MODE' => 'coverage']));
+        $this->assertSame(
+            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e XDEBUG_MODE=coverage -w /srv/makerhome/server mh-server php vendor/bin/phpunit'],
+            $processes->commandLines(),
+        );
+        $this->assertSame('/checkout', $processes->runs()[0]['workingDirectory']);
+    }
+
+    public function test_on_a_terminal_the_container_gets_the_terminal_too(): void
+    {
+        $processes = new RecordingProcessRunner;
+        (new Workplace(new FixedHostFacts([], null, true), $processes, '/checkout'))->artisan(['mh:lint']);
+
+        $this->assertSame(['docker compose exec -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:lint'], $processes->commandLines());
+    }
+
+    public function test_a_capture_never_takes_the_terminal(): void
+    {
+        $processes = new RecordingProcessRunner([], [new ProcessOutput(0, 'listed')]);
+        $output = (new Workplace(new FixedHostFacts([], null, true), $processes, '/checkout'))->capture(['php', 'artisan', 'list']);
+
+        $this->assertSame('listed', $output->output);
+        $this->assertStringStartsWith('docker compose exec -T ', $processes->commandLines()[0]);
+    }
+
+    public function test_a_container_without_the_driver_is_an_error_and_not_a_loop(): void
+    {
+        $workplace = new Workplace(new FixedHostFacts([], null, false, ['MH_IN_CONTAINER' => '1']), new RecordingProcessRunner, '/checkout');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('missing the driver');
+        $workplace->usesContainer();
+    }
+}

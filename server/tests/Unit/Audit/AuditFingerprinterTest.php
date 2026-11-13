@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Audit;
+
+use App\Services\Audit\AuditFingerprinter;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * An entry's fingerprint is the same however the database hands its columns back, and changes with any
+ * chained column.
+ */
+final class AuditFingerprinterTest extends TestCase
+{
+    public function test_an_entry_as_inserted_and_as_read_back_has_one_fingerprint(): void
+    {
+        $fingerprinter = new AuditFingerprinter;
+        $inserted = $this->row();
+        $moment = (new \DateTimeImmutable($inserted['created_at']))->setTimezone(new \DateTimeZone('+05:00'));
+        $readBack = (object) array_merge($inserted, [
+            'sequence' => '7',
+            'created_at' => rtrim($moment->format('Y-m-d H:i:s.u'), '0').'+05',
+            'changes' => '[{"field": "displayName", "after": "x", "auditClass": "ordinary"}]',
+        ]);
+
+        $this->assertSame($fingerprinter->fingerprint($inserted), $fingerprinter->fingerprint($readBack));
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $fingerprinter->fingerprint($inserted));
+    }
+
+    public function test_every_chained_column_changes_the_fingerprint(): void
+    {
+        $fingerprinter = new AuditFingerprinter;
+        $original = $fingerprinter->fingerprint($this->row());
+        foreach (AuditFingerprinter::CHAINED as $column) {
+            $changed = $this->row();
+            $changed[$column] = match ($column) {
+                'sequence' => 8,
+                'created_at' => (new \DateTimeImmutable($changed['created_at']))->modify('+1 second')->format('Y-m-d H:i:s.uP'),
+                'changes' => '[]',
+                default => 'changed',
+            };
+            $this->assertNotSame($original, $fingerprinter->fingerprint($changed), $column);
+        }
+    }
+
+    public function test_a_missing_column_is_refused(): void
+    {
+        $row = $this->row();
+        unset($row['previous_fingerprint']);
+
+        $this->expectException(\InvalidArgumentException::class);
+        (new AuditFingerprinter)->fingerprint($row);
+    }
+
+    /**
+     * An entry's chained columns as the writer inserts them.
+     *
+     * @return array<string, mixed>
+     */
+    private function row(): array
+    {
+        $row = array_fill_keys(AuditFingerprinter::CHAINED, null);
+        $created = (new \DateTimeImmutable('today 04:05:06.5', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.uP');
+
+        return array_merge($row, [
+            'public_id' => 'Entry00000000000000001',
+            'sequence' => 7,
+            'created_at' => $created,
+            'kind' => 'change',
+            'action' => 'created',
+            'actor_origin' => 'job',
+            'actor_kind' => 'system',
+            'cause' => 'renewalDue',
+            'credential_kind' => 'none',
+            'record_kind' => 'thing',
+            'record_public_id' => 'Thing00000000000000001',
+            'record_table' => 'things',
+            'changes' => '[{"field":"displayName","auditClass":"ordinary","after":"x"}]',
+            'address_vouched_by' => 'none',
+            'previous_fingerprint' => AuditFingerprinter::GENESIS,
+        ]);
+    }
+}

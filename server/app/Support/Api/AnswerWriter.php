@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Api;
+
+use App\Contracts\PermissionAnswer;
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Middleware\AnswerStatus;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Symfony\Component\HttpFoundation\Response as BaseResponse;
+
+/**
+ * Turns what an operation returned into its answer (docs/design.md API-1, API-3, API-6, SEC-10).
+ *
+ * An operation returns a resource, null, or a {@see Refusal}. A resource is a `final readonly` class
+ * whose public typed properties are the answer's fields, in their order: a string, number, boolean or
+ * null as it is, a backed enum as its value, a {@see PublicId} as its text, a moment in UTC ISO 8601, a
+ * list item by item, and another resource as an object. A resource that is one person's record
+ * ({@see PersonRecordAnswer}) carries a {@see Visibility} on every field, and a field leaves only when
+ * the permission function says the caller may see its class for that person; a nested record is judged
+ * for its own person. Null is an answer with no body, 204 unless the operation declares otherwise. A
+ * refusal is the one envelope. The status of a success is set afterwards by the route's
+ * {@see AnswerStatus}, where one is declared.
+ */
+final readonly class AnswerWriter
+{
+    /** How every answer is written as JSON. */
+    public const int JSON_FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
+
+    /**
+     * @param  PermissionAnswer  $permissions  Says which visibility classes the caller may see.
+     */
+    public function __construct(private PermissionAnswer $permissions) {}
+
+    /**
+     * The answer to a request.
+     *
+     * @param  object|array<mixed>|scalar|null  $result  What the operation returned: a resource, null, a refusal, or a response it made itself; anything else is a mistake.
+     * @param  Request  $request  The request, which carries the caller.
+     *
+     * @throws \LogicException When the operation returned something that is none of those.
+     */
+    public function write(mixed $result, Request $request): BaseResponse
+    {
+        if ($result instanceof BaseResponse) {
+            return $result;
+        }
+        if ($result instanceof Refusal) {
+            return new RefusalResponse($result);
+        }
+        if ($result === null) {
+            return new Response('', 204);
+        }
+        if (! is_object($result)) {
+            throw new \LogicException('An operation returns a resource, null or a refusal, and this one returned a '.get_debug_type($result).'.');
+        }
+
+        return new JsonResponse(json_encode($this->fields($result, Caller::of($request)), self::JSON_FLAGS), 200, [], 0, true);
+    }
+
+    /**
+     * A resource's fields, as the caller may see them.
+     *
+     * @param  object  $resource  The resource.
+     * @param  Caller  $caller  Who is calling.
+     * @return array<string, mixed>
+     *
+     * @throws \LogicException When the resource breaks the rules above.
+     */
+    public function fields(object $resource, Caller $caller): array
+    {
+        $class = new \ReflectionClass($resource);
+        $visible = null;
+        if ($resource instanceof PersonRecordAnswer) {
+            $visible = $this->permissions->visibleClasses($caller, $resource->belongsTo());
+        }
+        $fields = [];
+        foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+            if ($property->isStatic()) {
+                continue;
+            }
+            $declared = $this->visibilityOf($property);
+            if (($declared !== null) !== ($visible !== null)) {
+                throw new \LogicException($class->getName().'::$'.$property->getName().': every field of a person carries a visibility class, and no other field does; a person record implements PersonRecordAnswer.');
+            }
+            if ($declared !== null && ! in_array($declared, $visible ?? [], true)) {
+                continue;
+            }
+            $fields[$property->getName()] = $this->value($property->getValue($resource), $caller);
+        }
+
+        return $fields;
+    }
+
+    /**
+     * One field's value, as the answer writes it.
+     *
+     * @param  array<mixed>|scalar|object|resource|null  $value  The property's value.
+     * @param  Caller  $caller  Who is calling, for a nested person record.
+     *
+     * @throws \LogicException For a value an answer cannot carry.
+     */
+    private function value(mixed $value, Caller $caller): mixed
+    {
+        return match (true) {
+            $value === null, is_scalar($value) => $value,
+            $value instanceof \BackedEnum => $value->value,
+            $value instanceof PublicId => $value->value,
+            $value instanceof \DateTimeInterface => \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
+            is_array($value) && array_is_list($value) => array_map(fn (mixed $item): mixed => $this->value($item, $caller), $value),
+            is_array($value) => throw new \LogicException("An answer's array is a list; a set of named fields is a resource class."),
+            $value instanceof \UnitEnum => throw new \LogicException('An answer carries a backed enum, never a pure one.'),
+            is_object($value) => $this->fields($value, $caller),
+            default => throw new \LogicException('An answer cannot carry a '.get_debug_type($value).'.'),
+        };
+    }
+
+    /**
+     * The visibility class a property declares, if any.
+     *
+     * @param  \ReflectionProperty  $property  The property.
+     */
+    private function visibilityOf(\ReflectionProperty $property): ?VisibilityClass
+    {
+        $attributes = $property->getAttributes(Visibility::class);
+
+        return $attributes === [] ? null : $attributes[0]->newInstance()->class;
+    }
+}

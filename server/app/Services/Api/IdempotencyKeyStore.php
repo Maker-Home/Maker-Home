@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Api;
+
+use App\Contracts\SettingsReader;
+use App\Enums\WorkingTable;
+use App\Services\Audit\WorkingStore;
+use App\Support\Api\IdempotencyClaim;
+use App\Support\Api\StoredAnswer;
+use App\Support\Secrets\KeyPurpose;
+use App\Support\Secrets\Keyring;
+use Illuminate\Database\Query\Builder;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The working store of `idempotency_keys` (docs/design.md API-4, D154): the first answer to each
+ * caller's `Idempotency-Key` on each operation, kept so a repeat is answered with it.
+ *
+ * A row is working state, not a record: it is written here, through the working store, and nowhere else. An answer's body can carry
+ * a secret shown once, so it is kept encrypted under its own derived key. A key is answered from its row
+ * for `idempotencyKeyHours`; after that the key is free, and its next use writes its row again.
+ */
+final readonly class IdempotencyKeyStore
+{
+    /** The setting: how many hours a key's first answer is kept for. */
+    public const string HOURS_SETTING = 'idempotencyKeyHours';
+
+    /** Its default. */
+    public const int DEFAULT_HOURS = 24;
+
+    /** The derived key that encrypts kept answers. */
+    public const string PURPOSE_NAME = 'idempotentAnswer';
+
+    /**
+     * @param  WorkingStore  $working  The one way a working table is written.
+     * @param  Keyring  $keyring  Encrypts the kept answers.
+     * @param  ClockInterface  $clock  The time.
+     * @param  SettingsReader  $settings  The settings.
+     */
+    public function __construct(
+        private WorkingStore $working,
+        private Keyring $keyring,
+        private ClockInterface $clock,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * The first answer to a claimed key, while it is kept.
+     *
+     * @param  IdempotencyClaim  $claim  The caller, operation and key.
+     * @return ?StoredAnswer Null when the key has no live answer.
+     */
+    public function find(IdempotencyClaim $claim): ?StoredAnswer
+    {
+        $row = $this->working->table(WorkingTable::IdempotencyKeys)
+            ->where('caller', $claim->caller)
+            ->where('operation_id', $claim->operationId)
+            ->where('key', $claim->key)
+            ->where('created_at', '>', $this->oldestKept()->format('Y-m-d H:i:s.uP'))
+            ->first(['request_fingerprint', 'status', 'content_type', 'body']);
+        if ($row === null) {
+            return null;
+        }
+
+        return new StoredAnswer(
+            (string) $row->request_fingerprint,
+            (int) $row->status,
+            $row->content_type === null ? null : (string) $row->content_type,
+            $this->keyring->decrypt($this->purpose(), (string) $row->body),
+        );
+    }
+
+    /**
+     * Keep the first answer to a claimed key, inside the operation's own transaction, so that the answer
+     * is kept exactly when the operation's change is.
+     *
+     * @param  IdempotencyClaim  $claim  The caller, operation, key and request.
+     * @param  Response  $response  The answer.
+     */
+    public function keep(IdempotencyClaim $claim, Response $response): void
+    {
+        $contentType = $response->headers->get('Content-Type');
+        $row = [
+            'caller' => $claim->caller,
+            'operation_id' => $claim->operationId,
+            'key' => $claim->key,
+            'request_fingerprint' => $claim->requestFingerprint,
+            'status' => $response->getStatusCode(),
+            'content_type' => $contentType,
+            'body' => $this->keyring->encrypt($this->purpose(), (string) $response->getContent()),
+            'created_at' => $this->clock->now()->format('Y-m-d H:i:s.uP'),
+        ];
+        $this->working->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->upsert(
+            [$row],
+            ['caller', 'operation_id', 'key'],
+            ['request_fingerprint', 'status', 'content_type', 'body', 'created_at'],
+        ));
+    }
+
+    /**
+     * The oldest moment a kept answer still counts from.
+     */
+    private function oldestKept(): \DateTimeImmutable
+    {
+        $hours = max(1, $this->settings->integer(self::HOURS_SETTING));
+
+        return $this->clock->now()->sub(new \DateInterval('PT'.$hours.'H'));
+    }
+
+    /**
+     * The key purpose of kept answers.
+     */
+    private function purpose(): KeyPurpose
+    {
+        return new KeyPurpose(self::PURPOSE_NAME, 1);
+    }
+}

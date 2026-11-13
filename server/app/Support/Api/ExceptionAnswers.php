@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Api;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Refusal;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
+/**
+ * Laravel's own exceptions as the API's one envelope, in one place (docs/design.md API-3): a failed
+ * validation is malformed, an unknown path or method is not found, too many requests is over the limit
+ * with the time to wait, a request too large is `requestTooLarge` (413), maintenance is `unavailable`
+ * (503), and anything else unexpected is `unexpected` (500), a failure that says nothing of what went
+ * wrong. Laravel has already logged an unexpected one, with the request id.
+ *
+ * Only a request under `/api/` is answered here; a sign-in page keeps Laravel's own pages.
+ */
+final readonly class ExceptionAnswers
+{
+    /**
+     * The answer to a request that ended in an exception.
+     *
+     * @param  \Throwable  $exception  What was thrown, as Laravel's handler has prepared it.
+     * @param  Request  $request  The request.
+     * @return ?Response Null for a request that is not to the API.
+     */
+    public function answer(\Throwable $exception, Request $request): ?Response
+    {
+        if (! $request->is('api', 'api/*')) {
+            return null;
+        }
+        if ($exception instanceof ValidationException) {
+            return new RefusalResponse(StandardRefusals::malformed($this->fields($exception)));
+        }
+        if ($exception instanceof AuthenticationException) {
+            return new RefusalResponse(StandardRefusals::noCredential());
+        }
+        if (! $exception instanceof HttpExceptionInterface) {
+            return new FailureResponse;
+        }
+
+        return match ($exception->getStatusCode()) {
+            400, 414, 415, 422 => new RefusalResponse(StandardRefusals::malformed()),
+            413 => new RefusalResponse(StandardRefusals::requestTooLarge()),
+            401 => new RefusalResponse(StandardRefusals::noCredential()),
+            403 => new RefusalResponse(new Refusal(RefusalCode::PermissionMissing, 'You do not have permission to do that.', 'The caller may not use the operation.')),
+            404, 405 => new RefusalResponse(new Refusal(RefusalCode::NotFound, 'That was not found.', 'No operation, or no record that this credential can reach, is at that method and path.')),
+            429 => new RefusalResponse(StandardRefusals::overLimit(), $this->retryAfter($exception)),
+            503 => new FailureResponse(503),
+            default => new FailureResponse,
+        };
+    }
+
+    /**
+     * Each field at fault, with the first thing wrong with it.
+     *
+     * @param  ValidationException  $exception  The failed validation.
+     * @return array<string, string>
+     */
+    private function fields(ValidationException $exception): array
+    {
+        $fields = [];
+        foreach ($exception->errors() as $field => $messages) {
+            $fields[(string) $field] = (string) ($messages[0] ?? 'Not right.');
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The `Retry-After` header the limiter set.
+     *
+     * @param  HttpExceptionInterface  $exception  The throttle's exception.
+     * @return array<string, string>
+     */
+    private function retryAfter(HttpExceptionInterface $exception): array
+    {
+        $headers = array_change_key_case($exception->getHeaders(), CASE_LOWER);
+
+        return isset($headers['retry-after']) ? ['Retry-After' => (string) $headers['retry-after']] : [];
+    }
+}

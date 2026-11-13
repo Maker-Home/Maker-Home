@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\Catalogue;
+
+/**
+ * The visibility classes of a person's fields (docs/design.md SEC-10): the catalogue
+ * `x-catalogues.visibilityClasses`. A field of a person carries one, and an answer carries only the
+ * fields whose class the caller may see. Who may see a class is what `seenBy` says, and the one
+ * permission function is what decides it for a caller and a person.
+ */
+enum VisibilityClass: string
+{
+    /** The person's id and name. */
+    case Name = 'name';
+
+    /** Contact details, emergency contact, guardians and whether each channel works (MEM-13, PRM-15). */
+    case Profile = 'profile';
+
+    /** The date of birth. It is visible only to the roles that need it (SEC-6). */
+    case Age = 'age';
+
+    /** Memberships, plans, paid-through dates, standing and the household (PRM-15, D142). */
+    case Account = 'account';
+
+    /** How the person signs in. It is never part of an account another person can see (PRM-15). */
+    case SignIn = 'signIn';
+
+    /** The roles a person holds and what they allow (PRM-8). */
+    case Roles = 'roles';
+
+    /** The record of messages sent to the person (MSG-8). */
+    case Messages = 'messages';
+
+    /** What admins record about a person for their own work. */
+    case Admin = 'admin';
+
+    /**
+     * The relationships to the person through which a caller sees the class.
+     *
+     * @return list<Relationship>
+     */
+    public function seenThrough(): array
+    {
+        return match ($this) {
+            self::Name => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::Guardian],
+            self::Profile => [Relationship::Own, Relationship::Guardian],
+            self::Age => [Relationship::Own],
+            self::Account => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
+            self::SignIn => [Relationship::Own],
+            self::Roles => [Relationship::Own],
+            self::Messages => [Relationship::Own],
+            self::Admin => [],
+        };
+    }
+
+    /**
+     * The permission by which a caller sees the class for any person.
+     */
+    public function seenWith(): Permission
+    {
+        return match ($this) {
+            self::Name => Permission::MembersPersonView,
+            self::Profile => Permission::MembersPersonView,
+            self::Age => Permission::MembersPersonViewAge,
+            self::Account => Permission::MembersMembershipView,
+            self::SignIn => Permission::MembersPersonView,
+            self::Roles => Permission::SystemRoleView,
+            self::Messages => Permission::MessagesRecordView,
+            self::Admin => Permission::MembersPersonView,
+        };
+    }
+}

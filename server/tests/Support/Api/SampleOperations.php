@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Api;
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use App\Support\Api\OperationDeclarations;
+use App\Support\Api\PathRecords;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Route;
+use Tests\Support\Api\Operations\ChangeSample;
+use Tests\Support\Api\Operations\ReadSample;
+use Tests\Support\Api\Operations\ReadSampleStatus;
+use Tests\Support\Api\Operations\RemoveSample;
+
+/**
+ * The sample operations, registered as a part registers its own: routes declared as a route file
+ * declares them, under `/api/v1` in the `api` group, and the resolver of `sampleId`.
+ */
+final class SampleOperations
+{
+    /**
+     * Register the operations and the sample book on an application.
+     *
+     * @param  Application  $app  The test's application.
+     */
+    public static function register(Application $app): SampleBook
+    {
+        $book = new SampleBook;
+        $app->instance(SampleBook::class, $book);
+        $app->make(PathRecords::class)->register('sampleId', static fn (): SamplePathResolver => new SamplePathResolver($book));
+
+        Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
+            Route::get('/samples/{sampleId}', ReadSample::class)->middleware([
+                CheckPermission::using(Permission::MembersPersonView),
+                RateLimit::using(RateLimitClass::SignedInMember),
+                CheckFreshProof::using(FreshProof::None),
+                CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+            ]);
+            Route::post('/samples/{sampleId}/changes', ChangeSample::class)->middleware([
+                CheckPermission::using(Permission::MembersPersonUpdate),
+                RateLimit::using(RateLimitClass::Admin),
+                CheckFreshProof::using(FreshProof::Recent),
+                CheckScope::using(TokenScope::Everything),
+                KeepIdempotency::class,
+                DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+                AnswerStatus::using(201),
+            ]);
+            Route::delete('/samples/{sampleId}', RemoveSample::class)->middleware([
+                CheckPermission::using(Permission::MembersPersonUpdate),
+                RateLimit::using(RateLimitClass::Admin),
+                CheckFreshProof::using(FreshProof::None),
+                CheckScope::using(TokenScope::Everything),
+            ]);
+            Route::get('/sampleStatus', ReadSampleStatus::class)->middleware([
+                CheckPermission::public(),
+                RateLimit::using(RateLimitClass::PublicReading),
+                CheckFreshProof::using(FreshProof::None),
+                CheckScope::none(),
+            ]);
+        });
+
+        return $book;
+    }
+}

@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Api;
+
+use App\Contracts\CallerIdentifier;
+use App\Contracts\IntegrationKeyVerifier;
+use App\Enums\CredentialKind;
+use App\Support\Refusal;
+use Illuminate\Http\Request;
+
+/**
+ * The caller identifier until the sign-in part binds its own: it knows integration keys, through the
+ * key verifier, and no person's token, so every bearer token is refused as unknown.
+ */
+final readonly class KeyOnlyCallerIdentifier implements CallerIdentifier
+{
+    /** The header an integration key travels in (API-22). */
+    public const string KEY_HEADER = 'MH-Integration-Key';
+
+    /**
+     * @param  IntegrationKeyVerifier  $keys  Checks a presented key.
+     */
+    public function __construct(private IntegrationKeyVerifier $keys) {}
+
+    /**
+     * A key alone, or nobody; any token is refused.
+     *
+     * @param  Request  $request  The request.
+     * @return Caller|Refusal A refusal with code `noCredential` for any token, and for a key that is not live.
+     */
+    #[\Override]
+    public function identify(Request $request): Caller|Refusal
+    {
+        if ($request->headers->has('Authorization')) {
+            return StandardRefusals::noCredential();
+        }
+        if (! $request->headers->has(self::KEY_HEADER)) {
+            return Caller::nobody();
+        }
+        $key = $this->keys->verify((string) $request->headers->get(self::KEY_HEADER));
+        if ($key === null) {
+            return StandardRefusals::noCredential();
+        }
+
+        return new Caller(CredentialKind::IntegrationKey, integrationKeyId: $key->id);
+    }
+}

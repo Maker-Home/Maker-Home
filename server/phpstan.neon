@@ -1,0 +1,19 @@
+# Larastan over the server's code, at level 8 with no baseline: a finding is fixed, never recorded.
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    # A method that overrides a parent's or implements an interface's carries #[\Override] (docs/design.md D173).
+    checkMissingOverrideMethodAttribute: true
+    paths:
+        - app
+        - bootstrap
+        - config
+        - database
+        - providers
+        - routes
+        - tests
+    excludePaths:
+        - bootstrap/cache (?)
+        - tests/coverage (?)

@@ -1,0 +1,198 @@
+# The containers of MakerHome: what every environment shares (docs/design.md section 17.2).
+#
+# Docker Compose merges compose.override.yml, the development file, on top of this one by itself, so a
+# developer types only `docker compose up -d`, then `mh db install --load-samples`. The override adds the
+# development settings, the shared environment block with its development values, the published ports,
+# the mounts and the debugger. Nothing in either file is a real secret: production takes its secrets from
+# the host's environment.
+#
+# How the pieces fit: a browser reaches mh-web, which serves the API and the sign-in pages on one host
+# name (handing PHP to mh-server) and the reference frontend on another (handing PHP to mh-frontend).
+# mh-scheduler runs Laravel's scheduler and mh-worker drains the job queue; both run the server's artisan.
+# Every PHP service keeps Laravel's storage on a volume of its own (LARAVEL_STORAGE_PATH), because
+# PHP-FPM's account does not own the mounted checkout.
+# mh-db is PostgreSQL. mh-playwright and mh-tunnel start only when asked for by their profile, so a plain
+# `docker compose up -d` never starts them. `docker compose logs` shows every service's log.
+
+name: makerhome
+
+# Where each PHP service keeps Laravel's storage and Laravel's own cache files: the same path in every
+# service, each on its own volume (dev/phpEntrypoint.sh prepares it). These are Laravel's own variable
+# names, read by the framework before any configuration.
+x-laravelStorage: &laravelStorage
+    LARAVEL_STORAGE_PATH: /var/lib/makerhome/storage
+    APP_SERVICES_CACHE: /var/lib/makerhome/storage/bootstrapCache/services.php
+    APP_PACKAGES_CACHE: /var/lib/makerhome/storage/bootstrapCache/packages.php
+    APP_CONFIG_CACHE: /var/lib/makerhome/storage/bootstrapCache/config.php
+    APP_ROUTES_CACHE: /var/lib/makerhome/storage/bootstrapCache/routes.php
+    APP_EVENTS_CACHE: /var/lib/makerhome/storage/bootstrapCache/events.php
+
+services:
+    # The web server. Serves the API and the sign-in pages on the back end's host name and the reference
+    # frontend on its own (D138), over HTTP and HTTPS, and gives the tunnel's connector a listener of its
+    # own that nothing else can reach (OPS-28).
+    # Depends on: mh-server and mh-frontend, which it hands PHP requests to by name.
+    # Trips a newcomer: a request for a host name the site file does not know is answered 404, so use
+    # https://server.localhost:8191 and https://frontend.localhost:8191, not https://localhost:8191.
+    # Production: the same nginx with the real host names and certificate, in production's own site file.
+    mh-web:
+        image: nginx:1.30.6
+        depends_on:
+            - mh-server
+            - mh-frontend
+        volumes:
+            - tunnelSockets:/run/mhTunnel
+        restart: unless-stopped
+
+    # The API server: server/, a Laravel app, under PHP-FPM, from this repository's image (dev/Dockerfile).
+    # Depends on: mh-db.
+    # Trips a newcomer: it is where mh runs artisan and the tests on a machine whose PHP has no PostgreSQL
+    # driver, as the developer's own account, so what they write into the checkout stays theirs. Its
+    # entrypoint installs server/vendor/ on a fresh checkout before PHP-FPM starts.
+    # Production: PHP-FPM from the base stage, with the code in place and the environment from the host.
+    mh-server:
+        build:
+            context: ./dev
+            dockerfile: Dockerfile
+            target: base
+        image: makerhome/php:base
+        # Built here, never pulled: the other PHP services run this same image and never build it.
+        pull_policy: build
+        environment: *laravelStorage
+        volumes:
+            - serverStorage:/var/lib/makerhome/storage
+        depends_on:
+            mh-db:
+                condition: service_healthy
+        restart: unless-stopped
+
+    # The reference frontend: referenceFrontend/, a second Laravel app, under PHP-FPM, from the same
+    # image. One service serves every face: the public pages, the portal and the admin screens.
+    # Depends on: nothing at start; it reaches the API through mh-web, as any client does.
+    # Trips a newcomer: its environment holds the API's address, its own key and its session store's key,
+    # and nothing of the server's: no database credentials and no master key (OPS-21, SEC-19). Until the
+    # frontend app is written (referenceFrontend/public/index.php), PHP-FPM is all that runs: it needs
+    # no file of the app to stay up, so every request answers "File not found." and the container does
+    # not restart.
+    # Production: the same, on the frontend's own host name.
+    mh-frontend:
+        image: makerhome/php:base
+        pull_policy: never
+        command: ["/srv/makerhome/dev/phpEntrypoint.sh", "php-fpm"]
+        environment: *laravelStorage
+        volumes:
+            - frontendStorage:/var/lib/makerhome/storage
+        depends_on:
+            - mh-server
+        restart: unless-stopped
+
+    # The scheduler: the same image, running Laravel's scheduler, `artisan schedule:work`, which starts
+    # each minute's `schedule:run` (D163).
+    # Depends on: mh-db, server/vendor (installed by mh-server on a fresh checkout), and the cache table.
+    # Trips a newcomer: until server/vendor/ and the cache table exist (mh db install makes the table),
+    # the entrypoint waits, saying so once, and the container stays up.
+    # Production: `artisan schedule:run` from the system crontab, every minute.
+    mh-scheduler:
+        image: makerhome/php:base
+        pull_policy: never
+        command: ["/srv/makerhome/dev/schedulerEntrypoint.sh"]
+        environment: *laravelStorage
+        volumes:
+            - schedulerStorage:/var/lib/makerhome/storage
+        depends_on:
+            mh-db:
+                condition: service_healthy
+            mh-server:
+                condition: service_started
+        restart: unless-stopped
+
+    # The worker: the same image, draining the job queue with `artisan queue:work`; incoming webhooks are
+    # jobs on it too (OPS-13, OPS-20).
+    # Depends on: mh-db, server/vendor, and the jobs table.
+    # Trips a newcomer: the worker exits on purpose after a set number of jobs, an hour, or queue:restart,
+    # and the restart policy brings it straight back (OPS-23). Until server/vendor/ and the jobs table
+    # exist, the entrypoint waits, saying so once, and the container stays up.
+    # Production: several workers under unit files; their number is how fast the queue drains.
+    mh-worker:
+        image: makerhome/php:base
+        pull_policy: never
+        command: ["/srv/makerhome/dev/workerEntrypoint.sh"]
+        environment: *laravelStorage
+        volumes:
+            - workerStorage:/var/lib/makerhome/storage
+        depends_on:
+            mh-db:
+                condition: service_healthy
+            mh-server:
+                condition: service_started
+        restart: unless-stopped
+
+    # The database: PostgreSQL 17, its data in a named volume.
+    # Depends on: nothing.
+    # Trips a newcomer: the account the server uses creates and drops a database for every test run, so
+    # it is the database's owner account in development. `docker compose down -v` deletes the data.
+    # Production: PostgreSQL on the same machine, its own account and password from the host.
+    mh-db:
+        image: postgres:17.12-trixie
+        volumes:
+            - databaseData:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+        restart: unless-stopped
+
+    # The browser tests' Playwright, started by `mh test e2e` and not by `docker compose up -d` (the
+    # browserTests profile).
+    # Depends on: mh-server, whose network it shares, so the test servers that `mh test e2e` starts there
+    # on free ports are its own localhost, and the .localhost host names give the browser the secure
+    # context that the __Host- cookies need.
+    # Trips a newcomer: it runs nothing by itself; the command line tool runs Playwright inside it.
+    # Production: none.
+    mh-playwright:
+        profiles: ["browserTests"]
+        image: mcr.microsoft.com/playwright:v1.58.2-noble
+        network_mode: "service:mh-server"
+        depends_on:
+            - mh-server
+        entrypoint: ["tail", "-f", "/dev/null"]
+
+    # The tunnel's connector: Cloudflare's cloudflared, which opens the tunnel outward so people outside
+    # reach the system with no port open inward (SEC-52, SEC-53, OPS-28). Started only with the tunnel
+    # profile: `docker compose --profile tunnel up -d mh-tunnel`.
+    # Depends on: mh-web, which it reaches only through the unix sockets in the tunnelSockets volume,
+    # never over a network, so nothing else can reach the listener the front's header is believed on.
+    # Trips a newcomer: its credential is MH_TUNNEL_TOKEN from the host's environment and nowhere else; it
+    # needs port 7844 out, over TCP and UDP. In the tunnel's settings each public host name is sent to
+    # unix:/run/mhTunnel/server.sock or unix:/run/mhTunnel/frontend.sock. Development and the tests need
+    # no front, and never start it.
+    # Production: the same container, or the connector under a unit file.
+    mh-tunnel:
+        profiles: ["tunnel"]
+        image: cloudflare/cloudflared@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
+        command: ["tunnel", "--no-autoupdate", "run"]
+        environment:
+            TUNNEL_TOKEN: "${MH_TUNNEL_TOKEN:-}"
+        volumes:
+            - tunnelSockets:/run/mhTunnel
+        networks:
+            - tunnelOutward
+        depends_on:
+            - mh-web
+        restart: unless-stopped
+
+networks:
+    # The connector's own network, for its outbound connections only: no other service is on it.
+    tunnelOutward:
+
+volumes:
+    # PostgreSQL's data.
+    databaseData:
+    # Laravel's storage, one volume for each PHP service.
+    serverStorage:
+    frontendStorage:
+    schedulerStorage:
+    workerStorage:
+    # The unix sockets of the connector's listeners, shared by mh-web and mh-tunnel alone.
+    tunnelSockets:

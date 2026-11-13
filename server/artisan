@@ -1,0 +1,22 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * Artisan, the server's console entry point. People type `mh`, which runs this file where the database
+ * driver is (the mh-server container, or directly on a host that has it) and maps `mh a b` to
+ * `artisan mh:a:b`.
+ */
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Application;
+use Symfony\Component\Console\Input\ArgvInput;
+
+define('LARAVEL_START', microtime(true));
+
+require __DIR__.'/vendor/autoload.php';
+
+/** @var Application $app */
+$app = require_once __DIR__.'/bootstrap/app.php';
+
+exit($app->handleCommand(new ArgvInput));

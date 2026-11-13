@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console;
+
+use App\Support\PublicId;
+use App\Support\Refusal;
+use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\PromptsForMissingInput;
+
+/**
+ * The base of every one-off script: `mh oneoff <name>`, the artisan command `mh:oneoff:<name>`, a class
+ * in `app/Console/Commands/` (docs/design.md OPS-15, OPS-31).
+ *
+ * A script declares its own arguments and options in its signature and takes its collaborators by
+ * constructor. The base adds the two every script has and keeps the rules:
+ *
+ * - A required argument that was not given is asked for on a terminal, and refused off one.
+ * - `--dry-run` is on unless it is turned off in so many words (`--dry-run=no`, or 0, false, off, n),
+ *   so a script that is merely given its parameters still writes nothing. Any other value is refused,
+ *   never guessed.
+ * - A write names the person it is made for: `--for=<person id>`. Without it a write is asked for on a
+ *   terminal and refused off one. The audit trail records the entry as the command line's, for that
+ *   person.
+ *
+ * The script's work is {@see perform()}. Before it writes, it shows what would change with
+ * {@see confirmChanges()}, which in a dry run stops there.
+ */
+abstract class OneOffCommand extends Command implements PromptsForMissingInput
+{
+    /** The prefix of every one-off script's artisan name. */
+    public const string PREFIX = 'mh:oneoff:';
+
+    /** The `--dry-run` values that turn it off. */
+    private const array OFF = ['0', 'false', 'no', 'off', 'n'];
+
+    /** The `--dry-run` values that keep it on. */
+    private const array ON = ['1', 'true', 'yes', 'on', 'y'];
+
+    /**
+     * Read the script's `#[Signature]`, then add the two options every script has to it. Laravel's
+     * constructor calls this before it builds the command's definition from the signature.
+     *
+     * @throws \LogicException When the script's name is not under `mh:oneoff:`.
+     */
+    #[\Override]
+    protected function configureFromAttributes(): void
+    {
+        parent::configureFromAttributes();
+        if (! str_starts_with((string) $this->signature, self::PREFIX)) {
+            throw new \LogicException(static::class.' is a one-off script, so its name begins '.self::PREFIX);
+        }
+        $this->signature .= ' {--dry-run=yes : Say what would change and write nothing; --dry-run=no to write}'
+            .' {--for= : The id of the person the change is made for, needed to write}';
+    }
+
+    /**
+     * Read the run's dry-run and person, then do the script's work.
+     */
+    final public function handle(): int
+    {
+        $dryRunOption = $this->option('dry-run');
+        $dryRunText = strtolower(trim(is_string($dryRunOption) ? $dryRunOption : 'yes'));
+        if (! in_array($dryRunText, [...self::ON, ...self::OFF], true)) {
+            $this->error("--dry-run is yes or no; '{$dryRunText}' is neither, so nothing was done.");
+
+            return self::FAILURE;
+        }
+        $dryRun = ! in_array($dryRunText, self::OFF, true);
+
+        $forPerson = null;
+        $forOption = $this->option('for');
+        $forText = is_string($forOption) ? $forOption : null;
+        if (! $dryRun && ($forText === null || $forText === '')) {
+            if (! $this->input->isInteractive()) {
+                $this->error('A write names the person it is made for: give --for=<person id>. Nothing was done.');
+
+                return self::FAILURE;
+            }
+            $answer = $this->ask('Who is this change made for? Their person id');
+            $forText = is_string($answer) ? $answer : null;
+        }
+        if ($forText !== null && $forText !== '') {
+            $read = PublicId::fromText($forText);
+            if ($read instanceof Refusal) {
+                $this->error('--for: '.$read->message.' Nothing was done.');
+
+                return self::FAILURE;
+            }
+            $forPerson = $read;
+        }
+
+        return $this->perform(new OneOffRun($dryRun, $forPerson));
+    }
+
+    /**
+     * The script's work.
+     *
+     * @param  OneOffRun  $run  Whether this is a dry run, and the person a write is for.
+     * @return int The exit code: `self::SUCCESS` or `self::FAILURE`.
+     */
+    abstract protected function perform(OneOffRun $run): int;
+
+    /**
+     * Show the changes the script would make, and say whether to make them.
+     *
+     * In a dry run it says nothing was written and answers no. Otherwise a person at a terminal is asked
+     * to confirm what is shown; off a terminal the parameters given are the confirmation.
+     *
+     * @param  OneOffRun  $run  The run.
+     * @param  list<string>  $headers  The table's column names.
+     * @param  list<list<string>>  $rows  One row a change.
+     * @return bool Whether to write.
+     */
+    protected function confirmChanges(OneOffRun $run, array $headers, array $rows): bool
+    {
+        $this->table($headers, $rows);
+        if ($rows === []) {
+            $this->line('Nothing to change.');
+
+            return false;
+        }
+        if ($run->dryRun) {
+            $this->line('Dry run: nothing was written. Run again with --dry-run=no --for=<person id> to write.');
+
+            return false;
+        }
+
+        return ! $this->input->isInteractive() || $this->confirm('Write these '.count($rows).' changes?', false);
+    }
+}

@@ -560,7 +560,7 @@ function shapeOf(string $text): string {
 /**
  * The year and month of a timestamp from the gateway.
  *
- * @param mixed $timestamp A decoded JSON value: an ISO 8601 string, or seconds or milliseconds since the epoch.
+ * @param array<mixed>|scalar|null $timestamp A decoded JSON value: an ISO 8601 string, or seconds or milliseconds since the epoch.
  * @return string "YYYY-MM", or "unknown".
  */
 function monthOf(mixed $timestamp): string {
@@ -604,7 +604,7 @@ function expiryState(int $expMonth, int $expYear, DateTimeImmutable $now): strin
 /**
  * The last four digits of a masked card number.
  *
- * @param mixed $maskedNumber A decoded JSON value, expected to be like "************4242".
+ * @param array<mixed>|scalar|null $maskedNumber A decoded JSON value, expected to be like "************4242".
  * @return string Four digits, or empty when the value does not end in four digits.
  */
 function lastFourOf(mixed $maskedNumber): string {
@@ -614,7 +614,7 @@ function lastFourOf(mixed $maskedNumber): string {
 /**
  * A decoded JSON value as text for a count key or a report line.
  *
- * @param mixed $value A decoded JSON value.
+ * @param array<mixed>|scalar|null $value A decoded JSON value.
  * @return string The value as text; "(empty)" for null, an empty string, a list or an object.
  */
 function textOf(mixed $value): string {
@@ -631,7 +631,7 @@ function textOf(mixed $value): string {
 /**
  * A decoded JSON value as a whole number.
  *
- * @param mixed $value A decoded JSON value.
+ * @param array<mixed>|scalar|null $value A decoded JSON value.
  * @return int The number, or 0 when the value is not a whole number.
  */
 function intOf(mixed $value): int {

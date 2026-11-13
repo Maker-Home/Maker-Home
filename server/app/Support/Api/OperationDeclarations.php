@@ -1,0 +1,300 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Api;
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Routing\Route;
+
+/**
+ * Reads what an operation declares from its route (docs/design.md API-1, API-10).
+ *
+ * An operation is a route in the `api` group whose action is a single-action controller. It declares
+ * itself with route middleware, and the middleware that declares is the middleware that enforces: four
+ * that every operation carries ({@see CheckPermission}, {@see RateLimit}, {@see CheckFreshProof},
+ * {@see CheckScope}) and three it carries when they apply ({@see KeepIdempotency},
+ * {@see DeclareRefusals}, {@see AnswerStatus}). This class is the one reader of those declarations: the
+ * steps of the layer, the route walk and the contract generator all read a route through it.
+ */
+final readonly class OperationDeclarations
+{
+    /** The route group every operation is in. */
+    public const string GROUP = 'api';
+
+    /** The namespace an operation's controller is in, under a folder for its tag. */
+    public const string CONTROLLER_NAMESPACE = 'App\\Http\\Controllers\\Api\\';
+
+    /**
+     * Whether a route is an operation of the API.
+     *
+     * @param  Route  $route  The route.
+     */
+    public function isOperation(Route $route): bool
+    {
+        return in_array(self::GROUP, $this->middlewareOf($route), true);
+    }
+
+    /**
+     * The operation's id: its controller's name in lowerCamelCase.
+     *
+     * @param  Route  $route  An operation's route.
+     * @return ?string Null when the route has no controller class.
+     */
+    public function operationId(Route $route): ?string
+    {
+        $controller = $route->getControllerClass();
+        if ($controller === null) {
+            return null;
+        }
+        $position = strrpos($controller, '\\');
+
+        return lcfirst($position === false ? $controller : substr($controller, $position + 1));
+    }
+
+    /**
+     * What an operation declares.
+     *
+     * @param  Route  $route  An operation's route.
+     *
+     * @throws \LogicException When the declarations are not whole; the route walk reports each problem.
+     */
+    public function read(Route $route): OperationDeclaration
+    {
+        $found = $this->parse($route);
+        $problems = $found['problems'];
+        if ($problems !== [] || $found['rateLimitClass'] === null || $found['freshProof'] === null || $found['scopes'] === null || ! $found['permissionDeclared']) {
+            throw new \LogicException('The operation at '.$route->uri().' does not declare itself whole: '.implode('; ', $problems ?: ['a declaration is missing']));
+        }
+
+        return new OperationDeclaration(
+            $this->operationId($route) ?? '',
+            (string) $route->getControllerClass(),
+            $route->methods()[0],
+            $route->uri(),
+            $found['permission'],
+            $found['rateLimitClass'],
+            $found['freshProof'],
+            $found['scopes'],
+            $found['takesIdempotencyKey'],
+            $found['refusals'],
+            $found['answerStatus'],
+        );
+    }
+
+    /**
+     * Everything wrong with an operation's declarations, its controller's name included: the route walk's
+     * findings. None means the operation declares itself whole.
+     *
+     * @param  Route  $route  An operation's route.
+     * @return list<string>
+     */
+    public function problems(Route $route): array
+    {
+        $found = $this->parse($route);
+        $problems = $found['problems'];
+        foreach (['permission' => $found['permissionDeclared'], 'rate limit class' => $found['rateLimitClass'] !== null,
+            'fresh proof' => $found['freshProof'] !== null, 'scopes' => $found['scopes'] !== null] as $what => $declared) {
+            if (! $declared) {
+                $problems[] = "declares no {$what}";
+            }
+        }
+
+        return [...$problems, ...$this->controllerProblems($route)];
+    }
+
+    /**
+     * Read the declarations from the route's middleware, keeping every problem met.
+     *
+     * @param  Route  $route  The route.
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int}
+     */
+    private function parse(Route $route): array
+    {
+        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'rateLimitClass' => null, 'freshProof' => null,
+            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null];
+        $seen = [];
+        foreach ($this->middlewareOf($route) as $middleware) {
+            [$name, $parameters] = array_pad(explode(':', $middleware, 2), 2, '');
+            $values = $parameters === '' ? [] : explode(',', $parameters);
+            if (! in_array($name, [CheckPermission::class, RateLimit::class, CheckFreshProof::class, CheckScope::class,
+                KeepIdempotency::class, DeclareRefusals::class, AnswerStatus::class], true)) {
+                continue;
+            }
+            if (isset($seen[$name])) {
+                $found['problems'][] = 'declares '.class_basename($name).' twice';
+
+                continue;
+            }
+            $seen[$name] = true;
+            match ($name) {
+                CheckPermission::class => [$found['permissionDeclared'], $found['permission']] = $this->readPermission($values, $found['problems']),
+                RateLimit::class => $found['rateLimitClass'] = $this->one(RateLimitClass::class, $values, 'rate limit class', $found['problems']),
+                CheckFreshProof::class => $found['freshProof'] = $this->one(FreshProof::class, $values, 'fresh proof', $found['problems']),
+                CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
+                KeepIdempotency::class => $found['takesIdempotencyKey'] = $this->none($values, $found['problems']),
+                DeclareRefusals::class => $found['refusals'] = $this->many(RefusalCode::class, $values, 'refusal code', $found['problems']),
+                AnswerStatus::class => $found['answerStatus'] = $this->status($values, $found['problems']),
+            };
+        }
+        if ($found['permissionDeclared'] && $found['scopes'] !== null && ($found['permission'] === null) !== ($found['scopes'] === [])) {
+            $found['problems'][] = 'a public operation lists no scope, and every other lists at least one';
+        }
+
+        return $found;
+    }
+
+    /**
+     * The permission declaration: one key, or `public`.
+     *
+     * @param  list<string>  $values  The middleware's parameters.
+     * @param  list<string>  $problems  The problems met so far.
+     * @return array{0: bool, 1: ?Permission} Whether it is declared, and the permission; null for public.
+     *
+     * @param-out list<string> $problems
+     */
+    private function readPermission(array $values, array &$problems): array
+    {
+        if ($values === [CheckPermission::PUBLIC]) {
+            return [true, null];
+        }
+        $permission = $this->one(Permission::class, $values, 'permission', $problems);
+
+        return [$permission !== null, $permission];
+    }
+
+    /**
+     * Exactly one value of a catalogue.
+     *
+     * @template TCase of \BackedEnum
+     *
+     * @param  class-string<TCase>  $catalogue  The enum.
+     * @param  list<string>  $values  The middleware's parameters.
+     * @param  string  $what  What the value is, for a problem.
+     * @param  list<string>  $problems  The problems met so far.
+     * @return ?TCase
+     *
+     * @param-out list<string> $problems
+     */
+    private function one(string $catalogue, array $values, string $what, array &$problems): ?\BackedEnum
+    {
+        if (count($values) !== 1) {
+            $problems[] = "declares {$what} with ".count($values).' values, where it takes one';
+
+            return null;
+        }
+
+        return $this->many($catalogue, $values, $what, $problems)[0] ?? null;
+    }
+
+    /**
+     * Values of a catalogue, each once.
+     *
+     * @template TCase of \BackedEnum
+     *
+     * @param  class-string<TCase>  $catalogue  The enum.
+     * @param  list<string>  $values  The middleware's parameters.
+     * @param  string  $what  What a value is, for a problem.
+     * @param  list<string>  $problems  The problems met so far.
+     * @return list<TCase>
+     *
+     * @param-out list<string> $problems
+     */
+    private function many(string $catalogue, array $values, string $what, array &$problems): array
+    {
+        $cases = [];
+        foreach ($values as $value) {
+            $case = $catalogue::tryFrom($value);
+            if ($case === null) {
+                $problems[] = "names the {$what} '{$value}', which is not in the catalogue";
+            } elseif (in_array($case, $cases, true)) {
+                $problems[] = "names the {$what} '{$value}' twice";
+            } else {
+                $cases[] = $case;
+            }
+        }
+
+        return $cases;
+    }
+
+    /**
+     * A declaration that takes no value.
+     *
+     * @param  list<string>  $values  The middleware's parameters.
+     * @param  list<string>  $problems  The problems met so far.
+     *
+     * @param-out list<string> $problems
+     */
+    private function none(array $values, array &$problems): bool
+    {
+        if ($values !== []) {
+            $problems[] = 'gives KeepIdempotency a value, where it takes none';
+        }
+
+        return true;
+    }
+
+    /**
+     * The answer's status: a success status other than 200 or 204, which are the defaults.
+     *
+     * @param  list<string>  $values  The middleware's parameters.
+     * @param  list<string>  $problems  The problems met so far.
+     *
+     * @param-out list<string> $problems
+     */
+    private function status(array $values, array &$problems): ?int
+    {
+        if (count($values) !== 1 || ! in_array($values[0], ['201', '202', '204'], true)) {
+            $problems[] = 'declares an answer status that is not 201, 202 or 204';
+
+            return null;
+        }
+
+        return (int) $values[0];
+    }
+
+    /**
+     * Where the controller breaks the rule: `App\Http\Controllers\Api\<Tag>\<OperationId>`, a class with
+     * `__invoke`.
+     *
+     * @param  Route  $route  The route.
+     * @return list<string>
+     */
+    private function controllerProblems(Route $route): array
+    {
+        $controller = $route->getControllerClass();
+        if ($controller === null) {
+            return ['has no controller class'];
+        }
+        if (preg_match('/^'.preg_quote(self::CONTROLLER_NAMESPACE, '/').'[A-Z][A-Za-z0-9]*\\\\[A-Z][A-Za-z0-9]*$/', $controller) !== 1) {
+            return ["names the controller {$controller}, which is not App\\Http\\Controllers\\Api\\<Tag>\\<OperationId>"];
+        }
+        if (! class_exists($controller) || ! method_exists($controller, '__invoke') || $route->getActionMethod() !== '__invoke') {
+            return ["names the controller {$controller}, which is not a single-action controller"];
+        }
+
+        return [];
+    }
+
+    /**
+     * The route's own middleware, as strings.
+     *
+     * @param  Route  $route  The route.
+     * @return list<string>
+     */
+    private function middlewareOf(Route $route): array
+    {
+        return array_values(array_filter($route->middleware(), 'is_string'));
+    }
+}

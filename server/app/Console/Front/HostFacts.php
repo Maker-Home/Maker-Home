@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Front;
+
+/**
+ * What the front needs to know about the machine and process it runs in.
+ */
+interface HostFacts
+{
+    /**
+     * Whether this PHP has an extension, such as `pdo_pgsql` or `xdebug`.
+     *
+     * @param  string  $extensionName  The extension's name.
+     */
+    public function hasExtension(string $extensionName): bool;
+
+    /**
+     * The operating-system account running the front, as `<uid>:<gid>`, so that what a container writes
+     * into the checkout belongs to that account.
+     *
+     * @return ?string Null when the platform cannot say.
+     */
+    public function userAndGroup(): ?string;
+
+    /**
+     * The PHP program running the front, for running PHP again with the same version and settings.
+     */
+    public function phpBinary(): string;
+
+    /**
+     * Whether a person is at the terminal: standard input and output are both a terminal.
+     */
+    public function isInteractive(): bool;
+
+    /**
+     * One environment variable of the front's process.
+     *
+     * @param  string  $variableName  Such as `MH_ENVIRONMENT`.
+     * @return ?string Null when it is unset or empty.
+     */
+    public function variable(string $variableName): ?string;
+}

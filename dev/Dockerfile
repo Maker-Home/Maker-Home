@@ -1,0 +1,40 @@
+# The one PHP image every PHP service runs: the server, the frontend, the scheduler and the worker.
+# Built with dev/ as its context, so nothing else of the repository is sent to the builder, and no code
+# is copied in: the repository is mounted (compose.override.yml), so an edit shows at once.
+
+# ---------------- base ----------------
+# Used everywhere, production included. PHP-FPM with the PostgreSQL driver, and pcntl for the worker's
+# clean shutdown on a signal. OPcache is built into PHP itself. postgresql-client brings pg_dump, which
+# mh db release (schema:dump) uses, and psql, with which the scheduler and the worker wait for their
+# tables; it comes from this image's own Debian, the same major version as the database image, so the
+# dump and the server agree. The scheduler is artisan's own (schedule:work), so there is no cron.
+# Trips a newcomer: this stage has no Composer and no debugger. vendor/ is installed by the server
+# container's entrypoint in development and by mh update in production.
+FROM php:8.5.12-fpm-trixie AS base
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libpq-dev postgresql-client \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl \
+    && rm -rf /var/lib/apt/lists/*
+
+# FPM's own access log carries the query string, which the request log must never hold (LOG-1);
+# nginx writes the request log instead. The environment reaches FPM's workers (the image sets that).
+COPY phpFpm.conf /usr/local/etc/php-fpm.d/zz-makerhome.conf
+
+CMD ["php-fpm"]
+
+# ---------------- development ----------------
+# The base stage plus what a developer needs and production never carries: the debugger (Xdebug,
+# started only on request, on port 9103 of the host), Composer, and git and unzip for Composer.
+# Trips a newcomer: Xdebug's mode is debug here, and the test runner switches it to coverage for a
+# run with XDEBUG_MODE, so coverage works without editing this file.
+FROM base AS development
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git unzip \
+    && rm -rf /var/lib/apt/lists/* \
+    && pecl install xdebug-3.5.3 \
+    && docker-php-ext-enable xdebug
+
+COPY --from=composer:2.11.2 /usr/bin/composer /usr/local/bin/composer
+COPY xdebug.ini /usr/local/etc/php/conf.d/zz-xdebug.ini

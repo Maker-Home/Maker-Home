@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Audit;
+
+use App\Enums\ActorKind;
+use App\Enums\ActorOrigin;
+use App\Enums\AddressVoucher;
+use App\Enums\CredentialKind;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * Who acted, and how, as every audit entry records it (docs/design.md AUD-1, AUD-4, AUD-5, OPS-31, LOG-2).
+ *
+ * The facts: where the work started (`origin`); who did it (`kind`, with the person or the integration
+ * key); the person it was done for (`forPersonId`: the person a command-line write is made for, the
+ * person who scheduled a job, or the person who typed in a hand-over); what caused something the system
+ * did by itself (`cause`); the credential and its scope; the operation; the request id; and where the
+ * request came from, which is three facts (the address stated, the connection's own address, and what
+ * vouched for the first, with the frontend key that did). A command-line actor also names the host and
+ * the operating-system account.
+ *
+ * The constructor refuses a combination the trail could not answer for, by throwing: setting an actor
+ * is wiring, so a wrong one is a bug, not an answer. Every id is a public id; no row key is ever here.
+ */
+final readonly class Actor
+{
+    /**
+     * @param  ActorOrigin  $origin  Where the work started.
+     * @param  ActorKind  $kind  Who did it.
+     * @param  CredentialKind  $credentialKind  Through which credential.
+     * @param  ?string  $requestId  The request id (LOG-2); required for a request.
+     * @param  ?string  $personId  The person acting; required for a person.
+     * @param  ?string  $integrationKeyId  The integration key acting; required for a key.
+     * @param  ?string  $forPersonId  The person the work was done for; required for the command line.
+     * @param  ?string  $cause  What caused it; required for the system.
+     * @param  ?string  $scope  The credential's scope, as the scope catalogue names it.
+     * @param  ?string  $operationId  The operation used.
+     * @param  ?string  $statedAddress  The address stated for the caller.
+     * @param  ?string  $connectionAddress  The connection's own address; required for a request.
+     * @param  AddressVoucher  $addressVouchedBy  What vouched for the stated address.
+     * @param  ?string  $vouchingIntegrationKeyId  The frontend key that vouched, when one did.
+     * @param  ?string  $host  The host a command ran on; required for the command line.
+     * @param  ?string  $systemAccount  The operating-system account it ran as; required for the command line.
+     *
+     * @throws \InvalidArgumentException When the facts do not fit together.
+     */
+    public function __construct(
+        public ActorOrigin $origin,
+        public ActorKind $kind,
+        public CredentialKind $credentialKind,
+        public ?string $requestId,
+        public ?string $personId = null,
+        public ?string $integrationKeyId = null,
+        public ?string $forPersonId = null,
+        public ?string $cause = null,
+        public ?string $scope = null,
+        public ?string $operationId = null,
+        public ?string $statedAddress = null,
+        public ?string $connectionAddress = null,
+        public AddressVoucher $addressVouchedBy = AddressVoucher::None,
+        public ?string $vouchingIntegrationKeyId = null,
+        public ?string $host = null,
+        public ?string $systemAccount = null,
+    ) {
+        foreach (['requestId' => $requestId, 'personId' => $personId, 'integrationKeyId' => $integrationKeyId,
+            'forPersonId' => $forPersonId, 'vouchingIntegrationKeyId' => $vouchingIntegrationKeyId] as $name => $id) {
+            if ($id !== null && PublicId::fromText($id) instanceof Refusal) {
+                throw new \InvalidArgumentException("An actor's {$name} is a public id.");
+            }
+        }
+        $this->requireFor($kind === ActorKind::Person, $personId, 'A person acting names the person.');
+        $this->requireFor($kind === ActorKind::IntegrationKey, $integrationKeyId, 'An integration key acting names the key.');
+        $this->requireFor($kind === ActorKind::System, $cause, 'The system acting by itself names what caused it (AUD-4).');
+        if (($origin === ActorOrigin::CommandLine) !== ($kind === ActorKind::CommandLine)) {
+            throw new \InvalidArgumentException('The command line is both the origin and the actor, or neither.');
+        }
+        if ($kind === ActorKind::CommandLine) {
+            $this->requireFor(true, $forPersonId, 'A write from the command line names the person it is made for (OPS-31).');
+            $this->requireFor(true, $host, 'A write from the command line names the host.');
+            $this->requireFor(true, $systemAccount, 'A write from the command line names the operating-system account.');
+            if ($credentialKind !== CredentialKind::CommandLine) {
+                throw new \InvalidArgumentException('The command line acts through the command line credential.');
+            }
+        }
+        if ($origin === ActorOrigin::Request) {
+            $this->requireFor(true, $requestId, 'A request has a request id (LOG-2).');
+            $this->requireFor(true, $connectionAddress, 'A request has the address of its connection.');
+            if ($kind === ActorKind::System && $credentialKind !== CredentialKind::None) {
+                throw new \InvalidArgumentException('A request that no person or key made came with no credential.');
+            }
+        }
+        if (($origin === ActorOrigin::Job || $origin === ActorOrigin::Import) && $kind !== ActorKind::System) {
+            throw new \InvalidArgumentException('A job or an import is the system acting (AUD-4).');
+        }
+        if (($statedAddress !== null) === ($addressVouchedBy === AddressVoucher::None)) {
+            throw new \InvalidArgumentException('A stated address is believed only with what vouched for it, and only then (SEC-54).');
+        }
+        if (($addressVouchedBy === AddressVoucher::FrontendKey) !== ($vouchingIntegrationKeyId !== null)) {
+            throw new \InvalidArgumentException("A frontend's key that vouched is named, and only then.");
+        }
+    }
+
+    /**
+     * Throw when a fact the actor needs is missing.
+     *
+     * @param  bool  $needed  Whether the fact is needed.
+     * @param  ?string  $value  The fact.
+     * @param  string  $reason  What is missing, for the developer.
+     *
+     * @throws \InvalidArgumentException When it is needed and missing.
+     */
+    private function requireFor(bool $needed, ?string $value, string $reason): void
+    {
+        if ($needed && ($value === null || $value === '')) {
+            throw new \InvalidArgumentException($reason);
+        }
+    }
+}

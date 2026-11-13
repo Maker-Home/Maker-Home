@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums;
+
+/**
+ * What a change entry did to its record.
+ */
+enum AuditAction: string
+{
+    /** The record was made: each field has a value after and none before. */
+    case Created = 'created';
+
+    /** Fields of the record changed: only those fields are listed. */
+    case Updated = 'updated';
+
+    /** The record was removed: each field has a value before and none after. */
+    case Deleted = 'deleted';
+
+    /** The values kept apart from the record's earlier entries were removed (AUD-8); the entries stay. */
+    case SensitiveValuesRemoved = 'sensitiveValuesRemoved';
+}

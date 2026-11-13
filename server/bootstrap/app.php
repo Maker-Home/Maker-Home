@@ -1,0 +1,116 @@
+<?php
+
+/*
+ * Builds the server application, with the API layer (docs/design.md section 5.2, SEC-47).
+ *
+ * Two departures from Laravel's skeleton hold for every package. The framework's own configuration
+ * files are not merged under ours, so a value the server runs on is one of config/*.php and reads only
+ * MH_* variables; a setting a framework part needs is added to those files. And there is no .env file:
+ * the environment comes from compose or the host (docs/design.md SEC-4).
+ *
+ * Routes. An operation is a route in routes/api/<part>.php, one file per part, every file loaded by
+ * listing the folder, under /api/v1 and in the `api` group. A sign-in page is a route in
+ * routes/signIn/<part>.php, loaded the same way; each such file names its own middleware.
+ *
+ * The layer is middleware, and its order is fixed here and nowhere else. Every request first: its id and
+ * log line, the time limit, no-store, the size limit, and the connection. Laravel's middleware that
+ * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
+ * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
+ * of the priority list: who the caller is, the caller's address, the rate limit, the scope, the
+ * permission, the path's records, the permission for each, the input, the fresh proof, the idempotency
+ * key, one transaction, and the operation's own declarations of its refusals and status. The answer
+ * itself is written where Laravel turns the controller's return value into a response
+ * (App\Support\Api\AnswerWriter). Laravel's own exceptions leave in the same envelope.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckConnection;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckInput;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckRecordPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\IdentifyCaller;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\LimitRequestSize;
+use App\Http\Middleware\LimitRequestTime;
+use App\Http\Middleware\MarkNoStore;
+use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\ResolveCallerAddress;
+use App\Http\Middleware\ResolvePathRecords;
+use App\Http\Middleware\TraceRequest;
+use App\Http\Middleware\WrapInTransaction;
+use App\Support\Api\ExceptionAnswers;
+use App\Support\Api\OperationDeclarations;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Configuration\Exceptions;
+use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks;
+use Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance;
+use Illuminate\Http\Middleware\ValidatePathEncoding;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpFoundation\Response;
+
+$app = Application::configure(basePath: dirname(__DIR__))
+    ->withRouting(
+        commands: __DIR__.'/../routes/console.php',
+        then: function (): void {
+            $files = glob(__DIR__.'/../routes/api/*.php') ?: [];
+            sort($files);
+            foreach ($files as $file) {
+                Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group($file);
+            }
+            $files = glob(__DIR__.'/../routes/signIn/*.php') ?: [];
+            sort($files);
+            foreach ($files as $file) {
+                Route::group([], $file);
+            }
+        },
+    )
+    ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->use([
+            TraceRequest::class,
+            LimitRequestTime::class,
+            MarkNoStore::class,
+            LimitRequestSize::class,
+            CheckConnection::class,
+            ValidatePathEncoding::class,
+            InvokeDeferredCallbacks::class,
+            PreventRequestsDuringMaintenance::class,
+        ]);
+        $middleware->group(OperationDeclarations::GROUP, [
+            IdentifyCaller::class,
+            ResolveCallerAddress::class,
+            ResolvePathRecords::class,
+            CheckRecordPermission::class,
+            CheckInput::class,
+            WrapInTransaction::class,
+        ]);
+        $middleware->priority([
+            IdentifyCaller::class,
+            ResolveCallerAddress::class,
+            RateLimit::class,
+            CheckScope::class,
+            CheckPermission::class,
+            ResolvePathRecords::class,
+            CheckRecordPermission::class,
+            CheckInput::class,
+            CheckFreshProof::class,
+            KeepIdempotency::class,
+            WrapInTransaction::class,
+            DeclareRefusals::class,
+            AnswerStatus::class,
+        ]);
+    })
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(fn (Throwable $exception, Request $request): ?Response => app(ExceptionAnswers::class)->answer($exception, $request));
+    })
+    ->create();
+
+$app->dontMergeFrameworkConfiguration();
+
+return $app;

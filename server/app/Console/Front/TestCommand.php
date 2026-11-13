@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Front;
+
+/**
+ * `mh test`: the test suites, run through the front because the front chooses where they run and the
+ * bootstrap sets each run up and takes it down (docs/codingStandards.md, How tests are run).
+ *
+ * `phpunit` runs the server's two suites, then the frontend's when it has a `phpunit.xml`, each stopping
+ * the command at its failure, where the database driver is ({@see Workplace}). `unit` and `integration`
+ * name the suites `Unit` and `Feature`. The whole run asks for a coverage report when a coverage driver
+ * is there; a named suite runs without one. Arguments after the suite go to PHPUnit unchanged. It brings
+ * `vendor/` up to the lock file first. `sandbox` runs the group of tests that call providers' sandboxes,
+ * which no other run includes. `e2e` hands over to the browser stage, and `all` runs PHPUnit and then the
+ * browser tests, stopping at the first failure.
+ */
+final readonly class TestCommand
+{
+    /** The words for the suites, to PHPUnit's suite names. */
+    public const array SUITES = ['unit' => 'Unit', 'integration' => 'Feature'];
+
+    /** The folders with PHPUnit suites, in the order they run. */
+    private const array PROJECTS = ['server', 'referenceFrontend'];
+
+    /**
+     * @param  Workplace  $workplace  Where PHPUnit runs.
+     * @param  HostFacts  $host  Whether this PHP has a coverage driver.
+     * @param  Terminal  $terminal  Where the front writes.
+     * @param  ?BrowserTestRunner  $browserTests  The browser stage, once it is built.
+     */
+    public function __construct(
+        private Workplace $workplace,
+        private HostFacts $host,
+        private Terminal $terminal,
+        private ?BrowserTestRunner $browserTests,
+    ) {}
+
+    /**
+     * Run one of the test commands.
+     *
+     * @param  list<string>  $arguments  Everything after `mh test`.
+     * @return int The runner's exit code.
+     */
+    public function run(array $arguments): int
+    {
+        $command = $arguments[0] ?? null;
+        $rest = array_slice($arguments, 1);
+
+        return match ($command) {
+            'phpunit' => $this->phpunit($rest),
+            'sandbox' => $this->runSuites(['--group', 'sandbox', ...$rest], false),
+            'e2e' => $this->browser($rest),
+            'all' => $this->all(),
+            default => $this->usage($command),
+        };
+    }
+
+    /**
+     * The PHPUnit suites.
+     *
+     * @param  list<string>  $arguments  An optional suite word, then arguments for PHPUnit.
+     */
+    private function phpunit(array $arguments): int
+    {
+        $suite = self::SUITES[$arguments[0] ?? ''] ?? null;
+        if ($suite !== null) {
+            return $this->runSuites(['--testsuite', $suite, ...array_slice($arguments, 1)], false);
+        }
+
+        return $this->runSuites($arguments, ! in_array('--no-coverage', $arguments, true));
+    }
+
+    /**
+     * Each project's PHPUnit run, stopping at the first that fails.
+     *
+     * @param  list<string>  $arguments  Arguments for PHPUnit.
+     * @param  bool  $coverage  Whether to ask for a coverage report.
+     * @return int The first failing exit code, or 0.
+     */
+    private function runSuites(array $arguments, bool $coverage): int
+    {
+        foreach (self::PROJECTS as $project) {
+            $folder = $this->workplace->root.'/'.$project;
+            if (! is_file($folder.'/phpunit.xml')) {
+                continue;
+            }
+            $this->bringPackagesUpToDate($project);
+            $environment = [];
+            $report = [];
+            if ($coverage && ($this->workplace->usesContainer() || $this->host->hasExtension('xdebug') || $this->host->hasExtension('pcov'))) {
+                $environment['XDEBUG_MODE'] = 'coverage';
+                $report = ['--coverage-html', 'tests/coverage', '--coverage-text'];
+            } elseif ($coverage) {
+                $this->terminal->line('This PHP has no coverage driver, so the run has no coverage report.');
+            }
+            $this->terminal->line("Running the {$project} suites.");
+            $exit = $this->workplace->run(['php', 'vendor/bin/phpunit', ...$report, ...$arguments], $project, $environment);
+            if ($exit !== 0) {
+                return $exit;
+            }
+            if ($report !== []) {
+                $this->terminal->line("Coverage report: {$project}/tests/coverage/index.html");
+            }
+        }
+
+        return ExitCode::Success->value;
+    }
+
+    /**
+     * Install a project's packages when its lock file is newer than what is installed.
+     *
+     * @param  string  $project  The project's folder.
+     */
+    private function bringPackagesUpToDate(string $project): void
+    {
+        $folder = $this->workplace->root.'/'.$project;
+        $lock = $folder.'/composer.lock';
+        $installed = $folder.'/vendor/composer/installed.json';
+        if (! is_file($lock) || (is_file($installed) && filemtime($installed) >= filemtime($lock))) {
+            return;
+        }
+        $this->terminal->line("{$project}/composer.lock is newer than {$project}/vendor; installing.");
+        $exit = $this->workplace->run(['composer', 'install', '--no-interaction'], $project);
+        if ($exit !== 0) {
+            $this->terminal->error("composer install failed in {$project}/ (exit {$exit}); the run may use old packages.");
+        }
+    }
+
+    /**
+     * PHPUnit without coverage, then the browser tests.
+     */
+    private function all(): int
+    {
+        $exit = $this->runSuites([], false);
+        if ($exit !== 0) {
+            $this->terminal->error('PHPUnit failed; the browser tests were not run.');
+
+            return $exit;
+        }
+
+        return $this->browser([]);
+    }
+
+    /**
+     * The browser tests, through the browser stage.
+     *
+     * @param  list<string>  $arguments  An optional project, then arguments for Playwright.
+     */
+    private function browser(array $arguments): int
+    {
+        if ($this->browserTests === null) {
+            $this->terminal->error('mh test e2e: the browser tests are not built yet.');
+
+            return ExitCode::Error->value;
+        }
+        $project = null;
+        if (isset($arguments[0]) && ! str_starts_with($arguments[0], '-')) {
+            $project = $arguments[0];
+            $arguments = array_slice($arguments, 1);
+        }
+
+        return $this->browserTests->run($project, $arguments);
+    }
+
+    /**
+     * Say how the command is used.
+     *
+     * @param  ?string  $given  What was given instead of a test command; null for nothing.
+     * @return int Success when nothing was given, Error for a word that is not a test command.
+     */
+    private function usage(?string $given): int
+    {
+        if ($given !== null) {
+            $this->terminal->error("mh test: there is no test command '{$given}'.");
+        }
+        $this->terminal->line('mh test phpunit [unit|integration] [PHPUnit arguments]');
+        $this->terminal->line('mh test sandbox | mh test e2e [project] | mh test all');
+
+        return $given === null ? ExitCode::Success->value : ExitCode::Error->value;
+    }
+}

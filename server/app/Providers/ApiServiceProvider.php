@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\CallerAddress;
+use App\Contracts\CallerIdentifier;
+use App\Contracts\FreshProofVerifier;
+use App\Contracts\HookAnnouncer;
+use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\RequestTimeLimit;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\SettingType;
+use App\Http\Middleware\LimitRequestSize;
+use App\Http\Middleware\LimitRequestTime;
+use App\Services\Api\IdempotencyKeyStore;
+use App\Support\Api\AnswerWriter;
+use App\Support\Api\ApiControllerDispatcher;
+use App\Support\Api\ConnectionOnlyCallerAddress;
+use App\Support\Api\CursorPager;
+use App\Support\Api\ExceptionAnswers;
+use App\Support\Api\KeyOnlyCallerIdentifier;
+use App\Support\Api\NoFreshProofs;
+use App\Support\Api\NoIntegrationKeys;
+use App\Support\Api\NoRequestTimeLimit;
+use App\Support\Api\OperationDeclarations;
+use App\Support\Api\PathRecords;
+use App\Support\Api\PhpRequestTimeLimit;
+use App\Support\Api\RefusingHookAnnouncer;
+use App\Support\Api\RefusingPermissionAnswer;
+use App\Support\SettingDeclaration;
+use App\Support\SettingDeclarations;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Routing\Contracts\ControllerDispatcher;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The API layer (docs/design.md section 5.2, SEC-47): the steps every request passes through, the
+ * answer writer, the declarations of operations, the path resolvers, the pager and the idempotency keys.
+ *
+ * The seams the layer stands on belong to later parts, and each is bound here only when no part has
+ * bound it already, to a stand-in that refuses or answers plainly: no person's token and no key is
+ * known, nobody holds a permission and no field of a person is shown, the address is the connection's,
+ * no fresh proof has been given, and a hook cannot be announced. A part binds its own with `singleton`
+ * in its own service provider. So does a named limiter: each rate limit class counts nothing until the
+ * rate limits part defines it.
+ */
+final class ApiServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the layer's services, and the stand-ins for the seams.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(OperationDeclarations::class);
+        $this->app->singleton(PathRecords::class);
+        $this->app->singleton(AnswerWriter::class);
+        $this->app->singleton(ExceptionAnswers::class);
+        $this->app->singleton(CursorPager::class);
+        $this->app->singleton(IdempotencyKeyStore::class);
+        $this->app->singleton(ControllerDispatcher::class, ApiControllerDispatcher::class);
+        $this->app->singleton(RequestTimeLimit::class, $this->app->runningInConsole() ? NoRequestTimeLimit::class : PhpRequestTimeLimit::class);
+
+        $this->app->singletonIf(IntegrationKeyVerifier::class, NoIntegrationKeys::class);
+        $this->app->singletonIf(CallerIdentifier::class, KeyOnlyCallerIdentifier::class);
+        $this->app->singletonIf(PermissionAnswer::class, RefusingPermissionAnswer::class);
+        $this->app->singletonIf(CallerAddress::class, ConnectionOnlyCallerAddress::class);
+        $this->app->singletonIf(FreshProofVerifier::class, NoFreshProofs::class);
+        $this->app->singletonIf(HookAnnouncer::class, RefusingHookAnnouncer::class);
+    }
+
+    /**
+     * Declare the layer's settings, refuse undeclared input in every form request, and give each rate
+     * limit class a limiter until the rate limits part defines its own.
+     */
+    public function boot(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        $settings->declare(new SettingDeclaration(LimitRequestSize::SETTING, SettingType::Integer, LimitRequestSize::DEFAULT_BYTES));
+        $settings->declare(new SettingDeclaration(LimitRequestTime::SETTING, SettingType::Integer, LimitRequestTime::DEFAULT_SECONDS));
+        $settings->declare(new SettingDeclaration(IdempotencyKeyStore::HOURS_SETTING, SettingType::Integer, IdempotencyKeyStore::DEFAULT_HOURS));
+
+        FormRequest::failOnUnknownFields();
+
+        foreach (RateLimitClass::cases() as $class) {
+            if (RateLimiter::limiter($class->value) === null) {
+                RateLimiter::for($class->value, static fn (): Limit => Limit::none());
+            }
+        }
+    }
+}

@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Api;
+
+use App\Contracts\PathRecordResolver;
+
+/**
+ * Resolves `sampleId` from the sample book.
+ */
+final readonly class SamplePathResolver implements PathRecordResolver
+{
+    /**
+     * @param  SampleBook  $book  The samples.
+     */
+    public function __construct(private SampleBook $book) {}
+
+    /**
+     * The sample an id names.
+     *
+     * @param  string  $value  The id.
+     * @param  array<string, object>  $resolvedBefore  The records before it.
+     */
+    #[\Override]
+    public function resolve(string $value, array $resolvedBefore): ?SampleRecord
+    {
+        return $this->book->find($value);
+    }
+}

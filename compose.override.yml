@@ -1,0 +1,107 @@
+# The development file, merged on top of compose.yml by Docker Compose itself.
+#
+# It adds what only development has: the shared environment block with development values, the image's
+# development stage (the debugger and Composer), the repository mounted so an edit shows at once, and the
+# published ports (web 8190 HTTP and 8191 HTTPS, PostgreSQL 8432; the debugger calls the host on 9103).
+# Every value here is a development value and none is a secret.
+
+# The one block of environment for the server's services: the server, the scheduler and the worker get
+# exactly this, and the frontend none of it (OPS-21). A setting every server process needs is added here
+# and nowhere else.
+x-serverEnvironment: &serverEnvironment
+    # Laravel's names: local here, testing in a test run, production on the server.
+    MH_ENVIRONMENT: local
+    MH_SERVER_URL: https://server.localhost:8191
+    MH_DB_HOSTNAME: mh-db
+    MH_DB_PORT: "5432"
+    MH_DB_USERNAME: makerhome
+    MH_DB_PASSWORD: development
+    MH_DB: makerhome
+    MH_LOG_WRITE: stdout
+    MH_LOG_LEVEL: debug
+    # A development key only, in the form `mh config generate-key` prints.
+    MH_ENCRYPTION_KEY: "1:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+# The development stage of the one PHP image, built once by mh-server and run by every PHP service.
+x-developmentImage: &developmentImage makerhome/php:development
+
+services:
+    mh-web:
+        volumes:
+            - ./dev/site.conf:/etc/nginx/conf.d/default.conf:ro
+            - ./dev/certificate.conf:/etc/nginx/certificate.conf:ro
+            - ./dev/webCertificate.sh:/docker-entrypoint.d/05-makerHomeCertificate.sh:ro
+            - ./dev/certificates:/etc/nginx/certificates
+            # Only what is served as a file: the PHP is read by the PHP services.
+            - ./server/public:/srv/makerhome/server/public:ro
+            # The whole folder, read only, since its public/ comes with the frontend app; nginx serves
+            # files from public/ alone.
+            - ./referenceFrontend:/srv/makerhome/referenceFrontend:ro
+        networks:
+            default:
+                # The two host names resolve to the web server inside the stack too, so a service that
+                # calls the API by its address reaches it the way a browser does.
+                aliases:
+                    - server.localhost
+                    - frontend.localhost
+        ports:
+            - "8190:80"
+            - "8191:443"
+
+    mh-server:
+        build:
+            target: development
+        image: *developmentImage
+        command: ["/srv/makerhome/dev/serverEntrypoint.sh"]
+        environment: *serverEnvironment
+        volumes:
+            - .:/srv/makerhome
+        working_dir: /srv/makerhome
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
+
+    mh-frontend:
+        image: *developmentImage
+        # The frontend's own short block, and nothing of the server's (OPS-20, OPS-21): the API's
+        # address, its own key and the key that encrypts its session store, plus where its log goes.
+        environment:
+            MH_API_URL: http://server.localhost
+            MH_FRONTEND_KEY: mhk_devFront_frontendKeyForDevelopmentOnly
+            MH_SESSION_STORE_KEY: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            MH_LOG_WRITE: stdout
+            MH_LOG_LEVEL: debug
+        volumes:
+            # The frontend's own folder only: it shares no code with the server (P2). The one file of
+            # dev/ it needs is its entrypoint.
+            - ./referenceFrontend:/srv/makerhome/referenceFrontend
+            - ./dev/phpEntrypoint.sh:/srv/makerhome/dev/phpEntrypoint.sh:ro
+        working_dir: /srv/makerhome/referenceFrontend
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
+
+    mh-scheduler:
+        image: *developmentImage
+        environment: *serverEnvironment
+        volumes:
+            - .:/srv/makerhome
+
+    mh-worker:
+        image: *developmentImage
+        environment: *serverEnvironment
+        volumes:
+            - .:/srv/makerhome
+        extra_hosts:
+            - "host.docker.internal:host-gateway"
+
+    mh-db:
+        environment:
+            POSTGRES_USER: makerhome
+            POSTGRES_PASSWORD: development
+            POSTGRES_DB: makerhome
+        ports:
+            - "8432:5432"
+
+    mh-playwright:
+        working_dir: /srv/makerhome/tests/e2e
+        volumes:
+            - ./tests/e2e:/srv/makerhome/tests/e2e

@@ -1,0 +1,541 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+use Tests\Support\Standards\Finding;
+use Tests\Support\Standards\StandardsChecker;
+use Tests\Support\Standards\StandardsVisitor;
+
+/**
+ * Each parse rule finds what it is for and lets the rest be. The samples are code in strings, so they are
+ * never loaded.
+ */
+final class StandardsCheckerTest extends TestCase
+{
+    public function test_a_function_without_doc_comment_or_types_is_found(): void
+    {
+        $rules = $this->rules('server/app/Support/Sample.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Support;
+            final class Sample
+            {
+                public $count;
+                public function total($value) { return $value; }
+            }
+            PHP);
+
+        $this->assertSame(['propertyType', 'phpdoc', 'paramType', 'returnType'], $rules);
+    }
+
+    public function test_a_test_method_and_a_lifecycle_method_need_no_doc_comment(): void
+    {
+        $this->assertSame([], $this->rules('server/tests/Unit/SampleTest.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace Tests\Unit;
+            final class SampleTest extends \PHPUnit\Framework\TestCase
+            {
+                protected function setUp(): void {}
+                public function testSomethingHolds(): void {}
+            }
+            PHP));
+    }
+
+    public function test_a_file_without_strict_types_is_found(): void
+    {
+        $this->assertSame(['strictTypes'], $this->rules('server/app/Support/Sample.php', "<?php\nnamespace App\\Support;\n"));
+        $this->assertSame(['strictTypes'], $this->rules('server/config/sample.php', "<?php\ndeclare(strict_types=0);\nreturn [];\n"));
+    }
+
+    public function test_a_strict_types_declaration_that_is_not_the_first_statement_is_found(): void
+    {
+        $this->assertSame(['strictTypes'], $this->rules('server/app/Support/Sample.php', "<?php\nnamespace App\\Support;\ndeclare(strict_types=1);\n"));
+    }
+
+    public function test_a_blade_view_needs_no_strict_types_and_keeps_the_other_rules(): void
+    {
+        $this->assertSame([], $this->rules('server/resources/views/signIn.blade.php', "<main>\n    <h1>{{ \$title }}</h1>\n</main>\n"));
+        $this->assertSame([], $this->rules('server/resources/views/signIn.blade.php', "@php\n    \$shown = true;\n@endphp\n<p>{{ \$shown }}</p>\n"));
+        $this->assertSame(['environment'], $this->rules('server/resources/views/signIn.blade.php', "<p><?php echo env('MH_NAME'); ?></p>\n"));
+        $this->assertSame(['strictTypes'], $this->rules('server/resources/views/sample.php', "<p>A view that is not Blade.</p>\n"));
+    }
+
+    public function test_a_file_with_strict_types_passes_behind_a_shebang_too(): void
+    {
+        $this->assertSame([], $this->rules('server/config/sample.php', "<?php\n\ndeclare(strict_types=1);\n\nreturn [];\n"));
+        $this->assertSame([], $this->rules('mh', "#!/usr/bin/env php\n<?php\n\ndeclare(strict_types=1);\n\n\$front = 1;\n"));
+    }
+
+    public function test_an_untyped_class_constant_is_found(): void
+    {
+        $this->assertSame(['constantType', 'constantType'], $this->rules('server/app/Support/Sample.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Support;
+            /** A sample. */
+            final class Sample
+            {
+                private const LIMIT = 50, FLOOR = 1;
+            }
+            PHP));
+    }
+
+    public function test_an_untyped_constant_is_found_in_an_interface_a_trait_an_enum_and_an_anonymous_class(): void
+    {
+        $this->assertSame(['constantType', 'constantType', 'constantType', 'constantType'], $this->rules('server/app/Support/Sample.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Support;
+            /** A sample. */
+            interface SampleContract
+            {
+                public const LIMIT = 1;
+            }
+            /** A sample. */
+            trait SampleTrait
+            {
+                public const LIMIT = 1;
+            }
+            /** A sample. */
+            enum SampleEnum: string
+            {
+                public const LIMIT = 1;
+            }
+            $sample = new class
+            {
+                public const LIMIT = 1;
+            };
+            PHP));
+    }
+
+    public function test_a_typed_class_constant_and_an_enum_case_pass(): void
+    {
+        $this->assertSame([], $this->rules('server/app/Support/Sample.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Support;
+            /** A sample. */
+            enum Sample: string
+            {
+                public const string DEFAULT = 'one';
+                case One = 'one';
+            }
+            PHP));
+    }
+
+    public function test_an_untyped_property_that_laravel_offers_an_attribute_for_is_found_and_named(): void
+    {
+        $findings = $this->findings('server/app/Console/Commands/SampleCommand.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Console\Commands;
+            /** A sample. */
+            final class SampleCommand extends \Illuminate\Console\Command
+            {
+                /** @var string */
+                protected $signature = 'mh:sample';
+
+                /** @var string */
+                protected $description = 'A sample';
+            }
+            PHP);
+
+        $this->assertSame(['propertyType', 'propertyType'], array_map(static fn (Finding $finding): string => $finding->rule, $findings));
+        $this->assertStringContainsString('#[Illuminate\Console\Attributes\Signature]', $findings[0]->detail);
+        $this->assertStringContainsString('#[Illuminate\Console\Attributes\Description]', $findings[1]->detail);
+    }
+
+    public function test_an_untyped_model_or_job_property_names_its_attribute(): void
+    {
+        $findings = $this->findings('server/app/Models/Sample.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Models;
+            /** A sample. */
+            final class Sample extends \Illuminate\Database\Eloquent\Model
+            {
+                /** @var list<string> */
+                protected $guarded = [];
+
+                /** @var string */
+                protected $table = 'samples';
+            }
+            /** A sample. */
+            final class SampleJob
+            {
+                /** @var int */
+                public $tries = 3;
+            }
+            PHP);
+
+        $this->assertSame([
+            '$guarded has no type; use #[Illuminate\Database\Eloquent\Attributes\Guarded] on the class in its place',
+            '$table has no type; use #[Illuminate\Database\Eloquent\Attributes\Table] on the class in its place',
+            '$tries has no type; use #[Illuminate\Queue\Attributes\Tries] on the class in its place',
+        ], array_map(static fn (Finding $finding): string => $finding->detail, $findings));
+    }
+
+    public function test_the_attribute_in_place_of_the_property_passes(): void
+    {
+        $this->assertSame([], $this->rules('server/app/Console/Commands/SampleCommand.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Console\Commands;
+            use Illuminate\Console\Attributes\Description;
+            use Illuminate\Console\Attributes\Signature;
+            /** A sample. */
+            #[Signature('mh:sample')]
+            #[Description('A sample')]
+            final class SampleCommand extends \Illuminate\Console\Command {}
+            PHP));
+    }
+
+    public function test_an_untyped_property_laravel_declares_untyped_with_no_attribute_needs_its_type_in_the_doc_comment(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace Tests;
+            /** A sample. */
+            abstract class SampleCase extends \Illuminate\Foundation\Testing\TestCase
+            {
+                DOC
+                public $mockConsoleOutput = false;
+            }
+            PHP;
+
+        $this->assertSame([], $this->rules('server/tests/SampleCase.php', str_replace('DOC', '/** @var bool */', $code)));
+        $this->assertSame(['propertyType'], $this->rules('server/tests/SampleCase.php', str_replace('DOC', '/** Commands run for real. */', $code)));
+        $this->assertSame(['propertyType'], $this->rules('server/tests/SampleCase.php', str_replace('DOC', '/** @var */', $code)));
+        $this->assertSame(['propertyType'], $this->rules('server/tests/SampleCase.php', str_replace('DOC', '/** @var $mockConsoleOutput */', $code)));
+    }
+
+    public function test_an_untyped_property_the_parent_does_not_declare_is_found_even_with_its_type_in_the_doc_comment(): void
+    {
+        $this->assertSame(['propertyType'], $this->rules('server/app/Console/Commands/SampleCommand.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Console\Commands;
+            /** A sample. */
+            final class SampleCommand extends \Illuminate\Console\Command
+            {
+                /** @var int */
+                public $extra = 1;
+            }
+            PHP));
+    }
+
+    public function test_a_command_that_reaches_laravels_command_through_a_parent_of_its_own_is_told_the_attribute(): void
+    {
+        $findings = $this->findings('server/app/Console/Commands/SampleCommand.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Console\Commands;
+            /** A sample. */
+            final class SampleCommand extends \App\Console\OneOffCommand
+            {
+                /** @var string */
+                protected $signature = 'mh:oneoff:sample';
+            }
+            PHP);
+
+        $this->assertSame(['propertyType'], array_map(static fn (Finding $finding): string => $finding->rule, $findings));
+        $this->assertStringContainsString('#[Illuminate\Console\Attributes\Signature]', $findings[0]->detail);
+    }
+
+    public function test_every_attribute_named_in_place_of_a_property_is_laravels_and_replaces_one_it_declares(): void
+    {
+        foreach (StandardsVisitor::ATTRIBUTES as $base => $attributes) {
+            if ($base !== '*') {
+                $this->assertTrue(class_exists($base), $base);
+            }
+            foreach ($attributes as $property => $attribute) {
+                $this->assertTrue(class_exists($attribute), $attribute);
+                $this->assertNotSame([], (new \ReflectionClass($attribute))->getAttributes(\Attribute::class), $attribute.' is an attribute');
+                if ($base !== '*' && (new \ReflectionClass($base))->hasProperty($property)) {
+                    $this->assertFalse((new \ReflectionClass($base))->getProperty($property)->hasType(), $base.'::$'.$property.' is untyped');
+                }
+            }
+        }
+    }
+
+    public function test_a_mixed_parameter_without_its_real_type_in_the_doc_comment_is_found(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Support;
+            /** A sample. */
+            final class Sample
+            {
+                /**
+                 * Write one.
+                 *
+                 DOC
+                 */
+                public function write(mixed $value): void {}
+            }
+            PHP;
+
+        $this->assertSame(['mixedType'], $this->rules('server/app/Support/Sample.php', str_replace('DOC', '@return void', $code)));
+        $this->assertSame(['mixedType'], $this->rules('server/app/Support/Sample.php', str_replace('DOC', '@param  mixed  $value', $code)));
+        $this->assertSame(['mixedType'], $this->rules('server/app/Support/Sample.php', str_replace('DOC', '@param  mixed  $value  The request, a Request.', $code)));
+        $this->assertSame(['mixedType'], $this->rules('server/app/Support/Sample.php', str_replace('DOC', '@param  mixed|null  $value', $code)));
+        $this->assertSame(['mixedType'], $this->rules('server/app/Support/Sample.php', str_replace('DOC', '@param  ?mixed  $value', $code)));
+        $this->assertSame([], $this->rules('server/app/Support/Sample.php', str_replace('DOC', '@param  string|int  $value  The value.', $code)));
+        $this->assertSame([], $this->rules('server/app/Support/Sample.php', str_replace('DOC', '@param  array<string, int>|string  $value  The rows, or the name of the file.', $code)));
+        $this->assertSame([], $this->rules('server/app/Support/Sample.php', str_replace('DOC', "@param  array<string, mixed>|null  \$value\n                 *         The rows, on a line of their own.", $code)));
+    }
+
+    public function test_a_closure_or_an_arrow_function_without_its_types_is_found(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            $names = array_map(static fn ($scope): string => $scope->value, []);
+            $count = array_filter([], static fn (int $value) => $value > 0);
+            $work = function ($value) { return $value; };
+            $typed = array_map(static fn (int $value): int => $value * 2, [1]);
+            $done = static function (int $value): void {};
+            PHP;
+
+        $this->assertSame(['paramType', 'returnType', 'paramType', 'returnType'], $this->rules('server/tests/Unit/SampleTest.php', $code));
+    }
+
+    public function test_a_trait_method_that_replaces_a_parents_in_a_class_using_it_needs_the_override_attribute(): void
+    {
+        $trait = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Models\Concerns;
+            use Illuminate\Database\Eloquent\Builder;
+            /** A sample. */
+            trait SampleWrites
+            {
+                /**
+                 * Insert.
+                 *
+                 * @param  Builder<static>  $query  The query.
+                 */
+                ATTRIBUTE
+                protected function performInsert(Builder $query): bool
+                {
+                    return true;
+                }
+
+                /** Its own. */
+                public function sampleKind(): string
+                {
+                    return 'sample';
+                }
+            }
+            PHP;
+        $user = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Models;
+            /** A sample. */
+            final class SampleModel extends \Illuminate\Database\Eloquent\Model
+            {
+                use Concerns\SampleWrites;
+            }
+            PHP;
+        $checker = new StandardsChecker('/nowhere');
+
+        $findings = $checker->checkSources(['server/app/Models/Concerns/SampleWrites.php' => str_replace('ATTRIBUTE', '', $trait), 'server/app/Models/SampleModel.php' => $user]);
+        $this->assertSame(['server/app/Models/Concerns/SampleWrites.php  SampleWrites::performInsert()  override'], array_map(
+            static fn (Finding $finding): string => $finding->file.'  '.$finding->function.'  '.$finding->rule,
+            $findings,
+        ));
+        $this->assertSame([], $checker->checkSources(['server/app/Models/Concerns/SampleWrites.php' => str_replace('ATTRIBUTE', '#[\Override]', $trait), 'server/app/Models/SampleModel.php' => $user]));
+        $this->assertSame([], $checker->checkSources(['server/app/Models/Concerns/SampleWrites.php' => str_replace('ATTRIBUTE', '', $trait)]));
+    }
+
+    public function test_a_trait_method_that_implements_an_interface_of_a_class_using_it_needs_the_override_attribute(): void
+    {
+        $this->assertSame(['override'], $this->rules('server/app/Support/Sample.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Support;
+            /** A sample. */
+            trait SampleCount
+            {
+                /** How many. */
+                public function count(): int
+                {
+                    return 0;
+                }
+            }
+            /** A sample. */
+            enum SampleEnum: string implements \Countable
+            {
+                use SampleCount;
+
+                case One = 'one';
+            }
+            PHP));
+    }
+
+    public function test_a_facade_or_a_helper_outside_wiring_is_found(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Support;
+            use Illuminate\Support\Facades\Log;
+            /** A sample. */
+            final class Sample
+            {
+                /** Log. */
+                public function run(): void { Log::info('x'); \DB::table('x'); $at = now(); $value = config('app.name'); }
+            }
+            PHP;
+
+        $this->assertSame(['facade', 'facade', 'facade', 'helper', 'helper'], $this->rules('server/app/Support/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/app/Providers/SampleServiceProvider.php', $code));
+    }
+
+    public function test_the_environment_is_read_in_configuration_only(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            $one = env('MH_DB');
+            $two = getenv('MH_DB');
+            $three = $_SERVER['MH_DB'];
+            PHP;
+
+        $this->assertSame(['environment', 'environment', 'environment'], $this->rules('server/app/Support/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/config/sample.php', $code));
+        $this->assertSame(['environment'], $this->rules('server/tests/Unit/Sample.php', $code));
+    }
+
+    public function test_the_encrypted_cast_and_crypt_are_found_everywhere(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            use Illuminate\Support\Facades\Crypt;
+            $casts = ['secret' => 'encrypted', 'list' => 'encrypted:array'];
+            $sealed = encrypt('x');
+            PHP;
+
+        $this->assertSame(['encryptedCast', 'encryptedCast', 'encryptedCast', 'encryptedCast'], $this->rules('server/database/migrations/sample.php', $code));
+    }
+
+    public function test_a_policy_class_and_a_gate_definition_are_found(): void
+    {
+        $this->assertSame(['policy', 'policy'], $this->rules('server/app/Providers/SampleServiceProvider.php', <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            /** A sample. */
+            final class RoomPolicy {}
+            \Illuminate\Support\Facades\Gate::define('x', fn (): bool => true);
+            PHP));
+    }
+
+    public function test_a_models_static_query_is_found_outside_the_services(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            $count = \Illuminate\Notifications\DatabaseNotification::query()->count();
+            PHP;
+
+        $this->assertSame(['modelQuery'], $this->rules('server/app/Support/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/app/Services/People/Sample.php', $code));
+    }
+
+    public function test_a_word_on_the_list_is_found_in_any_spelling_and_the_list_names_nothing(): void
+    {
+        $checker = new StandardsChecker('/nowhere');
+        $word = 'probeword';
+        $this->assertNotContains(hash('sha256', $word), StandardsChecker::WORD_HASHES);
+        $this->assertSame(['probe', 'word', 'mh', 'test', 'unit', '204b'], StandardsChecker::words('ProbeWord mh_test unit-204b'));
+
+        $this->assertNotSame([], StandardsChecker::WORD_HASHES);
+        foreach (StandardsChecker::WORD_HASHES as $hash) {
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $hash);
+        }
+        $this->assertSame([], $checker->checkText('A plain line about rooms and readers.', 'dev/README.md'));
+
+        $listed = new StandardsChecker('/nowhere', [hash('sha256', 'probe')]);
+        $this->assertSame(['organizationWord', 'organizationWord', 'organizationWord'], array_map(
+            static fn (Finding $finding): string => $finding->rule,
+            $listed->checkText('ProbeWord probe_word PROBE', 'dev/sample.md'),
+        ));
+        $this->assertSame([], $listed->checkText('probes', 'dev/sample.md'));
+    }
+
+    public function test_every_php_file_in_the_repository_is_parsed_the_frontend_and_the_proofs_included(): void
+    {
+        $root = sys_get_temp_dir().'/standardsRoot'.bin2hex(random_bytes(6));
+        $bad = "<?php\nnamespace App;\nfinal class Bad\n{\n    public \$count;\n}\n";
+        $files = [
+            'referenceFrontend/app/Bad.php' => $bad,
+            'referenceFrontend/artisan' => "#!/usr/bin/env php\n<?php\n\$count = 1;\n",
+            'proofOfConceptsToTestFirst/sample/testSample.php' => "#!/usr/bin/env php\n<?php\n\ndeclare(strict_types=1);\n\n\$key = getenv('SAMPLE_KEY');\n",
+            'server/vendor/sample/Ignored.php' => $bad,
+            '.hidden/Ignored.php' => $bad,
+            'dev/notes.txt' => 'Not PHP.',
+        ];
+        try {
+            foreach ($files as $relative => $contents) {
+                $this->assertTrue(is_dir(dirname($root.'/'.$relative)) || mkdir(dirname($root.'/'.$relative), 0700, true));
+                $this->assertNotFalse(file_put_contents($root.'/'.$relative, $contents));
+            }
+
+            $this->assertSame([
+                'referenceFrontend/app/Bad.php  -  strictTypes',
+                'referenceFrontend/app/Bad.php  Bad  propertyType',
+                'referenceFrontend/artisan  -  strictTypes',
+            ], array_map(static fn (Finding $finding): string => $finding->file.'  '.$finding->function.'  '.$finding->rule, (new StandardsChecker($root))->check()));
+        } finally {
+            foreach (array_keys($files) as $relative) {
+                @unlink($root.'/'.$relative);
+            }
+            foreach (['referenceFrontend/app', 'referenceFrontend', 'proofOfConceptsToTestFirst/sample', 'proofOfConceptsToTestFirst', 'server/vendor/sample', 'server/vendor', 'server', '.hidden', 'dev', ''] as $folder) {
+                @rmdir($root.($folder === '' ? '' : '/'.$folder));
+            }
+        }
+    }
+
+    public function test_the_frontend_reaching_into_the_server_is_found(): void
+    {
+        $checker = new StandardsChecker('/nowhere');
+
+        $this->assertSame(['frontendReachesServer'], array_map(
+            static fn (Finding $finding): string => $finding->rule,
+            $checker->checkText("require __DIR__.'/../../server/vendor/autoload.php';", 'referenceFrontend/app/Sample.php'),
+        ));
+        $this->assertSame([], $checker->checkText("require __DIR__.'/../vendor/autoload.php';", 'referenceFrontend/app/Sample.php'));
+    }
+
+    /**
+     * What a sample breaks, in the order found.
+     *
+     * @param  string  $relative  Where the sample pretends to be.
+     * @param  string  $code  The sample.
+     * @return list<Finding>
+     */
+    private function findings(string $relative, string $code): array
+    {
+        return (new StandardsChecker('/nowhere'))->checkPhp($code, $relative);
+    }
+
+    /**
+     * The rules a sample breaks, in the order found.
+     *
+     * @param  string  $relative  Where the sample pretends to be.
+     * @param  string  $code  The sample.
+     * @return list<string>
+     */
+    private function rules(string $relative, string $code): array
+    {
+        return array_map(static fn (Finding $finding): string => $finding->rule, (new StandardsChecker('/nowhere'))->checkPhp($code, $relative));
+    }
+}

@@ -1,0 +1,51 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * mh, the MakerHome command line. `mh help` lists the commands; `mh` on a terminal shows a menu.
+ *
+ * This file is only the entry point: it loads the server's autoloader without booting Laravel, puts the
+ * front together and runs it (server/app/Console/Front/). Everything but `mh update` and `mh test` is an
+ * artisan command, which the front runs where the server's PHP runs.
+ */
+
+declare(strict_types=1);
+
+use App\Console\Front\CommandCatalogue;
+use App\Console\Front\Front;
+use App\Console\Front\Menu;
+use App\Console\Front\PromptsPrompter;
+use App\Console\Front\SystemHostFacts;
+use App\Console\Front\SystemProcessRunner;
+use App\Console\Front\Terminal;
+use App\Console\Front\TestCommand;
+use App\Console\Front\UpdateCommand;
+use App\Console\Front\Workplace;
+
+$autoloader = __DIR__.'/server/vendor/autoload.php';
+if (! is_file($autoloader)) {
+    fwrite(STDERR, "mh: server/vendor/ is missing. Start the containers (docker compose up -d), which install it.\n");
+    exit(1);
+}
+require $autoloader;
+
+$environment = getenv();
+$host = new SystemHostFacts($environment);
+$processes = new SystemProcessRunner($environment);
+$terminal = new Terminal(STDOUT, STDERR);
+$workplace = new Workplace($host, $processes, __DIR__);
+$catalogue = new CommandCatalogue($workplace);
+$browserStage = 'App\\Console\\Front\\E2e\\BrowserStage';
+$browserTests = class_exists($browserStage) ? new $browserStage($workplace, $processes, $terminal) : null;
+
+$front = new Front(
+    $catalogue,
+    $workplace,
+    new Menu(new PromptsPrompter),
+    new UpdateCommand($workplace, $processes, $host, $catalogue, $terminal),
+    new TestCommand($workplace, $host, $terminal, $browserTests),
+    $host,
+    $terminal,
+);
+
+exit($front->run(array_values(array_slice($argv, 1))));

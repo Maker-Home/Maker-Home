@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Console\Front;
+
+use App\Console\Front\CommandCatalogue;
+use App\Console\Front\Front;
+use App\Console\Front\Menu;
+use App\Console\Front\ProcessOutput;
+use App\Console\Front\TestCommand;
+use App\Console\Front\UpdateCommand;
+use App\Console\Front\Workplace;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\FixedHostFacts;
+use Tests\Support\MemoryTerminal;
+use Tests\Support\RecordingProcessRunner;
+use Tests\Support\ScriptedPrompter;
+
+final class FrontTest extends TestCase
+{
+    private RecordingProcessRunner $processes;
+
+    private MemoryTerminal $terminal;
+
+    public function test_mh_a_then_b_runs_artisan_mh_ab(): void
+    {
+        $exit = $this->front()->run(['config', 'generate-key', '--key-version=3']);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame(['php artisan list --format=json', 'php artisan mh:config:generate-key --key-version=3'], $this->processes->commandLines());
+    }
+
+    public function test_the_commands_exit_code_is_the_fronts(): void
+    {
+        $this->processes = new RecordingProcessRunner([5], [new ProcessOutput(0, CommandCatalogueTest::listing())]);
+
+        $this->assertSame(5, $this->front()->run(['lint']));
+    }
+
+    public function test_off_a_terminal_no_arguments_prints_the_help(): void
+    {
+        $this->assertSame(0, $this->front()->run([]));
+
+        $help = $this->terminal->output();
+        $this->assertStringContainsString('mh update', $help);
+        $this->assertStringContainsString('mh test phpunit integration', $help);
+        $this->assertStringContainsString('mh config generate-key', $help);
+        $this->assertStringContainsString('mh cron tick', $help);
+        $this->assertStringNotContainsString('about', $help);
+    }
+
+    public function test_the_help_still_prints_when_artisan_cannot_be_asked(): void
+    {
+        $this->processes = new RecordingProcessRunner([], [new ProcessOutput(1, '')]);
+
+        $this->assertSame(0, $this->front()->run(['help']));
+        $this->assertStringContainsString('mh update', $this->terminal->output());
+        $this->assertStringContainsString('could not be listed', $this->terminal->output());
+    }
+
+    public function test_an_unknown_command_is_an_error_with_the_help(): void
+    {
+        $this->assertSame(1, $this->front()->run(['nothing']));
+
+        $this->assertStringContainsString("there is no command 'nothing'", $this->terminal->errors());
+        $this->assertStringContainsString('mh update', $this->terminal->output());
+    }
+
+    public function test_a_group_without_its_command_lists_its_commands_off_a_terminal(): void
+    {
+        $this->assertSame(0, $this->front()->run(['config']));
+        $this->assertStringContainsString('mh config generate-key', $this->terminal->output());
+
+        $this->processes = new RecordingProcessRunner([], [new ProcessOutput(0, CommandCatalogueTest::listing())]);
+        $this->assertSame(1, $this->front()->run(['config', 'nothing']));
+        $this->assertStringContainsString("has no command 'nothing'", $this->terminal->errors());
+    }
+
+    public function test_test_is_the_fronts_own_and_never_asked_of_artisan(): void
+    {
+        $this->assertSame(0, $this->front()->run(['test']));
+
+        $this->assertSame([], $this->processes->commandLines());
+        $this->assertStringContainsString('mh test phpunit', $this->terminal->output());
+    }
+
+    public function test_on_a_terminal_the_menu_chooses_a_group_then_a_command(): void
+    {
+        $prompter = new ScriptedPrompter(['lint', 'lint pint']);
+        $exit = $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run([]);
+
+        $this->assertSame(0, $exit);
+        $this->assertSame('php artisan mh:lint:pint', $this->processes->commandLines()[1]);
+    }
+
+    public function test_back_in_the_menu_returns_to_the_groups_and_quit_leaves(): void
+    {
+        $prompter = new ScriptedPrompter(['lint', '__back__', '__quit__']);
+
+        $this->assertSame(0, $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run([]));
+        $this->assertCount(3, $prompter->asked());
+        $this->assertSame(['php artisan list --format=json'], $this->processes->commandLines());
+    }
+
+    public function test_a_group_that_is_itself_a_command_runs_without_asking(): void
+    {
+        $prompter = new ScriptedPrompter([]);
+
+        $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run(['lint', '--fix']);
+
+        $this->assertSame('php artisan mh:lint --fix', $this->processes->commandLines()[1]);
+        $this->assertSame([], $prompter->asked());
+    }
+
+    public function test_on_a_terminal_a_group_without_its_command_asks_for_one(): void
+    {
+        $prompter = new ScriptedPrompter(['config generate-key']);
+
+        $this->front(new FixedHostFacts(['pdo_pgsql'], null, true), $prompter)->run(['config']);
+
+        $this->assertSame('php artisan mh:config:generate-key', $this->processes->commandLines()[1]);
+        $this->assertSame('mh config', $prompter->asked()[0]['label']);
+    }
+
+    /**
+     * Line up a host with the driver, artisan's sample listing, and a terminal in memory.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        $this->processes = new RecordingProcessRunner([], [new ProcessOutput(0, CommandCatalogueTest::listing())]);
+        $this->terminal = new MemoryTerminal;
+    }
+
+    /**
+     * The front over the test's pretend host.
+     *
+     * @param  ?FixedHostFacts  $host  The host; one with the driver and no terminal when null.
+     * @param  ?ScriptedPrompter  $prompter  The person's answers.
+     */
+    private function front(?FixedHostFacts $host = null, ?ScriptedPrompter $prompter = null): Front
+    {
+        $host ??= new FixedHostFacts(['pdo_pgsql']);
+        $workplace = new Workplace($host, $this->processes, '/checkout');
+        $catalogue = new CommandCatalogue($workplace);
+        $terminal = $this->terminal->terminal;
+
+        return new Front(
+            $catalogue,
+            $workplace,
+            new Menu($prompter ?? new ScriptedPrompter([])),
+            new UpdateCommand($workplace, $this->processes, $host, $catalogue, $terminal),
+            new TestCommand($workplace, $host, $terminal, null),
+            $host,
+            $terminal,
+        );
+    }
+}

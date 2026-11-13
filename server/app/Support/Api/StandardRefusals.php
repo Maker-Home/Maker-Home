@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Api;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Refusal;
+
+/**
+ * The refusals the API layer itself gives, worded once (docs/design.md API-3).
+ *
+ * A devMessage leaves the server, so none of these says whether another record exists, and none
+ * carries a query, a path or a secret.
+ */
+final class StandardRefusals
+{
+    /**
+     * The request does not match the operation's specification.
+     *
+     * @param  array<string, string>  $fields  Each field at fault and what is wrong with it.
+     * @param  string  $devMessage  What the developer is told, when more than the fields can say.
+     */
+    public static function malformed(array $fields = [], string $devMessage = 'The request does not match the specification of the operation; fields names what is at fault.'): Refusal
+    {
+        return new Refusal(RefusalCode::Malformed, 'Some of what was sent is not right.', $devMessage, $fields);
+    }
+
+    /**
+     * No credential came with a call that needs one, or the one that came is unknown, ended or run out.
+     */
+    public static function noCredential(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::NoCredential,
+            'Please sign in again.',
+            'The operation needs a credential: a token in Authorization: Bearer, or a key in MH-Integration-Key. None came, or the one that came is unknown, ended or run out.',
+        );
+    }
+
+    /**
+     * The caller does not hold the permission the operation requires; the devMessage names it (PRM-8).
+     *
+     * @param  Permission  $permission  The permission required.
+     */
+    public static function permissionMissing(Permission $permission): Refusal
+    {
+        return new Refusal(
+            RefusalCode::PermissionMissing,
+            'You do not have permission to do that.',
+            'The operation requires the permission '.$permission->value.', which the caller does not hold.',
+        );
+    }
+
+    /**
+     * The token's scope does not include the operation (API-24).
+     */
+    public static function scopeExcludes(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::ScopeExcludes,
+            'That cannot be done from here.',
+            "The token's scope does not include the operation.",
+        );
+    }
+
+    /**
+     * The operation asks for a fresh proof and none that counts came (SEC-59).
+     */
+    public static function freshProofNeeded(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::FreshProofNeeded,
+            'Please confirm it is you, then try again.',
+            'The operation asks for a fresh proof, and the token carries none that counts. Ask for one with requestFreshProof.',
+        );
+    }
+
+    /**
+     * The record does not exist, or it is not the caller's: the two are answered alike (SEC-10).
+     */
+    public static function notFound(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::NotFound,
+            'That was not found.',
+            'No record with that id can be reached with this credential.',
+        );
+    }
+
+    /**
+     * The caller's address is blocked (SEC-7).
+     */
+    public static function addressBlocked(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::AddressBlocked,
+            'Requests from your network are blocked for now.',
+            'The address the request came from is blocked.',
+        );
+    }
+
+    /**
+     * The request is larger than one request may be (SEC-17, SEC-48).
+     *
+     * @param  ?int  $limitBytes  The largest request accepted, in bytes, when the refusing step knows it.
+     */
+    public static function requestTooLarge(?int $limitBytes = null): Refusal
+    {
+        return new Refusal(
+            RefusalCode::RequestTooLarge,
+            'What was sent is too large.',
+            $limitBytes === null ? 'The request is larger than the server accepts.' : "The request is larger than the server accepts: {$limitBytes} bytes at most.",
+        );
+    }
+
+    /**
+     * The Idempotency-Key was used before with a different request.
+     */
+    public static function idempotencyKeyReused(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::IdempotencyKeyReused,
+            'That was already sent with different details.',
+            'This Idempotency-Key was used before with a different request. A new request takes a new key.',
+        );
+    }
+
+    /**
+     * A request with this Idempotency-Key is still being answered.
+     */
+    public static function idempotencyKeyInFlight(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::IdempotencyKeyInFlight,
+            'That is still being done. Please try again shortly.',
+            'A request with this Idempotency-Key is still being answered. Send it again shortly.',
+        );
+    }
+
+    /**
+     * The caller is over a rate limit (SEC-7).
+     */
+    public static function overLimit(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::OverLimit,
+            'Too many tries. Please wait a moment and try again.',
+            'The caller is over the rate limit of this operation\'s class. Retry-After gives the seconds to wait.',
+        );
+    }
+}

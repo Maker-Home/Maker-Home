@@ -868,7 +868,7 @@ function describePrivacyChoices(array $statByName): array {
 /**
  * Whether a field value counts as filled.
  *
- * @param mixed $value A decoded field value: text, number, boolean, date text, an {Id, Label}
+ * @param array<mixed>|scalar|null $value A decoded field value: text, number, boolean, date text, an {Id, Label}
  *                     object or a list of them.
  * @return bool False for null, blank text, and a list or object none of whose members is filled
  *              (an option with neither id nor label).
@@ -891,7 +891,7 @@ function isFilledValue(mixed $value): bool {
  * The option labels a choice value holds. Labels are set by the organization's admins, like field
  * names, and are counted, never tied to a person.
  *
- * @param mixed $value A decoded field value.
+ * @param array<mixed>|scalar|null $value A decoded field value.
  * @return list<string> The labels, empty when the value is not a choice.
  */
 function choiceLabelsOf(mixed $value): array {
@@ -1754,7 +1754,7 @@ function recentInvoiceIds(array $invoiceList, int $limit): array {
  * The kind of invoice, from its documented OrderType. Wild Apricot has no order type for a manual
  * invoice; it is taken to be "Undefined", shown as "manual or other".
  *
- * @param mixed $orderType The invoice's OrderType, a decoded JSON value.
+ * @param array<mixed>|scalar|null $orderType The invoice's OrderType, a decoded JSON value.
  * @return string "membership", "event", "online store", "donation", "manual or other", "unknown"
  *                when absent, or the order type itself when it is not a documented one.
  */
@@ -1960,7 +1960,7 @@ function moneyText(float $amount): string {
 /**
  * A decoded JSON value as a number.
  *
- * @param mixed $value A decoded JSON value.
+ * @param array<mixed>|scalar|null $value A decoded JSON value.
  * @return float The number, or 0.0 when the value is not a number or numeric text.
  */
 function floatOf(mixed $value): float {
@@ -2336,7 +2336,7 @@ function indented(array $lineList): array {
 /**
  * The year and month of a date value.
  *
- * @param mixed $timestamp A decoded JSON value, expected to be ISO 8601 text.
+ * @param array<mixed>|scalar|null $timestamp A decoded JSON value, expected to be ISO 8601 text.
  * @return string "YYYY-MM", or "unknown".
  */
 function monthOf(mixed $timestamp): string {
@@ -2346,7 +2346,7 @@ function monthOf(mixed $timestamp): string {
 /**
  * The year of a date value.
  *
- * @param mixed $timestamp A decoded JSON value, expected to be ISO 8601 text.
+ * @param array<mixed>|scalar|null $timestamp A decoded JSON value, expected to be ISO 8601 text.
  * @return string "YYYY", or "unknown".
  */
 function yearOf(mixed $timestamp): string {
@@ -2394,7 +2394,7 @@ function valueOfKey(array $object, string $key): mixed {
 /**
  * A decoded JSON value as text for a count key or a report line.
  *
- * @param mixed $value A decoded JSON value.
+ * @param array<mixed>|scalar|null $value A decoded JSON value.
  * @return string The value as text; "(empty)" for null, an empty string, a list or an object.
  */
 function textOf(mixed $value): string {
@@ -2411,7 +2411,7 @@ function textOf(mixed $value): string {
 /**
  * A decoded JSON value as a whole number.
  *
- * @param mixed $value A decoded JSON value.
+ * @param array<mixed>|scalar|null $value A decoded JSON value.
  * @return int The number, or 0 when the value is not a whole number.
  */
 function intOf(mixed $value): int {
