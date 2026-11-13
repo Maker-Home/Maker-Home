@@ -1505,7 +1505,7 @@ Registration, joining, checkout and mailing list sign-up are on the public side,
   - A person sees their sign-in sessions: the device, when each was first seen and last used, and whether a badge is enrolled there. Their personal tokens and any check-in tablet they set up are listed with them (API-18, API-21). They can end any one, or sign out everywhere. Signing out everywhere ends no personal token: the member revokes one by itself (API-18).
   - A change of password, a change of sign-in address and a reset of the second factor each end every other sign-in session of that person. A suspension ends them all (MEM-10). A change of role takes effect on the next request.
   - Ending a sign-in session ends every token issued under it at once, and the frontend's copy with it (SEC-19).
-- **SEC-59 A fresh proof, declared on every operation** (D123, D127). A fresh proof is a person proving again who they are at the moment of an action: an admin with their second factor, and a member with their second factor where they have one, otherwise with their password or a new emailed link. It is given on the sign-in pages and nowhere else (API-13).
+- **SEC-59 A fresh proof, declared on every operation** (D123, D127). A fresh proof is a person proving again who they are at the moment of an action: an admin with their second factor, and a member with their second factor where they have one, otherwise with their password or a new emailed link. It is given on the sign-in pages and nowhere else (API-13). It is given in the browser that is signed in to the sign-in session that asked for it, so a proof link opened in another browser gives none (R91).
   - Every API operation declares whether it asks for one, beside its permission and its rate limit class (API-10). The test that fails an operation with no permission fails one that says nothing here (SEC-1).
   - An operation declares one of three: no proof; a proof **each time**; or a **recent** proof, for repeats of low risk, where one given in the last few minutes is enough. How many minutes is a setting.
   - A proof given each time is tied to its action. The client asks for it naming the operation and the record, the sign-in page says in the server's own words what is about to be done ("Refund this amount to this person"), and the proof then counts for that one call and no other. It does not count as a recent proof for any other operation.
@@ -1607,6 +1607,7 @@ Everything is audited, and the logs are detailed (D57, P10). The two are differe
   - The claim that a fresh proof was used, which lets it count once (SEC-59).
   - The stamp of when a role a person holds was last used, for the report of PRM-8.
   - The claim that a membership's hook was announced, which lets it be announced once (section 6.3).
+  - The claim that the end of a role holding was announced, which lets it be announced once (section 6.3).
   - Security events, as they are counted (SEC-28).
   - The hook outbox and the log of hook deliveries (INT-7, INT-8).
   - Stored incoming webhooks (OPS-13).
@@ -2206,6 +2207,8 @@ These are the drafter's choices where the brief was silent. Each stands until so
 | R88 | Import runs, with each run's comparison and its list of records not placed, are working state. They are purged by age, a setting, and each source's latest finished run is kept whatever its age | AUD-1, MIG-3 |
 | R89 | A hook's payload is the same for every listener and every outside subscriber, and carries nothing that only the server's own listeners need. Such a thing is kept on the record the hook names | Section 6.3 |
 | R90 | The address by which the import matches a person (D189) is one known to be that person's: their sign-in address, a contact address they confirmed, or one an import itself wrote. An address a person typed and never confirmed matches nobody, and neither does one that two people here hold: the source record is listed as not placed | MIG-3 |
+| R91 | A fresh proof is given only in the browser that is signed in to the sign-in session that asked for it. A proof link opened in another browser gives none | SEC-59, API-13 |
+| R92 | A provider is handed only the services its manifest names, from one fixed list. A message transport may take the report of deliveries, and the email provider Laravel's mailer | SEC-25, INT-11 |
 
 ## 20. Open questions
 
