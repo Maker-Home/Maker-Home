@@ -98,6 +98,7 @@ One name per thing, used the same way in documents, screens, the API and code.
 | **household** | Persons whose memberships are paid together by one payer, as on a Family plan. |
 | **age band** | The range of ages a person falls in, worked out from their date of birth (AGE-2). Each device, area and course says what a band may do there. |
 | **guardian** | The adult on record for a person under 18. They sign the waiver for them, and their presence is what a "with a guardian" line asks for. |
+| **child** | The person under 18 whom a guardian answers for. The word names the tie to the guardian and not an age band, and no other word is used for it. |
 | **payer** | The person whose payment method is charged. Usually the member; on a Family plan, one of them. |
 | **account** | Everything one payer pays for, seen together: memberships, services, the payment method, what is owed. |
 | **plan** | A kind of membership: its price, term and what it grants. |
@@ -545,11 +546,11 @@ Storage is the first extra service. Today it is paid through a separate store, w
   | Not at all | Refused, whatever else they hold | Cannot register |
 
   So the table saw can be closed to anyone under 16, open to 16 and 17 with a guardian, and open to adults, while the 3D printers are open to all three. The lines belong to the thing they govern and are set by whoever is permitted to configure it (PRM-13).
-- **AGE-10 A certification does not lift an age line.** A young person who completed the class and holds the certification still needs their guardian present wherever the device's line for their age says so. A course's own lines decide who may take the class; the device's lines decide who may use the device afterwards.
+- **AGE-10 A certification does not lift an age line.** A person under 18 who completed the class and holds the certification still needs their guardian present wherever the device's line for their age says so. A course's own lines decide who may take the class; the device's lines decide who may use the device afterwards.
 - **AGE-5 The access decision applies all of it** (ACC-2), with the reasons `ageLimit` and `guardianRequired`. A guardian counts as present when they have badged in to the same area shortly before; how long before is a setting. An entry that a reader reports from a time it was offline never counts as presence (ACC-11).
 - **AGE-6 Registration checks age on the day of the event,** not the day of registering. An event can require that a young attendee comes with their guardian, and then the two are registered together.
 - **AGE-7 Birthdays change things by themselves.** Nothing has to be edited when a member turns 16 or 18: the new band's rules apply from that day. Ahead of it, the member and their guardian are told what changes. At 18 the member signs the waiver for themselves (AGR-8).
-- **AGE-8 A guardian is a person on record,** tied to each young person they answer for. One guardian can have several, and a young person can have more than one guardian. What a guardian may see and do on the young person's record, from the guardian's own sign-in, is PRM-15.
+- **AGE-8 A guardian is a person on record,** tied to each child they answer for. One guardian can have several, and a child can have more than one guardian. What a guardian may see and do on the child's record, from the guardian's own sign-in, is PRM-15, and so is what the child sees of the guardian.
 - **AGE-9 Reports.** Members by band; young members with no guardian on record; members about to change band.
 
 ## 8. Payments
@@ -1314,11 +1315,13 @@ Admins are not all permitted the same things, and what a member may do depends o
   |---|---|---|
   | Payer of a household (MEM-2) | The entire account (D142) | Pay; change the account's payment method (PAY-9); add a person to the plan or take one off |
   | Any other adult on a household's account (MEM-2) | The entire account (D142) | Nothing on another person's record |
-  | Guardian of a person under 18 (AGE-8) | That person's profile, agreements and registrations | Sign their agreements (AGR-8); register them for an event and cancel it (AGE-6); keep their contact details and emergency contact up to date |
+  | A person under 18 on a household's account (MEM-2) | Who is on the account, who pays and which plan it is, and nothing else of it (D187) | Nothing on another person's record |
+  | Guardian of a child (AGE-8) | The child's profile, agreements and registrations | Sign their agreements (AGR-8); register them for an event and cancel it (AGE-6); keep their contact details and emergency contact up to date |
+  | Child of a guardian (AGE-8) | Who their guardians are, with each guardian's name and contact details (D186) | Nothing on the guardian's record |
   | Instructor of a class (EVT-11) | The roster: each attendee's name, whether they have arrived, and their waiver state | Check in, mark who completed, hand in attendance, send the class a message |
   | The person who registered someone else (AGR-5) | That one registration | Cancel it |
 
-  The entire account is everything recorded for the people on it: their memberships and services, what is charged, owed and paid (PAY-32), their registrations, their certifications and their access record. It never includes another person's sign-in or a stored identity document. Outside a household's account, nothing else of another person's record is reached. A guardian acts from their own sign-in and never shares the young person's (MEM-20), and a guardian's reach ends on the eighteenth birthday (AGE-7).
+  The entire account is everything recorded for the people on it: their memberships and services, what is charged, owed and paid (PAY-32), their registrations, their certifications and their access record. It never includes another person's sign-in or a stored identity document. It is for the adults on the account: a person under 18 on it sees who is on it, who pays and which plan it is, and their own records like anyone else (D187). Outside a household's account, nothing else of another person's record is reached. A guardian acts from their own sign-in and never shares the child's (MEM-20), and a guardian's reach ends on the eighteenth birthday (AGE-7).
 
 ## 14. Messages, notifications and mailing lists
 
@@ -2094,6 +2097,8 @@ In the order they were made.
 | D183 | All the phases are built back to back, and nothing is released to the public between them. Where an earlier phase needs something a later phase builds, the earlier one builds the scaffolding and it is completed when the later phase is done; nothing is moved between phases for that reason. How the move off Wild Apricot then goes, in stages or in one cutover, is decided when the build is done: the migration plan stands until then, and what only a staged move needs is still built. |
 | D184 | The license of D181 is version 3 of the GNU Affero General Public License or any later version. |
 | D185 | A client can be registered from the server's command line, with `mh client add`, run by a system admin. It prints the client's id and its secret once, and it is how the first client comes to exist. Removing a client through the API asks for a fresh proof each time. Confirms R61. |
+| D186 | A child sees who their guardians are on their own record, with each guardian's name and contact details. The person a guardian answers for is called their child, and no other word is used for it. |
+| D187 | A person under 18 on a family account sees who is on the account, who pays and which plan it is. They do not see what is charged, owed and paid, or the other people's memberships, registrations, certifications and access record. The adults on the account see all of it, as D142 has it. |
 
 ### Proposed in this draft, not yet confirmed
 
@@ -2266,7 +2271,7 @@ The work now is the back end (D76), so each open question carries a mark saying 
 58. **Who holds the keys?** Answered (D139): not a question for the design. Who holds each key and each outside account is the hackerspace's own operating procedure. The design requires only that each is held by roles and never by one person (OPS-30, OPS-32).
 59. **Is a waiver signed at an unattended tablet good enough?** Answered (D140): yes. The record still says that it was signed at a tablet and who set the tablet up (ADM-7, AGR-2).
 60. **Who gives a role that carries more than the giver holds?** Answered (D141): only a holder of the global admin permission gives roles, and can give any role (PRM-7).
-61. **What more may a payer see of another adult on their account, and a guardian of a young person?** Answered (D142): on a family account, any adult on it can view the entire account (PRM-15).
+61. **What more may a payer see of another adult on their account, and a guardian of a child?** Answered (D142): on a family account, any adult on it can view the entire account (PRM-15).
 62. **What does the mirror hold while only phase 1 is built?** Answered (D179): the mirror grows with the phases. After phase 1 it holds people, households, plans and memberships, and each other kind of record is mirrored once its phase has built it (MIG-6). What that means for each step of the move is `migrationPlan.md`, stage 3.
 63. **How are the backups, the tested restore and the off-server copy of the audit trail made, and which role answers for each?** Answered (D156): the member system makes them itself (OPS-3, OPS-34 to OPS-36, AUD-6). Who watches them and who holds the keys is the hackerspace's own operating procedure (D139).
 64. **How is a queue given to a role?** Answered (D155): the roles that work a queue are data on the queue (QUE-3). A role stays as PRM-3 has it.

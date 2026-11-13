@@ -193,10 +193,10 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 **Needs:** MEM-2, MEM-3, MEM-20, AGR-5, SEC-16, SEC-32, API-13, PRM-15.
 
 ### W-87 A member under 18, and turning 16 or 18
-**Who:** a young person and their guardian. **Starts when:** a person under 18 has an account.
+**Who:** a child and their guardian. **Starts when:** a person under 18 has an account.
 1. The date of birth is on the record, and the age band follows from it. The account itself is like anyone else's: with an email address of their own they sign in and carry a badge.
-2. A guardian is named on the record and signs the waiver for them.
-3. The guardian acts from their own sign-in, never the young person's. From it they see the young person's profile, agreements and registrations, register them for an event or cancel it, and keep their contact details and emergency contact up to date. A guardian who is an adult on the same family account also views the entire account, as any adult on it does (W-4).
+2. A guardian is named on the record and signs the waiver for them. The child sees who their guardians are, with each one's name and contact details. On a family account the child sees who is on it, who pays and which plan it is, and nothing more of it.
+3. The guardian acts from their own sign-in, never the child's. From it they see the child's profile, agreements and registrations, register them for an event or cancel it, and keep their contact details and emergency contact up to date. A guardian who is an adult on the same family account also views the entire account, as any adult on it does (W-4).
 4. At a reader, the answer comes from that device's or room's own line for the member's age: let in alone, let in only when their guardian has badged in shortly before, or refused. The reader says which. A certification they have earned does not change the line.
 5. Ahead of a sixteenth or eighteenth birthday, the member and their guardian are told what will change.
 6. On the birthday the new band's rules apply by themselves. At 18 the member is asked to sign the waiver for themselves, and the guardian's reach into their record ends.
