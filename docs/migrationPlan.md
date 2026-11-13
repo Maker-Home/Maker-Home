@@ -109,6 +109,8 @@ The fields of step 2.9, as the project lead named them. Each is to confirm with 
 | `Paypal Email` | The address of the PayPal account a legacy subscriber pays from | Matches a legacy PayPal payment to its member where the subscription id does not (step 2.7) |
 | `Paypal Subscription ID` | The id of a legacy subscriber's PayPal subscription | The tie between a PayPal payment and its member (step 2.7) |
 
+Beside those fields, the import reads how Wild Apricot groups members: a membership bundle becomes a household on a family plan, and the bundle's coordinator becomes its payer (D194, MIG-2). The account inventory confirms how the bundle and the coordinator appear on a contact.
+
 ### Stage 3. The mirror
 
 The mirror grows with the phases (D179). After phase 1 alone it holds people, households, plans and memberships. A step that brings in any other kind of record says so, and waits for the phase that builds it. The stage is accepted without those steps: its written result names each as open, and stages 4 and 5 say when each is finished and accepted.

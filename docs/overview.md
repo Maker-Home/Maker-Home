@@ -468,7 +468,7 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 |---|---|
 | Contact and member database | Replaced: MEM-1 |
 | Membership levels and automatic renewals | Replaced: MEM-3, PAY-6 |
-| Family bundles | Replaced: MEM-2 |
+| Family bundles | Replaced: MEM-2. A bundle becomes a household on a family plan, and its coordinator the payer (D194) |
 | Online join form and onboarding paperwork | Replaced: MEM-4, section 7.1 |
 | Card payments and saved cards | Replaced: section 8. The saved cards are taken over, not re-entered: section 16.1 |
 | Invoices, payment records, receipts | Replaced: PAY-5, PAY-13 |
