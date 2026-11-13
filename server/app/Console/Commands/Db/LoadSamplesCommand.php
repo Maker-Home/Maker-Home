@@ -8,9 +8,12 @@ use App\Contracts\ActorContext;
 use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
 use App\Enums\CredentialKind;
+use App\Models\People\Person;
 use App\Support\Audit\Actor;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\FrontendFixture;
+use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\Container;
@@ -22,9 +25,10 @@ use Illuminate\Contracts\Container\Container;
  *
  * The samples are the development frontend's registered client and its integration key, with the values
  * `compose.override.yml` gives the frontend's container ({@see FrontendFixture::development()}), so a
- * person can sign in through the development frontend. Loading them again leaves what is there as it
- * is. They are written as the system's doing at a developer's request, under the cause `sampleData`,
- * because a fresh install has nobody yet to make them for. Refused in production.
+ * person can sign in through the development frontend, and the sample admin ({@see SampleAdminFixture}),
+ * who signs in on a developer's machine as `admin` with the password `admin`. Loading them again leaves
+ * what is there as it is. They are written as the system's doing at a developer's request, under the
+ * cause `sampleData`, because a fresh install has nobody yet to make them for. Refused in production.
  *
  *     mh db load-samples
  */
@@ -49,9 +53,11 @@ final class LoadSamplesCommand extends DatabaseCommand
         }
         $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
         $frontend = $actors->actingAs($system, static fn (): array => $container->make(FrontendFixture::class)->development());
+        $admin = $actors->actingAs($system, static fn (): Person => $container->make(SampleAdminFixture::class)->sampleAdmin());
 
         $this->info('Loaded the sample data.');
         $this->line("The development frontend is registered as the client {$frontend['client']->public_id}, returning to ".FrontendFixture::DEVELOPMENT_RETURN_ADDRESS.', with its integration key.');
+        $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
 
         return self::SUCCESS;
     }

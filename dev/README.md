@@ -27,9 +27,10 @@ The development frontend signs people in as a registered client with its own int
 docker compose up -d
 ./mh db install --load-samples        A new, empty database: every migration, the token signing pair and the samples
 ./mh db load-samples                  A database that is already installed: the samples alone; loading them again changes nothing
+                                      The samples include a system admin, admin@example.org, with the password admin
 ./mh signIn make-signing-key          A database installed before the signing pair was made at install; it makes none where one is in place
 docker compose restart mh-server      After either of the two above that made the signing pair, so PHP-FPM can read it
 ./mh admin add <email> --name="<name>"   A system admin, with a one-time link that sets their password
 ```
 
-`mh` runs as your own account and PHP-FPM as the web server's, and the signing pair is sealed in a folder only its maker can read; the server's entrypoint opens Laravel's storage folder to both when the container starts, which is why the restart is needed. Then open the link `mh admin add` printed and choose a password, open <https://frontend.localhost:8191/>, press Sign in, sign in on <https://server.localhost:8191/signIn> with that address and password, and you are sent back to the frontend signed in. The browser warns about the development certificate on each of the two host names the first time.
+`mh` runs as your own account and PHP-FPM as the web server's, and the signing pair is sealed in a folder only its maker can read; the server's entrypoint opens Laravel's storage folder to both when the container starts, which is why the restart is needed. The quickest way in is the sample admin: open <https://frontend.localhost:8191/>, press Sign in, and on the sign-in page type `admin` as the address and `admin` as the password, which that page takes on a development machine only. For an admin of your own, open the link `mh admin add` printed and choose a password, open <https://frontend.localhost:8191/>, press Sign in, sign in on <https://server.localhost:8191/signIn> with that address and password, and you are sent back to the frontend signed in. The browser warns about the development certificate on each of the two host names the first time.

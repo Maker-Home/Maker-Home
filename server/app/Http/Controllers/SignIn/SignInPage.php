@@ -13,6 +13,7 @@ use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignIns;
 use App\Services\SignInPages\WrongPasswords;
+use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesQueue;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -45,6 +46,7 @@ final readonly class SignInPage extends SignInPageController
      * @param  SignIns  $signIns  Signs the browser in.
      * @param  Dispatcher  $jobs  Pushes the job that sends a link.
      * @param  SignInPagesQueue  $queue  The queue it goes on.
+     * @param  SampleAdmin  $sampleAdmin  The short name a developer's machine takes for its sample admin.
      */
     public function __construct(
         Factory $views,
@@ -55,6 +57,7 @@ final readonly class SignInPage extends SignInPageController
         private SignIns $signIns,
         private Dispatcher $jobs,
         private SignInPagesQueue $queue,
+        private SampleAdmin $sampleAdmin,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -80,7 +83,7 @@ final readonly class SignInPage extends SignInPageController
      */
     public function password(PasswordSignInRequest $form): RedirectResponse
     {
-        $address = $form->address();
+        $address = $this->sampleAdmin->addressFor($form->address());
         $this->wrongPasswords->slowDown($address);
         $person = $this->accounts->byAddress($address);
         $right = $this->passwords->matches($person, $form->password());

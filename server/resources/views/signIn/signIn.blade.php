@@ -3,6 +3,7 @@
     alike, and a refusal never says which part was wrong.
 --}}
 @extends('signIn.layout')
+@inject('sampleAdmin', \App\Support\SignInPages\SampleAdmin::class)
 
 @section('title', 'Sign in')
 
@@ -11,9 +12,12 @@
         <h2 id="with-password">With your password</h2>
         <form method="post" action="/signIn/password">
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
+@if ($sampleAdmin->isOffered())
+            <p>On this development machine you can sign in as {{ $sampleAdmin::SHORT_NAME }} with the password {{ $sampleAdmin::PASSWORD }}.</p>
+@endif
             <p>
                 <label for="password-address">Email address</label>
-                <input id="password-address" name="address" type="email" autocomplete="username" required value="{{ old('address') }}">
+                <input id="password-address" name="address" type="{{ $sampleAdmin->isOffered() ? 'text' : 'email' }}" autocomplete="username" required value="{{ old('address') }}">
             </p>
             <p>
                 <label for="password">Password</label>

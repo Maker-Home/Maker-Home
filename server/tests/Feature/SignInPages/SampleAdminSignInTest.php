@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SignInPages;
+
+use App\Enums\EnvironmentName;
+use App\Http\Controllers\SignIn\SignInPage;
+use App\Models\People\Person;
+use App\Support\Database\RuntimeEnvironment;
+use App\Support\SignInPages\SampleAdmin;
+use Database\Fixtures\SampleAdminFixture;
+
+/**
+ * The short sign-in of a developer's machine (docs/design.md OPS-37, D192): where the environment is
+ * named as a developer's machine, the password form takes `admin` for the sample address, its field
+ * lets the browser send it, and the page says so in one line. In a test run as it normally is and in
+ * production the page and the field are as for anybody, and `admin` is an address nobody has, with the
+ * sample admin on file all the same.
+ */
+final class SampleAdminSignInTest extends SignInPagesTestCase
+{
+    /** The line the page shows where the short sign-in is offered. */
+    private const string LINE = 'On this development machine you can sign in as admin with the password admin.';
+
+    /** The address field as it is for anybody. */
+    private const string EMAIL_FIELD = '<input id="password-address" name="address" type="email" autocomplete="username" required value="">';
+
+    public function test_on_a_developers_machine_admin_with_admin_signs_the_sample_admin_in(): void
+    {
+        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $this->inEnvironment(EnvironmentName::Local);
+        $before = count($this->openSessionsOf($admin));
+
+        $page = $this->browse('GET', '/signIn');
+        $signedIn = $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+
+        $page->assertStatus(200)->assertSee(self::LINE);
+        $page->assertSee('<input id="password-address" name="address" type="text" autocomplete="username" required value="">', false);
+        $this->assertNotSame('/signIn', $this->pathOf($signedIn), 'The browser is signed in, not sent back to the form.');
+        $sessions = $this->openSessionsOf($admin);
+        $this->assertCount($before + 1, $sessions);
+        $this->assertNotNull($sessions[count($sessions) - 1]->password_proven_at);
+    }
+
+    public function test_on_a_developers_machine_a_wrong_password_for_admin_is_the_ordinary_refusal(): void
+    {
+        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $this->inEnvironment(EnvironmentName::Local);
+
+        $this->assertOrdinaryRefusal($admin, SampleAdmin::SHORT_NAME, 'not the password of anybody');
+    }
+
+    public function test_in_a_test_run_admin_is_an_address_nobody_has_and_the_page_is_as_for_anybody(): void
+    {
+        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+
+        $this->assertPageAsForAnybody();
+        $this->assertOrdinaryRefusal($admin, SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+    }
+
+    public function test_in_production_admin_is_an_address_nobody_has_and_the_page_is_as_for_anybody(): void
+    {
+        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        $this->inEnvironment(EnvironmentName::Production);
+
+        $this->assertPageAsForAnybody();
+        $this->assertOrdinaryRefusal($admin, SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+    }
+
+    /**
+     * Run what follows as though in an environment.
+     *
+     * @param  EnvironmentName  $name  The environment.
+     */
+    private function inEnvironment(EnvironmentName $name): void
+    {
+        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($name));
+    }
+
+    /**
+     * That the sign-in page carries no line about the sample admin and the address field asks for an
+     * email address.
+     */
+    private function assertPageAsForAnybody(): void
+    {
+        $this->cookie = null;
+        $page = $this->browse('GET', '/signIn');
+
+        $page->assertStatus(200)->assertDontSee('development machine')->assertDontSee(self::LINE);
+        $page->assertSee(self::EMAIL_FIELD, false);
+    }
+
+    /**
+     * That a sign-in is sent back to the form with the ordinary answer and signs nobody in.
+     *
+     * @param  Person  $admin  The sample admin, who is not signed in by it.
+     * @param  string  $address  The address typed.
+     * @param  string  $password  The password typed.
+     */
+    private function assertOrdinaryRefusal(Person $admin, string $address, string $password): void
+    {
+        $this->cookie = null;
+        $before = count($this->openSessionsOf($admin));
+
+        $answer = $this->signInWithPassword($address, $password);
+
+        $this->assertSame('/signIn', $this->pathOf($answer));
+        $this->follow($answer)->assertStatus(200)->assertSee(SignInPage::WRONG);
+        $this->assertCount($before, $this->openSessionsOf($admin), 'Nobody is signed in.');
+    }
+}
