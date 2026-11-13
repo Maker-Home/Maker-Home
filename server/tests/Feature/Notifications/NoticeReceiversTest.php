@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Notifications;
+
+use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Notifications\Audience;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\Timing;
+use App\Models\Notifications\Message;
+use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Models\Permissions\RoleGrant;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Notifications\NotificationWordings;
+use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
+use App\Services\Permissions\RoleGrantService;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
+use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\Wording;
+use App\Support\People\DetailsChange;
+use App\Support\Permissions\StartingRoles;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Who each notice tells (docs/design.md MSG-2, NTF-1, NTF-5, NTF-9, MEM-14, SEC-14, SLK-9, D127): a
+ * person's security notice reaches their sign-in address as well as the address their messages go to,
+ * which a session can change unconfirmed, and a changed message address is told there; a notice about a
+ * key reaches its maker, never whoever caused the hook; a merge tells both sign-in addresses whichever is
+ * kept; the board's role is told of a new system admin and of a key that reads personal data; and a post
+ * reaches the shared places an admin set, while a notice to people never reaches one.
+ */
+final class NoticeReceiversTest extends NotificationsTestCase
+{
+    public function test_a_security_notice_reaches_the_sign_in_address_after_the_message_address_was_changed(): void
+    {
+        $this->transport();
+        $person = $this->people->withSignIn();
+        $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $intruders = 'elsewhere-'.bin2hex(random_bytes(4)).'@example.org';
+        DB::transaction(fn (): Person => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $intruders)));
+
+        $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
+
+        $this->assertCount(1, $this->outbox->to($intruders));
+        $this->assertCount(1, $this->outbox->to($signIn), 'The sign-in address hears of it as well.');
+        $this->assertStringContainsString('Hello '.$person->name.'.', $this->outbox->to($signIn)[0]->text, 'The sign-in address is the person\'s, so it carries their name.');
+        $this->assertStringContainsString('Hello there.', $this->outbox->to($intruders)[0]->text, 'An address nobody confirmed carries nothing a person typed.');
+    }
+
+    public function test_a_changed_message_address_is_told_to_the_sign_in_address_and_another_change_tells_nobody(): void
+    {
+        $this->transport();
+        $person = $this->people->withSignIn();
+        $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+
+        $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $person->public_id], ['phone']));
+        $this->assertSame([], $this->outbox->carried, 'A change that is not the email address tells nobody.');
+        $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $person->public_id], ['email']));
+
+        $this->assertSame('The address for your messages was changed', $this->outbox->to($signIn)[0]->subject);
+        $this->assertCount(1, $this->outbox->to($this->emailOf($person)));
+    }
+
+    public function test_a_notice_of_a_person_whose_hook_names_nobody_is_not_sent_to_whoever_caused_it(): void
+    {
+        $this->transport();
+        $causer = $this->people->person();
+
+        try {
+            $this->listen($this->hook(HookName::PasswordChanged, [], causedBy: $causer));
+            $this->fail('A person\'s notice with nobody named is a defect of its announcer.');
+        } catch (\LogicException $named) {
+            $this->assertStringContainsString('names no person', $named->getMessage());
+        }
+        $this->assertSame([], $this->outbox->carried);
+    }
+
+    public function test_a_key_revoked_by_another_admin_is_told_to_its_maker_and_not_to_the_admin(): void
+    {
+        $this->transport();
+        $maker = $this->people->person();
+        $revoker = $this->people->person();
+        $key = $this->app->make(IntegrationKeyService::class)->make('Sample key '.bin2hex(random_bytes(3)), [], null, null, $maker->publicId());
+
+        $this->listen($this->hook(HookName::IntegrationKeyRevoked, ['integrationKeyId' => $key->key->public_id, 'madeByPersonId' => $maker->public_id], causedBy: $revoker));
+        $this->travelTo(now()->addMinutes(2));
+        $this->listen($this->hook(HookName::IntegrationKeyRevoked, ['integrationKeyId' => $key->key->public_id], causedBy: $revoker));
+
+        $this->assertSame([['email', 'sent'], ['email', 'sent']], $this->channelStates($maker), 'The maker is told, by the hook\'s maker and, where the hook names none, by the key\'s record.');
+        $this->assertSame([], $this->messagesOf($revoker));
+    }
+
+    public function test_a_merge_that_keeps_the_merged_records_sign_in_tells_both_sign_in_addresses(): void
+    {
+        $this->transport();
+        $kept = $this->people->withSignIn();
+        $merged = $this->people->withSignIn();
+        $signIns = $this->app->make(SignInAddresses::class);
+        [$keptsOwn, $mergedsOwn] = [(string) $signIns->of($kept)?->value, (string) $signIns->of($merged)?->value];
+
+        $this->listen($this->hook(HookName::PersonMerged, $this->merge($kept, $merged, $merged)));
+
+        $this->assertCount(1, $this->outbox->to($keptsOwn), 'The address released is told.');
+        $this->assertCount(1, $this->outbox->to($mergedsOwn), 'The address that now signs in is told.');
+        $this->assertCount(1, $this->outbox->to($this->emailOf($kept)));
+    }
+
+    public function test_a_merge_of_a_record_with_a_sign_in_into_one_with_none_tells_the_address_it_hands_over(): void
+    {
+        $this->transport();
+        $kept = $this->people->person();
+        $merged = $this->people->withSignIn();
+        $handedOver = (string) $this->app->make(SignInAddresses::class)->of($merged)?->value;
+
+        $this->listen($this->hook(HookName::PersonMerged, $this->merge($kept, $merged, $merged)));
+
+        $this->assertCount(1, $this->outbox->to($handedOver), 'The sign-in address the person kept now has is told, though no change record names it.');
+        $this->assertCount(1, $this->outbox->to($this->emailOf($kept)));
+    }
+
+    public function test_the_board_is_told_when_someone_is_made_a_system_admin_and_not_of_another_role(): void
+    {
+        $this->transport();
+        $boardMember = $this->knownPerson();
+        $bystander = $this->knownPerson();
+        $board = (new Role)->newQuery()->where('name', StartingRoles::BOARD)->whereNull('retired_at')->firstOrFail();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($boardMember, $board, null, null));
+        $newAdmin = $this->people->person(name: 'Sample New Admin');
+
+        $this->listen($this->hook(HookName::RoleGranted, ['personId' => $newAdmin->public_id, 'carriesGlobalAdmin' => false]));
+        $this->assertSame([], $this->boardMessages($boardMember), 'A role that is not a system admin\'s tells the board nothing.');
+        $this->listen($this->hook(HookName::RoleGranted, ['personId' => $newAdmin->public_id, 'carriesGlobalAdmin' => true]));
+
+        $told = $this->boardMessages($boardMember);
+        $this->assertCount(1, $told);
+        $this->assertSame('board.systemAdminMade', $told[0]->notification_key);
+        $this->assertStringContainsString('Sample New Admin was given a role that makes them a system admin', $this->outbox->to($this->emailOf($boardMember))[0]->text);
+        $this->assertSame([], $this->boardMessages($bystander), 'Only the board\'s holders are told.');
+    }
+
+    public function test_the_board_is_told_when_a_key_that_reads_personal_data_is_made(): void
+    {
+        $this->transport();
+        $boardMember = $this->knownPerson();
+        $board = (new Role)->newQuery()->where('name', StartingRoles::BOARD)->whereNull('retired_at')->firstOrFail();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($boardMember, $board, null, null));
+        $maker = $this->people->person();
+
+        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $this->ids->next()->value, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => false]));
+        $this->assertSame([], $this->boardMessages($boardMember));
+        $this->listen($this->hook(HookName::IntegrationKeyCreated, ['integrationKeyId' => $this->ids->next()->value, 'madeByPersonId' => $maker->public_id, 'readsPersonalData' => true]));
+
+        $this->assertSame(['board.personalDataKeyMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
+    }
+
+    public function test_a_post_reaches_the_shared_places_set_for_it_and_a_notice_to_people_never_reaches_one(): void
+    {
+        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $entry = new NotificationEntry(
+            key: 'test.post'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
+            hook: HookName::PersonUpdated,
+            receivers: SharedPlacesOfEntry::class,
+            audience: Audience::Channel,
+            channels: [Channel::ChatChannel],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [new Wording(Channel::ChatChannel, null, 'Something changed at {organization} at {when}.')],
+            samples: ['organization' => 'Organization name', 'when' => 'a moment'],
+        );
+        $this->app->make(NotificationCatalogue::class)->declare($entry);
+        $place = 'placeholderChannel'.bin2hex(random_bytes(3));
+        $this->assertTrue($this->app->make(NotificationWordings::class)->change($entry, null, [new SharedPlace($posting->id, $place)]));
+        $person = $this->people->person();
+
+        $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $person->public_id]));
+
+        $posts = $this->outbox->to($place);
+        $this->assertCount(1, $posts);
+        $this->assertTrue($posts[0]->to->isPlace());
+        $this->assertStringStartsWith('Something changed at ', $posts[0]->text);
+        $this->assertSame(1, (new Message)->newQuery()->where('place', $place)->whereNull('person_id')->count(), 'The post is on record, as nobody\'s.');
+        $this->assertSame([], $this->messagesOf($person), 'Nothing of the person is sent.');
+
+        $personal = $this->declareNotification();
+        $this->expectException(\LogicException::class);
+        $this->asJob(function () use ($personal, $posting, $place): void {
+            $this->app->make(Notifier::class)->send($personal->key, new NotificationTarget(Recipient::place(new SharedPlace($posting->id, $place)), ['name' => 'x', 'link' => 'y']), $this->ids->next()->value);
+        });
+    }
+
+    /**
+     * Merge two records, as an admin would, and the hook's payload.
+     *
+     * @param  Person  $kept  The person kept.
+     * @param  Person  $merged  The person merged into them.
+     * @param  Person  $keepSignInOf  Whose sign-in is kept.
+     * @return array<string, string|int|bool|null>
+     */
+    private function merge(Person $kept, Person $merged, Person $keepSignInOf): array
+    {
+        $result = DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $merged, $keepSignInOf));
+        $this->assertNotInstanceOf(Refusal::class, $result);
+        [$hook, $about] = end($this->hooks->announced) ?: [null, []];
+        $this->assertSame(HookName::PersonMerged, $hook);
+
+        return $about;
+    }
+
+    /**
+     * The messages of the board's notices a person was sent.
+     *
+     * @param  Person  $person  The person.
+     * @return list<Message>
+     */
+    private function boardMessages(Person $person): array
+    {
+        return array_values(array_filter($this->messagesOf($person), static fn (Message $message): bool => str_starts_with((string) $message->notification_key, 'board.')));
+    }
+}

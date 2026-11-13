@@ -16,15 +16,15 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An adult on record who answers for a young person (docs/design.md AGE-8). One guardian can answer for
- * several, and a young person can have more than one. The row stays after the young person turns 18;
+ * An adult on record who answers for a child (docs/design.md AGE-8). One guardian can answer for
+ * several, and a child can have more than one. The row stays after the child turns 18;
  * what it gives is derived from the date of birth, so its reach ends on that birthday by itself
  * (AGE-7, PRM-15). Made and removed only through {@see GuardianshipService}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $guardian_person_id The adult.
- * @property int $person_id The young person they answer for.
+ * @property int $person_id The child they answer for.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

@@ -241,17 +241,18 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $challenge = '3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P';
         $transport = $this->harness->transport();
 
-        $answer = $transport->challengeAnswer(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at));
-        $forged = $transport->challengeAnswer(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at, str_repeat('0', 32)));
-        $notTheCheck = $transport->challengeAnswer($this->genuineCall('U0123ABCDE', 'check', $at));
         $proof = $transport->prove(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at));
+        $forged = $transport->prove(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at, str_repeat('0', 32)));
+        $notTheCheck = $transport->prove($this->genuineCall('U0123ABCDE', 'check', $at));
 
-        $this->assertSame($challenge, $answer);
-        $this->assertInstanceOf(CallProof::class, $forged);
-        $this->assertSame(CallProofVerdict::Refused, $forged->verdict);
-        $this->assertNull($notTheCheck);
         $this->assertInstanceOf(CallProof::class, $proof);
         $this->assertSame([CallProofVerdict::Proven, 'urlVerification'], [$proof->verdict, $proof->recordKey]);
+        $this->assertSame([$challenge, 'text/plain; charset=utf-8'], [$proof->answer?->body, $proof->answer?->contentType]);
+        $this->assertInstanceOf(CallProof::class, $forged);
+        $this->assertSame(CallProofVerdict::Refused, $forged->verdict);
+        $this->assertNull($forged->answer, 'A call not proven is given no answer.');
+        $this->assertInstanceOf(CallProof::class, $notTheCheck);
+        $this->assertNull($notTheCheck->answer, 'Any other call is answered with no body.');
     }
 
     /**

@@ -23,24 +23,26 @@ use Illuminate\Database\Eloquent\Model;
  *
  * The key's text is `mhk_<short id>_<secret>`. The record keeps the short id, by which a presented key is
  * found, and the secret's SHA-256 hash, a secret to the audit trail, which says only that it changed. It
- * is live while it is not revoked and its end, if it has one, is still to come.
+ * is live while it is not revoked and its end, if it has one, is still to come. Its kind follows from
+ * its permissions and is not stored. A stored permission the catalogue no longer holds is left out of
+ * what it was given, so such a key holds less and never more; a renamed permission is a migration of
+ * the column.
  *
  * @property int $id
  * @property string $public_id
  * @property string $short_code The short id in the key's text.
  * @property string $name What the admin called it.
- * @property IntegrationKeyKind $kind What it is for.
  * @property list<string> $permissions The catalogue keys of what it was given.
  * @property string $secret_hash The SHA-256 of the secret, in hexadecimal.
  * @property ?CarbonImmutable $ends_at When it stops working; null for no end.
  * @property ?int $expected_every_seconds How often it is expected to call at least; null for no expectation.
- * @property string $made_by_person The public id of the person who made it.
+ * @property string $made_by_person The public id of the person who made it or last replaced it.
  * @property ?CarbonImmutable $revoked_at When it was revoked; null while it is not.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('integration_keys')]
-#[Fillable(['short_code', 'name', 'kind', 'permissions', 'secret_hash', 'ends_at', 'expected_every_seconds', 'made_by_person', 'revoked_at'])]
+#[Fillable(['short_code', 'name', 'permissions', 'secret_hash', 'ends_at', 'expected_every_seconds', 'made_by_person', 'revoked_at'])]
 final class IntegrationKey extends Model implements AuditedRecord
 {
     use Audited;
@@ -73,7 +75,6 @@ final class IntegrationKey extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'short_code' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
-            'kind' => AuditClass::Ordinary,
             'permissions' => AuditClass::Ordinary,
             'secret_hash' => AuditClass::Secret,
             'ends_at' => AuditClass::Ordinary,
@@ -86,13 +87,33 @@ final class IntegrationKey extends Model implements AuditedRecord
     }
 
     /**
-     * What it was given, as the catalogue's cases, in the order given.
+     * What it was given, as the catalogue's cases, in the order given, leaving out a value the catalogue
+     * no longer holds.
      *
      * @return list<Permission>
      */
     public function givenPermissions(): array
     {
-        return array_map(Permission::from(...), $this->permissions);
+        $given = [];
+        foreach ($this->permissions as $value) {
+            $permission = Permission::tryFrom($value);
+            if ($permission !== null) {
+                $given[] = $permission;
+            }
+        }
+
+        return $given;
+    }
+
+    /**
+     * What it is for, as its permissions say (API-17).
+     *
+     * @throws \LogicException When its permissions fit no kind, which making a key never allows.
+     */
+    public function kind(): IntegrationKeyKind
+    {
+        return IntegrationKeyKind::of($this->givenPermissions())
+            ?? throw new \LogicException('A key\'s permissions fit no kind: the frontend\'s permission is held alone.');
     }
 
     /**
@@ -114,7 +135,6 @@ final class IntegrationKey extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'kind' => IntegrationKeyKind::class,
             'permissions' => 'array',
             'expected_every_seconds' => 'integer',
             'ends_at' => 'immutable_datetime',

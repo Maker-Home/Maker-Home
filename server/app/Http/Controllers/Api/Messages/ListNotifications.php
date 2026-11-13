@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Messages;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Messages\Notification;
 use App\Services\Notifications\NotificationListing;
+use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\NotificationWordings;
 use App\Support\Api\Page;
 use App\Support\Notifications\NotificationEntry;
@@ -21,10 +22,12 @@ final readonly class ListNotifications
     /**
      * @param  NotificationListing  $listing  The catalogue, paged.
      * @param  NotificationWordings  $wordings  Each one's wording and shared places.
+     * @param  NotificationRoles  $roles  The roles each tells.
      */
     public function __construct(
         private NotificationListing $listing,
         private NotificationWordings $wordings,
+        private NotificationRoles $roles,
     ) {}
 
     /**
@@ -41,7 +44,7 @@ final readonly class ListNotifications
         }
 
         return new Page(
-            array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->wordings->wordingsOf($entry), $this->wordings->sharedPlacesOf($entry)), $page->items),
+            array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->roles->roleIdsOf($entry), $this->wordings->wordingsOf($entry), $this->wordings->sharedPlacesOf($entry)), $page->items),
             $page->nextCursor,
         );
     }

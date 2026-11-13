@@ -16,6 +16,9 @@ final class FakeApiTransport implements ApiTransport
     /** @var list<array{method: string, path: string}> The calls made, in order. */
     public array $calls = [];
 
+    /** @var list<array{query: array<string, string>, body: array<string, mixed>|string|null}> What each call sent, in the order the calls were made. */
+    public array $sent = [];
+
     /**
      * @param  list<array{0: int, 1: string}>  $answers  Each answer's status and JSON body, in order.
      */
@@ -36,6 +39,7 @@ final class FakeApiTransport implements ApiTransport
     public function send(string $method, string $path, array $query, array|string|null $body, array $headers): Response
     {
         $this->calls[] = ['method' => $method, 'path' => $path];
+        $this->sent[] = ['query' => $query, 'body' => $body];
         [$status, $answer] = array_shift($this->answers) ?? throw new \LogicException('The fake transport was called more than it was scripted for.');
 
         return new Response(new PsrResponse($status, ['Content-Type' => 'application/json'], $answer));

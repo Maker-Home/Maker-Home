@@ -21,7 +21,7 @@ final readonly class RemoveGuardian
     /**
      * Untie them.
      *
-     * @param  Person  $personId  The young person the path named.
+     * @param  Person  $personId  The child the path named.
      * @param  Person  $guardianPersonId  The guardian the path named.
      */
     public function __invoke(Person $personId, Person $guardianPersonId): null

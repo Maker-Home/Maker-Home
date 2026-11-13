@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts;
+
+use App\Support\Api\ShownRefusal;
+
+/**
+ * Something a person does on a page that may have to wait for a fresh proof (docs/design.md SEC-59):
+ * the call to the API, made from the data the form gave. It is made once when the form is sent and,
+ * when the API answered that a fresh proof is needed, once more when the form is sent again after the
+ * person has given it on the server's proof page (App\Services\Admin\SystemScreenAnswers).
+ */
+interface ProvenAction
+{
+    /**
+     * Make the call.
+     *
+     * @param  array<string, mixed>  $data  What the form gave, as the action's page built it.
+     * @return string|ShownRefusal The sentence that says it was done, or the API's refusal as a person
+     *                             may see it, `freshProofNeeded` among them.
+     */
+    public function perform(array $data): string|ShownRefusal;
+}

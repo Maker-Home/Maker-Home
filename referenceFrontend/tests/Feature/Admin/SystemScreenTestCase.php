@@ -1,0 +1,264 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+use App\Services\Admin\FreshProofs;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\TokenGrant;
+use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Http\Client\Request as SentRequest;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\TestCase;
+
+/**
+ * The base of the admin screens' tests: a person signed in, and the API answering as the designed
+ * contract describes, each operation by its method and path. The calls go through the whole frontend
+ * and its real transport, and only Laravel's HTTP client is faked, so the key, the token and the stated
+ * address travel as in production and every call is recorded with its query and body.
+ *
+ * An answer scripted for an operation is given to its calls in order, the last one again to every call
+ * after it. A call nothing was scripted for is answered as not found and fails the test.
+ */
+abstract class SystemScreenTestCase extends TestCase
+{
+    /** The API's address in a test run (Tests\TestRun). */
+    protected const string API = 'https://api.mh.test';
+
+    /** The person signed in. */
+    protected const string PERSON_ID = 'Person0000000000000000001';
+
+    /** @var array<string, list<array{0: int, 1: string}>> The answers scripted, by method and path. */
+    private array $answers = [];
+
+    /** @var list<string> The calls nothing was scripted for. */
+    private array $unscripted = [];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::fake(fn (SentRequest $request): PromiseInterface => $this->answerTo($request));
+    }
+
+    /**
+     * Every call a page made was one the test scripted.
+     */
+    #[\Override]
+    protected function assertPostConditions(): void
+    {
+        $this->assertSame([], $this->unscripted, 'Every call the page made was one the test scripted.');
+    }
+
+    /**
+     * Script the API's answer to an operation.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  int  $status  The status.
+     * @param  array<array-key, mixed>|null  $body  The JSON body; null for none.
+     */
+    protected function answer(string $method, string $path, int $status, ?array $body = null): void
+    {
+        $this->answers[$method.' '.$path][] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR)];
+    }
+
+    /**
+     * Script a refusal, in the API's envelope.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @param  int  $status  Its status.
+     * @param  string  $code  Its code.
+     * @param  string  $message  The sentence for the person.
+     * @param  array<string, string>  $fields  The fields at fault.
+     */
+    protected function refuse(string $method, string $path, int $status, string $code, string $message = 'That was refused.', array $fields = []): void
+    {
+        $this->answer($method, $path, $status, ['error' => [
+            'code' => $code,
+            'message' => $message,
+            'devMessage' => 'For the developer only: never shown.',
+            'fields' => $fields === [] ? new \stdClass : $fields,
+        ]]);
+    }
+
+    /**
+     * Sign a person in who holds the permissions given, as the API answers listPersonPermissions.
+     *
+     * @param  PermissionKey  ...$permissions  What their roles give.
+     */
+    protected function signInHolding(PermissionKey ...$permissions): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('theAccessToken', 'theRefreshToken', time() + 600))->toArray()]);
+        $this->answer('GET', '/api/v1/tokens/current', 200, [
+            'personId' => self::PERSON_ID,
+            'clientId' => 'Client0000000000000000001',
+            'personalTokenId' => null,
+            'scope' => 'everything',
+            'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60),
+            'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
+            'signInSessionId' => 'Session000000000000000001',
+            'factors' => [],
+            'rolePowersLive' => true,
+            'rolePowersUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 3600),
+        ]);
+        $this->answer('GET', '/api/v1/people/'.self::PERSON_ID.'/permissions', 200, [
+            'items' => array_map(static fn (PermissionKey $permission): array => [
+                'permission' => $permission->value,
+                'roles' => [['id' => 'Role00000000000000000001', 'name' => 'Sample role']],
+            ], $permissions),
+            'nextCursor' => null,
+        ]);
+    }
+
+    /**
+     * Script the admin home's own call: the person has no queues to work.
+     */
+    protected function homeWithNoQueues(): void
+    {
+        $this->answer('GET', '/api/v1/queues', 200, ['items' => [], 'nextCursor' => null]);
+    }
+
+    /**
+     * Script the organization, in a time zone of its own.
+     *
+     * @param  string  $timeZone  Its time zone.
+     */
+    protected function organizationIn(string $timeZone = 'America/New_York'): void
+    {
+        $this->answer('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD']);
+    }
+
+    /**
+     * Script the API's answer that the operation needs a fresh proof, and the request for one.
+     *
+     * @param  string  $method  The operation's method.
+     * @param  string  $path  The operation's path.
+     */
+    protected function freshProofNeededFor(string $method, string $path): void
+    {
+        $this->refuse($method, $path, 403, 'freshProofNeeded', 'Please prove it is you again before doing this.');
+        $this->answer('POST', '/api/v1/freshProofRequests', 201, [
+            'id' => 'Proof0000000000000000001',
+            'proofAddress' => 'https://signin.mh.test/signIn/freshProof/Proof0000000000000000001',
+            'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 300),
+        ]);
+    }
+
+    /**
+     * Give the proof that was asked for last: the frontend's page that leads to the proof page, then the
+     * return from it with the state the request for the proof sent.
+     *
+     * @return TestResponse<Response> The answer to the return.
+     */
+    protected function comeBackFromTheProofPage(): TestResponse
+    {
+        $asked = $this->sent('POST', '/api/v1/freshProofRequests');
+        $last = end($asked);
+        $this->assertNotFalse($last, 'A proof was asked for.');
+        $state = self::bodyOf($last)['state'];
+        $this->assertIsString($state);
+        $this->get('/freshProof/prove?state='.urlencode($state))->assertOk()
+            ->assertSee('href="https://signin.mh.test/signIn/freshProof/Proof0000000000000000001"', false);
+
+        return $this->get('/freshProof/return?state='.urlencode($state));
+    }
+
+    /**
+     * Give the proof that was asked for last and send the form again from the page that offers it.
+     *
+     * @param  string  $action  The form's address.
+     * @param  string  $method  The form's method.
+     * @return TestResponse<Response> The answer to the second sending.
+     */
+    protected function sendAgainAfterTheProof(string $action, string $method = 'POST'): TestResponse
+    {
+        $finish = $this->comeBackFromTheProofPage()->assertOk()->assertSee('data-testid="finishAction"', false);
+        $found = preg_match('/name="'.FreshProofs::STATE_FIELD.'" value="([^"]+)"/', (string) $finish->getContent(), $state);
+        $this->assertSame(1, $found);
+
+        return $this->call($method, $action, [FreshProofs::STATE_FIELD => html_entity_decode($state[1])]);
+    }
+
+    /**
+     * The calls made to an operation, in order.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @return list<SentRequest>
+     */
+    protected function sent(string $method, string $path): array
+    {
+        $calls = [];
+        foreach (Http::recorded() as [$request]) {
+            if ($request->method() === $method && parse_url($request->url(), PHP_URL_PATH) === $path) {
+                $calls[] = $request;
+            }
+        }
+
+        return $calls;
+    }
+
+    /**
+     * The query of a call, by field.
+     *
+     * @param  SentRequest  $request  The call.
+     * @return array<array-key, mixed>
+     */
+    protected static function queryOf(SentRequest $request): array
+    {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+        return $query;
+    }
+
+    /**
+     * The JSON body of a call.
+     *
+     * @param  SentRequest  $request  The call.
+     * @return array<array-key, mixed>
+     */
+    protected static function bodyOf(SentRequest $request): array
+    {
+        $body = json_decode($request->body(), true);
+
+        return is_array($body) ? $body : [];
+    }
+
+    /**
+     * Assert the page carries nothing inline and no colour of its own.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     */
+    protected static function assertNothingInline(TestResponse $response): void
+    {
+        $html = (string) $response->getContent();
+        self::assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
+        self::assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
+        self::assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
+        self::assertStringNotContainsString('For the developer only', $html, 'The developer\'s message is never shown.');
+    }
+
+    /**
+     * The answer to one call: the next scripted for its operation.
+     *
+     * @param  SentRequest  $request  The call.
+     */
+    private function answerTo(SentRequest $request): PromiseInterface
+    {
+        $key = $request->method().' '.parse_url($request->url(), PHP_URL_PATH);
+        if (! str_starts_with($request->url(), self::API.'/') || ! isset($this->answers[$key])) {
+            $this->unscripted[] = $key;
+
+            return Http::response(['error' => ['code' => 'notFound', 'message' => 'Not scripted.', 'devMessage' => 'Not scripted.', 'fields' => new \stdClass]], 404);
+        }
+        $answer = count($this->answers[$key]) > 1 ? array_shift($this->answers[$key]) : $this->answers[$key][0];
+
+        return Http::response($answer[1], $answer[0], ['Content-Type' => 'application/json']);
+    }
+}

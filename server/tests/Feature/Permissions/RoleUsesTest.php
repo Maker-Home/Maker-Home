@@ -8,7 +8,15 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Services\Audit\MigrationWindow;
+use App\Services\Audit\WorkingStore;
+use App\Services\Permissions\RoleUses;
+use App\Support\PublicIdGenerator;
 use Illuminate\Support\Facades\DB;
+use Psr\Clock\ClockInterface;
+use Tests\Support\Audit\AuditedThing;
+use Tests\Support\Audit\AuditTestTables;
+use Tests\Support\Audit\Things;
 
 /**
  * When a given role was last used (docs/design.md PRM-8): each yes the permission function gives because
@@ -37,6 +45,52 @@ final class RoleUsesTest extends PermissionsTestCase
         $this->assertSame(1, DB::table('role_grant_uses')->where('role_grant_id', $viewing->id)->count());
     }
 
+    public function test_a_new_process_within_the_hour_leaves_the_stamp_and_one_past_the_hour_moves_it(): void
+    {
+        $holder = $this->person();
+        $role = $this->role(['members' => 'view']);
+        $grant = $this->give($holder, $role);
+        $start = now()->utc()->startOfSecond();
+        $this->travelTo($start);
+        $this->freshUses()->stamp($holder->publicId(), [$role]);
+
+        $this->travelTo($start->copy()->addMinutes(59));
+        $this->freshUses()->stamp($holder->publicId(), [$role]);
+        $this->assertSame($start->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($grant), 'A process that never stamped it still leaves a stamp under an hour old.');
+
+        $this->travelTo($start->copy()->addMinutes(61));
+        $this->freshUses()->stamp($holder->publicId(), [$role]);
+        $this->assertSame($start->copy()->addMinutes(61)->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($grant));
+    }
+
+    public function test_with_the_table_missing_a_stamp_and_a_read_inside_a_transaction_give_way_and_the_transaction_still_commits(): void
+    {
+        AuditTestTables::ensure();
+        $holder = $this->person();
+        $role = $this->role(['members' => 'view']);
+        $grant = $this->give($holder, $role);
+        $tag = $this->app->make(PublicIdGenerator::class)->next()->value;
+        $aside = 'role_grant_uses_aside_'.strtolower($tag);
+        $window = $this->app->make(MigrationWindow::class);
+        $uses = $this->freshUses();
+
+        $thing = $this->asSomeone(static fn (): AuditedThing => DB::transaction(static function () use ($window, $aside, $uses, $holder, $role, $grant, $tag): AuditedThing {
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE role_grant_uses RENAME TO '.$aside));
+            $uses->stamp($holder->publicId(), [$role]);
+            $read = $uses->lastUsedAt([$grant->id]);
+            $uses->carry($grant->id, $grant->id);
+            $thing = Things::create(['name' => 'kept '.$tag, 'contact_email' => 'kept-'.$tag.'@example.org', 'secret_hash' => 'hash-'.$tag]);
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE '.$aside.' RENAME TO role_grant_uses'));
+            self::assertSame([], $read);
+
+            return $thing;
+        }));
+
+        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $thing->getAttribute('public_id'))->count());
+        $this->assertSame([], $uses->lastUsedAt([$grant->id]), 'Once missing, this process asks no more.');
+        $this->assertNull($this->lastUsed($grant));
+    }
+
     public function test_a_yes_a_relationship_gives_and_a_refusal_stamp_nothing(): void
     {
         $holder = $this->person();
@@ -47,6 +101,14 @@ final class RoleUsesTest extends PermissionsTestCase
         $this->assertNotTrue($answers->forOperation($this->callerOf($holder), Permission::SystemGlobalAdmin));
 
         $this->assertNull($this->lastUsed($grant));
+    }
+
+    /**
+     * A use stamp as a new process has it: nothing remembered of what this one stamped.
+     */
+    private function freshUses(): RoleUses
+    {
+        return new RoleUses($this->app->make(WorkingStore::class), $this->app->make(ClockInterface::class), DB::connection());
     }
 
     /**

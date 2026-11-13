@@ -30,6 +30,9 @@ enum LogContextKey: string
     /** What vouched for the stated address. */
     case AddressVouchedBy = 'addressVouchedBy';
 
+    /** The frontend's key that vouched for the stated address, when one did. */
+    case VouchingIntegrationKeyId = 'vouchingIntegrationKeyId';
+
     /** The job being worked. */
     case Job = 'job';
 

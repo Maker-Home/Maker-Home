@@ -195,13 +195,13 @@ final class PasswordSignInTest extends SignInPagesTestCase
 
     public function test_every_page_carries_the_policy_no_store_no_referrer_and_one_cookie_and_no_script_or_inline_style(): void
     {
-        foreach (['/signIn', '/signIn/reset', '/signIn/linkSent', '/signIn/linkNotWorking', '/signIn/signOut', '/signIn/secondFactorUnavailable'] as $page) {
+        foreach (['/signIn', '/signIn/reset', '/signIn/linkSent', '/signIn/linkNotWorking', '/signIn/signOut'] as $page) {
             $this->cookie = null;
             $answer = $this->browse('GET', $page);
 
             $answer->assertStatus(200);
             $policy = (string) $answer->headers->get('Content-Security-Policy');
-            $this->assertStringStartsWith("default-src 'none'; style-src 'self'; img-src 'self';", $policy, $page);
+            $this->assertStringStartsWith("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self';", $policy, $page);
             $this->assertStringContainsString("frame-ancestors 'none'", $policy, $page);
             $this->assertStringContainsString("form-action 'self'", $policy, $page);
             $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'), $page);

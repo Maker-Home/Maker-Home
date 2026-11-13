@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
  * person can accept the mirror, read as the run ends, before a dry run's work is undone, so a dry run
  * compares what a real one would leave.
  *
- * For each kind the mirror holds: how many records the source gave, against how many of them are linked
+ * For each kind the mirror holds: how many distinct records the source gave, against how many of them are linked
  * here; for a whole run, also how many linked here the source no longer gave. For memberships, the same
  * by each plan the source's plans map to, and, where the source gives a standing, the memberships of
  * each plan and standing at the source against those here whose standing, derived now, is the same. A
@@ -55,7 +55,7 @@ final readonly class ImportComparison
             [ImportLinkKind::Membership, $tally->readOf(ImportKind::Memberships)],
         ];
         foreach ($kinds as [$linkKind, $read]) {
-            $rows[] = ['measure' => self::kindName($linkKind), 'source' => count($read), 'here' => $this->links->countLinked($providerId, $linkKind, $read)];
+            $rows[] = ['measure' => self::kindName($linkKind), 'source' => count(array_unique($read)), 'here' => $this->links->countLinked($providerId, $linkKind, $read)];
             if ($wholeRun) {
                 $rows[] = ['measure' => self::kindName($linkKind).' here that the source no longer gives', 'source' => 0, 'here' => $this->links->countNotAmong($providerId, $linkKind, $read)];
             }
@@ -73,14 +73,18 @@ final readonly class ImportComparison
     private function byPlan(ImportTally $tally): array
     {
         $read = $tally->memberships();
-        $planIds = array_values(array_unique(array_filter(array_map(static fn (array $one): ?int => $one['planId'], $read), static fn (?int $id): bool => $id !== null)));
+        $membershipIds = array_values(array_filter(array_map(static fn (array $one): ?int => $one['membershipId'], $read), static fn (?int $id): bool => $id !== null));
+        /** @var list<Membership> $memberships */
+        $memberships = array_values(Membership::query()->whereIn('id', $membershipIds)->get()->all());
+        // The plans the source's plans map to, and the plans of the memberships linked here, so a plan changed at the source shows on both lines.
+        $planIds = array_values(array_unique([
+            ...array_filter(array_map(static fn (array $one): ?int => $one['planId'], $read), static fn (?int $id): bool => $id !== null),
+            ...array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships),
+        ]));
         if ($planIds === []) {
             return [];
         }
         $plans = Plan::query()->whereIn('id', $planIds)->orderBy('name')->orderBy('id')->get();
-        $membershipIds = array_values(array_filter(array_map(static fn (array $one): ?int => $one['membershipId'], $read), static fn (?int $id): bool => $id !== null));
-        /** @var list<Membership> $memberships */
-        $memberships = array_values(Membership::query()->whereIn('id', $membershipIds)->get()->all());
         $standings = $this->standings->standingsAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
         $onPlan = [];
         foreach ($memberships as $membership) {

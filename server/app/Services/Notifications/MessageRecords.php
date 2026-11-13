@@ -61,14 +61,15 @@ final readonly class MessageRecords
      * @param  Destination  $destination  Where it goes.
      * @param  array<string, string>  $parameters  The plain parameters, never a secret one.
      * @param  string  $dedupeKey  The fingerprint of what it is.
+     * @param  bool  $test  Whether it is a test an admin sends themselves.
      *
      * @throws \JsonException When a parameter cannot be written as JSON.
      * @throws \LogicException When the same message was recorded and cannot be read back.
      */
-    public function record(?string $notificationKey, Recipient $recipient, Channel $channel, Destination $destination, array $parameters, string $dedupeKey): Message
+    public function record(?string $notificationKey, Recipient $recipient, Channel $channel, Destination $destination, array $parameters, string $dedupeKey, bool $test = false): Message
     {
         try {
-            return $this->database->transaction(function () use ($notificationKey, $recipient, $channel, $destination, $parameters, $dedupeKey): Message {
+            return $this->database->transaction(function () use ($notificationKey, $recipient, $channel, $destination, $parameters, $dedupeKey, $test): Message {
                 $message = new Message([
                     'person_id' => $recipient->person?->id,
                     'notification_key' => $notificationKey,
@@ -80,8 +81,9 @@ final readonly class MessageRecords
                     'state' => MessageState::Waiting,
                     'state_changed_at' => $this->now(),
                     'sent_at' => null,
-                    'parameters' => json_encode((object) $parameters, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                    'parameters' => self::parametersText($parameters),
                     'dedupe_key' => $dedupeKey,
+                    'test' => $test,
                 ]);
                 $message->save();
 
@@ -90,6 +92,54 @@ final readonly class MessageRecords
         } catch (UniqueConstraintViolationException) {
             return $this->findByDedupe($dedupeKey) ?? throw new \LogicException('A message recorded at the same moment is not found.');
         }
+    }
+
+    /**
+     * The message with a public id; null when there is none.
+     *
+     * @param  string  $publicId  The id.
+     */
+    public function find(string $publicId): ?Message
+    {
+        return Message::query()->where('public_id', $publicId)->first();
+    }
+
+    /**
+     * Whether the same message went to the same place today already: the same notification, to the same
+     * address or shared place, filled with the same plain values, and not failed (NTF-7). A test is no
+     * message of this kind.
+     *
+     * @param  string  $notificationKey  The notification.
+     * @param  Destination  $destination  Where it would go.
+     * @param  array<string, string>  $parameters  The plain values it would be filled with.
+     *
+     * @throws \JsonException When a parameter cannot be written as JSON.
+     */
+    public function sentAlikeToday(string $notificationKey, Destination $destination, array $parameters): bool
+    {
+        $query = Message::query()->where('notification_key', $notificationKey)->where('test', false)
+            ->where('parameters', self::parametersText($parameters))
+            ->where('state', '!=', MessageState::Failed->value)
+            ->where('created_at', '>=', $this->startOfDay());
+        $destination->address === null
+            ? $query->where('place', $destination->place)->where('provider_id', $destination->providerRecordId)
+            : $query->whereRaw('lower(address) = lower(?)', [$destination->address]);
+
+        return $query->exists();
+    }
+
+    /**
+     * How many messages have gone, or are going, to an address today, whatever the notification: every
+     * one that did not fail, a test left out (SEC-14, R80).
+     *
+     * @param  string  $address  The address, ignoring case.
+     */
+    public function toAddressToday(string $address): int
+    {
+        return Message::query()->whereRaw('lower(address) = lower(?)', [$address])->where('test', false)
+            ->where('state', '!=', MessageState::Failed->value)
+            ->where('created_at', '>=', $this->startOfDay())
+            ->count();
     }
 
     /**
@@ -166,7 +216,7 @@ final readonly class MessageRecords
     }
 
     /**
-     * How many messages of some notifications a person has been sent since midnight UTC.
+     * How many messages of some notifications a person has been sent since midnight UTC, a test left out.
      *
      * @param  Person  $person  The person.
      * @param  list<string>  $notificationKeys  The notifications counted.
@@ -177,9 +227,9 @@ final readonly class MessageRecords
             return 0;
         }
 
-        return Message::query()->where('person_id', $person->id)->whereIn('notification_key', $notificationKeys)
+        return Message::query()->where('person_id', $person->id)->whereIn('notification_key', $notificationKeys)->where('test', false)
             ->whereIn('state', [MessageState::Sent->value, MessageState::Delivered->value, MessageState::Bounced->value, MessageState::Complained->value])
-            ->where('created_at', '>=', CarbonImmutable::instance($this->clock->now())->utc()->startOfDay())
+            ->where('created_at', '>=', $this->startOfDay())
             ->count();
     }
 
@@ -194,6 +244,26 @@ final readonly class MessageRecords
             $message->person_id = $merge->to->id;
             $message->save();
         }
+    }
+
+    /**
+     * The plain parameters as the record keeps them.
+     *
+     * @param  array<string, string>  $parameters  The parameters.
+     *
+     * @throws \JsonException When a parameter cannot be written as JSON.
+     */
+    private static function parametersText(array $parameters): string
+    {
+        return json_encode((object) $parameters, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Midnight UTC today, where a day's counts begin.
+     */
+    private function startOfDay(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc()->startOfDay();
     }
 
     /**

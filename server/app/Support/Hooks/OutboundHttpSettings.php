@@ -21,7 +21,7 @@ final class OutboundHttpSettings
 
     /**
      * The most seconds the setting may give: well inside the worker's own time limit for a job (60) and
-     * the queue's retry_after (90), with the name lookups that run before the call, so a call is never
+     * the queue's retry_after, with the name lookups that run before the call, so a call is never
      * killed part way, nor taken by a second worker while the first still sends.
      */
     public const int MOST_TIMEOUT_SECONDS = 30;

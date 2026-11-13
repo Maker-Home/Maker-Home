@@ -5,19 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\IncomingWebhooks;
 
 use App\Contracts\CallerIdentifier;
-use App\Contracts\RateLimits\RefusedCredentialLimit;
-use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Integrations\ProviderState;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
-use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignIn\PassportCallerIdentifier;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\RateLimitSettings;
-use Illuminate\Cache\RateLimiter;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Integrations\ScriptedProvider;
+use Tests\Support\RateLimits\LimiterStore;
 
 /**
  * The operation receiveIncomingWebhook (docs/design.md INT-9, SEC-26, OPS-13, D164, LOG-3): a call is
@@ -42,6 +39,21 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertCount(1, $jobs);
         $this->assertSame('subscription-1', $jobs[0]->recordKey);
         $this->assertSame([], $this->script->processed[$provider->name()] ?? [], 'Nothing is processed before the answer.');
+    }
+
+    public function test_a_proven_call_its_provider_gives_an_answer_for_is_answered_with_it_and_an_unproven_one_is_not(): void
+    {
+        $provider = $this->receiver();
+        $body = (string) json_encode(['record' => 'addressCheck', 'id' => 'check-1', 'answer' => 'the-challenge']);
+
+        $answered = $this->signed($provider, ['record' => 'addressCheck', 'id' => 'check-1', 'answer' => 'the-challenge']);
+        $forged = $this->sendCall($provider->id, $body, [ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, 'a-guessed-secret')]);
+
+        $answered->assertStatus(200)->assertContent('the-challenge');
+        $this->assertStringStartsWith('text/plain', (string) $answered->headers->get('Content-Type'));
+        $this->assertSame('waiting', $this->rows($provider)[0]->state, 'It is stored and worked as any proven call is.');
+        $forged->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->assertStringNotContainsString('the-challenge', (string) $forged->getContent());
     }
 
     public function test_an_unproven_call_is_refused_and_stored_as_refused_with_no_job(): void
@@ -79,10 +91,21 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(0, DB::table('security_events')->where('subject', IpAddress::parse($address)?->countedAs())->count());
     }
 
-    public function test_an_unproven_call_is_counted_as_a_refused_credential_against_the_address_and_limited_past_the_setting(): void
+    /**
+     * The two stores a count may be kept in.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function stores(): array
+    {
+        return ['the database store, as the server counts' => ['database'], 'a store no rollback reaches' => ['array']];
+    }
+
+    #[DataProvider('stores')]
+    public function test_an_unproven_call_is_counted_once_against_the_address_and_past_the_setting_none_is_proven_or_stored(string $store): void
     {
         $this->travelTo(now()->startOfHour()->addMinutes(10));
-        $this->countInTheDatabaseStore();
+        LimiterStore::use($this->app, $store);
         $provider = $this->receiver();
         $address = '2001:db8:2:'.bin2hex(random_bytes(2)).'::7';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
@@ -90,13 +113,16 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         for ($call = 1; $call <= RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE; $call++) {
             $this->sendCall($provider->id, '{"record":"counted"}')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         }
-        $limited = $this->sendCall($provider->id, '{"record":"counted"}');
+        $body = (string) json_encode(['record' => 'counted', 'id' => 'genuine']);
+        $limited = $this->sendCall($provider->id, $body, [ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, self::SECRET)]);
 
         $limited->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertGreaterThan(0, (int) $limited->headers->get('Retry-After'));
         $subject = IpAddress::parse($address)?->countedAs();
-        $this->assertSame(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE + 1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', $subject)->sum('count'), 'Each is a security event, kept through the refusal\'s rollback.');
-        $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE + 1, $this->rows($provider));
+        $this->assertSame(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', $subject)->sum('count'), 'Each refused call is one security event, kept through the refusal\'s rollback.');
+        $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, $this->rows($provider), 'A call past the limit is neither proven nor stored, even a genuine one.');
+        $this->assertSame([], $this->jobsOf($provider->id->value));
+        $this->assertSame([$subject], array_values(array_unique(DB::table('incoming_webhooks')->where('provider_id', $provider->recordId)->pluck('caller_address')->all())), 'Each stored call keeps its address as the limit counts it.');
     }
 
     public function test_a_provider_that_is_off_receives_no_calls_or_does_not_fit_has_no_address(): void
@@ -192,27 +218,5 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         }
 
         return $jobs;
-    }
-
-    /**
-     * Count limits in the database store, as the server does, where the count made inside the refused
-     * operation's transaction is undone with it and kept once after it (the test runs count in the array
-     * store, which no rollback reaches).
-     */
-    private function countInTheDatabaseStore(): void
-    {
-        config(['cache.default' => 'database', 'cache.limiter' => 'database']);
-        $before = $this->app->make(RateLimiter::class);
-        $limiter = new RateLimiter($this->app->make('cache')->store('database'));
-        foreach (RateLimitClass::cases() as $class) {
-            $named = $before->limiter($class->value);
-            if ($named !== null) {
-                $limiter->for($class->value, $named);
-            }
-        }
-        $this->app->instance(RateLimiter::class, $limiter);
-        RateLimiterFacade::clearResolvedInstance(RateLimiter::class);
-        $this->app->forgetInstance(SourceLimiter::class);
-        $this->app->forgetInstance(RefusedCredentialLimit::class);
     }
 }

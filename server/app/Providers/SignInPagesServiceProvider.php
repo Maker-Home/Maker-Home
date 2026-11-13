@@ -7,7 +7,6 @@ namespace App\Providers;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Services\SignInPages\SecondFactorNotYetChecked;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInPagesReferenceHolder;
 use App\Support\Notifications\NotificationCatalogue;
@@ -27,10 +26,9 @@ use Illuminate\Support\ServiceProvider;
  * forgery check. Their routes are `routes/signIn/pages.php`.
  *
  * The part binds the people part's {@see SignInAddressConfirmations} for real, in place of the people
- * part's stand-in, since a new sign-in address is confirmed on these pages. It binds the step after the
- * first factor ({@see SecondFactorStep}) to a stand-in that fails closed, only where the second factor's
- * part has bound none. It declares its settings and its four notices, and registers its holder of
- * passwords and links for a merge.
+ * part's stand-in, since a new sign-in address is confirmed on these pages. The step after the first
+ * factor ({@see SecondFactorStep}) is the second factor's pages' to bind. It declares its settings and
+ * its four notices, and registers its holder of passwords and links for a merge.
  */
 final class SignInPagesServiceProvider extends ServiceProvider
 {
@@ -41,7 +39,6 @@ final class SignInPagesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SignInAddressConfirmations::class, SignInAddressRequests::class);
-        $this->app->singletonIf(SecondFactorStep::class, SecondFactorNotYetChecked::class);
         $this->app->singleton(SignInPagesAddresses::class, static fn (): SignInPagesAddresses => new SignInPagesAddresses((string) config('app.url')));
         $this->app->singleton(SignInPagesQueue::class);
         $this->app->singleton(Pause::class);

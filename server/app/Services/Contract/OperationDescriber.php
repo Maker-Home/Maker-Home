@@ -181,7 +181,7 @@ final readonly class OperationDescriber
             });
             $operation['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => $reference]]];
         }
-        $operation['responses'] = $this->responses($declared, $answer['schema'], $pathParameters !== []);
+        $operation['responses'] = $this->responses($declared, $answer['schema'], $pathParameters !== [], $answer['opaque'] ?? false);
 
         return [
             'method' => strtolower($declared->method),
@@ -324,9 +324,10 @@ final readonly class OperationDescriber
      * @param  OperationDeclaration  $declared  What the operation declares.
      * @param  ?array<string, mixed>  $body  The schema of a success's body; null for none.
      * @param  bool  $namesRecords  Whether its path names a record, so can be not found.
+     * @param  bool  $opaque  Whether it may answer a provider's body, of any type, beside no body.
      * @return array<int, array<string, mixed>> By status.
      */
-    private function responses(OperationDeclaration $declared, ?array $body, bool $namesRecords): array
+    private function responses(OperationDeclaration $declared, ?array $body, bool $namesRecords, bool $opaque = false): array
     {
         $public = $declared->isPublic();
         $status = $declared->answerStatus ?? ($body === null ? 204 : 200);
@@ -337,6 +338,13 @@ final readonly class OperationDescriber
             $success['content'] = ['application/json' => ['schema' => $body]];
         }
         $responses = [$status => $success];
+        if ($opaque) {
+            $responses[200] = [
+                'description' => 'The provider\'s own answer, for its outside system to read.',
+                'headers' => $headers,
+                'content' => ['*/*' => ['x-opaqueBody' => true, 'schema' => ['type' => 'string', 'format' => 'binary']]],
+            ];
+        }
 
         $groups = [400 => $this->sharedCodes(400)];
         if (! $public) {

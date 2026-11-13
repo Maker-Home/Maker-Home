@@ -1,0 +1,250 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Admin;
+
+/**
+ * Answers of the API as the designed contract describes them (api/openapi.json), for the admin screens'
+ * tests to script into the fake transport: each a schema with every field it requires, and the values a
+ * test cares about given by name. Ids are of the contract's shape, 22 letters and digits.
+ */
+final class ContractAnswers
+{
+    /** A moment as the API writes one. */
+    public const string MOMENT = '2030-01-15T09:30:00Z';
+
+    /**
+     * An id of the contract's shape, made from a word so a test can read it.
+     *
+     * @param  string  $word  Letters and digits.
+     */
+    public static function id(string $word): string
+    {
+        return str_pad($word, 22, 'x');
+    }
+
+    /**
+     * A refusal.
+     *
+     * @param  string  $code  The refusal code.
+     * @param  string  $message  The sentence for the person.
+     * @param  array<string, string>  $fields  Each field at fault.
+     * @return array<string, mixed>
+     */
+    public static function refusal(string $code, string $message = 'The member system refused this.', array $fields = []): array
+    {
+        return ['error' => ['code' => $code, 'message' => $message, 'devMessage' => 'A developer\'s message the page never shows.', 'fields' => (object) $fields]];
+    }
+
+    /**
+     * A list, as every list operation answers.
+     *
+     * @param  list<array<string, mixed>>  $items  The items.
+     * @param  ?string  $nextCursor  The next page's cursor; null on the last.
+     * @return array<string, mixed>
+     */
+    public static function list(array $items, ?string $nextCursor = null): array
+    {
+        return ['items' => $items, 'nextCursor' => $nextCursor];
+    }
+
+    /**
+     * The token in use.
+     *
+     * @param  string  $personId  Whose it is.
+     * @param  string  $signInSessionId  Its sign-in session.
+     * @return array<string, mixed>
+     */
+    public static function currentToken(string $personId, string $signInSessionId): array
+    {
+        return [
+            'personId' => $personId, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scope' => 'everything',
+            'issuedAt' => self::MOMENT, 'expiresAt' => '2030-01-15T09:45:00Z', 'signInSessionId' => $signInSessionId,
+            'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z',
+        ];
+    }
+
+    /**
+     * The organization.
+     *
+     * @return array<string, mixed>
+     */
+    public static function organization(string $timeZone = 'UTC'): array
+    {
+        return ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD'];
+    }
+
+    /**
+     * One thing a person may do.
+     *
+     * @param  string  $permission  Its key.
+     * @return array<string, mixed>
+     */
+    public static function personPermission(string $permission): array
+    {
+        return ['permission' => $permission, 'roles' => [self::roleSummary('systemAdmin', 'System admin')]];
+    }
+
+    /**
+     * A role named in passing.
+     *
+     * @return array<string, string>
+     */
+    public static function roleSummary(string $word, string $name): array
+    {
+        return ['id' => self::id($word), 'name' => $name];
+    }
+
+    /**
+     * A person named in passing.
+     *
+     * @return array<string, string>
+     */
+    public static function personSummary(string $word, string $name): array
+    {
+        return ['id' => self::id($word), 'name' => $name];
+    }
+
+    /**
+     * A role.
+     *
+     * @param  array<string, string>  $levels  Levels other than none, by area.
+     * @param  list<string>  $apart  The permissions that stand apart it carries.
+     * @return array<string, mixed>
+     */
+    public static function role(string $word, string $name, array $levels = [], array $apart = []): array
+    {
+        $all = [];
+        foreach (['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'] as $area) {
+            $all[$area] = $levels[$area] ?? 'none';
+        }
+
+        return ['id' => self::id($word), 'name' => $name, 'levels' => $all, 'permissionsApart' => $apart, 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
+    }
+
+    /**
+     * A row of the catalogue of permissions.
+     *
+     * @return array<string, mixed>
+     */
+    public static function permission(string $key, string $area, string $level, string $meaning, bool $personOnly = false, bool $readsPersonalData = false): array
+    {
+        return ['key' => $key, 'area' => $area, 'level' => $level, 'relationships' => [], 'personOnly' => $personOnly, 'readsPersonalData' => $readsPersonalData, 'meaning' => $meaning];
+    }
+
+    /**
+     * A short catalogue: two permissions at levels, one that stands apart, and one for a person only.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function catalogue(): array
+    {
+        return [
+            self::permission('system.role.view', 'system', 'view', 'See the roles.'),
+            self::permission('members.person.list', 'members', 'view', 'List people.', readsPersonalData: true),
+            self::permission('members.secondFactor.reset', 'members', 'apart', 'Reset another person\'s second factor.'),
+            self::permission('members.signIn.own', 'members', 'view', 'Manage one\'s own sign-in.', personOnly: true),
+        ];
+    }
+
+    /**
+     * One person's holding of a role.
+     *
+     * @return array<string, mixed>
+     */
+    public static function givenRole(string $word, string $personWord, string $personName, string $roleWord, string $roleName, ?string $endsAt = null, ?string $lastUsedAt = null): array
+    {
+        return [
+            'id' => self::id($word), 'person' => self::personSummary($personWord, $personName), 'role' => self::roleSummary($roleWord, $roleName),
+            'givenByPersonId' => self::id('giver'), 'givenAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt,
+        ];
+    }
+
+    /**
+     * A person, as a list of people answers one.
+     *
+     * @return array<string, mixed>
+     */
+    public static function person(string $word, string $name): array
+    {
+        return ['id' => self::id($word), 'name' => $name];
+    }
+
+    /**
+     * An integration key.
+     *
+     * @param  list<string>  $permissions  What it holds.
+     * @return array<string, mixed>
+     */
+    public static function integrationKey(string $word, string $name, array $permissions = ['system.callerAddress.state'], ?string $revokedAt = null, bool $quiet = false): array
+    {
+        return [
+            'id' => self::id($word), 'publicId' => 'pub'.$word, 'name' => $name, 'permissions' => $permissions, 'endsAt' => null,
+            'madeByPersonId' => self::id('maker'), 'createdAt' => self::MOMENT, 'lastCalledAt' => null, 'expectedEverySeconds' => null,
+            'quiet' => $quiet, 'revokedAt' => $revokedAt,
+        ];
+    }
+
+    /**
+     * A client.
+     *
+     * @param  list<string>  $returnAddresses  Where it may send people back to.
+     * @return array<string, mixed>
+     */
+    public static function client(string $word, string $name, array $returnAddresses = ['https://app.example.org/signedIn']): array
+    {
+        return ['id' => self::id($word), 'name' => $name, 'returnAddresses' => $returnAddresses, 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
+    }
+
+    /**
+     * A sign-in session.
+     *
+     * @return array<string, mixed>
+     */
+    public static function signInSession(string $word, string $device, bool $current = false): array
+    {
+        return ['id' => self::id($word), 'device' => $device, 'firstSeenAt' => self::MOMENT, 'lastUsedAt' => self::MOMENT, 'current' => $current];
+    }
+
+    /**
+     * A personal token.
+     *
+     * @return array<string, mixed>
+     */
+    public static function personalToken(string $word, string $name): array
+    {
+        return ['id' => self::id($word), 'name' => $name, 'createdAt' => self::MOMENT, 'lastUsedAt' => null, 'expiresAt' => '2030-04-15T09:30:00Z'];
+    }
+
+    /**
+     * A source or target over a limit now.
+     *
+     * @return array<string, mixed>
+     */
+    public static function rateLimitHit(string $rateLimitClass, string $subject): array
+    {
+        return ['rateLimitClass' => $rateLimitClass, 'countedBy' => 'address', 'subject' => $subject, 'limitedSince' => self::MOMENT, 'waitSeconds' => 42];
+    }
+
+    /**
+     * A blocked address or range.
+     *
+     * @return array<string, mixed>
+     */
+    public static function blockedAddress(string $word, string $range, string $reason): array
+    {
+        return ['id' => self::id($word), 'range' => $range, 'reason' => $reason, 'blockedByPersonId' => self::id('blocker'), 'createdAt' => self::MOMENT, 'endsAt' => null];
+    }
+
+    /**
+     * A fresh proof asked for.
+     *
+     * @param  string  $proofAddress  Where the person gives it.
+     * @return array<string, mixed>
+     */
+    public static function freshProofRequest(string $proofAddress): array
+    {
+        return ['id' => self::id('proof'), 'proofAddress' => $proofAddress, 'expiresAt' => '2030-01-15T09:40:00Z'];
+    }
+}

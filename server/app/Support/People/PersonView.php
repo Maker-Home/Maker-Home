@@ -10,8 +10,8 @@ use App\Support\PublicId;
 
 /**
  * Everything an answer says about one person (docs/design.md MEM-1, MEM-13, SEC-10), read together when
- * asked and never stored: the record, the ways to reach them, their guardians and the young people they
- * are a guardian of, how they sign in, their household and the suspension that holds. The people named
+ * asked and never stored: the record, the ways to reach them, their guardians with the ways to reach
+ * each, the children they are a guardian of, how they sign in, their household and the suspension that holds. The people named
  * in it are only those whose name the caller may see.
  */
 final readonly class PersonView
@@ -21,8 +21,8 @@ final readonly class PersonView
      * @param  ?string  $email  The address messages go to.
      * @param  ?string  $phone  The phone number.
      * @param  list<ReachablePoint>  $reachablePoints  Each way to reach them, the sign-in address apart.
-     * @param  list<Person>  $guardians  Their guardians whom the caller may name.
-     * @param  list<Person>  $guardianOf  The young people they are a guardian of whom the caller may name.
+     * @param  list<GuardianView>  $guardians  Their guardians whom the caller may name.
+     * @param  list<Person>  $guardianOf  The children they are a guardian of whom the caller may name.
      * @param  bool  $inChargeElsewhere  Whether the import source is in charge of their contact details.
      * @param  ?string  $signInAddress  The address they sign in with; null with no sign-in.
      * @param  bool  $secondFactorSetUp  Whether they have a second factor set up.

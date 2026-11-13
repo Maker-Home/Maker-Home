@@ -48,9 +48,6 @@ final readonly class SignInPagesAddresses
     /** The page that says a link does not work. */
     public const string LINK_NOT_WORKING = '/signIn/linkNotWorking';
 
-    /** The page that says a second factor cannot be checked yet. */
-    public const string SECOND_FACTOR_UNAVAILABLE = '/signIn/secondFactorUnavailable';
-
     /** Where a fresh proof is given, followed by the proof's id: the address the sign-in part gives out. */
     public const string FRESH_PROOF = SignInPageAddresses::FRESH_PROOF_PATH;
 

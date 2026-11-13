@@ -41,7 +41,7 @@ final class SendingTest extends NotificationsTestCase
     public function test_a_hook_sends_one_message_to_each_receiver_and_a_repeated_delivery_sends_nothing_twice(): void
     {
         $this->transport();
-        $person = $this->people->person(name: 'Sample Member One');
+        $person = $this->knownPerson('Sample Member One');
         $hook = $this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]);
 
         $this->listen($hook);

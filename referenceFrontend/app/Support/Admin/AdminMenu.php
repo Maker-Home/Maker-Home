@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\PermissionKey;
+
 /**
  * The admin screens' menu, fed by service providers: each admin screen's package adds its own entry
  * in its own service provider, and nobody edits the layout or a list (docs/design.md section 13).
  *
  *     $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
- *         $menu->add(new AdminMenuEntry('Queues', 'admin.queues', 20));
+ *         $menu->add(new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList));
  *     });
  *
- * One instance lives for the application; the admin layout reads {@see entries()}. Two entries may not
- * open the same route.
+ * One instance lives for the application; the admin layout reads {@see entriesFor()}, which leaves out
+ * an entry whose permission the person does not hold, as the API answers (App\Services\Admin\CurrentPerson).
+ * Two entries may not open the same route.
  */
 final class AdminMenu
 {
@@ -46,5 +49,20 @@ final class AdminMenu
         usort($entries, static fn (AdminMenuEntry $first, AdminMenuEntry $second): int => [$first->position, $first->label] <=> [$second->position, $second->label]);
 
         return $entries;
+    }
+
+    /**
+     * The entries a person is offered, in the order the menu shows them: an entry that names
+     * permissions only when the person holds one of them. The question is asked only for an entry that names one.
+     *
+     * @param  \Closure(PermissionKey): bool  $holds  Whether the person holds a permission, as the API answers.
+     * @return list<AdminMenuEntry>
+     */
+    public function entriesFor(\Closure $holds): array
+    {
+        return array_values(array_filter(
+            $this->entries(),
+            static fn (AdminMenuEntry $entry): bool => $entry->isOfferedTo($holds),
+        ));
     }
 }

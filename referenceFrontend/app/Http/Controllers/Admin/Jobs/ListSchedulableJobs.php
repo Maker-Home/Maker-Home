@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Jobs;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\SystemScreenAnswers;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\QueryText;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/jobs/schedulable`: the jobs that may be put on a schedule (listSchedulableJobs,
+ * docs/design.md OPS-12, D134), each with what it does and the parameters it declares, a page at a time
+ * by the API's cursor. Each opens the form that schedules it or runs it now.
+ */
+final readonly class ListSchedulableJobs
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
+     * @param  UrlGenerator  $urls  The pages' addresses.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private RefusalsForPeople $refusals,
+        private UrlGenerator $urls,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the cursor in its query.
+     */
+    public function __invoke(Request $request): Response
+    {
+        $cursor = QueryText::of($request, 'cursor');
+        $list = $this->api->listSchedulableJobs($cursor);
+        $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listSchedulableJobs') : null;
+
+        return new Response($this->views->make('admin.jobs.schedulable', [
+            'jobs' => $list instanceof Refusal ? [] : $list->items,
+            'listRefusal' => $refused,
+            'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs.schedulable', ['cursor' => $list->nextCursor]),
+            'first' => $cursor === null ? null : $this->urls->route('admin.jobs.schedulable'),
+        ])->render(), $refused === null ? 200 : SystemScreenAnswers::status($refused));
+    }
+}

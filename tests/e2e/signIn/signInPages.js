@@ -1,5 +1,5 @@
 // What every sign-in page the server serves must do (docs/design.md API-13, SEC-18, D190): carry a content
-// security policy that allows no script at all and no stylesheet but the server's own, set exactly one
+// security policy that allows no stylesheet and no script but the server's own files, set exactly one
 // cookie, the pages' own, pass axe in the dark theme they are shown in and work at 360 pixels wide.
 // openSignInPage() opens a page of the server's sign-in pages and makes those checks, under the console
 // watch of the test that calls it.
@@ -32,7 +32,7 @@ export function serverAddress(path) {
 export async function checkSignInPage(page, response) {
     if (response !== null) {
         const policy = response.headers()['content-security-policy'] ?? '';
-        expect(policy, `${response.url()} allows no script and no style but the server's own stylesheets`).toMatch(/^default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'/);
+        expect(policy, `${response.url()} allows no script and no style but the server's own files`).toMatch(/^default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'/);
         expect(response.headers()['cache-control'] ?? '', 'nothing is stored along the way').toContain('no-store');
     }
     await expect(page.locator('html'), 'the page shows the kit\'s dark theme').toHaveAttribute('data-bs-theme', 'dark');

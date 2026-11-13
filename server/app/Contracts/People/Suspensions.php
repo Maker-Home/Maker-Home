@@ -9,6 +9,7 @@ use App\Models\People\Suspension;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Suspending a person and lifting it (docs/design.md MEM-10). It takes effect at once, stops access
@@ -19,16 +20,15 @@ use Carbon\CarbonImmutable;
 interface Suspensions
 {
     /**
-     * Suspend a person from now. For a person already suspended a new suspension is made only when it
-     * would hold longer than the one holding (no end where that one has one, or a later end), and is
-     * announced; otherwise they are left as they are and the suspension holding is answered.
+     * Suspend a person from now. A person already suspended is not suspended again, whatever the new
+     * reason or end: the suspension that holds stays as it is and nothing is written or announced (R77).
      *
      * @param  Person  $person  The person.
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  Person  $by  Who suspends them.
      * @param  ?\DateTimeImmutable  $until  When it ends by itself, after now; null to hold until lifted.
-     * @return Suspension|Refusal The suspension that holds, or a refusal with code `malformed` naming
-     *                            `until` when it is not after now.
+     * @return Suspension|Refusal The suspension made, or a refusal: `alreadySuspended` when one holds
+     *                            now, or `malformed` naming `until` when it is not after now.
      *
      * @throws RecordGone When either person was merged into another.
      */
@@ -78,4 +78,13 @@ interface Suspensions
      * @return list<int> The row keys of those suspended then.
      */
     public function suspendedAt(array $personKeys, \DateTimeImmutable $at): array;
+
+    /**
+     * The people suspended at a moment, by the same rule, as a query that selects their row keys, for a
+     * list to keep or leave out (`whereIn('id', ...)`).
+     *
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return Builder<Suspension>
+     */
+    public function suspendedPeopleAt(\DateTimeImmutable $at): Builder;
 }

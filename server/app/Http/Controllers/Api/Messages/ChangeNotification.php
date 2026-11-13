@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Messages;
 
 use App\Http\Requests\Messages\ChangeNotificationRequest;
 use App\Http\Resources\Messages\Notification;
+use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\NotificationWordings;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Refusal;
@@ -19,8 +20,12 @@ final readonly class ChangeNotification
 {
     /**
      * @param  NotificationWordings  $wordings  The wording and the shared places.
+     * @param  NotificationRoles  $roles  The roles it tells.
      */
-    public function __construct(private NotificationWordings $wordings) {}
+    public function __construct(
+        private NotificationWordings $wordings,
+        private NotificationRoles $roles,
+    ) {}
 
     /**
      * Change it.
@@ -38,6 +43,6 @@ final readonly class ChangeNotification
             return $changed;
         }
 
-        return Notification::of($notificationKey, $this->wordings->wordingsOf($notificationKey), $this->wordings->sharedPlacesOf($notificationKey));
+        return Notification::of($notificationKey, $this->roles->roleIdsOf($notificationKey), $this->wordings->wordingsOf($notificationKey), $this->wordings->sharedPlacesOf($notificationKey));
     }
 }

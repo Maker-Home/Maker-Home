@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SecondFactorPages;
+
+use App\Contracts\SignIn\SecondFactorStep;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\SignIn\SignInFactor;
+use App\Services\SecondFactorPages\SecondFactorPagesStep;
+use App\Support\RateLimits\RateLimitSettings;
+use App\Support\SignInPages\SignInInProgress;
+use App\Support\SignInPages\SignInPagesNotices;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\CallerFixture;
+use Illuminate\Support\Str;
+
+/**
+ * The second factor in a sign-in (docs/design.md SEC-2, API-13, API-14, D117): a person who has one is not
+ * signed in by their password or an emailed link alone. The browser is sent to the step, no sign-in session
+ * exists and no code goes back to a client until the second factor is given; a code from the app, a
+ * recovery code (once) and a passkey each finish it; a wrong answer is counted against the person and,
+ * past the limit, every answer for them waits; and the step cannot be skipped by going straight on.
+ */
+final class SignInStepTest extends SecondFactorPagesTestCase
+{
+    public function test_the_step_of_the_second_factors_pages_is_what_is_bound(): void
+    {
+        $this->assertInstanceOf(SecondFactorPagesStep::class, $this->app->make(SecondFactorStep::class));
+    }
+
+    public function test_a_password_alone_signs_nobody_in_and_a_code_from_the_app_finishes_the_sign_in(): void
+    {
+        $made = $this->withAuthenticator();
+
+        $sent = $this->signInWithPassword($this->addressOf($made['person']));
+
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($sent));
+        $this->assertSame([], $this->sessionsOf($made['person']), 'No sign-in session exists before the second factor.');
+        $this->assertSame('/signIn', $this->pathOf($this->browse('GET', '/signIn/security')), 'The browser is not signed in.');
+        $page = $this->browse('GET', '/signIn/secondFactor');
+        $page->assertStatus(200)->assertSee('With a code from your authenticator app')->assertSee('With a recovery code')->assertDontSee('With your passkey');
+        $this->assertStringNotContainsString('<script', (string) $page->getContent(), 'A page with no passkey offered loads no script.');
+
+        $wrong = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->wrongCode($made['secret'])]);
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($wrong));
+        $this->follow($wrong)->assertSee('That code is not right');
+        $this->assertSame([], $this->sessionsOf($made['person']));
+
+        $signedIn = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
+
+        $this->assertSame('/signIn/security', $this->pathOf($signedIn));
+        $sessions = $this->sessionsOf($made['person']);
+        $this->assertCount(1, $sessions);
+        $this->assertNotNull($sessions[0]->password_proven_at);
+        $this->assertNotNull($sessions[0]->authenticator_code_proven_at);
+        $this->follow($signedIn)->assertStatus(200)->assertSee($made['person']->name);
+        $this->assertSame('/signIn', $this->pathOf($this->browse('GET', '/signIn/secondFactor')), 'Once finished, the step has nothing to finish.');
+    }
+
+    public function test_no_code_goes_back_to_a_client_until_the_second_factor_is_given(): void
+    {
+        $made = $this->withAuthenticator();
+        $client = $this->callers->client();
+        $verifier = Str::random(64);
+        $authorize = '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $client['client']->public_id,
+            'redirect_uri' => $client['returnAddress'],
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'state' => 'state-of-the-sample-client',
+            'scope' => 'everything',
+        ]);
+
+        $this->assertSame('/signIn', $this->pathOf($this->browse('GET', $authorize)));
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($this->signInWithPassword($this->addressOf($made['person']))));
+        $skipped = $this->browse('GET', $authorize);
+
+        $this->assertSame('/signIn', $this->pathOf($skipped), 'Going straight back to the authorization address returns no code.');
+        $this->assertStringNotContainsString('code=', (string) $skipped->headers->get('Location'));
+        $back = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
+        $this->assertSame('/oauth/authorize', parse_url($this->pathOf($back), PHP_URL_PATH));
+        $returned = $this->follow($back);
+        $returned->assertStatus(302);
+        $location = (string) $returned->headers->get('Location');
+        $this->assertStringStartsWith($client['returnAddress'].'?', $location);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertIsString($query['code'] ?? null);
+    }
+
+    public function test_an_emailed_link_alone_signs_nobody_in(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->browse('POST', '/signIn/link', ['address' => $this->addressOf($made['person'])]);
+        $this->workQueue();
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_LINK, $this->addressOf($made['person'])));
+
+        $pressed = $this->browse('POST', '/signIn/emailedLink');
+
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($pressed));
+        $this->assertSame([], $this->sessionsOf($made['person']));
+        $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
+        $sessions = $this->sessionsOf($made['person']);
+        $this->assertCount(1, $sessions);
+        $this->assertNotNull($sessions[0]->emailed_link_proven_at);
+        $this->assertNull($sessions[0]->password_proven_at);
+    }
+
+    public function test_a_recovery_code_finishes_a_sign_in_once(): void
+    {
+        $made = $this->withAuthenticator();
+        $code = $made['recoveryCodes'][0];
+
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/recoveryCode', ['code' => strtoupper($code)])));
+        $this->browse('POST', '/signIn/signOut');
+        $this->assertSame([], $this->sessionsOf($made['person']));
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $again = $this->browse('POST', '/signIn/secondFactor/recoveryCode', ['code' => $code]);
+
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($again));
+        $this->follow($again)->assertSee('That recovery code is not right, or was used already.');
+        $this->assertSame([], $this->sessionsOf($made['person']));
+        $this->assertSame(9, $this->factors->unusedRecoveryCodes($made['person']));
+        $this->assertNowhere($made['recoveryCodes']);
+    }
+
+    public function test_a_passkey_finishes_a_sign_in_and_its_challenge_is_answered_once(): void
+    {
+        $made = $this->withPasskey();
+
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $page = $this->browse('GET', '/signIn/secondFactor');
+        $page->assertStatus(200)->assertSee('With your passkey or security key')->assertSee('/assets/signIn/passkey.js')->assertDontSee('With a code from your authenticator app');
+        $answer = $made['device']->answer($this->passkeyOptionsOn($page));
+
+        $signedIn = $this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $answer]);
+
+        $this->assertSame('/signIn/security', $this->pathOf($signedIn));
+        $sessions = $this->sessionsOf($made['person']);
+        $this->assertCount(1, $sessions);
+        $this->assertNotNull($sessions[0]->passkey_proven_at);
+        $this->browse('POST', '/signIn/signOut');
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $replayed = $this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $answer]);
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($replayed), 'A challenge answered once is not answered again.');
+        $this->assertSame([], $this->sessionsOf($made['person']));
+    }
+
+    public function test_wrong_answers_are_counted_against_the_person_and_past_the_limit_every_answer_waits(): void
+    {
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 2);
+        $made = $this->withAuthenticator();
+        $this->signInWithPassword($this->addressOf($made['person']));
+
+        $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->wrongCode($made['secret'])]);
+        $this->browserAddress = '2001:db8:21:'.bin2hex(random_bytes(2)).'::9';
+        $this->browse('POST', '/signIn/secondFactor/recoveryCode', ['code' => 'aaaaa-aaaaa-aaaaa-aaaaa']);
+        $over = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
+
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($over), 'A right code past the limit is not checked, from any address.');
+        $this->follow($over)->assertStatus(200)->assertSee('Too many');
+        $this->assertSame([], $this->sessionsOf($made['person']));
+        $this->travel(61)->seconds();
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])])), 'The person is slowed, never locked out.');
+    }
+
+    public function test_the_step_cannot_be_reached_without_a_first_factor_and_a_sign_in_in_progress_runs_out(): void
+    {
+        $made = $this->withAuthenticator();
+
+        $this->assertSame('/signIn', $this->pathOf($this->browse('GET', '/signIn/secondFactor')));
+        $this->assertSame('/signIn', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])])));
+        $this->assertSame([], $this->sessionsOf($made['person']));
+
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $this->travel(SecondFactorPagesStep::SIGN_IN_WAITS_SECONDS + 1)->seconds();
+        $late = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
+
+        $this->assertSame('/signIn', $this->pathOf($late));
+        $this->follow($late)->assertSee('That sign-in has run out.');
+        $this->assertSame([], $this->sessionsOf($made['person']));
+    }
+
+    public function test_a_finish_takes_only_a_second_factor_and_a_person_with_none_needs_no_step(): void
+    {
+        $made = $this->withAuthenticator();
+        $none = $this->people->withSignIn();
+        $step = $this->step();
+        $now = CarbonImmutable::now();
+
+        $this->assertSame('/signIn/secondFactor', $step->forSignIn(new SignInInProgress($made['person']->publicId(), SignInFactor::Password, $now)));
+        $this->assertNull($step->forSignIn(new SignInInProgress($none->publicId(), SignInFactor::Password, $now)));
+        $this->expectException(\LogicException::class);
+        $step->finishSignIn(new SignInInProgress($made['person']->publicId(), SignInFactor::Password, $now), SignInFactor::EmailedLink, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+    }
+}

@@ -113,6 +113,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
             timing: Timing::AtOnce,
             defaults: [new Wording(Channel::Email, 'A second factor was reset', $body), new Wording(Channel::ChatDirectMessage, null, $body)],
             samples: [...NoticeValues::SAMPLES, 'person' => 'Another Person'],
+            typedParameters: [...NoticeValues::TYPED, 'person' => 'a person'],
         );
     }
 }

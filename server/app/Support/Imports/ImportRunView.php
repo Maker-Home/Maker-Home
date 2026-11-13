@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Imports;
 
-use App\Models\Imports\ImportComparisonRow;
-use App\Models\Imports\ImportRun;
 use App\Support\PublicId;
 
 /**
@@ -15,13 +13,13 @@ use App\Support\PublicId;
 final readonly class ImportRunView
 {
     /**
-     * @param  ImportRun  $run  The run.
+     * @param  ImportRunRecord  $run  The run.
      * @param  PublicId  $providerId  Its source's id.
      * @param  ?PublicId  $personId  The person it brought up to date; null for a whole run.
-     * @param  list<ImportComparisonRow>  $comparison  Its comparison, in order; empty until it ends.
+     * @param  list<ImportComparisonLine>  $comparison  Its comparison, in order; empty until it ends.
      */
     public function __construct(
-        public ImportRun $run,
+        public ImportRunRecord $run,
         public PublicId $providerId,
         public ?PublicId $personId,
         public array $comparison,

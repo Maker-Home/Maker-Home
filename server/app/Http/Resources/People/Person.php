@@ -31,8 +31,8 @@ final readonly class Person implements PersonRecordAnswer
      * @param  ?PostalAddress  $postalAddress  Where they live.
      * @param  ?EmergencyContact  $emergencyContact  Who to call in an emergency.
      * @param  list<ContactPoint>  $contactPoints  Each way the person can be reached and whether it works. Derived.
-     * @param  list<PersonSummary>  $guardians  The guardians on record for this person (AGE-8).
-     * @param  list<PersonSummary>  $guardianOf  The people under 18 this person is a guardian of.
+     * @param  list<Guardian>  $guardians  The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186).
+     * @param  list<PersonSummary>  $guardianOf  The children under 18 this person is a guardian of.
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
      * @param  ?string  $dateOfBirth  The day of birth.
      * @param  ?string  $signInAddress  The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20).
@@ -81,7 +81,7 @@ final readonly class Person implements PersonRecordAnswer
             PostalAddress::of($person->postalAddress()),
             EmergencyContact::of($person->emergencyContact()),
             array_map(static fn (ReachablePoint $point): ContactPoint => ContactPoint::of($point), $view->reachablePoints),
-            array_map(PersonSummary::of(...), $view->guardians),
+            array_map(Guardian::of(...), $view->guardians),
             array_map(PersonSummary::of(...), $view->guardianOf),
             $view->inChargeElsewhere,
             $person->date_of_birth,

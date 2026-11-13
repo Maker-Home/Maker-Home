@@ -14,7 +14,9 @@ use App\Support\Notifications\Wording;
  * The messages the sign-in pages send by themselves (docs/design.md SEC-20, SEC-32, MEM-21, SEC-59,
  * NTF-1, R42): a sign-in link, a reset link, a link for a fresh proof, and the link that confirms a new
  * sign-in address. Each goes by email only, at once, to the one address it is about, and none can be
- * switched off, since each is asked for by the person or for them. The link is a secret parameter, so
+ * switched off, since each is asked for by the person or for them, and each is sent to an address on
+ * the do-not-send list as well: using the link takes the address off the list (MSG-6, R79). To an
+ * address nobody confirmed, the person's name is left out (SEC-14). The link is a secret parameter, so
  * it is put in the message and kept in no record of it, no log line and no audit entry; the message's
  * record keeps the person's name, the organization's name and the minutes the link lives.
  */
@@ -80,6 +82,8 @@ final readonly class SignInPagesNotices
             defaults: [new Wording(Channel::Email, $subject, $body)],
             samples: self::SAMPLES,
             secretParameters: ['link'],
+            typedParameters: ['name' => 'there'],
+            askedFor: true,
         );
     }
 }

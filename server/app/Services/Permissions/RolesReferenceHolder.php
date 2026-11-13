@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Permissions;
 
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Models\Permissions\RoleGrant;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
@@ -18,7 +21,9 @@ use App\Support\Refusal;
  * later of the two ends (no end being the latest), and takes the later stamp of use, and the merged
  * person's is removed. So a merge never shortens what either person held, and never leaves fewer people
  * holding the global admin permission with no end than the two were. Roles belong to the person and not
- * to a sign-in, so whose sign-in is kept changes nothing here, and the part never refuses a merge.
+ * to a sign-in, so whose sign-in is kept changes nothing here. Moving a holding is giving a role, so a
+ * merge where either person holds a role that has not ended is refused with `roleHolder` to a caller who
+ * does not hold the global admin permission (PRM-7); a merge nobody calls for is not refused.
  */
 final readonly class RolesReferenceHolder implements PersonReferenceHolder
 {
@@ -27,23 +32,33 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
      * @param  RoleHoldings  $holdings  Which holdings count now.
      * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after the move.
      * @param  RoleUses  $uses  Carries a folded holding's stamp of use.
+     * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
      */
     public function __construct(
         private RoleService $roles,
         private RoleHoldings $holdings,
         private HoldingsMemo $memo,
         private RoleUses $uses,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
-     * Never refused.
+     * Refused with `roleHolder` when either person holds a role now and the caller does not hold the
+     * global admin permission.
      *
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function refusalToMerge(PersonMerge $merge): ?Refusal
     {
-        return null;
+        if ($merge->by === null || ! $this->holdings->current()->whereIn('person_id', [$merge->from->id, $merge->to->id])->exists()) {
+            return null;
+        }
+        if ($this->permissions->holdsForEveryRecord($merge->by, Permission::SystemGlobalAdmin) === true) {
+            return null;
+        }
+
+        return new Refusal(RefusalCode::RoleHolder, 'One of the two records holds a role, so a system admin merges them.', 'A merge moves role holdings, which is giving a role, and needs system.globalAdmin (PRM-7).');
     }
 
     /**

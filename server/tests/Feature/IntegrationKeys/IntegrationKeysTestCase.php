@@ -15,6 +15,8 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\IntegrationKeys\ChangeIntegrationKeyRequest;
 use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
+use App\Models\People\Person;
+use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\SignInSession;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -115,7 +117,7 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
      *
      * @param  array<string, Level>  $levels  Area value to level; the system area at manage when not given.
      * @param  list<Permission>  $apart  The role's permissions apart.
-     * @return array{personId: string, headers: array<string, string>, session: SignInSession}
+     * @return array{personId: string, headers: array<string, string>, session: SignInSession, person: Person, grant: RoleGrant, role: Role}
      */
     protected function admin(array $levels = [Area::System->value => Level::Manage], array $apart = []): array
     {
@@ -128,7 +130,7 @@ abstract class IntegrationKeysTestCase extends ApiTestCase
         $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null);
         $this->assertInstanceOf(RoleGrant::class, $grant);
 
-        return ['personId' => $signedIn['person']->public_id, 'headers' => $signedIn['headers'], 'session' => $signedIn['session']];
+        return ['personId' => $signedIn['person']->public_id, 'headers' => $signedIn['headers'], 'session' => $signedIn['session'], 'person' => $signedIn['person'], 'grant' => $grant, 'role' => $role];
     }
 
     /**

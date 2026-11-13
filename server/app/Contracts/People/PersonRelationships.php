@@ -14,10 +14,12 @@ use App\Support\PublicId;
  * it; it decides no permission itself.
  *
  * `own` holds for the person themselves; `guardian` for a guardian on record of a person under 18 by a
- * recorded date of birth, so it ends on the eighteenth birthday by itself (AGE-7); `payer` for the
- * payer of the household the record's person is in; `householdAdult` for another person of 18 or
- * more in that household who is not its payer. A person merged into another holds none. `queueRole`
- * is a queue's, not a person's, and is never answered here.
+ * recorded date of birth, so it ends on the eighteenth birthday by itself (AGE-7), and `child` the other
+ * way, for that person to their guardian, ending on the same day; `payer` for the payer of the
+ * household the record's person is in; `householdAdult` for another person of 18 or more in that
+ * household who is not its payer; `householdUnder18` for any other person in it who is not its payer,
+ * under 18 or with no date of birth on record (D187, R75). A person merged into another holds none.
+ * `queueRole` is a queue's, not a person's, and is never answered here.
  */
 interface PersonRelationships
 {

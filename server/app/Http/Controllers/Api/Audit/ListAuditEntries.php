@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Audit;
 
+use App\Contracts\People\PersonRecords;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Resources\Audit\AuditEntry;
 use App\Http\Resources\Audit\AuditEntryList;
 use App\Services\Audit\AuditReader;
 use App\Support\Api\CursorPager;
 use App\Support\Api\StandardRefusals;
+use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditPage;
 use App\Support\Refusal;
 use App\Support\System\PermittedAuditReading;
@@ -22,7 +24,8 @@ use Illuminate\Pagination\Cursor;
  * An ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart
  * values to nobody until the question that governs them is decided ({@see PermittedAuditReading}); a
  * secret field's never. Before and after are always given, null where there is nothing to
- * show. The page's position is sealed into the cursor.
+ * show. The page's position is sealed into the cursor. An entry made by or for a person whose record was
+ * merged since names the person kept, as the people part answers; the entry itself is not changed (R73).
  */
 final readonly class ListAuditEntries
 {
@@ -32,10 +35,12 @@ final readonly class ListAuditEntries
     /**
      * @param  AuditReader  $reader  The trail.
      * @param  CursorPager  $pager  Seals and opens the cursor.
+     * @param  PersonRecords  $people  The person a merged record's id leads to.
      */
     public function __construct(
         private AuditReader $reader,
         private CursorPager $pager,
+        private PersonRecords $people,
     ) {}
 
     /**
@@ -64,8 +69,14 @@ final readonly class ListAuditEntries
             return $read;
         }
 
+        $named = [];
+        foreach ($read->entries as $entry) {
+            array_push($named, ...array_filter([$entry->actor->personId, $entry->actor->forPersonId], static fn (?string $id): bool => $id !== null));
+        }
+        $keptFor = $this->people->keptFor(array_values(array_unique($named)));
+
         return new AuditEntryList(
-            array_map(AuditEntry::of(...), $read->entries),
+            array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor), $read->entries),
             $read->nextBefore === null ? null : $this->pager->seal(new Cursor([self::POSITION => $read->nextBefore])),
         );
     }

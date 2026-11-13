@@ -15,7 +15,9 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Http\Middleware\SignIn\ActAtTokenAddress;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
+use App\Services\RateLimits\BlockedAddresses;
 use App\Services\SignIn\ClientService;
+use App\Support\RateLimits\IpRange;
 use App\Support\RateLimits\RateLimitSettings;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -26,6 +28,8 @@ use Laravel\Passport\Bridge\AccessTokenRepository;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\FakeActorContext;
+use Tests\Support\RateLimits\LimiterStore;
 
 /**
  * Passport's two addresses, as this system narrows them (docs/design.md API-14, API-15, API-24, R53,
@@ -129,6 +133,26 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->assertSame(['error', 'error_description'], array_keys((array) $limited->json()));
         $this->assertGreaterThan(0, (int) $limited->headers->get('Retry-After'));
         $this->assertStringContainsString('no-store', (string) $limited->headers->get('Cache-Control'));
+    }
+
+    public function test_a_blocked_address_at_either_oauth_address_is_answered_in_oauth_terms(): void
+    {
+        $address = '2001:db8:6:'.bin2hex(random_bytes(2)).'::1';
+        $range = IpRange::parse($address) ?? throw new \LogicException('The test address is not an address.');
+        $admin = $this->callers->admin();
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(
+            fn (): mixed => $this->app->make(BlockedAddresses::class)->block($range, 'For the test.', null, $admin['person']->publicId()),
+        ));
+        $this->withServerVariables(['REMOTE_ADDR' => $address]);
+
+        $token = $this->tokenAddress(['grant_type' => 'refresh_token', 'refresh_token' => Str::random(40), 'client_id' => Str::random(22), 'client_secret' => Str::random(40)]);
+        $authorize = $this->get('/oauth/authorize?response_type=code&client_id='.Str::random(22));
+
+        foreach ([$token, $authorize] as $refused) {
+            $refused->assertStatus(403)->assertJsonPath('error', 'invalid_request');
+            $this->assertSame(['error', 'error_description'], array_keys((array) $refused->json()));
+        }
+        $this->get('/api/v1/health')->assertStatus(403)->assertJsonPath('error.code', 'addressBlocked');
     }
 
     public function test_a_wrong_verifier_is_refused_and_gives_no_token(): void
@@ -293,6 +317,22 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->assertNull($this->stored($signedIn['session'])->ended_at);
         $this->travel(61)->seconds();
         $this->tokenAddress($this->renewForm($client, (string) $renewed->json('refresh_token')))->assertStatus(200);
+    }
+
+    public function test_the_brake_on_one_session_counts_a_call_the_token_address_refuses_after_its_rollback(): void
+    {
+        LimiterStore::use($this->app, 'database');
+        // The fixture's own exchange is the session's first count; each refused renewal is one more.
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 3);
+        $client = $this->callers->client();
+        $signedIn = $this->callers->signedIn(client: $client);
+        $this->app->make(Suspensions::class)->suspend($signedIn['person'], 'For the test.', $this->people->person());
+
+        $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(400);
+        $braked = $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']));
+
+        $braked->assertStatus(429)->assertJsonPath('error', 'slow_down');
     }
 
     public function test_the_authorization_address_refuses_a_browser_past_the_limit(): void

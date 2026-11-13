@@ -193,6 +193,25 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $this->assertStringNotContainsString($name, (string) json_encode($entries));
     }
 
+    public function test_a_change_compares_with_what_is_stored_and_not_with_a_copy_loaded_before_another_change(): void
+    {
+        $person = $this->fixture->personWithEveryDetail();
+        $name = $person->name;
+        $line = $person->postal_line_1;
+        $stale = $this->fresh($person);
+        $this->people->correctName($person, 'Changed Meanwhile');
+        $this->people->changeDetails($person, new DetailsChange(changesPostalAddress: true));
+        $this->hooks->announced = [];
+
+        $named = $this->people->correctName($stale, $name);
+        $this->people->changeDetails($stale, new DetailsChange(changesPostalAddress: true, postalAddress: new PostalAddress([(string) $line], 'Sample City', 'Sample Region', '00000', 'US')));
+
+        $this->assertSame($name, $this->fresh($person)->name, 'Changing back to the value the stale copy held is a change.');
+        $this->assertSame($line, $this->fresh($person)->postal_line_1);
+        $this->assertSame($name, $named->name);
+        $this->assertCount(2, $this->announced(HookName::PersonUpdated));
+    }
+
     public function test_the_name_and_the_date_of_birth_are_corrected_and_announced(): void
     {
         $person = $this->fixture->person();

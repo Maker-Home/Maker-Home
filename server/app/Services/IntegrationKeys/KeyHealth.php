@@ -20,7 +20,8 @@ use Psr\Clock\ClockInterface;
  * A call is stamped in the working table `key_activity`, never on the key's record, and at most once a
  * minute for a key, so a busy key writes one small row a minute and a call writes no audit entry. A key
  * has gone quiet when it is expected to call at least every so often, is live, and has not called (or,
- * never having called, was made) longer ago than that. Quiet is derived when asked, from the stamp, and
+ * never having called, was made) longer ago than that and the minute a stamp may lag the call it
+ * records. Quiet is derived when asked, from the stamp, and
  * {@see quietCondition()} is the one statement of it: the list's filter, each answer and the daily
  * announcement all read it, so they cannot disagree.
  */
@@ -42,20 +43,27 @@ final readonly class KeyHealth
     ) {}
 
     /**
-     * Stamp a call of a key now, unless it was stamped in the last minute.
+     * Stamp a call of a key now, unless it was stamped in the last minute. Inside the minute the update
+     * matches no row and so locks none, and only a key's first call makes its row.
      *
      * @param  IntegrationKey  $key  The key that called.
      */
     public function stamp(IntegrationKey $key): void
     {
-        $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
-        $this->store->statement(
+        $now = $this->now();
+        $at = $now->format(IntegrationKey::MOMENT_FORMAT);
+        $stamped = $this->store->statement(
             WorkingTable::KeyActivity,
-            'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at) VALUES (?, ?, NULL) '
-            .'ON CONFLICT (integration_key_id) DO UPDATE SET last_called_at = excluded.last_called_at '
-            .'WHERE key_activity.last_called_at IS NULL OR key_activity.last_called_at <= excluded.last_called_at - make_interval(secs => ?)',
-            [$key->id, $now, self::STAMP_EVERY_SECONDS],
+            'UPDATE key_activity SET last_called_at = ? WHERE integration_key_id = ? AND (last_called_at IS NULL OR last_called_at <= ?)',
+            [$at, $key->id, $now->subSeconds(self::STAMP_EVERY_SECONDS)->format(IntegrationKey::MOMENT_FORMAT)],
         );
+        if ($stamped === 0) {
+            $this->store->statement(
+                WorkingTable::KeyActivity,
+                'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at) VALUES (?, ?, NULL) ON CONFLICT (integration_key_id) DO NOTHING',
+                [$key->id, $at],
+            );
+        }
     }
 
     /**
@@ -179,7 +187,7 @@ final readonly class KeyHealth
             'integration_keys.expected_every_seconds IS NOT NULL AND integration_keys.revoked_at IS NULL '
             .'AND (integration_keys.ends_at IS NULL OR integration_keys.ends_at > ?::timestamptz) '
             .'AND COALESCE('.self::LAST_CALLED_SQL.', integration_keys.created_at) '
-            .'+ make_interval(secs => integration_keys.expected_every_seconds) < ?::timestamptz',
+            .'+ make_interval(secs => integration_keys.expected_every_seconds + '.self::STAMP_EVERY_SECONDS.') < ?::timestamptz',
             [$now, $now],
         ];
     }

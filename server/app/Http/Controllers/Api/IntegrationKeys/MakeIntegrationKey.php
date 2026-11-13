@@ -57,7 +57,7 @@ final readonly class MakeIntegrationKey
         if ($kind instanceof Refusal) {
             return $kind;
         }
-        $made = $this->keys->make($request->name(), $kind, $permissions, $endsAt, $request->expectedEverySeconds(), $maker->personId);
+        $made = $this->keys->make($request->name(), $permissions, $endsAt, $request->expectedEverySeconds(), $maker->personId);
 
         return MadeIntegrationKey::of($made, $this->health->ofOne($made->key));
     }

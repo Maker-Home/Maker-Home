@@ -33,7 +33,7 @@ final class MakeIntegrationKeyRequest extends ApiRequest
             'permissions' => ['required', 'list', 'min:1', 'max:'.IntegrationKeyFields::MOST_PERMISSIONS],
             'permissions.*' => [Rule::enum(Permission::class)],
             'endsAt' => ['sometimes', 'nullable', 'string', 'date_format:'.IntegrationKeyFields::MOMENT_FORMATS],
-            'expectedEverySeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS],
+            'expectedEverySeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
         ];
     }
 

@@ -55,4 +55,8 @@ enum RefusalCode: string
     case OwnAddress = 'ownAddress';
     case HouseholdConflict = 'householdConflict';
     case PauseNotAllowed = 'pauseNotAllowed';
+    case OwnRecord = 'ownRecord';
+    case DateOfBirthConflict = 'dateOfBirthConflict';
+    case AlreadySuspended = 'alreadySuspended';
+    case ChatAccountTaken = 'chatAccountTaken';
 }

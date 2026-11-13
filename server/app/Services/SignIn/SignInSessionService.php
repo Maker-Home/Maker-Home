@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
+use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
@@ -34,7 +35,10 @@ use Psr\Clock\ClockInterface;
  * Live is derived at the moment asked from the record, the stamp and the clock: not ended; for a
  * browser, used within the idle limit and younger than the greatest age; for a personal token, before
  * its end; its person standing and not suspended; and made after their latest suspension began, so a
- * session that a suspension ended stays ended though the listener that records the end never ran.
+ * session that a suspension ended stays ended though the listener that records the end never ran; and,
+ * for a browser, made after the person's latest change of sign-in address that ends sessions, unless it
+ * is the session that change was made in, so a change whose listener failed for good still ends the
+ * others (SEC-21).
  * Ending writes the end on the record, through the audit path, and in the same transaction revokes
  * every token, renewal value and one-time code Passport issued under the session, by their subject, so
  * the guard refuses each at its next use. The last-used
@@ -59,6 +63,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  Suspensions  $suspensions  Whether a person is suspended.
      * @param  WorkingStore  $working  Writes the stamps and Passport's tables.
      * @param  CursorPager  $pager  Pages the list.
+     * @param  SignInAddresses  $addresses  The person's latest change of sign-in address.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -67,6 +72,7 @@ final readonly class SignInSessionService implements SignInSessions
         private Suspensions $suspensions,
         private WorkingStore $working,
         private CursorPager $pager,
+        private SignInAddresses $addresses,
     ) {}
 
     /**
@@ -188,6 +194,17 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
+     * A session by its row key, live or not.
+     *
+     * @param  int  $rowKey  The row key.
+     */
+    #[\Override]
+    public function findByRowKey(int $rowKey): ?SignInSession
+    {
+        return SignInSession::query()->whereKey($rowKey)->first();
+    }
+
+    /**
      * Whether a session is live now.
      *
      * @param  SignInSession  $session  The session.
@@ -219,6 +236,14 @@ final readonly class SignInSessionService implements SignInSessions
         $suspendedAt = $this->suspensions->lastBegan($person);
         if ($suspendedAt !== null && ! $session->created_at->greaterThan($suspendedAt)) {
             return false;
+        }
+        // A browser made before a change of the sign-in address ends with it, all but the one it was made in.
+        // One made in the same moment is taken as made after it, as a session can be only when time stands still.
+        if (! $session->isPersonalToken()) {
+            $change = $this->addresses->latestChangeEndingSessions($person);
+            if ($change !== null && $change->sign_in_session_id !== $session->id && $session->created_at->lessThan($change->created_at)) {
+                return false;
+            }
         }
         $session->setRelation('person', $person);
 

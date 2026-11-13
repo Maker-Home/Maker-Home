@@ -9,10 +9,11 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
-use App\Support\Api\AddressFacts;
 use App\Support\Api\RefusalResponse;
 use App\Support\RateLimits\RateLimitSettings;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\RateLimits\LimiterStore;
 use Tests\Support\StaticSettings;
 
 /**
@@ -38,15 +39,47 @@ final class RefusedCredentialTest extends RateLimitsTestCase
         $limit = $this->app->make(RefusedCredentialLimit::class);
         $prefix = $this->ownIpv6Prefix();
 
-        $this->assertNull($limit->refusedCredential($this->requestFrom($prefix.'::1')));
-        $this->assertNull($limit->refusedCredential($this->requestFrom($prefix.':ffff::2')));
-        $refused = $limit->refusedCredential($this->requestFrom($prefix.'::3'));
+        $this->assertNull($limit->refusedCredential($prefix.'::1'));
+        $this->assertNull($limit->refusedCredential($prefix.':ffff::2'));
+        $refused = $limit->refusedCredential($prefix.'::3');
 
         $this->assertInstanceOf(RefusalResponse::class, $refused);
         $this->assertSame(RefusalCode::OverLimit, $refused->refusal->code);
         $this->assertGreaterThan(0, (int) $refused->headers->get('Retry-After'));
         $this->assertSame([3], $this->counts($prefix.'::/64'));
-        $this->assertNull($limit->refusedCredential($this->requestFrom($this->ownIpv6Prefix().'::1')));
+        $this->assertNull($limit->refusedCredential($this->ownIpv6Prefix().'::1'));
+    }
+
+    /**
+     * The two stores a count may be kept in.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function stores(): array
+    {
+        return ['the database store, as the server counts' => ['database'], 'a store no rollback reaches' => ['array']];
+    }
+
+    #[DataProvider('stores')]
+    public function test_a_refusal_counted_inside_a_transaction_that_rolls_back_or_commits_is_counted_once_after_it(string $store): void
+    {
+        LimiterStore::use($this->app, $store);
+        $limit = $this->app->make(RefusedCredentialLimit::class);
+        $address = $this->ownAddress();
+
+        DB::beginTransaction();
+        DB::beginTransaction();
+        $this->assertNull($limit->refusedCredential($address));
+        DB::rollBack();
+        $this->assertSame([], $this->counts($address), 'Nothing is written while a transaction is open.');
+        $this->assertNull($limit->refusedCredential($address));
+        DB::rollBack();
+        DB::transaction(fn (): ?RefusalResponse => $limit->refusedCredential($address));
+
+        $this->assertSame([3], $this->counts($address));
+        $this->assertInstanceOf(RefusalResponse::class, $limit->overLimit($address), 'Three counted, past the two the setting allows.');
+        $this->assertSame([3], $this->counts($address), 'Asking whether it is over counts nothing.');
+        $this->assertNull($limit->overLimit($this->ownAddress()));
     }
 
     public function test_bad_tokens_through_the_layer_are_refused_then_limited_with_one_event_row(): void
@@ -64,19 +97,6 @@ final class RefusedCredentialTest extends RateLimitsTestCase
         $this->assertSame([3], $this->counts($address));
         $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
         $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $bad)->assertStatus(401);
-    }
-
-    /**
-     * A request from an address, its connection read.
-     *
-     * @param  string  $address  The caller's address.
-     */
-    private function requestFrom(string $address): Request
-    {
-        $request = Request::create('/api/v1/anything');
-        (new AddressFacts($address))->keepOn($request);
-
-        return $request;
     }
 
     /**

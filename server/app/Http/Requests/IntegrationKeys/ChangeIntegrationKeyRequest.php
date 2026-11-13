@@ -30,7 +30,7 @@ final class ChangeIntegrationKeyRequest extends ApiRequest
     {
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:'.IntegrationKeyFields::NAME_LENGTH],
-            'expectedEverySeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS],
+            'expectedEverySeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
         ];
     }
 

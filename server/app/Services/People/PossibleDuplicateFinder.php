@@ -10,12 +10,15 @@ use App\Enums\People\DuplicateReason;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Support\People\PossibleDuplicate;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Likely duplicates (docs/design.md MEM-14): a read that answers candidates and decides nothing.
  *
  * Names compare trimmed and ignoring case, and only with a date of birth on both, since a shared name
- * alone is common. Email addresses compare ignoring case. Phone numbers compare by their digits alone,
+ * alone is common. Email addresses compare ignoring case, but an address nobody confirmed never matches
+ * another person's sign-in address, either way round, so nobody puts themselves among a person's likely
+ * duplicates by typing that person's sign-in address as their own. Phone numbers compare by their digits alone,
  * the last ten of a number that has ten or more, so one written with its country code and one without
  * are the same phone; and only from seven digits, so a short extension matches nothing. The same key is
  * worked out in PHP for the person and in SQL for everyone else. Postal addresses compare by the first
@@ -70,8 +73,13 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
         $points = ContactPoint::query()->where('person_id', $person->id)->get();
         foreach ($points as $point) {
             if ($point->kind === ContactPointKind::Email) {
-                $add(ContactPoint::query()->where('kind', ContactPointKind::Email->value)
-                    ->whereRaw('lower(value) = lower(?)', [$point->value])->pluck('person_id'), DuplicateReason::Email);
+                $same = ContactPoint::query()->where('kind', ContactPointKind::Email->value)->whereRaw('lower(value) = lower(?)', [$point->value]);
+                if ($point->for_sign_in) {
+                    $same->where(static fn (Builder $known): Builder => $known->where('for_sign_in', true)->orWhereNotNull('confirmed_at'));
+                } elseif ($point->confirmed_at === null) {
+                    $same->where('for_sign_in', false);
+                }
+                $add($same->pluck('person_id'), DuplicateReason::Email);
 
                 continue;
             }

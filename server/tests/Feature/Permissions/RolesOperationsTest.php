@@ -31,12 +31,12 @@ final class RolesOperationsTest extends PermissionsTestCase
         $response->assertStatus(200)->assertJsonPath('nextCursor', null);
         $this->assertSame(array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()), $response->json('items.*.key'));
         $this->assertSame(['key' => 'system.globalAdmin', 'area' => 'system', 'level' => 'apart', 'relationships' => [], 'personOnly' => true, 'readsPersonalData' => false],
-            array_diff_key((array) $response->json('items.24'), ['meaning' => true]));
+            array_diff_key((array) $response->json('items.'.array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)), ['meaning' => true]));
         $this->assertSame(['own', 'payer', 'householdAdult', 'guardian'], $response->json('items.1.relationships'));
         $first = $this->callOperation('GET', '/api/v1/permissions?limit=20', headers: $as)->assertStatus(200);
         $this->assertCount(20, (array) $first->json('items'));
         $second = $this->callOperation('GET', '/api/v1/permissions?limit=20&cursor='.$first->json('nextCursor'), headers: $as)->assertStatus(200);
-        $this->assertSame('messages.notification.manage', $second->json('items.0.key'));
+        $this->assertSame(Permission::cases()[20]->value, $second->json('items.0.key'));
     }
 
     public function test_a_list_that_names_no_record_is_refused_to_a_person_who_reaches_only_their_own(): void

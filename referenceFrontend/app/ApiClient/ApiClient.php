@@ -1983,7 +1983,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function receiveIncomingWebhook(string $providerId, string $body, string $contentType): true|Refusal
+    public function receiveIncomingWebhook(string $providerId, string $body, string $contentType): string|Refusal
     {
         $headers = [];
         $headers['Content-Type'] = $contentType;
@@ -1992,7 +1992,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return true;
+        return $response->body();
     }
 
     /**

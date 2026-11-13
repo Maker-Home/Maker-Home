@@ -1,0 +1,59 @@
+{{--
+    The step after the first factor (docs/design.md SEC-2, SEC-59, D117): the person gives their second
+    factor in one of the ways they have set up. A passkey's challenge is in its form's data-options
+    attribute, for the pages' one script, which puts the browser's answer in the form and sends it.
+--}}
+@extends('signIn.layout')
+
+@section('title', $title)
+
+@section('content')
+    <p>{{ $intro }}</p>
+    @if ($action !== null)
+        <p data-testid="proof-action"><strong>{{ $action }}</strong></p>
+        @if ($records !== [])
+            <p>For: @foreach ($records as $record)<code>{{ $record }}</code>@if (! $loop->last), @endif @endforeach</p>
+        @endif
+    @endif
+    @if (in_array('passkeyOrSecurityKey', $ways, true))
+        <section aria-labelledby="with-passkey">
+            <h2 id="with-passkey">With your passkey or security key</h2>
+            <form method="post" action="{{ $base }}/passkey" data-passkey="get" data-options="{{ $passkeyOptions }}">
+                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="answer" value="">
+                <p role="alert" data-passkey-problem hidden></p>
+                <p><button type="submit">Use your passkey or security key</button></p>
+            </form>
+        </section>
+    @endif
+    @if (in_array('authenticatorCode', $ways, true))
+        <section aria-labelledby="with-code">
+            <h2 id="with-code">With a code from your authenticator app</h2>
+            <form method="post" action="{{ $base }}/code">
+                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                <p>
+                    <label for="second-factor-code">The code your app shows now</label>
+                    <input id="second-factor-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required maxlength="64">
+                </p>
+                <p><button type="submit">Go on</button></p>
+            </form>
+        </section>
+    @endif
+    @if (in_array('recoveryCode', $ways, true))
+        <section aria-labelledby="with-recovery-code">
+            <h2 id="with-recovery-code">With a recovery code</h2>
+            <p>Use one of the recovery codes you were given when you set up your second factor. Each works once.</p>
+            <form method="post" action="{{ $base }}/recoveryCode">
+                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                <p>
+                    <label for="recovery-code">Recovery code</label>
+                    <input id="recovery-code" name="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64">
+                </p>
+                <p><button type="submit">Go on</button></p>
+            </form>
+        </section>
+    @endif
+    @if ($passkeyOptions !== null)
+        <script src="{{ $passkeyScript }}" defer></script>
+    @endif
+@endsection

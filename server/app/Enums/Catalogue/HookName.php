@@ -38,6 +38,7 @@ enum HookName: string
     case RoleEnded = 'role.ended';
     case IntegrationKeyCreated = 'integrationKey.created';
     case IntegrationKeyRevoked = 'integrationKey.revoked';
+    case IntegrationKeyReplaced = 'integrationKey.replaced';
 
     /**
      * What the hook is about, as the catalogue groups hooks.
@@ -72,7 +73,8 @@ enum HookName: string
             self::RoleGranted,
             self::RoleEnded,
             self::IntegrationKeyCreated,
-            self::IntegrationKeyRevoked => HookArea::SignInAndSecurity,
+            self::IntegrationKeyRevoked,
+            self::IntegrationKeyReplaced => HookArea::SignInAndSecurity,
         };
     }
 }

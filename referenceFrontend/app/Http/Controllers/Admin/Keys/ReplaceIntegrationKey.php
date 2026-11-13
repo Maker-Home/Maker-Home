@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Keys;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `POST /admin/keys/{integrationKeyId}/replacements`: give a key a new value, the old one stopping at
+ * once (`replaceIntegrationKey`, docs/design.md API-22, PRM-12), which asks for a fresh proof each time.
+ * The new value is shown on the page that answers this request and on no other.
+ */
+final readonly class ReplaceIntegrationKey
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  AdminAnswers  $answers  Back to the key.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private AdminAnswers $answers,
+        private Factory $views,
+    ) {}
+
+    /**
+     * Replace the key and show the new value, once.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $integrationKeyId  The key's id.
+     */
+    public function __invoke(Request $request, string $integrationKeyId): RedirectResponse|Response
+    {
+        $made = $this->api->replaceIntegrationKey($integrationKeyId);
+        if ($made instanceof Refusal) {
+            return $this->answers->actionRefused($made, 'replaceIntegrationKey', ['integrationKeyId' => $integrationKeyId], $request);
+        }
+
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was replaced'])->render(), 201);
+    }
+}

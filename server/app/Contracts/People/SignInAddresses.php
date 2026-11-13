@@ -52,24 +52,39 @@ interface SignInAddresses
      * @param  Person  $person  The person, who stands.
      * @param  string  $address  The new address, confirmed.
      * @param  ?PublicId  $signInSessionId  The sign-in session the person made the change in, which the
-     *                                      hook names, so that one session is kept when every other of
-     *                                      theirs is ended (SEC-21); null where none made it, such as a
-     *                                      fixture.
+     *                                      change records, so that one session is kept when every other
+     *                                      of theirs is ended (SEC-21, R89); null where none made it, such
+     *                                      as a fixture.
      *
      * @throws RecordGone When the person was merged into another.
      */
     public function changeOwn(Person $person, string $address, ?PublicId $signInSessionId = null): SignInAddressOutcome;
 
     /**
-     * Record that a volunteer checked a photo ID against the person in front of them (MEM-21, D119).
+     * Whether a volunteer may change a person's sign-in address for them now (MEM-21): the one answer,
+     * asked when the change is asked and again when it is confirmed.
+     *
+     * @param  Person  $person  The person.
+     * @param  bool  $bySystemAdmin  Whether the volunteer holds the global admin permission.
+     * @return ?Refusal A refusal with code `roleHolder` when the person holds a role and the volunteer
+     *                  does not hold the global admin permission; null when they may.
+     */
+    public function refusalForAnother(Person $person, bool $bySystemAdmin): ?Refusal;
+
+    /**
+     * Record that a volunteer checked a photo ID against the person in front of them (MEM-21, D119), for
+     * a change to one address.
      *
      * @param  Person  $person  The person whose ID was seen.
      * @param  string  $idKindSeen  What kind of document it was.
      * @param  Person  $seenBy  The volunteer.
+     * @param  string  $newAddress  The address the volunteer asks for, the only one the check allows.
+     * @param  bool  $bySystemAdmin  Whether the volunteer holds the global admin permission, which
+     *                               decides at confirmation whether a role holder may be changed.
      *
      * @throws RecordGone When either was merged into another person.
      */
-    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy): SignInAddressCheck;
+    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck;
 
     /**
      * Make an address a person's sign-in address for them, once it is confirmed from that address: how
@@ -77,9 +92,12 @@ interface SignInAddresses
      *
      * @param  Person  $person  The person, who stands.
      * @param  string  $address  The new address, confirmed.
-     * @param  SignInAddressCheck  $check  The ID check made for this person, not used for a change yet.
-     * @return SignInAddressOutcome|Refusal A refusal with code `unknownReference` when the check has
-     *                                      allowed a change already, so the ID is seen again.
+     * @param  SignInAddressCheck  $check  The ID check made for this person, for this address, not used.
+     * @return SignInAddressOutcome|Refusal Every outcome uses the check. A refusal changes nothing: code
+     *                                      `unknownReference` when the check was used, is older than the
+     *                                      setting `idCheckSeconds`, or was made for another address, so
+     *                                      the ID is seen again; `roleHolder` when the person holds a
+     *                                      role now and the check was not a system admin's.
      *
      * @throws \LogicException When the check is of another person.
      * @throws RecordGone When the person was merged into another.
@@ -106,4 +124,13 @@ interface SignInAddresses
      * @param  string  $publicId  The id as the hook gave it.
      */
     public function findChange(string $publicId): ?SignInAddressChange;
+
+    /**
+     * The person's latest change of their sign-in address that ends their other browsers' sessions: any
+     * but one a merge records and the first, which replaces no address. A browser's session made before it, other than the one it was made
+     * in, is not live (SEC-21), whether or not the listener that records the end has run.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function latestChangeEndingSessions(Person $person): ?SignInAddressChange;
 }

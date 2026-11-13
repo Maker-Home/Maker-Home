@@ -1,0 +1,217 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SecondFactorPages;
+
+use App\Contracts\People\SecondFactorStates;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\RolePowers;
+use App\Contracts\SecondFactor\SecondFactorChecks;
+use App\Contracts\SignIn\SecondFactorStep;
+use App\Enums\Catalogue\HookName;
+use App\Models\People\Person;
+use App\Models\SignIn\SignInSession;
+use App\Services\Permissions\PermissionFunction;
+use App\Services\SecondFactor\SecondFactorCheckService;
+use App\Services\SecondFactor\SecondFactorService;
+use App\Services\SecondFactor\SessionRolePowers;
+use App\Services\SecondFactor\WrongAnswers;
+use App\Support\SecondFactor\FactorSetUp;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use PragmaRX\Google2FA\Google2FA;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\SignInPages\SignInPagesTestCase;
+use Tests\Support\MemoryLogger;
+use Tests\Support\SecondFactor\SoftwareAuthenticator;
+
+/**
+ * The base of the second factor's pages' integration tests: the sign-in pages' browser, through the whole
+ * kernel, with the second factor part's real services, the log kept in memory and hooks recorded.
+ *
+ * An authenticator app's codes are made from its secret for the time step now, or one either side, as
+ * the server accepts them, so a test can use a code its set-up did not.
+ */
+abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
+{
+    protected MemoryLogger $log;
+
+    protected SecondFactorService $factors;
+
+    protected Google2FA $codes;
+
+    /** How many codes this test has drawn, each for another time step. */
+    private int $codesDrawn = 0;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $this->log);
+        // What the run's first test made holds the announcer, the settings and the log that were bound then.
+        foreach ([
+            SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
+            SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class,
+        ] as $holds) {
+            $this->app->forgetInstance($holds);
+        }
+        $this->factors = $this->app->make(SecondFactorService::class);
+        $this->codes = new Google2FA;
+    }
+
+    /**
+     * A person with a password and an authenticator app, its secret and their recovery codes.
+     *
+     * @param  ?Person  $person  The person; a new one with a sign-in when null.
+     * @return array{person: Person, secret: string, recoveryCodes: list<string>}
+     */
+    protected function withAuthenticator(?Person $person = null): array
+    {
+        $person ??= $this->people->withSignIn();
+        $this->givePassword($person);
+        $secret = $this->factors->newAuthenticator($person)->secret;
+        $setUp = $this->factors->setUpAuthenticator($person, 'Phone', $secret, $this->codes->getCurrentOtp($secret));
+        $this->assertInstanceOf(FactorSetUp::class, $setUp);
+
+        return ['person' => $person, 'secret' => $secret, 'recoveryCodes' => $setUp->recoveryCodes];
+    }
+
+    /**
+     * A person with a password and a passkey registered from a software authenticator, and the device.
+     *
+     * @return array{person: Person, device: SoftwareAuthenticator}
+     */
+    protected function withPasskey(): array
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $device = new SoftwareAuthenticator(rtrim((string) config('app.url'), '/'));
+        $registration = $this->factors->beginPasskey($person);
+        $this->assertInstanceOf(FactorSetUp::class, $this->factors->registerPasskey($person, 'Security key', $registration->kept, $device->register($registration->forBrowser)));
+
+        return ['person' => $person, 'device' => $device];
+    }
+
+    /**
+     * A code the app makes from the secret that no earlier code of this test was: the next step, then the
+     * one before the one now.
+     *
+     * @param  string  $secret  The app's secret.
+     */
+    protected function nextCode(string $secret): string
+    {
+        $steps = [1, -1];
+        $step = $steps[$this->codesDrawn++] ?? throw new \LogicException('A test draws at most two codes beside the one its set-up used.');
+
+        return $this->codes->oathTotp($secret, (int) $this->codes->getTimestamp() + $step);
+    }
+
+    /**
+     * A code that is not right for the secret now, nor either side of now.
+     *
+     * @param  string  $secret  The app's secret.
+     */
+    protected function wrongCode(string $secret): string
+    {
+        $now = (int) $this->codes->getTimestamp();
+        $right = [$this->codes->oathTotp($secret, $now - 1), $this->codes->oathTotp($secret, $now), $this->codes->oathTotp($secret, $now + 1)];
+        for ($candidate = 0; ; $candidate++) {
+            $code = str_pad((string) $candidate, 6, '0', STR_PAD_LEFT);
+            if (! in_array($code, $right, true)) {
+                return $code;
+            }
+        }
+    }
+
+    /**
+     * The options a page handed to the passkey script, from its form's data-options attribute.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     * @return array<array-key, mixed>
+     */
+    protected function passkeyOptionsOn(TestResponse $page): array
+    {
+        $this->assertSame(1, preg_match('/data-options="([^"]+)"/', (string) $page->getContent(), $found), 'The page hands the script its options.');
+        $options = json_decode(html_entity_decode($found[1] ?? '', ENT_QUOTES | ENT_HTML5), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertIsArray($options);
+
+        return $options;
+    }
+
+    /**
+     * Sign the browser in through the step: the password, then a code from the app.
+     *
+     * @param  array{person: Person, secret: string, recoveryCodes: list<string>}  $made  The person and their app.
+     */
+    protected function signInWithCode(array $made): SignInSession
+    {
+        $this->assertSame('/signIn/secondFactor', $this->pathOf($this->signInWithPassword($this->addressOf($made['person']))));
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])])));
+        $sessions = $this->sessionsOf($made['person']);
+        $this->assertCount(1, $sessions);
+
+        return $sessions[0];
+    }
+
+    /**
+     * The hooks of a name announced so far, with what each was about.
+     *
+     * @param  HookName  $hook  The hook.
+     * @return list<array<string, string|int|bool|null>>
+     */
+    protected function announced(HookName $hook): array
+    {
+        $about = [];
+        foreach ($this->hooks->announced as [$name, $facts]) {
+            if ($name === $hook) {
+                $about[] = $facts;
+            }
+        }
+
+        return $about;
+    }
+
+    /**
+     * Fail if any log line, any stored row a secret could leak into, or any of the pages given holds one of
+     * the values.
+     *
+     * @param  list<string>  $values  The secrets and codes.
+     * @param  list<string>  $pages  Bodies of pages.
+     */
+    protected function assertNowhere(array $values, array $pages = []): void
+    {
+        $everything = [(string) json_encode($this->log->entries()), ...$pages];
+        foreach (['audit_entries', 'audit_sensitive_values', 'log_entries', 'hook_outbox', 'security_events', 'authenticators', 'recovery_codes', 'jobs'] as $table) {
+            $everything[] = (string) json_encode(DB::table($table)->get());
+        }
+        foreach ($values as $value) {
+            foreach ($everything as $text) {
+                $this->assertStringNotContainsString($value, $text);
+            }
+        }
+    }
+
+    /**
+     * The step bound for the server.
+     */
+    protected function step(): SecondFactorStep
+    {
+        return $this->app->make(SecondFactorStep::class);
+    }
+
+    /**
+     * The person's browsers' sign-in sessions that have not ended, newest last, read afresh each time.
+     *
+     * @phpstan-impure
+     *
+     * @param  Person  $person  The person.
+     * @return list<SignInSession>
+     */
+    protected function sessionsOf(Person $person): array
+    {
+        return $this->openSessionsOf($person);
+    }
+}

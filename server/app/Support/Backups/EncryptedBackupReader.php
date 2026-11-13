@@ -4,17 +4,34 @@ declare(strict_types=1);
 
 namespace App\Support\Backups;
 
+use App\Enums\Integrations\BackupKind;
+
 /**
  * Reads one encrypted backup file a part at a time (docs/design.md OPS-30, OPS-35), in the form
  * {@see EncryptedBackupFile} describes, so a backup is decrypted as a stream and never written to disk
- * unencrypted.
+ * unencrypted. Every way a backup is read goes through it: the restore test, a restore into a named
+ * database and a decryption to standard output.
  *
- * Each way the file can be wrong is said plainly: not a backup at all, made with another version of the
- * key, not decrypting with this key (the wrong key, or the file changed at its first part), changed
- * later on, cut short before its last part, or carrying bytes after it.
+ * The key is the one of the version the file names, among the keys held. The first part is read when
+ * the file is opened, so what the header says the backup holds and when it was made is proven by the
+ * key before anyone is told it; a backup of another kind than the one asked for is refused there.
+ *
+ * Each way the file can be wrong is said plainly: not a backup at all, of the first form, made with a
+ * version of the key that is not held, not decrypting with the key (the wrong key, or the file changed at
+ * its header or first part), not what was asked for, changed later on, cut short before its last part, or
+ * carrying bytes after it.
  */
 final class EncryptedBackupReader
 {
+    /** What the backup holds. */
+    public readonly BackupKind $kind;
+
+    /** When the backup was made, in UTC. */
+    public readonly \DateTimeImmutable $madeAt;
+
+    /** The version of the key it was made with. */
+    public readonly int $keyVersion;
+
     /** The file, until it is closed. */
     private ?\SplFileObject $file;
 
@@ -30,16 +47,20 @@ final class EncryptedBackupReader
     /** Whether a part has been read. */
     private bool $started = false;
 
+    /** The first part's plain bytes, read when the file was opened and not yet given; null once given. */
+    private ?string $first;
+
     /**
-     * Open the file and read its header.
+     * Open the file, read its header and its first part.
      *
      * @param  string  $path  The file.
-     * @param  BackupKey  $key  The backup key.
+     * @param  BackupKeys  $keys  The keys held.
+     * @param  ?BackupKind  $expected  What it must hold; anything when null.
      *
-     * @throws BackupFailure When it cannot be opened, is not an encrypted backup, or was made with
-     *                       another version of the key.
+     * @throws BackupFailure When it cannot be opened, is not an encrypted backup of this form, was made
+     *                       with a version of the key not held, does not decrypt, or holds another kind.
      */
-    public function __construct(string $path, BackupKey $key)
+    public function __construct(string $path, BackupKeys $keys, ?BackupKind $expected = null)
     {
         try {
             $this->file = new \SplFileObject($path, 'rb');
@@ -47,18 +68,36 @@ final class EncryptedBackupReader
             throw new BackupFailure('The backup file could not be opened.', 0, $refused);
         }
         $header = $this->take(EncryptedBackupFile::HEADER_BYTES);
-        if ($header === null || ! str_starts_with($header, EncryptedBackupFile::MAGIC) || ord($header[4]) !== EncryptedBackupFile::FORMAT) {
-            $this->file = null;
+        if ($header === null || ! str_starts_with($header, EncryptedBackupFile::MAGIC)) {
+            $this->close();
             throw new BackupFailure('The file is not an encrypted backup of this system.');
         }
-        $version = unpack('N', substr($header, 5, 4));
-        $keyVersion = is_array($version) && is_int($version[1] ?? null) ? $version[1] : 0;
-        if ($keyVersion !== $key->version) {
-            $this->file = null;
-            throw new BackupFailure("The backup was made with version {$keyVersion} of the backup key, and MH_BACKUP_KEY here is version {$key->version}.");
+        if (ord($header[4]) !== EncryptedBackupFile::FORMAT) {
+            $this->close();
+            throw new BackupFailure('The backup is in a form of the backup file that this system does not read: it does not say under its seal what it holds or when it was made.');
         }
+        $this->keyVersion = self::number('N', substr($header, 5, 4));
+        $key = $keys->forVersion($this->keyVersion);
+        if ($key === null) {
+            $this->close();
+            throw new BackupFailure("The backup was made with version {$this->keyVersion} of the backup key, which neither MH_BACKUP_KEY (version {$keys->current->version}) nor MH_BACKUP_KEY_PREVIOUS holds here.");
+        }
+        $kind = EncryptedBackupFile::kindOf(ord($header[9]));
+        $microseconds = self::number('J', substr($header, 10, 8));
+        $madeAt = \DateTimeImmutable::createFromFormat('U.u', sprintf('%d.%06d', intdiv($microseconds, 1000000), $microseconds % 1000000));
         $this->header = $header;
-        $this->state = sodium_crypto_secretstream_xchacha20poly1305_init_pull(substr($header, 9), $key->streamKey());
+        $this->state = sodium_crypto_secretstream_xchacha20poly1305_init_pull(substr($header, EncryptedBackupFile::STREAM_HEADER_AT), $key->streamKey());
+        $this->first = $this->pull();
+        if ($kind === null || $madeAt === false) {
+            $this->close();
+            throw new BackupFailure('The backup\'s sealed header names nothing this system makes.');
+        }
+        if ($expected !== null && $kind !== $expected) {
+            $this->close();
+            throw new BackupFailure($kind === BackupKind::AuditTrail ? 'The backup holds the audit trail, not the database.' : 'The backup holds the database, not the audit trail.');
+        }
+        $this->kind = $kind;
+        $this->madeAt = $madeAt->setTimezone(new \DateTimeZone('UTC'));
     }
 
     /**
@@ -68,16 +107,38 @@ final class EncryptedBackupReader
      */
     public function next(): ?string
     {
-        if ($this->finished) {
-            return null;
+        if ($this->first !== null) {
+            $first = $this->first;
+            $this->first = null;
+
+            return $first;
         }
+
+        return $this->finished ? null : $this->pull();
+    }
+
+    /**
+     * Close the file, read whole or not.
+     */
+    public function close(): void
+    {
+        $this->finished = true;
+        $this->file = null;
+    }
+
+    /**
+     * Read and decrypt one part.
+     *
+     * @throws BackupFailure When it does not decrypt, the file ends or runs on.
+     */
+    private function pull(): string
+    {
         $length = $this->take(4);
         if ($length === null) {
             $this->close();
             throw new BackupFailure('The backup file ends before its last part: it was cut short.');
         }
-        $unpacked = unpack('N', $length);
-        $bytes = is_array($unpacked) && is_int($unpacked[1] ?? null) ? $unpacked[1] : 0;
+        $bytes = self::number('N', $length);
         $fits = $bytes >= SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES && $bytes <= EncryptedBackupFile::PART_BYTES + SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_ABYTES;
         $sealed = $fits ? $this->take($bytes) : null;
         if ($fits && $sealed === null) {
@@ -89,28 +150,19 @@ final class EncryptedBackupReader
             $this->close();
             throw new BackupFailure($this->started
                 ? 'The backup file was changed after it was made: a part of it does not decrypt.'
-                : 'The backup does not decrypt with MH_BACKUP_KEY: the key is not the one it was made with, or the file was changed.');
+                : 'The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.');
         }
         $this->started = true;
         [$plain, $tag] = $opened;
         if ($tag === SODIUM_CRYPTO_SECRETSTREAM_XCHACHA20POLY1305_TAG_FINAL) {
             $more = $this->file?->fread(1);
             $this->close();
-            if ($more !== false && $more !== '') {
+            if ($more !== false && $more !== '' && $more !== null) {
                 throw new BackupFailure('The backup file carries bytes after its last part: it was changed.');
             }
         }
 
         return $plain;
-    }
-
-    /**
-     * Close the file, read whole or not.
-     */
-    public function close(): void
-    {
-        $this->finished = true;
-        $this->file = null;
     }
 
     /**
@@ -130,5 +182,18 @@ final class EncryptedBackupReader
         }
 
         return $read;
+    }
+
+    /**
+     * A big-endian number from its bytes.
+     *
+     * @param  string  $format  `N` for four bytes, `J` for eight.
+     * @param  string  $bytes  The bytes.
+     */
+    private static function number(string $format, string $bytes): int
+    {
+        $unpacked = unpack($format, $bytes);
+
+        return is_array($unpacked) && is_int($unpacked[1] ?? null) ? $unpacked[1] : 0;
     }
 }

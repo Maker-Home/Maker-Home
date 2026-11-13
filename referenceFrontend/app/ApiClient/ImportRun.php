@@ -21,6 +21,11 @@ final readonly class ImportRun
      * @param  list<ImportComparisonRow>  $comparison  Counts and totals on both sides. Empty until the run finishes.
      * @param  int  $unplacedCount  How many records the run could not place.
      * @param  int  $possibleDuplicateCount  How many people it brought in look like someone already on record (MEM-14).
+     * @param  string|null  $failure  Why the run failed, for an admin; it names no person. Null unless it failed.
+     * @param  int  $madeCount  How many records it made, or a dry run would make.
+     * @param  int  $changedCount  How many records it changed, or a dry run would change.
+     * @param  int  $unchangedCount  How many records it found as the source has them.
+     * @param  int  $refusedCount  How many records it was refused writing, such as a person who signs in here or a membership this system bills.
      */
     public function __construct(
         public string $id,
@@ -34,6 +39,11 @@ final readonly class ImportRun
         public array $comparison,
         public int $unplacedCount,
         public int $possibleDuplicateCount,
+        public ?string $failure,
+        public int $madeCount,
+        public int $changedCount,
+        public int $unchangedCount,
+        public int $refusedCount,
     ) {}
 
     /**
@@ -57,6 +67,11 @@ final readonly class ImportRun
             comparison: array_map(static fn (mixed $item): ImportComparisonRow => ImportComparisonRow::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'comparison'))),
             unplacedCount: Decode::asInt(Decode::field($data, 'unplacedCount')),
             possibleDuplicateCount: Decode::asInt(Decode::field($data, 'possibleDuplicateCount')),
+            failure: (Decode::field($data, 'failure')) === null ? null : Decode::asString(Decode::field($data, 'failure')),
+            madeCount: Decode::asInt(Decode::field($data, 'madeCount')),
+            changedCount: Decode::asInt(Decode::field($data, 'changedCount')),
+            unchangedCount: Decode::asInt(Decode::field($data, 'unchangedCount')),
+            refusedCount: Decode::asInt(Decode::field($data, 'refusedCount')),
         );
     }
 
@@ -79,6 +94,11 @@ final readonly class ImportRun
         $fields['comparison'] = array_map(static fn (ImportComparisonRow $item): array => $item->toArray(), $this->comparison);
         $fields['unplacedCount'] = $this->unplacedCount;
         $fields['possibleDuplicateCount'] = $this->possibleDuplicateCount;
+        $fields['failure'] = $this->failure;
+        $fields['madeCount'] = $this->madeCount;
+        $fields['changedCount'] = $this->changedCount;
+        $fields['unchangedCount'] = $this->unchangedCount;
+        $fields['refusedCount'] = $this->refusedCount;
 
         return $fields;
     }

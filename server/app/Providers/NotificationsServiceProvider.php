@@ -13,8 +13,10 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ChatAccounts as PeopleChatAccounts;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
 use App\Listeners\Notifications\SendHookNotifications;
+use App\Listeners\Notifications\SendInsteadOfBounced;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountPoints;
 use App\Services\Notifications\ChatAccountService;
@@ -51,7 +53,8 @@ use Illuminate\Support\ServiceProvider;
  * delivery reports in place of the stand-in the integrations part leaves, and the people part's reader of
  * chat accounts in place of its stand-in), the cap declared,
  * `notificationKey` resolved and described, the part's references to people moved by a merge, and,
- * once every part has booted, the part's listener registered for every hook a notification names.
+ * once every part has booted, the part's listener registered for every hook a notification names, and
+ * the one that sends a bounced notice on the next channel.
  */
 final class NotificationsServiceProvider extends ServiceProvider
 {
@@ -81,6 +84,7 @@ final class NotificationsServiceProvider extends ServiceProvider
             $settings->declare($declaration);
         }
         $this->app->make(SettingChecks::class)->add(NotificationSettings::OPTIONAL_PER_DAY, SettingChecks::atLeast(1));
+        $this->app->make(SettingChecks::class)->add(NotificationSettings::UNCONFIRMED_PER_DAY, SettingChecks::atLeast(1));
 
         $this->app->make(PathRecords::class)->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare(
@@ -102,6 +106,7 @@ final class NotificationsServiceProvider extends ServiceProvider
             foreach ($this->app->make(NotificationCatalogue::class)->hooks() as $hook) {
                 $listeners->listen($hook, SendHookNotifications::class);
             }
+            $listeners->listen(HookName::MessageBounced, SendInsteadOfBounced::class);
         });
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Unreachable, 'Unreachable', [QueueKey::Unreachable->startingRole()], fn (): QueueReader => $this->app->make(Unreachable::class)));

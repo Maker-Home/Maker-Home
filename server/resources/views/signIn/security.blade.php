@@ -1,6 +1,7 @@
 {{--
     The security page (docs/design.md API-13, R37, SEC-20, MEM-21): a signed-in person changes their own
-    password and sign-in address here. Each change asks for the password in use.
+    password and sign-in address here, and goes on to the page of their second factors. Each change asks
+    for the password in use.
 --}}
 @extends('signIn.layout')
 
@@ -43,6 +44,10 @@
             </p>
             <p><button type="submit">Send the link</button></p>
         </form>
+    </section>
+    <section aria-labelledby="second-factor">
+        <h2 id="second-factor">Your second factor</h2>
+        <p><a href="{{ $secondFactorPage }}">Set up or remove an authenticator app, a passkey or a security key, and your recovery codes</a></p>
     </section>
     <p><a href="/signIn/signOut">Sign out</a></p>
     @if ($back !== null)

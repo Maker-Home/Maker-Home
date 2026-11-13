@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+
+/**
+ * The status and backups screen (docs/design.md OPS-4, OPS-36) through the whole frontend, the API
+ * answering as the designed contract describes readHealth and readBackupStatus.
+ */
+final class BackupsScreenTest extends SystemScreenTestCase
+{
+    public function test_the_last_good_backup_and_the_last_restore_are_shown_with_the_systems_health(): void
+    {
+        $this->signInHolding(PermissionKey::SystemBackupView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/health', 200, ['status' => 'ok']);
+        $this->answer('GET', '/api/v1/backups/status', 200, [
+            'lastGoodBackup' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 7200), 'sizeBytes' => 1234567, 'destination' => 'folderBackup', 'location' => 'backups/sample.dump.enc'],
+            'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'outcome' => 'succeeded'],
+            'stale' => false,
+        ]);
+
+        $response = $this->get('/admin/backups')->assertOk();
+
+        $response->assertSee('data-testid="fresh"', false)->assertSee('1,234,567 bytes')->assertSee('folderBackup')->assertSee('backups/sample.dump.enc');
+        $response->assertSee('It held, and every check passed')->assertSee('healthy');
+        self::assertNothingInline($response);
+    }
+
+    public function test_no_backup_at_all_is_shown_as_stale(): void
+    {
+        $this->signInHolding(PermissionKey::SystemBackupView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/health', 200, ['status' => 'failing']);
+        $this->answer('GET', '/api/v1/backups/status', 200, ['lastGoodBackup' => null, 'lastRestoreTest' => ['finishedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'outcome' => 'failed'], 'stale' => true]);
+
+        $response = $this->get('/admin/backups')->assertOk();
+
+        $response->assertSee('data-testid="stale"', false)->assertSee('There has been no good backup.')->assertSee('It failed')->assertSee('failing');
+    }
+
+    public function test_a_person_the_api_refuses_sees_its_words_beside_the_health_and_no_menu_entry(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/health', 200, ['status' => 'ok']);
+        $this->refuse('GET', '/api/v1/backups/status', 403, 'permissionMissing', 'You may not see the backups.');
+
+        $response = $this->get('/admin/backups')->assertForbidden();
+
+        $response->assertSee('You may not see the backups.')->assertSee('healthy');
+        $response->assertDontSee('<span class="nav-link-title">Backups</span>', false);
+    }
+
+    public function test_the_menu_offers_the_backups_to_a_person_who_may_see_them(): void
+    {
+        $this->signInHolding(PermissionKey::SystemBackupView);
+        $this->homeWithNoQueues();
+        $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">Backups</span>', false);
+    }
+}

@@ -11,8 +11,9 @@ use App\Models\Notifications\Message;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * The do-not-send list (docs/design.md MSG-6): one row an address, ignoring case, holding the first
- * reason it was listed for. Only a delivery report puts an address on it.
+ * The do-not-send list (docs/design.md MSG-6, R79): one row an address, ignoring case, holding the first
+ * reason it was listed for. Only a delivery report puts an address on it, and only a used link of the
+ * sign-in pages takes it off; both write through the audit path.
  */
 final readonly class DoNotSendList implements DoNotSend
 {
@@ -54,5 +55,24 @@ final readonly class DoNotSendList implements DoNotSend
         (new DoNotSendAddress(['address' => $address, 'reason' => $reason, 'message_id' => $message?->id]))->save();
 
         return true;
+    }
+
+    /**
+     * Take an address off the list, because a link the sign-in pages sent to it was used.
+     *
+     * @param  string  $address  The address.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    #[\Override]
+    public function liftForUsedLink(string $address): bool
+    {
+        if ($this->database->transactionLevel() < 1) {
+            throw new \LogicException('An address is taken off the do-not-send list inside the transaction that uses the link.');
+        }
+        $listed = DoNotSendAddress::query()->whereRaw('lower(address) = lower(?)', [$address])->lockForUpdate()->first();
+        $listed?->delete();
+
+        return $listed !== null;
     }
 }

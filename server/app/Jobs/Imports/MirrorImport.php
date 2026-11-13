@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Jobs\Imports;
 
 use App\Contracts\Scheduling\SchedulableJob;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportRunState;
 use App\Enums\Scheduling\JobParameterType;
 use App\Services\Imports\ImportEngine;
-use App\Services\Imports\ImportRuns;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Refusal;
 use App\Support\Scheduling\JobArguments;
@@ -15,11 +16,13 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * The mirror (docs/design.md MIG-6, MIG-29): one whole import run of a source, on the schedule a person
- * gives it, so the import runs at a known rate and how fresh the mirror is can be stated. It is a dry run
- * unless the row says otherwise (MIG-3). It starts the run as a run on a schedule, with nobody as its
- * starter, and works it in the tick. Safe to run twice: while a run of the source waits or runs, the
- * start is refused and this run does nothing but log it.
+ * The mirror (docs/design.md MIG-6, MIG-29, OPS-12): one whole import run of a source, on the schedule a
+ * person gives it, so the import runs at a known rate and how fresh the mirror is can be stated. It is a
+ * dry run unless the row says otherwise (MIG-3). It starts the run as a run on a schedule, with nobody as
+ * its starter, and works it in the tick, holding the run lock from before the run is written. Safe to
+ * run twice: while a run of the source waits or runs, the start is refused and this tick does nothing
+ * but log it. Any other end that is not a finished run, a source gone, a start refused for another
+ * reason or a run that failed, is thrown, so the scheduler's row for the tick says it failed.
  */
 final readonly class MirrorImport implements SchedulableJob
 {
@@ -79,24 +82,29 @@ final readonly class MirrorImport implements SchedulableJob
      * Start a run and work it.
      *
      * @param  ProviderRegistry  $registry  The source.
-     * @param  ImportRuns  $runs  Starts the run.
-     * @param  ImportEngine  $engine  Works it.
+     * @param  ImportEngine  $engine  Starts the run and works it.
      * @param  LoggerInterface  $log  The log.
+     *
+     * @throws \RuntimeException When the source is not installed, the start is refused for a reason but
+     *                           another run in progress, or the run failed.
      */
-    public function handle(ProviderRegistry $registry, ImportRuns $runs, ImportEngine $engine, LoggerInterface $log): void
+    public function handle(ProviderRegistry $registry, ImportEngine $engine, LoggerInterface $log): void
     {
         $provider = $registry->find($this->providerId);
         if ($provider === null) {
-            $log->warning('The mirror names no installed provider', ['providerId' => $this->providerId]);
-
-            return;
+            throw new \RuntimeException('The mirror names no installed provider.');
         }
-        $run = $runs->start($provider, $this->dryRun, null, null, false);
+        $run = $engine->runNow($provider, $this->dryRun, null, null);
         if ($run instanceof Refusal) {
-            $log->info('The mirror did not start a run', ['providerId' => $this->providerId, 'code' => $run->code->value]);
+            if ($run->code === RefusalCode::RunInProgress) {
+                $log->info('The mirror did not start a run: another is in progress', ['providerId' => $this->providerId]);
 
-            return;
+                return;
+            }
+            throw new \RuntimeException('The mirror could not start a run: '.$run->message);
         }
-        $engine->run($run->public_id);
+        if ($run->state === ImportRunState::Failed) {
+            throw new \RuntimeException('The mirror\'s run failed: '.$run->failure);
+        }
     }
 }

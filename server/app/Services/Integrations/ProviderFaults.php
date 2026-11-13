@@ -26,7 +26,8 @@ use Psr\Log\LoggerInterface;
  *
  * A fault is kept even when the operation or the job it happened in rolls back, through
  * {@see RollbackProofWrites}. Each one is also logged at error, which raises the alert and reaches the
- * system faults queue (LOG-5), with the provider's name, the action, the kind and the summary, and never
+ * system faults queue (LOG-5) once, as the fault, since the line names it ({@see LOGGED_FAULT_ID}), with
+ * the provider's name, the action, the kind and the summary, and never
  * anything the call carried. Faults are purged by age, a setting; the recent ones are those of the last
  * day.
  */
@@ -34,6 +35,12 @@ final readonly class ProviderFaults
 {
     /** How far back a fault is recent, in hours. */
     public const int RECENT_HOURS = 24;
+
+    /**
+     * The field of the error line that names the fault it is the line of, so the system faults queue
+     * shows a fault once, as the fault, and not again as the error it logged.
+     */
+    public const string LOGGED_FAULT_ID = 'providerFaultId';
 
     /**
      * @param  WorkingStore  $store  Writes the working table.
@@ -64,13 +71,17 @@ final readonly class ProviderFaults
      */
     public function record(InstalledProvider $provider, string $action, ProviderFaultKind $kind, string $summary): void
     {
-        $this->log->error('Provider fault', ['provider' => $provider->name(), 'action' => $action, 'kind' => $kind->value, 'summary' => $summary]);
+        $logged = ['provider' => $provider->name(), 'action' => $action, 'kind' => $kind->value, 'summary' => $summary];
         if ($provider->recordId === null) {
+            $this->log->error('Provider fault', $logged);
+
             return;
         }
         $requestId = $this->context->get(LogContextKey::RequestId->value);
+        $faultId = $this->ids->next()->value;
+        $this->log->error('Provider fault', [...$logged, self::LOGGED_FAULT_ID => $faultId]);
         $row = [
-            'public_id' => $this->ids->next()->value,
+            'public_id' => $faultId,
             'provider_id' => $provider->recordId,
             'kind' => $kind->value,
             'summary' => mb_substr($action.': '.$summary, 0, 1000),

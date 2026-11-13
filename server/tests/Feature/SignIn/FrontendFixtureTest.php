@@ -7,7 +7,6 @@ namespace Tests\Feature\SignIn;
 use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Permission;
 use App\Enums\EnvironmentName;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
@@ -101,7 +100,7 @@ final class FrontendFixtureTest extends SignInTestCase
             fn (): mixed => $this->app->make(FrontendFixture::class)->registered(PublicId::fromBits(random_bytes(16))->value, 'a given secret', FrontendFixture::DEVELOPMENT_KEY, 'https://refused.example.org/back'),
             fn (): mixed => $this->app->make(IntegrationKeyService::class)->makeKnown(
                 KeyText::parse('mhk_refusedKey00_'.str_repeat('a', 32)) ?? throw new \LogicException('A key of the right shape.'),
-                'Refused', IntegrationKeyKind::Frontend, [Permission::SystemCallerAddressState], PublicId::fromBits(random_bytes(16)),
+                'Refused', [Permission::SystemCallerAddressState], PublicId::fromBits(random_bytes(16)),
             ),
         ] as $attempt) {
             try {

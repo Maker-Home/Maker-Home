@@ -5,27 +5,38 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\Notifications\ChatAccounts;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
+use App\Services\People\StandingPeople;
 use App\Support\Api\StandardRefusals;
+use App\Support\Audit\RecordGone;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * People's accounts at chat transports (docs/design.md SLK-2, D149). A transport is one that declares it
- * carries chat and has a record, which a provider an admin has never changed lacks; it may be off, so an
- * account can be tied before the transport is put in use.
+ * People's accounts at chat transports (docs/design.md SLK-2, D149, R78). A transport is one that
+ * declares it carries chat and has a record, which a provider an admin has never changed lacks; it may
+ * be off, so an account can be tied before the transport is put in use.
+ *
+ * An account belongs to one person: tying one that another person holds at the same transport is
+ * refused, by hand and by a match alike, and a unique index holds the rule against two ties at once. A
+ * tie holds the person's row first, so it never lands on a record a merge has just taken away (MEM-14).
  */
 final readonly class ChatAccountService implements ChatAccounts
 {
     /**
      * @param  ConnectionInterface  $database  The transaction each write runs in.
+     * @param  StandingPeople  $standing  Holds the person tied, who must still stand.
      */
-    public function __construct(private ConnectionInterface $database) {}
+    public function __construct(
+        private ConnectionInterface $database,
+        private StandingPeople $standing,
+    ) {}
 
     /**
      * Every chat account of the person, oldest first.
@@ -56,6 +67,8 @@ final readonly class ChatAccountService implements ChatAccounts
      * @param  InstalledProvider  $provider  The transport.
      * @param  string  $account  The transport's own id for the account.
      * @param  TiedBy  $tiedBy  How it was found.
+     *
+     * @throws RecordGone When the person was merged into another meanwhile, which is answered as not found.
      */
     #[\Override]
     public function tie(Person $person, InstalledProvider $provider, string $account, TiedBy $tiedBy): ChatAccount|Refusal
@@ -65,7 +78,12 @@ final readonly class ChatAccountService implements ChatAccounts
             return StandardRefusals::notFound();
         }
 
-        return $this->database->transaction(function () use ($person, $recordId, $account, $tiedBy): ChatAccount {
+        return $this->database->transaction(function () use ($person, $recordId, $account, $tiedBy): ChatAccount|Refusal {
+            $this->standing->hold($person);
+            $holder = ChatAccount::query()->where('provider_id', $recordId)->where('account', $account)->lockForUpdate()->first();
+            if ($holder !== null && $holder->person_id !== $person->id) {
+                return new Refusal(RefusalCode::ChatAccountTaken, 'That chat account is tied to someone else.', 'A chat account belongs to one person, and this one is tied to another person at this transport.');
+            }
             $tied = ChatAccount::query()->where('person_id', $person->id)->where('provider_id', $recordId)->lockForUpdate()->first()
                 ?? new ChatAccount(['person_id' => $person->id, 'provider_id' => $recordId]);
             $tied->fill(['account' => $account, 'tied_by' => $tiedBy]);

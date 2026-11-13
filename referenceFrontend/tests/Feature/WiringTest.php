@@ -39,7 +39,11 @@ final class WiringTest extends TestCase
         $this->assertInstanceOf(SignedInSession::class, $this->app->make(AccessTokens::class));
         $this->assertInstanceOf(CallerAddress::class, $this->app->make(CallerAddress::class));
         $this->assertSame($this->app->make(AdminMenu::class), $this->app->make(AdminMenu::class));
-        $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $this->app->make(AdminMenu::class)->entries()));
+        $entries = $this->app->make(AdminMenu::class)->entries();
+        $this->assertSame(['Home', 'People', 'Memberships', 'Plans', 'Roles', 'Integration keys', 'Clients', 'Sign-in sessions', 'Second factor resets', 'Rate limits', 'Settings', 'Jobs', 'Audit trail', 'Log', 'Backups', 'Providers', 'Outgoing webhooks', 'Webhook deliveries', 'Incoming webhooks', 'Notifications', 'Imports'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $entries));
+        foreach ($entries as $entry) {
+            $this->assertTrue($this->app->make('router')->has($entry->routeName), "The menu entry {$entry->label} opens a route.");
+        }
     }
 
     public function test_the_forgery_check_is_laravels_own_set_to_send_no_cookie(): void

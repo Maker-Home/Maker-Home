@@ -8,9 +8,11 @@ use App\Contracts\Notifications\NotificationReason;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\MessageState;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Notifications\Notifications\CatalogueNotification;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -19,14 +21,26 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Notifications\Dispatcher;
+use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Sends notifications of the catalogue through Laravel's notification system (docs/design.md NTF-1,
- * NTF-6, MSG-2): the {@see Notifier} every part uses, and an admin's test send.
+ * NTF-6, MSG-2, R81): the {@see Notifier} every part uses, the send on the next channel when a message
+ * bounced, and an admin's test send.
  *
- * Each is sent at once, in the process that asks: a hook's are sent in the worker that runs the
- * notifications part's listener, so a send that fails is tried again with the listener's job.
+ * Each is sent at once, in the process that asks, and never inside a transaction: a transport is called
+ * before it returns, and a transaction rolled back after a transport took a message would take its
+ * record with it, so a retry would make a new idempotency key and send it twice. So `send()` throws
+ * when one is open. A hook's notifications are sent in the worker that runs the notifications part's
+ * listener, so a send that could not be made now is tried again with the listener's job. A notice that
+ * goes everywhere is sent on each channel on its own, so one channel waiting holds up no other. A
+ * notice to people never goes to a shared place, and a post to a shared place never to a person (SLK-9).
+ *
+ * The test send is the one exception to the transaction rule: an operation sends it, and the API layer
+ * runs every operation in one transaction. A repeat with the same idempotency key is answered from the
+ * kept answer and sends nothing, and a test send falls back to nothing, so what a rollback can cost is
+ * the record of one test.
  */
 final readonly class CatalogueNotifier implements Notifier
 {
@@ -37,6 +51,7 @@ final readonly class CatalogueNotifier implements Notifier
      * @param  MessageRecords  $records  Finds a test send's message.
      * @param  PublicIdGenerator  $ids  The origin of a test send.
      * @param  Container  $container  Makes a notification's reason check.
+     * @param  ConnectionInterface  $database  Whether a transaction is open.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -46,6 +61,7 @@ final readonly class CatalogueNotifier implements Notifier
         private MessageRecords $records,
         private PublicIdGenerator $ids,
         private Container $container,
+        private ConnectionInterface $database,
         private LoggerInterface $log,
     ) {}
 
@@ -56,47 +72,123 @@ final readonly class CatalogueNotifier implements Notifier
      * @param  NotificationTarget  $target  The recipient and the values.
      * @param  string  $origin  The public id of what caused it.
      *
-     * @throws \LogicException When no notification has the key.
+     * @throws \LogicException When no notification has the key, when a transaction is open, or when the
+     *                         recipient is a shared place for a notice to people or a person for a post.
+     * @throws MessageNotYetSent When a transport could not take a message now, which waits to be tried
+     *                           again with the same origin.
      */
     #[\Override]
     public function send(string $key, NotificationTarget $target, string $origin): void
     {
-        $entry = $this->catalogue->find($key) ?? throw new \LogicException("No notification has the key {$key}.");
-        $reason = $entry->reason === null ? null : $this->container->make($entry->reason);
-        if (! $reason instanceof NotificationReason && $reason !== null) {
-            throw new \LogicException("The reason check of {$key} is not a notification reason.");
-        }
-        $notification = new CatalogueNotification($entry, $target, $origin, $this->choice, $reason);
-        if ($notification->via($target->recipient) === []) {
+        $notification = $this->notification($key, $target, $origin);
+        $via = $notification->via($target->recipient);
+        if ($via === []) {
             $this->log->info('Notification sent on no channel', ['notificationKey' => $key, 'personId' => $target->recipient->person?->public_id]);
 
             return;
         }
-        $this->notifications->sendNow($target->recipient, $notification);
+        $waiting = null;
+        foreach ($notification->entry->everywhere ? array_map(static fn (string $channel): array => [$channel], $via) : [$via] as $channels) {
+            try {
+                $this->notifications->sendNow($target->recipient, $notification, $channels);
+            } catch (MessageNotYetSent $notYet) {
+                $waiting ??= $notYet;
+            }
+        }
+        if ($waiting !== null) {
+            throw $waiting;
+        }
     }
 
     /**
-     * Send an admin a notification on one channel, filled with its made-up values (NTF-1): to them and to
-     * nobody else.
+     * Send a notification again on the channel after the one a message of it failed on, such as an email
+     * that bounced (NTF-6). The message's id is what caused it, so a second report of the same bounce
+     * sends nothing more.
+     *
+     * @param  string  $key  The notification's key.
+     * @param  NotificationTarget  $target  The recipient and the values.
+     * @param  string  $failedMessageId  The public id of the message that failed.
+     * @param  Channel  $failed  The channel it failed on.
+     *
+     * @throws \LogicException As {@see send()} does.
+     * @throws MessageNotYetSent As {@see send()} does.
+     */
+    public function sendInstead(string $key, NotificationTarget $target, string $failedMessageId, Channel $failed): void
+    {
+        $notification = $this->notification($key, $target, $failedMessageId);
+        $next = $notification->channelAfter($failed);
+        if ($next === null) {
+            $this->log->info('No other channel to send a failed message on', ['notificationKey' => $key, 'messageId' => $failedMessageId, 'personId' => $target->recipient->person?->public_id]);
+
+            return;
+        }
+        $this->notifications->sendNow($target->recipient, $notification, [$next]);
+    }
+
+    /**
+     * Send an admin a notification on one channel, filled with its made-up values (NTF-1, R81): to them
+     * and to nobody else, recorded as a test.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  Person  $admin  The admin.
      * @param  Channel  $channel  The channel.
      * @return Message|Refusal The message, as recorded; a refusal with code `noWorkingChannel` when the
-     *                         admin has no working address on the channel, or the notification does not
-     *                         use it.
+     *                         admin has no working address on the channel, the notification does not use
+     *                         it, or no transport carries it; `unavailable` when the transport refused it
+     *                         or could not be reached.
      */
     public function sendTest(NotificationEntry $entry, Person $admin, Channel $channel): Message|Refusal
     {
         $recipient = Recipient::person($admin);
-        if (! $entry->uses($channel) || $channel->isShared() || ! $this->choice->works($channel, $recipient)) {
-            return new Refusal(RefusalCode::NoWorkingChannel, 'You have no working address on that channel.', 'The caller has no address on the channel that is not on the do-not-send list, or the notification does not use the channel.');
+        if (! $entry->uses($channel) || $channel->isShared() || ! $this->choice->works($entry, $channel, $recipient)) {
+            return self::noWorkingChannel();
         }
         $origin = $this->ids->next()->value;
         $target = new NotificationTarget($recipient, array_intersect_key($entry->samples, array_flip($entry->plainParameters())), array_intersect_key($entry->samples, array_flip($entry->secretParameters)));
         $this->notifications->sendNow($recipient, new CatalogueNotification($entry, $target, $origin, $this->choice, null, true), [CatalogueNotification::channelClass($channel)]);
-
-        return $this->records->findByDedupe(MessageDelivery::dedupeKey($origin, $entry->key, $recipient, $channel))
+        $message = $this->records->findByDedupe(MessageDelivery::dedupeKey($origin, $entry->key, $recipient, $channel))
             ?? throw new \LogicException('A test send records its message.');
+        if ($message->state !== MessageState::Failed) {
+            return $message;
+        }
+
+        return $message->provider_id === null
+            ? self::noWorkingChannel()
+            : new Refusal(RefusalCode::Unavailable, 'The test could not be sent now. Try again shortly.', 'The message transport refused the test, or could not be reached.');
+    }
+
+    /**
+     * The notification of a key to one recipient, with its reason check, checked against where it may go.
+     *
+     * @param  string  $key  The notification's key.
+     * @param  NotificationTarget  $target  The recipient and the values.
+     * @param  string  $origin  The public id of what caused it.
+     *
+     * @throws \LogicException When no notification has the key, a transaction is open, or the recipient
+     *                         is not of the notification's audience.
+     */
+    private function notification(string $key, NotificationTarget $target, string $origin): CatalogueNotification
+    {
+        if ($this->database->transactionLevel() > 0) {
+            throw new \LogicException("The notification {$key} is sent outside any transaction, since a transport is called before the send returns.");
+        }
+        $entry = $this->catalogue->find($key) ?? throw new \LogicException("No notification has the key {$key}.");
+        if (($target->recipient->place !== null) === $entry->audience->isPersonal()) {
+            throw new \LogicException("The notification {$key}: a notice to people never goes to a shared place, and a post to a shared place never to a person (SLK-9).");
+        }
+        $reason = $entry->reason === null ? null : $this->container->make($entry->reason);
+        if (! $reason instanceof NotificationReason && $reason !== null) {
+            throw new \LogicException("The reason check of {$key} is not a notification reason.");
+        }
+
+        return new CatalogueNotification($entry, $target, $origin, $this->choice, $reason);
+    }
+
+    /**
+     * The refusal of a test send on a channel the admin cannot be reached on.
+     */
+    private static function noWorkingChannel(): Refusal
+    {
+        return new Refusal(RefusalCode::NoWorkingChannel, 'You have no working address on that channel.', 'The caller has no address on the channel that is not on the do-not-send list, the notification does not use the channel, or no transport carries it.');
     }
 }

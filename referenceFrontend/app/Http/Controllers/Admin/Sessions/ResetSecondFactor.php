@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Sessions;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/sessions/secondFactorResets/{personId}`: reset another person's second factor
+ * (`resetSecondFactor`, docs/design.md SEC-61, D118), which asks for a fresh proof each time. It takes
+ * effect at once and ends the person's other sign-in sessions; the API refuses one's own.
+ */
+final readonly class ResetSecondFactor
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  AdminAnswers  $answers  Back to the search.
+     * @param  UrlGenerator  $urls  The search's page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private AdminAnswers $answers,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Reset the second factor.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $personId  The person's id.
+     */
+    public function __invoke(Request $request, string $personId): RedirectResponse
+    {
+        $reset = $this->api->resetSecondFactor($personId);
+        if ($reset instanceof Refusal) {
+            return $this->answers->actionRefused($reset, 'resetSecondFactor', ['personId' => $personId], $request);
+        }
+
+        return $this->answers->done($this->urls->route('admin.sessions.resets'), 'The second factor was reset. The person sets up a new one when they next sign in, and has been told.');
+    }
+}

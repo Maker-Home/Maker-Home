@@ -55,7 +55,7 @@ final class SecurityNoticeTest extends NotificationsTestCase
         $released = (string) $this->app->make(SignInAddresses::class)->of($merged)?->value;
         $this->tieChat($merged, $chat);
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $merged->public_id]));
-        $this->assertCount(1, $this->messagesOf($merged));
+        $this->assertCount(2, $this->messagesOf($merged), 'The address messages go to and the sign-in address.');
 
         $result = DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept));
         $this->assertNotInstanceOf(Refusal::class, $result);
@@ -66,9 +66,10 @@ final class SecurityNoticeTest extends NotificationsTestCase
         $this->assertSame([], $this->messagesOf($merged));
         $this->assertSame(0, (new ChatAccount)->newQuery()->where('person_id', $merged->id)->count());
         $this->assertSame(1, (new ChatAccount)->newQuery()->where('person_id', $kept->id)->count(), 'The chat account moved to the person kept.');
-        $this->assertCount(1, $this->outbox->to($released), 'The released sign-in address is told.');
-        $this->assertCount(1, $this->outbox->to($this->emailOf($kept)), 'The person kept is told.');
+        $merges = (new Message)->newQuery()->where('person_id', $kept->id)->where('notification_key', 'people.merged')->orderBy('id')->pluck('address')->all();
+        $keptSignIn = (string) $this->app->make(SignInAddresses::class)->of($kept)?->value;
+        $this->assertSame([$released, $keptSignIn, $this->emailOf($kept)], $merges, 'The released sign-in address first, then the one kept, then the address messages go to.');
         $keys = (new Message)->newQuery()->where('person_id', $kept->id)->orderBy('id')->pluck('notification_key')->all();
-        $this->assertSame(['security.passwordChanged', 'people.merged', 'people.merged'], $keys, 'The merged person\'s message moved, and the notice went by email to both addresses.');
+        $this->assertSame(['security.passwordChanged', 'security.passwordChanged', 'people.merged', 'people.merged', 'people.merged'], $keys, 'The merged person\'s messages moved, the notice to their sign-in address among them.');
     }
 }

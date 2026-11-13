@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Imports;
 
 use App\Http\Resources\Imports\ImportRun;
-use App\Models\Imports\ImportRun as ImportRunRecord;
 use App\Services\Imports\ImportRuns;
+use App\Support\Imports\ImportRunRecord;
 
 /**
  * Read one import run and its comparison (docs/design.md MIG-3): its counts on both sides, and how many

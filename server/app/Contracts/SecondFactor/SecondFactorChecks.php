@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\SecondFactor;
 
+use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SecondFactor\SecondFactorKind;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
@@ -22,8 +23,11 @@ use App\Support\SecondFactor\PasskeyCeremony;
  * person is refused for the rest of the minute, unchecked. The code, the secret and the recovery codes
  * are never logged and never in an answer.
  *
- * Every check needs a browser's live sign-in session and somebody known to be acting: the person, on the
- * sign-in pages.
+ * A check is made in a browser's live sign-in session, for a fresh proof or a change, or for a sign-in
+ * its first factor has begun and no session yet holds: then it is made for the person, records nothing,
+ * and the step after the first factor starts the session with both factors in the same transaction
+ * ({@see SecondFactorStep::finishSignIn()}). Every check needs somebody known to
+ * be acting: the person, on the sign-in pages.
  */
 interface SecondFactorChecks
 {
@@ -48,34 +52,37 @@ interface SecondFactorChecks
     /**
      * Check a code from an authenticator app.
      *
-     * @param  SignInSession  $session  The browser's live session, of the person proving.
+     * @param  SignInSession|Person  $prover  The browser's live session, of the person proving; or the
+     *                                        person, for a sign-in no session holds yet.
      * @param  string  $code  The code as typed.
      * @return true|Refusal A refusal with code `malformed` naming `code` for a wrong code, one already
      *                      used, or a person with no authenticator app; `overLimit` once too many wrong
      *                      answers came for the person this minute; `noCredential` for a session that is
      *                      not live.
      */
-    public function checkCode(SignInSession $session, #[\SensitiveParameter] string $code): true|Refusal;
+    public function checkCode(SignInSession|Person $prover, #[\SensitiveParameter] string $code): true|Refusal;
 
     /**
      * Check a passkey's answer to a challenge {@see beginPasskeyCheck()} made.
      *
-     * @param  SignInSession  $session  The browser's live session, of the person proving.
+     * @param  SignInSession|Person  $prover  The browser's live session, of the person proving; or the
+     *                                        person, for a sign-in no session holds yet.
      * @param  string  $challenge  What the server keeps of the challenge, as it was made.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      * @return true|Refusal A refusal with code `malformed` naming `passkey` for an answer that does not
      *                      verify, a challenge not made here, used already or past its time, or a passkey
      *                      that is not the person's; `overLimit` and `noCredential` as for a code.
      */
-    public function checkPasskey(SignInSession $session, string $challenge, string $answer): true|Refusal;
+    public function checkPasskey(SignInSession|Person $prover, string $challenge, string $answer): true|Refusal;
 
     /**
      * Check a recovery code, and use it up.
      *
-     * @param  SignInSession  $session  The browser's live session, of the person proving.
+     * @param  SignInSession|Person  $prover  The browser's live session, of the person proving; or the
+     *                                        person, for a sign-in no session holds yet.
      * @param  string  $code  The code as typed; spaces, dashes and case do not matter.
      * @return true|Refusal A refusal with code `malformed` naming `recoveryCode` for a code that is
      *                      wrong or used; `overLimit` and `noCredential` as for a code.
      */
-    public function checkRecoveryCode(SignInSession $session, #[\SensitiveParameter] string $code): true|Refusal;
+    public function checkRecoveryCode(SignInSession|Person $prover, #[\SensitiveParameter] string $code): true|Refusal;
 }

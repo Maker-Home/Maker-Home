@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Imports;
 
-use App\Models\Imports\ImportComparisonRow as ImportComparisonRowRecord;
+use App\Support\Imports\ImportComparisonLine;
 
 /**
  * One line of a run's comparison, as the API gives it (docs/design.md MIG-3, MIG-6).
@@ -25,10 +25,10 @@ final readonly class ImportComparisonRow
     /**
      * The answer for a line as stored.
      *
-     * @param  ImportComparisonRowRecord  $row  The line.
+     * @param  ImportComparisonLine  $row  The line.
      */
-    public static function of(ImportComparisonRowRecord $row): self
+    public static function of(ImportComparisonLine $row): self
     {
-        return new self($row->measure, $row->source_figure, $row->here_figure);
+        return new self($row->measure, $row->source, $row->here);
     }
 }

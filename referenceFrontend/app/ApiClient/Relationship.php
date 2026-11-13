@@ -14,6 +14,8 @@ enum Relationship: string
     case Own = 'own';
     case Payer = 'payer';
     case HouseholdAdult = 'householdAdult';
+    case HouseholdUnder18 = 'householdUnder18';
     case Guardian = 'guardian';
+    case Child = 'child';
     case QueueRole = 'queueRole';
 }

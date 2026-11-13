@@ -58,6 +58,13 @@ interface SignInSessions
     public function find(string $publicId): ?SignInSession;
 
     /**
+     * A session by its row key, live or not, as a record that refers to it holds it; null when none.
+     *
+     * @param  int  $rowKey  The row key.
+     */
+    public function findByRowKey(int $rowKey): ?SignInSession;
+
+    /**
      * Whether a session is live now: not ended, not idle past the setting, not past its greatest age or
      * a personal token's end, its person neither suspended nor merged into another, and made after the
      * latest suspension of its person began.

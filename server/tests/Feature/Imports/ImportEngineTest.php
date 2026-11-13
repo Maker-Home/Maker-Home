@@ -7,24 +7,34 @@ namespace Tests\Feature\Imports;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Integrations\ProviderState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PeriodSource;
-use App\Models\Imports\ImportComparisonRow;
+use App\Enums\WorkingTable;
 use App\Models\Imports\ImportLink;
-use App\Models\Imports\ImportRun;
-use App\Models\Imports\ImportUnplacedRecord;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
+use App\Services\Audit\WorkingStore;
 use App\Services\Imports\ImportEngine;
+use App\Services\Imports\ImportRuns;
+use App\Services\Integrations\ProviderAdministration;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportRunRecord;
+use App\Support\Imports\ImportSettings;
+use App\Support\Imports\UnplacedEntry;
+use App\Support\Integrations\InstalledProvider;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 
 /**
  * The import engine against an import source of the test's own (docs/design.md MIG-2, MIG-3, MIG-6,
@@ -55,11 +65,11 @@ final class ImportEngineTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(ImportRunState::Finished, $run->state);
-        $this->assertFalse($run->dry_run);
-        $this->assertSame(6, $run->made_count, 'Three people, one household and two memberships are made.');
-        $this->assertSame(0, $run->changed_count);
-        $this->assertSame(1, $run->unplaced_count, 'The membership on a plan nobody mapped is not placed.');
-        $this->assertSame(0, $run->refused_count);
+        $this->assertFalse($run->dryRun);
+        $this->assertSame(6, $run->madeCount, 'Three people, one household and two memberships are made.');
+        $this->assertSame(0, $run->changedCount);
+        $this->assertSame(1, $run->unplacedCount, 'The membership on a plan nobody mapped is not placed.');
+        $this->assertSame(0, $run->refusedCount);
         $amber = $this->linked($source->recordId, ImportLinkKind::Person, 'c1', Person::class);
         $this->assertSame('Amber Sample', $amber->name);
         $this->assertSame($this->day(-12000), $amber->date_of_birth);
@@ -79,8 +89,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame([$this->day(-20), $this->day(10), PeriodSource::Import], [$span->starts_on, $span->paid_through, $span->recorded_by]);
         $birchMembership = $this->linked($source->recordId, ImportLinkKind::Membership, 'c2', Membership::class);
         $this->assertSame($household->id, $birchMembership->household_id, 'A family plan covers the household.');
-        $unplaced = $this->stored(ImportUnplacedRecord::class)->where('import_run_id', $run->id)->sole();
-        $this->assertSame(['memberships', 'c3', 'No plan here is mapped to its plan.'], [$unplaced->kind, $unplaced->source_reference, $unplaced->reason]);
+        $this->assertEquals([new UnplacedEntry('memberships', 'c3', 'No plan here is mapped to its plan.')], $this->unplacedOf($run));
         $this->assertSame([
             ['people', 3, 3],
             ['people here that the source no longer gives', 0, 0],
@@ -107,28 +116,31 @@ final class ImportEngineTest extends ImportsTestCase
             self::membershipRecord('p1', 'p1', 'level-1', $this->day(-3), $this->day(27)),
         );
         $first = $this->importFrom($source);
-        $this->assertSame(3, $first->made_count);
+        $this->assertSame(3, $first->madeCount);
         $records = $this->recordCounts();
         $entries = $this->lastEntry();
 
         $second = $this->importFrom($source);
 
-        $this->assertSame([0, 0, 3, 0, 0], [$second->made_count, $second->changed_count, $second->unchanged_count, $second->unplaced_count, $second->refused_count]);
+        $this->assertSame([0, 0, 3, 0, 0], [$second->madeCount, $second->changedCount, $second->unchangedCount, $second->unplacedCount, $second->refusedCount]);
         $this->assertSame($records, $this->recordCounts());
         $this->assertSame(0, $this->entriesAbout(['person', 'contactPoint', 'household', 'householdMember', 'membership', 'membershipPeriod', 'importLink'], $entries), 'Nothing but the run itself is written.');
     }
 
     public function test_a_change_at_the_source_is_brought_and_a_person_on_record_is_matched_by_email(): void
     {
+        $first = $this->source();
         $source = $this->source();
-        $onRecord = $this->people->person();
-        $email = (string) $this->app->make(PersonRecords::class)->email($onRecord)?->value;
-        $this->held->hold($source->name(), self::personRecord('m1', $onRecord->name, [ImportFields::EMAIL => strtoupper($email)]));
+        $email = 'marram-'.$this->tail().'@example.org';
+        $this->held->hold($first->name(), self::personRecord('e1', 'Marram Sample', [ImportFields::EMAIL => $email, ImportFields::DATE_OF_BIRTH => $this->day(-11000)]));
+        $this->importFrom($first);
+        $onRecord = $this->linked($first->recordId, ImportLinkKind::Person, 'e1', Person::class);
+        $this->held->hold($source->name(), self::personRecord('m1', 'Marram Otherwise', [ImportFields::EMAIL => strtoupper($email), ImportFields::DATE_OF_BIRTH => $this->day(-9000)]));
         $people = $this->rows('people');
 
         $matched = $this->importFrom($source);
 
-        $this->assertSame([0, 1], [$matched->made_count, $matched->changed_count], 'Matched by email whatever its case, linked, and its address brought as the source writes it.');
+        $this->assertSame([0, 1], [$matched->madeCount, $matched->changedCount], 'Matched by an address an import wrote, whatever its case, its name and its day of birth (D189), linked, and its details brought as the source writes them.');
         $this->assertSame($people, $this->rows('people'));
         $this->assertSame($onRecord->id, $this->linked($source->recordId, ImportLinkKind::Person, 'm1', Person::class)->id);
 
@@ -136,7 +148,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('m1', 'A New Name', [ImportFields::EMAIL => strtoupper($email)]));
         $renamed = $this->importFrom($source);
 
-        $this->assertSame([0, 1, 0], [$renamed->made_count, $renamed->changed_count, $renamed->unchanged_count]);
+        $this->assertSame([0, 1, 0], [$renamed->madeCount, $renamed->changedCount, $renamed->unchangedCount]);
         $this->assertSame('A New Name', $this->stored(Person::class)->whereKey($onRecord->id)->sole()->name);
     }
 
@@ -145,12 +157,13 @@ final class ImportEngineTest extends ImportsTestCase
         $source = $this->source();
         $plan = $this->memberships->plan();
         $this->mapPlans($source, ['level-1' => $plan]);
-        $onRecord = $this->people->person();
-        $email = (string) $this->app->make(PersonRecords::class)->email($onRecord)?->value;
+        $this->held->hold($source->name(), self::personRecord('n2', 'First Name'));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
         $this->held->hold(
             $source->name(),
             self::personRecord('n1', 'Ember Sample', [ImportFields::EMAIL => 'ember-'.$this->tail().'@example.org']),
-            self::personRecord('n2', 'Changed Name', [ImportFields::EMAIL => $email]),
+            self::personRecord('n2', 'Changed Name'),
             self::membershipRecord('n1', 'n1', 'level-1', $this->day(-1), $this->day(29)),
         );
         $outbox = $this->rows('hook_outbox');
@@ -158,7 +171,7 @@ final class ImportEngineTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([2, 1], [$run->made_count, $run->changed_count]);
+        $this->assertSame([2, 1], [$run->madeCount, $run->changedCount]);
         $this->assertSame($outbox, $this->rows('hook_outbox'), 'No hook is written for what an import brings.');
         $this->assertSame($jobs, $this->rows('jobs'), 'No job is pushed.');
     }
@@ -179,17 +192,17 @@ final class ImportEngineTest extends ImportsTestCase
 
         $dry = $this->importFrom($source, true);
 
-        $this->assertTrue($dry->dry_run);
+        $this->assertTrue($dry->dryRun);
         $this->assertSame(ImportRunState::Finished, $dry->state);
-        $this->assertSame([2, 1], [$dry->made_count, $dry->unplaced_count], 'It counts what it would make, and what it could not place.');
+        $this->assertSame([2, 1], [$dry->madeCount, $dry->unplacedCount], 'It counts what it would make, and what it could not place.');
         $this->assertSame($records, $this->recordCounts(), 'Nothing is written.');
         $this->assertSame(0, $this->entriesAbout(['person', 'contactPoint', 'membership', 'membershipPeriod', 'importLink'], $entries));
         $this->assertContains(['memberships', 1, 1], $this->comparison($dry), 'The comparison is of what a real run would leave.');
         $this->assertContains(["memberships on {$plan->name} that are good", 1, 1], $this->comparison($dry));
-        $this->assertSame('It has no name.', $this->stored(ImportUnplacedRecord::class)->where('import_run_id', $dry->id)->sole()->reason);
+        $this->assertEquals([new UnplacedEntry('people', 'd2', 'It has no name.')], $this->unplacedOf($dry));
 
         $real = $this->importFrom($source);
-        $this->assertSame([$dry->made_count, $dry->unplaced_count], [$real->made_count, $real->unplaced_count], 'A real run does what the dry run said.');
+        $this->assertSame([$dry->madeCount, $dry->unplacedCount], [$real->madeCount, $real->unplacedCount], 'A real run does what the dry run said.');
     }
 
     public function test_an_ambiguous_record_is_listed_as_unplaced_and_no_person_is_made(): void
@@ -205,11 +218,10 @@ final class ImportEngineTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([0, 0, 1], [$run->made_count, $run->changed_count, $run->unplaced_count]);
+        $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->unplacedCount]);
         $this->assertSame($people, $this->rows('people'), 'Nobody is made and nobody is guessed.');
         $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'a1')->first());
-        $unplaced = $this->stored(ImportUnplacedRecord::class)->where('import_run_id', $run->id)->sole();
-        $this->assertSame(['people', 'a1', '2 people on record match it, and none is chosen for it.'], [$unplaced->kind, $unplaced->source_reference, $unplaced->reason]);
+        $this->assertEquals([new UnplacedEntry('people', 'a1', 'Its email address is held by 2 people here, so it is not known to be one person\'s.')], $this->unplacedOf($run));
     }
 
     public function test_a_membership_this_system_is_in_charge_of_is_left_alone(): void
@@ -217,8 +229,8 @@ final class ImportEngineTest extends ImportsTestCase
         $source = $this->source();
         $plan = $this->memberships->plan();
         $this->mapPlans($source, ['level-1' => $plan]);
-        $holder = $this->people->person();
-        $email = (string) $this->app->make(PersonRecords::class)->email($holder)?->value;
+        $holder = $this->people->withSignIn();
+        $email = (string) $this->app->make(SignInAddresses::class)->of($holder)?->value;
         $ours = $this->memberships->inGoodStanding($plan, $holder);
         $spans = $this->stored(MembershipPeriod::class)->where('membership_id', $ours->id)->count();
         $this->held->hold(
@@ -229,7 +241,7 @@ final class ImportEngineTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([0, 1, 1], [$run->made_count, $run->changed_count, $run->refused_count], 'The person is linked; the membership this system bills is refused.');
+        $this->assertSame([0, 0, 2], [$run->madeCount, $run->changedCount, $run->refusedCount], 'The person is linked and keeps their details; the membership this system bills is refused.');
         $this->assertSame(MembershipBiller::Here, $this->stored(Membership::class)->whereKey($ours->id)->sole()->billed_by);
         $this->assertSame($spans, $this->stored(MembershipPeriod::class)->where('membership_id', $ours->id)->count(), 'No span is written to it.');
         $this->assertSame(1, $this->stored(Membership::class)->where('person_id', $holder->id)->count(), 'No second membership is opened beside it.');
@@ -239,12 +251,12 @@ final class ImportEngineTest extends ImportsTestCase
     {
         $source = $this->source();
         $person = $this->people->withSignIn();
-        $email = (string) $this->app->make(PersonRecords::class)->email($person)?->value;
+        $email = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
         $this->held->hold($source->name(), self::personRecord('s1', 'Another Name', [ImportFields::EMAIL => $email]));
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([0, 0, 1], [$run->made_count, $run->changed_count, $run->refused_count]);
+        $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->refusedCount]);
         $this->assertSame($person->name, $this->stored(Person::class)->whereKey($person->id)->sole()->name);
         $this->assertSame($person->id, $this->linked($source->recordId, ImportLinkKind::Person, 's1', Person::class)->id, 'They are linked, so their memberships can be placed.');
     }
@@ -253,7 +265,7 @@ final class ImportEngineTest extends ImportsTestCase
     {
         $source = $this->source();
         $signsIn = $this->people->withSignIn();
-        $email = (string) $this->app->make(PersonRecords::class)->email($signsIn)?->value;
+        $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
         $neverImported = $this->people->person();
         $this->held->hold($source->name(), self::personRecord('c1', 'Linden Charge Sample'), self::personRecord('c2', 'Another Name', [ImportFields::EMAIL => $email]));
 
@@ -263,6 +275,14 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertTrue($charge->isInChargeElsewhere($this->linked($source->recordId, ImportLinkKind::Person, 'c1', Person::class)));
         $this->assertFalse($charge->isInChargeElsewhere($signsIn), 'A person who signs in here is in charge of their own details.');
         $this->assertFalse($charge->isInChargeElsewhere($neverImported));
+        $linked = $this->linked($source->recordId, ImportLinkKind::Person, 'c1', Person::class);
+        $administration = $this->app->make(ProviderAdministration::class);
+        foreach ([[ProviderState::Closing, true], [ProviderState::HistoryOnly, false]] as [$state, $inCharge]) {
+            $changed = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($source, $state)));
+            $this->assertInstanceOf(InstalledProvider::class, $changed);
+            $source = $changed;
+            $this->assertSame($inCharge, $charge->isInChargeElsewhere($linked), "A source {$state->value} is in charge only while it is in use or closing.");
+        }
     }
 
     public function test_two_runs_of_one_source_at_once_are_refused_and_a_run_is_worked_once(): void
@@ -273,33 +293,127 @@ final class ImportEngineTest extends ImportsTestCase
 
         $waiting = $this->runs()->start($source, false, null, null);
         $second = $this->runs()->start($source, true, null, null);
-        $elsewhere = $this->runs()->start($other, true, null, null, false);
+        $now = $this->app->make(ImportEngine::class)->runNow($source, true, null, null);
+        $elsewhere = $this->runs()->start($other, true, null, null);
 
-        $this->assertInstanceOf(ImportRun::class, $waiting);
+        $this->assertInstanceOf(ImportRunRecord::class, $waiting);
         $this->assertSame(ImportRunState::Waiting, $waiting->state);
         $this->assertInstanceOf(Refusal::class, $second);
         $this->assertSame(RefusalCode::RunInProgress, $second->code);
-        $this->assertInstanceOf(ImportRun::class, $elsewhere, 'A run of another source is not held up.');
+        $this->assertInstanceOf(Refusal::class, $now);
+        $this->assertSame(RefusalCode::RunInProgress, $now->code);
+        $this->assertInstanceOf(ImportRunRecord::class, $elsewhere, 'A run of another source is not held up.');
         $engine = $this->app->make(ImportEngine::class);
-        $this->assertSame(ImportRunState::Finished, $engine->run($waiting->public_id)?->state);
-        $this->assertNull($engine->run($waiting->public_id), 'A run already worked is left as it is.');
+        $this->assertSame(ImportRunState::Finished, $engine->run($waiting->publicId->value)?->state);
+        $this->assertNull($engine->run($waiting->publicId->value), 'A run already worked is left as it is.');
         $this->assertSame(1, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->count(), 'Its one person was placed once.');
-        $this->assertInstanceOf(ImportRun::class, $this->runs()->start($source, true, null, null, false), 'Once it has ended, another may start.');
+        $this->assertInstanceOf(ImportRunRecord::class, $this->runs()->start($source, true, null, null), 'Once it has ended, another may start.');
+    }
+
+    public function test_the_database_holds_one_run_in_progress_for_each_source(): void
+    {
+        $source = $this->source();
+        $waiting = $this->runs()->start($source, true, null, null);
+        $this->assertInstanceOf(ImportRunRecord::class, $waiting);
+
+        try {
+            DB::transaction(fn (): bool => $this->app->make(WorkingStore::class)->write(WorkingTable::ImportRuns, fn (Builder $runs): bool => $runs->insert([
+                'public_id' => $this->ids->next()->value, 'provider_id' => $source->recordId, 'person_id' => null, 'started_by_person' => null, 'dry_run' => true,
+                'state' => ImportRunState::Running->value, 'made_count' => 0, 'changed_count' => 0, 'unchanged_count' => 0, 'unplaced_count' => 0,
+                'refused_count' => 0, 'possible_duplicate_count' => 0, 'failure' => null, 'started_at' => null, 'finished_at' => null,
+                'created_at' => now()->utc()->format('Y-m-d H:i:s.uP'), 'updated_at' => now()->utc()->format('Y-m-d H:i:s.uP'),
+            ])));
+            $this->fail('A second run in progress of one source was written.');
+        } catch (QueryException $refused) {
+            $this->assertSame('23505', $refused->getCode());
+            $this->assertStringContainsString('import_runs_one_in_progress', $refused->getMessage());
+        }
+    }
+
+    public function test_a_start_that_cannot_have_the_start_lock_is_refused(): void
+    {
+        $source = $this->source();
+        $other = $this->otherConnection();
+        $other->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([ImportRuns::START_LOCK.$source->recordId]);
+        $runs = $this->rows('import_runs');
+
+        try {
+            $refused = $this->runs()->start($source, true, null, null);
+        } finally {
+            $other->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([ImportRuns::START_LOCK.$source->recordId]);
+        }
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::RunInProgress, $refused->code);
+        $this->assertSame($runs, $this->rows('import_runs'), 'No run is written beside the start that holds the lock.');
     }
 
     public function test_a_run_left_running_by_a_worker_that_stopped_is_failed_at_the_next_start(): void
     {
         $source = $this->source();
-        $stuck = $this->runs()->start($source, true, null, null, false);
-        $this->assertInstanceOf(ImportRun::class, $stuck);
-        $this->assertTrue($this->runs()->markRunning($stuck));
+        $stuck = $this->runs()->start($source, true, null, null);
+        $this->assertInstanceOf(ImportRunRecord::class, $stuck);
+        $this->assertNotNull($this->runs()->markRunning($stuck));
 
-        $next = $this->runs()->start($source, true, null, null, false);
+        $next = $this->runs()->start($source, true, null, null);
 
-        $this->assertInstanceOf(ImportRun::class, $next);
-        $failed = $this->stored(ImportRun::class)->whereKey($stuck->id)->sole();
+        $this->assertInstanceOf(ImportRunRecord::class, $next);
+        $failed = $this->reread($stuck);
         $this->assertSame(ImportRunState::Failed, $failed->state);
-        $this->assertSame('Its worker stopped before it ended.', $failed->failure);
+        $this->assertSame(ImportRuns::STOPPED, $failed->failure);
+    }
+
+    public function test_a_run_a_live_worker_holds_survives_another_start(): void
+    {
+        $source = $this->source();
+        $working = $this->runs()->start($source, true, null, null);
+        $this->assertInstanceOf(ImportRunRecord::class, $working);
+        $this->assertNotNull($this->runs()->markRunning($working));
+        $worker = $this->otherConnection();
+        $worker->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([ImportRuns::RUN_LOCK.$source->recordId]);
+
+        try {
+            $next = $this->runs()->start($source, true, null, null);
+            $mirror = $this->app->make(ImportEngine::class)->runNow($source, true, null, null);
+        } finally {
+            $worker->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([ImportRuns::RUN_LOCK.$source->recordId]);
+        }
+
+        $this->assertInstanceOf(Refusal::class, $next);
+        $this->assertSame(RefusalCode::RunInProgress, $next->code);
+        $this->assertInstanceOf(Refusal::class, $mirror);
+        $this->assertSame(RefusalCode::RunInProgress, $mirror->code);
+        $this->assertSame(ImportRunState::Running, $this->reread($working)->state, 'The run its worker holds is left running.');
+    }
+
+    public function test_a_waiting_run_nobody_takes_within_its_time_limit_is_failed_at_the_next_start(): void
+    {
+        $source = $this->source();
+        $waiting = $this->runs()->start($source, true, null, null);
+        $this->assertInstanceOf(ImportRunRecord::class, $waiting);
+        $this->assertInstanceOf(Refusal::class, $this->runs()->start($source, true, null, null), 'Within its time limit it still waits for a worker.');
+
+        $this->travel(ImportSettings::DEFAULT_RUN_SECONDS + 1)->seconds();
+        $next = $this->runs()->start($source, true, null, null);
+
+        $this->assertInstanceOf(ImportRunRecord::class, $next);
+        $failed = $this->reread($waiting);
+        $this->assertSame(ImportRunState::Failed, $failed->state);
+        $this->assertSame(ImportRuns::NEVER_WORKED, $failed->failure);
+        $this->assertNull($this->app->make(ImportEngine::class)->run($waiting->publicId->value), 'Its job, if it comes, leaves it.');
+    }
+
+    public function test_a_run_started_to_be_worked_at_once_is_written_as_running_and_never_waits(): void
+    {
+        $source = $this->source();
+        $this->held->hold($source->name(), self::personRecord('k1', 'Kestrel Sample'));
+        $jobs = $this->rows('jobs');
+
+        $run = $this->importFrom($source, true);
+
+        $this->assertSame(ImportRunState::Finished, $run->state);
+        $this->assertNotNull($run->startedAt);
+        $this->assertSame($jobs, $this->rows('jobs'), 'Nothing is pushed for a run its starter works.');
     }
 
     public function test_a_source_that_refuses_fails_a_dry_run_and_a_real_run_alike_and_writes_nothing(): void
@@ -314,7 +428,7 @@ final class ImportEngineTest extends ImportsTestCase
 
             $this->assertSame(ImportRunState::Failed, $run->state);
             $this->assertSame('The source refused a read: The field map is not set, so nothing is read.', $run->failure);
-            $this->assertNotNull($run->finished_at);
+            $this->assertNotNull($run->finishedAt);
         }
         $this->assertSame($people, $this->rows('people'));
     }
@@ -338,8 +452,8 @@ final class ImportEngineTest extends ImportsTestCase
 
         $refresh = $this->importFrom($source, false, $iris);
 
-        $this->assertSame($iris->id, $refresh->person_id);
-        $this->assertSame([1, 1], [$refresh->made_count, $refresh->changed_count], 'The name is changed and her membership made.');
+        $this->assertSame($iris->id, $refresh->personId);
+        $this->assertSame([1, 1], [$refresh->madeCount, $refresh->changedCount], 'The name is changed and her membership made.');
         $this->assertSame('Iris Renamed', $this->stored(Person::class)->whereKey($iris->id)->sole()->name);
         $this->assertSame('Jade Sample', $this->linked($source->recordId, ImportLinkKind::Person, 'f2', Person::class)->name);
         $this->assertNull($this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', 'membership')->where('source_reference', 'f2')->first());
@@ -362,18 +476,6 @@ final class ImportEngineTest extends ImportsTestCase
         $link = $this->stored(ImportLink::class)->where('provider_id', $providerId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
 
         return (new $model)->newQuery()->whereKey($link->localId())->sole();
-    }
-
-    /**
-     * A run's comparison, as lines of measure, source and here.
-     *
-     * @param  ImportRun  $run  The run.
-     * @return list<array{0: string, 1: int, 2: int}>
-     */
-    private function comparison(ImportRun $run): array
-    {
-        return array_values($this->stored(ImportComparisonRow::class)->where('import_run_id', $run->id)->orderBy('position')->get()
-            ->map(static fn (ImportComparisonRow $row): array => [$row->measure, $row->source_figure, $row->here_figure])->all());
     }
 
     /**

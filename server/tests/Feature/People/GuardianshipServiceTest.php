@@ -37,7 +37,7 @@ final class GuardianshipServiceTest extends PeopleTestCase
 
         $this->assertSame(1, $this->stored(Guardianship::class)->where('guardian_person_id', $guardian->id)->where('person_id', $minor->id)->count());
         $this->assertEqualsCanonicalizing([$guardian->id, $second->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->guardiansOf($minor)));
-        $this->assertSame([$minor->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->youngPeopleOf($guardian)));
+        $this->assertSame([$minor->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->childrenOf($guardian)));
     }
 
     public function test_each_refusal(): void
@@ -65,8 +65,9 @@ final class GuardianshipServiceTest extends PeopleTestCase
 
         $this->travelTo($start->addYear());
 
-        $this->assertSame([], $this->guardianships->youngPeopleOf($guardian));
-        $this->assertCount(1, $this->guardianships->guardiansOf($minor));
+        $this->assertSame([], $this->guardianships->childrenOf($guardian));
+        $this->assertSame([], $this->guardianships->guardiansOf($minor), 'Neither side names the other from the eighteenth birthday on.');
+        $this->assertSame(1, $this->stored(Guardianship::class)->where('person_id', $minor->id)->count());
     }
 
     public function test_untying_removes_the_tie_with_an_entry(): void

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Backups;
 
+use App\Support\Secrets\MasterKey;
+
 /**
  * The backups' own key (docs/design.md OPS-3, OPS-30, SEC-64), as `MH_BACKUP_KEY` carries it:
  * `<version>:<hex>`, a whole number from 1 up, a colon, and 64 hexadecimal digits (32 bytes), the form
@@ -57,6 +59,43 @@ final readonly class BackupKey
         }
 
         return new self((int) $parts[1], (string) hex2bin($parts[2]));
+    }
+
+    /**
+     * Read a comma-separated list of keys, as `MH_BACKUP_KEY_PREVIOUS` carries the retired ones.
+     *
+     * @param  ?string  $text  The list; null or blank for none. Blank entries are skipped.
+     * @return list<self>
+     *
+     * @throws \InvalidArgumentException When an entry is not a key. The message never repeats it.
+     */
+    public static function listFromText(#[\SensitiveParameter] ?string $text): array
+    {
+        $keys = [];
+        foreach (explode(',', $text ?? '') as $entry) {
+            if (trim($entry) !== '') {
+                try {
+                    $keys[] = self::fromText($entry);
+                } catch (\InvalidArgumentException) {
+                    throw new \InvalidArgumentException('MH_BACKUP_KEY_PREVIOUS is a comma-separated list of keys, each written <version>:<64 hexadecimal digits>.');
+                }
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
+     * Whether this key's bytes are those of a master key, which a backup key must never be (OPS-30): a
+     * backup alone would then open every secret the system keeps.
+     *
+     * @param  MasterKey  $master  A version of the master key.
+     */
+    public function sameBytesAs(MasterKey $master): bool
+    {
+        $text = $master->toText();
+
+        return hash_equals(($this->bytes)(), (string) hex2bin(substr($text, (int) strpos($text, ':') + 1)));
     }
 
     /**

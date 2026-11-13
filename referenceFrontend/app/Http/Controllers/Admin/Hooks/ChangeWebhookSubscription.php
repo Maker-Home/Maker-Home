@@ -1,0 +1,135 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Hooks;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\ChangedWebhookSubscription;
+use App\ApiClient\ChangeWebhookSubscriptionRequest;
+use App\ApiClient\HookName;
+use App\ApiClient\Omitted;
+use App\ApiClient\Refusal;
+use App\ApiClient\WebhookSubscription;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\ProofFor;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * Sends a subscription's changed form (docs/design.md INT-8, R70), by `changeWebhookSubscription`, which
+ * asks for a fresh proof each time. Only what changed is sent. A new address gets a new signing secret,
+ * which the page shows this once, as when the subscription was added.
+ */
+final readonly class ChangeWebhookSubscription
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  IntegrationScreenAnswers  $answers  Settles a refusal or a fresh proof.
+     * @param  AdminFeedback  $feedback  What the page says.
+     * @param  Factory  $views  Blade.
+     * @param  UrlGenerator  $urls  The pages' addresses.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private IntegrationScreenAnswers $answers,
+        private AdminFeedback $feedback,
+        private Factory $views,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Send what changed.
+     *
+     * @param  Request  $request  The form, with `address`, `hooks[]` and `carriesPersonalData`.
+     * @param  string  $webhookSubscriptionId  The subscription's id.
+     */
+    public function __invoke(Request $request, string $webhookSubscriptionId): View|Response|RedirectResponse
+    {
+        $current = $this->api->readWebhookSubscription($webhookSubscriptionId);
+        if (! $current instanceof WebhookSubscription) {
+            return $this->answers->unreadable($current, 'readWebhookSubscription', 'Outgoing webhook');
+        }
+        $page = $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
+        $address = FormInput::sent($request, 'address') ?? $current->address;
+        $hookNames = FormInput::values($request, 'hooks');
+        $carriesPersonalData = FormInput::ticked($request, 'carriesPersonalData');
+        $body = self::changes($current, $address, $hookNames, $carriesPersonalData);
+        if ($body === null) {
+            $this->feedback->done('Nothing was changed.');
+
+            return new RedirectResponse($page, 303);
+        }
+
+        return self::answer(
+            $this->api->changeWebhookSubscription($webhookSubscriptionId, $body),
+            $webhookSubscriptionId,
+            $this->answers,
+            $this->feedback,
+            $this->views,
+            $this->urls,
+            new ProofFor(['webhookSubscriptionId' => $webhookSubscriptionId], $request),
+        );
+    }
+
+    /**
+     * The operation's body: each field that differs from the subscription as it stands.
+     *
+     * @param  WebhookSubscription  $current  The subscription as it stands.
+     * @param  string  $address  The address sent.
+     * @param  list<string>  $hookNames  The hooks chosen; a name not in the catalogue is left out.
+     * @param  bool  $carriesPersonalData  Whether it is to carry personal data.
+     * @return ?ChangeWebhookSubscriptionRequest Null when nothing differs.
+     */
+    public static function changes(WebhookSubscription $current, string $address, array $hookNames, bool $carriesPersonalData): ?ChangeWebhookSubscriptionRequest
+    {
+        $hooks = array_values(array_filter(array_map(HookName::tryFrom(...), $hookNames)));
+        $currentNames = array_map(static fn (HookName|string $hook): string => $hook instanceof HookName ? $hook->value : $hook, $current->hooks);
+        $chosenNames = array_map(static fn (HookName $hook): string => $hook->value, $hooks);
+        sort($currentNames);
+        sort($chosenNames);
+        $body = new ChangeWebhookSubscriptionRequest(
+            $address === $current->address ? Omitted::Field : $address,
+            $chosenNames === $currentNames ? Omitted::Field : $hooks,
+            $carriesPersonalData === $current->carriesPersonalData ? Omitted::Field : $carriesPersonalData,
+        );
+
+        return $body->address === Omitted::Field && $body->hooks === Omitted::Field && $body->carriesPersonalData === Omitted::Field ? null : $body;
+    }
+
+    /**
+     * The page for the operation's answer: a new secret shown once, the change said, or the browser
+     * sent back with the refusal or to give the fresh proof.
+     *
+     * @param  ChangedWebhookSubscription|Refusal  $answer  The answer.
+     * @param  string  $webhookSubscriptionId  The subscription's id.
+     * @param  IntegrationScreenAnswers  $answers  Settles a refusal.
+     * @param  AdminFeedback  $feedback  What the page says.
+     * @param  Factory  $views  Blade.
+     * @param  UrlGenerator  $urls  The pages' addresses.
+     * @param  ?ProofFor  $proof  The record and the form, for a fresh proof the API asks for.
+     */
+    public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, IntegrationScreenAnswers $answers, AdminFeedback $feedback, Factory $views, UrlGenerator $urls, ?ProofFor $proof): View|RedirectResponse
+    {
+        $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
+        if ($answer instanceof Refusal) {
+            return $answers->settle($answer, 'changeWebhookSubscription', $page, '', $proof);
+        }
+        if ($answer->signingSecret !== null) {
+            return $views->make('admin.hooks.secret', [
+                'subscription' => $answer->webhookSubscription,
+                'signingSecret' => $answer->signingSecret,
+                'heading' => 'The address was changed, with a new signing secret',
+            ]);
+        }
+        $feedback->done('The subscription was changed.');
+
+        return new RedirectResponse($page, 303);
+    }
+}

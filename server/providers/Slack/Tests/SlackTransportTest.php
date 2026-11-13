@@ -110,7 +110,7 @@ final class SlackTransportTest extends MessageTransportConformance
         $posts = $this->harness->slack->requestsTo('chat.postMessage');
         $this->assertCount(1, $posts);
         $this->assertTrue($posts[0]->hasHeader('Authorization', 'Bearer '.RecordedSlack::TOKEN));
-        $this->assertSame(['channel' => RecordedSlack::ACCOUNT, 'text' => "*Your renewal*\nPlain words.", 'unfurl_links' => false, 'unfurl_media' => false], $posts[0]->data());
+        $this->assertSame(['channel' => RecordedSlack::ACCOUNT, 'text' => "Your renewal\nPlain words.", 'mrkdwn' => false, 'unfurl_links' => false, 'unfurl_media' => false], $posts[0]->data());
     }
 
     /**
@@ -138,13 +138,28 @@ final class SlackTransportTest extends MessageTransportConformance
     }
 
     /**
-     * A mention of everyone and a link in the text are escaped.
+     * A mention of everyone and a link in the subject and the text are escaped, and Slack's formatting is
+     * off, so every character the core handed over shows as written.
      */
-    public function test_a_mention_of_everyone_and_a_link_in_the_text_are_escaped(): void
+    public function test_a_mention_of_everyone_and_a_link_are_escaped_and_formatting_is_off(): void
     {
-        $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), 'A & B', 'Hello <!channel> and <https://example.org|here>.'));
+        $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), 'A & <!here>', 'Hello <!channel> and <https://example.org|here>, *not bold* & _not italic_.'));
 
-        $this->assertSame("*A &amp; B*\nHello &lt;!channel&gt; and &lt;https://example.org|here&gt;.", $this->harness->slack->requestsTo('chat.postMessage')[0]->data()['text']);
+        $posted = $this->harness->slack->requestsTo('chat.postMessage')[0]->data();
+        $this->assertSame("A &amp; &lt;!here&gt;\nHello &lt;!channel&gt; and &lt;https://example.org|here&gt;, *not bold* &amp; _not italic_.", $posted['text']);
+        $this->assertFalse($posted['mrkdwn'], 'Slack reads no `*` or `_` as formatting.');
+        $this->assertFalse($posted['unfurl_links']);
+    }
+
+    /**
+     * Text the core already escaped would show its escapes, so text arrives here as written and is
+     * escaped once.
+     */
+    public function test_text_is_escaped_once(): void
+    {
+        $this->harness->transport()->send(new OutgoingMessage('message-escaped-once', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), null, 'Fish &amp; chips'));
+
+        $this->assertSame('Fish &amp;amp; chips', $this->harness->slack->requestsTo('chat.postMessage')[0]->data()['text'], 'An ampersand written by a person shows as written.');
     }
 
     /**

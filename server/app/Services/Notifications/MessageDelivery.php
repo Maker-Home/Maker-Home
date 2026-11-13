@@ -6,27 +6,43 @@ namespace App\Services\Notifications;
 
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
+use App\Models\Notifications\Message;
 use App\Notifications\Notifications\CatalogueNotification;
+use App\Services\JobQueue\QueuePayloads;
 use App\Support\Notifications\Destination;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\WordingRenderer;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Notifications\Dispatcher;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Sends one notification on one channel (docs/design.md MSG-1, MSG-8, NTF-6, R42): what every channel
- * class does.
+ * Sends one notification on one channel (docs/design.md MSG-1, MSG-8, NTF-6, NTF-7, SEC-14, SLK-11, R42,
+ * R80): what every channel class does.
  *
  * The message is recorded first, waiting, with its plain parameters; its public id is the idempotency
  * key the transport is given, so a run that stopped after handing it over hands it over again without
  * sending twice. A message recorded already for the same cause, notification, recipient and channel
  * that a transport took is not sent again; one that failed is not tried again, and the next channel is.
- * The wording is filled in only for the transport, so the body, and any secret in it, is never stored
- * and never logged. When no transport takes it, the message is marked failed and the notification is
- * handed to the next channel allowed.
+ * A message alike in every way to one the same address had today is a repeat, and is not sent at all;
+ * a shared place is not an address a person reads, and is posted each cause once, as the parts that
+ * post there send it (a queue's new items each have one).
+ * To an address not known to be the person's, every value a person typed is replaced by its neutral
+ * text, in the message and in its record; a test send carries only made-up values, and keeps them. The wording is filled in only for the transport, so the body,
+ * and any secret in it, is never stored and never logged.
+ *
+ * When a transport refuses the recipient, or none carries the channel, the message is marked failed and
+ * the notification is handed to the next channel allowed. When the transport cannot take it now, the
+ * message is left waiting and {@see MessageNotYetSent} is thrown, so the job it is sent in is tried again
+ * and hands it over again under the same key (SLK-11); once the queue's retries would have run out, it
+ * is marked failed and falls back instead. A test send, and a link asked for on the sign-in pages, which
+ * is worth nothing by the time a retry comes, are marked failed at once.
  */
 final readonly class MessageDelivery
 {
@@ -37,6 +53,7 @@ final readonly class MessageDelivery
      * @param  NotificationWordings  $wordings  The wording.
      * @param  WordingRenderer  $renderer  Fills the wording in.
      * @param  Dispatcher  $notifications  Sends the notification on the next channel.
+     * @param  ClockInterface  $clock  How long a message has waited.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -46,6 +63,7 @@ final readonly class MessageDelivery
         private NotificationWordings $wordings,
         private WordingRenderer $renderer,
         private Dispatcher $notifications,
+        private ClockInterface $clock,
         private LoggerInterface $log,
     ) {}
 
@@ -57,6 +75,7 @@ final readonly class MessageDelivery
      * @param  CatalogueNotification  $notification  The notification.
      *
      * @throws \JsonException When a parameter cannot be written as JSON.
+     * @throws MessageNotYetSent When the transport cannot take it now and it is left waiting.
      */
     public function deliver(Channel $channel, Recipient $recipient, CatalogueNotification $notification): void
     {
@@ -67,9 +86,22 @@ final readonly class MessageDelivery
 
             return;
         }
+        $values = $notification->target->values();
+        $recorded = $entry->recordedParameters($notification->target);
+        if (! $destination->confirmed && ! $notification->isTest) {
+            $values = $entry->neutralized($values);
+            $recorded = $entry->neutralized($recorded);
+        }
         $dedupeKey = self::dedupeKey($notification->origin, $entry->key, $recipient, $channel);
-        $message = $this->records->findByDedupe($dedupeKey)
-            ?? $this->records->record($entry->key, $recipient, $channel, $destination, $entry->recordedParameters($notification->target), $dedupeKey);
+        $message = $this->records->findByDedupe($dedupeKey);
+        if ($message === null) {
+            if (! $notification->isTest && $destination->address !== null && $this->records->sentAlikeToday($entry->key, $destination, $recorded)) {
+                $this->log->info('A repeat of a message sent today is not sent', ['notificationKey' => $entry->key, 'channel' => $channel->value, 'personId' => $recipient->person?->public_id]);
+
+                return;
+            }
+            $message = $this->records->record($entry->key, $recipient, $channel, $destination, $recorded, $dedupeKey, $notification->isTest);
+        }
         if ($message->state === MessageState::Failed) {
             $this->fallBack($channel, $recipient, $notification);
 
@@ -87,7 +119,7 @@ final readonly class MessageDelivery
 
             return;
         }
-        $rendered = $this->renderer->render($this->wordings->wordingOf($entry, $channel), $notification->target->values());
+        $rendered = $this->renderer->render($this->wordings->wordingOf($entry, $channel), $values);
         $sent = $handed->transport->send(new OutgoingMessage(
             $message->public_id,
             $channel->carriedAs(),
@@ -98,8 +130,13 @@ final readonly class MessageDelivery
         ));
         $recordId = (int) $handed->provider->recordId;
         if ($sent instanceof Refusal) {
+            $context = [...$context, 'providerId' => $handed->provider->id->value, 'code' => $sent->code->value];
+            if ($sent->code === RefusalCode::Unavailable && ! $notification->isTest && ! $entry->askedFor && ! $this->waitedTooLong($message)) {
+                $this->log->warning('A transport could not take the message now; it waits to be tried again', $context);
+                throw new MessageNotYetSent('A transport could not take the message now.');
+            }
             $this->records->markFailed($message, $recordId);
-            $this->log->warning('A transport refused the message', [...$context, 'providerId' => $handed->provider->id->value, 'code' => $sent->code->value]);
+            $this->log->warning('A transport refused the message', $context);
             $this->fallBack($channel, $recipient, $notification);
 
             return;
@@ -119,6 +156,19 @@ final readonly class MessageDelivery
     public static function dedupeKey(string $origin, string $notificationKey, Recipient $recipient, Channel $channel): string
     {
         return hash('sha256', implode("\n", [$origin, $notificationKey, $recipient->identity(), $channel->value]));
+    }
+
+    /**
+     * Whether a message has waited as long as the queue goes on retrying a job, so that a job's last try
+     * gives it up instead of leaving it waiting for nobody.
+     *
+     * @param  Message  $message  The message, waiting.
+     */
+    private function waitedTooLong(Message $message): bool
+    {
+        $waited = CarbonImmutable::instance($this->clock->now())->getTimestamp() - $message->created_at->getTimestamp();
+
+        return $waited >= array_sum(QueuePayloads::BACKOFF_SECONDS);
     }
 
     /**

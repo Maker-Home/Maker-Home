@@ -81,7 +81,8 @@ final readonly class FreshProofPage extends SignInPageController
     }
 
     /**
-     * The page.
+     * The page; a person who has a second factor goes on to the step after the first factor, where they
+     * give it, since nothing else proves them.
      *
      * @param  string  $proofId  The proof's id, from the address.
      */
@@ -90,6 +91,10 @@ final readonly class FreshProofPage extends SignInPageController
         [$proof, $person] = $this->awaiting($proofId);
         if ($proof === null || $person === null) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+        }
+        $step = $this->secondFactor->forProof($proof);
+        if ($step !== null) {
+            return $this->onTo($step);
         }
 
         return $this->page('signIn.freshProof', ['proof' => $proof, 'action' => $this->words->action($proof), 'records' => $this->words->records($proof)]);

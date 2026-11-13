@@ -16,13 +16,18 @@ use App\Support\Refusal;
  * it comes, so neither the dump nor the restore is ever a file of plain bytes: the dump goes straight
  * into the encrypting writer and the restore is fed straight from the decrypting reader. The database's
  * password reaches the child in its environment alone, never on its command line, where any account on
- * the host could read it. What the tool writes to its error stream is kept, cut short, for the message
- * of a failure; PostgreSQL's tools write no data there.
+ * the host could read it. A failure says the first line the tool wrote to its error stream and nothing
+ * more: the lines after it (`DETAIL`, `CONTEXT`, `HINT`, `Command was`) can quote a row's values, a key or
+ * a line of the data, and what a failure says reaches the row of `backup_runs`, the log, the alert and
+ * the terminal (LOG-3). The rest of what the tool wrote is kept nowhere.
  */
 final readonly class PostgresTools
 {
-    /** The longest error text kept from a tool. */
+    /** The most of a tool's error stream read before its first line is taken. */
     private const int ERROR_TEXT_BYTES = 4000;
+
+    /** The longest first line of a tool's error stream a failure says. */
+    private const int ERROR_LINE_BYTES = 300;
 
     /** The most bytes read from a pipe at once. */
     private const int READ_BYTES = 65536;
@@ -128,9 +133,25 @@ final readonly class PostgresTools
         }
         $exitCode = proc_close($process);
         if ($exitCode !== 0) {
-            $said = trim($errors);
+            $said = self::firstLine($errors);
             throw new BackupFailure("{$tool} ended with exit code {$exitCode}".($said === '' ? '.' : ': '.$said));
         }
+    }
+
+    /**
+     * The first line a tool wrote to its error stream that is not blank, cut short.
+     *
+     * @param  string  $errors  What it wrote there.
+     */
+    public static function firstLine(string $errors): string
+    {
+        foreach (preg_split('/\R/', $errors) ?: [] as $line) {
+            if (trim($line) !== '') {
+                return mb_strcut(trim($line), 0, self::ERROR_LINE_BYTES, 'UTF-8');
+            }
+        }
+
+        return '';
     }
 
     /**

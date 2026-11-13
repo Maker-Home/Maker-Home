@@ -34,6 +34,7 @@ enum WorkingTable: string
     case SchedulerRuns = 'scheduler_runs';
     case IdempotencyKeys = 'idempotency_keys';
     case KeyActivity = 'key_activity';
+    case KeyAddresses = 'key_addresses';
     case SecurityEvents = 'security_events';
     case HookOutbox = 'hook_outbox';
     case HookDeliveries = 'hook_deliveries';
@@ -46,6 +47,9 @@ enum WorkingTable: string
     case MembershipAnnouncements = 'membership_announcements';
     case RoleGrantUses = 'role_grant_uses';
     case RoleEndAnnouncements = 'role_end_announcements';
+    case ImportRuns = 'import_runs';
+    case ImportUnplacedRecords = 'import_unplaced_records';
+    case ImportComparisonRows = 'import_comparison_rows';
 
     /**
      * Why the table holds working state and not a record: one line, for the review.
@@ -66,6 +70,7 @@ enum WorkingTable: string
             self::SchedulerRuns => "The scheduler's row for every run (OPS-12).",
             self::IdempotencyKeys => 'Each idempotency key and the first answer it was given (API-4).',
             self::KeyActivity => 'The stamp of when each integration key last called (INT-14).',
+            self::KeyAddresses => 'The addresses each integration key called from, and its calls from each a day, for the alert on unusual use (SEC-28).',
             self::SecurityEvents => 'Security events as they are counted (SEC-28).',
             self::HookOutbox => 'Hooks announced in a transaction, waiting to be fanned out (INT-7).',
             self::HookDeliveries => 'Each delivery of a hook to a subscription and how it went (INT-8).',
@@ -78,6 +83,9 @@ enum WorkingTable: string
             self::MembershipAnnouncements => 'Which change of standing was announced for which membership on which day, so each is announced once (MEM-6).',
             self::RoleGrantUses => 'When each given role last allowed something, stamped at most once an hour (PRM-8).',
             self::RoleEndAnnouncements => 'Which ended holdings of a role were announced, so each end is announced once (section 6.3).',
+            self::ImportRuns => 'Each run of an import, where it stands and what it did; what it writes to records is audited apart (MIG-3, R88).',
+            self::ImportUnplacedRecords => 'The records an import run could not place and why, purged with their run (MIG-3, R88).',
+            self::ImportComparisonRows => 'The lines of an import run\'s comparison with its source, purged with their run (MIG-3, R88).',
         };
     }
 

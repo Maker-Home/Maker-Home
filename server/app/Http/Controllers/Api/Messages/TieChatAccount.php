@@ -17,7 +17,7 @@ use App\Support\Refusal;
 /**
  * Tie a person to their account at a chat transport by hand (docs/design.md SLK-2, D149), where the
  * transport found none by matching their email address. It takes the place of any account tied at that
- * transport before. The provider in the path is the message transport; one that does not carry chat is
+ * transport before. An account another person holds is refused, without saying who (R78). The provider in the path is the message transport; one that does not carry chat is
  * not found. It answers the person as reading them does.
  */
 final readonly class TieChatAccount
@@ -37,7 +37,8 @@ final readonly class TieChatAccount
      * @param  TieChatAccountRequest  $request  The account.
      * @param  PersonRecord  $personId  The person the path named.
      * @param  InstalledProvider  $providerId  The transport the path named.
-     * @return Person|Refusal A refusal with code `notFound` for a provider that is not a chat transport.
+     * @return Person|Refusal A refusal with code `notFound` for a provider that is not a chat transport;
+     *                        `chatAccountTaken` for an account another person holds there.
      */
     public function __invoke(TieChatAccountRequest $request, PersonRecord $personId, InstalledProvider $providerId): Person|Refusal
     {

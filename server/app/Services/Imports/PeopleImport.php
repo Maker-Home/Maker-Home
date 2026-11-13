@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PossibleDuplicates;
@@ -28,10 +29,19 @@ use Illuminate\Database\ConnectionInterface;
  * Places a source's people and the households they name (docs/design.md MIG-2, MIG-3, MIG-25), writing
  * only through the people part's services, each record in a transaction of its own.
  *
- * A person is found by their link first. With no link they are matched: by their email address against
- * the people who stand and are not linked from this source, or, with no email address, by name and day
- * of birth together. One candidate is linked; two or more are listed as not placed, with why, and nobody
- * is made; none, and the person is made. A person who signs in here keeps their own details, which this
+ * A person is found by their link first. A person the source links twice, two records merged into one
+ * person here, is brought up to date from the older link alone, and the other record is counted refused,
+ * so two runs never write the two records over each other.
+ *
+ * With no link they are matched, and nothing is guessed (D189, R90). An email address is the key: a
+ * person is matched by it alone, whatever their name and day of birth, but only by an address known to
+ * be theirs, which is their sign-in address, an address they confirmed, or the address on a person whose
+ * details an import source is in charge of, which an import wrote. An address that two people here hold,
+ * or that one holds unconfirmed, matches nobody: the record is listed as not placed with why, for an
+ * admin to settle, and nobody is made. An address nobody here holds, and the person is made. With no
+ * email address they are matched by name, compared as the duplicate finder compares it (case and outer
+ * spaces aside), and day of birth together; one candidate is linked, two or more are listed as not
+ * placed, none and the person is made. A person who signs in here keeps their own details, which this
  * system is in charge of from then on (MIG-25), so the import links them, leaves their details and counts
  * the record refused.
  * Otherwise what the source gives and differs is written, and a detail the source does not give is left
@@ -50,6 +60,7 @@ final readonly class PeopleImport
      * @param  SignInAddresses  $signIns  Whether a person signs in here.
      * @param  PossibleDuplicates  $duplicates  Whether a person made looks like someone on record.
      * @param  ImportLinks  $links  The links.
+     * @param  ContactDetailsCharge  $charge  Whether an import source is in charge of a person's details.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -58,6 +69,7 @@ final readonly class PeopleImport
         private SignInAddresses $signIns,
         private PossibleDuplicates $duplicates,
         private ImportLinks $links,
+        private ContactDetailsCharge $charge,
     ) {}
 
     /**
@@ -80,12 +92,22 @@ final readonly class PeopleImport
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
             $candidates = $this->candidates($providerId, $imported);
+            if (is_string($candidates)) {
+                $tally->unplaced(ImportKind::People->value, $imported->outsideId, $candidates);
+
+                return;
+            }
             if (count($candidates) > 1) {
                 $tally->unplaced(ImportKind::People->value, $imported->outsideId, count($candidates).' people on record match it, and none is chosen for it.');
 
                 return;
             }
             $person = $candidates[0] ?? null;
+        } elseif ($this->links->to($providerId, ImportLinkKind::Person, $person->id)?->id !== $link->id) {
+            // Two records of the source lead to this person since a merge: the older link alone brings their details.
+            $tally->count(ImportOutcome::Refused);
+
+            return;
         }
 
         try {
@@ -207,24 +229,24 @@ final readonly class PeopleImport
     }
 
     /**
-     * The people on record a person with no link could be: by email address, or by name and day of birth
-     * where there is none, among those who stand and are not linked from this source.
+     * The people on record a person with no link could be, among those who stand and are not linked from
+     * this source: by an email address known to be theirs, or by name and day of birth where the source
+     * gives no email address.
      *
      * @param  int  $providerId  The source's provider record.
      * @param  ImportedPerson  $imported  The person.
-     * @return list<Person>
+     * @return list<Person>|string The candidates; why the record matches nobody and is not placed, where
+     *                             its address is on record but not known to be one person's.
      */
-    private function candidates(int $providerId, ImportedPerson $imported): array
+    private function candidates(int $providerId, ImportedPerson $imported): array|string
     {
         if ($imported->email !== null) {
-            $personIds = ContactPoint::query()->where('kind', ContactPointKind::Email->value)
-                ->whereRaw('lower(value) = lower(?)', [$imported->email])->distinct()->pluck('person_id')->all();
-            $query = Person::query()->whereIn('id', $personIds);
-        } elseif ($imported->dateOfBirth !== null) {
-            $query = Person::query()->where('name', $imported->name)->where('date_of_birth', $imported->dateOfBirth);
-        } else {
+            return $this->byEmail($providerId, $imported->email);
+        }
+        if ($imported->dateOfBirth === null) {
             return [];
         }
+        $query = Person::query()->whereRaw('lower(btrim(name)) = lower(btrim(?))', [$imported->name])->where('date_of_birth', $imported->dateOfBirth);
         $candidates = [];
         foreach ($query->whereNull('merged_into_person_id')->orderBy('id')->get() as $person) {
             if (! $this->links->isLinked($providerId, ImportLinkKind::Person, $person->id)) {
@@ -233,6 +255,39 @@ final readonly class PeopleImport
         }
 
         return $candidates;
+    }
+
+    /**
+     * The person an email address is known to belong to (R90): the one person here who holds it, by
+     * their sign-in address, an address they confirmed, or the address of a person an import source is
+     * in charge of. Held by nobody, the record matches nobody and is made; held by one person who is
+     * already linked from this source, it is made beside them, as another person of the source who
+     * shares the address.
+     *
+     * @param  int  $providerId  The source's provider record.
+     * @param  string  $email  The address the source gives.
+     * @return list<Person>|string The one candidate or none; why it matches nobody where it is held but
+     *                             not known to be one person's.
+     */
+    private function byEmail(int $providerId, string $email): array|string
+    {
+        $points = ContactPoint::query()->where('kind', ContactPointKind::Email->value)->whereRaw('lower(value) = lower(?)', [$email])
+            ->whereIn('person_id', Person::query()->select('id')->whereNull('merged_into_person_id'))->orderBy('id')->get();
+        $holders = array_values(array_unique(array_map(static fn (ContactPoint $point): int => $point->person_id, $points->all())));
+        if ($holders === []) {
+            return [];
+        }
+        if (count($holders) > 1) {
+            return 'Its email address is held by '.count($holders).' people here, so it is not known to be one person\'s.';
+        }
+        $person = Person::query()->whereKey($holders[0])->firstOrFail();
+        if ($this->links->isLinked($providerId, ImportLinkKind::Person, $person->id)) {
+            return [];
+        }
+        $known = $points->contains(static fn (ContactPoint $point): bool => $point->for_sign_in || $point->confirmed_at !== null)
+            || $this->charge->isInChargeElsewhere($person);
+
+        return $known ? [$person] : 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address and was never confirmed.';
     }
 
     /**

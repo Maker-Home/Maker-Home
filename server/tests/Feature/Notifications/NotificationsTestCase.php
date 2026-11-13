@@ -12,6 +12,7 @@ use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\NotificationReason;
+use App\Contracts\People\SignInAddresses;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
@@ -24,6 +25,7 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
 use App\Enums\Notifications\Timing;
+use App\Enums\People\SignInAddressOutcome;
 use App\Http\Requests\Messages\ChangeNotificationRequest;
 use App\Http\Requests\Messages\PreviewNotificationRequest;
 use App\Http\Requests\Messages\SendNotificationTestRequest;
@@ -170,6 +172,20 @@ abstract class NotificationsTestCase extends ApiTestCase
     }
 
     /**
+     * A person whose address for messages is known to be theirs, since they sign in with it too, so a
+     * message to it carries what they typed (R80).
+     *
+     * @param  ?string  $name  Their name; a made-up one when null.
+     */
+    protected function knownPerson(?string $name = null): Person
+    {
+        $person = $this->people->person(name: $name);
+        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, $this->emailOf($person)));
+
+        return $person;
+    }
+
+    /**
      * Place a message transport of the test's own and put it in use, as an admin would.
      *
      * @param  list<string>  $abilities  What it declares it carries.
@@ -256,12 +272,14 @@ abstract class NotificationsTestCase extends ApiTestCase
      *
      * @param  HookName  $name  The hook.
      * @param  array<string, string|int|bool|null>  $about  What it is about.
+     * @param  list<string>  $changedFields  The fields it says changed.
+     * @param  ?Person  $causedBy  The person who caused it.
      */
-    protected function hook(HookName $name, array $about): HookAnnouncement
+    protected function hook(HookName $name, array $about, array $changedFields = [], ?Person $causedBy = null): HookAnnouncement
     {
         $split = HookAnnouncement::split($about);
 
-        return new HookAnnouncement($this->ids->next(), $name, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), $split['ids'], [], $split['facts'], null, null, null);
+        return new HookAnnouncement($this->ids->next(), $name, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), $split['ids'], $changedFields, $split['facts'], null, $causedBy?->public_id, null);
     }
 
     /**

@@ -35,7 +35,7 @@ final class StageRouteTest extends TestCase
     private function routesIn(string $environment): array
     {
         $listed = Process::path(base_path())
-            ->env(['MH_ENVIRONMENT' => $environment, 'MH_ENCRYPTION_KEY' => '1:'.bin2hex(random_bytes(32))])
+            ->env(['MH_ENVIRONMENT' => $environment, 'MH_ENCRYPTION_KEY' => '1:'.bin2hex(random_bytes(32)), 'MH_BACKUP_KEY' => '1:'.bin2hex(random_bytes(32))])
             ->run([PHP_BINARY, 'artisan', 'route:list', '--json']);
         if (! $listed->successful()) {
             throw new \RuntimeException("The server did not boot in {$environment}: ".$listed->errorOutput().$listed->output());

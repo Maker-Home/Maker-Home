@@ -61,7 +61,7 @@ Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::cla
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
-    DeclareRefusals::using(RefusalCode::NoWorkingChannel),
+    DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable),
     AnswerStatus::using(202),
 ]);
 Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'])->middleware([
@@ -75,6 +75,7 @@ Route::put('/people/{personId}/chatAccounts/{providerId}', [TieChatAccount::clas
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::ChatAccountTaken),
 ]);
 Route::delete('/people/{personId}/chatAccounts/{providerId}', [UntieChatAccount::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesChatAccountTie),

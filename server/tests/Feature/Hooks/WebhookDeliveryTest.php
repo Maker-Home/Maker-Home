@@ -116,6 +116,30 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertSame(['reason' => 'Unpaid dues'], $sent[$this->otherListener]['facts'] ?? null);
     }
 
+    public function test_each_delivery_taken_by_a_subscription_carrying_personal_data_is_recorded_as_an_export_and_no_other(): void
+    {
+        [$plain] = $this->subscribe($this->adminId, $this->admin, [HookName::MembershipSuspended], false);
+        [$personal] = $this->subscribe($this->adminId, $this->admin, [HookName::MembershipSuspended], true, $this->otherListener);
+        $personId = $this->ids->next()->value;
+
+        $hookId = $this->announce(HookName::MembershipSuspended, ['personId' => $personId, 'reason' => 'Unpaid dues']);
+        $this->workAll();
+
+        $exports = DB::table('audit_entries')->where('kind', 'sensitiveRead')->where('action', 'exported')->whereIn('record_public_id', [$plain, $personal])->get();
+        $this->assertCount(1, $exports);
+        $export = $exports->first();
+        $this->assertNotNull($export);
+        $this->assertSame(['webhookSubscription', $personal, 'system'], [$export->record_kind, $export->record_public_id, $export->actor_kind]);
+        $facts = [];
+        foreach ((array) json_decode((string) $export->changes, true) as $change) {
+            $this->assertIsArray($change);
+            $facts[(string) $change['field']] = $change['after'] ?? null;
+        }
+        $deliveryId = DB::table('hook_deliveries')->where('hook_outbox_id', DB::table('hook_outbox')->where('public_id', $hookId)->value('id'))
+            ->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $personal))->value('public_id');
+        $this->assertSame(['peopleCount' => 1, 'sentTo' => $this->otherListener, 'hook' => 'membership.suspended', 'webhookDeliveryId' => $deliveryId], $facts);
+    }
+
     public function test_a_failed_delivery_is_tried_with_growing_delays_then_failed_and_a_replay_sends_the_same_body_again(): void
     {
         [$subscriptionId, $secret] = $this->subscribe($this->adminId, $this->admin, [HookName::RoleEnded]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Providers\Slack;
 
+use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\MessageTransport;
@@ -26,21 +27,27 @@ use Psr\Log\LoggerInterface;
  *
  * It carries chat to one person, as a direct message from the app to their account (the account's id is
  * the address, as the core ties it), and to a shared place, as a post to a channel that its settings
- * name and to no other. Both go by `chat.postMessage` through {@see SlackApi}, with the text escaped as
- * Slack documents, so that nothing in it is read as a mention of everyone or a link, and no preview
+ * name and to no other. Both go by `chat.postMessage` through {@see SlackApi}. The core hands it plain
+ * text (R82), so every character is to show as written: the text is escaped as Slack documents, so that
+ * nothing in it is read as a mention of everyone, a channel or a link, Slack's own formatting is
+ * switched off for the message, so that a `*` or a `_` is not read as bold or italic, and no preview is
  * unfurled. A repeated idempotency key is answered from the provider's own store with what the first
  * post answered, and posts nothing. An account or a channel Slack refuses is `noWorkingChannel`, so the
  * core tries the next channel; Slack over its limit, refusing the token or failing is `unavailable`, so
  * the message waits and is tried again (SLK-11); Slack out of reach is a time-out fault.
  *
  * It finds the account of a person by their email address ({@see accountFor()}), for the core to tie as
- * a match (D149). Calls are proven at the door ({@see EventProof}); the address check is answered with
- * its challenge ({@see challengeAnswer()}). An event changes nothing in this phase but for word that the
+ * a match (D149). Calls are proven at the door ({@see EventProof}); the address check, once proven, is
+ * answered with its challenge as plain text, which the door sends back (Slack saves the address only
+ * when it is answered so). An event changes nothing in this phase but for word that the
  * app was removed or its token revoked, which is warned of. Neither a message's text nor a call's body
  * is ever logged, and no refusal or fault carries a secret.
  */
 final readonly class SlackTransport implements MessageTransport, WebhookReceiver
 {
+    /** The type the address check's challenge is answered in. */
+    private const string CHALLENGE_TYPE = 'text/plain; charset=utf-8';
+
     /** The front of each store key under which a post is kept, by its idempotency key. */
     private const string SENT = 'sent:';
 
@@ -130,6 +137,7 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
         $answer = $this->api->write('chat.postMessage', [
             'channel' => $to,
             'text' => self::text($message),
+            'mrkdwn' => false,
             'unfurl_links' => false,
             'unfurl_media' => false,
         ], (string) $settings->botToken);
@@ -195,7 +203,8 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
     }
 
     /**
-     * Prove a call Slack posted, then name the record it is about.
+     * Prove a call Slack posted, then name the record it is about; the address check is to be answered
+     * with its challenge.
      *
      * @param  IncomingCall  $call  The call as it arrived.
      */
@@ -207,28 +216,11 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
             return $proven;
         }
         $event = SlackEvent::read($call->body);
-
-        return is_string($event) ? CallProof::refused($event) : CallProof::proven($event->recordKey);
-    }
-
-    /**
-     * The answer to Slack's check of the app's address: the challenge the check carries, once the call is
-     * proven. Slack saves the address only when the call is answered with it.
-     *
-     * @param  IncomingCall  $call  The call as it arrived, with its headers.
-     * @return string|CallProof|Refusal|null The challenge; null when the call is proven and is not the
-     *                                       check; a refused proof; a refusal with code `unavailable`
-     *                                       when it cannot be told now.
-     */
-    public function challengeAnswer(IncomingCall $call): string|CallProof|Refusal|null
-    {
-        $proven = $this->proof->prove($call, SlackSettings::read($this->context->settings));
-        if ($proven !== true) {
-            return $proven;
+        if (is_string($event)) {
+            return CallProof::refused($event);
         }
-        $event = SlackEvent::read($call->body);
 
-        return is_string($event) ? CallProof::refused($event) : $event->challenge;
+        return CallProof::proven($event->recordKey, $event->challenge === null ? null : new CallAnswer($event->challenge, self::CHALLENGE_TYPE));
     }
 
     /**
@@ -273,16 +265,16 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
     }
 
     /**
-     * A message's text as Slack takes it: its subject in bold on a line of its own, then its text, each
-     * with `&`, `<` and `>` escaped as Slack documents, so nothing in either is read as a mention, a
-     * channel or a link.
+     * A message's text as Slack takes it: its subject on a line of its own, then its text, each with `&`,
+     * `<` and `>` escaped as Slack documents, so nothing in either is read as a mention, a channel or a
+     * link. The message is posted with Slack's formatting off, so nothing else needs escaping.
      *
      * @param  OutgoingMessage  $message  The message.
      */
     private static function text(OutgoingMessage $message): string
     {
         $escape = static fn (string $text): string => str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text);
-        $subject = $message->subject === null || trim($message->subject) === '' ? '' : '*'.$escape(trim($message->subject))."*\n";
+        $subject = $message->subject === null || trim($message->subject) === '' ? '' : $escape(trim($message->subject))."\n";
 
         return $subject.$escape($message->text);
     }

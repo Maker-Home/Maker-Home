@@ -1,0 +1,88 @@
+{{--
+    A person's second factors (docs/design.md SEC-2, SEC-21, SEC-59): what is set up, a way to set up
+    another, to remove one and to make new recovery codes. A person with no second factor proves each
+    change with the password in use; one with a second factor gives it first, on the step's page.
+--}}
+@extends('signIn.layout')
+
+@section('title', 'Your second factor')
+
+@section('content')
+    @if ($forRole)
+        <p data-testid="role-needs-second-factor"><strong>You hold a role. Its powers start once you set up a second factor.</strong></p>
+    @endif
+    @if (! $setUp)
+        <p>A second factor is a code from an authenticator app on your phone, or a passkey or security key. Once you set one up, you give it each time you sign in.</p>
+    @else
+        <p>You give your second factor each time you sign in, and before a change here.</p>
+    @endif
+    @if ($authenticators !== [])
+        <section aria-labelledby="your-apps">
+            <h2 id="your-apps">Authenticator apps</h2>
+            <ul>
+                @foreach ($authenticators as $authenticator)
+                    <li data-testid="authenticator">
+                        {{ $authenticator->name }}, set up on {{ $authenticator->created_at->format('j F Y') }}
+                        <form method="post" action="/signIn/security/secondFactor/authenticators/{{ $authenticator->public_id }}/remove">
+                            <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                            <button type="submit">Remove {{ $authenticator->name }}</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+    @if ($passkeys !== [])
+        <section aria-labelledby="your-passkeys">
+            <h2 id="your-passkeys">Passkeys and security keys</h2>
+            <ul>
+                @foreach ($passkeys as $passkey)
+                    <li data-testid="passkey">
+                        {{ $passkey->name }}, registered on {{ $passkey->created_at->format('j F Y') }}@if ($passkey->last_used_at !== null), last used on {{ $passkey->last_used_at->format('j F Y') }}@endif
+                        <form method="post" action="/signIn/security/secondFactor/passkeys/{{ $passkey->public_id }}/remove">
+                            <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                            <button type="submit">Remove {{ $passkey->name }}</button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+    <section aria-labelledby="add-one">
+        <h2 id="add-one">{{ $setUp ? 'Add another' : 'Set one up' }}</h2>
+        @if (! $setUp)
+            <p>Type your password to set one up.</p>
+        @endif
+        <form method="post" action="/signIn/security/secondFactor/authenticator">
+            <input type="hidden" name="_token" value="{{ csrf_token() }}">
+            @if (! $setUp)
+                <p>
+                    <label for="authenticator-password">Your password now</label>
+                    <input id="authenticator-password" name="currentPassword" type="password" autocomplete="current-password" required>
+                </p>
+            @endif
+            <p><button type="submit">Set up an authenticator app</button></p>
+        </form>
+        <form method="post" action="/signIn/security/secondFactor/passkey">
+            <input type="hidden" name="_token" value="{{ csrf_token() }}">
+            @if (! $setUp)
+                <p>
+                    <label for="passkey-password">Your password now</label>
+                    <input id="passkey-password" name="currentPassword" type="password" autocomplete="current-password" required>
+                </p>
+            @endif
+            <p><button type="submit">Register a passkey or security key</button></p>
+        </form>
+    </section>
+    @if ($setUp)
+        <section aria-labelledby="recovery-codes">
+            <h2 id="recovery-codes">Recovery codes</h2>
+            <p data-testid="unused-recovery-codes">You have {{ $unusedRecoveryCodes }} unused {{ $unusedRecoveryCodes === 1 ? 'code' : 'codes' }}. New codes replace them all.</p>
+            <form method="post" action="/signIn/security/secondFactor/recoveryCodes">
+                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                <p><button type="submit">Make new recovery codes</button></p>
+            </form>
+        </section>
+    @endif
+    <p><a href="/signIn/security">Back to sign-in and security</a></p>
+@endsection

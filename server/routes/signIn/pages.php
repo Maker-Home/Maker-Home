@@ -48,7 +48,6 @@ Route::middleware([PageHeaders::class, AnswerAsPage::class, StartSession::class,
 
         Route::get('/links/{secret}', [LinkPage::class, 'open'])->middleware($limited);
         Route::get('/linkNotWorking', [LinkPage::class, 'notWorking']);
-        Route::get('/secondFactorUnavailable', [LinkPage::class, 'secondFactorUnavailable']);
 
         Route::get('/emailedLink', [EmailedLinkPage::class, 'show']);
         Route::post('/emailedLink', [EmailedLinkPage::class, 'press'])->middleware($limited);

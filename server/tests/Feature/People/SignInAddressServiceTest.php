@@ -53,7 +53,6 @@ final class SignInAddressServiceTest extends PeopleTestCase
             'contactPointId' => $point->public_id,
             'signInAddressChangeId' => $change->public_id,
             'idCheckId' => null,
-            'signInSessionId' => null,
         ]], $hooks);
         $this->assertSame($person->id, $change->person_id);
         $this->assertNull($change->previous_address);
@@ -162,14 +161,17 @@ final class SignInAddressServiceTest extends PeopleTestCase
         $old = $this->signIns->of($person);
         $this->hooks->announced = [];
 
-        $check = $this->signIns->recordIdSeen($person, 'Government photo ID', $volunteer);
-        $outcome = $this->signIns->changeForAnother($person, $this->address(), $check);
+        $address = $this->address();
+        $check = $this->signIns->recordIdSeen($person, 'Government photo ID', $volunteer, $address, false);
+        $outcome = $this->signIns->changeForAnother($person, $address, $check);
 
         $this->assertSame(SignInAddressOutcome::Changed, $outcome);
         $stored = $this->stored(SignInAddressCheck::class)->whereKey($check->id)->firstOrFail();
         $this->assertSame('Government photo ID', $stored->id_kind_seen);
         $this->assertSame($volunteer->id, $stored->seen_by_person_id);
         $this->assertSame($person->id, $stored->person_id);
+        $this->assertSame($address, $stored->new_address);
+        $this->assertNotNull($stored->used_at);
         $this->assertSame(1, $this->entries('signInAddressCheck', $check->public_id, 'created'));
         $change = $this->announcedChange();
         $this->assertSame([[
@@ -177,7 +179,6 @@ final class SignInAddressServiceTest extends PeopleTestCase
             'contactPointId' => $this->signIns->of($person)?->public_id,
             'signInAddressChangeId' => $change->public_id,
             'idCheckId' => $check->public_id,
-            'signInSessionId' => null,
         ]], $this->announced(HookName::SignInAddressChanged));
         $this->assertSame($old?->value, $change->previous_address);
         $this->assertSame($check->id, $change->sign_in_address_check_id);
@@ -186,19 +187,53 @@ final class SignInAddressServiceTest extends PeopleTestCase
     public function test_an_id_check_allows_one_change_only(): void
     {
         $person = $this->fixture->withSignIn();
-        $check = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person());
-        $this->assertSame(SignInAddressOutcome::Changed, $this->signIns->changeForAnother($person, $this->address(), $check));
+        $address = $this->address();
+        $check = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person(), $address, false);
+        $this->assertSame(SignInAddressOutcome::Changed, $this->signIns->changeForAnother($person, $address, $check));
         $now = $this->signIns->of($person);
         $this->hooks->announced = [];
 
-        $again = $this->signIns->changeForAnother($person, $this->address(), $check);
+        $again = $this->signIns->changeForAnother($person, $address, $check);
 
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame(RefusalCode::UnknownReference, $again->code);
         $this->assertSame($now?->value, $this->signIns->of($person)?->value);
         $this->assertSame([], $this->hooks->announced);
-        $fresh = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person());
-        $this->assertSame(SignInAddressOutcome::Changed, $this->signIns->changeForAnother($person, $this->address(), $fresh));
+        $next = $this->address();
+        $fresh = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person(), $next, false);
+        $this->assertSame(SignInAddressOutcome::Changed, $this->signIns->changeForAnother($person, $next, $fresh));
+    }
+
+    public function test_a_confirmation_that_changes_nothing_still_uses_the_check(): void
+    {
+        $person = $this->fixture->withSignIn();
+        $taken = (string) $this->signIns->of($this->fixture->withSignIn())?->value;
+        $check = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person(), $taken, false);
+        $this->assertSame(SignInAddressOutcome::Taken, $this->signIns->changeForAnother($person, $taken, $check));
+
+        $again = $this->signIns->changeForAnother($person, $taken, $check);
+
+        $this->assertInstanceOf(Refusal::class, $again);
+        $this->assertSame(RefusalCode::UnknownReference, $again->code);
+    }
+
+    public function test_an_id_check_allows_only_its_own_address_and_only_while_it_is_fresh(): void
+    {
+        $person = $this->fixture->withSignIn();
+        $before = $this->signIns->of($person)?->value;
+        $address = $this->address();
+        $check = $this->signIns->recordIdSeen($person, 'Passport', $this->fixture->person(), $address, false);
+
+        $other = $this->signIns->changeForAnother($person, $this->address(), $check);
+        $this->assertInstanceOf(Refusal::class, $other);
+        $this->assertSame(RefusalCode::UnknownReference, $other->code);
+
+        $this->travel($this->settings->integer('idCheckSeconds') + 1)->seconds();
+        $late = $this->signIns->changeForAnother($person, $address, $check);
+        $this->assertInstanceOf(Refusal::class, $late);
+        $this->assertSame(RefusalCode::UnknownReference, $late->code);
+        $this->assertSame($before, $this->signIns->of($person)?->value);
+        $this->assertNull($this->stored(SignInAddressCheck::class)->whereKey($check->id)->firstOrFail()->used_at);
     }
 
     public function test_a_change_waits_for_another_change_of_the_same_person(): void
@@ -228,7 +263,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
     {
         $person = $this->fixture->person();
         $someoneElse = $this->fixture->person();
-        $check = $this->signIns->recordIdSeen($someoneElse, 'Passport', $this->fixture->person());
+        $check = $this->signIns->recordIdSeen($someoneElse, 'Passport', $this->fixture->person(), $this->address(), false);
 
         $this->expectException(\LogicException::class);
         $this->signIns->changeForAnother($person, $this->address(), $check);

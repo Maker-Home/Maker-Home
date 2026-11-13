@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\SignIn;
 
 use App\Enums\SignIn\SignInFactor;
+use App\Models\People\Person;
 use App\Models\SignIn\FreshProof;
 use App\Models\SignIn\SignInSession;
 use App\Support\Refusal;
@@ -17,8 +18,8 @@ use App\Support\SignInPages\SignInInProgress;
  * The sign-in pages ask it once a password or an emailed link has proven the person. It answers either
  * that no step is needed, and the pages finish the sign-in themselves with the one factor, or the
  * address on the sign-in pages to send the browser to, where the second factor is given. It is asked the
- * same before a fresh proof is recorded, and before a signed-in person changes their password or sign-in
- * address on the security page. The pages that take the second factor call {@see finishSignIn()} or
+ * same before a fresh proof is recorded, and before a signed-in person changes their password, sign-in
+ * address or second factors on the security page. The pages that take the second factor call {@see finishSignIn()} or
  * {@see finishProof()} once it is proven. A binding never lets a person who has a second factor through
  * on one factor: where it cannot check one, it sends the browser to a page that says so and finishes
  * nothing.
@@ -41,13 +42,23 @@ interface SecondFactorStep
     public function forProof(FreshProof $proof): ?string;
 
     /**
-     * Where to send the browser before a signed-in person changes their password or their sign-in address
-     * on the security page; null when they have no second factor, so the password they typed proves them.
-     * The pages make no such change while this names a page.
+     * Where to send the browser before a signed-in person changes their password, their sign-in address
+     * or their second factors on the security page; null when they have no second factor, so the password
+     * they typed proves them, or when they have just given it in that browser for this one change, which
+     * the answer uses up (SEC-59: each time). The pages make no such change while this names a page.
      *
      * @param  SignInSession  $session  The browser's live sign-in session.
      */
     public function forChange(SignInSession $session): ?string;
+
+    /**
+     * Where to lead a person just signed in from a set-up link, before anything else: the page that sets
+     * up a second factor when they hold a role and have none, since a role's powers are live only with
+     * one (SEC-2, SEC-21, OPS-31); null otherwise.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function forSetUp(Person $person): ?string;
 
     /**
      * Finish a sign-in in progress once the second factor is proven: the browser's sign-in session,

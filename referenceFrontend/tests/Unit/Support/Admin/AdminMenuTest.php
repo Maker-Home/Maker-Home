@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use PHPUnit\Framework\TestCase;
@@ -33,5 +34,36 @@ final class AdminMenuTest extends TestCase
 
         $this->expectException(\LogicException::class);
         $menu->add(new AdminMenuEntry('Queues again', 'admin.queues', 20));
+    }
+
+    public function test_a_person_is_offered_an_entry_only_when_they_hold_its_permission(): void
+    {
+        $menu = new AdminMenu;
+        $menu->add(new AdminMenuEntry('Home', 'admin.home', 0));
+        $menu->add(new AdminMenuEntry('Settings', 'admin.settings', 70, PermissionKey::SystemSettingView));
+        $menu->add(new AdminMenuEntry('Jobs', 'admin.jobs', 71, PermissionKey::SystemJobView));
+        $asked = [];
+
+        $offered = $menu->entriesFor(static function (PermissionKey $permission) use (&$asked): bool {
+            $asked[] = $permission;
+
+            return $permission === PermissionKey::SystemJobView;
+        });
+
+        $this->assertSame(['Home', 'Jobs'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $offered));
+        $this->assertSame([PermissionKey::SystemSettingView, PermissionKey::SystemJobView], $asked, 'Only an entry that names a permission is asked about.');
+    }
+
+    public function test_a_person_is_offered_the_entries_that_ask_nothing_and_those_whose_permission_they_hold(): void
+    {
+        $menu = new AdminMenu;
+        $menu->add(new AdminMenuEntry('Home', 'admin.home', 0));
+        $menu->add(new AdminMenuEntry('Providers', 'admin.providers', 70, PermissionKey::SystemProviderView));
+        $menu->add(new AdminMenuEntry('Imports', 'admin.imports', 78, PermissionKey::SystemImportView));
+
+        $offered = $menu->entriesFor(static fn (PermissionKey $permission): bool => $permission === PermissionKey::SystemImportView);
+
+        $this->assertSame(['Home', 'Imports'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $offered));
+        $this->assertSame(['Home'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $menu->entriesFor(static fn (PermissionKey $permission): bool => false)));
     }
 }

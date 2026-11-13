@@ -16,9 +16,11 @@ use App\Support\Refusal;
 
 /**
  * Change a person's contact details and emergency contact (docs/design.md MEM-13, PRM-15): the person
- * changes their own, a guardian keeps a young person's up to date, and an admin changes anyone's, as the
- * permission function says. Only the details sent change. Refused while the import source is in charge
- * of the person's details (MIG-25).
+ * changes their own, a guardian keeps their child's up to date, and an admin changes anyone's, as the
+ * permission function says. Only the details sent change. While the import source is in charge of the
+ * person's details, a change of a field the import brings, the email address or the phone number, is
+ * refused; a postal address and an emergency contact, which the import never brings, are entered here
+ * (MIG-25).
  */
 final readonly class UpdatePersonDetails
 {
@@ -38,14 +40,16 @@ final readonly class UpdatePersonDetails
      *
      * @param  UpdatePersonDetailsRequest  $request  What to change.
      * @param  PersonRecord  $personId  The person the path named.
-     * @return Person|Refusal A refusal with code `inChargeElsewhere` while the import source keeps the details.
+     * @return Person|Refusal A refusal with code `inChargeElsewhere` for a change of the email address or
+     *                        the phone number while the import source keeps the details.
      */
     public function __invoke(UpdatePersonDetailsRequest $request, PersonRecord $personId): Person|Refusal
     {
-        if ($this->charge->isInChargeElsewhere($personId)) {
+        $change = $request->change();
+        if (($change->changesEmail || $change->changesPhone) && $this->charge->isInChargeElsewhere($personId)) {
             return ImportCharge::refusal();
         }
 
-        return Person::of($this->views->of($this->people->changeDetails($personId, $request->change()), Caller::of($request)));
+        return Person::of($this->views->of($this->people->changeDetails($personId, $change), Caller::of($request)));
     }
 }

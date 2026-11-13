@@ -12,12 +12,14 @@ use App\Enums\Catalogue\Permission;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
 
 /**
  * mergePeople and mergePeopleWithSignIn (docs/design.md MEM-14, PRM-2, SEC-59): a merge of two records
  * where neither has a sign-in is a members manager's; one where either has a sign-in belongs to the
  * other operation, a system admin's, with a fresh proof each time, and keeps exactly the sign-in chosen.
- * Both keep both histories, and two people in different households are not merged.
+ * Both keep both histories, and two people in different households, or with different dates of birth,
+ * are not merged. Nobody merges their own record, and a merge that moves a role is a system admin's.
  */
 final class MergeOperationsTest extends PeopleOperationsTestCase
 {
@@ -92,6 +94,59 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
         $this->assertNull($this->fresh($elsewhere)->merged_into_person_id);
     }
 
+    public function test_nobody_merges_their_own_record_through_either_operation(): void
+    {
+        $manager = $this->staff(Level::Manage, [Permission::MembersPersonMergeWithSignIn]);
+        $as = $this->signedIn($manager);
+        $other = $this->person();
+        $entries = $this->auditCount();
+
+        $this->callOperation('POST', '/api/v1/people/'.$manager->public_id.'/merges', ['mergedPersonId' => $other->public_id], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/signInMerges', ['mergedPersonId' => $manager->public_id, 'keepSignInOfPersonId' => $other->public_id], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+
+        $this->assertNull($this->fresh($other)->merged_into_person_id);
+        $this->assertNull($this->fresh($manager)->merged_into_person_id);
+        $this->assertSame($entries, $this->auditCount());
+    }
+
+    public function test_a_merge_that_moves_a_role_belongs_to_a_system_admin_through_either_operation(): void
+    {
+        $manager = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonMergeWithSignIn]));
+        $holder = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
+        $this->give($holder, $this->role(['events' => Level::View->value]));
+        $plain = $this->person();
+        $signsIn = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
+
+        $this->callOperation('POST', '/api/v1/people/'.$plain->public_id.'/signInMerges', ['mergedPersonId' => $holder->public_id, 'keepSignInOfPersonId' => $holder->public_id], $manager)
+            ->assertStatus(403)->assertJsonPath('error.code', 'roleHolder');
+        $roleOnly = $this->person();
+        $this->give($roleOnly, $this->role(['events' => Level::View->value]));
+        $this->callOperation('POST', '/api/v1/people/'.$plain->public_id.'/merges', ['mergedPersonId' => $roleOnly->public_id], $manager)
+            ->assertStatus(403)->assertJsonPath('error.code', 'roleHolder');
+        $this->assertNull($this->fresh($holder)->merged_into_person_id);
+        $this->assertNull($this->fresh($roleOnly)->merged_into_person_id);
+
+        $admin = $this->admin();
+        $this->give($admin, $this->role(['members' => Level::Manage->value], [Permission::MembersPersonMergeWithSignIn]));
+        $this->callOperation('POST', '/api/v1/people/'.$signsIn->public_id.'/signInMerges', ['mergedPersonId' => $holder->public_id, 'keepSignInOfPersonId' => $holder->public_id], $this->signedIn($admin))
+            ->assertStatus(200);
+        $this->assertSame($signsIn->id, $this->fresh($holder)->merged_into_person_id);
+    }
+
+    public function test_a_merge_of_two_records_with_different_dates_of_birth_is_refused(): void
+    {
+        $as = $this->signedIn($this->staff(Level::Manage));
+        $kept = $this->person(30);
+        $merged = $this->person(31);
+
+        $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merges', ['mergedPersonId' => $merged->public_id], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'dateOfBirthConflict');
+
+        $this->assertNull($this->fresh($merged)->merged_into_person_id);
+    }
+
     public function test_a_member_merging_answers_the_same_for_another_person_s_record_and_one_that_does_not_exist(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
@@ -103,5 +158,13 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
             $this->assertSame($missing->json(), $other->json());
         }
         $this->assertNull($this->fresh($payer)->merged_into_person_id);
+    }
+
+    /**
+     * How many entries the audit trail holds.
+     */
+    private function auditCount(): int
+    {
+        return DB::table('audit_entries')->count();
     }
 }

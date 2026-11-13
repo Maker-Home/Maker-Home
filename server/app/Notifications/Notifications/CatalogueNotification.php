@@ -74,8 +74,9 @@ final class CatalogueNotification extends Notification
     }
 
     /**
-     * The channel class to try when one fails (NTF-6): the next allowed after it; null when there is
-     * none, for a notice that went on every channel already, and for a test send.
+     * The channel class to try when one fails (NTF-6): the next allowed after it, or, when it is no longer
+     * allowed (its address was listed for a bounce), the first allowed; null when there is none, for a
+     * notice that went on every channel already, and for a test send.
      *
      * @param  Channel  $failed  The channel that failed.
      * @return ?class-string
@@ -87,7 +88,7 @@ final class CatalogueNotification extends Notification
         }
         $allowed = $this->allowedChannels();
         $at = array_search($failed, $allowed, true);
-        $next = $at === false ? null : ($allowed[$at + 1] ?? null);
+        $next = $at === false ? ($allowed[0] ?? null) : ($allowed[$at + 1] ?? null);
 
         return $next === null ? null : self::channelClass($next);
     }

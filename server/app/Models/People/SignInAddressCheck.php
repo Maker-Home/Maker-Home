@@ -17,20 +17,25 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * That a photo ID was seen before a person's sign-in address was changed for them (docs/design.md
- * MEM-21, D119): whose, what kind of document, by whom, and when (`created_at`). No image and no number
- * from the document is kept here. Made only through {@see SignInAddressService}, which demands one for
- * every change made for another person.
+ * MEM-21, D119): whose, what kind of document, by whom, and when (`created_at`), with the one address it
+ * allows that person to be given, whether the volunteer held the global admin permission, and when it
+ * was used. No image and no number from the document is kept here. Made only through
+ * {@see SignInAddressService}, which demands one for every change made for another person and lets each
+ * allow one confirmation, of that address, while it is fresh.
  *
  * @property int $id
  * @property string $public_id
  * @property int $person_id The person whose ID was seen.
  * @property string $id_kind_seen The kind of document, as the volunteer named it.
  * @property int $seen_by_person_id The volunteer who checked it against the person in front of them.
+ * @property ?string $new_address The address it allows them to be given; null on a check made before checks named one, which allows nothing.
+ * @property ?bool $by_system_admin Whether the volunteer held the global admin permission when they checked it.
+ * @property ?CarbonImmutable $used_at When a confirmation used it, whatever came of it.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('sign_in_address_checks')]
-#[Fillable(['person_id', 'id_kind_seen', 'seen_by_person_id'])]
+#[Fillable(['person_id', 'id_kind_seen', 'seen_by_person_id', 'new_address', 'by_system_admin', 'used_at'])]
 final class SignInAddressCheck extends Model implements AuditedRecord
 {
     use Audited;
@@ -50,6 +55,9 @@ final class SignInAddressCheck extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'id_kind_seen' => AuditClass::Ordinary,
             'seen_by_person_id' => AuditClass::Ordinary,
+            'new_address' => AuditClass::Sensitive,
+            'by_system_admin' => AuditClass::Ordinary,
+            'used_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -80,6 +88,8 @@ final class SignInAddressCheck extends Model implements AuditedRecord
         return [
             'person_id' => 'integer',
             'seen_by_person_id' => 'integer',
+            'by_system_admin' => 'boolean',
+            'used_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

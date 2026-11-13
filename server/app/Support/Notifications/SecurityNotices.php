@@ -10,20 +10,35 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Services\Notifications\NoticeValues;
+use App\Services\Notifications\Receivers\KeyMakerOfHook;
 use App\Services\Notifications\Receivers\MergeReceivers;
+use App\Services\Notifications\Receivers\MessageAddressChangeReceivers;
 use App\Services\Notifications\Receivers\PersonOfHook;
+use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Notifications\Receivers\SignInAddressChangeReceivers;
+use App\Support\Permissions\StartingRoles;
 
 /**
- * The notices of this phase (docs/design.md MSG-2, NTF-3, NTF-9): the security notices, each told to the
- * person it is about, and what a merge tells. None can be switched off, since each is about the person's
- * own security; a changed sign-in address and a reset second factor go on every channel the person has,
- * whatever they chose, since the one channel they chose may be the one an intruder reads. Each goes at
- * once, by email or a chat direct message, and is filled with the person's name, the organization's name
- * and when it happened. None carries a link.
+ * The notices of this phase (docs/design.md MSG-2, NTF-3, NTF-5, NTF-9, D127): the security notices,
+ * each told to the person it is about, what a merge tells, and what the board is told.
+ *
+ * None can be switched off, since each is about the person's own security; a changed sign-in address
+ * and a reset second factor go on every channel the person has, whatever they chose, since the one
+ * channel they chose may be the one an intruder reads. Each goes at once, by email or a chat direct
+ * message, and is filled with the person's name, the organization's name and when it happened. None
+ * carries a link. A notice of a person's goes to their sign-in address as well as to the address their
+ * messages go to ({@see PersonOfHook}); one about an integration key goes to its maker
+ * ({@see KeyMakerOfHook}).
+ *
+ * The board's role is told, after the fact, when someone is made a system admin and when a key that
+ * reads personal data is made (D127, NTF-5): each holder by name, with the name of the person it is
+ * about.
  */
 final readonly class SecurityNotices
 {
+    /** The parameters a person typed in a notice to the board, with their neutral text. */
+    private const array TYPED_FOR_ROLES = [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person'];
+
     /**
      * Every entry.
      *
@@ -39,6 +54,9 @@ final readonly class SecurityNotices
             self::notice('security.signInAddressChanged', HookName::SignInAddressChanged, 'Your sign-in address was changed',
                 'Hello {name}. The address you sign in to your {organization} account with was changed at {when}. This message goes to the old address and the new one. If you did not ask for it, tell an admin at once.',
                 SignInAddressChangeReceivers::class, everywhere: true),
+            self::notice('security.messageAddressChanged', HookName::PersonUpdated, 'The address for your messages was changed',
+                'Hello {name}. The email address your {organization} messages go to was changed at {when}. This message goes to that address and to the one you sign in with. If you did not change it, tell an admin at once.',
+                MessageAddressChangeReceivers::class),
             self::notice('security.secondFactorSetUp', HookName::SecondFactorSetUp, 'A second factor was set up',
                 'Hello {name}. A second factor was set up on your {organization} account at {when}. If it was not you, tell an admin at once.'),
             self::notice('security.secondFactorRemoved', HookName::SecondFactorRemoved, 'A second factor was removed',
@@ -51,12 +69,18 @@ final readonly class SecurityNotices
             self::notice('security.roleEnded', HookName::RoleEnded, 'A role of yours ended',
                 'Hello {name}. A role you held in {organization} ended at {when}.'),
             self::notice('security.integrationKeyMade', HookName::IntegrationKeyCreated, 'An integration key was made',
-                'Hello {name}. An integration key was made with your {organization} account at {when}. If it was not you, tell an admin at once.'),
+                'Hello {name}. An integration key was made with your {organization} account at {when}. If it was not you, tell an admin at once.',
+                KeyMakerOfHook::class),
             self::notice('security.integrationKeyRevoked', HookName::IntegrationKeyRevoked, 'An integration key was revoked',
-                'Hello {name}. An integration key made with your {organization} account was revoked at {when}.'),
+                'Hello {name}. An integration key made with your {organization} account was revoked at {when}.',
+                KeyMakerOfHook::class),
             self::notice('people.merged', HookName::PersonMerged, 'Your records were merged',
                 'Hello {name}. Two records of yours at {organization} were made into one at {when}. Where one of them signed in with an address of its own, that address no longer signs in. If this is wrong, tell an admin.',
                 MergeReceivers::class),
+            self::toBoard('board.systemAdminMade', HookName::RoleGranted, ['carriesGlobalAdmin' => true], 'Someone was made a system admin',
+                'Hello {name}. {person} was given a role that makes them a system admin of {organization} at {when}.'),
+            self::toBoard('board.personalDataKeyMade', HookName::IntegrationKeyCreated, ['readsPersonalData' => true], 'A key that reads personal data was made',
+                'Hello {name}. {person} made an integration key that reads personal data in {organization} at {when}.'),
         ];
     }
 
@@ -83,6 +107,35 @@ final readonly class SecurityNotices
             timing: Timing::AtOnce,
             defaults: [new Wording(Channel::Email, $subject, $body), new Wording(Channel::ChatDirectMessage, null, $body)],
             samples: NoticeValues::SAMPLES,
+            typedParameters: NoticeValues::TYPED,
+        );
+    }
+
+    /**
+     * One notice to the board's role about what a hook of the facts given says (D127).
+     *
+     * @param  string  $key  Its key.
+     * @param  HookName  $hook  The hook that causes it.
+     * @param  array<string, bool>  $onlyWhen  The facts the hook carries when the board is told.
+     * @param  string  $subject  Its subject by email.
+     * @param  string  $body  Its body on both channels.
+     */
+    private static function toBoard(string $key, HookName $hook, array $onlyWhen, string $subject, string $body): NotificationEntry
+    {
+        return new NotificationEntry(
+            key: $key,
+            hook: $hook,
+            receivers: RoleHoldersOfEntry::class,
+            audience: Audience::Role,
+            channels: [Channel::Email, Channel::ChatDirectMessage],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [new Wording(Channel::Email, $subject, $body), new Wording(Channel::ChatDirectMessage, null, $body)],
+            samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person'],
+            roleNames: [StartingRoles::BOARD],
+            typedParameters: self::TYPED_FOR_ROLES,
+            onlyWhen: $onlyWhen,
         );
     }
 }

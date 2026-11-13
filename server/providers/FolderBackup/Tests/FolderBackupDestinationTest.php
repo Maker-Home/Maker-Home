@@ -21,9 +21,10 @@ use Tests\Support\Integrations\MemoryProviderStore;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The folder destination (docs/design.md OPS-34, D180) passes the `backupDestination` conformance suite
- * with the abilities its manifest declares, writes only to a folder that is fit, refuses one inside the
- * application's own folders, and never leaves a copy cut short standing as a backup.
+ * The folder destination (docs/design.md OPS-34, D180, R85) passes the `backupDestination` conformance
+ * suite with the abilities its manifest declares, writes only to a folder that is fit and holds its
+ * marker, refuses one inside the application's own folders, never leaves a copy cut short standing as a
+ * backup, removes what a killed store left, and never leaves a backup unlisted.
  */
 final class FolderBackupDestinationTest extends BackupDestinationConformance
 {
@@ -111,6 +112,7 @@ final class FolderBackupDestinationTest extends BackupDestinationConformance
     {
         $inside = $this->application.'/backups';
         mkdir($inside);
+        touch($inside.'/'.FolderBackupDestination::MARKER);
         $destination = $this->destinationWriting($inside);
 
         $stored = $destination->store($this->backup('refused', 'bytes'));
@@ -120,7 +122,7 @@ final class FolderBackupDestinationTest extends BackupDestinationConformance
         $this->assertSame(RefusalCode::Unavailable, $stored->code);
         $this->assertStringContainsString("inside the application's own folder", $stored->message);
         $this->assertFalse($test->passed);
-        $this->assertSame([], glob($inside.'/*') ?: []);
+        $this->assertSame([], $this->contents($inside));
     }
 
     /**
@@ -152,7 +154,55 @@ final class FolderBackupDestinationTest extends BackupDestinationConformance
         $outcome = $this->destinationWriting($this->folder)->selfTest();
 
         $this->assertTrue($outcome->passed);
-        $this->assertSame([], array_values(array_diff(scandir($this->folder) ?: [], ['.', '..'])));
+        $this->assertSame([], $this->contents($this->folder));
+    }
+
+    /**
+     * A folder without its marker is refused as a drive that may not be mounted, and nothing is written.
+     */
+    public function test_a_folder_without_its_marker_is_refused_as_a_drive_that_may_not_be_mounted(): void
+    {
+        $unmounted = $this->makeFolder('mountPoint', false);
+        $destination = $this->destinationWriting($unmounted);
+
+        $stored = $destination->store($this->backup('unmounted', 'bytes'));
+        $test = $destination->selfTest();
+
+        $this->assertInstanceOf(Refusal::class, $stored);
+        $this->assertSame("The backup folder {$unmounted} holds no marker file .mh-backup-folder: the drive may not be mounted. Once it is, the operator creates that file in the folder on the drive itself, once.", $stored->message);
+        $this->assertFalse($test->passed);
+        $this->assertSame($stored->message, $test->detail);
+        $this->assertSame([], array_values(array_diff(scandir($unmounted) ?: [], ['.', '..'])));
+    }
+
+    /**
+     * What a killed store left is removed by the next store.
+     */
+    public function test_the_copy_a_killed_store_left_is_removed_by_the_next_store(): void
+    {
+        file_put_contents($this->folder.'/.database-killed.mhbk.partial', 'half a backup');
+        file_put_contents($this->folder.'/.database-killed.mhbk.meta.json.partial', '{"name"');
+
+        $stored = $this->destination()->store($this->backup('next', 'bytes'));
+
+        $this->assertInstanceOf(StoredBackup::class, $stored);
+        $this->assertSame([], glob($this->folder.'/.*.partial') ?: []);
+    }
+
+    /**
+     * A backup whose description cannot be written is removed again, never left unlisted.
+     */
+    public function test_a_backup_whose_description_cannot_be_written_is_removed_again(): void
+    {
+        $backup = $this->backup('undescribed', 'bytes');
+        mkdir($this->folder.'/'.$backup->name.'.meta.json');
+
+        $stored = $this->destination()->store($backup);
+
+        $this->assertInstanceOf(Refusal::class, $stored);
+        $this->assertStringContainsString('could not be written', $stored->message);
+        $this->assertFileDoesNotExist($this->folder.'/'.$backup->name);
+        $this->assertSame([], glob($this->folder.'/.*.partial') ?: []);
     }
 
     /**
@@ -166,7 +216,7 @@ final class FolderBackupDestinationTest extends BackupDestinationConformance
         $stored = $this->destination()->store($wrong);
 
         $this->assertInstanceOf(Refusal::class, $stored);
-        $this->assertSame([], array_values(array_diff(scandir($this->folder) ?: [], ['.', '..'])));
+        $this->assertSame([], $this->contents($this->folder));
     }
 
     /**
@@ -250,14 +300,29 @@ final class FolderBackupDestinationTest extends BackupDestinationConformance
     }
 
     /**
-     * A new folder of the run's own.
+     * What a folder holds, but for its marker.
+     *
+     * @param  string  $folder  The folder.
+     * @return list<string>
+     */
+    private function contents(string $folder): array
+    {
+        return array_values(array_diff(scandir($folder) ?: [], ['.', '..', FolderBackupDestination::MARKER]));
+    }
+
+    /**
+     * A new folder of the run's own, holding the marker the operator places, unless told not to.
      *
      * @param  string  $stem  Its name's stem.
+     * @param  bool  $marked  Whether it holds the marker.
      */
-    private function makeFolder(string $stem): string
+    private function makeFolder(string $stem, bool $marked = true): string
     {
         $folder = sys_get_temp_dir().'/'.$stem.'-'.bin2hex(random_bytes(6));
         mkdir($folder, 0o700);
+        if ($marked) {
+            touch($folder.'/'.FolderBackupDestination::MARKER);
+        }
 
         return (string) realpath($folder);
     }

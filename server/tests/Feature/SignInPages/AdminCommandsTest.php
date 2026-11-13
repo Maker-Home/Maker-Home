@@ -8,7 +8,6 @@ use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\OperatorFacts;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignInPages\LinkKind;
@@ -122,7 +121,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $browser = $this->app->make(SignInSessions::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $signedIn = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken();
-        $key = $this->app->make(IntegrationKeyService::class)->make('Sample key '.Str::random(6), IntegrationKeyKind::General, [Permission::MembersPersonList], null, null, $for->publicId());
+        $key = $this->app->make(IntegrationKeyService::class)->make('Sample key '.Str::random(6), [Permission::MembersPersonList], null, null, $for->publicId());
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
 
         [$withoutFor] = $this->runCommand('mh:admin:sign-everyone-out');
@@ -137,7 +136,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->assertSame(0, (new SignInSession)->newQuery()->whereNull('ended_at')->count(), 'Every session and personal token ended.');
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
-        $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($key->text->text()), 'An integration key still works.');
+        $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($key->text->text(), '192.0.2.40'), 'An integration key still works.');
         $entry = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $browser->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame('commandLine', $entry->actor_kind);

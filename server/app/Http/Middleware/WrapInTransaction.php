@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Contracts\ActorContext;
 use App\Contracts\FreshProofVerifier;
+use App\Contracts\IntegrationKeyVerifier;
 use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\TokenScope;
@@ -16,6 +17,7 @@ use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\PeopleAnswered;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\Actor;
@@ -36,6 +38,10 @@ use Symfony\Component\HttpFoundation\Response;
  * The operation and its answer then run inside the transaction. A successful answer commits, keeping the
  * first answer to an idempotency key in the same transaction; any other answer, a refusal or a failure,
  * rolls everything back, the claim on a proof included, so a refused call changes nothing.
+ *
+ * A successful answer to a key alone, from an operation whose permission reads personal data, that held
+ * people's records is an export, written on the audit path in the same transaction before it commits:
+ * the key, the operation, how many people and the address the answer went to (REP-7, AUD-2, PRM-12).
  */
 final readonly class WrapInTransaction
 {
@@ -46,6 +52,7 @@ final readonly class WrapInTransaction
      * @param  OperationDeclarations  $operations  Names the operation.
      * @param  IdempotencyKeyStore  $idempotency  Keeps the first answer to a key.
      * @param  Context  $context  Laravel's Context, which holds the request id.
+     * @param  IntegrationKeyVerifier  $keys  Records a key's export.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -54,6 +61,7 @@ final readonly class WrapInTransaction
         private OperationDeclarations $operations,
         private IdempotencyKeyStore $idempotency,
         private Context $context,
+        private IntegrationKeyVerifier $keys,
     ) {}
 
     /**
@@ -74,7 +82,14 @@ final readonly class WrapInTransaction
 
                 return new RefusalResponse(StandardRefusals::freshProofNeeded());
             }
-            $response = $this->actors->actingAs($actor, static fn (): Response => $next($request));
+            $response = $this->actors->actingAs($actor, function () use ($next, $request): Response {
+                $response = $next($request);
+                if ($response->isSuccessful()) {
+                    $this->recordKeyExport($request);
+                }
+
+                return $response;
+            });
         } catch (\Throwable $thrown) {
             $this->database->rollBack();
 
@@ -92,6 +107,26 @@ final readonly class WrapInTransaction
         $this->database->commit();
 
         return $response;
+    }
+
+    /**
+     * Record the answer to a key alone as an export, where it held people's records and the operation's
+     * permission reads personal data.
+     *
+     * @param  Request  $request  The request, answered.
+     */
+    private function recordKeyExport(Request $request): void
+    {
+        $caller = Caller::of($request);
+        $route = $request->route();
+        $people = PeopleAnswered::of($request);
+        if ($caller->credential !== CredentialKind::IntegrationKey || $caller->integrationKeyId === null || $people === 0 || ! $route instanceof Route) {
+            return;
+        }
+        if ($this->operations->read($route)->permission?->readsPersonalData() !== true) {
+            return;
+        }
+        $this->keys->recordExport($caller->integrationKeyId, $people, AddressFacts::of($request)->callerAddress());
     }
 
     /**

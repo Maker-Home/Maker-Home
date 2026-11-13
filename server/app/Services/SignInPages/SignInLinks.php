@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
+use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\People\SignInAddresses;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\SignInPages\LinkKind;
@@ -31,6 +33,11 @@ use Psr\Clock\ClockInterface;
  * works until the end its kind's setting gave it when it was made. Making a new link changes no other:
  * asking again never cancels a link that has not run out, so a person who knows only someone's address
  * cannot keep them from signing in.
+ *
+ * Using a link that was sent to an address takes that address off the do-not-send list, in the same
+ * transaction (MSG-6, R79): the address has shown that it receives and that its owner wants the mail. A
+ * confirming link was sent to the new address it confirms; a sign-in, reset or proof link to the
+ * person's sign-in address. A set-up link is printed for an admin and sent to no address.
  */
 final readonly class SignInLinks
 {
@@ -43,6 +50,8 @@ final readonly class SignInLinks
      * @param  SettingsReader  $settings  How long each kind lives.
      * @param  RandomSource  $random  The secrets.
      * @param  SignInPagesAddresses  $addresses  The link's address.
+     * @param  DoNotSend  $doNotSend  The list a used link's address leaves.
+     * @param  SignInAddresses  $signInAddresses  The address a link of most kinds was sent to.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -50,6 +59,8 @@ final readonly class SignInLinks
         private SettingsReader $settings,
         private RandomSource $random,
         private SignInPagesAddresses $addresses,
+        private DoNotSend $doNotSend,
+        private SignInAddresses $signInAddresses,
     ) {}
 
     /**
@@ -154,7 +165,8 @@ final readonly class SignInLinks
     }
 
     /**
-     * Use a link up, now, in one transaction joined to the caller's.
+     * Use a link up, now, in one transaction joined to the caller's, and take the address it was sent
+     * to off the do-not-send list.
      *
      * @param  SignInLink  $link  The link.
      * @return bool False when it was used already, or has run out, so nothing it does may be done.
@@ -169,9 +181,31 @@ final readonly class SignInLinks
             $stored->used_at = $this->now();
             $stored->save();
             $link->setRawAttributes($stored->getAttributes(), true);
+            $sentTo = $this->sentTo($stored);
+            if ($sentTo !== null) {
+                $this->doNotSend->liftForUsedLink($sentTo);
+            }
 
             return true;
         });
+    }
+
+    /**
+     * The address a link was sent to; null for a set-up link, which is sent to none.
+     *
+     * @param  SignInLink  $link  The link.
+     */
+    private function sentTo(SignInLink $link): ?string
+    {
+        if ($link->kind === LinkKind::SetUp) {
+            return null;
+        }
+        if ($link->kind === LinkKind::SignInAddress) {
+            return $link->new_address;
+        }
+        $person = Person::query()->whereKey($link->person_id)->first();
+
+        return $person === null ? null : $this->signInAddresses->of($person)?->value;
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Services\Contract;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Support\Api\AnswerWriter;
+use App\Support\Api\OpaqueAnswer;
 use App\Support\Api\Page;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\Visibility;
@@ -54,7 +55,9 @@ final readonly class TypeSchemas
      *
      * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
      * @param  SchemaRegistry  $registry  Where named schemas go.
-     * @return array{schema: ?array<string, mixed>} The body's schema; null when it answers with no body.
+     * @return array{schema: ?array<string, mixed>, opaque?: bool} The body's schema; null when it answers
+     *                                                             with no body; `opaque` when it answers
+     *                                                             with no body or a body of a provider's.
      *
      * @throws ContractError When the return type is not one an operation may declare.
      */
@@ -81,6 +84,14 @@ final readonly class TypeSchemas
         }
         // A refusal, or a refusal answered with headers of its own (`Retry-After`), is not the answer's body.
         $names = array_values(array_filter($names, static fn (string $name): bool => $name !== Refusal::class && $name !== RefusalResponse::class));
+        if (in_array(OpaqueAnswer::class, $names, true)) {
+            // A provider's own answer, or none: the one answer that is either.
+            if (array_diff($names, [OpaqueAnswer::class, 'null']) !== [] || ! in_array('null', $names, true)) {
+                throw new ContractError(["{$where} answers a provider's body, and so answers it or none and nothing else"]);
+            }
+
+            return ['schema' => null, 'opaque' => true];
+        }
         if (count($names) !== 1) {
             throw new ContractError(["{$where} names more than one answer besides a refusal"]);
         }

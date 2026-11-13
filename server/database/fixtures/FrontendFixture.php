@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -89,7 +88,7 @@ final readonly class FrontendFixture
         $key = $this->keys->liveKeyOf($frontendKey);
         if ($key === null) {
             $maker = $this->people->person(40, 'Sample Frontend Keeper');
-            $key = $this->keys->makeKnown($text, self::NAME, IntegrationKeyKind::Frontend, [Permission::SystemCallerAddressState], $maker->publicId())->key;
+            $key = $this->keys->makeKnown($text, self::NAME, [Permission::SystemCallerAddressState], $maker->publicId())->key;
         }
 
         return ['client' => $client, 'integrationKey' => $key];

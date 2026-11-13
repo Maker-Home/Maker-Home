@@ -12,6 +12,7 @@ use App\Enums\CredentialKind;
 use App\Enums\WorkingTable;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
+use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\OpaqueBodyOperation;
@@ -37,7 +38,8 @@ use Laravel\Passport\Guards\TokenGuard;
  * and only a bearer token that is there: the guard is never asked about a request without one, an
  * empty one included, so the cookie Passport's guard would accept names nobody (API-16). A provider's
  * outside system calling in is nobody, and neither header is read for it: what it sends there is its own
- * proof, for the provider's code (INT-9, SEC-26). Each good call stamps its session as used.
+ * proof, for the provider's code (INT-9, SEC-26). Each good call stamps its session as used. A good key
+ * beside a refused token is kept on the request, so the refusal is counted where the key's caller is.
  */
 final readonly class PassportCallerIdentifier implements CallerIdentifier
 {
@@ -70,14 +72,14 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
         if (OpaqueBodyOperation::is($request)) {
             return Caller::nobody();
         }
-        $keyId = null;
+        $key = null;
         if ($request->headers->has(KeyOnlyCallerIdentifier::KEY_HEADER)) {
-            $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER));
+            $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER), AddressFacts::of($request)->callerAddress());
             if ($key === null) {
                 return StandardRefusals::noCredential();
             }
-            $keyId = $key->id;
         }
+        $keyId = $key?->id;
         if (! $request->headers->has('Authorization')) {
             return $keyId === null ? Caller::nobody() : new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId);
         }
@@ -85,6 +87,8 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
         // `Bearer ,` gives an empty token, and the guard would then read its cookie.
         $token = $bearer === null || $bearer === '' ? null : $this->tokenOf($request);
         if ($token === null) {
+            $key?->keepBesideRefusedToken($request);
+
             return StandardRefusals::noCredential();
         }
         $this->sessions->touch($token->session);

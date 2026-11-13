@@ -11,7 +11,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Filling wording in (docs/design.md NTF-1, SEC-19): every value in its place, text a person wrote never
- * markup in an HTML form or on chat, and a subject on one line.
+ * markup in the HTML form of an email, chat handed the plain text for its transport to escape (R82), and
+ * a subject on one line.
  */
 final class WordingRendererTest extends TestCase
 {
@@ -24,12 +25,12 @@ final class WordingRendererTest extends TestCase
         $this->assertSame("Hello A &quot;B&quot; &lt;c&gt; &amp; &lt;you&gt;.<br>\nOpen https://example.org/?a=1&amp;b=2.", $rendered->html);
     }
 
-    public function test_chat_escapes_what_a_chat_transport_reads_as_markup_in_the_wording_and_the_values_and_has_no_html(): void
+    public function test_chat_is_handed_plain_text_as_written_for_its_transport_to_escape_and_has_no_html(): void
     {
-        $rendered = (new WordingRenderer)->render(new Wording(Channel::ChatDirectMessage, null, 'Hi <{name}> & bye'), ['name' => '<!channel> & co']);
+        $rendered = (new WordingRenderer)->render(new Wording(Channel::ChatDirectMessage, 'About <{name}>', 'Hi <{name}> & *bye*'), ['name' => '<!channel> & co']);
 
-        $this->assertNull($rendered->subject);
-        $this->assertSame('Hi &lt;&lt;!channel&gt; &amp; co&gt; &amp; bye', $rendered->text);
+        $this->assertSame('About <<!channel> & co>', $rendered->subject);
+        $this->assertSame('Hi <<!channel> & co> & *bye*', $rendered->text);
         $this->assertNull($rendered->html);
     }
 

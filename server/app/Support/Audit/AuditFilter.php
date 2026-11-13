@@ -26,6 +26,7 @@ final readonly class AuditFilter
      * @param  ?string  $requestId  Only entries this request led to (LOG-2).
      * @param  ?string  $aboutPersonId  Only entries about this person: done to their record (of kind `$personRecordKind`), by them, or for them.
      * @param  string  $personRecordKind  The kind of record a person is.
+     * @param  list<string>  $mergedPersonIds  The ids of the records merged into that person, whose entries are theirs too (MEM-14, R73).
      */
     public function __construct(
         public ?\DateTimeImmutable $from = null,
@@ -39,6 +40,7 @@ final readonly class AuditFilter
         public ?string $requestId = null,
         public ?string $aboutPersonId = null,
         public string $personRecordKind = 'person',
+        public array $mergedPersonIds = [],
     ) {}
 
     /**
@@ -53,14 +55,16 @@ final readonly class AuditFilter
     }
 
     /**
-     * Everything about one person: done to their record, done by them, and done for them.
+     * Everything about one person: done to their record, done by them, and done for them, under their
+     * own id or under the id of a record merged into theirs, which the people part answers.
      *
      * @param  string  $personId  The person's public id.
      * @param  string  $personRecordKind  The kind of record a person is.
+     * @param  list<string>  $mergedPersonIds  The ids of the records merged into theirs.
      */
-    public static function forPerson(string $personId, string $personRecordKind = 'person'): self
+    public static function forPerson(string $personId, string $personRecordKind = 'person', array $mergedPersonIds = []): self
     {
-        return new self(aboutPersonId: $personId, personRecordKind: $personRecordKind);
+        return new self(aboutPersonId: $personId, personRecordKind: $personRecordKind, mergedPersonIds: $mergedPersonIds);
     }
 
     /**

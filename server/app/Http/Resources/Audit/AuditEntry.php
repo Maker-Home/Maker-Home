@@ -46,18 +46,22 @@ final readonly class AuditEntry
      * The answer for an entry as the reader shows it.
      *
      * @param  AuditEntryView  $entry  The entry.
+     * @param  array<string, string>  $keptFor  For a person's id that names a record merged into another,
+     *                                          the id of the person kept, which the answer names in its
+     *                                          place; the entry as stored is never changed (R73).
      *
      * @throws \LogicException When an id the trail keeps is not a public id, which only a broken row can be.
      */
-    public static function of(AuditEntryView $entry): self
+    public static function of(AuditEntryView $entry, array $keptFor = []): self
     {
         $actor = $entry->actor;
+        $person = static fn (?string $id): ?PublicId => self::idOrNull($id === null ? null : ($keptFor[$id] ?? $id));
 
         return new self(
             self::id($entry->id),
             $entry->at,
             $entry->kind,
-            new AuditActor($actor->kind, self::idOrNull($actor->personId), self::idOrNull($actor->integrationKeyId), self::idOrNull($actor->forPersonId), $actor->cause),
+            new AuditActor($actor->kind, $person($actor->personId), self::idOrNull($actor->integrationKeyId), $person($actor->forPersonId), $actor->cause),
             new AuditCredential($actor->credentialKind, $actor->scope === null ? null : TokenScope::tryFrom($actor->scope)),
             $actor->operationId,
             new AuditRecord($entry->recordKind, self::id($entry->recordId)),

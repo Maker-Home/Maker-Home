@@ -10,6 +10,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
+use App\Support\Api\Caller;
 use App\Support\People\PersonMerge;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Refusal;
@@ -18,8 +19,10 @@ use Illuminate\Database\ConnectionInterface;
 /**
  * Merging two people (docs/design.md MEM-14): the one place it is done, in one transaction.
  *
- * It locks both people's rows, in row-key order so two merges cannot wait on each other, and reads
- * again that both still stand. Every part's holder is asked first whether it can take the merge, so a
+ * Nobody merges their own record (PRM-7): a caller who is one of the two is refused before anything
+ * is read. It locks both people's rows, in row-key order so two merges cannot wait on each other, reads
+ * again that both still stand, and reads both rows again under the lock, so what the holders compare
+ * and fill is what is stored. Every part's holder is asked first whether it can take the merge, so a
  * refusal leaves nothing written; each is told whose sign-in is kept ({@see PersonMerge}). The sign-in
  * not kept loses its mark before anything moves, so the kept person never has two, and the change is
  * written as a sign-in address change of the kept person holding the released address, where no later
@@ -48,20 +51,26 @@ final readonly class PersonMergeService implements PersonMerger
      * @param  Person  $kept  The record kept.
      * @param  Person  $merged  The record merged into it.
      * @param  ?Person  $keepSignInOf  Whose sign-in is kept.
+     * @param  ?Caller  $by  Who asks for the merge.
      */
     #[\Override]
-    public function merge(Person $kept, Person $merged, ?Person $keepSignInOf = null): Person|Refusal
+    public function merge(Person $kept, Person $merged, ?Person $keepSignInOf = null, ?Caller $by = null): Person|Refusal
     {
         if ($kept->id === $merged->id) {
             return new Refusal(RefusalCode::SameRecord, 'A record is not merged into itself.', 'The two records named are one record.');
         }
+        if ($by?->personId !== null && in_array($by->personId->value, [$kept->public_id, $merged->public_id], true)) {
+            return new Refusal(RefusalCode::OwnRecord, 'You cannot merge your own record. Another admin does.', 'The caller is one of the two records named, and nobody merges their own (PRM-7).');
+        }
 
-        return $this->database->transaction(function () use ($kept, $merged, $keepSignInOf): Person|Refusal {
+        return $this->database->transaction(function () use ($kept, $merged, $keepSignInOf, $by): Person|Refusal {
             $standing = Person::query()->whereKey([$kept->id, $merged->id])->whereNull('merged_into_person_id')
                 ->orderBy('id')->lockForUpdate()->pluck('id')->all();
             if (count($standing) !== 2) {
                 return $this->unknown('One of the two records was merged already.');
             }
+            $kept->refresh();
+            $merged->refresh();
             $keptSignIn = $this->signIns->of($kept);
             $mergedSignIn = $this->signIns->of($merged);
             if ($keptSignIn !== null || $mergedSignIn !== null) {
@@ -79,7 +88,7 @@ final readonly class PersonMergeService implements PersonMerger
             } elseif ($keepSignInOf !== null && ! in_array($keepSignInOf->id, [$kept->id, $merged->id], true)) {
                 return $this->unknown('The sign-in kept is one of the two records\' own.');
             }
-            $merge = new PersonMerge($merged, $kept, $keepSignInOf);
+            $merge = new PersonMerge($merged, $kept, $keepSignInOf, $by);
             foreach ($this->holders->all() as $holder) {
                 $refusal = $holder->refusalToMerge($merge);
                 if ($refusal !== null) {

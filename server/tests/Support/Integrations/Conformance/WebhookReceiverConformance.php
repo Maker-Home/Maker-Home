@@ -93,6 +93,7 @@ abstract class WebhookReceiverConformance extends TestCase
         $this->assertNotInstanceOf(Refusal::class, $proof);
         $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
         $this->assertSame('record-1', $proof->recordKey);
+        $this->assertNull($proof->answer, 'An ordinary call is answered with no body.');
     }
 
     public function test_a_forged_call_is_refused_with_a_reason(): void
@@ -102,6 +103,7 @@ abstract class WebhookReceiverConformance extends TestCase
         $this->assertNotInstanceOf(Refusal::class, $proof);
         $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
         $this->assertNotSame('', (string) $proof->reason);
+        $this->assertNull($proof->answer, 'A call not proven is given no answer of the provider\'s.');
     }
 
     public function test_a_genuine_call_signed_long_before_it_arrives_is_refused_with_a_reason(): void

@@ -43,7 +43,7 @@ final readonly class KeyOnlyCallerIdentifier implements CallerIdentifier
         if (! $request->headers->has(self::KEY_HEADER)) {
             return Caller::nobody();
         }
-        $key = $this->keys->verify((string) $request->headers->get(self::KEY_HEADER));
+        $key = $this->keys->verify((string) $request->headers->get(self::KEY_HEADER), AddressFacts::of($request)->callerAddress());
         if ($key === null) {
             return StandardRefusals::noCredential();
         }

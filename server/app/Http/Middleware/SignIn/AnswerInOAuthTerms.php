@@ -20,9 +20,16 @@ use Symfony\Component\HttpFoundation\Response;
  * headers kept, so a caller over the limit is answered 429 with `Retry-After` and the error `slow_down`.
  * A failure thrown behind it, which Laravel has already logged and drawn as its own page, is answered
  * `server_error` with status 500, saying nothing of what went wrong.
+ *
+ * It is the first of the layer's global steps, so it sees every answer that leaves either OAuth address,
+ * a refusal by a global step (a blocked address, a request too large, the time limit) included; for any
+ * other address it does nothing.
  */
 final readonly class AnswerInOAuthTerms
 {
+    /** The two OAuth addresses, as the request's path is matched. */
+    public const array ADDRESSES = ['oauth/token', 'oauth/authorize'];
+
     /**
      * Write a refusal of the steps behind it, or a failure thrown behind it, as OAuth's.
      *
@@ -32,6 +39,9 @@ final readonly class AnswerInOAuthTerms
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        if (! $request->is(...self::ADDRESSES)) {
+            return $response;
+        }
         if (($response instanceof JsonResponse || $response instanceof LaravelResponse) && $response->exception !== null) {
             return new JsonResponse(['error' => 'server_error', 'error_description' => 'The server failed unexpectedly.'], 500, ['Cache-Control' => 'no-store']);
         }

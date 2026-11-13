@@ -12,8 +12,8 @@
  * listing the folder, under /api/v1 and in the `api` group. A sign-in page is a route in
  * routes/signIn/<part>.php, loaded the same way; each such file names its own middleware.
  *
- * The layer is middleware, and its order is fixed here and nowhere else. Every request first: its id and
- * log line, the time limit, no-store, the size limit, and the connection. Laravel's middleware that
+ * The layer is middleware, and its order is fixed here and nowhere else. Every request first: the
+ * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the time limit, no-store, the size limit, and the connection. Laravel's middleware that
  * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
  * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
  * of the priority list: who the caller is, the caller's address, the rate limit, the scope, the
@@ -43,6 +43,7 @@ use App\Http\Middleware\MarkNoStore;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\ResolvePathRecords;
+use App\Http\Middleware\SignIn\AnswerInOAuthTerms;
 use App\Http\Middleware\TraceRequest;
 use App\Http\Middleware\WrapInTransaction;
 use App\Support\Api\ExceptionAnswers;
@@ -77,6 +78,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->use([
+            AnswerInOAuthTerms::class,
             TraceRequest::class,
             LimitRequestTime::class,
             MarkNoStore::class,

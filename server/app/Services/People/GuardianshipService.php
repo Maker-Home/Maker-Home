@@ -14,11 +14,13 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * Guardians on record (docs/design.md AGE-8): the one place a guardian is tied to a young person or
- * untied. Adulthood and being under 18 are read from recorded dates of birth through
- * {@see PersonAges}, never assumed. Each change first reads both people's rows under a lock, so a tie
- * is never made to a person merged into another ({@see RecordGone}) and two ties of one young person
- * take turns: the second finds the first and changes nothing.
+ * Guardians on record (docs/design.md AGE-8): the one place a guardian is tied to a child or untied,
+ * and the one answer to who a person's guardians and children are. Adulthood and being under 18 are
+ * read from recorded dates of birth through {@see PersonAges}, never assumed, and a tie is answered on
+ * both sides only while the child is under 18, so both sides empty on the eighteenth birthday by
+ * themselves (AGE-7) and the row stays as history. Each change first reads both people's rows under a
+ * lock, so a tie is never made to a person merged into another ({@see RecordGone}) and two ties of one
+ * child take turns: the second finds the first and changes nothing.
  */
 final readonly class GuardianshipService implements Guardianships
 {
@@ -34,10 +36,10 @@ final readonly class GuardianshipService implements Guardianships
     ) {}
 
     /**
-     * Tie a guardian to a young person.
+     * Tie a guardian to a child.
      *
      * @param  Person  $guardian  The adult.
-     * @param  Person  $person  The young person.
+     * @param  Person  $person  The child.
      *
      * @throws RecordGone When either was merged into another person.
      */
@@ -68,7 +70,7 @@ final readonly class GuardianshipService implements Guardianships
      * Untie a guardian.
      *
      * @param  Person  $guardian  The guardian.
-     * @param  Person  $person  The young person.
+     * @param  Person  $person  The child.
      *
      * @throws RecordGone When either was merged into another person.
      */
@@ -88,7 +90,7 @@ final readonly class GuardianshipService implements Guardianships
     }
 
     /**
-     * The guardians on record.
+     * The guardians on record, while the person is under 18.
      *
      * @param  Person  $person  The person.
      * @return list<Person>
@@ -96,19 +98,22 @@ final readonly class GuardianshipService implements Guardianships
     #[\Override]
     public function guardiansOf(Person $person): array
     {
+        if (! $this->ages->isKnownUnder18($person)) {
+            return [];
+        }
         $ids = Guardianship::query()->where('person_id', $person->id)->pluck('guardian_person_id')->all();
 
         return $this->people($ids);
     }
 
     /**
-     * The people under 18 a person is a guardian of.
+     * The children under 18 a person is a guardian of.
      *
      * @param  Person  $guardian  The guardian.
      * @return list<Person>
      */
     #[\Override]
-    public function youngPeopleOf(Person $guardian): array
+    public function childrenOf(Person $guardian): array
     {
         $ids = Guardianship::query()->where('guardian_person_id', $guardian->id)->pluck('person_id')->all();
 
@@ -119,7 +124,7 @@ final readonly class GuardianshipService implements Guardianships
      * The tie between two people, if there is one.
      *
      * @param  Person  $guardian  The guardian.
-     * @param  Person  $person  The young person.
+     * @param  Person  $person  The child.
      */
     private function tie(Person $guardian, Person $person): ?Guardianship
     {

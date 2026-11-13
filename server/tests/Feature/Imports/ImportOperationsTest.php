@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Imports\ImportRunState;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
-use App\Models\Imports\ImportRun;
 use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportRunRecord;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,7 +26,7 @@ use Illuminate\Support\Facades\DB;
 final class ImportOperationsTest extends ImportsTestCase
 {
     /** The fields of a run, in order. */
-    private const array RUN_FIELDS = ['id', 'providerId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount'];
+    private const array RUN_FIELDS = ['id', 'providerId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount'];
 
     public function test_a_run_is_started_as_a_dry_run_by_default_handed_to_a_worker_and_answered_as_declared(): void
     {
@@ -50,7 +52,8 @@ final class ImportOperationsTest extends ImportsTestCase
         $read = $this->callOperation('GET', '/api/v1/importRuns/'.$runId, headers: $as);
 
         $read->assertStatus(200)->assertJsonPath('state', 'finished')->assertJsonPath('unplacedCount', 1)->assertJsonPath('possibleDuplicateCount', 0)
-            ->assertJsonPath('comparison.0', ['measure' => 'people', 'source' => 2, 'here' => 1]);
+            ->assertJsonPath('comparison.0', ['measure' => 'people', 'source' => 2, 'here' => 1])
+            ->assertJsonPath('failure', null)->assertJsonPath('madeCount', 1)->assertJsonPath('changedCount', 0)->assertJsonPath('unchangedCount', 0)->assertJsonPath('refusedCount', 0);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
         $this->assertSame(0, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->count(), 'A dry run writes nothing.');
 
@@ -86,18 +89,18 @@ final class ImportOperationsTest extends ImportsTestCase
         $first = $this->importFrom($source, true);
         $second = $this->importFrom($source, true);
         $this->importFrom($other, true);
-        $waiting = $this->runs()->start($source, true, null, null, false);
-        $this->assertInstanceOf(ImportRun::class, $waiting);
+        $waiting = $this->runs()->start($source, true, null, null);
+        $this->assertInstanceOf(ImportRunRecord::class, $waiting);
 
         $page = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value.'&state=finished&limit=1', headers: $as);
 
         $page->assertStatus(200);
         $this->assertSame('no-store', $page->headers->get('Cache-Control'));
         $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
-        $page->assertJsonPath('items.0.id', $second->public_id);
+        $page->assertJsonPath('items.0.id', $second->publicId->value);
         $this->assertSame(self::RUN_FIELDS, array_keys((array) $page->json('items.0')));
         $next = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value.'&state=finished&limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $as);
-        $next->assertStatus(200)->assertJsonPath('items.0.id', $first->public_id)->assertJsonCount(1, 'items');
+        $next->assertStatus(200)->assertJsonPath('items.0.id', $first->publicId->value)->assertJsonCount(1, 'items');
         $waitingOnly = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value.'&state=waiting', headers: $as);
         $waitingOnly->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.state', ImportRunState::Waiting->value);
 
@@ -113,20 +116,20 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('u1', ''), self::personRecord('u2', 'Lark Sample', [ImportFields::DATE_OF_BIRTH => 'the thirty-first']), self::personRecord('u3', 'Moss Sample'));
         $run = $this->importFrom($source, true);
 
-        $read = $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id, headers: $as);
-        $first = $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id.'/unplacedRecords?limit=1', headers: $as);
+        $read = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value, headers: $as);
+        $first = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?limit=1', headers: $as);
 
-        $read->assertStatus(200)->assertJsonPath('id', $run->public_id)->assertJsonPath('unplacedCount', 2)->assertJsonPath('dryRun', true);
+        $read->assertStatus(200)->assertJsonPath('id', $run->publicId->value)->assertJsonPath('unplacedCount', 2)->assertJsonPath('dryRun', true);
         $first->assertStatus(200)->assertJsonPath('items.0', ['kind' => 'people', 'sourceReference' => 'u1', 'reason' => 'It has no name.']);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
-        $second = $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id.'/unplacedRecords?cursor='.urlencode((string) $first->json('nextCursor')), headers: $as);
+        $second = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?cursor='.urlencode((string) $first->json('nextCursor')), headers: $as);
         $second->assertStatus(200)->assertJsonPath('items.0.reason', 'Its day of birth is not a day.')->assertJsonPath('nextCursor', null);
 
         $unknown = $this->ids->next()->value;
         $this->callOperation('GET', '/api/v1/importRuns/'.$unknown, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/importRuns/'.$unknown.'/unplacedRecords', headers: $as)->assertStatus(404);
-        $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id.'?fields=all', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['fields']]]);
-        $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id.'/unplacedRecords?kind=people', headers: $as)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'?fields=all', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['fields']]]);
+        $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?kind=people', headers: $as)->assertStatus(400);
     }
 
     public function test_one_person_is_refreshed_and_another_persons_id_is_answered_as_not_found(): void
@@ -161,6 +164,19 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', ['dryRun' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dryRun']]]);
     }
 
+    public function test_a_failed_run_is_answered_with_why_and_what_it_did(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemImportView]);
+        $this->held->refuse($source->name(), new Refusal(RefusalCode::Unavailable, 'The field map is not set, so nothing is read.', 'Not set.'));
+        $run = $this->importFrom($source, true);
+
+        $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value, headers: $as)->assertStatus(200)
+            ->assertJsonPath('state', 'failed')
+            ->assertJsonPath('failure', 'The source refused a read: The field map is not set, so nothing is read.')
+            ->assertJsonPath('madeCount', 0)->assertJsonPath('refusedCount', 0);
+    }
+
     public function test_each_operation_refuses_what_its_declarations_refuse(): void
     {
         $source = $this->source();
@@ -172,8 +188,8 @@ final class ImportOperationsTest extends ImportsTestCase
         $calls = [
             ['GET', '/api/v1/importRuns', null],
             ['POST', '/api/v1/importRuns', ['providerId' => $source->id->value]],
-            ['GET', '/api/v1/importRuns/'.$run->public_id, null],
-            ['GET', '/api/v1/importRuns/'.$run->public_id.'/unplacedRecords', null],
+            ['GET', '/api/v1/importRuns/'.$run->publicId->value, null],
+            ['GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords', null],
             ['POST', '/api/v1/people/'.$person->public_id.'/importRefreshes', null],
         ];
 

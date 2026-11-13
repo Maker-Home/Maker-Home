@@ -68,6 +68,10 @@ final readonly class AnswerSchemaCheck
             if (! is_array($response)) {
                 return ["{$label} answered {$status}, which it does not declare"];
             }
+            if (($response['content']['*/*']['x-opaqueBody'] ?? false) === true) {
+                // A provider's own body: the contract says nothing of its shape.
+                return [];
+            }
             $schema = $response['content']['application/json']['schema'] ?? null;
             if (! is_array($schema)) {
                 return $content === '' ? [] : ["{$label} answered {$status} with a body, where it declares none"];

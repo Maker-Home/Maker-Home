@@ -10,6 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Services\IncomingWebhooks\IncomingWebhookLocks;
 use App\Services\IncomingWebhooks\IncomingWebhookWorker;
 use App\Support\PublicId;
+use App\Support\RateLimits\IpAddress;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
@@ -100,6 +101,8 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
     public function test_a_call_proven_only_by_asking_back_is_proven_by_the_job_first_and_one_not_confirmed_holds_nothing(): void
     {
         $provider = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $address = '2001:db8:9:'.bin2hex(random_bytes(2)).'::5';
+        $this->withServerVariables(['REMOTE_ADDR' => $address]);
         $this->sendCall($provider->id, (string) json_encode(['record' => 'r3', 'id' => 'forged', 'unsigned' => true, 'genuine' => false]))->assertStatus(204);
         $this->sendCall($provider->id, (string) json_encode(['record' => 'r3', 'id' => 'genuine', 'unsigned' => true]))->assertStatus(204);
 
@@ -109,6 +112,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $rows = $this->rows($provider);
         $this->assertSame(['refused', false, 'Not proven: The sender did not confirm it.'], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->last_error]);
         $this->assertSame(['processed', true], [$rows[1]->state, (bool) $rows[1]->proven]);
+        $this->assertSame(1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'The call refused when its sender was asked back is counted against the address it came from.');
     }
 
     public function test_an_unsigned_call_of_a_provider_that_cannot_ask_back_is_a_fault_at_the_door(): void

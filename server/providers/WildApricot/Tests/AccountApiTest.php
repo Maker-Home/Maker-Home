@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Providers\WildApricot\Tests;
 
+use App\Contracts\Capabilities\ProviderFailure;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\Psr7\Response;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
 use Providers\WildApricot\AccountApi;
@@ -148,5 +152,25 @@ final class AccountApiTest extends TestCase
             $this->assertSame(RefusalCode::Unavailable, $answer->code);
             $this->assertSame($message, $answer->message);
         }
+    }
+
+    /**
+     * An answer that says it is larger than the provider takes is refused as the provider's own fault,
+     * when its headers arrive, through the HTTP library's own handler of a queued answer, which calls the headers callback as a
+     * transport does.
+     */
+    public function test_an_answer_announced_larger_than_the_limit_is_refused_as_the_providers_own_fault_at_its_headers(): void
+    {
+        $handler = new MockHandler([
+            new Response(200, ['Content-Type' => 'application/json'], (string) json_encode(['access_token' => 'token', 'expires_in' => 1800, 'Permissions' => [['AccountId' => 7]]])),
+            new Response(200, ['Content-Type' => 'application/json', 'Content-Length' => (string) (AccountApi::MAXIMUM_BYTES + 1)], '[]'),
+        ]);
+        $http = new Factory;
+        $http->globalMiddleware(static fn (callable $next): callable => $handler);
+        $api = new AccountApi($http, $this->clock, $this->pause);
+
+        $this->expectException(ProviderFailure::class);
+        $this->expectExceptionMessage('The account\'s answer was larger than the provider takes.');
+        $api->contacts(RecordedAccount::KEY, null, 0, 100);
     }
 }

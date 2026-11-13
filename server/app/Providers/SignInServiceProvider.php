@@ -42,6 +42,7 @@ use App\Support\People\PersonReferenceHolders;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 use App\Support\SettingDeclarations;
+use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\NoConsentScreen;
 use App\Support\SignIn\PassportWithoutCommands;
@@ -94,8 +95,8 @@ use League\OAuth2\Server\ResourceServer;
  * ({@see PassportWithoutCommands}).
  *
  * The part binds the caller identifier and the fresh-proof records the API layer stands on, resolves
- * `signInSessionId`, `personalTokenId` and `clientId`, registers its holder for a merge, declares its
- * settings, and registers its listeners for a suspension and a changed sign-in address
+ * `signInSessionId`, `personalTokenId` and `clientId`, registers its holder for a merge and its sealed
+ * signing pair as a store the master key's replacement walks, declares its settings, and registers its listeners for a suspension and a changed sign-in address
  * ({@see EndSessionsOnSuspension}, {@see EndSessionsOnSignInAddressChange}).
  */
 final class SignInServiceProvider extends ServiceProvider
@@ -160,6 +161,7 @@ final class SignInServiceProvider extends ServiceProvider
         $paths->register('clientId', fn (): PathRecordResolver => $this->app->make(ClientPathResolver::class));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignInReferenceHolder::class));
+        $this->app->make(ReencryptableStores::class)->add('tokenSigningKeys', fn (): SigningKeys => $this->app->make(SigningKeys::class));
 
         $listeners = $this->app->make(HookListeners::class);
         $listeners->listen(EndSessionsOnSuspension::HOOK, EndSessionsOnSuspension::class);
@@ -234,15 +236,16 @@ final class SignInServiceProvider extends ServiceProvider
      * The two OAuth addresses, outside the API's group, under OAuth's names (API-14), each limited under
      * the sign-in class before anything else is done (SEC-7): the authorization address by the browser's
      * address, before a browser session is opened for it; the token address by the client it names at its
-     * address ({@see LimitTokenAddress}), and then in one transaction, as the system.
+     * address ({@see LimitTokenAddress}), and then in one transaction, as the system. Both answer in OAuth's
+     * terms through the global step that comes first ({@see AnswerInOAuthTerms}).
      */
     private function registerAddresses(): void
     {
         Route::get('oauth/authorize', [AuthorizationController::class, 'authorize'])
-            ->middleware([AnswerInOAuthTerms::class, RateLimit::using(RateLimitClass::SignIn), StartSession::class, RequireS256Challenge::class])
+            ->middleware([RateLimit::using(RateLimitClass::SignIn), StartSession::class, RequireS256Challenge::class])
             ->name('passport.authorizations.authorize');
         Route::post('oauth/token', [AccessTokenController::class, 'issueToken'])
-            ->middleware([AnswerInOAuthTerms::class, LimitTokenAddress::class, ActAtTokenAddress::class, IssueInOneTransaction::class])
+            ->middleware([LimitTokenAddress::class, ActAtTokenAddress::class, IssueInOneTransaction::class])
             ->name('passport.token');
     }
 }

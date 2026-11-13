@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Roles;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\PermissionCatalogue;
+use App\Support\Admin\FormInput;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/roles/{roleId}`: one role, in the form that changes it, with who holds it a page at a time
+ * (docs/design.md PRM-3, PRM-8), and the way to retire it.
+ */
+final readonly class ShowRole
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PermissionCatalogue  $catalogue  The permissions that stand apart.
+     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PermissionCatalogue $catalogue,
+        private AdminAnswers $answers,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with the holders' cursor in its query.
+     * @param  string  $roleId  The role's id.
+     */
+    public function __invoke(Request $request, string $roleId): Response
+    {
+        $role = $this->api->readRole($roleId);
+        if ($role instanceof Refusal) {
+            return $this->answers->refusedPage($role, 'readRole', 'Role');
+        }
+        $permissions = $this->catalogue->all();
+        if ($permissions instanceof Refusal) {
+            return $this->answers->refusedPage($permissions, 'listPermissions', $role->name);
+        }
+        $holders = $this->api->listGivenRoles($roleId, FormInput::query($request, 'cursor'));
+        if ($holders instanceof Refusal) {
+            return $this->answers->refusedPage($holders, 'listGivenRoles', $role->name);
+        }
+
+        return new Response($this->views->make('admin.roles.show', [
+            'role' => $role,
+            'apart' => PermissionCatalogue::apart($permissions),
+            'holders' => $holders,
+        ])->render());
+    }
+}

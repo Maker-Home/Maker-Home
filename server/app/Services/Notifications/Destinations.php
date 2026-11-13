@@ -6,14 +6,18 @@ namespace App\Services\Notifications;
 
 use App\Contracts\People\PersonRecords;
 use App\Enums\Notifications\Channel;
+use App\Enums\People\ContactPointKind;
+use App\Models\People\Person;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
 
 /**
- * Where a message to a recipient goes on one channel (docs/design.md MSG-1, SLK-2): by email, the
- * address the recipient names or else the one the person's messages go to; by direct message, the
+ * Where a message to a recipient goes on one channel (docs/design.md MSG-1, SLK-2, SEC-14): by email,
+ * the address the recipient names or else the one the person's messages go to; by direct message, the
  * person's account at the first transport in use that carries chat; to a shared place, the place at its
- * transport. Whether the address is on the do-not-send list is not asked here.
+ * transport. An email address is known to be the person's when it is one of their contact points that
+ * was confirmed or that they sign in with; any other, an address named that is no longer on file among
+ * them, is not (R80). Whether the address is on the do-not-send list is not asked here.
  */
 final readonly class Destinations
 {
@@ -49,7 +53,7 @@ final readonly class Destinations
         if ($channel === Channel::Email) {
             $address = $recipient->email ?? $this->people->email($person)?->value;
 
-            return $address === null ? null : new Destination($address, null, null);
+            return $address === null ? null : new Destination($address, null, null, $this->isKnown($person, $address));
         }
         if ($recipient->email !== null) {
             // A notice to one address of the person's goes to that address alone.
@@ -62,5 +66,23 @@ final readonly class Destinations
         }
 
         return null;
+    }
+
+    /**
+     * Whether an email address is one known to be the person's: a contact point of theirs, ignoring case,
+     * that was confirmed or that they sign in with.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $address  The address.
+     */
+    private function isKnown(Person $person, string $address): bool
+    {
+        foreach ($this->people->contactPoints($person) as $point) {
+            if ($point->kind === ContactPointKind::Email && mb_strtolower($point->value) === mb_strtolower($address) && ($point->for_sign_in || $point->confirmed_at !== null)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\PersonAges;
+use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\People\Person;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\People\ChargedPeople;
 
@@ -16,8 +19,9 @@ use Tests\Support\People\ChargedPeople;
  * The operations that make and change a person's record (docs/design.md MEM-1, MEM-13, MEM-14, AGE-1,
  * PRM-15, MIG-25): createPerson warns of likely duplicates; updatePersonDetails is the person's own, a
  * guardian's for a young person and an admin's for anyone; changePersonName and changePersonDateOfBirth
- * are under a role only; and listPossibleDuplicates lists whom a person looks like. Each is refused
- * while the import source is in charge of the person.
+ * are under a role only, and nobody changes their own date of birth; and listPossibleDuplicates lists
+ * whom a person looks like. While the import source is in charge of the person, what it brings is
+ * read-only: the name, the date of birth, the email address and the phone number.
  */
 final class PersonChangesTest extends PeopleOperationsTestCase
 {
@@ -66,7 +70,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->assertNull($this->fresh($person)->emergency_contact_name);
     }
 
-    public function test_a_guardian_keeps_a_young_person_s_details_up_to_date_and_nobody_else_reaches_them(): void
+    public function test_a_guardian_keeps_a_child_s_details_up_to_date_and_nobody_else_reaches_them(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         ['guardian' => $otherGuardian] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
@@ -94,6 +98,63 @@ final class PersonChangesTest extends PeopleOperationsTestCase
 
         $this->assertNull($this->fresh($person)->emergency_contact_phone);
         $this->assertSame($person->name, $this->fresh($person)->name);
+    }
+
+    public function test_while_the_import_is_in_charge_the_postal_address_and_the_emergency_contact_are_still_entered(): void
+    {
+        $person = $this->person();
+        $this->app->instance(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $as = $this->signedIn($person);
+        $address = ['lines' => ['2 Sample Street'], 'city' => 'Sample City', 'region' => 'Sample Region', 'postalCode' => '00000', 'country' => 'US'];
+
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['postalAddress' => $address, 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+1 555 050 0000']], $as)
+            ->assertStatus(200)->assertJsonPath('postalAddress.lines', ['2 Sample Street'])->assertJsonPath('emergencyContact.name', 'Sample Contact');
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, ['email' => null, 'postalAddress' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+
+        $this->assertSame('2 Sample Street', $this->fresh($person)->postal_line_1, 'A change that touches what the import brings changes nothing.');
+    }
+
+    public function test_a_blank_detail_or_date_of_birth_is_refused_and_removes_nothing(): void
+    {
+        $person = $this->person();
+        $own = $this->signedIn($person);
+        $admin = $this->signedIn($this->staff(Level::Work));
+        $path = '/api/v1/people/'.$person->public_id;
+
+        foreach (['email' => ' ', 'phone' => '', 'emergencyContact' => ['name' => ' ', 'phone' => '+1 555 060 0000']] as $field => $value) {
+            $this->callOperation('PATCH', $path, [$field => $value], $own)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        }
+        $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => ''], $admin)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
+
+        $this->assertSame($person->date_of_birth, $this->fresh($person)->date_of_birth);
+        $this->assertNotNull($this->app->make(PersonRecords::class)->email($person));
+    }
+
+    public function test_a_date_of_birth_after_today_is_refused_and_today_is_taken(): void
+    {
+        $admin = $this->signedIn($this->staff(Level::Work));
+        $person = $this->person();
+        $today = $this->app->make(PersonAges::class)->today();
+        $tomorrow = CarbonImmutable::instance($today)->addDay()->format('Y-m-d');
+
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => $tomorrow], $admin)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
+        $this->callOperation('POST', '/api/v1/people', ['name' => 'Sample Future', 'dateOfBirth' => $tomorrow], $admin)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
+        $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/dateOfBirth', ['dateOfBirth' => $today->format('Y-m-d')], $admin)
+            ->assertStatus(200)->assertJsonPath('dateOfBirth', $today->format('Y-m-d'));
+    }
+
+    public function test_nobody_changes_their_own_date_of_birth_whatever_they_hold(): void
+    {
+        $admin = $this->admin();
+        $this->give($admin, $this->role(['members' => Level::Manage->value]));
+        $before = $this->fresh($admin)->date_of_birth;
+
+        $this->callOperation('PUT', '/api/v1/people/'.$admin->public_id.'/dateOfBirth', ['dateOfBirth' => $this->fixture->bornYearsAgo(20)->format('Y-m-d')], $this->signedIn($admin))
+            ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+
+        $this->assertSame($before, $this->fresh($admin)->date_of_birth);
     }
 
     public function test_name_and_date_of_birth_are_corrected_under_a_role_only(): void
@@ -127,10 +188,10 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $as = $this->signedIn($guardian);
 
         foreach ([['PUT', '/name', ['name' => 'X']], ['PUT', '/dateOfBirth', ['dateOfBirth' => null]], ['GET', '/possibleDuplicates', null]] as [$method, $tail, $body]) {
-            $ward = $this->callOperation($method, '/api/v1/people/'.$minor->public_id.$tail, $body, $as);
+            $child = $this->callOperation($method, '/api/v1/people/'.$minor->public_id.$tail, $body, $as);
             $missing = $this->callOperation($method, '/api/v1/people/'.$this->unknownId().$tail, $body, $as);
-            $this->assertSame(403, $ward->getStatusCode(), 'A relationship gives nothing under a role.');
-            $this->assertSame($missing->json(), $ward->json(), 'The answer is the same whether or not the person is on record.');
+            $this->assertSame(403, $child->getStatusCode(), 'A relationship gives nothing under a role.');
+            $this->assertSame($missing->json(), $child->json(), 'The answer is the same whether or not the person is on record.');
         }
     }
 

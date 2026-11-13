@@ -12,6 +12,7 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Hooks\AddWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ChangeWebhookSubscriptionRequest;
 use App\Http\Requests\Hooks\ListWebhookDeliveriesRequest;
@@ -149,7 +150,8 @@ final class HooksRealPermissionsTest extends ApiTestCase
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $viewer)->assertStatus(403);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $manager)->assertStatus(202)->assertJsonPath('state', 'waiting');
 
-        $replayKey = $this->makeKey($manager, ['system.webhookDelivery.replay']);
+        // The delivery log reads personal data, so a key to it comes from a holder of the export permission, with an end (PRM-12).
+        $replayKey = $this->makeKey($this->withRole(Level::Manage, [Permission::ReportsPersonalDataExport]), ['system.webhookDelivery.replay']);
         $viewKey = $this->makeKey($manager, ['system.webhookSubscription.view']);
         $this->app->make(WebhookSender::class)->attempt($deliveryId, 1);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $replayKey)->assertStatus(202);
@@ -166,16 +168,17 @@ final class HooksRealPermissionsTest extends ApiTestCase
      * the system area at the level given and every other area at none.
      *
      * @param  Level  $system  The level in the system area.
+     * @param  list<Permission>  $apart  The role's permissions apart.
      * @return array<string, string> The header that names them.
      */
-    private function withRole(Level $system): array
+    private function withRole(Level $system, array $apart = []): array
     {
         $signedIn = $this->callers->admin();
         $levels = [];
         foreach (Area::cases() as $area) {
             $levels[$area->value] = $area === Area::System ? $system : Level::None;
         }
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), []));
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart));
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
 
         return $signedIn['headers'];
@@ -190,7 +193,7 @@ final class HooksRealPermissionsTest extends ApiTestCase
      */
     private function makeKey(array $as, array $permissions): array
     {
-        $response = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => $permissions], $as);
+        $response = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'permissions' => $permissions, 'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $as);
         $this->assertSame(201, $response->getStatusCode(), (string) $response->getContent());
 
         return ['MH-Integration-Key' => (string) $response->json('key')];

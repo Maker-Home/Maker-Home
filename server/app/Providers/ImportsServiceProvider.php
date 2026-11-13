@@ -8,6 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Jobs\Imports\MirrorImport;
+use App\Jobs\Imports\PurgeImportRuns;
 use App\Services\Imports\ImportedDetailsCharge;
 use App\Services\Imports\ImportRunPathResolver;
 use App\Services\Imports\ImportsReferenceHolder;
@@ -16,6 +17,8 @@ use App\Support\Imports\ImportSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -23,9 +26,10 @@ use Illuminate\Support\ServiceProvider;
  * import source, their links, their comparison, and the mirror as a job a person schedules.
  *
  * It binds the people part's answer to whether an import source is in charge of a person's details, in
- * place of its stand-in. It declares the plan map, resolves the path parameter `importRunId`, registers its holder of
- * references to people for a merge, and registers the mirror as a schedulable job. It schedules nothing
- * itself: which source is mirrored, and how often, is a person's choice (OPS-12).
+ * place of its stand-in. It declares its settings, resolves the path parameter `importRunId`, registers
+ * its holder of references to people for a merge, registers the mirror as a schedulable job, and
+ * schedules the daily purge of old runs (R88). It schedules no mirror itself: which source is mirrored,
+ * and how often, is a person's choice (OPS-12).
  */
 final class ImportsServiceProvider extends ServiceProvider
 {
@@ -39,7 +43,7 @@ final class ImportsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, resolve `importRunId`, and register the holder and the job.
+     * Declare the settings, resolve `importRunId`, register the holder and the job, and schedule the purge.
      */
     public function boot(): void
     {
@@ -47,9 +51,17 @@ final class ImportsServiceProvider extends ServiceProvider
         foreach (ImportSettings::declarations() as $declaration) {
             $settings->declare($declaration);
         }
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(ImportSettings::RUN_SECONDS, static fn (string|int|bool|array $value): ?string => is_int($value) && $value >= ImportSettings::LEAST_RUN_SECONDS && $value <= ImportSettings::MOST_RUN_SECONDS
+            ? null
+            : 'This setting is a whole number of seconds from '.ImportSettings::LEAST_RUN_SECONDS.' to '.ImportSettings::MOST_RUN_SECONDS.'.');
+        $checks->add(ImportSettings::KEEP_DAYS, SettingChecks::atLeast(1));
 
         $this->app->make(PathRecords::class)->register('importRunId', fn (): PathRecordResolver => $this->app->make(ImportRunPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ImportsReferenceHolder::class));
         $this->app->make(SchedulableJobs::class)->register(MirrorImport::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(PurgeImportRuns::class)->daily();
+        });
     }
 }

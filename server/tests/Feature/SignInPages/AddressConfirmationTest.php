@@ -87,7 +87,7 @@ final class AddressConfirmationTest extends SignInPagesTestCase
     private function askFor(Person $person, string $address): void
     {
         DB::transaction(function () use ($person, $address): void {
-            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', $this->people->person());
+            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', $this->people->person(), $address, false);
             $this->app->make(SignInAddressConfirmations::class)->ask($person, $address, $check);
         });
     }

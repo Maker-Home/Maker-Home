@@ -7,6 +7,7 @@ namespace App\Services\IncomingWebhooks;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\NamedLock;
+use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\CallProofVerdict;
@@ -28,7 +29,9 @@ use Psr\Log\LoggerInterface;
  * It takes the record's work lock, so one worker at a time works a record, and calls about other records
  * do not wait for it. It then takes the record's calls in the order they arrived, one at a time, until
  * none waits: a call that is not yet proven is first proven by asking its sender back, and one that is
- * not genuine is refused and holds nothing; each proven call is processed in a transaction of its own,
+ * not genuine is refused and holds nothing, and is counted as a refused credential against the address it
+ * came from, as a call refused at the door is (SEC-28), and so is one whose provider cannot ask back;
+ * each proven call is processed in a transaction of its own,
  * with its row marked processed in the same transaction, so a call is processed whole or not at all. A
  * proven call that fails is marked failed and stops the walk, and it holds every later call about its
  * record until it is replayed.
@@ -69,6 +72,7 @@ final readonly class IncomingWebhookWorker
      * @param  Dispatcher  $jobs  Pushes the record's next job.
      * @param  ClockInterface  $clock  Times the walk.
      * @param  LoggerInterface  $log  The log.
+     * @param  RefusedCredentialLimit  $refusedCredentials  Counts a call refused unproven against its address.
      */
     public function __construct(
         private ProviderRegistry $registry,
@@ -78,6 +82,7 @@ final readonly class IncomingWebhookWorker
         private Dispatcher $jobs,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private RefusedCredentialLimit $refusedCredentials,
     ) {}
 
     /**
@@ -209,6 +214,7 @@ final readonly class IncomingWebhookWorker
     {
         if (! $asksBack) {
             $this->rows->markRefused($row, 'it carries no proof, and its provider cannot ask its sender back.');
+            $this->countRefused($row);
 
             return IncomingWebhookState::Refused;
         }
@@ -231,6 +237,7 @@ final readonly class IncomingWebhookWorker
         }
         if ($proof->verdict !== CallProofVerdict::Proven) {
             $this->rows->markRefused($row, (string) $proof->reason);
+            $this->countRefused($row);
             $this->log->warning('Incoming call refused when its sender was asked back', ['incomingWebhookId' => $row->publicId->value]);
 
             return IncomingWebhookState::Refused;
@@ -238,6 +245,20 @@ final readonly class IncomingWebhookWorker
         $this->rows->markProven($row);
 
         return IncomingWebhookState::Waiting;
+    }
+
+    /**
+     * Count a call refused unproven against the address it came from; one stored before the address was
+     * kept is counted against nothing.
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     */
+    private function countRefused(IncomingWebhookRow $row): void
+    {
+        $address = $this->rows->callerAddressOf($row);
+        if ($address !== null) {
+            $this->refusedCredentials->refusedCredential($address);
+        }
     }
 
     /**

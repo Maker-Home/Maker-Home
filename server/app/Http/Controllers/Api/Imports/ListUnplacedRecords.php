@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Api\Imports;
 
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Imports\UnplacedRecord;
-use App\Models\Imports\ImportRun;
 use App\Services\Imports\ImportRuns;
 use App\Support\Api\Page;
+use App\Support\Imports\ImportRunRecord;
 use App\Support\Refusal;
 
 /**
@@ -26,10 +26,10 @@ final readonly class ListUnplacedRecords
      * One page of them.
      *
      * @param  PagedListRequest  $request  The page.
-     * @param  ImportRun  $importRunId  The run the path named.
+     * @param  ImportRunRecord  $importRunId  The run the path named.
      * @return Page<UnplacedRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function __invoke(PagedListRequest $request, ImportRun $importRunId): Page|Refusal
+    public function __invoke(PagedListRequest $request, ImportRunRecord $importRunId): Page|Refusal
     {
         $page = $this->runs->unplacedPage($importRunId, $request->page());
         if ($page instanceof Refusal) {

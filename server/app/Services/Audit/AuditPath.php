@@ -50,8 +50,9 @@ use Psr\Clock\ClockInterface;
  * referred record's public id, never as a row key ({@see AuditReference}). The entries are written at commit by {@see AuditChainWriter}, so a
  * rolled-back change leaves none.
  *
- * It also removes the values kept apart from a record's entries (AUD-8), which is itself recorded, and
- * records a sensitive reading of a record (AUD-2).
+ * It also removes the values kept apart from a record's entries (AUD-8), which is itself recorded,
+ * records a sensitive reading of a record (AUD-2), and records an export (AUD-2, REP-7): personal data
+ * sent out of the system, with what was sent and where, as the one record that it left.
  */
 final readonly class AuditPath
 {
@@ -343,6 +344,47 @@ final readonly class AuditPath
             $publicId,
             $this->tableOf($model),
             [],
+        ));
+    }
+
+    /**
+     * Record that personal data left the system (AUD-2, REP-7, INT-8): an entry of the kind
+     * `sensitiveRead` and the action `exported`, by whoever is acting, naming the record it was sent
+     * through or about (a webhook subscription, an integration key) and, as ordinary facts beside it,
+     * what was sent and where: how many people it held, the address it went to, and what else the caller
+     * names. Each fact is written as a field with no value before, which is how an entry carries a value.
+     * It is written at commit like any other entry, so an export whose transaction rolls back records
+     * nothing; an export is recorded in the transaction that records it as sent.
+     *
+     * @param  Model  $model  The record, which implements {@see AuditedRecord}.
+     * @param  int  $peopleCount  How many people's data it held.
+     * @param  string  $sentTo  The address it went to.
+     * @param  array<string, string|int|null>  $facts  Other facts of the export, by camelCase name.
+     *
+     * @throws AuditPathViolation Outside a transaction, with nobody acting, or for a model that is not a record.
+     */
+    public function recordExport(Model $model, int $peopleCount, string $sentTo, array $facts = []): void
+    {
+        $record = $this->recordOf($model);
+        $connection = $this->connectionOf($model);
+        $actor = $this->requireContext($connection);
+        $publicId = $model->getAttribute('public_id');
+        if (! is_string($publicId) || $publicId === '') {
+            throw new AuditPathViolation($model::class.' was read without its public id, so its entry could not name the record.');
+        }
+        $changes = [];
+        foreach (['peopleCount' => $peopleCount, 'sentTo' => $sentTo, ...$facts] as $name => $value) {
+            $changes[] = new PendingChange($name, AuditClass::Ordinary, false, null, true, $value);
+        }
+        $connection->holdAuditEntry(new PendingEntry(
+            AuditEntryKind::SensitiveRead,
+            AuditAction::Exported,
+            $actor,
+            $this->now(),
+            $record->auditRecordKind(),
+            $publicId,
+            $this->tableOf($model),
+            $changes,
         ));
     }
 

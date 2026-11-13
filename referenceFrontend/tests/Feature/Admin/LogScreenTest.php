@@ -1,0 +1,83 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+use App\Services\Admin\FreshProofs;
+
+/**
+ * The stored log's screen (docs/design.md LOG-4, SEC-59) through the whole frontend, the API answering
+ * as the designed contract describes listLogEntries, which asks for a recent fresh proof.
+ */
+final class LogScreenTest extends SystemScreenTestCase
+{
+    public function test_each_line_shows_its_level_message_context_and_request(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [[
+            'at' => gmdate('Y-m-d\TH:i:s\Z', time() - 30),
+            'level' => 'warning',
+            'message' => 'A delivery was retried <b>later</b>',
+            'requestId' => 'Request0000000000000000001',
+            'context' => ['subscriptionId' => 'Sub00000000000000000000001', 'attempt' => 2],
+        ]], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/log')->assertOk();
+
+        $response->assertSee('bg-warning-lt', false)->assertSee('A delivery was retried &lt;b&gt;later&lt;/b&gt;', false);
+        $response->assertSee('&quot;attempt&quot;: 2', false);
+        $response->assertSee('href="http://localhost/admin/log?requestId=Request0000000000000000001"', false);
+        $response->assertSee('href="http://localhost/admin/audit?requestId=Request0000000000000000001"', false);
+        self::assertNothingInline($response);
+    }
+
+    public function test_the_search_sends_its_filters(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => 'more']);
+
+        $response = $this->get('/admin/log?level=error&personId='.self::PERSON_ID.'&requestId=Request0000000000000000001')->assertOk();
+
+        $this->assertSame(['requestId' => 'Request0000000000000000001', 'personId' => self::PERSON_ID, 'level' => 'error'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+        $response->assertSee('cursor=more', false)->assertSee('<option value="error" selected>', false);
+    }
+
+    public function test_reading_without_a_recent_proof_goes_to_the_proof_page_and_back_to_the_same_search(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn();
+        $this->freshProofNeededFor('GET', '/api/v1/logEntries');
+
+        $this->get('/admin/log?level=error')->assertRedirectContains('/freshProof/prove?state=');
+
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/freshProofRequests')[0]);
+        $this->assertSame('listLogEntries', $asked['operationId']);
+        $this->assertSame([], $asked['pathParameters']);
+
+        $this->comeBackFromTheProofPage()->assertRedirect('http://localhost/admin/log?level=error');
+        $this->assertEmpty(session(FreshProofs::SESSION_KEY));
+        $this->assertCount(1, $this->sent('GET', '/api/v1/logEntries'), 'The page is opened again by the browser, not by the return.');
+    }
+
+    public function test_a_person_the_api_refuses_sees_its_words_and_no_menu_entry(): void
+    {
+        $this->signInHolding(PermissionKey::SystemAuditView);
+        $this->organizationIn();
+        $this->refuse('GET', '/api/v1/logEntries', 403, 'permissionMissing', 'You may not search the log.');
+
+        $response = $this->get('/admin/log')->assertForbidden();
+
+        $response->assertSee('You may not search the log.')->assertDontSee('<span class="nav-link-title">Log</span>', false);
+    }
+
+    public function test_the_menu_offers_the_log_to_a_person_who_may_search_it(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->homeWithNoQueues();
+        $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">Log</span>', false);
+    }
+}

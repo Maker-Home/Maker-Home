@@ -63,5 +63,6 @@ Route::post('/integrationKeys/{integrationKeyId}/replacements', [ReplaceIntegrat
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::PersonOnlyPermission, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded),
     AnswerStatus::using(201),
 ]);

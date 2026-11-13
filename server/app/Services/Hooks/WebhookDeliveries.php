@@ -37,8 +37,10 @@ use Psr\Clock\ClockInterface;
  * subscription last had a delivery taken is read from here, never stored on the subscription.
  *
  * The log is kept for the days a setting gives: a delivery that is not waiting and has not changed for
- * longer is purged, so a subscription's last delivery is the last one kept. A waiting one is never
- * purged, since its job will still send it.
+ * longer is purged, but for each subscription's newest delivery taken, so when a subscription last had
+ * one still reads true after the purge. A waiting one is never purged, since its job will still send
+ * it. What a delivery of personal data sent is recorded on the audit path as an export when it is
+ * taken ({@see WebhookSender}), so the purge removes no record that the data left.
  */
 final readonly class WebhookDeliveries
 {
@@ -246,7 +248,8 @@ final readonly class WebhookDeliveries
     }
 
     /**
-     * Remove the deliveries that are not waiting and last changed before a moment.
+     * Remove the deliveries that are not waiting and last changed before a moment, but for each
+     * subscription's newest delivery taken, which is what says when it last had one.
      *
      * @param  \DateTimeImmutable  $before  The moment; a delivery changed at it or later stays.
      * @return int How many went.
@@ -256,7 +259,21 @@ final readonly class WebhookDeliveries
         $cutoff = CarbonImmutable::instance($before)->utc()->format(self::MOMENT_FORMAT);
 
         return $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries
-            ->where('state', '!=', WebhookDeliveryState::Waiting->value)->where('updated_at', '<', $cutoff)->delete());
+            ->where('state', '!=', WebhookDeliveryState::Waiting->value)->where('updated_at', '<', $cutoff)
+            ->where(static function (Builder $removable): void {
+                $removable->whereNull('delivered_at')->orWhereExists(static function (Builder $newer): void {
+                    $newer->selectRaw('1')->from('hook_deliveries as newer')
+                        ->whereColumn('newer.webhook_subscription_id', 'hook_deliveries.webhook_subscription_id')
+                        ->whereNotNull('newer.delivered_at')
+                        ->where(static function (Builder $later): void {
+                            $later->whereColumn('newer.delivered_at', '>', 'hook_deliveries.delivered_at')
+                                ->orWhere(static function (Builder $same): void {
+                                    $same->whereColumn('newer.delivered_at', '=', 'hook_deliveries.delivered_at')->whereColumn('newer.id', '>', 'hook_deliveries.id');
+                                });
+                        });
+                });
+            })
+            ->delete());
     }
 
     /**

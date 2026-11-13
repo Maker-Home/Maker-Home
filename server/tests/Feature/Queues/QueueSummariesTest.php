@@ -7,6 +7,7 @@ namespace Tests\Feature\Queues;
 use App\Contracts\ActorContext;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Queues\PostingMode;
+use App\Jobs\Queues\PostQueueItems;
 use App\Jobs\Queues\PostQueueSummaries;
 use App\Services\Queues\QueueSettings;
 use App\Services\Queues\QueueSummaries;
@@ -62,6 +63,41 @@ final class QueueSummariesTest extends QueuesTestCase
         $this->assertSame([], $this->outbox->to($quiet), 'A queue set to post nothing posts nothing.');
     }
 
+    public function test_a_queue_set_to_post_each_item_posts_each_new_item_once_and_nothing_personal(): void
+    {
+        $transport = $this->transport();
+        $place = 'placeholderChannel'.$this->ids->next()->value;
+        // Far enough ahead that every young person other tests left behind is grown and older than the setting.
+        $this->travelTo(CarbonImmutable::now()->addYears(20)->startOfMinute());
+        $before = $this->minorWithoutGuardian();
+        $this->travel(1)->minutes();
+        $settings = $this->app->make(QueueSettings::class);
+        foreach (QueueKey::cases() as $queue) {
+            $declaration = $this->app->make(QueueDeclarations::class)->find($queue);
+            $this->assertNotNull($declaration);
+            $posting = $queue === QueueKey::GuardianMissing ? new QueuePosting(PostingMode::EachItem, [new SharedPlace($transport->id, $place)]) : QueuePosting::none();
+            $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
+        }
+        $this->travel(1)->minutes();
+        $first = $this->minorWithoutGuardian();
+        $second = $this->minorWithoutGuardian();
+
+        $this->runItemsJob();
+        $this->runItemsJob();
+
+        $posts = $this->outbox->to($place);
+        $this->assertCount(2, $posts, 'One post for each of the two items that came since, however often the job runs; none for the one before.');
+        foreach ($posts as $post) {
+            $this->assertSame('Guardian missing: a new item is waiting.', $post->text);
+            foreach ([$before, $first, $second] as $minor) {
+                $this->assertStringNotContainsString($minor->name, $post->text);
+            }
+        }
+        $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === PostQueueItems::key()));
+        $this->assertSame('* * * * *', $events[0]->expression ?? null);
+        $this->assertContains(PostQueueItems::class, $this->app->make(SchedulableJobs::class)->all());
+    }
+
     public function test_the_job_is_scheduled_daily_and_may_be_scheduled_by_a_person(): void
     {
         $this->assertContains(PostQueueSummaries::class, $this->app->make(SchedulableJobs::class)->all());
@@ -72,6 +108,18 @@ final class QueueSummariesTest extends QueuesTestCase
         $this->assertCount(1, $events);
         $this->assertSame('0 0 * * *', $events[0]->expression);
         $this->assertSame(QueueSummaries::NOTIFICATION_KEY, QueueSummaries::notification()->key);
+    }
+
+    /**
+     * Run the job that posts new items as the scheduler does.
+     */
+    private function runItemsJob(): void
+    {
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('scheduledJob:'.PostQueueItems::key()), function (): bool {
+            $this->app->call([new PostQueueItems, 'handle']);
+
+            return true;
+        });
     }
 
     /**

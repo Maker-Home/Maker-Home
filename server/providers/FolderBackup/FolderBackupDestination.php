@@ -18,22 +18,32 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The first backup destination (docs/design.md OPS-34, D180): a folder, set in its settings, on another
- * disk or a network drive. Getting a copy off the premises is left to how that folder is set up.
+ * The first backup destination (docs/design.md OPS-34, D180, R85): a folder, set in its settings, on another
+ * disk or a network drive. Getting a copy off the premises is left to how that folder is set up. In the
+ * containers it is the backups volume, at /var/lib/makerhome/backups in every server service.
+ *
+ * The folder is used only when it holds the marker file `.mh-backup-folder`, which the operator places
+ * on the drive itself once. A drive that is not mounted leaves an empty folder where it should be, on the
+ * server's own disk; without the marker that folder is refused, so no backup is written to the disk it is
+ * meant to outlive. A folder that is not an absolute path to a folder that exists, or that is inside the
+ * application's own folders, is refused too.
  *
  * Each backup is two files in the folder: the backup itself, under its own name, and beside it
  * `<name>.meta.json`, which says what it holds, its size, its SHA-256 and when it was stored, so the
  * folder is listed without reading every backup through. A backup is copied in under a hidden name,
- * checked against its SHA-256 and only then given its own name, so a copy cut short never stands as a
- * backup; its description is written the same way. A folder that is not an absolute path to a folder
- * that exists, or that is inside the application's own folders, is refused: a backup there would be lost
- * with what it is meant to outlive. It holds no schedule and keeps what it is given until the core
- * removes it.
+ * forced to the disk, checked against its SHA-256 and only then given its own name, so a copy cut short
+ * never stands as a backup; its description is written the same way, and a backup whose description
+ * cannot be written is removed again rather than left unlisted. The hidden copies a store that was killed
+ * left behind are removed by the next store. It holds no schedule and keeps what it is given until the
+ * core removes it.
  */
 final readonly class FolderBackupDestination implements BackupDestination
 {
     /** The setting that names the folder. */
     public const string FOLDER_SETTING = 'folder';
+
+    /** The file the operator places in the folder, on the drive itself, once. */
+    public const string MARKER = '.mh-backup-folder';
 
     /** What ends the name of a backup's description. */
     private const string META_SUFFIX = '.meta.json';
@@ -82,13 +92,18 @@ final readonly class FolderBackupDestination implements BackupDestination
         if ($folder instanceof Refusal) {
             return $folder;
         }
+        foreach (glob($folder.'/.*.partial') ?: [] as $leftOver) {
+            if (is_file($leftOver)) {
+                @unlink($leftOver);
+            }
+        }
         $target = $folder.'/'.$backup->name;
         $existing = $this->described($folder, $backup->name);
         if ($existing !== null && $existing->sha256 === $backup->sha256 && is_file($target)) {
             return $existing;
         }
         $partial = $folder.'/.'.$backup->name.'.partial';
-        if (! @copy($backup->localPath, $partial)) {
+        if (! @copy($backup->localPath, $partial) || ! self::forceToDisk($partial)) {
             @unlink($partial);
 
             return $this->unavailable("The backup could not be copied into {$folder}: it may be full or not writable.");
@@ -106,10 +121,15 @@ final readonly class FolderBackupDestination implements BackupDestination
             CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable(),
             $target,
         );
-        if (! rename($partial, $target) || ! $this->describe($folder, $stored)) {
+        if (! @rename($partial, $target)) {
             @unlink($partial);
 
             return $this->unavailable("The backup could not be given its name in {$folder}.");
+        }
+        if (! $this->describe($folder, $stored)) {
+            @unlink($target);
+
+            return $this->unavailable("The backup's description could not be written in {$folder}, so the backup was removed again.");
         }
 
         return $stored;
@@ -207,6 +227,9 @@ final readonly class FolderBackupDestination implements BackupDestination
         if ($inside !== null) {
             return $this->unavailable("The backup folder {$set} is inside the application's own folder {$inside}, so it would be lost with it. Choose a folder on another disk or a network drive.");
         }
+        if (! is_file(rtrim($set, '/').'/'.self::MARKER)) {
+            return $this->unavailable("The backup folder {$set} holds no marker file ".self::MARKER.': the drive may not be mounted. Once it is, the operator creates that file in the folder on the drive itself, once.');
+        }
 
         return rtrim((string) realpath($set), '/');
     }
@@ -253,7 +276,30 @@ final readonly class FolderBackupDestination implements BackupDestination
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         $partial = $folder.'/.'.$stored->name.self::META_SUFFIX.'.partial';
 
-        return @file_put_contents($partial, $text) === strlen($text) && rename($partial, $folder.'/'.$stored->name.self::META_SUFFIX);
+        if (@file_put_contents($partial, $text) === strlen($text) && self::forceToDisk($partial) && @rename($partial, $folder.'/'.$stored->name.self::META_SUFFIX)) {
+            return true;
+        }
+        @unlink($partial);
+
+        return false;
+    }
+
+    /**
+     * Force a file's bytes to the disk, so that after a power cut a file under its own name is whole.
+     *
+     * @param  string  $path  The file.
+     * @return bool Whether the disk took them.
+     */
+    private static function forceToDisk(string $path): bool
+    {
+        $handle = @fopen($path, 'rb');
+        if ($handle === false) {
+            return false;
+        }
+        $synced = fsync($handle);
+        fclose($handle);
+
+        return $synced;
     }
 
     /**

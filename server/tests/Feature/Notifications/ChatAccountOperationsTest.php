@@ -4,14 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
+use App\Contracts\Notifications\ChatAccounts;
+use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Notifications\TiedBy;
 use App\Models\Notifications\ChatAccount;
+use App\Models\People\Person;
+use App\Support\Audit\RecordGone;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Tying a person to their account at a chat transport by hand, and untying it (docs/design.md SLK-2,
- * D149): the answer is the person, whose contact points carry the account; a provider that does not
- * carry chat, a person the caller does not reach and an account not tied are not found.
+ * D149, R78): the answer is the person, whose contact points carry the account; a provider that does
+ * not carry chat, a person the caller does not reach and an account not tied are not found; an account
+ * another person holds is refused, and nothing is tied to a record a merge took away.
  */
 final class ChatAccountOperationsTest extends NotificationsTestCase
 {
@@ -75,5 +83,42 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U1', 'tiedBy' => 'match'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['tiedBy']]]);
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value.'?force=1', headers: $as)->assertStatus(400);
         $this->assertSame(0, (new ChatAccount)->newQuery()->whereIn('person_id', [$person->id, $stranger->id])->count());
+    }
+
+    public function test_an_account_another_person_holds_is_refused_by_hand_and_by_a_match_without_saying_who(): void
+    {
+        $chat = $this->transport(['carriesChat']);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        $holder = $this->people->person();
+        $person = $this->people->person();
+        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $account = $this->tieChat($holder, $chat);
+
+        $refused = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => $account], $as);
+        $matched = $this->app->make(ChatAccounts::class)->tie($person, $chat, $account, TiedBy::Match);
+
+        $refused->assertStatus(409)->assertJsonPath('error.code', 'chatAccountTaken');
+        $this->assertStringNotContainsString($holder->name, (string) $refused->getContent());
+        $this->assertStringNotContainsString($holder->public_id, (string) $refused->getContent());
+        $this->assertInstanceOf(Refusal::class, $matched);
+        $this->assertSame(RefusalCode::ChatAccountTaken, $matched->code);
+        $this->assertSame([$holder->id], array_map('intval', (new ChatAccount)->newQuery()->where('account', $account)->pluck('person_id')->all()), 'The account stays with the one who holds it.');
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->tie($holder, $chat, $account, TiedBy::Hand), 'Its holder ties it again.');
+    }
+
+    public function test_an_account_is_never_tied_to_a_record_a_merge_took_away(): void
+    {
+        $chat = $this->transport(['carriesChat']);
+        $kept = $this->people->person();
+        $merged = $this->people->person();
+        $loadedBefore = (new Person)->newQuery()->whereKey($merged->id)->firstOrFail();
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $merged)));
+
+        try {
+            $this->app->make(ChatAccounts::class)->tie($loadedBefore, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand);
+            $this->fail('A tie to a merged record is refused.');
+        } catch (RecordGone) {
+        }
+        $this->assertSame(0, (new ChatAccount)->newQuery()->where('person_id', $merged->id)->count());
     }
 }

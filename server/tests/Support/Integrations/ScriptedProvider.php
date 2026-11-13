@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\MessageTransport;
@@ -110,7 +111,9 @@ final readonly class ScriptedProvider implements MessageTransport, WebhookReceiv
             return CallProof::refused('The signature is not valid.');
         }
 
-        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record);
+        $answer = is_array($data) && is_string($data['answer'] ?? null) ? $data['answer'] : null;
+
+        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer === null ? null : new CallAnswer($answer, 'text/plain; charset=utf-8'));
     }
 
     /**

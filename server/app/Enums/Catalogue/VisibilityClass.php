@@ -44,8 +44,8 @@ enum VisibilityClass: string
     public function seenThrough(): array
     {
         return match ($this) {
-            self::Name => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::Guardian],
-            self::Profile => [Relationship::Own, Relationship::Guardian],
+            self::Name => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::HouseholdUnder18, Relationship::Guardian, Relationship::Child],
+            self::Profile => [Relationship::Own, Relationship::Guardian, Relationship::Child],
             self::Age => [Relationship::Own],
             self::Account => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
             self::SignIn => [Relationship::Own],
@@ -62,13 +62,13 @@ enum VisibilityClass: string
     {
         return match ($this) {
             self::Name => Permission::MembersPersonView,
-            self::Profile => Permission::MembersPersonView,
+            self::Profile => Permission::MembersPersonViewProfile,
             self::Age => Permission::MembersPersonViewAge,
             self::Account => Permission::MembersMembershipView,
-            self::SignIn => Permission::MembersPersonView,
+            self::SignIn => Permission::MembersPersonViewSignIn,
             self::Roles => Permission::SystemRoleView,
             self::Messages => Permission::MessagesRecordView,
-            self::Admin => Permission::MembersPersonView,
+            self::Admin => Permission::MembersPersonViewAdmin,
         };
     }
 }

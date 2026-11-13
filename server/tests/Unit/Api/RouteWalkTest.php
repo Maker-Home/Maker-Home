@@ -19,7 +19,7 @@ use Tests\TestCase;
  */
 final class RouteWalkTest extends TestCase
 {
-    /** The sign-in pages, each by its method and path (routes/signIn/pages.php). */
+    /** The sign-in pages, each by its method and path (routes/signIn/pages.php and secondFactor.php). */
     private const array SIGN_IN_PAGES = [
         'GET signIn',
         'POST signIn/password',
@@ -29,7 +29,6 @@ final class RouteWalkTest extends TestCase
         'POST signIn/reset',
         'GET signIn/links/{secret}',
         'GET signIn/linkNotWorking',
-        'GET signIn/secondFactorUnavailable',
         'GET signIn/emailedLink',
         'POST signIn/emailedLink',
         'GET signIn/newPassword',
@@ -47,6 +46,30 @@ final class RouteWalkTest extends TestCase
         'POST signIn/security/signInAddress',
         'GET signIn/signOut',
         'POST signIn/signOut',
+        // The second factor's pages (routes/signIn/secondFactor.php).
+        'GET signIn/secondFactor',
+        'POST signIn/secondFactor/code',
+        'POST signIn/secondFactor/recoveryCode',
+        'POST signIn/secondFactor/passkey',
+        'GET signIn/secondFactor/proof/{proofId}',
+        'POST signIn/secondFactor/proof/{proofId}/code',
+        'POST signIn/secondFactor/proof/{proofId}/recoveryCode',
+        'POST signIn/secondFactor/proof/{proofId}/passkey',
+        'GET signIn/secondFactor/change',
+        'POST signIn/secondFactor/change/code',
+        'POST signIn/secondFactor/change/recoveryCode',
+        'POST signIn/secondFactor/change/passkey',
+        'GET signIn/security/secondFactor',
+        'POST signIn/security/secondFactor/authenticator',
+        'GET signIn/security/secondFactor/authenticator',
+        'POST signIn/security/secondFactor/authenticator/confirm',
+        'POST signIn/security/secondFactor/passkey',
+        'GET signIn/security/secondFactor/passkey',
+        'POST signIn/security/secondFactor/passkey/register',
+        'POST signIn/security/secondFactor/recoveryCodes',
+        'GET signIn/security/secondFactor/recoveryCodes',
+        'POST signIn/security/secondFactor/authenticators/{authenticatorId}/remove',
+        'POST signIn/security/secondFactor/passkeys/{passkeyId}/remove',
     ];
 
     /** @var array<string, mixed> */

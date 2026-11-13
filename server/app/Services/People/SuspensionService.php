@@ -7,6 +7,7 @@ namespace App\Services\People;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Support\Api\StandardRefusals;
@@ -23,8 +24,9 @@ use Psr\Clock\ClockInterface;
  *
  * Every change first reads the person's row, and the row of whoever acts, under a lock: two
  * suspensions at once take turns, and a person merged into another is not written about
- * ({@see RecordGone}). A suspension that would outlast the one holding is written beside it, so the
- * later end is the one that counts; one that would not changes nothing.
+ * ({@see RecordGone}). A person who is suspended is not suspended again, whatever the new reason or
+ * end, so no reason is dropped unseen: the suspension that holds stays as it is (R77). A merge can still
+ * bring a second one, so reinstating lifts every one that holds.
  */
 final readonly class SuspensionService implements Suspensions
 {
@@ -60,11 +62,10 @@ final readonly class SuspensionService implements Suspensions
             return StandardRefusals::malformed(['until' => 'A suspension ends after it starts, which is now.']);
         }
 
-        return $this->database->transaction(function () use ($person, $reason, $by, $now, $ends): Suspension {
+        return $this->database->transaction(function () use ($person, $reason, $by, $now, $ends): Suspension|Refusal {
             $this->standing->hold($person, $by);
-            $holding = $this->current($person);
-            if ($holding !== null && ! $this->outlasts($ends, $holding)) {
-                return $holding;
+            if ($this->isSuspended($person)) {
+                return new Refusal(RefusalCode::AlreadySuspended, 'This person is suspended already. Lift that suspension first to give a new reason or end.', 'A suspension of the person holds now, and a person is not suspended again (MEM-10, R77).');
             }
             $suspension = new Suspension([
                 'person_id' => $person->id,
@@ -164,6 +165,18 @@ final readonly class SuspensionService implements Suspensions
     }
 
     /**
+     * The people suspended at a moment, as a query of their row keys.
+     *
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return Builder<Suspension>
+     */
+    #[\Override]
+    public function suspendedPeopleAt(\DateTimeImmutable $at): Builder
+    {
+        return self::holdingAt(Suspension::query(), $at)->select('person_id');
+    }
+
+    /**
      * The person's suspensions that hold now.
      *
      * @param  Person  $person  The person.
@@ -190,21 +203,6 @@ final readonly class SuspensionService implements Suspensions
             ->where(static function (Builder $query) use ($moment): void {
                 $query->whereNull('ends_at')->orWhere('ends_at', '>', $moment);
             });
-    }
-
-    /**
-     * Whether a suspension ending at a moment would hold longer than one holding now.
-     *
-     * @param  ?CarbonImmutable  $ends  When the new one ends; null for never by itself.
-     * @param  Suspension  $holding  The one holding.
-     */
-    private function outlasts(?CarbonImmutable $ends, Suspension $holding): bool
-    {
-        if ($holding->ends_at === null) {
-            return false;
-        }
-
-        return $ends === null || $ends > $holding->ends_at;
     }
 
     /**

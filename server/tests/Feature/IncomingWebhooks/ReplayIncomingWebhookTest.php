@@ -6,6 +6,8 @@ namespace Tests\Feature\IncomingWebhooks;
 
 use App\Enums\Catalogue\Permission;
 use App\Support\PublicId;
+use App\Support\RateLimits\IpAddress;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Integrations\ScriptedProvider;
 
 /**
@@ -36,6 +38,8 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_a_refused_call_replayed_is_proven_again_and_stays_refused_where_its_provider_cannot_ask_back(): void
     {
         $provider = $this->receiver();
+        $address = '2001:db8:a:'.bin2hex(random_bytes(2)).'::5';
+        $this->withServerVariables(['REMOTE_ADDR' => $address]);
         $this->sendCall($provider->id, '{"record":"r2","id":"forged"}', [ScriptedProvider::SIGNATURE => 'wrong'])->assertStatus(401);
         $id = $this->idOf($this->rows($provider)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
@@ -47,6 +51,7 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $row = $this->rows($provider)[0];
         $this->assertSame(['refused', 'call:'.$id->value], [$row->state, $row->record_key]);
         $this->assertSame([], $this->script->processed[$provider->name()] ?? []);
+        $this->assertSame(2, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'Refused at the door and again by the job, whose provider cannot ask back.');
     }
 
     public function test_another_persons_call_is_not_found_and_an_undeclared_field_is_refused(): void

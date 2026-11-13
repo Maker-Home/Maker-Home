@@ -10,16 +10,13 @@ use App\Models\People\Household as HouseholdRecord;
 use App\Services\People\CallingPerson;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
-use App\Support\Api\StandardRefusals;
-use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Read one household (docs/design.md MEM-2, PRM-15, D142): the payer and the people paid for together.
- * Any adult on the household's account reads it, and an admin who may see every account; who reaches it
- * is the permission function's. The answer is the account of the caller where they are one of its
- * people, and the payer's otherwise. A caller who may not name the payer, such as a young person of the
- * household, is answered as not found, exactly as for one who reaches no account of it.
+ * Read one household (docs/design.md MEM-2, PRM-15, D142, D187): the payer and the people paid for
+ * together. Every person on the household's account reads it, a person under 18 on it among them, and
+ * an admin who may see every account; who reaches it is the permission function's alone. The answer is
+ * the account of the caller where they are one of its people, and the payer's otherwise.
  */
 final readonly class ReadHousehold
 {
@@ -39,15 +36,11 @@ final readonly class ReadHousehold
      *
      * @param  Request  $request  The request, which carries the caller.
      * @param  HouseholdRecord  $householdId  The household the path named.
-     * @return Household|Refusal A refusal with code `notFound` for a caller who may not name the payer.
      */
-    public function __invoke(Request $request, HouseholdRecord $householdId): Household|Refusal
+    public function __invoke(Request $request, HouseholdRecord $householdId): Household
     {
         $caller = Caller::of($request);
         $payer = $this->households->payer($householdId);
-        if (! $this->views->mayName($payer, $caller)) {
-            return StandardRefusals::notFound();
-        }
         $people = $this->households->people($householdId);
         $callerPerson = $this->callers->find($request);
         $seenThrough = $payer;

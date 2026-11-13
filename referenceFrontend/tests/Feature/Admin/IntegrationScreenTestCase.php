@@ -1,0 +1,232 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\ApiTransport;
+use App\ApiClient\PermissionKey;
+use App\Contracts\RandomSource;
+use App\Services\Admin\FreshProofs;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\TokenGrant;
+use Carbon\CarbonImmutable;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\FixedRandomSource;
+use Tests\Support\ScriptedApiTransport;
+use Tests\TestCase;
+
+/**
+ * The base of the admin screens' tests: the whole frontend through its kernel, a person signed in, and
+ * the API faked by answers shaped as the designed contract describes them (api/openapi.json), each
+ * scripted by its operation's method and path ({@see ScriptedApiTransport}).
+ *
+ * What the person may do is the API's answer: {@see holding()} scripts `readCurrentToken` and
+ * `listPersonPermissions`, which the menu and the pages ask.
+ */
+abstract class IntegrationScreenTestCase extends TestCase
+{
+    /** The signed-in person's id. */
+    protected const string PERSON_ID = 'AdminPersonId000000001';
+
+    /** The API as the test scripts it. */
+    protected ScriptedApiTransport $api;
+
+    /** The moment the test runs at, to the minute, which every moment in an answer is built from. */
+    private static ?CarbonImmutable $now = null;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        self::$now = CarbonImmutable::now()->utc()->startOfMinute();
+        $this->travelTo(self::$now);
+        $this->api = new ScriptedApiTransport;
+        $this->app->instance(ApiTransport::class, $this->api);
+        $this->app->instance(RandomSource::class, new FixedRandomSource);
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', self::$now->getTimestamp() + 600))->toArray()]);
+    }
+
+    /**
+     * Script the API to say the person holds these permissions, and no other.
+     *
+     * @param  PermissionKey  ...$permissions  The permissions.
+     */
+    protected function holding(PermissionKey ...$permissions): void
+    {
+        $this->api->always('GET', '/api/v1/tokens/current', 200, [
+            'personId' => self::PERSON_ID,
+            'clientId' => 'FrontendClientId000001',
+            'personalTokenId' => null,
+            'scope' => 'everything',
+            'issuedAt' => self::at('-1 minute'),
+            'expiresAt' => self::at('+9 minutes'),
+            'signInSessionId' => 'SignInSessionId0000001',
+            'factors' => [],
+            'rolePowersLive' => true,
+            'rolePowersUntil' => null,
+        ]);
+        $this->api->always('GET', '/api/v1/people/'.self::PERSON_ID.'/permissions', 200, [
+            'items' => array_map(static fn (PermissionKey $permission): array => [
+                'permission' => $permission->value,
+                'roles' => [['id' => 'RoleId0000000000000001', 'name' => 'Sample role']],
+            ], $permissions),
+            'nextCursor' => null,
+        ]);
+    }
+
+    /**
+     * A moment as the API writes it, relative to the test's own.
+     *
+     * @param  string  $change  How far from the test's moment, as `-1 day` or `+2 hours`.
+     */
+    protected static function at(string $change): string
+    {
+        return self::moment($change)->format('Y-m-d\TH:i:s\Z');
+    }
+
+    /**
+     * A moment as the pages show it, relative to the test's own.
+     *
+     * @param  string  $change  How far from the test's moment.
+     */
+    protected static function shown(string $change): string
+    {
+        return self::moment($change)->format('Y-m-d H:i').' UTC';
+    }
+
+    /**
+     * A moment relative to the test's own.
+     *
+     * @param  string  $change  How far from it.
+     *
+     * @throws \LogicException Before the test has set its moment.
+     */
+    private static function moment(string $change): CarbonImmutable
+    {
+        if (self::$now === null) {
+            throw new \LogicException('The test sets its moment before it builds answers.');
+        }
+
+        return self::$now->modify($change);
+    }
+
+    /**
+     * An answer in the API's refusal envelope.
+     *
+     * @param  string  $code  The refusal's code.
+     * @param  string  $message  The sentence for the person.
+     * @param  array<string, string>  $fields  Each field at fault.
+     * @return array<string, mixed>
+     */
+    protected static function refusal(string $code, string $message, array $fields = []): array
+    {
+        return ['error' => [
+            'code' => $code,
+            'message' => $message,
+            'devMessage' => 'A message for the developer that no page shows.',
+            'fields' => $fields === [] ? new \stdClass : $fields,
+        ]];
+    }
+
+    /**
+     * An answer that asks for a fresh proof.
+     *
+     * @return array<string, mixed>
+     */
+    protected static function freshProofNeeded(): array
+    {
+        return self::refusal('freshProofNeeded', 'This needs you to prove it is you again.');
+    }
+
+    /**
+     * Script the API's answer to asking for a fresh proof.
+     */
+    protected function proofAddressAnswered(): void
+    {
+        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, [
+            'id' => 'FreshProofRequestId001',
+            'proofAddress' => 'https://signin.mh.test/signIn/freshProof/FreshProofRequestId001',
+            'expiresAt' => self::at('+10 minutes'),
+        ]);
+    }
+
+    /**
+     * The state the frontend sent with its last request for a fresh proof.
+     */
+    protected function askedState(): string
+    {
+        $calls = $this->api->callsTo('POST', '/api/v1/freshProofRequests');
+        $body = end($calls)['body'] ?? null;
+        self::assertIsArray($body);
+        self::assertIsString($body['state'] ?? null);
+
+        return $body['state'];
+    }
+
+    /**
+     * Come back from the proof page with the state of the last request for a proof, and send the form
+     * again from the page that offers it.
+     *
+     * @param  string  $method  The form's method.
+     * @param  string  $action  The form's address.
+     * @return TestResponse<Response> The answer to the second sending.
+     */
+    protected function sendAgainAfterTheProof(string $method, string $action): TestResponse
+    {
+        $state = $this->askedState();
+        $this->get('/freshProof/return?state='.urlencode($state))->assertOk()->assertSee('data-testid="finishAction"', false);
+
+        return $this->call($method, $action, [FreshProofs::STATE_FIELD => $state]);
+    }
+
+    /**
+     * The page keeps the frontend's rules: nothing inline, no style, every form that sends a change
+     * carries the forgery token, and the developer's message is nowhere.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     */
+    protected static function assertAnAdminPage(TestResponse $response): void
+    {
+        $html = (string) $response->getContent();
+        self::assertStringContainsString('data-testid="adminNavigation"', $html);
+        self::assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
+        self::assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
+        self::assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
+        self::assertStringNotContainsString('A message for the developer', $html);
+        self::assertSame('no-store, private', $response->headers->get('Cache-Control'));
+        preg_match_all('#<form\b[^>]*method="post"[^>]*>(.*?)</form>#is', $html, $forms);
+        foreach ($forms[1] as $form) {
+            self::assertStringContainsString('name="_token"', $form, 'Every form that sends a change carries the forgery token.');
+        }
+    }
+
+    /**
+     * The menu offers an entry, or does not.
+     *
+     * @param  TestResponse<Response>  $response  An admin page.
+     * @param  string  $label  The entry's words.
+     * @param  bool  $offered  Whether it should be there.
+     */
+    protected static function assertMenuOffers(TestResponse $response, string $label, bool $offered): void
+    {
+        $found = str_contains((string) $response->getContent(), '<span class="nav-link-title">'.$label.'</span>');
+        self::assertSame($offered, $found, $offered ? "The menu offers {$label}." : "The menu does not offer {$label}.");
+    }
+
+    /**
+     * The one call made to an operation.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @return array{method: string, path: string, query: array<string, string>, body: array<string, mixed>|string|null, headers: array<string, string>}
+     */
+    protected function onlyCallTo(string $method, string $path): array
+    {
+        $calls = $this->api->callsTo($method, $path);
+        self::assertCount(1, $calls, "One call to {$method} {$path}.");
+
+        return $calls[0];
+    }
+}

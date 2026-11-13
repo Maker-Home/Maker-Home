@@ -7,12 +7,12 @@ namespace App\Services\People;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\PossibleDuplicates;
+use App\Contracts\People\Suspensions;
 use App\Enums\People\ContactPointKind;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
-use App\Models\People\Suspension;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -50,6 +50,7 @@ final readonly class PersonListing
      * @param  MembershipStandings  $standings  Where a person stands now.
      * @param  ChatAccounts  $chatAccounts  Who has a chat account.
      * @param  PossibleDuplicates  $duplicates  Whom a person looks like.
+     * @param  Suspensions  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
      */
     public function __construct(
@@ -58,6 +59,7 @@ final readonly class PersonListing
         private MembershipStandings $standings,
         private ChatAccounts $chatAccounts,
         private PossibleDuplicates $duplicates,
+        private Suspensions $suspensions,
         private ClockInterface $clock,
     ) {}
 
@@ -119,12 +121,7 @@ final readonly class PersonListing
                 ->whereIn('plan_id', Plan::query()->select('id')->where('public_id', $filter->planId)));
         }
         if ($filter->suspended !== null) {
-            $now = CarbonImmutable::instance($this->clock->now())->utc()->format('Y-m-d H:i:s.uP');
-            $holding = Suspension::query()->select('person_id')->where('starts_at', '<=', $now)
-                ->where(static function (Builder $inner) use ($now): void {
-                    $inner->whereNull('ends_at')->orWhere('ends_at', '>', $now);
-                });
-            $query->whereIn('id', $holding, 'and', ! $filter->suspended);
+            $query->whereIn('id', $this->suspensions->suspendedPeopleAt(CarbonImmutable::instance($this->clock->now())), 'and', ! $filter->suspended);
         }
         if ($filter->hasSignIn !== null) {
             $query->whereIn('id', ContactPoint::query()->select('person_id')->where('for_sign_in', true), 'and', ! $filter->hasSignIn);

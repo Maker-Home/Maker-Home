@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
+use App\Contracts\Settings\ReencryptableStore;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
+use App\Support\Settings\StoredSecret;
 use App\Support\SignIn\SigningKeyPair;
 
 /**
@@ -23,9 +25,15 @@ use App\Support\SignIn\SigningKeyPair;
  *
  * Replacing the pair stops every token and every personal token at once, since the server checks a
  * token against one public key; sign-in sessions go on, and a client renews and carries on.
+ *
+ * It is one of the stores `mh oneoff reencrypt-secrets` walks: a pair sealed under a retired master key
+ * is counted, and sealed again as it is, so no token stops and the retired key can be taken out.
  */
-final readonly class SigningKeys
+final readonly class SigningKeys implements ReencryptableStore
 {
+    /** What names the pair among the values the store holds. */
+    public const string SECRET_ID = 'tokenSigningKeyPair';
+
     /** How many bits the RSA key has. */
     private const int BITS = 4096;
 
@@ -129,6 +137,61 @@ final readonly class SigningKeys
     {
         $pair = $this->load() ?? throw new \RuntimeException('No token signing key pair is in place to seal again.');
         $this->write($pair);
+    }
+
+    /**
+     * What the store holds, for the operator.
+     */
+    #[\Override]
+    public function name(): string
+    {
+        return 'Token signing key pair';
+    }
+
+    /**
+     * The pair, when it is sealed under a retired master key.
+     *
+     * @return list<StoredSecret>
+     *
+     * @throws \RuntimeException When the file cannot be read.
+     */
+    #[\Override]
+    public function underOldKeys(): array
+    {
+        if (! $this->needsResealing()) {
+            return [];
+        }
+        $sealed = file_get_contents($this->path);
+
+        return [new StoredSecret(self::SECRET_ID, StoredSecret::keysOf(trim((string) $sealed)))];
+    }
+
+    /**
+     * The pair can be sealed again.
+     */
+    #[\Override]
+    public function canReencrypt(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Seal the pair again under the current master key, read fresh from its file.
+     *
+     * @param  StoredSecret  $secret  The pair, as {@see underOldKeys()} named it.
+     * @return bool Whether it was sealed again; false when it is under the current key already or gone.
+     *
+     * @throws \RuntimeException When it cannot be read, opened or written.
+     */
+    #[\Override]
+    public function reencrypt(StoredSecret $secret): bool
+    {
+        if ($secret->id !== self::SECRET_ID || ! $this->needsResealing()) {
+            return false;
+        }
+        $this->reseal();
+
+        return true;
     }
 
     /**

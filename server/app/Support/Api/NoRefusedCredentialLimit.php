@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Contracts\RateLimits\RefusedCredentialLimit;
-use Illuminate\Http\Request;
 
 /**
  * The limit on refused credentials until the rate limits part binds its own: nothing is counted, so the
@@ -14,12 +13,23 @@ use Illuminate\Http\Request;
 final readonly class NoRefusedCredentialLimit implements RefusedCredentialLimit
 {
     /**
-     * Count nothing.
+     * No address is past a number.
      *
-     * @param  Request  $request  The request whose credential was refused.
+     * @param  string  $callerAddress  The caller's address.
      */
     #[\Override]
-    public function refusedCredential(Request $request): ?RefusalResponse
+    public function overLimit(string $callerAddress): ?RefusalResponse
+    {
+        return null;
+    }
+
+    /**
+     * Count nothing.
+     *
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function refusedCredential(string $callerAddress): ?RefusalResponse
     {
         return null;
     }

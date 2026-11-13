@@ -1,0 +1,377 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Hooks;
+
+use App\ApiClient\HookName;
+use App\ApiClient\PermissionKey;
+use App\Services\Admin\FreshProofs;
+use Tests\Feature\Admin\IntegrationScreenTestCase;
+
+/**
+ * The hooks and webhooks screens (docs/design.md ADM-5, INT-8, INT-9, OPS-13): outgoing subscriptions
+ * listed, added with the signing secret shown once, changed, removed; the delivery log read and a
+ * delivery replayed; incoming webhooks listed, read and replayed; the fresh proofs these operations ask
+ * for; each refusal in the API's words; and nothing offered to a person without the permission.
+ */
+final class HooksScreenTest extends IntegrationScreenTestCase
+{
+    private const string SUBSCRIPTION_ID = 'SubscriptionId00000001';
+
+    private const string SUBSCRIPTION_PATH = '/api/v1/webhookSubscriptions/'.self::SUBSCRIPTION_ID;
+
+    private const string DELIVERY_ID = 'DeliveryId000000000001';
+
+    private const string INCOMING_ID = 'IncomingId000000000001';
+
+    public function test_the_subscriptions_are_listed_with_a_new_one_offered_and_paged_on(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionManage, PermissionKey::SystemWebhookDeliveryView, PermissionKey::SystemIncomingWebhookView);
+        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [self::subscription()], 'nextCursor' => 'nextSubscriptions']);
+
+        $response = $this->get('/admin/webhooks');
+
+        $response->assertOk();
+        self::assertAnAdminPage($response);
+        foreach (['Outgoing webhooks', 'Webhook deliveries', 'Incoming webhooks'] as $entry) {
+            self::assertMenuOffers($response, $entry, true);
+        }
+        $response->assertSeeInOrder(['https://hooks.example.org/in', '2', 'Ids and changed fields only', self::shown('-90 minutes')]);
+        $response->assertSee('href="http://localhost/admin/webhooks/new"', false);
+        $response->assertSee('href="http://localhost/admin/webhooks?cursor=nextSubscriptions"', false);
+    }
+
+    public function test_a_person_without_the_permissions_is_offered_none_of_the_screens(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionView);
+        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 200, ['items' => [], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/webhooks');
+
+        self::assertMenuOffers($response, 'Outgoing webhooks', true);
+        self::assertMenuOffers($response, 'Webhook deliveries', false);
+        self::assertMenuOffers($response, 'Incoming webhooks', false);
+        $response->assertDontSee('href="http://localhost/admin/webhooks/new"', false);
+    }
+
+    public function test_the_api_refusing_the_list_is_shown_in_its_words(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', '/api/v1/webhookSubscriptions', 403, self::refusal('permissionMissing', 'You may not see the subscriptions.'));
+
+        $response = $this->get('/admin/webhooks');
+
+        $response->assertForbidden()->assertSee('You may not see the subscriptions.');
+        self::assertMenuOffers($response, 'Outgoing webhooks', false);
+    }
+
+    public function test_adding_a_subscription_sends_the_form_and_shows_the_signing_secret_once(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionManage);
+        $form = $this->get('/admin/webhooks/new');
+        $form->assertOk();
+        self::assertAnAdminPage($form);
+        foreach (HookName::cases() as $hook) {
+            $form->assertSee('value="'.$hook->value.'"', false);
+        }
+        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => 'theSigningSecretShownOnce']);
+
+        $response = $this->post('/admin/webhooks', ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created', 'membership.lapsed'], 'carriesPersonalData' => '1']);
+
+        $response->assertOk()->assertSee('value="theSigningSecretShownOnce"', false)->assertSee('This is the only time the secret is shown.');
+        self::assertAnAdminPage($response);
+        $this->assertSame(['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created', 'membership.lapsed'], 'carriesPersonalData' => true], $this->onlyCallTo('POST', '/api/v1/webhookSubscriptions')['body']);
+        $response->assertSessionMissing('admin.notice');
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertOk()->assertDontSee('theSigningSecretShownOnce');
+    }
+
+    public function test_a_refused_subscription_goes_back_to_the_form_with_its_field_marked(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
+        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 422, self::refusal('addressRefused', 'That address cannot be sent to.', ['address' => 'It points inside the network.']));
+
+        $this->post('/admin/webhooks', ['address' => 'https://192.0.2.1/in', 'hooks' => ['person.created']])
+            ->assertRedirect('http://localhost/admin/webhooks/new');
+
+        $page = $this->get('/admin/webhooks/new');
+        $page->assertSee('That address cannot be sent to.')->assertSee('It points inside the network.');
+        $page->assertSee('class="form-control is-invalid" id="subscriptionAddress" name="address" value="https://192.0.2.1/in"', false);
+    }
+
+    public function test_adding_asks_for_a_fresh_proof_and_finishes_with_the_kept_form(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
+        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 403, self::freshProofNeeded());
+        $this->proofAddressAnswered();
+
+        $this->post('/admin/webhooks', ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created']])
+            ->assertRedirectContains('/freshProof/prove?state=');
+        $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
+        $this->assertIsArray($body);
+        $this->assertSame(['addWebhookSubscription', []], [$body['operationId'], $body['pathParameters']]);
+        $state = $this->askedState();
+        $this->api->answer('POST', '/api/v1/webhookSubscriptions', 201, ['webhookSubscription' => self::subscription(), 'signingSecret' => 'secretAfterTheProof']);
+
+        $this->sendAgainAfterTheProof('POST', '/admin/webhooks')->assertOk()->assertSee('value="secretAfterTheProof"', false);
+        $this->assertSame(['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created'], 'carriesPersonalData' => false], $this->api->callsTo('POST', '/api/v1/webhookSubscriptions')[1]['body']);
+    }
+
+    public function test_a_subscription_shows_what_it_is_sent_with_its_forms(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionManage, PermissionKey::SystemWebhookDeliveryView);
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+
+        $response = $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID);
+
+        $response->assertOk();
+        self::assertAnAdminPage($response);
+        $response->assertSee('person.created, membership.lapsed');
+        $response->assertSee('value="person.created" checked', false);
+        $response->assertSee('data-testid="removeSubscriptionForm"', false);
+        $response->assertSee('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'"', false);
+    }
+
+    public function test_a_subscription_the_api_does_not_find_is_its_refusal(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionView);
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
+
+        $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertNotFound()->assertSee('There is no such subscription.');
+    }
+
+    public function test_changing_sends_only_what_changed_and_a_new_address_shows_its_new_secret(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(), 'signingSecret' => null]);
+
+        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created']])
+            ->assertRedirect('http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID)
+            ->assertSessionHas('admin.notice', 'The subscription was changed.');
+        $this->assertSame(['hooks' => ['person.created']], $this->onlyCallTo('PATCH', self::SUBSCRIPTION_PATH)['body']);
+
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(['address' => 'https://new.example.org/in']), 'signingSecret' => 'theNewSecret']);
+
+        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://new.example.org/in', 'hooks' => ['person.created', 'membership.lapsed']])
+            ->assertOk()->assertSee('value="theNewSecret"', false)->assertSee('with a new signing secret');
+        $this->assertSame(['address' => 'https://new.example.org/in'], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH)[1]['body']);
+    }
+
+    public function test_a_form_with_nothing_changed_sends_nothing(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+
+        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['membership.lapsed', 'person.created']])
+            ->assertSessionHas('admin.notice', 'Nothing was changed.');
+        $this->assertSame([], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
+    }
+
+    public function test_changing_asks_for_a_fresh_proof_and_finishes_once(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
+        $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 403, self::freshProofNeeded());
+        $this->proofAddressAnswered();
+
+        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created'], 'carriesPersonalData' => '1'])
+            ->assertRedirectContains('/freshProof/prove?state=');
+        $state = $this->askedState();
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(), 'signingSecret' => null]);
+
+        $this->sendAgainAfterTheProof('PATCH', '/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertSessionHas('admin.notice', 'The subscription was changed.');
+        $this->assertSame(['hooks' => ['person.created'], 'carriesPersonalData' => true], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH)[1]['body']);
+        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, [FreshProofs::STATE_FIELD => $state])->assertNotFound();
+        $this->assertCount(2, $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
+    }
+
+    public function test_removing_goes_to_the_list_and_a_refusal_stays_on_the_subscription(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
+        $this->api->answer('DELETE', self::SUBSCRIPTION_PATH, 204);
+
+        $this->delete('/admin/webhooks/'.self::SUBSCRIPTION_ID)
+            ->assertRedirect('http://localhost/admin/webhooks')
+            ->assertSessionHas('admin.notice', 'The subscription was removed. Nothing more is delivered to its address.');
+
+        $this->api->answer('DELETE', self::SUBSCRIPTION_PATH, 404, self::refusal('notFound', 'There is no such subscription.'));
+        $this->delete('/admin/webhooks/'.self::SUBSCRIPTION_ID)
+            ->assertRedirect('http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID)
+            ->assertSessionHas('admin.refusal', ['code' => 'notFound', 'message' => 'There is no such subscription.', 'fields' => []]);
+    }
+
+    public function test_the_delivery_log_sends_its_filters_and_pages_on(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView);
+        $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [self::delivery()], 'nextCursor' => 'nextDeliveries']);
+
+        $response = $this->get('/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'&state=failed&hookName=person.created');
+
+        $response->assertOk();
+        self::assertAnAdminPage($response);
+        $response->assertSeeInOrder(['person.created', 'Failed', '3', self::shown('-30 minutes'), '500']);
+        $this->assertSame(['webhookSubscriptionId' => self::SUBSCRIPTION_ID, 'state' => 'failed', 'hookName' => 'person.created'], $this->onlyCallTo('GET', '/api/v1/webhookDeliveries')['query']);
+        $response->assertSee('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION_ID.'&amp;state=failed&amp;hookName=person.created&amp;cursor=nextDeliveries"', false);
+    }
+
+    public function test_the_delivery_log_asks_for_a_recent_proof_and_comes_back_to_the_page(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView);
+        $this->api->answer('GET', '/api/v1/webhookDeliveries', 403, self::freshProofNeeded());
+        $this->proofAddressAnswered();
+
+        $this->get('/admin/webhookDeliveries?state=failed')->assertRedirectContains('/freshProof/prove?state=');
+        $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
+        $this->assertIsArray($body);
+        $this->assertSame(['listWebhookDeliveries', []], [$body['operationId'], $body['pathParameters']]);
+        $state = $this->askedState();
+
+        $this->get('/freshProof/return?state='.$state)->assertRedirect('http://localhost/admin/webhookDeliveries?state=failed');
+        $this->api->answer('GET', '/api/v1/webhookDeliveries', 200, ['items' => [], 'nextCursor' => null]);
+        $this->get('/admin/webhookDeliveries?state=failed')->assertOk()->assertSee('No delivery fits.');
+        $this->get('/freshProof/return?state='.$state)->assertNotFound();
+    }
+
+    public function test_one_delivery_shows_what_was_sent_and_replays(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView, PermissionKey::SystemWebhookDeliveryReplay);
+        $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery(['body' => [
+            'id' => 'HookId0000000000000001', 'name' => 'person.created', 'version' => 1, 'happenedAt' => self::at('-40 minutes'),
+            'ids' => ['personId' => 'PersonId00000000000001'], 'changedFields' => ['name'], 'facts' => ['name' => 'A <b>sample</b> person'],
+        ]]));
+
+        $response = $this->get('/admin/webhookDeliveries/'.self::DELIVERY_ID);
+
+        $response->assertOk();
+        self::assertAnAdminPage($response);
+        $response->assertSee('HookId0000000000000001')->assertSee('personId: <code>PersonId00000000000001</code>', false);
+        $response->assertSee('A &lt;b&gt;sample&lt;/b&gt; person', false)->assertDontSee('<b>sample</b>', false);
+        $response->assertSee('data-testid="replayForm"', false);
+        $this->api->answer('POST', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID.'/replays', 202, self::delivery(['state' => 'waiting']));
+
+        $this->post('/admin/webhookDeliveries/'.self::DELIVERY_ID.'/replays')
+            ->assertRedirect('http://localhost/admin/webhookDeliveries/'.self::DELIVERY_ID)
+            ->assertSessionHas('admin.notice', 'The delivery was put on the queue again, with the same hook and the same id.');
+    }
+
+    public function test_a_delivery_is_not_offered_a_replay_without_the_permission(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookDeliveryView);
+        $this->api->answer('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
+
+        $this->get('/admin/webhookDeliveries/'.self::DELIVERY_ID)->assertOk()->assertDontSee('data-testid="replayForm"', false);
+    }
+
+    public function test_the_incoming_webhooks_are_listed_with_their_filters(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/incomingWebhooks?providerId=ProviderId000000000001&state=refused');
+
+        $response->assertOk();
+        self::assertAnAdminPage($response);
+        $response->assertSeeInOrder([self::shown('-5 minutes'), 'ProviderId000000000001', 'Refused', '1', 'The signature did not match.']);
+        $this->assertSame(['providerId' => 'ProviderId000000000001', 'state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
+    }
+
+    public function test_one_incoming_webhook_shows_its_message_as_plain_text_and_replays(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['body' => '{"note":"<script>alert(1)</script>"}']));
+
+        $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID);
+
+        $response->assertOk();
+        self::assertAnAdminPage($response);
+        $response->assertSee('{&quot;note&quot;:&quot;&lt;script&gt;alert(1)&lt;/script&gt;&quot;}', false);
+        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/replays', 202, self::incoming(['state' => 'waiting']));
+
+        $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays')
+            ->assertSessionHas('admin.notice', 'The call was put on the queue to be processed again.');
+    }
+
+    public function test_reading_an_incoming_webhook_asks_for_a_recent_proof_for_that_call(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 403, self::freshProofNeeded());
+        $this->proofAddressAnswered();
+
+        $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertRedirectContains('/freshProof/prove?state=');
+        $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
+        $this->assertIsArray($body);
+        $this->assertSame(['readIncomingWebhook', ['incomingWebhookId' => self::INCOMING_ID]], [$body['operationId'], $body['pathParameters']]);
+    }
+
+    public function test_a_proof_the_api_will_not_ask_for_is_shown_as_its_refusal(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 403, self::freshProofNeeded());
+        $this->api->answer('POST', '/api/v1/freshProofRequests', 422, self::refusal('returnAddressRefused', 'This frontend cannot be returned to.'));
+
+        $this->get('/admin/incomingWebhooks')->assertStatus(400)->assertSee('This frontend cannot be returned to.');
+    }
+
+    /**
+     * A subscription as `readWebhookSubscription` answers it.
+     *
+     * @param  array<string, mixed>  $overrides  Fields to change.
+     * @return array<string, mixed>
+     */
+    private static function subscription(array $overrides = []): array
+    {
+        return [...[
+            'id' => self::SUBSCRIPTION_ID,
+            'address' => 'https://hooks.example.org/in',
+            'hooks' => ['person.created', 'membership.lapsed'],
+            'carriesPersonalData' => false,
+            'createdAt' => self::at('-3 days'),
+            'updatedAt' => self::at('-2 days'),
+            'lastDeliveredAt' => self::at('-90 minutes'),
+        ], ...$overrides];
+    }
+
+    /**
+     * A delivery as `listWebhookDeliveries` answers it.
+     *
+     * @param  array<string, mixed>  $overrides  Fields to change.
+     * @return array<string, mixed>
+     */
+    private static function delivery(array $overrides = []): array
+    {
+        return [...[
+            'id' => self::DELIVERY_ID,
+            'webhookSubscriptionId' => self::SUBSCRIPTION_ID,
+            'hookId' => 'HookId0000000000000001',
+            'hookName' => 'person.created',
+            'state' => 'failed',
+            'attempts' => 3,
+            'lastAttemptAt' => self::at('-30 minutes'),
+            'nextAttemptAt' => null,
+            'lastStatus' => 500,
+            'body' => null,
+        ], ...$overrides];
+    }
+
+    /**
+     * A stored incoming webhook as `listIncomingWebhooks` answers it.
+     *
+     * @param  array<string, mixed>  $overrides  Fields to change.
+     * @return array<string, mixed>
+     */
+    private static function incoming(array $overrides = []): array
+    {
+        return [...[
+            'id' => self::INCOMING_ID,
+            'providerId' => 'ProviderId000000000001',
+            'receivedAt' => self::at('-5 minutes'),
+            'state' => 'refused',
+            'attempts' => 1,
+            'lastError' => 'The signature did not match.',
+            'body' => null,
+        ], ...$overrides];
+    }
+}

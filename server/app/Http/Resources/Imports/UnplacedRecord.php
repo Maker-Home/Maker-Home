@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Imports;
 
-use App\Models\Imports\ImportUnplacedRecord;
+use App\Support\Imports\UnplacedEntry;
 
 /**
  * A record an import run could not place, as the API gives it (docs/design.md MIG-3).
@@ -25,10 +25,10 @@ final readonly class UnplacedRecord
     /**
      * The answer for a record as stored.
      *
-     * @param  ImportUnplacedRecord  $record  The record.
+     * @param  UnplacedEntry  $record  The record.
      */
-    public static function of(ImportUnplacedRecord $record): self
+    public static function of(UnplacedEntry $record): self
     {
-        return new self($record->kind, $record->source_reference, $record->reason);
+        return new self($record->kind, $record->sourceReference, $record->reason);
     }
 }

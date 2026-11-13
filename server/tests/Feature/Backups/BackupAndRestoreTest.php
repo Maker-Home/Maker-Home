@@ -16,6 +16,7 @@ use App\Support\Backups\BackupSettings;
 use App\Support\Backups\EncryptedBackupFile;
 use App\Support\Backups\PostgresTools;
 use Illuminate\Support\Facades\DB;
+use Providers\FolderBackup\FolderBackupDestination;
 
 /**
  * A backup made, sent to the folder destination, taken back, decrypted and restored into a scratch
@@ -55,7 +56,9 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $this->assertSame([BackupRunKind::RestoreTest, $backup->name, $forPerson->value], [$test->kind, $test->name, $test->forPersonId]);
         $this->assertStringContainsString('Every table holds the rows it held when the backup was made.', (string) $test->detail);
         $this->assertStringContainsString('audit chain of', (string) $test->detail);
-        $this->assertStringContainsString('The audit trail still holds the last of the', (string) $test->detail);
+        $this->assertStringContainsString('The audit trail still holds the last entry of every copy of it the destination keeps (1).', (string) $test->detail);
+        $this->assertStringContainsString('It ends where the copy of the trail made with it ends.', (string) $test->detail);
+        $this->assertStringContainsString('opens with backup key version 1, from the environment.', (string) $test->detail);
         $this->assertSame([], $this->scratchDatabases());
         $this->assertSame([], $this->temporaryBackupFiles());
     }
@@ -101,11 +104,27 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $otherVersion = $this->app->make(RestoreTester::class)->test();
 
         $this->assertSame(BackupOutcome::Failed, $sameVersion->outcome);
-        $this->assertSame('The backup does not decrypt with MH_BACKUP_KEY: the key is not the one it was made with, or the file was changed.', $sameVersion->detail);
+        $this->assertSame('The backup does not decrypt with the backup key of its version: the key is not the one it was made with, or the file was changed.', $sameVersion->detail);
         $this->assertSame(BackupOutcome::Failed, $otherVersion->outcome);
-        $this->assertSame('The backup was made with version 1 of the backup key, and MH_BACKUP_KEY here is version 2.', $otherVersion->detail);
+        $this->assertSame('The backup was made with version 1 of the backup key, which neither MH_BACKUP_KEY (version 2) nor MH_BACKUP_KEY_PREVIOUS holds here.', $otherVersion->detail);
         $this->assertSame([], $this->scratchDatabases());
         $this->assertSame([], $this->temporaryBackupFiles());
+    }
+
+    public function test_after_the_key_is_replaced_a_kept_backup_is_read_with_the_retired_key_and_a_new_one_is_made_with_the_new_key(): void
+    {
+        $retired = $this->keyText;
+        $older = $this->app->make(BackupMaker::class)->run();
+        $this->assertSame(BackupOutcome::Succeeded, $older->outcome, (string) $older->detail);
+
+        $this->useKey('2:'.bin2hex(random_bytes(32)), $retired);
+        $test = $this->app->make(RestoreTester::class)->test((string) $older->name);
+        $newer = $this->app->make(BackupMaker::class)->run();
+
+        $this->assertSame(BackupOutcome::Succeeded, $test->outcome, (string) $test->detail);
+        $this->assertStringContainsString('opens with backup key version 1, from the environment.', (string) $test->detail);
+        $this->assertSame(BackupOutcome::Succeeded, $newer->outcome, (string) $newer->detail);
+        $this->assertSame(2, unpack('N', substr((string) file_get_contents($this->folder.'/'.$newer->name), 5, 4))[1] ?? null, 'A new backup is made with the current key.');
     }
 
     public function test_a_backup_that_fails_is_recorded_and_reported_and_leaves_nothing_behind(): void
@@ -137,7 +156,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
 
     public function test_a_destination_that_refuses_the_backup_fails_it_and_leaves_nothing_behind(): void
     {
-        rmdir($this->folder);
+        unlink($this->folder.'/'.FolderBackupDestination::MARKER);
 
         $failed = $this->app->make(BackupMaker::class)->run();
 

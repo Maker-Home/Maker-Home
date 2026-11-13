@@ -19,19 +19,27 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * Posts each queue's daily summary to the admin channels it is set to (docs/design.md QUE-4, SLK-6,
- * SLK-9), through the notifications part, which hands it to the message transport the provider
- * registry gives for each place.
+ * Posts each queue's daily summary, or each of its new items, to the admin channels it is set to
+ * (docs/design.md QUE-4, SLK-6, SLK-9), through the notifications part, which hands it to the message
+ * transport the provider registry gives for each place.
  *
  * A summary says the queue's name and how many items it has, and nothing about any person. A queue with
  * no items posts nothing. Each post's origin is the queue and the organization's day, and the
  * notifications part sends one origin to one place once, so a second run on the same day posts nothing
  * more, and the next day posts again.
+ *
+ * A queue set to post each item posts the queue's name and that an item is waiting, and nothing about
+ * the item or a person, once for each item that came since posting was set: the origin is the queue, the
+ * item and the moment its fact began, so a run that comes again posts nothing more, and an item that
+ * leaves and comes back is new again.
  */
 final readonly class QueueSummaries
 {
     /** The key of the summary in the catalogue of notifications. */
     public const string NOTIFICATION_KEY = 'queues.dailySummary';
+
+    /** The key of the post of one new item in the catalogue of notifications. */
+    public const string NEW_ITEM_KEY = 'queues.newItem';
 
     /**
      * @param  QueueSettings  $settings  The queues and where each posts.
@@ -66,6 +74,55 @@ final readonly class QueueSummaries
             defaults: [new Wording(Channel::ChatChannel, null, '{queueName}: {count} waiting.')],
             samples: ['queueName' => 'Sample queue', 'count' => '3'],
         );
+    }
+
+    /**
+     * The post of one new item as the catalogue of notifications holds it: to a shared place, at once, by
+     * this part, caused by no hook.
+     */
+    public static function newItemNotification(): NotificationEntry
+    {
+        return new NotificationEntry(
+            key: self::NEW_ITEM_KEY,
+            hook: null,
+            receivers: null,
+            audience: Audience::Channel,
+            channels: [Channel::ChatChannel],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [new Wording(Channel::ChatChannel, null, '{queueName}: a new item is waiting.')],
+            samples: ['queueName' => 'Sample queue'],
+        );
+    }
+
+    /**
+     * Post each item that came since its queue was set to post each item, once.
+     *
+     * @return int How many places were handed a post; one handed it before sends nothing again.
+     */
+    public function postNewItems(): int
+    {
+        $handed = 0;
+        foreach ($this->settings->all() as $queue) {
+            if ($queue->posting->mode !== PostingMode::EachItem || $queue->posting->places === [] || $queue->record === null) {
+                continue;
+            }
+            $setAt = $queue->record->updated_at->getTimestamp();
+            foreach ($this->items->facts($queue) as $fact) {
+                $since = $fact->since->getTimestamp();
+                if ($since < $setAt) {
+                    continue;
+                }
+                $origin = 'queueItem.'.$queue->declaration->key->value.'.'.$fact->kind->value.'.'.$fact->recordId->value.'.'.$since;
+                foreach ($queue->posting->places as $place) {
+                    $this->notifier->send(self::NEW_ITEM_KEY, new NotificationTarget(Recipient::place($place), ['queueName' => $queue->declaration->name]), $origin);
+                    $handed++;
+                }
+            }
+        }
+
+        return $handed;
     }
 
     /**

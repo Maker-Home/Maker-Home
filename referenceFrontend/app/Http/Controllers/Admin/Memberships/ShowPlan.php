@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Memberships;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\Services\Admin\AdminPages;
+use App\Services\Admin\CurrentPerson;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/plans/{planId}`: one plan (docs/design.md MEM-3, readPlan), with the form that changes it
+ * for a person who may manage plans, and the way to the memberships on it.
+ */
+final readonly class ShowPlan
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  What the person may do.
+     * @param  AdminPages  $pages  The page for a refusal.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private CurrentPerson $access,
+        private AdminPages $pages,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  string  $planId  The plan's id, from the path.
+     */
+    public function __invoke(string $planId): Response
+    {
+        $plan = $this->api->readPlan($planId);
+        if ($plan instanceof Refusal) {
+            return $this->pages->refused($plan, 'readPlan', 'Plan');
+        }
+
+        return new Response($this->views->make('admin.memberships.plan', [
+            'plan' => $plan,
+            'mayManage' => $this->access->holds(PermissionKey::MoneyPlanManage),
+            'mayListMemberships' => $this->access->holds(PermissionKey::MembersMembershipList),
+        ])->render());
+    }
+}

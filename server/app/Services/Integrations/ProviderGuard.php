@@ -24,11 +24,13 @@ use Psr\Clock\ClockInterface;
  * the core in any other way.
  *
  * A refusal the provider answers itself is its answer and passes through. Anything else that is not an
- * answer its contract allows is nonsense. A call that takes longer than the setting allows is a fault
- * of the kind `timedOut` even when it then answered, and its answer is not used: a provider call that
+ * answer its contract allows is nonsense. A call that takes longer than its limit allows is a fault of
+ * the kind `timedOut` even when it then answered, and its answer is not used: a provider call that
  * can be repeated carries an idempotency key, so the core's retry is safe. A throw is recorded by its
  * class, and by its message only when it is one of the contracts' own exceptions, whose messages are
- * written to be safe to keep (LOG-3).
+ * written to be safe to keep (LOG-3). The limit is the setting `providerCallSeconds`, unless the call
+ * names a setting of its own: storing a backup and giving one back move a whole backup, and are held to
+ * `backupTransferSeconds` (OPS-34, R83).
  *
  * Inside a transaction each call runs under a savepoint of its own, and a call that faults is rolled back
  * to it before its fault is recorded: nothing a faulting provider wrote is kept, and a database error it
@@ -60,14 +62,15 @@ final readonly class ProviderGuard
      * @param  \Closure(): mixed  $call  The call.
      * @param  \Closure(mixed): bool  $allowed  Whether a value is an answer its contract allows; a
      *                                          refusal always is.
+     * @param  string  $limitSetting  The setting that holds the call's limit, in seconds.
      *
      * @phpstan-param \Closure(): (TAnswer|Refusal) $call
      *
      * @return TAnswer|Refusal The answer; a refusal the provider gave, or one with code `unavailable` for a fault.
      */
-    public function call(InstalledProvider $provider, string $action, \Closure $call, \Closure $allowed): mixed
+    public function call(InstalledProvider $provider, string $action, \Closure $call, \Closure $allowed, string $limitSetting = IntegrationSettings::CALL_SECONDS): mixed
     {
-        $limit = $this->settings->integer(IntegrationSettings::CALL_SECONDS);
+        $limit = $this->settings->integer($limitSetting);
         $savepoint = $this->database->transactionLevel() > 0;
         if ($savepoint) {
             $this->database->beginTransaction();

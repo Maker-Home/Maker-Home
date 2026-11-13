@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\People;
+
+use Illuminate\Contracts\Routing\UrlGenerator;
+
+/**
+ * The addresses the people forms send the browser back to.
+ */
+final readonly class PersonPages
+{
+    /**
+     * @param  UrlGenerator  $urls  The frontend's addresses.
+     */
+    public function __construct(private UrlGenerator $urls) {}
+
+    /**
+     * A person's page.
+     *
+     * @param  string  $personId  The person's id.
+     */
+    public function person(string $personId): string
+    {
+        return $this->urls->route('admin.people.show', ['personId' => $personId]);
+    }
+
+    /**
+     * The page that merges one record into another.
+     *
+     * @param  string  $personId  The record kept.
+     * @param  string  $mergedPersonId  The record merged into it.
+     */
+    public function merge(string $personId, string $mergedPersonId): string
+    {
+        return $this->urls->route('admin.people.merge', ['personId' => $personId, 'mergedPersonId' => $mergedPersonId]);
+    }
+}

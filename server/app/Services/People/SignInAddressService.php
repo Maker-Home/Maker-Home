@@ -7,6 +7,7 @@ namespace App\Services\People;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Contracts\People\SignInAddresses;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\ContactPointKind;
@@ -15,7 +16,10 @@ use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
+use App\Models\SignIn\SignInSession;
+use App\Services\Permissions\RoleHoldings;
 use App\Support\Audit\RecordGone;
+use App\Support\People\PeopleSettings;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -35,8 +39,16 @@ use Psr\Clock\ClockInterface;
  * ordinary point from then on, which the next edit of the person's details may rewrite or remove; so
  * the change is written as a {@see SignInAddressChange} holding the old address, which the notice to
  * it (MSG-2) and the undo (MEM-21) read, and which ties an ID check to the one change it allowed. The
- * hook of a person's own change names the sign-in session they made it in, which the sign-in part keeps
- * when it ends their others (SEC-21); a change made for them names none.
+ * record of a person's own change names the sign-in session they made it in, which the sign-in part keeps
+ * when it ends their others (SEC-21); a change made for them names none. The hook carries none of it
+ * (R89): the sign-in part reads it from the record, and so does its check of whether a session is live.
+ *
+ * A change made for another person rests on an ID check, which allows one confirmation, of the address
+ * the volunteer asked for, while it is younger than the setting `idCheckSeconds`; every outcome of a
+ * confirmation uses it, a change to an address someone else has and one that changes nothing among
+ * them. A person who holds a role is changed only on a check made by a holder of the global admin
+ * permission, and that is decided here, when the change is asked and again when it is confirmed, so a
+ * role given in between, or a merge that moved the check onto a role holder, is caught (MEM-21).
  */
 final readonly class SignInAddressService implements SignInAddresses
 {
@@ -52,6 +64,8 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  ClockInterface  $clock  When the address was confirmed.
      * @param  NamedLock  $locks  Holds an address while it is given.
      * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
+     * @param  RoleHoldings  $holdings  Whether the person holds a role now.
+     * @param  SettingsReader  $settings  How long an ID check holds.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -59,6 +73,8 @@ final readonly class SignInAddressService implements SignInAddresses
         private ClockInterface $clock,
         private NamedLock $locks,
         private StandingPeople $standing,
+        private RoleHoldings $holdings,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -105,20 +121,49 @@ final readonly class SignInAddressService implements SignInAddresses
     }
 
     /**
+     * Whether a volunteer may change a person's sign-in address.
+     *
+     * @param  Person  $person  The person.
+     * @param  bool  $bySystemAdmin  Whether the volunteer holds the global admin permission.
+     */
+    #[\Override]
+    public function refusalForAnother(Person $person, bool $bySystemAdmin): ?Refusal
+    {
+        if ($bySystemAdmin || $this->holdings->of($person->id)->roles === []) {
+            return null;
+        }
+
+        return new Refusal(
+            RefusalCode::RoleHolder,
+            'This person holds a role, so a system admin changes their sign-in address.',
+            'The person holds a role, and the change then needs system.globalAdmin as well (MEM-21).',
+        );
+    }
+
+    /**
      * Record that a photo ID was seen.
      *
      * @param  Person  $person  The person.
      * @param  string  $idKindSeen  The kind of document.
      * @param  Person  $seenBy  The volunteer.
+     * @param  string  $newAddress  The address the check allows.
+     * @param  bool  $bySystemAdmin  Whether the volunteer holds the global admin permission.
      *
      * @throws RecordGone When either was merged into another person.
      */
     #[\Override]
-    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy): SignInAddressCheck
+    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck
     {
-        return $this->database->transaction(function () use ($person, $idKindSeen, $seenBy): SignInAddressCheck {
+        return $this->database->transaction(function () use ($person, $idKindSeen, $seenBy, $newAddress, $bySystemAdmin): SignInAddressCheck {
             $this->standing->hold($person, $seenBy);
-            $check = new SignInAddressCheck(['person_id' => $person->id, 'id_kind_seen' => $idKindSeen, 'seen_by_person_id' => $seenBy->id]);
+            $check = new SignInAddressCheck([
+                'person_id' => $person->id,
+                'id_kind_seen' => $idKindSeen,
+                'seen_by_person_id' => $seenBy->id,
+                'new_address' => $newAddress,
+                'by_system_admin' => $bySystemAdmin,
+                'used_at' => null,
+            ]);
             $check->save();
 
             return $check;
@@ -144,15 +189,25 @@ final readonly class SignInAddressService implements SignInAddresses
 
         return $this->database->transaction(function () use ($person, $address, $check): SignInAddressOutcome|Refusal {
             $this->standing->hold($person);
-            if (SignInAddressChange::query()->where('sign_in_address_check_id', $check->id)->exists()) {
-                return new Refusal(
-                    RefusalCode::UnknownReference,
-                    'That ID check was used for a change already. See the person\'s ID again.',
-                    'An ID check allows one change of a sign-in address, and this one has made it.',
-                );
+            $stored = SignInAddressCheck::query()->whereKey($check->id)->lockForUpdate()->first();
+            if ($stored === null || $stored->used_at !== null || SignInAddressChange::query()->where('sign_in_address_check_id', $check->id)->exists()) {
+                return $this->checkRefused('An ID check allows one change of a sign-in address, and this one has been used.');
             }
+            $oldest = CarbonImmutable::instance($this->clock->now())->subSeconds($this->settings->integer(PeopleSettings::ID_CHECK_SECONDS));
+            if ($stored->created_at->lessThan($oldest)) {
+                return $this->checkRefused('The ID check is older than the setting idCheckSeconds allows.');
+            }
+            if ($stored->new_address === null || mb_strtolower($stored->new_address) !== mb_strtolower($address)) {
+                return $this->checkRefused('The ID check was made for another address.');
+            }
+            $roleHolder = $this->refusalForAnother($person, $stored->by_system_admin === true);
+            if ($roleHolder !== null) {
+                return $roleHolder;
+            }
+            $stored->used_at = CarbonImmutable::instance($this->clock->now())->utc();
+            $stored->save();
 
-            return $this->change($person, $address, $check);
+            return $this->change($person, $address, $stored);
         });
     }
 
@@ -175,7 +230,7 @@ final readonly class SignInAddressService implements SignInAddresses
         $released->for_sign_in = false;
         $released->save();
 
-        return $this->record($kept, $released->value, $chosen->value, null);
+        return $this->record($kept, $released->value, $chosen->value, null, null, false);
     }
 
     /**
@@ -222,16 +277,29 @@ final readonly class SignInAddressService implements SignInAddresses
             $point->for_messages = true;
         }
         $point->save();
-        $change = $this->record($person, $old?->value, $address, $check);
+        $session = $check === null && $signInSessionId !== null
+            ? SignInSession::query()->where('public_id', $signInSessionId->value)->where('person_id', $person->id)->value('id')
+            : null;
+        // A first sign-in address replaces none, so no browser could be signed in with the one before.
+        $change = $this->record($person, $old?->value, $address, $check, is_int($session) ? $session : null, $old !== null);
         $this->hooks->announce(HookName::SignInAddressChanged, [
             'personId' => $person->publicId()->value,
             'contactPointId' => $point->publicId()->value,
             'signInAddressChangeId' => $change->publicId()->value,
             'idCheckId' => $check?->publicId()->value,
-            'signInSessionId' => $check === null ? $signInSessionId?->value : null,
         ]);
 
         return SignInAddressOutcome::Changed;
+    }
+
+    /**
+     * The refusal of an ID check that allows no change now.
+     *
+     * @param  string  $devMessage  Why, for the developer.
+     */
+    private function checkRefused(string $devMessage): Refusal
+    {
+        return new Refusal(RefusalCode::UnknownReference, 'That ID check no longer allows this change. See the person\'s ID again.', $devMessage);
     }
 
     /**
@@ -250,20 +318,36 @@ final readonly class SignInAddressService implements SignInAddresses
     }
 
     /**
+     * The person's latest change that ends their other browsers' sessions.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function latestChangeEndingSessions(Person $person): ?SignInAddressChange
+    {
+        return SignInAddressChange::query()->where('person_id', $person->id)->where('ends_other_sessions', true)
+            ->orderByDesc('created_at')->orderByDesc('id')->first();
+    }
+
+    /**
      * Write the record of a change.
      *
      * @param  Person  $person  Whose sign-in address changed.
      * @param  ?string  $previous  The address before; null when they had none.
      * @param  string  $address  The address after.
      * @param  ?SignInAddressCheck  $check  The ID check it was made on, if a volunteer made it.
+     * @param  ?int  $sessionKey  The row key of the sign-in session the person made it in, if they did.
+     * @param  bool  $endsOtherSessions  Whether it ends the person's other browsers' sessions.
      */
-    private function record(Person $person, ?string $previous, string $address, ?SignInAddressCheck $check): SignInAddressChange
+    private function record(Person $person, ?string $previous, string $address, ?SignInAddressCheck $check, ?int $sessionKey, bool $endsOtherSessions): SignInAddressChange
     {
         $change = new SignInAddressChange([
             'person_id' => $person->id,
             'previous_address' => $previous,
             'address' => $address,
             'sign_in_address_check_id' => $check?->id,
+            'sign_in_session_id' => $sessionKey,
+            'ends_other_sessions' => $endsOtherSessions,
         ]);
         $change->save();
 

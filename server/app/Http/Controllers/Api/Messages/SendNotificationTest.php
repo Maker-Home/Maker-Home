@@ -15,7 +15,8 @@ use App\Support\Refusal;
 /**
  * Send a notification to the caller, and to nobody else, on one channel (docs/design.md NTF-1), filled
  * in with its made-up values. A repeat with the same idempotency key is answered as the first and sends
- * nothing (API-4). The message is recorded on the caller's own page like any other.
+ * nothing (API-4). The message is recorded on the caller's own page, marked as a test, and counts toward
+ * no cap. A test that could not be sent is answered with the refusal the send gave, never as sent (R81).
  */
 final readonly class SendNotificationTest
 {
@@ -34,7 +35,8 @@ final readonly class SendNotificationTest
      * @param  SendNotificationTestRequest  $request  The channel.
      * @param  NotificationEntry  $notificationKey  The notification the path named.
      * @return null|Refusal A refusal with code `noWorkingChannel` when the caller has no working address
-     *                      on the channel, which a caller with no person never has.
+     *                      on the channel, which a caller with no person never has, or no transport carries
+     *                      it; `unavailable` when the transport refused the test or could not be reached.
      */
     public function __invoke(SendNotificationTestRequest $request, NotificationEntry $notificationKey): ?Refusal
     {

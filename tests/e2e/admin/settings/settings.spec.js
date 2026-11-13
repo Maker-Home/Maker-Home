@@ -1,0 +1,63 @@
+// The settings screens (docs/design.md OPS-9, OPS-16, SEC-59), driven as an admin does: the list, one
+// setting, and a value changed through the fresh proof, then put back.
+
+import { openPage } from '../../helpers/pages.js';
+import { expect, test } from '../../helpers/watch.js';
+import { giveFreshProof, signInAsSystemAdmin } from './systemAdmin.js';
+
+/** A whole-number setting a spec may change and put back: when a backup counts as stale. */
+const SETTING = 'backupStaleAfterHours';
+
+/**
+ * Set the setting through its page, giving the fresh proof, and wait for the page to say so.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {string} value The value typed.
+ */
+async function setThrough(page, value) {
+    await page.getByLabel('New value').fill(value);
+    await page.getByRole('button', { name: 'Save the value' }).click();
+    await giveFreshProof(page);
+    await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is saved.`);
+}
+
+test('the settings list the organization and every setting, and open one', async ({ page, request }) => {
+    await signInAsSystemAdmin(page, request, '/admin/settings');
+
+    await openPage(page, '/admin/settings');
+    await expect(page.getByTestId('organization')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Settings', exact: true })).toBeVisible();
+    const row = page.locator(`[data-testid="setting"][data-key="${SETTING}"]`);
+    await row.getByRole('link', { name: SETTING }).click();
+
+    await expect(page.getByRole('heading', { name: `Setting ${SETTING}` })).toBeVisible();
+    await openPage(page, `/admin/settings/${SETTING}`);
+});
+
+test('a value is changed through the fresh proof, shown changed, and put back', async ({ page, request }) => {
+    await signInAsSystemAdmin(page, request, `/admin/settings/${SETTING}`);
+    const before = await page.getByLabel('New value').inputValue();
+    const changed = String(Number(before) + 1);
+
+    await setThrough(page, changed);
+    await expect(page.getByTestId('settingNow')).toContainText(changed);
+    await page.goto(`/admin/settings/${SETTING}`);
+    await expect(page.getByLabel('New value')).toHaveValue(changed);
+
+    await setThrough(page, before);
+    await expect(page.getByLabel('New value')).toHaveValue(before);
+});
+
+test('a value the API refuses is marked on its field in the API\'s words', async ({ page, request }) => {
+    await signInAsSystemAdmin(page, request, `/admin/settings/${SETTING}`);
+    const before = await page.getByLabel('New value').inputValue();
+
+    await page.getByLabel('New value').fill('-5');
+    await page.getByRole('button', { name: 'Save the value' }).click();
+    await giveFreshProof(page);
+
+    await expect(page.getByTestId('refusal')).toBeVisible();
+    await expect(page.getByLabel('New value')).toHaveValue('-5');
+    await page.goto(`/admin/settings/${SETTING}`);
+    await expect(page.getByTestId('settingNow')).toContainText(before);
+});

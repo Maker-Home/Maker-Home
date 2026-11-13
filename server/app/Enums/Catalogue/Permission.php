@@ -25,6 +25,24 @@ enum Permission: string
      */
     case MembersPersonViewAge = 'members.person.viewAge';
 
+    /**
+     * See a person's contact details, emergency contact and guardians (SEC-10, R76). No operation
+     * requires it. The visibility class profile names it.
+     */
+    case MembersPersonViewProfile = 'members.person.viewProfile';
+
+    /**
+     * See how a person signs in: their sign-in address and whether a second factor is set up (SEC-10,
+     * R76). No operation requires it. The visibility class signIn names it.
+     */
+    case MembersPersonViewSignIn = 'members.person.viewSignIn';
+
+    /**
+     * See what admins record about a person for their own work, the reason for a suspension among it
+     * (SEC-10, R76). No operation requires it. The visibility class admin names it.
+     */
+    case MembersPersonViewAdmin = 'members.person.viewAdmin';
+
     /** Start a new person's record. */
     case MembersPersonCreate = 'members.person.create';
 
@@ -203,6 +221,9 @@ enum Permission: string
             self::MembersPersonList,
             self::MembersPersonView,
             self::MembersPersonViewAge,
+            self::MembersPersonViewProfile,
+            self::MembersPersonViewSignIn,
+            self::MembersPersonViewAdmin,
             self::MembersPersonCreate,
             self::MembersPersonUpdate,
             self::MembersPersonCorrect,
@@ -285,6 +306,8 @@ enum Permission: string
             self::SystemSettingView,
             self::SystemImportView => Level::View,
             self::MembersPersonViewAge,
+            self::MembersPersonViewProfile,
+            self::MembersPersonViewSignIn,
             self::MembersPersonCreate,
             self::MembersPersonUpdate,
             self::MembersPersonCorrect,
@@ -295,6 +318,7 @@ enum Permission: string
             self::SystemIncomingWebhookReplay,
             self::SystemJobRetry => Level::Work,
             self::MembersPersonMerge,
+            self::MembersPersonViewAdmin,
             self::MembersMembershipAssign,
             self::MoneyPlanManage,
             self::MessagesNotificationManage,
@@ -348,9 +372,14 @@ enum Permission: string
             self::MembersPersonList,
             self::MembersPersonView,
             self::MembersPersonViewAge,
+            self::MembersPersonViewProfile,
+            self::MembersPersonViewSignIn,
+            self::MembersPersonViewAdmin,
             self::MembersMembershipList,
             self::MembersMembershipView,
             self::MessagesRecordView,
+            self::SystemWebhookDeliveryView,
+            self::SystemWebhookDeliveryReplay,
             self::SystemIncomingWebhookView,
             self::SystemAuditView,
             self::SystemLogView => true,

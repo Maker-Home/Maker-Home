@@ -10,11 +10,21 @@
 # Trips a newcomer: the frontend's container mounts only referenceFrontend/ and installs nothing; it
 # serves once this has finished. A vendor/ folder that is already there is never touched: after a change
 # to a lock file, mh test and mh update install again.
-# Production: PHP-FPM itself; mh update installs the packages there.
+# The backups volume (compose.yml) is the folder backup destination's folder, and a folder is used only
+# when it holds the marker file .mh-backup-folder (R85), so this places it on the development volume and
+# opens the folder to every account that runs PHP here, as phpEntrypoint.sh does for storage.
+# Production: PHP-FPM itself; mh update installs the packages there; the operator places the marker once,
+# on the backup drive itself.
 set -euo pipefail
 
 root=/srv/makerhome
 "$root/dev/phpEntrypoint.sh"
+
+backups=/var/lib/makerhome/backups
+if [ -d "$backups" ]; then
+    touch "$backups/.mh-backup-folder"
+    chmod a+rwX "$backups"
+fi
 
 for project in server referenceFrontend; do
     folder="$root/$project"

@@ -27,9 +27,11 @@ use Illuminate\Database\ConnectionInterface;
  * address the person already has another point for moves the mark to that point, so a sign-in address
  * is also where messages go when the person says so; a point that is the sign-in address is never
  * removed here, only no longer used for messages. Changing an address in place clears its confirmation
- * and its reason for not working, which belonged to the old address. Every change first reads the
- * person's row under a lock: a person merged into another is not written to ({@see RecordGone}), and
- * two changes of one person's points take turns, so neither breaks the one-point-for-messages index.
+ * and its reason for not working, which belonged to the old address. Every change first takes the
+ * person's row under a lock and reads it again: a person merged into another is not written to
+ * ({@see RecordGone}), two changes of one person's points take turns, so neither breaks the
+ * one-point-for-messages index, and what is compared and answered is what is stored, never a copy
+ * loaded before another change committed.
  * Each change is announced once, naming the person's fields that changed as the API names them.
  */
 final readonly class PersonRecordService implements PersonRecords
@@ -92,6 +94,50 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
+     * The ids of every record merged into a person.
+     *
+     * @param  string  $publicId  The kept person's id.
+     * @return list<string>
+     */
+    #[\Override]
+    public function mergedInto(string $publicId): array
+    {
+        $person = $this->find($publicId);
+        if ($person === null) {
+            return [];
+        }
+
+        return array_values(array_map('strval', Person::query()->where('merged_into_person_id', $person->id)->orderBy('id')->pluck('public_id')->all()));
+    }
+
+    /**
+     * The person each merged id leads to.
+     *
+     * @param  list<string>  $publicIds  The ids.
+     * @return array<string, string>
+     */
+    #[\Override]
+    public function keptFor(array $publicIds): array
+    {
+        $ids = array_values(array_filter($publicIds, static fn (string $id): bool => ! PublicId::fromText($id) instanceof Refusal));
+        if ($ids === []) {
+            return [];
+        }
+        $kept = [];
+        foreach (Person::query()->whereIn('public_id', $ids)->whereNotNull('merged_into_person_id')->get() as $merged) {
+            $leads = $merged;
+            while ($leads !== null && $leads->merged_into_person_id !== null) {
+                $leads = Person::query()->whereKey($leads->merged_into_person_id)->first();
+            }
+            if ($leads !== null) {
+                $kept[$merged->public_id] = $leads->public_id;
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
      * Change the details sent.
      *
      * @param  Person  $person  The person.
@@ -104,6 +150,7 @@ final readonly class PersonRecordService implements PersonRecords
     {
         return $this->database->transaction(function () use ($person, $change): Person {
             $this->standing->hold($person);
+            $person->refresh();
             $changed = [];
             if ($change->changesEmail && $this->setMessagePoint($person, ContactPointKind::Email, $change->email)) {
                 $changed[] = 'email';
@@ -208,6 +255,7 @@ final readonly class PersonRecordService implements PersonRecords
     {
         return $this->database->transaction(function () use ($person, $column, $field, $value): Person {
             $this->standing->hold($person);
+            $person->refresh();
             $person->setAttribute($column, $value);
             if ($person->isDirty()) {
                 $person->save();

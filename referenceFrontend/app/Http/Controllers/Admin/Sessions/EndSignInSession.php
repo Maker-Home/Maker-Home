@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Sessions;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Refusal;
+use App\Contracts\AccessTokens;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Sessions\SessionRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `DELETE /admin/sessions/{signInSessionId}`: end one of the signed-in person's sign-in sessions, and
+ * every token issued under it (`endSignInSession`, docs/design.md SEC-21, SEC-19). Ending the session this
+ * browser is signed in with signs this browser out too, and goes to the home page.
+ */
+final readonly class EndSignInSession
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $person  Whose session it is, and which is this browser's.
+     * @param  AccessTokens  $tokens  Signs this browser out when its own session ends.
+     * @param  AdminAnswers  $answers  Back to the sessions.
+     * @param  RefusalsForPeople  $refusals  The refusal when the token cannot be read.
+     * @param  UrlGenerator  $urls  The sessions' page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private CurrentPerson $person,
+        private AccessTokens $tokens,
+        private AdminAnswers $answers,
+        private RefusalsForPeople $refusals,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * End the session.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $signInSessionId  The session's id.
+     */
+    public function __invoke(Request $request, string $signInSessionId): RedirectResponse
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->answers->back($this->refusals->forPerson($token ?? SessionRefusals::unreadable(), 'readCurrentToken'), $request);
+        }
+        $ended = $this->api->endSignInSession($token->personId, $signInSessionId);
+        if ($ended instanceof Refusal) {
+            return $this->answers->actionRefused($ended, 'endSignInSession', ['personId' => $token->personId, 'signInSessionId' => $signInSessionId], $request);
+        }
+        if ($token->signInSessionId === $signInSessionId) {
+            $this->tokens->refused();
+
+            return new RedirectResponse($this->urls->route('public.home'));
+        }
+
+        return $this->answers->done($this->urls->route('admin.sessions.index'), 'The session was ended. That device is signed out.');
+    }
+}

@@ -1,0 +1,314 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+use Illuminate\Support\Carbon;
+
+/**
+ * The jobs screens (docs/design.md OPS-12, section 5.5, SEC-59) through the whole frontend, the API
+ * answering as the designed contract describes listScheduledJobs, listSchedulableJobs, scheduleJob,
+ * removeScheduledJob, listScheduledJobRuns, listJobQueueItems and retryJobQueueItem.
+ */
+final class JobsScreensTest extends SystemScreenTestCase
+{
+    private const string SCHEDULED_ID = 'Scheduled000000000000001';
+
+    private const string ITEM_ID = 'QueueItem000000000000001';
+
+    public function test_the_schedule_shows_built_in_and_scheduled_jobs_with_their_runs_and_a_confirmed_remove(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [
+            self::scheduledJob(null, 'scheduling.purgeRuns', 'daily', builtIn: true),
+            self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'morning', parameters: ['days' => 7]),
+        ], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/jobs')->assertOk();
+
+        $response->assertSee('scheduling.purgeRuns')->assertSee('Built in')->assertSee('Scheduled by '.self::PERSON_ID);
+        $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns"', false);
+        $response->assertSee('href="http://localhost/admin/jobs/runs?scheduledJobId='.self::SCHEDULED_ID.'"', false);
+        $response->assertSee('action="http://localhost/admin/jobs/'.self::SCHEDULED_ID.'/remove"', false);
+        $response->assertSee('Take integrationKeys.announceQuietKeys off the schedule?');
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'data-bs-toggle="modal"'), 'Only a job a person scheduled can be removed.');
+        self::assertNothingInline($response);
+    }
+
+    public function test_the_menu_offers_the_jobs_only_to_a_person_who_may_view_them(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->homeWithNoQueues();
+        $this->get('/admin')->assertOk()->assertDontSee('<span class="nav-link-title">Jobs</span>', false);
+    }
+
+    public function test_the_menu_offers_the_jobs_to_a_person_who_may_view_them(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->homeWithNoQueues();
+        $this->get('/admin')->assertOk()->assertSee('<span class="nav-link-title">Jobs</span>', false);
+    }
+
+    public function test_a_person_the_api_refuses_sees_its_words(): void
+    {
+        $this->signInHolding();
+        $this->organizationIn();
+        $this->refuse('GET', '/api/v1/scheduledJobs', 403, 'permissionMissing', 'You may not see the jobs.');
+
+        $this->get('/admin/jobs')->assertForbidden()->assertSee('You may not see the jobs.');
+    }
+
+    public function test_the_jobs_that_can_be_scheduled_are_listed_with_their_parameters(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/jobs/schedulable')->assertOk();
+
+        $response->assertSee('Announces each quiet key once.')->assertSee('<code>days</code>, number, required', false);
+        $response->assertSee('href="http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys"', false);
+    }
+
+    public function test_the_form_finds_its_job_on_a_later_page_and_has_a_field_for_each_parameter(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob('another.job')], 'nextCursor' => 'secondPage']);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertOk();
+
+        $response->assertSee('name="parameters[days]"', false)->assertSee('name="types[days]" value="number"', false);
+        $response->assertSee('name="parameters[dryRun]"', false)->assertSee('<option value="true"', false);
+        $response->assertSee('in America/New_York')->assertSee('name="_token"', false)->assertSee('name="runNow" value="1"', false);
+        $this->assertSame('secondPage', self::queryOf($this->sent('GET', '/api/v1/schedulableJobs')[1])['cursor']);
+        self::assertNothingInline($response);
+    }
+
+    public function test_a_job_that_cannot_be_scheduled_is_not_found(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [], 'nextCursor' => null]);
+
+        $this->get('/admin/jobs/schedulable/no.suchJob')->assertNotFound()->assertSee('There is no job of that name that can be scheduled.');
+    }
+
+    public function test_scheduling_once_goes_through_the_fresh_proof_and_sends_the_time_in_utc_and_each_parameter_as_its_kind(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->organizationIn();
+        $this->freshProofNeededFor('POST', '/api/v1/scheduledJobs');
+        $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'integrationKeys.announceQuietKeys', 'once'));
+        $runAt = Carbon::now('America/New_York')->addDays(3)->setTime(9, 30);
+
+        $this->post('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', [
+            'schedule' => 'once',
+            'runAt' => $runAt->format('Y-m-d\TH:i'),
+            'parameters' => ['days' => '7', 'dryRun' => 'true', 'note' => ''],
+            'types' => ['days' => 'number', 'dryRun' => 'boolean', 'note' => 'string'],
+        ])->assertRedirectContains('/freshProof/prove?state=');
+
+        $this->assertSame(['operationId' => 'scheduleJob', 'pathParameters' => []], array_intersect_key(self::bodyOf($this->sent('POST', '/api/v1/freshProofRequests')[0]), ['operationId' => 0, 'pathParameters' => 0]));
+
+        $this->sendAgainAfterTheProof('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertRedirect('http://localhost/admin/jobs');
+
+        $calls = $this->sent('POST', '/api/v1/scheduledJobs');
+        $this->assertCount(2, $calls);
+        $this->assertSame([
+            'job' => 'integrationKeys.announceQuietKeys',
+            'schedule' => 'once',
+            'runAt' => $runAt->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
+            'parameters' => ['days' => 7, 'dryRun' => true],
+        ], self::bodyOf($calls[1]));
+        $this->assertSame('The job integrationKeys.announceQuietKeys is scheduled.', session('admin.done'));
+    }
+
+    public function test_running_now_schedules_it_once_at_this_moment(): void
+    {
+        $this->freezeTime();
+        $this->signInHolding(PermissionKey::SystemJobSchedule);
+        $this->organizationIn();
+        $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'scheduling.purgeRuns', 'once'));
+
+        $this->post('/admin/jobs/schedulable/scheduling.purgeRuns', ['schedule' => 'weekly', 'runNow' => '1'])->assertRedirect('http://localhost/admin/jobs');
+
+        $this->assertSame(
+            ['job' => 'scheduling.purgeRuns', 'schedule' => 'once', 'runAt' => Carbon::now('UTC')->format('Y-m-d\TH:i:s\Z')],
+            self::bodyOf($this->sent('POST', '/api/v1/scheduledJobs')[0]),
+        );
+        $this->assertSame('The job scheduling.purgeRuns will run now, in the background.', session('admin.done'));
+    }
+
+    public function test_a_repeating_schedule_sends_no_time(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobSchedule);
+        $this->organizationIn();
+        $this->answer('POST', '/api/v1/scheduledJobs', 201, self::scheduledJob(self::SCHEDULED_ID, 'scheduling.purgeRuns', 'weekly'));
+
+        $this->post('/admin/jobs/schedulable/scheduling.purgeRuns', ['schedule' => 'weekly', 'runAt' => Carbon::now()->addDay()->format('Y-m-d\TH:i')]);
+
+        $this->assertSame(['job' => 'scheduling.purgeRuns', 'schedule' => 'weekly'], self::bodyOf($this->sent('POST', '/api/v1/scheduledJobs')[0]));
+    }
+
+    public function test_a_parameter_the_api_refuses_is_marked_on_the_form_with_what_was_typed(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->organizationIn();
+        $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
+        $this->answer('GET', '/api/v1/schedulableJobs', 200, ['items' => [self::schedulableJob()], 'nextCursor' => null]);
+
+        $this->post('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', [
+            'schedule' => 'daily',
+            'parameters' => ['days' => '7.5'],
+            'types' => ['days' => 'number'],
+        ])->assertRedirect('http://localhost/admin/jobs/schedulable/integrationKeys.announceQuietKeys');
+
+        $this->assertSame(['days' => 7.5], self::bodyOf($this->sent('POST', '/api/v1/scheduledJobs')[0])['parameters']);
+        $response = $this->get('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertOk();
+        $response->assertSee('That job cannot be scheduled with those parameters.')->assertSee('This is a whole number of days.');
+        $response->assertSee('value="7.5"', false)->assertSee('is-invalid', false)->assertSee('<option value="daily" selected>', false);
+    }
+
+    public function test_removing_a_scheduled_job_calls_the_api_and_says_so(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobSchedule);
+        $this->answer('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 204);
+
+        $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove')->assertRedirect('http://localhost/admin/jobs');
+
+        $this->assertCount(1, $this->sent('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID));
+        $this->assertSame('The job is taken off the schedule.', session('admin.done'));
+    }
+
+    public function test_a_refused_remove_is_shown_in_the_apis_words(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->organizationIn();
+        $this->refuse('DELETE', '/api/v1/scheduledJobs/'.self::SCHEDULED_ID, 404, 'notFound', 'That was not found.');
+        $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [], 'nextCursor' => null]);
+
+        $this->post('/admin/jobs/'.self::SCHEDULED_ID.'/remove');
+
+        $this->get('/admin/jobs')->assertOk()->assertSee('That was not found.')->assertSee('data-code="notFound"', false);
+    }
+
+    public function test_the_runs_pass_their_filters_and_keep_them_on_the_next_page(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/scheduledJobRuns', 200, ['items' => [[
+            'id' => 'Run00000000000000000001',
+            'job' => 'scheduling.purgeRuns',
+            'scheduledJobId' => null,
+            'status' => 'failed',
+            'processId' => 4242,
+            'host' => 'worker-one',
+            'startedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 120),
+            'endedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60),
+        ]], 'nextCursor' => 'nextRuns']);
+
+        $response = $this->get('/admin/jobs/runs?job=scheduling.purgeRuns&status=failed&scheduledJobId=')->assertOk();
+
+        $this->assertSame(['job' => 'scheduling.purgeRuns', 'status' => 'failed'], self::queryOf($this->sent('GET', '/api/v1/scheduledJobRuns')[0]));
+        $response->assertSee('worker-one')->assertSee('4242')->assertSee('bg-danger-lt', false);
+        $response->assertSee('href="http://localhost/admin/jobs/runs?job=scheduling.purgeRuns&amp;status=failed&amp;cursor=nextRuns"', false);
+        self::assertNothingInline($response);
+    }
+
+    public function test_a_failed_queue_item_can_be_tried_again(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobRetry);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::queueItem('failed'), self::queueItem('done', 'QueueItem000000000000002')], 'nextCursor' => null]);
+        $this->answer('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 202, self::queueItem('waiting'));
+
+        $response = $this->get('/admin/jobs/queue?state=failed&kind=hook.deliver')->assertOk();
+
+        $this->assertSame(['state' => 'failed', 'kind' => 'hook.deliver'], self::queryOf($this->sent('GET', '/api/v1/jobQueueItems')[0]));
+        $response->assertSee('The address answered 500.')->assertSee('href="http://localhost/admin/log?requestId=Request0000000000000001"', false);
+        $this->assertSame(1, substr_count((string) $response->getContent(), '/retry"'), 'Only a failed item is offered again.');
+
+        $this->post('/admin/jobs/queue/'.self::ITEM_ID.'/retry')->assertRedirect('http://localhost/admin/jobs/queue');
+        $this->assertCount(1, $this->sent('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries'));
+        $this->assertSame('The hook.deliver item is waiting to be tried again.', session('admin.done'));
+    }
+
+    public function test_an_item_that_has_not_failed_is_refused_in_the_apis_words(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobRetry);
+        $this->refuse('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retries', 409, 'notFailed', 'Only a failed item can be tried again.');
+
+        $this->post('/admin/jobs/queue/'.self::ITEM_ID.'/retry')->assertRedirect('http://localhost/admin/jobs/queue');
+
+        $this->assertSame(['code' => 'notFailed', 'message' => 'Only a failed item can be tried again.', 'fields' => []], session('admin.refusal'));
+    }
+
+    /**
+     * A scheduled job as the API answers it.
+     *
+     * @param  ?string  $id  Its id; null for a built-in job.
+     * @param  string  $job  Its key.
+     * @param  string  $schedule  Its schedule.
+     * @param  bool  $builtIn  Whether it is built in.
+     * @param  array<string, string|int|bool>  $parameters  Its parameters.
+     * @return array<string, mixed>
+     */
+    private static function scheduledJob(?string $id, string $job, string $schedule, bool $builtIn = false, array $parameters = []): array
+    {
+        return [
+            'id' => $id,
+            'job' => $job,
+            'builtIn' => $builtIn,
+            'schedule' => $schedule,
+            'runAt' => $schedule === 'once' ? gmdate('Y-m-d\TH:i:s\Z', time() + 3600) : null,
+            'parameters' => $parameters === [] ? new \stdClass : $parameters,
+            'scheduledByPersonId' => $builtIn ? null : self::PERSON_ID,
+            'lastRunAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 600),
+            'lastSuccessAt' => null,
+        ];
+    }
+
+    /**
+     * A schedulable job as the API answers it.
+     *
+     * @param  string  $job  Its key.
+     * @return array<string, mixed>
+     */
+    private static function schedulableJob(string $job = 'integrationKeys.announceQuietKeys'): array
+    {
+        return [
+            'job' => $job,
+            'description' => 'Announces each quiet key once.',
+            'parameters' => [
+                ['name' => 'days', 'type' => 'number', 'required' => true],
+                ['name' => 'dryRun', 'type' => 'boolean', 'required' => false],
+                ['name' => 'note', 'type' => 'string', 'required' => false],
+            ],
+        ];
+    }
+
+    /**
+     * An item of the job queue as the API answers it.
+     *
+     * @param  string  $state  Its state.
+     * @param  string  $id  Its id.
+     * @return array<string, mixed>
+     */
+    private static function queueItem(string $state, string $id = self::ITEM_ID): array
+    {
+        return [
+            'id' => $id,
+            'kind' => 'hook.deliver',
+            'state' => $state,
+            'attempts' => 3,
+            'nextAttemptAt' => null,
+            'lastError' => $state === 'failed' ? 'The address answered 500.' : null,
+            'requestId' => 'Request0000000000000001',
+            'createdAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600),
+        ];
+    }
+}

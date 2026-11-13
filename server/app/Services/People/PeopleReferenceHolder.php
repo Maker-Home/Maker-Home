@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\People\Suspensions;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
@@ -28,11 +31,36 @@ use App\Support\Refusal;
  * the merge before this runs. A guardianship between the two, or one the kept person already has, is
  * removed. Two people in different households are not merged here: which household a person is paid
  * for in is not this part's choice.
+ *
+ * The person kept takes from the merged row what it lacks itself (R74): a date of birth, a postal
+ * address and an emergency contact, each whole, saved through the person's own audit path. Where both
+ * hold a date of birth and the two differ the merge is refused, because age decides access and a
+ * guardian's reach and nothing is guessed. Where both hold a postal address or an emergency contact the
+ * kept one stands and the merged one stays in its history. A suspension that holds on the merged person
+ * holds on the kept one once it moves, and is announced for them as `membership.suspended`, so their
+ * sign-in sessions end as any suspended person's do (MEM-10). The households the merged person pays
+ * for are read under a lock, after the people, as the households' own changes take them, so a change
+ * of payer made meanwhile is never overwritten.
  */
 final readonly class PeopleReferenceHolder implements PersonReferenceHolder
 {
+    /** @var list<string> The columns of a postal address, which move together. */
+    private const array POSTAL_COLUMNS = ['postal_line_1', 'postal_line_2', 'postal_line_3', 'postal_city', 'postal_region', 'postal_code', 'postal_country'];
+
+    /** @var list<string> The columns of an emergency contact, which move together. */
+    private const array EMERGENCY_CONTACT_COLUMNS = ['emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship'];
+
     /**
-     * Refused when the two are in different households.
+     * @param  Suspensions  $suspensions  Whether a suspension holds on the merged person.
+     * @param  HookAnnouncer  $hooks  Announces a suspension that arrives on the kept person.
+     */
+    public function __construct(
+        private Suspensions $suspensions,
+        private HookAnnouncer $hooks,
+    ) {}
+
+    /**
+     * Refused when the two are in different households, or hold different dates of birth.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -44,6 +72,9 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
         $toPlace = HouseholdMember::query()->where('person_id', $to->id)->whereNull('last_day')->first();
         if ($fromPlace !== null && $toPlace !== null && $fromPlace->household_id !== $toPlace->household_id) {
             return new Refusal(RefusalCode::HouseholdConflict, 'The two are paid for in different households. Take one out of their household first.', 'A merged person keeps one place in a household, so two in different households are not merged.');
+        }
+        if ($from->date_of_birth !== null && $to->date_of_birth !== null && $from->date_of_birth !== $to->date_of_birth) {
+            return new Refusal(RefusalCode::DateOfBirthConflict, 'The two records have different dates of birth. Correct one of them, then merge.', 'Both records hold a date of birth and the two differ, and a merge never chooses between them (R74).');
         }
 
         return null;
@@ -58,9 +89,11 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
     public function moveReferences(PersonMerge $merge): void
     {
         [$from, $to] = [$merge->from, $merge->to];
+        $this->fillWhatTheKeptLacks($from, $to);
         $this->moveContactPoints($from, $to);
         $this->moveHouseholdPlace($from, $to);
         $this->moveGuardianships($from, $to);
+        $arriving = $this->suspensions->current($from);
         foreach (['person_id', 'suspended_by_person_id', 'lifted_by_person_id'] as $column) {
             foreach (Suspension::query()->where($column, $from->id)->orderBy('id')->get() as $suspension) {
                 $suspension->setAttribute($column, $to->id);
@@ -80,6 +113,34 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
         foreach (Person::query()->where('merged_into_person_id', $from->id)->orderBy('id')->get() as $earlier) {
             $earlier->merged_into_person_id = $to->id;
             $earlier->save();
+        }
+        if ($arriving !== null) {
+            $this->hooks->announce(HookName::MembershipSuspended, ['personId' => $to->publicId()->value, 'suspensionId' => $arriving->publicId()->value]);
+        }
+    }
+
+    /**
+     * Fill the kept person's date of birth, postal address and emergency contact from the merged row,
+     * each where the kept one has none.
+     *
+     * @param  Person  $from  The person merged, as stored.
+     * @param  Person  $to  The person kept, as stored.
+     */
+    private function fillWhatTheKeptLacks(Person $from, Person $to): void
+    {
+        if ($to->date_of_birth === null) {
+            $to->date_of_birth = $from->date_of_birth;
+        }
+        foreach ([self::POSTAL_COLUMNS, self::EMERGENCY_CONTACT_COLUMNS] as $columns) {
+            $keptHasOne = array_filter($columns, static fn (string $column): bool => $to->getAttribute($column) !== null) !== [];
+            if (! $keptHasOne) {
+                foreach ($columns as $column) {
+                    $to->setAttribute($column, $from->getAttribute($column));
+                }
+            }
+        }
+        if ($to->isDirty()) {
+            $to->save();
         }
     }
 
@@ -125,7 +186,7 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
             $fromPlace->person_id = $to->id;
             $fromPlace->save();
         }
-        foreach (Household::query()->where('payer_person_id', $from->id)->orderBy('id')->get() as $household) {
+        foreach (Household::query()->where('payer_person_id', $from->id)->orderBy('id')->lockForUpdate()->get() as $household) {
             $household->payer_person_id = $to->id;
             $household->save();
         }

@@ -1,0 +1,20 @@
+{{--
+    New recovery codes (docs/design.md SEC-2): shown on this page once, and kept only as fingerprints.
+--}}
+@extends('signIn.layout')
+
+@section('title', 'Your recovery codes')
+
+@section('content')
+    @if ($codes !== [])
+        <p>Keep these codes somewhere safe, apart from your phone or key: each one signs you in once if you lose your second factor. They are shown only now.</p>
+        <ul data-testid="recovery-codes">
+            @foreach ($codes as $code)
+                <li><code>{{ $code }}</code></li>
+            @endforeach
+        </ul>
+    @else
+        <p>Recovery codes are shown once, when they are made. To have new ones, make a new set.</p>
+    @endif
+    <p><a href="/signIn/security/secondFactor">Done</a></p>
+@endsection

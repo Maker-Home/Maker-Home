@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Contracts\People\Guardianships;
+use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\People\NotWorkingReason;
 use App\Models\People\Person;
 use App\Services\Audit\AuditChainVerifier;
+use App\Services\Notifications\DoNotSendList;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * readPerson (docs/design.md SEC-10, PRM-15, ADM-2): one operation for every caller, whose answer carries
  * only the fields of the visibility classes the caller may see for that person. A person reaches their
- * own record, a payer and another adult of the household the account, a guardian a young person's
- * profile until their eighteenth birthday, and a holder of a role everyone's; any other record is not
+ * own record, a payer and another adult of the household the account, a guardian their child's profile
+ * until the child's eighteenth birthday, a child their guardians' names and contact details on their own
+ * record, and a holder of a role each class of everyone's fields at the level of that class's permission; any other record is not
  * found, exactly as one that does not exist. A holder of a role opening another person's record, with no
  * relationship to them, is recorded as a sensitive read (AUD-2).
  */
@@ -42,6 +48,16 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertFalse($response->json('suspended'));
     }
 
+    public function test_an_email_address_on_the_do_not_send_list_reads_as_not_working_with_the_reason(): void
+    {
+        $person = $this->person();
+        $email = (string) $this->emailOf($person);
+        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
+
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200)
+            ->assertJsonPath('contactPoints.0.address', $email)->assertJsonPath('contactPoints.0.working', false)->assertJsonPath('contactPoints.0.notWorkingReason', 'bounced');
+    }
+
     public function test_a_personal_token_reads_the_same_record(): void
     {
         $person = $this->person();
@@ -50,21 +66,24 @@ final class ReadPersonTest extends PeopleOperationsTestCase
             ->assertStatus(200)->assertJsonPath('id', $person->public_id);
     }
 
-    public function test_an_admin_sees_more_of_another_person_and_the_date_of_birth_only_with_the_permission_for_it(): void
+    public function test_each_class_of_another_person_s_fields_is_seen_at_the_level_of_its_own_permission(): void
     {
         $person = $this->person();
-        $viewer = $this->staff(Level::View);
-        $worker = $this->staff(Level::Work);
+        $read = fn (Level $level): array => (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff($level)))->assertStatus(200)->json();
 
-        $seen = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($viewer))->assertStatus(200)->json();
-        $worked = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($worker))->assertStatus(200)->json();
+        $seen = $read(Level::View);
+        $worked = $read(Level::Work);
+        $managed = $read(Level::Manage);
 
-        $this->assertArrayHasKey('createdAt', $seen);
-        $this->assertArrayHasKey('suspension', $seen);
-        $this->assertArrayHasKey('signInAddress', $seen);
-        $this->assertArrayHasKey('householdId', $seen);
-        $this->assertArrayNotHasKey('dateOfBirth', $seen, 'The date of birth is seen only with members.person.viewAge.');
+        $this->assertSame(['id', 'name', 'householdId', 'suspended'], array_keys($seen), 'The view level sees the name and the account alone.');
+        foreach (['email', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'dateOfBirth'] as $field) {
+            $this->assertArrayHasKey($field, $worked, "{$field} is seen at the work level.");
+        }
+        $this->assertArrayNotHasKey('suspension', $worked, 'What admins record is seen at the manage level alone.');
+        $this->assertArrayNotHasKey('createdAt', $worked);
         $this->assertSame($person->date_of_birth, $worked['dateOfBirth']);
+        $this->assertArrayHasKey('suspension', $managed);
+        $this->assertArrayHasKey('createdAt', $managed);
     }
 
     public function test_a_payer_and_another_adult_of_the_household_see_the_account_and_no_more(): void
@@ -79,7 +98,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertSame(['id', 'name', 'householdId', 'suspended'], array_keys((array) $byAdult->json()));
     }
 
-    public function test_a_guardian_reads_their_ward_s_profile_and_stops_on_the_ward_s_eighteenth_birthday(): void
+    public function test_a_guardian_reads_their_child_s_profile_and_stops_on_the_child_s_eighteenth_birthday(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(17));
         $as = $this->signedIn($guardian);
@@ -87,22 +106,41 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertInstanceOf(CarbonImmutable::class, $birthday);
 
         $this->travelTo($birthday->subDay());
-        $ward = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame(['id', 'name', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere'], array_keys((array) $ward->json()));
-        $this->assertSame([['id' => $guardian->public_id, 'name' => $guardian->name]], $ward->json('guardians'));
+        $child = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(200);
+        $this->assertSame(['id', 'name', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf', 'inChargeElsewhere'], array_keys((array) $child->json()));
+        $this->assertSame([['id' => $guardian->public_id, 'name' => $guardian->name, 'email' => $this->emailOf($guardian), 'phone' => null]], $child->json('guardians'));
 
         $this->travelTo($birthday);
         $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_the_guardian_s_own_record_names_their_ward_and_the_ward_s_names_no_guardian_it_may_not_name(): void
+    public function test_the_guardian_s_own_record_names_their_child_and_the_child_s_own_names_their_guardian_with_contact_details(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
 
         $this->callOperation('GET', '/api/v1/people/'.$guardian->public_id, headers: $this->signedIn($guardian))
             ->assertStatus(200)->assertJsonPath('guardianOf', [['id' => $minor->public_id, 'name' => $minor->name]]);
         $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($minor))
-            ->assertStatus(200)->assertJsonPath('guardians', []);
+            ->assertStatus(200)->assertJsonPath('guardians', [['id' => $guardian->public_id, 'name' => $guardian->name, 'email' => $this->emailOf($guardian), 'phone' => null]]);
+        $this->callOperation('GET', '/api/v1/people/'.$guardian->public_id, headers: $this->signedIn($minor))->assertStatus(404);
+        $secondGuardian = $this->person(45);
+        $this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->add($secondGuardian, $minor));
+        $this->assertSame([$guardian->public_id], $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($guardian))->json('guardians.*.id'), 'A guardian names no other guardian they share nothing with.');
+        $this->assertEqualsCanonicalizing([$guardian->public_id, $secondGuardian->public_id], $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($minor))->json('guardians.*.id'));
+    }
+
+    public function test_guardians_are_listed_only_while_the_child_is_under_18(): void
+    {
+        ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(17));
+        $birthday = CarbonImmutable::createFromFormat('!Y-m-d', (string) $minor->date_of_birth, 'UTC')?->addYears(18)->setTime(12, 0);
+        $this->assertInstanceOf(CarbonImmutable::class, $birthday);
+        $staff = $this->staff(Level::Work);
+
+        $this->travelTo($birthday);
+        $admin = $this->signedIn($staff);
+        $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('guardians', []);
+        $this->callOperation('GET', '/api/v1/people/'.$guardian->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('guardianOf', []);
+        $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($minor))->assertStatus(200)->assertJsonPath('guardians', []);
     }
 
     public function test_another_person_s_record_is_not_found_exactly_as_one_that_does_not_exist(): void
@@ -155,5 +193,15 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'?fields=all', headers: $this->signedIn($person))
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['fields']]]);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+    }
+
+    /**
+     * The address messages to a person go to, as stored.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function emailOf(Person $person): ?string
+    {
+        return $this->app->make(PersonRecords::class)->email($person)?->value;
     }
 }

@@ -43,12 +43,35 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $this->assertEquals([new PossibleDuplicate($this->fresh($first), [DuplicateReason::NameAndDateOfBirth])], $this->reread($this->duplicates->of($second)));
     }
 
-    public function test_an_email_address_in_common_is_a_duplicate_whatever_the_case_and_the_sign_in_counts(): void
+    public function test_an_email_address_in_common_is_a_duplicate_whatever_the_case(): void
     {
         $address = 'shared-'.bin2hex(random_bytes(4)).'@example.org';
         $first = $this->people->create(new NewPerson('First Person', email: $address));
+        $second = $this->people->create(new NewPerson('Second Person', email: strtoupper($address)));
+
+        $this->assertSame([[$first->id, [DuplicateReason::Email]]], $this->summary($this->duplicates->of($second)));
+    }
+
+    public function test_an_address_nobody_confirmed_never_matches_another_person_s_sign_in_address(): void
+    {
+        $address = 'claimed-'.bin2hex(random_bytes(4)).'@example.org';
+        $typed = $this->people->create(new NewPerson('Typed Person', email: $address));
+        $owner = $this->people->create(new NewPerson('Owner Person'));
+        $this->app->make(SignInAddresses::class)->changeOwn($owner, strtoupper($address));
+
+        $this->assertSame([], $this->summary($this->duplicates->of($owner)), 'Typing someone\'s sign-in address does not put a person among their duplicates.');
+        $this->assertSame([], $this->summary($this->duplicates->of($typed)));
+    }
+
+    public function test_a_confirmed_address_matches_another_person_s_sign_in_address(): void
+    {
+        $address = 'former-'.bin2hex(random_bytes(4)).'@example.org';
+        $signIns = $this->app->make(SignInAddresses::class);
+        $first = $this->people->create(new NewPerson('First Person'));
+        $signIns->changeOwn($first, $address);
+        $signIns->changeOwn($first, 'later-'.bin2hex(random_bytes(4)).'@example.org');
         $second = $this->people->create(new NewPerson('Second Person'));
-        $this->app->make(SignInAddresses::class)->changeOwn($second, strtoupper($address));
+        $signIns->changeOwn($second, $address);
 
         $this->assertSame([[$first->id, [DuplicateReason::Email]]], $this->summary($this->duplicates->of($second)));
     }

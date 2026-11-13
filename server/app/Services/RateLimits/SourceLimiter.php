@@ -6,6 +6,7 @@ namespace App\Services\RateLimits;
 
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\SettingsReader;
+use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialKind;
@@ -34,7 +35,11 @@ use Psr\Clock\ClockInterface;
  * A call is counted against its source, and against its target too when the class is counted by target
  * and the call's target is known ({@see RateLimitTarget}). The source is what the credential names, where
  * the class counts it: the token itself for a personal token where the class counts tokens, otherwise the
- * person for any person's token, and the key for a key alone. Otherwise, and always for a call with no
+ * person for any person's token where the class counts people, and the key for a key alone in every
+ * class, so a stolen key has a limit of its own and keys behind one address do not share one (D105),
+ * but for a frontend's key stating the address of the person it calls for, which is counted by that
+ * address where the class does not count keys (SEC-54).
+ * Otherwise, and always for a call with no
  * credential, it is the caller's address as the one caller-address function worked it out, an IPv6
  * address by its /64. The numbers are settings, each calls a minute. Over a limit the call is answered
  * `overLimit` with `Retry-After`, the seconds to wait, and the refusal is counted as a security event.
@@ -47,6 +52,11 @@ use Psr\Clock\ClockInterface;
  *
  * A credential that was sent and refused is counted here too ({@see refusedCredential()}), against the
  * caller's address by a number of its own, so that guessing a token or a key is limited.
+ *
+ * Every count, and every security event, is written outside any transaction ({@see AfterTransactions}):
+ * at once when none is open, as for the layer's own limit step, or else once the outermost has ended, as
+ * for the brake the token address puts on one sign-in session, so a refused call's rollback takes no
+ * count with it and no store counts one twice.
  */
 final readonly class SourceLimiter implements RefusedCredentialLimit
 {
@@ -63,6 +73,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
      * @param  CacheFactory  $caches  The cache stores, to read the moment a wait ends.
      * @param  Config  $config  Names the store the limiter counts in.
      * @param  ClockInterface  $clock  The time now.
+     * @param  AfterTransactions  $after  Writes each count outside any transaction.
      */
     public function __construct(
         private RateLimiter $limiter,
@@ -71,6 +82,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
         private CacheFactory $caches,
         private Config $config,
         private ClockInterface $clock,
+        private AfterTransactions $after,
     ) {}
 
     /**
@@ -103,36 +115,60 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
             $key = $this->key($class->value, $countedBy, $subject);
             if ($this->limiter->tooManyAttempts($key, $maximum)) {
                 [$endsAt, $wait] = $this->waitOf($key);
-                $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
+                $this->after->run(function () use ($class, $countedBy, $subject, $endsAt): void {
+                    $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
+                });
 
-                return self::overLimit($wait);
+                return self::overLimitAnswer($wait);
             }
         }
-        foreach ($counts as [$countedBy, $subject]) {
-            $this->limiter->hit($this->key($class->value, $countedBy, $subject), self::WINDOW_SECONDS);
-        }
+        $keys = array_map(fn (array $count): string => $this->key($class->value, $count[0], $count[1]), $counts);
+        $this->after->run(function () use ($keys): void {
+            foreach ($keys as $key) {
+                $this->limiter->hit($key, self::WINDOW_SECONDS);
+            }
+        });
 
         return Limit::none();
+    }
+
+    /**
+     * Whether an address is past the number of refused credentials, counting nothing.
+     *
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function overLimit(string $callerAddress): ?RefusalResponse
+    {
+        $key = $this->key(self::BAD_CREDENTIAL, CountedBy::Address, self::countedAs($callerAddress));
+
+        return $this->limiter->tooManyAttempts($key, $this->settings->integer(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE))
+            ? self::overLimitAnswer($this->waitOf($key)[1])
+            : null;
     }
 
     /**
      * Count a refused credential against the caller's address, an IPv6 one by its /64, and write it as a
      * security event. The number is the setting {@see RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE}.
      *
-     * @param  Request  $request  A request whose connection the API layer has read.
+     * @param  string  $callerAddress  The caller's address.
      * @return ?RefusalResponse The refusal `overLimit` with `Retry-After` once the address is over the
-     *                          number; null while it is under, the refusal already counted.
+     *                          number; null while it is under, the refusal counted.
      */
     #[\Override]
-    public function refusedCredential(Request $request): ?RefusalResponse
+    public function refusedCredential(string $callerAddress): ?RefusalResponse
     {
-        $subject = $this->addressOf($request);
-        $this->events->countRefusal(SecurityEventKind::BadCredential, $subject);
+        $subject = self::countedAs($callerAddress);
+        $this->after->run(function () use ($subject): void {
+            $this->events->countRefusal(SecurityEventKind::BadCredential, $subject);
+        });
         $key = $this->key(self::BAD_CREDENTIAL, CountedBy::Address, $subject);
         if ($this->limiter->tooManyAttempts($key, $this->settings->integer(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE))) {
-            return self::overLimit($this->waitOf($key)[1]);
+            return self::overLimitAnswer($this->waitOf($key)[1]);
         }
-        $this->limiter->hit($key, self::WINDOW_SECONDS);
+        $this->after->run(function () use ($key): void {
+            $this->limiter->hit($key, self::WINDOW_SECONDS);
+        });
 
         return null;
     }
@@ -174,7 +210,8 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
         if ($caller->personId !== null && in_array(CountedBy::Person, $counted, true)) {
             return [CountedBy::Person, $caller->personId->value];
         }
-        if ($caller->credential === CredentialKind::IntegrationKey && $caller->integrationKeyId !== null && in_array(CountedBy::Key, $counted, true)) {
+        if ($caller->credential === CredentialKind::IntegrationKey && $caller->integrationKeyId !== null
+            && (in_array(CountedBy::Key, $counted, true) || AddressFacts::of($request)->vouchedBy !== AddressVoucher::FrontendKey)) {
             return [CountedBy::Key, $caller->integrationKeyId->value];
         }
 
@@ -188,8 +225,17 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
      */
     private function addressOf(Request $request): string
     {
-        $address = AddressFacts::of($request)->callerAddress();
+        return self::countedAs(AddressFacts::of($request)->callerAddress());
+    }
 
+    /**
+     * An address as a limit counts it: canonical, an IPv6 address by its /64; anything that is not an
+     * address as it is.
+     *
+     * @param  string  $address  The address.
+     */
+    public static function countedAs(string $address): string
+    {
         return IpAddress::parse($address)?->countedAs() ?? $address;
     }
 
@@ -221,7 +267,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
      *
      * @param  int  $wait  The seconds to wait.
      */
-    private static function overLimit(int $wait): RefusalResponse
+    private static function overLimitAnswer(int $wait): RefusalResponse
     {
         return new RefusalResponse(StandardRefusals::overLimit(), ['Retry-After' => (string) $wait]);
     }

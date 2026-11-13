@@ -29,6 +29,8 @@ use Illuminate\Database\Eloquent\Model;
  * the body is made again from the wording and the parameters when it is needed, and a secret parameter
  * is never kept. Made and changed only through {@see MessageRecords}.
  *
+ * A test an admin sent themselves is marked as one: it is shown as a test and counts toward no cap.
+ *
  * Its public id is the idempotency key the transport is given, so a retry never sends it twice. Its
  * `dedupe_key` is a fingerprint of what caused it, the notification, the recipient and the channel, so
  * a hook delivered twice records, and sends, one message.
@@ -47,11 +49,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $sent_at When a transport took it.
  * @property string $parameters The plain parameters, as a JSON object.
  * @property string $dedupe_key
+ * @property bool $test Whether it was a test an admin sent themselves (NTF-1, R81).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('messages')]
-#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'provider_id', 'provider_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key'])]
+#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'provider_id', 'provider_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test'])]
 final class Message extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -80,6 +83,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'sent_at' => AuditClass::Ordinary,
             'parameters' => AuditClass::Sensitive,
             'dedupe_key' => AuditClass::Ordinary,
+            'test' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -137,6 +141,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'provider_id' => 'integer',
             'channel' => Channel::class,
             'state' => MessageState::class,
+            'test' => 'boolean',
             'state_changed_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

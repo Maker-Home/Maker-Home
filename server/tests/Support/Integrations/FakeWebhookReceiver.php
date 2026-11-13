@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\ProcessedCall;
@@ -14,7 +15,8 @@ use App\Contracts\Capabilities\WebhookReceiver;
  * the HMAC-SHA-256 of its timestamp and body under the receiver's secret, made within five minutes of its
  * arrival. The body is JSON naming its record (`record`) and its own id (`id`). A call that carries no
  * signature is to be asked back, and asking back proves it unless it says `"genuine": false`. Processing
- * keeps each call's id once, so a call processed twice has no further effect.
+ * keeps each call's id once, so a call processed twice has no further effect. A proven call that carries
+ * `answer` is to be answered with it, as plain text, as a chat product's check of an address is.
  */
 final class FakeWebhookReceiver implements WebhookReceiver
 {
@@ -68,7 +70,9 @@ final class FakeWebhookReceiver implements WebhookReceiver
             return CallProof::refused('The signature or its timestamp is not valid.');
         }
 
-        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record);
+        $answer = self::field($call, 'answer');
+
+        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer === null ? null : new CallAnswer($answer, 'text/plain; charset=utf-8'));
     }
 
     /**

@@ -10,8 +10,8 @@ use App\Support\Refusal;
 
 /**
  * Put a guardian on a person's record (docs/design.md AGE-8, PRM-15): an adult on record tied to a
- * person under 18, both by a recorded date of birth. One guardian can have several young people, and a
- * young person more than one guardian. Tying them again changes nothing.
+ * person under 18, both by a recorded date of birth. One guardian can have several children, and a
+ * child more than one guardian. Tying them again changes nothing.
  */
 final readonly class AddGuardian
 {
@@ -23,7 +23,7 @@ final readonly class AddGuardian
     /**
      * Tie them.
      *
-     * @param  Person  $personId  The young person the path named.
+     * @param  Person  $personId  The child the path named.
      * @param  Person  $guardianPersonId  The guardian the path named.
      * @return ?Refusal A refusal: `sameRecord`, `guardianNotAdult` or `notUnder18`.
      */

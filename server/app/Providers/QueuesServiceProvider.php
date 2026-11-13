@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
 use App\Enums\Catalogue\QueueKey;
+use App\Jobs\Queues\PostQueueItems;
 use App\Jobs\Queues\PostQueueSummaries;
 use App\Listeners\Queues\MakeStartingQueues;
 use App\Services\Queues\QueueItemPathResolver;
@@ -52,8 +53,8 @@ final class QueuesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the setting and the summary, resolve the path parameters, register the summaries' job and
-     * schedule it.
+     * Declare the setting, the summary and the post of a new item, resolve the path parameters, and
+     * register and schedule the two posting jobs.
      */
     public function boot(): void
     {
@@ -70,11 +71,16 @@ final class QueuesServiceProvider extends ServiceProvider
         // After the starting roles, which the permissions part's provider, read first, makes on the same events.
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingQueues::class);
 
-        $this->app->make(NotificationCatalogue::class)->declare(QueueSummaries::notification());
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        $catalogue->declare(QueueSummaries::notification());
+        $catalogue->declare(QueueSummaries::newItemNotification());
 
-        $this->app->make(SchedulableJobs::class)->register(PostQueueSummaries::class);
+        $jobs = $this->app->make(SchedulableJobs::class);
+        $jobs->register(PostQueueSummaries::class);
+        $jobs->register(PostQueueItems::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PostQueueSummaries::class)->name(PostQueueSummaries::key())->daily();
+            $schedule->job(PostQueueItems::class)->name(PostQueueItems::key())->everyMinute();
         });
     }
 }

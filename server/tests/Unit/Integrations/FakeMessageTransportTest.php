@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
+use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\Capabilities\OutgoingMessage;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
 use Tests\Support\Integrations\Conformance\MessageTransportConformance;
@@ -12,7 +14,8 @@ use Tests\Support\Integrations\FakeMessageTransport;
 use Tests\Support\Integrations\StoppedClock;
 
 /**
- * The fake message transport passes its contract's conformance suite (docs/design.md INT-5).
+ * The fake message transport passes its contract's conformance suite (docs/design.md INT-5), and keeps
+ * the plain text it is handed exactly as given, as the contract hands it over (R82).
  */
 final class FakeMessageTransportTest extends MessageTransportConformance
 {
@@ -58,5 +61,15 @@ final class FakeMessageTransportTest extends MessageTransportConformance
     protected function sharedPlace(): string
     {
         return 'announcements';
+    }
+
+    public function test_it_keeps_the_plain_text_it_is_handed_as_given(): void
+    {
+        $fake = new FakeMessageTransport(new StoppedClock(new \DateTimeImmutable('@1800000000')));
+
+        $fake->send(new OutgoingMessage('plain-1', MessageChannel::Chat, MessageRecipient::person('U0000000001'), 'A <b> & c', 'Hi <!channel> & *you*'));
+
+        $this->assertSame('A <b> & c', $fake->carried['plain-1']['message']->subject);
+        $this->assertSame('Hi <!channel> & *you*', $fake->carried['plain-1']['message']->text);
     }
 }

@@ -66,7 +66,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->assertSame([], $this->suspensions->suspendedAt([], $liftedAt));
     }
 
-    public function test_suspending_a_suspended_person_again_changes_nothing(): void
+    public function test_suspending_a_suspended_person_again_is_refused_and_the_one_holding_stays(): void
     {
         $person = $this->fixture->suspended();
         $holding = $this->suspensions->current($person);
@@ -75,8 +75,10 @@ final class SuspensionServiceTest extends PeopleTestCase
 
         $again = $this->suspensions->suspend($person, 'Another reason.', $admin);
 
-        $this->assertInstanceOf(Suspension::class, $again);
-        $this->assertSame($holding?->id, $again->id);
+        $this->assertInstanceOf(Refusal::class, $again);
+        $this->assertSame(RefusalCode::AlreadySuspended, $again->code);
+        $this->assertSame($holding?->id, $this->suspensions->current($person)?->id);
+        $this->assertSame('Sample suspension.', $this->suspensions->current($person)?->reason);
         $this->assertSame(1, $this->stored(Suspension::class)->where('person_id', $person->id)->count());
         $this->assertSame([], $this->hooks->announced);
     }
@@ -112,34 +114,28 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->assertFalse($this->suspensions->isSuspended($person));
     }
 
-    public function test_a_suspension_that_outlasts_the_one_holding_is_made_and_counts(): void
+    public function test_a_suspension_with_an_end_is_refused_again_whatever_the_new_end_and_a_new_one_follows_its_end(): void
     {
         $start = $this->fifteenth();
         $this->travelTo($start);
         $person = $this->fixture->person();
         $admin = $this->fixture->person();
         $week = $this->suspensions->suspend($person, 'A week off.', $admin, $start->addWeek());
+        $this->assertInstanceOf(Suspension::class, $week);
         $this->hooks->announced = [];
 
-        $shorter = $this->suspensions->suspend($person, 'A day off.', $admin, $start->addDay());
-        $month = $this->suspensions->suspend($person, 'A month off.', $admin, $start->addMonth());
-        $open = $this->suspensions->suspend($person, 'Until the board says.', $admin);
-        $again = $this->suspensions->suspend($person, 'A year off.', $admin, $start->addYear());
+        foreach ([$start->addDay(), $start->addMonth(), null] as $until) {
+            $answer = $this->suspensions->suspend($person, 'Longer.', $admin, $until);
+            $this->assertInstanceOf(Refusal::class, $answer);
+            $this->assertSame(RefusalCode::AlreadySuspended, $answer->code);
+        }
+        $this->assertSame([], $this->hooks->announced);
+        $this->assertSame($week->id, $this->suspensions->current($person)?->id);
 
-        $this->assertInstanceOf(Suspension::class, $week);
-        $this->assertSame($week->id, $shorter instanceof Suspension ? $shorter->id : null);
-        $this->assertInstanceOf(Suspension::class, $month);
-        $this->assertNotSame($week->id, $month->id);
-        $this->assertInstanceOf(Suspension::class, $open);
-        $this->assertNull($open->ends_at);
-        $this->assertSame($open->id, $again instanceof Suspension ? $again->id : null);
-        $this->assertSame($open->id, $this->suspensions->current($person)?->id);
-        $this->assertSame([
-            ['personId' => $person->public_id, 'suspensionId' => $month->public_id],
-            ['personId' => $person->public_id, 'suspensionId' => $open->public_id],
-        ], $this->announced(HookName::MembershipSuspended));
-        $this->travelTo($start->addYears(2));
-        $this->assertTrue($this->suspensions->isSuspended($person));
+        $this->travelTo($start->addWeek());
+        $next = $this->suspensions->suspend($person, 'Until the board says.', $admin);
+        $this->assertInstanceOf(Suspension::class, $next);
+        $this->assertSame([['personId' => $person->public_id, 'suspensionId' => $next->public_id]], $this->announced(HookName::MembershipSuspended));
     }
 
     public function test_a_suspension_that_ends_at_once_or_before_is_refused(): void

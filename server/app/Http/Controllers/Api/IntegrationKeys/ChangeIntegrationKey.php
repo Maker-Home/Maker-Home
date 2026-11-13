@@ -9,7 +9,6 @@ use App\Http\Resources\IntegrationKeys\IntegrationKey;
 use App\Models\IntegrationKeys\IntegrationKey as IntegrationKeyRecord;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyHealth;
-use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -37,10 +36,10 @@ final readonly class ChangeIntegrationKey
      */
     public function __invoke(ChangeIntegrationKeyRequest $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey|Refusal
     {
-        if ($integrationKeyId->revoked_at !== null) {
-            return StandardRefusals::notFound();
-        }
         $key = $this->keys->change($integrationKeyId, $request->name(), $request->changesExpectation(), $request->expectedEverySeconds());
+        if ($key instanceof Refusal) {
+            return $key;
+        }
 
         return IntegrationKey::of($key, $this->health->ofOne($key));
     }

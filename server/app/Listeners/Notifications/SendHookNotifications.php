@@ -12,10 +12,15 @@ use App\Support\Notifications\NotificationCatalogue;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * Sends the notifications a hook causes (docs/design.md NTF-1, INT-7): the notifications part's listener,
- * registered for every hook a notification of the catalogue names. For each such notification it asks
- * who is told and with what values, and sends to each, naming the hook as what caused it, so a hook
- * delivered twice tells nobody twice. It runs in a worker as the system.
+ * Sends the notifications a hook causes (docs/design.md NTF-1, INT-7, NTF-9): the notifications part's
+ * listener, registered for every hook a notification of the catalogue names. For each such notification
+ * whose facts the hook carries, it asks who is told and with what values, and sends to each, naming the
+ * hook as what caused it, so a hook delivered twice tells nobody twice. It runs in a worker as the
+ * system.
+ *
+ * Every recipient is sent to, whatever happens to another: a recipient whose send throws holds up
+ * nobody after it. The first failure is thrown once every one has been tried, so the job is tried
+ * again, and the retry sends nothing twice to the recipients already told.
  */
 final readonly class SendHookNotifications implements HookListener
 {
@@ -35,19 +40,38 @@ final readonly class SendHookNotifications implements HookListener
      *
      * @param  HookAnnouncement  $hook  The hook.
      *
-     * @throws \LogicException When a notification's receivers are not receivers.
+     * @throws \Throwable The first failure of a notification's receivers or of a send, once every other
+     *                    has been tried.
      */
     #[\Override]
     public function handle(HookAnnouncement $hook): void
     {
+        $failure = null;
         foreach ($this->catalogue->ofHook($hook->name) as $entry) {
-            $receivers = $entry->receivers === null ? null : $this->container->make($entry->receivers);
-            if (! $receivers instanceof NotificationReceivers) {
-                throw new \LogicException("The notification {$entry->key} names no receivers.");
+            if (! $entry->isFor($hook->facts)) {
+                continue;
             }
-            foreach ($receivers->targets($entry, $hook) as $target) {
-                $this->notifier->send($entry->key, $target, $hook->hookId->value);
+            try {
+                $receivers = $entry->receivers === null ? null : $this->container->make($entry->receivers);
+                if (! $receivers instanceof NotificationReceivers) {
+                    throw new \LogicException("The notification {$entry->key} names no receivers.");
+                }
+                $targets = $receivers->targets($entry, $hook);
+            } catch (\Throwable $thrown) {
+                $failure ??= $thrown;
+
+                continue;
             }
+            foreach ($targets as $target) {
+                try {
+                    $this->notifier->send($entry->key, $target, $hook->hookId->value);
+                } catch (\Throwable $thrown) {
+                    $failure ??= $thrown;
+                }
+            }
+        }
+        if ($failure !== null) {
+            throw $failure;
         }
     }
 }

@@ -33,6 +33,10 @@ final class QuietKeysTest extends IntegrationKeysTestCase
         $this->runJob();
         $this->assertSame([], $this->about(HookName::IntegrationQuiet, $key['id']), 'Not quiet within the hour.');
 
+        $this->travel(1)->minutes();
+        $this->runJob();
+        $this->assertSame([], $this->about(HookName::IntegrationQuiet, $key['id']), 'Not quiet within the minute a stamp may lag its call.');
+
         $this->travel(2)->minutes();
         $this->runJob();
         $this->runJob();
@@ -63,7 +67,7 @@ final class QuietKeysTest extends IntegrationKeysTestCase
         $this->travelTo(now()->startOfMinute());
         $key = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 600]);
 
-        $this->travel(11)->minutes();
+        $this->travel(12)->minutes();
         $this->runJob();
 
         $this->assertSame([['integrationKeyId' => $key['id'], 'lastCalledAt' => null, 'expectedEverySeconds' => 600]], $this->about(HookName::IntegrationQuiet, $key['id']));

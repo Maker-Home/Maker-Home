@@ -11,6 +11,7 @@ use App\Enums\Queues\QueueRecordKind;
 use App\Enums\System\LogLevel;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
+use App\Services\Integrations\ProviderFaults;
 use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
@@ -28,7 +29,8 @@ use Psr\Clock\ClockInterface;
  *   again;
  * - a delivery of a hook that failed, while it stands failed: it leaves when it is replayed;
  * - a provider's fault, and a line of the stored log at error, each of which has no fact that changes
- *   afterwards, so each leaves by age, after the hours a setting gives (R40).
+ *   afterwards, so each leaves by age, after the hours a setting gives (R40). The error line a fault
+ *   logs names the fault, and is left out, so a fault shows once.
  *
  * A job held too long by a worker, a backup that failed and a backup gone stale are each reported by
  * their part's watch as an error in the stored log, and reach the queue that way. A line of the stored
@@ -149,7 +151,9 @@ final readonly class SystemFaults implements QueueReader
     {
         $facts = [];
         $rows = $this->store->table(WorkingTable::LogEntries)->where('level', LogLevel::Error->value)
-            ->where('at', '>', $since->format('Y-m-d H:i:s.uP'))->orderBy('id')->get(['id', 'at']);
+            ->where('at', '>', $since->format('Y-m-d H:i:s.uP'))
+            ->where('context', 'not like', '%"'.ProviderFaults::LOGGED_FAULT_ID.'":%')
+            ->orderBy('id')->get(['id', 'at']);
         foreach ($rows as $row) {
             $facts[] = new QueueFact(QueueRecordKind::LogEntry, $this->logEntryId((int) $row->id), null, CarbonImmutable::parse((string) $row->at)->toDateTimeImmutable());
         }

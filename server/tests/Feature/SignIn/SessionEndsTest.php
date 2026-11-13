@@ -64,21 +64,27 @@ final class SessionEndsTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $kept = $this->callers->signedIn($signedIn['person']);
         $personal = $this->callers->withPersonalToken($signedIn['person']);
+        $signIns = $this->app->make(SignInAddresses::class);
         $listener = $this->app->make(EndSessionsOnSignInAddressChange::class);
 
-        $listener->handle($this->hook(HookName::SignInAddressChanged, ['personId' => $signedIn['person']->public_id, 'signInSessionId' => $kept['session']->public_id]));
+        $signIns->changeOwn($signedIn['person'], 'kept-'.bin2hex(random_bytes(4)).'@example.org', $kept['session']->publicId());
+        $listener->handle($this->hook(HookName::SignInAddressChanged, $this->lastChangeHook()));
 
         $this->assertSame(SignInSessionEnd::SignInAddressChanged, $this->stored($signedIn['session'])->end_reason);
         $this->assertNull($this->stored($kept['session'])->ended_at);
         $this->assertNull($this->stored($personal['session'])->ended_at);
 
-        $listener->handle($this->hook(HookName::SignInAddressChanged, ['personId' => $signedIn['person']->public_id, 'contactPointId' => null]));
+        $this->travel(1)->seconds();
+        $forThem = 'for-them-'.bin2hex(random_bytes(4)).'@example.org';
+        $check = $signIns->recordIdSeen($signedIn['person'], 'driver license', $this->people->person(), $forThem, false);
+        $signIns->changeForAnother($signedIn['person'], $forThem, $check);
+        $listener->handle($this->hook(HookName::SignInAddressChanged, $this->lastChangeHook()));
 
         $this->assertSame(SignInSessionEnd::SignInAddressChanged, $this->stored($kept['session'])->end_reason, 'A change made for the person ends them all.');
         $this->assertNull($this->stored($personal['session'])->ended_at);
     }
 
-    public function test_a_person_s_own_change_of_address_names_the_session_it_was_made_in_and_that_one_is_kept(): void
+    public function test_a_person_s_own_change_of_address_records_the_session_it_was_made_in_and_that_one_is_kept(): void
     {
         $other = $this->callers->signedIn();
         $changing = $this->callers->signedIn($other['person']);
@@ -86,21 +92,41 @@ final class SessionEndsTest extends SignInTestCase
         $address = 'own-change-'.bin2hex(random_bytes(4)).'@example.org';
 
         $this->assertSame(SignInAddressOutcome::Changed, $signIns->changeOwn($other['person'], $address, $changing['session']->publicId()));
-        $about = end($this->hooks->announced);
-        $this->assertIsArray($about);
-        $this->assertSame([HookName::SignInAddressChanged, $changing['session']->public_id], [$about[0], $about[1]['signInSessionId'] ?? null]);
-        $this->app->make(EndSessionsOnSignInAddressChange::class)->handle($this->hook(HookName::SignInAddressChanged, $about[1]));
+        $about = $this->lastChangeHook();
+        $this->assertArrayNotHasKey('signInSessionId', $about, 'The hook every outside subscriber receives names no session.');
+        $this->assertSame($changing['session']->id, $signIns->findChange((string) ($about['signInAddressChangeId'] ?? ''))?->sign_in_session_id);
+        $this->app->make(EndSessionsOnSignInAddressChange::class)->handle($this->hook(HookName::SignInAddressChanged, $about));
 
         $this->assertNull($this->stored($changing['session'])->ended_at, 'The session the change was made in is kept.');
         $this->assertSame(SignInSessionEnd::SignInAddressChanged, $this->stored($other['session'])->end_reason);
     }
 
-    public function test_the_address_listener_keeps_no_session_of_another_person(): void
+    public function test_a_change_whose_listener_never_runs_still_leaves_only_the_session_it_was_made_in_live(): void
+    {
+        $older = $this->callers->signedIn();
+        $changing = $this->callers->signedIn($older['person']);
+        $personal = $this->callers->withPersonalToken($older['person']);
+
+        $this->app->make(SignInAddresses::class)->changeOwn($older['person'], 'unheard-'.bin2hex(random_bytes(4)).'@example.org', $changing['session']->publicId());
+        $this->travel(1)->seconds();
+        $after = $this->callers->signedIn($older['person']);
+
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $older['headers'])->assertStatus(401);
+        $this->assertNull($this->stored($older['session'])->ended_at, 'Nothing has recorded the end; the session is not live all the same.');
+        foreach ([$changing, $personal, $after] as $live) {
+            $this->callOperation('GET', '/api/v1/tokens/current', headers: $live['headers'])->assertStatus(200);
+        }
+    }
+
+    public function test_a_change_records_no_session_of_another_person_and_the_listener_keeps_none(): void
     {
         $signedIn = $this->callers->signedIn();
         $stranger = $this->callers->signedIn();
 
-        $this->app->make(EndSessionsOnSignInAddressChange::class)->handle($this->hook(HookName::SignInAddressChanged, ['personId' => $signedIn['person']->public_id, 'signInSessionId' => $stranger['session']->public_id]));
+        $this->app->make(SignInAddresses::class)->changeOwn($signedIn['person'], 'stranger-'.bin2hex(random_bytes(4)).'@example.org', $stranger['session']->publicId());
+        $about = $this->lastChangeHook();
+        $this->assertNull($this->app->make(SignInAddresses::class)->findChange((string) ($about['signInAddressChangeId'] ?? ''))?->sign_in_session_id);
+        $this->app->make(EndSessionsOnSignInAddressChange::class)->handle($this->hook(HookName::SignInAddressChanged, $about));
 
         $this->assertNotNull($this->stored($signedIn['session'])->ended_at);
         $this->assertNull($this->stored($stranger['session'])->ended_at);
@@ -196,6 +222,20 @@ final class SessionEndsTest extends SignInTestCase
         $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($personal['session'])->end_reason);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
+    }
+
+    /**
+     * What the latest `signInAddress.changed` announced was about.
+     *
+     * @return array<string, mixed>
+     */
+    private function lastChangeHook(): array
+    {
+        $changes = array_values(array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::SignInAddressChanged));
+        $last = end($changes);
+        $this->assertIsArray($last);
+
+        return $last[1];
     }
 
     /**

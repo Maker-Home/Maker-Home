@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\ApiClient\ApiTransport;
 use App\ApiClient\Refusal;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Api\RefusalsForPeople;
@@ -23,6 +24,7 @@ use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\MemoryLogger;
+use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
@@ -303,13 +305,20 @@ final class PagesTest extends TestCase
     }
 
     /**
-     * Sign a person in, as the return from the server leaves the session.
+     * Sign a person in, as the return from the server leaves the session. The admin screens ask the API
+     * who the person is and what they may do: it answers that it will not say, so nothing past the home
+     * is offered and no call leaves the test.
      *
      * @param  string  $accessToken  Their token.
      */
     private function signIn(string $accessToken = 'access'): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant($accessToken, 'refresh', time() + 600))->toArray()]);
+        $api = (new ScriptedApi)
+            ->always('GET', '/api/v1/tokens/current', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]])
+            ->always('DELETE', '/api/v1/tokens/current', 204)
+            ->always('GET', '/api/v1/queues', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]]);
+        $this->app->instance(ApiTransport::class, $api);
     }
 
     /**

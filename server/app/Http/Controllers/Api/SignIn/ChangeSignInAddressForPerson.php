@@ -8,11 +8,9 @@ use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\SignIn\ChangeSignInAddressForPersonRequest;
 use App\Models\People\Person;
 use App\Services\People\CallingPerson;
-use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -26,8 +24,9 @@ use App\Support\Refusal;
  * address.
  *
  * For a person who holds a role the change belongs to a system admin: a caller who does not also hold
- * `system.globalAdmin` is refused with `roleHolder`. The permission, the fresh proof and the
- * idempotency key are the API layer's.
+ * `system.globalAdmin` is refused with `roleHolder`, as the sign-in address rule answers, and it is
+ * answered again at confirmation. The permission, the fresh proof and the idempotency key are the API
+ * layer's.
  */
 final readonly class ChangeSignInAddressForPerson
 {
@@ -35,14 +34,12 @@ final readonly class ChangeSignInAddressForPerson
      * @param  SignInAddresses  $signIns  Records the ID check.
      * @param  SignInAddressConfirmations  $confirmations  Asks the new address to confirm.
      * @param  CallingPerson  $callers  The volunteer.
-     * @param  RoleHoldings  $holdings  Whether the person holds a role.
      * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
      */
     public function __construct(
         private SignInAddresses $signIns,
         private SignInAddressConfirmations $confirmations,
         private CallingPerson $callers,
-        private RoleHoldings $holdings,
         private PermissionAnswer $permissions,
     ) {}
 
@@ -56,15 +53,12 @@ final readonly class ChangeSignInAddressForPerson
      */
     public function __invoke(ChangeSignInAddressForPersonRequest $request, Person $personId): ?Refusal
     {
-        if ($this->holdings->of($personId->id)->roles !== []
-            && $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::SystemGlobalAdmin) !== true) {
-            return new Refusal(
-                RefusalCode::RoleHolder,
-                'This person holds a role, so a system admin changes their sign-in address.',
-                'The person holds a role, and the change then needs system.globalAdmin as well (MEM-21).',
-            );
+        $bySystemAdmin = $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::SystemGlobalAdmin) === true;
+        $refusal = $this->signIns->refusalForAnother($personId, $bySystemAdmin);
+        if ($refusal !== null) {
+            return $refusal;
         }
-        $check = $this->signIns->recordIdSeen($personId, $request->idKindSeen(), $this->callers->of($request));
+        $check = $this->signIns->recordIdSeen($personId, $request->idKindSeen(), $this->callers->of($request), $request->newAddress(), $bySystemAdmin);
         $asked = $this->confirmations->ask($personId, $request->newAddress(), $check);
 
         return $asked instanceof Refusal ? $asked : null;

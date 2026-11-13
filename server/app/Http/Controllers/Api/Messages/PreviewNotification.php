@@ -34,8 +34,9 @@ final readonly class PreviewNotification
      * @param  PreviewNotificationRequest  $request  The channel and the wording.
      * @param  NotificationEntry  $notificationKey  The notification the path named.
      * @return NotificationPreview|Refusal A refusal with code `malformed` for a channel the notification
-     *                                     does not use, wording for another channel, or wording that names
-     *                                     a value the notification does not have.
+     *                                     does not use, wording for another channel, wording that names
+     *                                     a value the notification does not have, or a subject its
+     *                                     channel does not take.
      */
     public function __invoke(PreviewNotificationRequest $request, NotificationEntry $notificationKey): NotificationPreview|Refusal
     {
@@ -49,6 +50,9 @@ final readonly class PreviewNotification
         }
         if ($wording !== null && $notificationKey->unknownParameters($wording) !== []) {
             return StandardRefusals::malformed(['wording.body' => 'This names a value the notification does not have: '.implode(', ', $notificationKey->unknownParameters($wording)).'.']);
+        }
+        if ($wording !== null && $notificationKey->subjectProblem($wording) !== null) {
+            return StandardRefusals::malformed(['wording.subject' => (string) $notificationKey->subjectProblem($wording)]);
         }
         $rendered = $this->renderer->render($wording ?? $this->wordings->wordingOf($notificationKey, $channel), $notificationKey->samples);
 

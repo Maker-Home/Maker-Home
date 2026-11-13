@@ -16,7 +16,8 @@
  * secure, its id, the content security policy, then Laravel's web group: no-store for a signed-in person
  * outermost, so an answer the group's own steps make carries it too, then cookies, the session (one
  * request of a browser at a time, config/session.php), the forgery check, set to send no cookie of its
- * own, and the refusal of a front header that is not an address. Laravel's
+ * own, the refusal of a front header that is not an address, and the fields of a form sent again
+ * after a fresh proof put back from the session store. Laravel's
  * middleware that trusts proxies, trims strings and turns empty strings into nulls is left out: input is
  * read as it was sent, and only the caller-address function reads an address. Errors are Laravel's
  * handler with the pages of resources/views/errors/.
@@ -30,6 +31,7 @@ use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\MarkNoStore;
 use App\Http\Middleware\PreventForgery;
 use App\Http\Middleware\RequireSignIn;
+use App\Http\Middleware\ResumeAfterFreshProof;
 use App\Http\Middleware\SecureOnConnector;
 use App\Http\Middleware\TraceRequest;
 use Illuminate\Foundation\Application;
@@ -64,7 +66,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             PreventRequestsDuringMaintenance::class,
         ]);
         $middleware->web(
-            append: [CheckCallerAddress::class],
+            append: [CheckCallerAddress::class, ResumeAfterFreshProof::class],
             prepend: [MarkNoStore::class],
             replace: [PreventRequestForgery::class => PreventForgery::class],
         );

@@ -10,7 +10,6 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
-use App\Support\PublicId;
 
 /**
  * One notification in the catalogue (docs/design.md NTF-1, NTF-3, NTF-9, MSG-2), as the part it belongs
@@ -23,8 +22,16 @@ use App\Support\PublicId;
  * as some security notices do (NTF-9); when it goes; its default wording on each of its channels; a
  * made-up value for each parameter, which a preview and a test send are filled with; which parameters
  * are secret (a link that carries a secret, a code), so are put in the message and kept nowhere else
- * (R42, LOG-3); and, for a notification sent later than what caused it, the check that its reason still
- * holds (NTF-4).
+ * (R42, LOG-3); which parameters hold a value a person typed, each with the fixed neutral text a
+ * message to an address nobody confirmed carries in its place (SEC-14, R80); for a notification sent
+ * later than what caused it, the check that its reason still holds (NTF-4); whether it is a link a
+ * person asked for on the sign-in pages, which goes to an address on the do-not-send list as well
+ * (MSG-6, R79); for a notification to a role, the names of the starting roles it tells, as a queue
+ * names its roles (NTF-5); and the facts of its hook it is sent for, where it is not sent for every
+ * hook of its name.
+ *
+ * An email's wording has a subject that is not blank and a chat's has none, and no subject names a
+ * secret parameter, since a subject is shown in places a body is not ({@see subjectProblem()}).
  */
 final readonly class NotificationEntry
 {
@@ -47,12 +54,19 @@ final readonly class NotificationEntry
      * @param  array<string, string>  $samples  A made-up value for each parameter, plain and secret.
      * @param  list<string>  $secretParameters  The names of the parameters that are secret.
      * @param  ?class-string<NotificationReason>  $reason  The check that its reason still holds; null when it always does.
-     * @param  list<PublicId>  $roleIds  The roles told, for a notification to a role (NTF-5).
+     * @param  list<string>  $roleNames  The names of the starting roles told, for a notification to a role (NTF-5).
+     * @param  array<string, string>  $typedParameters  The plain parameters whose value a person typed, by
+     *                                                  name, each with the neutral text put in its place
+     *                                                  for an address nobody confirmed.
+     * @param  bool  $askedFor  Whether it is a link a person asked for on the sign-in pages (R79).
+     * @param  array<string, string|int|bool>  $onlyWhen  The facts its hook must carry for it to be sent;
+     *                                                    empty for every hook of its name.
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
-     *                                   channel, wording for another channel or naming a parameter it has
-     *                                   no value for, a personal notice on a shared place, a hook with no
-     *                                   receivers.
+     *                                   channel, wording for another channel, naming a parameter it has
+     *                                   no value for or with a subject its channel does not take, a
+     *                                   personal notice on a shared place, a hook with no receivers, a
+     *                                   typed parameter that is not a plain one or has no neutral text.
      */
     public function __construct(
         public string $key,
@@ -67,7 +81,10 @@ final readonly class NotificationEntry
         public array $samples,
         public array $secretParameters = [],
         public ?string $reason = null,
-        public array $roleIds = [],
+        public array $roleNames = [],
+        public array $typedParameters = [],
+        public bool $askedFor = false,
+        public array $onlyWhen = [],
     ) {
         if (preg_match(self::KEY_PATTERN, $key) !== 1 || strlen($key) > self::KEY_MAX_LENGTH) {
             throw new \InvalidArgumentException("The notification key {$key} is not of the catalogue's shape.");
@@ -91,6 +108,15 @@ final readonly class NotificationEntry
             $unknown = $this->unknownParameters($wording);
             if ($unknown !== []) {
                 throw new \InvalidArgumentException("The notification {$key}'s wording names a parameter it has no value for: ".implode(', ', $unknown).'.');
+            }
+            $subjectProblem = $this->subjectProblem($wording);
+            if ($subjectProblem !== null) {
+                throw new \InvalidArgumentException("The notification {$key}: {$subjectProblem}");
+            }
+        }
+        foreach ($typedParameters as $name => $neutral) {
+            if (! in_array($name, $this->plainParameters(), true) || trim($neutral) === '' || preg_match(Wording::PARAMETER_PATTERN, $neutral) === 1) {
+                throw new \InvalidArgumentException("The notification {$key}: a parameter a person typed is a plain one, with a neutral text that names no parameter.");
             }
         }
         if (array_diff($secretParameters, array_keys($samples)) !== []) {
@@ -136,6 +162,61 @@ final readonly class NotificationEntry
     public function plainParameters(): array
     {
         return array_values(array_diff(array_keys($this->samples), $this->secretParameters));
+    }
+
+    /**
+     * What is wrong with a wording's subject on its channel; null when nothing is. An email's subject is
+     * there and not blank, a chat's is null, and no subject names a secret parameter.
+     *
+     * @param  Wording  $wording  The wording.
+     */
+    public function subjectProblem(Wording $wording): ?string
+    {
+        $subject = $wording->subject;
+        if ($wording->channel === Channel::Email && ($subject === null || trim($subject) === '')) {
+            return 'An email has a subject.';
+        }
+        if ($wording->channel !== Channel::Email && $subject !== null) {
+            return 'A chat message has no subject.';
+        }
+        preg_match_all(Wording::PARAMETER_PATTERN, (string) $subject, $named);
+        $secret = array_values(array_intersect($named[1], $this->secretParameters));
+
+        return $secret === [] ? null : 'A subject never names a secret value: '.implode(', ', $secret).'.';
+    }
+
+    /**
+     * The values a message to an address nobody confirmed is filled with: each value a person typed
+     * replaced by its neutral text (SEC-14, R80).
+     *
+     * @param  array<string, string>  $values  The values.
+     * @return array<string, string>
+     */
+    public function neutralized(#[\SensitiveParameter] array $values): array
+    {
+        foreach ($this->typedParameters as $name => $neutral) {
+            if (array_key_exists($name, $values)) {
+                $values[$name] = $neutral;
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Whether a hook carries the facts it is sent for.
+     *
+     * @param  array<string, string|int|bool|null>  $facts  The hook's facts.
+     */
+    public function isFor(array $facts): bool
+    {
+        foreach ($this->onlyWhen as $name => $value) {
+            if (! array_key_exists($name, $facts) || $facts[$name] !== $value) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

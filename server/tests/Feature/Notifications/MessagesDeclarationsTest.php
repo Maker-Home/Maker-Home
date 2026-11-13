@@ -56,7 +56,15 @@ final class MessagesDeclarationsTest extends TestCase
         $answersNoBody = $returned instanceof \ReflectionNamedType && $returned->allowsNull() && $returned->getName() === Refusal::class;
         $this->assertSame([(string) ($declared->answerStatus ?? ($answersNoBody ? 204 : 200))], $statuses);
         $this->assertSame($operationId === 'sendNotificationTest', $declared->takesIdempotencyKey);
-        $this->assertSame($designed['responses'][422]['x-refusalCodes'] ?? [], array_map(static fn (RefusalCode $code): string => $code->value, $declared->refusals));
+        $ruled = [];
+        foreach ([409, 422, 503] as $status) {
+            $codes = $designed['responses'][$status]['x-refusalCodes'] ?? [];
+            $ruled = [...$ruled, ...(is_array($codes) ? $codes : [])];
+        }
+        $declaredCodes = array_map(static fn (RefusalCode $code): string => $code->value, $declared->refusals);
+        sort($ruled);
+        sort($declaredCodes);
+        $this->assertSame($ruled, $declaredCodes);
     }
 
     /**

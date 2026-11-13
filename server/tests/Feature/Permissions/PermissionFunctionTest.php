@@ -163,7 +163,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertSame([VisibilityClass::Name, VisibilityClass::Account], $this->answers->visibleClasses($caller, $payer->publicId()));
     }
 
-    public function test_age_takes_away_a_young_person_s_view_of_the_household_account_until_they_turn_18(): void
+    public function test_a_young_person_on_a_household_sees_who_is_on_it_and_the_rest_of_the_account_from_18(): void
     {
         $start = CarbonImmutable::now('UTC')->startOfMonth()->addDays(14)->setTime(12, 0);
         $this->travelTo($start);
@@ -179,8 +179,8 @@ final class PermissionFunctionTest extends PermissionsTestCase
         });
 
         $this->assertNotTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $payer));
-        $this->assertSame([], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()));
-        $this->assertNotTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $household), 'A household is the account of its payer and its adults.');
+        $this->assertSame([VisibilityClass::Name], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()), 'A person under 18 on the account sees who is on it (D187).');
+        $this->assertTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $household), 'They read the household, which names who is on it and who pays.');
         $this->assertTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $young), 'Their own record is their own.');
 
         $this->travelTo($start->startOfDay()->addYear());
@@ -189,7 +189,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertSame([VisibilityClass::Name, VisibilityClass::Account], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()));
     }
 
-    public function test_a_guardian_keeps_a_young_person_s_details_and_sees_no_account_and_the_reach_ends_on_the_eighteenth_birthday(): void
+    public function test_a_guardian_keeps_a_child_s_details_and_sees_no_account_and_the_reach_ends_on_the_eighteenth_birthday(): void
     {
         $start = CarbonImmutable::now('UTC')->startOfMonth()->addDays(14)->setTime(12, 0);
         $this->travelTo($start);
@@ -211,7 +211,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertSame([], $this->answers->visibleClasses($caller, $minor->publicId()));
     }
 
-    public function test_a_guardian_does_not_reach_the_household_their_young_person_is_in(): void
+    public function test_a_guardian_does_not_reach_the_household_their_child_is_in(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
         $payer = $this->person(40);
@@ -236,7 +236,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $personal = $this->callerOf($payer, TokenScope::PersonalToken);
 
         $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $adult));
-        $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersPersonView, $minor), 'Nor as the young person\'s guardian.');
+        $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersPersonView, $minor), 'Nor as the child\'s guardian.');
         $this->assertTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $household), 'The household is the payer\'s own account.');
         $this->assertSame([], $this->answers->visibleClasses($personal, $adult->publicId()));
         $this->assertTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $payer));
@@ -266,7 +266,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
     public function test_a_key_alone_holds_what_it_was_given_and_never_a_permission_for_a_person_only(): void
     {
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemRateLimitView, Permission::SystemAddressBlock, Permission::MembersPersonView]]));
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemRateLimitView, Permission::SystemAddressBlock, Permission::MembersPersonView, Permission::MembersPersonViewProfile]]));
         $answers = $this->answersAgain();
         $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId);
         $person = $this->person();

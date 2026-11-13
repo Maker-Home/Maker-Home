@@ -40,10 +40,12 @@ use App\Support\Refusal;
  *   given a permission and its powers are not live, the answer is `secondFactorNeeded`.
  * - A relationship to the record gives what the permission's catalogue row names (PRM-15), read from
  *   the people part's records when asked ({@see PersonRelationships}): own, payer, another adult of the
- *   household, and a guardian of a person under 18, which ends on the eighteenth birthday by itself. A
- *   household is the account of its payer and its other adults (D142): it is reached as payer or as
- *   another adult of it, and as one's own only by its payer or one of its adults, so neither a young
- *   person on it nor a guardian of one reaches it. A record of one person ({@see RecordOfPerson}) is
+ *   household, a person on it not known to be an adult, a guardian of a person under 18 and that
+ *   person to their guardian, which end on the eighteenth birthday by themselves. A household is the
+ *   account of the people on it: it is reached as payer or as another adult of it, and as one's own by
+ *   each person on it, so a person under 18 on it reads who is on it and who pays (D187), while what
+ *   else the account holds is reached only through payer and another adult. A guardian of one of its
+ *   people who is not on it does not reach it. A record of one person ({@see RecordOfPerson}) is
  *   reached through the relationship to that person; a record given to roles ({@see RoleReachedRecord})
  *   through holding one of them (`queueRole`). A token whose scope reaches nobody else (a personal
  *   token, API-18) reaches through `own` alone: a household only as the own account of its payer or
@@ -262,7 +264,7 @@ final readonly class PermissionFunction implements PermissionAnswer
         if ($record instanceof Person) {
             $found = $this->relationships->between($personId, $record);
         } elseif ($record instanceof Household) {
-            $found = $this->relationshipsToHousehold($personId, $record);
+            $found = $this->relationshipsToHousehold($personId, $record, self::reachesOthers($caller));
         } elseif ($record instanceof RecordOfPerson) {
             $subject = Person::query()->whereKey($record->personKey())->first();
             $found = $subject === null ? [] : $this->relationships->between($personId, $subject);
@@ -276,18 +278,21 @@ final readonly class PermissionFunction implements PermissionAnswer
 
     /**
      * The relationships between the caller's person and a household: payer and another adult of it, as
-     * the caller holds them to its other people, and `own` where the caller is its payer or one of its
-     * adults. A guardian's reach to one of its people, and a young person's own place on it, reach
-     * nothing of the account.
+     * the caller holds them to its other people, and `own` where the caller is one of its people, which
+     * the people part answers as a household relationship to the others or as being its payer. A
+     * guardian's reach to one of its people reaches nothing of it. A credential that reaches nobody
+     * else reaches it as its payer's own account alone.
      *
      * @param  PublicId  $personId  The caller's person.
      * @param  Household  $household  The household.
+     * @param  bool  $reachesOthers  Whether the caller's credential reaches other people's records.
      * @return list<Relationship>
      */
-    private function relationshipsToHousehold(PublicId $personId, Household $household): array
+    private function relationshipsToHousehold(PublicId $personId, Household $household, bool $reachesOthers): array
     {
         $found = [];
         $isMember = false;
+        $onAccount = false;
         foreach ($this->households->people($household) as $member) {
             if ($member->public_id === $personId->value) {
                 $isMember = true;
@@ -298,9 +303,10 @@ final readonly class PermissionFunction implements PermissionAnswer
                 if (in_array($relationship, [Relationship::Payer, Relationship::HouseholdAdult], true)) {
                     $found[] = $relationship;
                 }
+                $onAccount = $onAccount || $relationship === Relationship::HouseholdUnder18;
             }
         }
-        if ($isMember && ($found !== [] || $this->households->payer($household)->public_id === $personId->value)) {
+        if ($isMember && (($reachesOthers && ($found !== [] || $onAccount)) || $this->households->payer($household)->public_id === $personId->value)) {
             $found[] = Relationship::Own;
         }
 

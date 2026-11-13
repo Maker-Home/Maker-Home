@@ -59,7 +59,8 @@ final class ProvidersDeclarationsTest extends TestCase
         $this->assertSame($operationId === 'testProvider', $declared->takesIdempotencyKey);
         $this->assertEqualsCanonicalizing($refusals, array_map(static fn (RefusalCode $code): string => $code->value, $declared->refusals));
         $success = array_values(array_filter(array_map(strval(...), array_keys($designed['responses'])), static fn (string $status): bool => $status[0] === '2'));
-        $this->assertSame([(string) ($declared->answerStatus ?? ($operationId === 'receiveIncomingWebhook' ? 204 : 200))], $success);
+        // The door answers with no body, or with a body its provider gave for a proven call.
+        $this->assertSame($operationId === 'receiveIncomingWebhook' ? ['200', '204'] : [(string) ($declared->answerStatus ?? 200)], $success);
     }
 
     /**

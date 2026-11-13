@@ -18,7 +18,6 @@ use App\Enums\Integrations\ProviderState;
 use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Http\Requests\Imports\StartImportRunRequest;
 use App\Http\Requests\PagedListRequest;
-use App\Models\Imports\ImportRun;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
@@ -28,7 +27,9 @@ use App\Services\Integrations\ProviderFolders;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
+use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
@@ -217,20 +218,59 @@ abstract class ImportsTestCase extends ApiTestCase
     }
 
     /**
-     * Start a run as a person would and work it as a worker would.
+     * Start a run for a person and work it at once, as the mirror does.
      *
      * @param  InstalledProvider  $source  The source.
      * @param  bool  $dryRun  Whether it writes nothing.
      * @param  ?Person  $person  The one person it brings up to date.
      */
-    protected function importFrom(InstalledProvider $source, bool $dryRun = false, ?Person $person = null): ImportRun
+    protected function importFrom(InstalledProvider $source, bool $dryRun = false, ?Person $person = null): ImportRunRecord
     {
-        $run = $this->runs()->start($source, $dryRun, $person, $this->ids->next(), false);
-        $this->assertInstanceOf(ImportRun::class, $run);
-        $ended = $this->app->make(ImportEngine::class)->run($run->public_id);
-        $this->assertInstanceOf(ImportRun::class, $ended);
+        $ended = $this->app->make(ImportEngine::class)->runNow($source, $dryRun, $person, $this->ids->next());
+        $this->assertInstanceOf(ImportRunRecord::class, $ended);
 
         return $ended;
+    }
+
+    /**
+     * A run as it is stored now.
+     *
+     * @param  ImportRunRecord  $run  The run as it was read.
+     */
+    protected function reread(ImportRunRecord $run): ImportRunRecord
+    {
+        $now = $this->runs()->find($run->publicId->value);
+        $this->assertNotNull($now);
+
+        return $now;
+    }
+
+    /**
+     * What a run could not place, in the order it met them.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @return list<UnplacedEntry>
+     */
+    protected function unplacedOf(ImportRunRecord $run): array
+    {
+        return array_values(DB::table('import_unplaced_records')->where('import_run_id', $run->id)->orderBy('id')->get()
+            ->map(static fn (object $row): UnplacedEntry => new UnplacedEntry((string) $row->kind, (string) $row->source_reference, (string) $row->reason))->all());
+    }
+
+    /**
+     * A run's comparison, as lines of measure, source and here.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @return list<array{0: string, 1: int, 2: int}>
+     */
+    protected function comparison(ImportRunRecord $run): array
+    {
+        $lines = [];
+        foreach ($this->runs()->views([$run])[0]->comparison as $line) {
+            $lines[] = [$line->measure, $line->source, $line->here];
+        }
+
+        return $lines;
     }
 
     /**
@@ -289,6 +329,19 @@ abstract class ImportsTestCase extends ApiTestCase
     protected function stored(string $model): Builder
     {
         return (new $model)->newQuery();
+    }
+
+    /**
+     * A second connection to the run's database, standing in for another worker or another request.
+     */
+    protected function otherConnection(): \PDO
+    {
+        return new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
     }
 
     /**

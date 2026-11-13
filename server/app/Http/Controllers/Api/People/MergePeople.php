@@ -18,7 +18,8 @@ use App\Support\Refusal;
  * Merge two records where neither has a sign-in (docs/design.md MEM-14): the record named in the body
  * goes into the one in the path, and both histories stay. Where either has a sign-in the merge is
  * refused with `signInOnRecord`, since it belongs to mergePeopleWithSignIn, a system admin's, with a
- * fresh proof.
+ * fresh proof. Nobody merges their own record, and a merge that moves a role belongs to a holder of
+ * the global admin permission (PRM-7), as the merge answers.
  */
 final readonly class MergePeople
 {
@@ -39,8 +40,10 @@ final readonly class MergePeople
      * @param  MergePeopleRequest  $request  The record merged.
      * @param  PersonRecord  $personId  The record kept.
      * @return Person|Refusal The record kept, or a refusal: `unknownReference` for a record merged that
-     *                        cannot be found, `sameRecord`, `signInOnRecord`, or `householdConflict` when
-     *                        the two are in different households.
+     *                        cannot be found, `sameRecord`, `signInOnRecord`, `ownRecord` when the caller
+     *                        is one of the two, `roleHolder` when either holds a role and the caller is
+     *                        not a system admin, `householdConflict` when the two are in different
+     *                        households, or `dateOfBirthConflict` when their dates of birth differ.
      */
     public function __invoke(MergePeopleRequest $request, PersonRecord $personId): Person|Refusal
     {
@@ -48,7 +51,7 @@ final readonly class MergePeople
         if ($merged === null) {
             return MergeReference::unknown('mergedPersonId');
         }
-        $kept = $this->merger->merge($personId, $merged);
+        $kept = $this->merger->merge($personId, $merged, null, Caller::of($request));
         if ($kept instanceof Refusal) {
             return $kept;
         }

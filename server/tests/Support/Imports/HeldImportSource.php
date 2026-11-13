@@ -37,13 +37,13 @@ final readonly class HeldImportSource implements ImportSource
     }
 
     /**
-     * Read a page of what the test holds, or refuse as the test said.
+     * Read a page of what the test holds, or refuse or throw as the test said.
      *
      * @param  ImportRequest  $request  What to read.
      */
     #[\Override]
     public function read(ImportRequest $request): ImportPage|Refusal
     {
-        return $this->held->refusalOf($this->context->name) ?? $this->held->sourceOf($this->context->name)->read($request);
+        return $this->held->answerInstead($this->context->name) ?? $this->held->sourceOf($this->context->name)->read($request);
     }
 }

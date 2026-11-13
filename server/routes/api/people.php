@@ -61,18 +61,21 @@ Route::put('/people/{personId}/name', [ChangePersonName::class, '__invoke'])->mi
 ]);
 Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonCorrect),
-    DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord),
 ]);
 Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::class, '__invoke'])->middleware($admin(Permission::MembersPersonList));
 Route::post('/people/{personId}/merges', [MergePeople::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonMerge),
-    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict),
+    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict),
 ]);
 Route::post('/people/{personId}/signInMerges', [MergePeopleWithSignIn::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersPersonMergeWithSignIn, FreshProof::Each),
-    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict),
+    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict, RefusalCode::OwnRecord, RefusalCode::RoleHolder, RefusalCode::DateOfBirthConflict),
 ]);
-Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])->middleware($admin(Permission::MembersPersonSuspend, FreshProof::Each));
+Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])->middleware([
+    ...$admin(Permission::MembersPersonSuspend, FreshProof::Each),
+    DeclareRefusals::using(RefusalCode::AlreadySuspended),
+]);
 Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware($admin(Permission::MembersPersonSuspend, FreshProof::Each));
 Route::put('/people/{personId}/guardians/{guardianPersonId}', [AddGuardian::class, '__invoke'])->middleware([
     ...$admin(Permission::MembersGuardianManage),

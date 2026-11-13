@@ -83,7 +83,10 @@ enum RefusalCode: string
     /** One of the records has a sign-in, so the merge belongs to the other operation (MEM-14). */
     case SignInOnRecord = 'signInOnRecord';
 
-    /** The person holds a role, so the change belongs to a system admin (MEM-21). */
+    /**
+     * The person holds a role, so the change belongs to a system admin (MEM-21), as does a merge of a
+     * record that holds one (PRM-7).
+     */
     case RoleHolder = 'roleHolder';
 
     /** A person does not reset their own second factor. Another system admin does (SEC-61). */
@@ -160,6 +163,18 @@ enum RefusalCode: string
     /** The membership's plan does not allow a pause (MEM-8). */
     case PauseNotAllowed = 'pauseNotAllowed';
 
+    /** Nobody does this to their own record: another person does (PRM-7, PRM-10). */
+    case OwnRecord = 'ownRecord';
+
+    /** The two records hold different dates of birth. Correct one of them, then merge (MEM-14, R74). */
+    case DateOfBirthConflict = 'dateOfBirthConflict';
+
+    /** The person is suspended already, and the suspension that holds stays as it is (MEM-10, R77). */
+    case AlreadySuspended = 'alreadySuspended';
+
+    /** The chat account is tied to another person already (SLK-2, R78). */
+    case ChatAccountTaken = 'chatAccountTaken';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -199,7 +214,8 @@ enum RefusalCode: string
             self::NoWorkingChannel,
             self::NotStructured,
             self::OwnAddress,
-            self::PauseNotAllowed => RefusalKind::Rule,
+            self::PauseNotAllowed,
+            self::OwnRecord => RefusalKind::Rule,
             self::IdempotencyKeyReused,
             self::IdempotencyKeyInFlight,
             self::LastSystemAdmin,
@@ -209,7 +225,10 @@ enum RefusalCode: string
             self::TakenByAnother,
             self::NotFailed,
             self::RunInProgress,
-            self::HouseholdConflict => RefusalKind::Conflict,
+            self::HouseholdConflict,
+            self::DateOfBirthConflict,
+            self::AlreadySuspended,
+            self::ChatAccountTaken => RefusalKind::Conflict,
         };
     }
 }

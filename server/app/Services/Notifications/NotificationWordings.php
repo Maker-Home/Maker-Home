@@ -89,7 +89,9 @@ final readonly class NotificationWordings
      * @param  ?list<Wording>  $wordings  The new wording, one or more of its channels; null to leave it.
      * @param  ?list<SharedPlace>  $places  The new shared places, whole; null to leave them.
      * @return true|Refusal A refusal with code `malformed` for wording on a channel the notification
-     *                      does not use, twice on one channel, or naming a parameter it has no value for,
+     *                      does not use, twice on one channel, naming a parameter it has no value for, or
+     *                      with a subject its channel does not take (no subject or a blank one on email,
+     *                      one on chat, one naming a secret value),
      *                      and for a shared place given to a notification that tells people (SLK-9);
      *                      `unknownReference` for a place at a provider that is not a transport able to
      *                      post to one.
@@ -105,6 +107,8 @@ final readonly class NotificationWordings
                 $problems["wording.{$index}.channel"] = 'Each channel is worded once.';
             } elseif ($entry->unknownParameters($wording) !== []) {
                 $problems["wording.{$index}.body"] = 'This names a value the notification does not have: '.implode(', ', $entry->unknownParameters($wording)).'.';
+            } elseif ($entry->subjectProblem($wording) !== null) {
+                $problems["wording.{$index}.subject"] = (string) $entry->subjectProblem($wording);
             }
             $seen[] = $wording->channel;
         }

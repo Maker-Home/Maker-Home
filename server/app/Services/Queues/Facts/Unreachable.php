@@ -73,7 +73,7 @@ final readonly class Unreachable implements QueueReader
     private function reachable(Person $person): bool
     {
         foreach (Channel::cases() as $channel) {
-            if (! $channel->isShared() && $this->channels->works($channel, Recipient::person($person))) {
+            if (! $channel->isShared() && $this->channels->reaches($channel, Recipient::person($person))) {
                 return true;
             }
         }

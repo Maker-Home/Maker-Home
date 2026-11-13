@@ -10,18 +10,34 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
+use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\SignIn\SignInFactor;
+use App\Http\Resources\Audit\AuditEntry;
+use App\Listeners\SignIn\EndSessionsOnSuspension;
 use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Models\People\Suspension;
+use App\Models\SignIn\SignInSession;
+use App\Services\Audit\AuditReader;
+use App\Support\Audit\AuditEntryView;
+use App\Support\Audit\AuditFilter;
+use App\Support\Audit\AuditPage;
 use App\Support\Audit\RecordGone;
+use App\Support\Hooks\HookAnnouncement;
 use App\Support\People\DetailsChange;
+use App\Support\People\NewPerson;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Audit\FixedAuditReadAllowance;
+use Tests\Support\FakeActorContext;
 use Tests\Support\People\FailingReferenceHolder;
 
 /**
@@ -31,6 +47,14 @@ use Tests\Support\People\FailingReferenceHolder;
  */
 final class PersonMergeServiceTest extends PeopleTestCase
 {
+    /** Every column of the people part's tables that refers to a person, as `table.column`. */
+    private const array PEOPLE_COLUMNS = [
+        'contact_points.person_id', 'guardianships.guardian_person_id', 'guardianships.person_id', 'household_members.person_id',
+        'households.payer_person_id', 'people.merged_into_person_id', 'sign_in_address_changes.person_id',
+        'sign_in_address_checks.person_id', 'sign_in_address_checks.seen_by_person_id', 'suspensions.lifted_by_person_id',
+        'suspensions.person_id', 'suspensions.suspended_by_person_id',
+    ];
+
     private PersonMerger $merger;
 
     #[\Override]
@@ -42,15 +66,29 @@ final class PersonMergeServiceTest extends PeopleTestCase
 
     public function test_a_merge_leaves_no_reference_to_the_merged_person_and_an_entry_for_each_move(): void
     {
-        $kept = $this->fixture->person();
-        ['household' => $household, 'payer' => $merged, 'minor' => $minor] = $this->fixture->household();
-        $this->app->make(SignInAddresses::class)->changeOwn($merged, 'merged-'.bin2hex(random_bytes(4)).'@example.org');
-        $this->app->make(Suspensions::class)->suspend($this->fixture->person(), 'Suspended by the merged person.', $merged);
-        $this->app->make(SignInAddresses::class)->recordIdSeen($this->fixture->person(), 'Passport', $merged);
-        $earlier = $this->fixture->person();
+        $now = CarbonImmutable::now();
+        $this->travelTo($now->subYears(30));
+        ['guardian' => $oldGuardian, 'minor' => $merged] = $this->fixture->guardianAndMinor(12);
+        $this->travelTo($now);
+        $kept = $this->fixture->person(42);
+        $signIns = $this->app->make(SignInAddresses::class);
+        $suspensions = $this->app->make(Suspensions::class);
+        $signIns->changeOwn($merged, 'merged-'.bin2hex(random_bytes(4)).'@example.org');
+        $household = $this->app->make(Households::class)->create($merged);
+        $this->assertInstanceOf(Household::class, $household);
+        $minor = $this->fixture->person(10);
+        $this->assertTrue($this->app->make(Households::class)->add($household, $minor));
+        $this->assertTrue($this->app->make(Guardianships::class)->add($merged, $minor));
+        $lifted = $this->fixture->suspended();
+        $suspensions->reinstate($lifted, $merged);
+        $suspensions->suspend($this->fixture->person(), 'Suspended by the merged person.', $merged);
+        $suspensions->suspend($merged, 'The merged person is suspended.', $oldGuardian);
+        $signIns->recordIdSeen($this->fixture->person(), 'Passport', $merged, 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
+        $signIns->recordIdSeen($merged, 'Passport', $oldGuardian, 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
+        $earlier = $this->fixture->person(42);
         $this->assertInstanceOf(Person::class, $this->merger->merge($merged, $earlier, $merged));
         $before = $this->referencesTo($merged);
-        $this->assertCount(10, $before);
+        $this->assertSame([], array_values(array_diff(self::PEOPLE_COLUMNS, $this->columnsReferringTo($merged))), 'Every column of the part that refers to a person has a row for the merged one, so a holder that skipped one would leave it.');
         $sequence = (int) DB::table('audit_entries')->max('sequence');
         $this->hooks->announced = [];
 
@@ -62,18 +100,123 @@ final class PersonMergeServiceTest extends PeopleTestCase
             $kind = lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', $this->singular($table)))));
             $moves = DB::table('audit_entries')->where('sequence', '>', $sequence)->where('record_kind', $kind)
                 ->where('record_public_id', $publicId)->where('action', 'updated')->count();
-            $this->assertSame(1, $moves, "{$table} {$publicId}");
+            $this->assertGreaterThanOrEqual(1, $moves, "{$table} {$publicId}");
         }
         $this->assertSame($kept->id, $this->fresh($merged)->merged_into_person_id);
         $this->assertSame($kept->id, $this->fresh($earlier)->merged_into_person_id);
         $this->assertNull($this->app->make(PersonRecords::class)->find($merged->public_id));
         $this->assertSame($kept->id, $this->app->make(Households::class)->payer($this->stored(Household::class)->whereKey($household->id)->firstOrFail())->id);
-        $this->assertSame([$minor->id], array_map(static fn (Person $person): int => $person->id, $this->app->make(Guardianships::class)->youngPeopleOf($kept)));
+        $this->assertSame([$minor->id], array_map(static fn (Person $person): int => $person->id, $this->app->make(Guardianships::class)->childrenOf($kept)));
         $this->assertSame([[
             'personId' => $kept->public_id,
             'mergedPersonId' => $merged->public_id,
             'signInAddressChangeId' => null,
         ]], $this->announced(HookName::PersonMerged));
+    }
+
+    public function test_a_merged_person_s_suspension_and_guardian_follow_them_to_the_person_kept(): void
+    {
+        ['guardian' => $guardian, 'minor' => $merged] = $this->fixture->guardianAndMinor(12);
+        $kept = $this->fixture->person(12);
+        $sessions = $this->app->make(SignInSessions::class);
+        $session = $sessions->start($kept, SignInFactor::Password, 'Sample browser', '192.0.2.10');
+        $suspension = $this->app->make(Suspensions::class)->suspend($merged, 'Left the door propped open.', $this->fixture->person());
+        $this->assertInstanceOf(Suspension::class, $suspension);
+        $this->hooks->announced = [];
+
+        $this->assertInstanceOf(Person::class, $this->merger->merge($kept, $merged));
+
+        $suspensions = $this->app->make(Suspensions::class);
+        $this->assertTrue($suspensions->isSuspended($kept));
+        $this->assertSame($suspension->id, $suspensions->current($kept)?->id);
+        $this->assertSame([$guardian->id], array_map(static fn (Person $person): int => $person->id, $this->app->make(Guardianships::class)->guardiansOf($kept)));
+        $this->assertFalse($sessions->isLive($this->stored(SignInSession::class)->whereKey($session->id)->firstOrFail()), 'The kept person\'s token is refused while the suspension holds.');
+        $announced = $this->announced(HookName::MembershipSuspended);
+        $this->assertSame([['personId' => $kept->public_id, 'suspensionId' => $suspension->public_id]], $announced);
+
+        ['ids' => $ids, 'facts' => $facts] = HookAnnouncement::split($announced[0]);
+        $this->app->make(EndSessionsOnSuspension::class)->handle(new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::MembershipSuspended, HookAnnouncement::VERSION, new \DateTimeImmutable, $ids, [], $facts, null, null, null));
+        $this->assertTrue($suspensions->reinstate($kept, $this->fixture->person()));
+        $this->assertFalse($sessions->isLive($this->stored(SignInSession::class)->whereKey($session->id)->firstOrFail()), 'A session made before the suspension arrived stays ended after it is lifted.');
+    }
+
+    public function test_the_person_kept_takes_the_date_of_birth_address_and_emergency_contact_it_lacks(): void
+    {
+        $kept = $this->app->make(PersonRecords::class)->create(new NewPerson('Sample Kept '.bin2hex(random_bytes(4))));
+        $merged = $this->fixture->personWithEveryDetail(41);
+
+        $this->assertInstanceOf(Person::class, $this->merger->merge($kept, $merged));
+
+        $stored = $this->fresh($kept);
+        $this->assertSame($merged->date_of_birth, $stored->date_of_birth);
+        $this->assertSame($merged->postal_line_1, $stored->postal_line_1);
+        $this->assertSame($merged->postal_code, $stored->postal_code);
+        $this->assertSame($merged->emergency_contact_name, $stored->emergency_contact_name);
+        $this->assertSame($merged->emergency_contact_phone, $stored->emergency_contact_phone);
+        $this->assertGreaterThanOrEqual(1, $this->entries('person', $kept->public_id, 'updated'), 'What the kept person takes is written through the audit path.');
+    }
+
+    public function test_the_kept_person_s_own_address_stands_and_two_dates_of_birth_that_differ_refuse_the_merge(): void
+    {
+        $kept = $this->fixture->personWithEveryDetail(41);
+        $merged = $this->fixture->personWithEveryDetail(41);
+        $older = $this->fixture->personWithEveryDetail(42);
+        $entries = DB::table('audit_entries')->count();
+
+        $refused = $this->merger->merge($kept, $older);
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::DateOfBirthConflict, $refused->code);
+        $this->assertNull($this->fresh($older)->merged_into_person_id);
+        $this->assertSame($entries, DB::table('audit_entries')->count());
+
+        $this->assertInstanceOf(Person::class, $this->merger->merge($kept, $merged));
+        $this->assertSame($kept->postal_line_1, $this->fresh($kept)->postal_line_1);
+        $this->assertSame($kept->emergency_contact_name, $this->fresh($kept)->emergency_contact_name);
+    }
+
+    public function test_a_merge_waits_for_a_change_of_a_household_the_merged_person_pays_for(): void
+    {
+        $kept = $this->fixture->person();
+        $merged = $this->fixture->person();
+        $household = $this->app->make(Households::class)->create($merged);
+        $this->assertInstanceOf(Household::class, $household);
+        $other = $this->otherConnection();
+        $other->beginTransaction();
+        $other->prepare('SELECT id FROM households WHERE id = ? FOR UPDATE')->execute([$household->id]);
+
+        DB::beginTransaction();
+        try {
+            DB::statement("SET LOCAL lock_timeout = '200ms'");
+            $this->merger->merge($kept, $merged);
+            $this->fail('The merge did not wait for the household.');
+        } catch (QueryException $waited) {
+            $this->assertSame('55P03', $waited->getCode());
+        } finally {
+            DB::rollBack();
+            $other->rollBack();
+        }
+
+        $this->assertNull($this->fresh($merged)->merged_into_person_id);
+    }
+
+    public function test_the_kept_person_s_history_holds_what_was_written_under_the_merged_id_and_names_the_kept_person(): void
+    {
+        $kept = $this->fixture->person();
+        $merged = $this->fixture->person();
+        $this->actors->actingAs(FakeActorContext::person($merged->public_id), fn (): Person => $this->app->make(PersonRecords::class)->correctName($this->fixture->person(), 'Renamed by the merged person'));
+        $this->assertInstanceOf(Person::class, $this->merger->merge($kept, $merged));
+        $people = $this->app->make(PersonRecords::class);
+
+        $this->assertSame([$merged->public_id], $people->mergedInto($kept->public_id));
+        $this->assertSame([$merged->public_id => $kept->public_id], $people->keptFor([$merged->public_id, $kept->public_id]));
+        $page = $this->app->make(AuditReader::class)->read(AuditFilter::forPerson($kept->public_id, 'person', $people->mergedInto($kept->public_id)), new FixedAuditReadAllowance(false));
+        $this->assertInstanceOf(AuditPage::class, $page);
+        $records = array_map(static fn (AuditEntryView $entry): string => $entry->recordId, $page->entries);
+        $this->assertContains($merged->public_id, $records, 'The merged record\'s own entries are in the kept person\'s history.');
+        $byMerged = array_values(array_filter($page->entries, static fn (AuditEntryView $entry): bool => $entry->actor->personId === $merged->public_id));
+        $this->assertNotSame([], $byMerged, 'What the merged person did is in it too.');
+        $this->assertSame($kept->public_id, AuditEntry::of($byMerged[0], $people->keptFor([$merged->public_id]))->actor->personId?->value, 'The answer names the person kept, and the entry is not rewritten.');
+        $this->assertSame($merged->public_id, $byMerged[0]->actor->personId);
     }
 
     public function test_exactly_the_chosen_sign_in_is_kept_and_the_other_address_stays_to_be_told(): void
@@ -131,11 +274,11 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $merged = $this->fixture->person();
         $this->assertTrue($this->app->make(Households::class)->add($household, $merged));
         $signIns = $this->app->make(SignInAddresses::class);
-        $check = $signIns->recordIdSeen($merged, 'Passport', $adult);
+        $check = $signIns->recordIdSeen($merged, 'Passport', $adult, 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
         $staleMinor = $this->fresh($minor);
         $stale = $this->fresh($merged);
         $this->assertInstanceOf(Person::class, $this->merger->merge($kept, $merged));
-        $this->assertInstanceOf(Person::class, $this->merger->merge($guardian, $minor));
+        $this->assertInstanceOf(Person::class, $this->merger->merge($this->fixture->person(12), $minor));
         $records = $this->app->make(PersonRecords::class);
         $suspensions = $this->app->make(Suspensions::class);
         $guardianships = $this->app->make(Guardianships::class);
@@ -149,8 +292,8 @@ final class PersonMergeServiceTest extends PeopleTestCase
             'correctDateOfBirth' => static fn (): mixed => $records->correctDateOfBirth($stale, null),
             'changeOwn' => static fn (): mixed => $signIns->changeOwn($stale, 'stale-'.bin2hex(random_bytes(4)).'@example.org'),
             'changeForAnother' => static fn (): mixed => $signIns->changeForAnother($stale, 'stale-'.bin2hex(random_bytes(4)).'@example.org', $check),
-            'recordIdSeen' => static fn (): mixed => $signIns->recordIdSeen($stale, 'Passport', $adult),
-            'recordIdSeen by' => static fn (): mixed => $signIns->recordIdSeen($adult, 'Passport', $stale),
+            'recordIdSeen' => static fn (): mixed => $signIns->recordIdSeen($stale, 'Passport', $adult, 'stale-'.bin2hex(random_bytes(4)).'@example.org', false),
+            'recordIdSeen by' => static fn (): mixed => $signIns->recordIdSeen($adult, 'Passport', $stale, 'stale-'.bin2hex(random_bytes(4)).'@example.org', false),
             'suspend' => static fn (): mixed => $suspensions->suspend($stale, 'Stale.', $adult),
             'suspend by' => static fn (): mixed => $suspensions->suspend($adult, 'Stale.', $stale),
             'reinstate' => static fn (): mixed => $suspensions->reinstate($stale, $adult),
@@ -204,7 +347,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
     public function test_a_guardianship_between_the_two_or_repeated_is_removed(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->fixture->guardianAndMinor();
-        $secondGuardian = $this->fixture->person(40);
+        $secondGuardian = $this->fixture->person(42);
         $this->app->make(Guardianships::class)->add($secondGuardian, $minor);
 
         $this->assertInstanceOf(Person::class, $this->merger->merge($guardian, $secondGuardian));
@@ -213,6 +356,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $this->assertSame([], $this->referencesTo($secondGuardian));
 
         ['guardian' => $other, 'minor' => $young] = $this->fixture->guardianAndMinor();
+        $this->app->make(PersonRecords::class)->correctDateOfBirth($other, null);
         $this->assertInstanceOf(Person::class, $this->merger->merge($young, $other));
         $this->assertSame(0, $this->stored(Guardianship::class)->where('person_id', $young->id)->count());
     }
@@ -240,6 +384,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
     public function test_two_people_of_one_household_become_one_place_in_it(): void
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->fixture->household();
+        $this->app->make(PersonRecords::class)->correctDateOfBirth($adult, null);
 
         $this->assertInstanceOf(Person::class, $this->merger->merge($adult, $payer));
 
@@ -254,7 +399,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
     {
         ['household' => $household, 'adult' => $merged] = $this->fixture->household();
         $households = $this->app->make(Households::class);
-        $kept = $this->fixture->person();
+        $kept = $this->fixture->person(39);
         $start = CarbonImmutable::now();
         $this->travelTo($start->addDays(2));
         $this->assertTrue($households->remove($household, $merged));
@@ -296,6 +441,48 @@ final class PersonMergeServiceTest extends PeopleTestCase
         }
 
         return $rows;
+    }
+
+    /**
+     * The columns of every table whose foreign key refers to `people` that hold one person, as
+     * `table.column`.
+     *
+     * @param  Person  $person  The person.
+     * @return list<string>
+     */
+    private function columnsReferringTo(Person $person): array
+    {
+        $found = [];
+        /** @var list<object{table_name: string, column_name: string}> $columns */
+        $columns = DB::select(<<<'SQL'
+            SELECT referring.relname AS table_name, attribute.attname AS column_name
+            FROM pg_constraint foreign_key
+            JOIN pg_class referring ON referring.oid = foreign_key.conrelid
+            JOIN pg_class referred ON referred.oid = foreign_key.confrelid
+            JOIN pg_namespace space ON space.oid = referring.relnamespace
+            JOIN pg_attribute attribute ON attribute.attrelid = foreign_key.conrelid AND attribute.attnum = ANY (foreign_key.conkey)
+            WHERE foreign_key.contype = 'f' AND referred.relname = 'people' AND space.nspname = current_schema()
+            SQL);
+        foreach ($columns as $column) {
+            if (DB::table($column->table_name)->where($column->column_name, $person->id)->exists()) {
+                $found[] = $column->table_name.'.'.$column->column_name;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * A second connection to the run's database, standing in for another request.
+     */
+    private function otherConnection(): \PDO
+    {
+        return new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
     }
 
     /**

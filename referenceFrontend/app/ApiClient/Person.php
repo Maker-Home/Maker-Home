@@ -16,8 +16,8 @@ final readonly class Person
      *
      * @param  string|null  $email  The address messages are sent to. It need not be the sign-in address.
      * @param  list<ContactPoint>|null  $contactPoints  Each way the person can be reached and whether it works. Derived.
-     * @param  list<PersonSummary>|null  $guardians  The guardians on record for this person (AGE-8).
-     * @param  list<PersonSummary>|null  $guardianOf  The people under 18 this person is a guardian of.
+     * @param  list<Guardian>|null  $guardians  The guardians on record for this person while they are under 18, each with their contact details (AGE-8, D186).
+     * @param  list<PersonSummary>|null  $guardianOf  The children under 18 this person is a guardian of.
      * @param  bool|null  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
      * @param  string|null  $signInAddress  The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20).
      */
@@ -59,7 +59,7 @@ final readonly class Person
             postalAddress: ($data['postalAddress'] ?? null) === null ? null : PostalAddress::fromArray(Decode::asObject($data['postalAddress'] ?? null)),
             emergencyContact: ($data['emergencyContact'] ?? null) === null ? null : EmergencyContact::fromArray(Decode::asObject($data['emergencyContact'] ?? null)),
             contactPoints: ($data['contactPoints'] ?? null) === null ? null : array_map(static fn (mixed $item): ContactPoint => ContactPoint::fromArray(Decode::asObject($item)), Decode::asList($data['contactPoints'] ?? null)),
-            guardians: ($data['guardians'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonSummary => PersonSummary::fromArray(Decode::asObject($item)), Decode::asList($data['guardians'] ?? null)),
+            guardians: ($data['guardians'] ?? null) === null ? null : array_map(static fn (mixed $item): Guardian => Guardian::fromArray(Decode::asObject($item)), Decode::asList($data['guardians'] ?? null)),
             guardianOf: ($data['guardianOf'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonSummary => PersonSummary::fromArray(Decode::asObject($item)), Decode::asList($data['guardianOf'] ?? null)),
             inChargeElsewhere: ($data['inChargeElsewhere'] ?? null) === null ? null : Decode::asBool($data['inChargeElsewhere'] ?? null),
             dateOfBirth: ($data['dateOfBirth'] ?? null) === null ? null : Decode::asString($data['dateOfBirth'] ?? null),
@@ -88,7 +88,7 @@ final readonly class Person
         $fields['postalAddress'] = $this->postalAddress === null ? null : $this->postalAddress->toArray();
         $fields['emergencyContact'] = $this->emergencyContact === null ? null : $this->emergencyContact->toArray();
         $fields['contactPoints'] = $this->contactPoints === null ? null : array_map(static fn (ContactPoint $item): array => $item->toArray(), $this->contactPoints);
-        $fields['guardians'] = $this->guardians === null ? null : array_map(static fn (PersonSummary $item): array => $item->toArray(), $this->guardians);
+        $fields['guardians'] = $this->guardians === null ? null : array_map(static fn (Guardian $item): array => $item->toArray(), $this->guardians);
         $fields['guardianOf'] = $this->guardianOf === null ? null : array_map(static fn (PersonSummary $item): array => $item->toArray(), $this->guardianOf);
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;
         $fields['dateOfBirth'] = $this->dateOfBirth;

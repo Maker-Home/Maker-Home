@@ -47,6 +47,20 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
         $this->assertSame(SignInSessionEnd::Suspended, $ended->end_reason);
     }
 
+    public function test_suspending_a_person_who_is_suspended_is_refused_and_keeps_the_first_reason(): void
+    {
+        $as = $this->signedIn($this->staff(Level::Manage, [Permission::MembersPersonSuspend]));
+        $person = $this->person();
+        $path = '/api/v1/people/'.$person->public_id.'/suspension';
+        $this->callOperation('PUT', $path, ['reason' => 'The first reason.'], $as)->assertStatus(200);
+        $this->hooks->announced = [];
+
+        $this->callOperation('PUT', $path, ['reason' => 'A second reason.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySuspended');
+
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('suspension.reason', 'The first reason.');
+        $this->assertSame([], $this->announced(HookName::MembershipSuspended));
+    }
+
     public function test_reinstating_lifts_the_suspension_and_answers_with_no_body(): void
     {
         $admin = $this->staff(Level::Manage, [Permission::MembersPersonSuspend]);

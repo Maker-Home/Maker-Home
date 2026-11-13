@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Notifications;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Notification;
+use App\ApiClient\PermissionKey;
+use App\Contracts\RandomSource;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\IntegrationScreenAnswers;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
+
+/**
+ * One notification of the catalogue (docs/design.md NTF-1, SLK-5), by `readNotification`: what triggers
+ * it, who is told, its channels and timing, and its wording for each channel. A person the API says may
+ * manage notifications is offered the form that changes the wording and the shared places it is posted
+ * to, a preview of each channel with the wording in the form, saved or not, and a test sent to
+ * themselves alone. Each test form carries a new idempotency key each time the page is drawn, so a test
+ * sent twice is sent once (API-4).
+ */
+final readonly class ShowNotification
+{
+    /** The name a preview is kept under for the page ({@see PreviewNotification}). */
+    public const string PREVIEW = 'notificationPreview';
+
+    /** How many random bytes an idempotency key is made of. */
+    private const int IDEMPOTENCY_BYTES = 16;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  Factory  $views  Blade.
+     * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
+     * @param  AdminFeedback  $feedback  What the last form's call said, and the last preview.
+     * @param  CurrentPerson  $permissions  Which forms to offer.
+     * @param  RandomSource  $random  Makes the tests' idempotency keys.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private Factory $views,
+        private IntegrationScreenAnswers $answers,
+        private AdminFeedback $feedback,
+        private CurrentPerson $permissions,
+        private RandomSource $random,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  string  $notificationKey  The notification's key in the catalogue.
+     */
+    public function __invoke(string $notificationKey): View|Response|RedirectResponse
+    {
+        $notification = $this->api->readNotification($notificationKey);
+        if (! $notification instanceof Notification) {
+            return $this->answers->unreadable($notification, 'readNotification', 'Notification');
+        }
+
+        return $this->views->make('admin.notifications.show', [
+            'notification' => $notification,
+            'mayManage' => $this->permissions->holds(PermissionKey::MessagesNotificationManage),
+            'testKey' => bin2hex($this->random->bytes(self::IDEMPOTENCY_BYTES)),
+            'preview' => $this->feedback->kept(self::PREVIEW),
+            'refusal' => $this->feedback->refusal(),
+            'notice' => $this->feedback->notice(),
+        ]);
+    }
+}

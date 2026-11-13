@@ -13,7 +13,8 @@ use App\Support\Refusal;
  * it receives calls implements this beside its capability's contract, and so has an address.
  *
  * At the door the core asks it to prove the call and stores what it said. A genuine call is answered at
- * once and processed by a queued job, in the order the calls about its record arrived. A call that can
+ * once, with no body unless the receiver gave the answer its sender reads ({@see CallAnswer}), and
+ * processed by a queued job, in the order the calls about its record arrived. A call that can
  * be proven only by asking its sender back is stored unproven and proven by the job as its first step,
  * through {@see askBack()}, by a provider that declares {@see WebhookReceiverAbility::AsksBack}. Any
  * address that proof fetches is fixed in the provider's settings and never read from the call.
@@ -32,8 +33,8 @@ interface WebhookReceiver
      * Prove a call at the door, by its signature and a recent timestamp, and name the record it is about.
      *
      * @param  IncomingCall  $call  The call as it arrived, with its headers.
-     * @return CallProof|Refusal Proven, ask back, or refused; a refusal with code `unavailable` when it
-     *                           cannot tell now.
+     * @return CallProof|Refusal Proven, with what to answer it with where its sender reads the answer; ask
+     *                           back; or refused; a refusal with code `unavailable` when it cannot tell now.
      */
     public function prove(IncomingCall $call): CallProof|Refusal;
 

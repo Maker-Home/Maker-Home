@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkKind;
 use App\Http\Requests\SignInPages\NewPasswordRequest;
@@ -27,7 +28,9 @@ use Illuminate\Routing\Redirector;
  *
  * Choosing it uses the link up, sets the password, ends every other browser's sign-in session of the
  * person, and goes on from the emailed link as a proven factor, all in one transaction: so a person who
- * has no second factor is signed in, and one who has is sent to the step after the first factor.
+ * has no second factor is signed in, and one who has is sent to the step after the first factor. A person
+ * signed in from a set-up link who holds a role and has no second factor, as the command line makes a
+ * system admin, is led on to set one up, since their role's powers are live only with one (OPS-31).
  */
 final readonly class NewPasswordPage extends SignInPageController
 {
@@ -40,6 +43,7 @@ final readonly class NewPasswordPage extends SignInPageController
      * @param  Passwords  $passwords  What a password must be.
      * @param  PasswordChanges  $changes  Sets it.
      * @param  SignIns  $signIns  Signs the browser in.
+     * @param  SecondFactorStep  $secondFactor  Where a person who must set up a second factor is led.
      */
     public function __construct(
         Factory $views,
@@ -50,6 +54,7 @@ final readonly class NewPasswordPage extends SignInPageController
         private Passwords $passwords,
         private PasswordChanges $changes,
         private SignIns $signIns,
+        private SecondFactorStep $secondFactor,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -97,8 +102,9 @@ final readonly class NewPasswordPage extends SignInPageController
                 return null;
             }
             $this->changes->change($person, $password, null);
+            $next = $this->signIns->afterFirstFactor($form, $person, SignInFactor::EmailedLink);
 
-            return $this->signIns->afterFirstFactor($form, $person, SignInFactor::EmailedLink);
+            return $link->kind === LinkKind::SetUp && $next === SignInPagesAddresses::SECURITY ? $this->secondFactor->forSetUp($person) ?? $next : $next;
         });
         OpenedLink::forget($session);
 

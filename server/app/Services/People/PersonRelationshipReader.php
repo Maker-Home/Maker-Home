@@ -19,6 +19,12 @@ use App\Support\PublicId;
  * from the guardianships, the households and the dates of birth at the moment asked. It decides no
  * permission: the permission function asks it, and the rows of PRM-15 say what each relationship
  * reaches.
+ *
+ * It is the one place a person's place on a household's account is judged by their age: another person
+ * on the account who is 18 or more by a recorded date of birth is a household adult to the others, and
+ * one who is under 18, or whose date of birth is not on record, is not known to be an adult and sees
+ * what a person under 18 sees (D187, R75). A guardian and their child each hold a relationship to the
+ * other while the child is under 18 by a recorded date of birth, and neither after (AGE-7).
  */
 final readonly class PersonRelationshipReader implements PersonRelationships
 {
@@ -56,12 +62,16 @@ final readonly class PersonRelationshipReader implements PersonRelationships
         if ($household !== null && $household->payer_person_id === $caller->id) {
             $relationships[] = Relationship::Payer;
         }
-        if ($household !== null && $household->payer_person_id !== $caller->id && $this->ages->isKnownAdult($caller)) {
-            $relationships[] = Relationship::HouseholdAdult;
+        if ($household !== null && $household->payer_person_id !== $caller->id) {
+            $relationships[] = $this->ages->isKnownAdult($caller) ? Relationship::HouseholdAdult : Relationship::HouseholdUnder18;
         }
         if ($this->ages->isKnownUnder18($subject)
             && Guardianship::query()->where('guardian_person_id', $caller->id)->where('person_id', $subject->id)->exists()) {
             $relationships[] = Relationship::Guardian;
+        }
+        if ($this->ages->isKnownUnder18($caller)
+            && Guardianship::query()->where('guardian_person_id', $subject->id)->where('person_id', $caller->id)->exists()) {
+            $relationships[] = Relationship::Child;
         }
 
         return $relationships;

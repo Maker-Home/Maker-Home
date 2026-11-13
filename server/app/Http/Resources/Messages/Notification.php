@@ -46,16 +46,17 @@ final readonly class Notification
      * The answer for a notification.
      *
      * @param  NotificationEntry  $entry  The notification.
+     * @param  list<PublicId>  $roleIds  The roles it tells, for a notification to a role.
      * @param  list<Wording>  $wordings  Its wording on each channel.
      * @param  list<Place>  $places  Its shared places.
      */
-    public static function of(NotificationEntry $entry, array $wordings, array $places): self
+    public static function of(NotificationEntry $entry, array $roleIds, array $wordings, array $places): self
     {
         return new self(
             $entry->key,
             $entry->hook,
             $entry->audience,
-            $entry->roleIds,
+            $roleIds,
             $entry->channels,
             $entry->canBeTurnedOff,
             $entry->timing,

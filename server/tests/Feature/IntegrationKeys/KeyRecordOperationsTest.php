@@ -78,7 +78,7 @@ final class KeyRecordOperationsTest extends IntegrationKeysTestCase
         $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(204);
         $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(204);
 
-        $this->assertSame([['integrationKeyId' => $made['id']]], $this->announced(HookName::IntegrationKeyRevoked));
+        $this->assertSame([['integrationKeyId' => $made['id'], 'madeByPersonId' => $admin['personId']]], $this->announced(HookName::IntegrationKeyRevoked));
         $this->assertSame(1, $this->entries($made['id'], 'updated'));
         $read = $this->callOperation('GET', $path, headers: $admin['headers'])->assertStatus(200);
         $this->assertNotNull($read->json('revokedAt'));

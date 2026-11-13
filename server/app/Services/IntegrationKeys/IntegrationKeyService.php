@@ -5,14 +5,18 @@ declare(strict_types=1);
 namespace App\Services\IntegrationKeys;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\Suspensions;
 use App\Contracts\RandomSource;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Api\StandardRefusals;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\IntegrationKeys\MadeKey;
@@ -31,11 +35,19 @@ use Psr\Clock\ClockInterface;
  *
  * A key's text is made from the system's random source and shown once; the record keeps the short id
  * and the secret's hash, and a presented key is found by its short id and compared by the hash, in
- * constant time. Replacing a key gives it a new secret in one step, so the old text stops working at
- * once. Revoking it ends it now; a revoked key, like one past its end, is refused at its next call.
- * Making a key announces `integrationKey.created`, revoking it `integrationKey.revoked`, each in the
- * transaction of the change. What a maker may give a key is {@see KeyGrantRules}' answer, asked before
- * these write.
+ * constant time, with the same work done for a short id that names no key. Replacing a key gives it a
+ * new secret in one step, so the old text stops working at once, and makes the replacer its maker.
+ * Revoking it ends it now; a revoked key, like one past its end, is refused at its next call. Making a
+ * key announces `integrationKey.created`, replacing it `integrationKey.replaced` and revoking it
+ * `integrationKey.revoked`, each in the transaction of the change and each naming the key's maker.
+ * Revoking, replacing and changing read the key again under a lock inside their transaction and decide
+ * from that copy, so two at once never both act on a key. What a maker may give a key is
+ * {@see KeyGrantRules}' answer, asked before these write.
+ *
+ * A key's kind follows from its permissions ({@see IntegrationKeyKind::of()}) and is never stored. What a
+ * key holds is derived at each call (R71): a key of fixed shape, the frontend's, holds its shape while it
+ * is live; a general key holds what it was given that its maker's roles still give for every record, and
+ * nothing while its maker is suspended or no longer stands.
  *
  * A development environment or a browser stage makes its frontend's key with a text it already names
  * ({@see makeKnown()}); that is refused in production, where a key's text comes only from the random
@@ -46,6 +58,9 @@ final readonly class IntegrationKeyService
     /** PostgreSQL's code for a table that does not exist. */
     private const string UNDEFINED_TABLE = '42P01';
 
+    /** What a presented secret is compared with when its short id names no key, so both paths do the same work. */
+    private const string NO_KEY_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
+
     /**
      * @param  ConnectionInterface  $database  The transaction of each change.
      * @param  RandomSource  $random  Makes each short id and secret.
@@ -53,6 +68,9 @@ final readonly class IntegrationKeyService
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
      * @param  KeyHealth  $health  Filters the list by quiet.
+     * @param  PersonRecords  $people  Finds a key's maker.
+     * @param  RoleHoldings  $holdings  What the maker's roles give now.
+     * @param  Suspensions  $suspensions  Whether the maker is suspended now.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the one key production refuses.
      */
     public function __construct(
@@ -62,6 +80,9 @@ final readonly class IntegrationKeyService
         private ClockInterface $clock,
         private CursorPager $pager,
         private KeyHealth $health,
+        private PersonRecords $people,
+        private RoleHoldings $holdings,
+        private Suspensions $suspensions,
         private RuntimeEnvironment $environment,
     ) {}
 
@@ -69,17 +90,19 @@ final readonly class IntegrationKeyService
      * Make a key. Its permissions have passed {@see KeyGrantRules}; the caller has its actor set.
      *
      * @param  string  $name  What it is called.
-     * @param  IntegrationKeyKind  $kind  What it is for, as the rules found.
      * @param  list<Permission>  $permissions  What it is given, each once.
      * @param  ?\DateTimeImmutable  $endsAt  When it stops working; null for no end.
      * @param  ?int  $expectedEverySeconds  How often it is expected to call at least; null for no expectation.
      * @param  PublicId  $madeBy  The person making it.
+     *
+     * @throws \InvalidArgumentException When the permissions fit no kind: the frontend's one permission
+     *                                   beside another.
      */
-    public function make(string $name, IntegrationKeyKind $kind, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy): MadeKey
+    public function make(string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy): MadeKey
     {
         $text = new KeyText($this->randomText(KeyText::SHORT_ID_LENGTH), $this->randomText(KeyText::SECRET_LENGTH));
 
-        return $this->saveNew($text, $name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy);
+        return $this->saveNew($text, $name, $permissions, $endsAt, $expectedEverySeconds, $madeBy);
     }
 
     /**
@@ -89,19 +112,19 @@ final readonly class IntegrationKeyService
      *
      * @param  KeyText  $text  The key's text.
      * @param  string  $name  What it is called.
-     * @param  IntegrationKeyKind  $kind  What it is for, as the rules found.
      * @param  list<Permission>  $permissions  What it is given, each once.
      * @param  PublicId  $madeBy  The person making it.
      *
      * @throws \LogicException In production, where every key's text comes from the random source.
+     * @throws \InvalidArgumentException When the permissions fit no kind.
      */
-    public function makeKnown(KeyText $text, string $name, IntegrationKeyKind $kind, array $permissions, PublicId $madeBy): MadeKey
+    public function makeKnown(KeyText $text, string $name, array $permissions, PublicId $madeBy): MadeKey
     {
         if ($this->environment->isProduction()) {
             throw new \LogicException('A key with a given text is made only in development and in a test run.');
         }
 
-        return $this->saveNew($text, $name, $kind, $permissions, null, null, $madeBy);
+        return $this->saveNew($text, $name, $permissions, null, null, $madeBy);
     }
 
     /**
@@ -109,19 +132,25 @@ final readonly class IntegrationKeyService
      *
      * @param  KeyText  $text  The key's text.
      * @param  string  $name  What it is called.
-     * @param  IntegrationKeyKind  $kind  What it is for.
      * @param  list<Permission>  $permissions  What it is given, each once.
      * @param  ?\DateTimeImmutable  $endsAt  When it stops working; null for no end.
      * @param  ?int  $expectedEverySeconds  How often it is expected to call at least; null for no expectation.
      * @param  PublicId  $madeBy  The person making it.
+     *
+     * @throws \InvalidArgumentException When the permissions fit no kind: the frontend's one permission
+     *                                   beside another.
      */
-    private function saveNew(KeyText $text, string $name, IntegrationKeyKind $kind, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy): MadeKey
+    private function saveNew(KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy): MadeKey
     {
+        $kind = IntegrationKeyKind::of($permissions);
+        if ($kind === null) {
+            throw new \InvalidArgumentException('A frontend\'s key holds system.callerAddress.state and nothing else (API-17).');
+        }
+
         return $this->database->transaction(function () use ($text, $name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy): MadeKey {
             $key = new IntegrationKey([
                 'short_code' => $text->shortId,
                 'name' => $name,
-                'kind' => $kind,
                 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
                 'secret_hash' => $text->secretHash(),
                 'ends_at' => $endsAt,
@@ -133,7 +162,7 @@ final readonly class IntegrationKeyService
             $this->hooks->announce(HookName::IntegrationKeyCreated, [
                 'integrationKeyId' => $key->public_id,
                 'kind' => $kind->value,
-                'readsPersonalData' => array_filter($permissions, static fn (Permission $permission): bool => $permission->readsPersonalData()) !== [],
+                'readsPersonalData' => self::readsPersonalData($permissions),
                 'madeByPersonId' => $madeBy->value,
             ]);
 
@@ -144,55 +173,80 @@ final readonly class IntegrationKeyService
     /**
      * Change what was sent of a key. The caller has its actor set.
      *
-     * @param  IntegrationKey  $key  A key that is not revoked.
+     * @param  IntegrationKey  $key  The key the path named, read before the transaction.
      * @param  ?string  $name  Its new name; null to keep it.
      * @param  bool  $changeExpectation  Whether the expectation was sent.
      * @param  ?int  $expectedEverySeconds  The new expectation, when sent; null for none.
+     * @return IntegrationKey|Refusal The key as changed, or a refusal with code `notFound` for a key that
+     *                                is revoked, by the time it is locked: a revoked key is history.
      */
-    public function change(IntegrationKey $key, ?string $name, bool $changeExpectation, ?int $expectedEverySeconds): IntegrationKey
+    public function change(IntegrationKey $key, ?string $name, bool $changeExpectation, ?int $expectedEverySeconds): IntegrationKey|Refusal
     {
-        if ($name !== null) {
-            $key->name = $name;
-        }
-        if ($changeExpectation) {
-            $key->expected_every_seconds = $expectedEverySeconds;
-        }
-        if ($key->isDirty()) {
-            $this->database->transaction(static fn (): bool => $key->save());
-        }
+        return $this->database->transaction(function () use ($key, $name, $changeExpectation, $expectedEverySeconds): IntegrationKey|Refusal {
+            $locked = $this->locked($key);
+            if ($locked === null || $locked->revoked_at !== null) {
+                return StandardRefusals::notFound();
+            }
+            if ($name !== null) {
+                $locked->name = $name;
+            }
+            if ($changeExpectation) {
+                $locked->expected_every_seconds = $expectedEverySeconds;
+            }
+            if ($locked->isDirty()) {
+                $locked->save();
+            }
 
-        return $key;
+            return $locked;
+        });
     }
 
     /**
-     * Give a key a new secret: its old text stops working at once. The caller has its actor set.
+     * Give a key a new secret: its old text stops working at once, and the replacer becomes its maker
+     * (R71). What the replacer may hold has passed {@see KeyGrantRules}; the caller has its actor set.
      *
-     * @param  IntegrationKey  $key  A key that is not revoked.
+     * @param  IntegrationKey  $key  The key the path named, read before the transaction.
+     * @param  PublicId  $replacedBy  The person replacing it.
+     * @return MadeKey|Refusal The key with its new text, or a refusal with code `notFound` for a key
+     *                         that is revoked, by the time it is locked.
      */
-    public function replace(IntegrationKey $key): MadeKey
+    public function replace(IntegrationKey $key, PublicId $replacedBy): MadeKey|Refusal
     {
-        $text = new KeyText($key->short_code, $this->randomText(KeyText::SECRET_LENGTH));
-        $key->secret_hash = $text->secretHash();
-        $this->database->transaction(static fn (): bool => $key->save());
+        return $this->database->transaction(function () use ($key, $replacedBy): MadeKey|Refusal {
+            $locked = $this->locked($key);
+            if ($locked === null || $locked->revoked_at !== null) {
+                return StandardRefusals::notFound();
+            }
+            $text = new KeyText($locked->short_code, $this->randomText(KeyText::SECRET_LENGTH));
+            $locked->secret_hash = $text->secretHash();
+            $locked->made_by_person = $replacedBy->value;
+            $locked->save();
+            $this->hooks->announce(HookName::IntegrationKeyReplaced, [
+                'integrationKeyId' => $locked->public_id,
+                'readsPersonalData' => self::readsPersonalData($locked->givenPermissions()),
+                'madeByPersonId' => $replacedBy->value,
+            ]);
 
-        return new MadeKey($key, $text);
+            return new MadeKey($locked, $text);
+        });
     }
 
     /**
-     * Revoke a key now: it is refused from its next call. A key already revoked is left as it is and not
-     * announced again. The caller has its actor set.
+     * Revoke a key now: it is refused from its next call. A key already revoked, by the time it is
+     * locked, is left as it is and not announced again. The caller has its actor set.
      *
-     * @param  IntegrationKey  $key  The key.
+     * @param  IntegrationKey  $key  The key the path named, read before the transaction.
      */
     public function revoke(IntegrationKey $key): void
     {
-        if ($key->revoked_at !== null) {
-            return;
-        }
         $this->database->transaction(function () use ($key): void {
-            $key->revoked_at = $this->now();
-            $key->save();
-            $this->hooks->announce(HookName::IntegrationKeyRevoked, ['integrationKeyId' => $key->public_id]);
+            $locked = $this->locked($key);
+            if ($locked === null || $locked->revoked_at !== null) {
+                return;
+            }
+            $locked->revoked_at = $this->now();
+            $locked->save();
+            $this->hooks->announce(HookName::IntegrationKeyRevoked, ['integrationKeyId' => $locked->public_id, 'madeByPersonId' => $locked->made_by_person]);
         });
     }
 
@@ -239,7 +293,8 @@ final readonly class IntegrationKeyService
 
             throw $exception;
         }
-        if ($key === null || ! $text->matches($key->secret_hash) || ! $key->isLiveAt($this->now())) {
+        $matches = $text->matches($key === null ? self::NO_KEY_HASH : $key->secret_hash);
+        if ($key === null || ! $matches || ! $key->isLiveAt($this->now())) {
             return null;
         }
 
@@ -247,8 +302,9 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * What a key holds now: what it was given while it is live, and nothing once it is revoked or past
-     * its end.
+     * What a key holds now (R71): nothing once it is revoked or past its end; while it is live, a key of
+     * fixed shape holds its shape, and a general key what it was given that its maker's roles still give
+     * for every record, and nothing while its maker is suspended or no longer stands.
      *
      * @param  PublicId  $integrationKeyId  The key's id.
      * @return list<Permission>
@@ -265,7 +321,21 @@ final readonly class IntegrationKeyService
             throw $exception;
         }
 
-        return $key !== null && $key->isLiveAt($this->now()) ? $key->givenPermissions() : [];
+        return $key !== null && $key->isLiveAt($this->now()) ? $this->stillHeld($key) : [];
+    }
+
+    /**
+     * The live keys whose maker no longer gives them all they were given, in the order they were made:
+     * what an admin reviews when a volunteer steps down (PRM-8).
+     *
+     * @return list<IntegrationKey>
+     */
+    public function outlivingTheirMaker(): array
+    {
+        $now = $this->now();
+        $keys = IntegrationKey::query()->whereNull('revoked_at')->orderBy('id')->get()->all();
+
+        return array_values(array_filter($keys, fn (IntegrationKey $key): bool => $key->isLiveAt($now) && $this->stillHeld($key) !== $key->givenPermissions()));
     }
 
     /**
@@ -300,6 +370,47 @@ final readonly class IntegrationKeyService
     public function expected(): array
     {
         return array_values(IntegrationKey::query()->whereNotNull('expected_every_seconds')->whereNull('revoked_at')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * What a live key holds of what it was given, by its kind.
+     *
+     * @param  IntegrationKey  $key  A live key.
+     * @return list<Permission>
+     */
+    private function stillHeld(IntegrationKey $key): array
+    {
+        $given = $key->givenPermissions();
+        if ($key->kind() !== IntegrationKeyKind::General) {
+            return $given;
+        }
+        $maker = $this->people->find($key->made_by_person);
+        if ($maker === null || $this->suspensions->isSuspended($maker)) {
+            return [];
+        }
+        $holdings = $this->holdings->of($maker->id);
+
+        return array_values(array_filter($given, static fn (Permission $permission): bool => $holdings->gives($permission)));
+    }
+
+    /**
+     * The key read again inside the transaction, locked until it ends; null when it is gone.
+     *
+     * @param  IntegrationKey  $key  The copy read before the transaction.
+     */
+    private function locked(IntegrationKey $key): ?IntegrationKey
+    {
+        return IntegrationKey::query()->whereKey($key->id)->lockForUpdate()->first();
+    }
+
+    /**
+     * Whether any of these permissions reads personal data.
+     *
+     * @param  list<Permission>  $permissions  The permissions.
+     */
+    private static function readsPersonalData(array $permissions): bool
+    {
+        return array_filter($permissions, static fn (Permission $permission): bool => $permission->readsPersonalData()) !== [];
     }
 
     /**

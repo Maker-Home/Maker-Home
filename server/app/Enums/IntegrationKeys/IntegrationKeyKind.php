@@ -7,8 +7,8 @@ namespace App\Enums\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 
 /**
- * What an integration key is for (docs/design.md API-17, API-22, PRM-12), worked out once, when it is
- * made, from what it was given, and never chosen apart from that.
+ * What an integration key is for (docs/design.md API-17, API-22, PRM-12), worked out from what it was
+ * given whenever it is asked, and never chosen or stored apart from that.
  *
  * A frontend's key holds exactly one permission, stating the address of the person it calls for; every
  * other key is general. A reader's key and the card system's key have fixed shapes of their own (ACC-21,

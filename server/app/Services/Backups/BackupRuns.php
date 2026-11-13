@@ -90,6 +90,17 @@ final readonly class BackupRuns
     }
 
     /**
+     * The file of a kind a backup run stored, when it succeeded.
+     *
+     * @param  string  $batch  The run.
+     * @param  BackupKind  $contents  What the file holds.
+     */
+    public function backupInBatch(string $batch, BackupKind $contents): ?BackupRunRecord
+    {
+        return $this->first($this->rows()->where('kind', BackupRunKind::Backup->value)->where('outcome', BackupOutcome::Succeeded->value)->where('batch', $batch)->where('contents', $contents->value));
+    }
+
+    /**
      * Every row, the newest first.
      */
     private function rows(): Builder

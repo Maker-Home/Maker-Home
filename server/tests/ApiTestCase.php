@@ -7,6 +7,7 @@ namespace Tests;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Contract\AnswerSchemaCheck;
+use App\Support\Api\OpaqueAnswer;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use Illuminate\Http\Request;
@@ -72,8 +73,8 @@ abstract class ApiTestCase extends TestCase
         if ($status >= 200 && $status < 300) {
             $this->assertNotNull($declaration, 'Only an operation answers with a success.');
             $this->assertSame($declaration->answerStatus ?? ($content === '' ? 204 : 200), $status, 'The answer has the status the operation declares.');
-            if ($content !== '') {
-                $this->assertInstanceOf(\stdClass::class, json_decode($content, false, 512, JSON_THROW_ON_ERROR), 'A body is a JSON object.');
+            if ($content !== '' && ! $response->baseResponse instanceof OpaqueAnswer) {
+                $this->assertInstanceOf(\stdClass::class, json_decode($content, false, 512, JSON_THROW_ON_ERROR), 'A body is a JSON object, but for a provider\'s own answer.');
             }
 
             return;

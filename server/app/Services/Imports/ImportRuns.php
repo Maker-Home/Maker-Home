@@ -5,42 +5,51 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\NamedLock;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\Capability;
+use App\Enums\WorkingTable;
 use App\Jobs\Imports\RunImport;
-use App\Models\Imports\ImportComparisonRow;
-use App\Models\Imports\ImportRun;
-use App\Models\Imports\ImportUnplacedRecord;
 use App\Models\Integrations\ProviderRecord;
 use App\Models\People\Person;
+use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Imports\ImportComparisonLine;
 use App\Support\Imports\ImportRunFilter;
+use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportRunView;
+use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\PublicId;
+use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The import runs (docs/design.md MIG-3, MIG-29): the one place a run is started, moved through its
- * states, given its results, found and listed.
+ * The import runs (docs/design.md MIG-3, MIG-29, R86, R88): the one place a run is started, moved
+ * through its states, given its results, found, listed and purged. A run, what it could not place and
+ * its comparison are working state, in the working tables `import_runs`, `import_unplaced_records` and
+ * `import_comparison_rows`, written here through the working store and nowhere else.
  *
- * One run of a source at a time: starting one takes the source's lock for its transaction and refuses
- * with `runInProgress` while another of that source waits or runs, so two starts at once cannot both
- * pass. A run left running by a worker that stopped holds no run lock, and is marked failed when the
- * next start finds it so, never worked again. A run that is started is pushed to the job queue in the
- * transaction that writes it, unless its starter runs it at once.
+ * One run of a source at a time: starting one takes the source's start lock for its transaction, refuses
+ * with `runInProgress` when it cannot have it or while another run of that source waits or runs, and
+ * the database holds the same rule by a partial unique index. A run is worked by whoever holds its
+ * source's run lock. A run left running, or left waiting past its own time limit, while nobody holds
+ * that lock, is marked failed when the next start finds it so, and never worked again. A run that is
+ * started is either pushed to the job queue in the transaction that writes it, waiting, or written as
+ * running for a starter that holds the run lock and works it at once, so no run is ever left waiting
+ * with nothing to work it.
  */
 final readonly class ImportRuns
 {
@@ -50,58 +59,82 @@ final readonly class ImportRuns
     /** The front of the name of the lock a run holds while it works. */
     public const string RUN_LOCK = 'imports.run.';
 
+    /** How long a start waits for another start of the same source. */
+    public const float START_LOCK_WAIT_SECONDS = 10.0;
+
+    /** Why a run left running is failed. */
+    public const string STOPPED = 'Its worker stopped before it ended.';
+
+    /** Why a run left waiting is failed. */
+    public const string NEVER_WORKED = 'No worker took it within its time limit.';
+
+    /** How a moment is given to the database. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /** How many lines are written in one statement. */
+    private const int CHUNK = 500;
+
     /**
      * @param  ConnectionInterface  $database  The transaction of each write.
+     * @param  WorkingStore  $store  Writes and reads the three tables.
      * @param  NamedLock  $locks  The start lock and the run lock.
      * @param  Dispatcher  $jobs  Pushes a run to the job queue.
      * @param  ProviderRegistry  $registry  The import sources.
      * @param  CursorPager  $pager  Pages the lists.
+     * @param  PublicIdGenerator  $ids  Makes each run's id.
+     * @param  SettingsReader  $settings  A run's time limit.
      * @param  ClockInterface  $clock  When a run starts and ends.
      */
     public function __construct(
         private ConnectionInterface $database,
+        private WorkingStore $store,
         private NamedLock $locks,
         private Dispatcher $jobs,
         private ProviderRegistry $registry,
         private CursorPager $pager,
+        private PublicIdGenerator $ids,
+        private SettingsReader $settings,
         private ClockInterface $clock,
     ) {}
 
     /**
-     * Start a run: write it as waiting and, unless it is run at once, push it to the job queue.
+     * Start a run: written as waiting and pushed to the job queue, or, for a starter that holds the run
+     * lock of the source and works the run at once, written as running.
      *
      * @param  InstalledProvider  $provider  The import source, handed and of the capability.
      * @param  bool  $dryRun  Whether it writes nothing.
      * @param  ?Person  $person  The one person it brings up to date; null for a whole run.
      * @param  ?PublicId  $startedBy  Who started it; null for a run on a schedule.
-     * @param  bool  $queued  Whether it goes to the job queue; false when its starter runs it now.
-     * @return ImportRun|Refusal A refusal with code `runInProgress` while another run of the source waits
-     *                           or runs, or `unknownReference` for a provider that is not an import source
-     *                           in use.
+     * @param  bool  $queued  Whether it goes to the job queue; false when its starter, holding the run
+     *                        lock, works it now.
+     * @return ImportRunRecord|Refusal A refusal with code `runInProgress` while another run or start of the
+     *                                 source is in progress, or `unknownReference` for a provider that is
+     *                                 not an import source in use.
      */
-    public function start(InstalledProvider $provider, bool $dryRun, ?Person $person, ?PublicId $startedBy, bool $queued = true): ImportRun|Refusal
+    public function start(InstalledProvider $provider, bool $dryRun, ?Person $person, ?PublicId $startedBy, bool $queued = true): ImportRunRecord|Refusal
     {
         $providerId = $provider->recordId;
         if ($providerId === null || $provider->manifest->capability !== Capability::ImportSource || ! $provider->state->isHanded() || $provider->unfit !== null) {
             return self::notASource();
         }
 
-        return $this->database->transaction(function () use ($provider, $providerId, $dryRun, $person, $startedBy, $queued): ImportRun|Refusal {
-            $this->locks->takeForTransaction(self::START_LOCK.$providerId, 10.0);
-            $this->failStale($providerId);
-            if (ImportRun::query()->where('provider_id', $providerId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists()) {
-                return new Refusal(
-                    RefusalCode::RunInProgress,
-                    "A run of {$provider->name()} is already waiting or running. Try again when it has ended.",
-                    'One run of an import source at a time; listImportRuns shows the one in progress.',
-                );
+        return $this->database->transaction(function () use ($provider, $providerId, $dryRun, $person, $startedBy, $queued): ImportRunRecord|Refusal {
+            if (! $this->locks->takeForTransaction(self::START_LOCK.$providerId, self::START_LOCK_WAIT_SECONDS)) {
+                return self::inProgress($provider);
             }
-            $run = new ImportRun([
+            $this->failStale($providerId);
+            if ($this->rows()->where('provider_id', $providerId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists()) {
+                return self::inProgress($provider);
+            }
+            $publicId = $this->ids->next();
+            $now = $this->moment();
+            $row = [
+                'public_id' => $publicId->value,
                 'provider_id' => $providerId,
                 'person_id' => $person?->id,
                 'started_by_person' => $startedBy?->value,
                 'dry_run' => $dryRun,
-                'state' => ImportRunState::Waiting,
+                'state' => ($queued ? ImportRunState::Waiting : ImportRunState::Running)->value,
                 'made_count' => 0,
                 'changed_count' => 0,
                 'unchanged_count' => 0,
@@ -109,82 +142,162 @@ final readonly class ImportRuns
                 'refused_count' => 0,
                 'possible_duplicate_count' => 0,
                 'failure' => null,
-                'started_at' => null,
+                'started_at' => $queued ? null : $now,
                 'finished_at' => null,
-            ]);
-            $run->save();
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+            $this->store->write(WorkingTable::ImportRuns, static fn (Builder $runs): bool => $runs->insert($row));
             if ($queued) {
-                $this->jobs->dispatch(new RunImport($run->public_id));
+                $this->jobs->dispatch(new RunImport($publicId->value, $this->runSeconds()));
             }
 
-            return $run;
+            return $this->find($publicId->value) ?? throw new \LogicException('A run just written is gone.');
         });
+    }
+
+    /**
+     * Fail every run of a source that nobody works: one left running, or left waiting past its time limit,
+     * while nobody holds the source's run lock, which this connection proves by taking it. A starter that
+     * works its run at once holds the lock already and is working no run yet, so it may fail them too.
+     *
+     * @param  int  $providerId  The source's provider record.
+     */
+    public function failStale(int $providerId): void
+    {
+        $waitedSince = CarbonImmutable::instance($this->clock->now())->utc()->subSeconds($this->runSeconds())->format(self::MOMENT_FORMAT);
+        $stale = fn (Builder $runs): Builder => $runs->where('provider_id', $providerId)->where(static fn (Builder $either): Builder => $either
+            ->where('state', ImportRunState::Running->value)
+            ->orWhere(static fn (Builder $waiting): Builder => $waiting->where('state', ImportRunState::Waiting->value)->where('created_at', '<', $waitedSince)));
+        if (! $stale($this->rows())->exists() || ! $this->locks->takeForSession(self::RUN_LOCK.$providerId, 0.0)) {
+            return;
+        }
+        try {
+            $now = $this->moment();
+            foreach ([ImportRunState::Running->value => self::STOPPED, ImportRunState::Waiting->value => self::NEVER_WORKED] as $state => $why) {
+                $this->store->write(WorkingTable::ImportRuns, static fn (Builder $runs): int => $stale($runs)->where('state', $state)->update([
+                    'state' => ImportRunState::Failed->value,
+                    'failure' => $why,
+                    'finished_at' => $now,
+                    'updated_at' => $now,
+                ]));
+            }
+        } finally {
+            $this->locks->releaseSession(self::RUN_LOCK.$providerId);
+        }
     }
 
     /**
      * Move a waiting run to running, once.
      *
-     * @param  ImportRun  $run  The run.
-     * @return bool Whether it was waiting and now runs; false when another took it or it ended.
+     * @param  ImportRunRecord  $run  The run.
+     * @return ?ImportRunRecord The run, running; null when another took it or it ended.
      */
-    public function markRunning(ImportRun $run): bool
+    public function markRunning(ImportRunRecord $run): ?ImportRunRecord
     {
-        return $this->database->transaction(function () use ($run): bool {
-            $fresh = ImportRun::query()->whereKey($run->id)->lockForUpdate()->first();
-            if ($fresh === null || $fresh->state !== ImportRunState::Waiting) {
-                return false;
-            }
-            $fresh->state = ImportRunState::Running;
-            $fresh->started_at = $this->now();
-            $fresh->save();
-            $run->setRawAttributes($fresh->getAttributes(), true);
+        $now = $this->moment();
+        $moved = $this->store->write(WorkingTable::ImportRuns, static fn (Builder $runs): int => $runs->where('id', $run->id)
+            ->where('state', ImportRunState::Waiting->value)
+            ->update(['state' => ImportRunState::Running->value, 'started_at' => $now, 'updated_at' => $now]));
 
-            return true;
-        });
+        return $moved === 1 ? $this->find($run->publicId->value) : null;
     }
 
     /**
      * End a run with what it did: its counts, what it could not place, its comparison, and why it failed
      * where it did.
      *
-     * @param  ImportRun  $run  The run, running.
+     * @param  ImportRunRecord  $run  The run, running.
      * @param  ImportTally  $tally  What it did.
      * @param  list<array{measure: string, source: int, here: int}>  $comparison  Its comparison, in order.
-     * @param  ?string  $failure  Why it failed, for an admin; null when it finished.
+     * @param  ?string  $failure  Why it failed, for an admin, naming no person; null when it finished.
      */
-    public function finish(ImportRun $run, ImportTally $tally, array $comparison, ?string $failure): ImportRun
+    public function finish(ImportRunRecord $run, ImportTally $tally, array $comparison, ?string $failure): ImportRunRecord
     {
-        return $this->database->transaction(function () use ($run, $tally, $comparison, $failure): ImportRun {
-            foreach ($tally->unplacedRecords() as $unplaced) {
-                (new ImportUnplacedRecord([
-                    'import_run_id' => $run->id,
-                    'kind' => $unplaced['kind'],
-                    'source_reference' => $unplaced['reference'],
-                    'reason' => $unplaced['reason'],
-                ]))->save();
+        return $this->database->transaction(function () use ($run, $tally, $comparison, $failure): ImportRunRecord {
+            $now = $this->moment();
+            $unplaced = array_map(static fn (array $one): array => [
+                'import_run_id' => $run->id,
+                'kind' => $one['kind'],
+                'source_reference' => $one['reference'],
+                'reason' => $one['reason'],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], $tally->unplacedRecords());
+            foreach (array_chunk($unplaced, self::CHUNK) as $chunk) {
+                $this->store->write(WorkingTable::ImportUnplacedRecords, static fn (Builder $rows): bool => $rows->insert($chunk));
             }
-            foreach ($comparison as $position => $row) {
-                (new ImportComparisonRow([
+            $lines = [];
+            foreach ($comparison as $position => $line) {
+                $lines[] = [
                     'import_run_id' => $run->id,
                     'position' => $position,
-                    'measure' => $row['measure'],
-                    'source_figure' => $row['source'],
-                    'here_figure' => $row['here'],
-                ]))->save();
+                    'measure' => $line['measure'],
+                    'source_figure' => $line['source'],
+                    'here_figure' => $line['here'],
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
             }
-            $run->state = $failure === null ? ImportRunState::Finished : ImportRunState::Failed;
-            $run->made_count = $tally->counted(ImportOutcome::Made);
-            $run->changed_count = $tally->counted(ImportOutcome::Changed);
-            $run->unchanged_count = $tally->counted(ImportOutcome::Unchanged);
-            $run->unplaced_count = $tally->counted(ImportOutcome::Unplaced);
-            $run->refused_count = $tally->counted(ImportOutcome::Refused);
-            $run->possible_duplicate_count = $tally->possibleDuplicates;
-            $run->failure = $failure;
-            $run->finished_at = $this->now();
-            $run->save();
+            foreach (array_chunk($lines, self::CHUNK) as $chunk) {
+                $this->store->write(WorkingTable::ImportComparisonRows, static fn (Builder $rows): bool => $rows->insert($chunk));
+            }
+            $this->store->write(WorkingTable::ImportRuns, static fn (Builder $runs): int => $runs->where('id', $run->id)->update([
+                'state' => ($failure === null ? ImportRunState::Finished : ImportRunState::Failed)->value,
+                'made_count' => $tally->counted(ImportOutcome::Made),
+                'changed_count' => $tally->counted(ImportOutcome::Changed),
+                'unchanged_count' => $tally->counted(ImportOutcome::Unchanged),
+                'unplaced_count' => $tally->counted(ImportOutcome::Unplaced),
+                'refused_count' => $tally->counted(ImportOutcome::Refused),
+                'possible_duplicate_count' => $tally->possibleDuplicates,
+                'failure' => $failure,
+                'finished_at' => $now,
+                'updated_at' => $now,
+            ]));
 
-            return $run;
+            return $this->find($run->publicId->value) ?? throw new \LogicException('A run just ended is gone.');
         });
+    }
+
+    /**
+     * Move the runs that brought one person up to date to another, for a merge.
+     *
+     * @param  int  $from  The row key of the person merged.
+     * @param  int  $to  The row key of the person kept.
+     */
+    public function movePerson(int $from, int $to): void
+    {
+        $now = $this->moment();
+        $this->store->write(WorkingTable::ImportRuns, static fn (Builder $runs): int => $runs->where('person_id', $from)->update(['person_id' => $to, 'updated_at' => $now]));
+    }
+
+    /**
+     * Remove every run that ended more than some days ago, with its lists, but each source's latest
+     * finished run, which stays whatever its age. A run that waits or runs is never removed.
+     *
+     * @param  int  $keepDays  How many days a run is kept; at least one.
+     * @return int How many runs were removed.
+     */
+    public function purge(int $keepDays): int
+    {
+        $before = CarbonImmutable::instance($this->clock->now())->utc()->subDays(max(1, $keepDays))->format(self::MOMENT_FORMAT);
+        $latest = $this->rows()->selectRaw('max(id)')->where('state', ImportRunState::Finished->value)->groupBy('provider_id');
+        $ids = $this->rows()->select('id')
+            ->whereIn('state', [ImportRunState::Finished->value, ImportRunState::Failed->value])
+            ->where('finished_at', '<', $before)
+            ->whereNotIn('id', $latest)
+            ->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
+        $removed = 0;
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            $removed += $this->database->transaction(function () use ($chunk): int {
+                $this->store->write(WorkingTable::ImportUnplacedRecords, static fn (Builder $rows): int => $rows->whereIn('import_run_id', $chunk)->delete());
+                $this->store->write(WorkingTable::ImportComparisonRows, static fn (Builder $rows): int => $rows->whereIn('import_run_id', $chunk)->delete());
+
+                return $this->store->write(WorkingTable::ImportRuns, static fn (Builder $runs): int => $runs->whereIn('id', $chunk)->delete());
+            });
+        }
+
+        return $removed;
     }
 
     /**
@@ -192,20 +305,30 @@ final readonly class ImportRuns
      *
      * @param  string  $publicId  The id as it arrived.
      */
-    public function find(string $publicId): ?ImportRun
+    public function find(string $publicId): ?ImportRunRecord
     {
-        return ImportRun::query()->where('public_id', $publicId)->first();
+        $row = $this->rows()->where('public_id', $publicId)->first();
+
+        return $row === null ? null : self::record($row);
+    }
+
+    /**
+     * The seconds one run may take on a worker, from the setting held inside its bounds.
+     */
+    public function runSeconds(): int
+    {
+        return ImportSettings::runSeconds($this->settings->integer(ImportSettings::RUN_SECONDS));
     }
 
     /**
      * The import source a run reads, as installed now; null when it is no longer installed.
      *
-     * @param  ImportRun  $run  The run.
+     * @param  ImportRunRecord  $run  The run.
      */
-    public function providerOf(ImportRun $run): ?InstalledProvider
+    public function providerOf(ImportRunRecord $run): ?InstalledProvider
     {
         foreach ($this->registry->installed() as $provider) {
-            if ($provider->recordId === $run->provider_id) {
+            if ($provider->recordId === $run->providerId) {
                 return $provider;
             }
         }
@@ -226,11 +349,11 @@ final readonly class ImportRuns
     /**
      * The person a refresh brings up to date, or null for a whole run.
      *
-     * @param  ImportRun  $run  The run.
+     * @param  ImportRunRecord  $run  The run.
      */
-    public function personOf(ImportRun $run): ?Person
+    public function personOf(ImportRunRecord $run): ?Person
     {
-        return $run->person_id === null ? null : Person::query()->whereKey($run->person_id)->first();
+        return $run->personId === null ? null : Person::query()->whereKey($run->personId)->first();
     }
 
     /**
@@ -242,45 +365,51 @@ final readonly class ImportRuns
      */
     public function page(ImportRunFilter $filter, PageRequest $page): Page|Refusal
     {
-        $query = ImportRun::query()->orderByDesc('id');
+        $query = $this->rows()->orderByDesc('id');
         if ($filter->providerId !== null) {
-            $query->whereIn('provider_id', ProviderRecord::query()->select('id')->where('public_id', $filter->providerId));
+            $query->whereIn('provider_id', ProviderRecord::query()->select('id')->where('public_id', $filter->providerId)->toBase());
         }
         if ($filter->state !== null) {
             $query->where('state', $filter->state->value);
         }
-        /** @var Builder<Model> $query The pager takes any model's query. */
         $found = $this->pager->page($query, $page);
         if ($found instanceof Refusal) {
             return $found;
         }
-        /** @var list<ImportRun> $runs */
-        $runs = $found->items;
+        /** @var list<object> $rows */
+        $rows = $found->items;
 
-        return new Page($this->views($runs), $found->nextCursor);
+        return new Page($this->views(array_map(self::record(...), $rows)), $found->nextCursor);
     }
 
     /**
      * One page of what a run could not place, in the order it was met.
      *
-     * @param  ImportRun  $run  The run.
+     * @param  ImportRunRecord  $run  The run.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<ImportUnplacedRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return Page<UnplacedEntry>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function unplacedPage(ImportRun $run, PageRequest $page): Page|Refusal
+    public function unplacedPage(ImportRunRecord $run, PageRequest $page): Page|Refusal
     {
-        /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = ImportUnplacedRecord::query()->where('import_run_id', $run->id)->orderBy('id');
+        $query = $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $run->id)->orderBy('id');
+        $found = $this->pager->page($query, $page);
+        if ($found instanceof Refusal) {
+            return $found;
+        }
+        $entries = [];
+        foreach ($found->items as $row) {
+            /** @var object{kind: string, source_reference: string, reason: string} $row */
+            $entries[] = new UnplacedEntry($row->kind, $row->source_reference, $row->reason);
+        }
 
-        /** @var Page<ImportUnplacedRecord>|Refusal */
-        return $this->pager->page($query, $page);
+        return new Page($entries, $found->nextCursor);
     }
 
     /**
      * Everything an answer about some runs names: each with its source's id, its person's, and its
      * comparison, in their order.
      *
-     * @param  list<ImportRun>  $runs  The runs.
+     * @param  list<ImportRunRecord>  $runs  The runs.
      * @return list<ImportRunView>
      */
     public function views(array $runs): array
@@ -288,55 +417,102 @@ final readonly class ImportRuns
         if ($runs === []) {
             return [];
         }
-        $providers = ProviderRecord::query()->whereIn('id', array_values(array_unique(array_map(static fn (ImportRun $run): int => $run->provider_id, $runs))))->get()->keyBy('id');
-        $personIds = array_values(array_filter(array_map(static fn (ImportRun $run): ?int => $run->person_id, $runs), static fn (?int $id): bool => $id !== null));
+        $providers = ProviderRecord::query()->whereIn('id', array_values(array_unique(array_map(static fn (ImportRunRecord $run): int => $run->providerId, $runs))))->get()->keyBy('id');
+        $personIds = array_values(array_filter(array_map(static fn (ImportRunRecord $run): ?int => $run->personId, $runs), static fn (?int $id): bool => $id !== null));
         $people = Person::query()->whereIn('id', $personIds)->get()->keyBy('id');
-        $rows = ImportComparisonRow::query()->whereIn('import_run_id', array_map(static fn (ImportRun $run): int => $run->id, $runs))->orderBy('position')->get()->groupBy('import_run_id');
+        $lines = [];
+        $rows = $this->store->table(WorkingTable::ImportComparisonRows)->whereIn('import_run_id', array_map(static fn (ImportRunRecord $run): int => $run->id, $runs))->orderBy('position')->get();
+        foreach ($rows as $row) {
+            /** @var object{import_run_id: int|string, measure: string, source_figure: int|string, here_figure: int|string} $row */
+            $lines[(int) $row->import_run_id][] = new ImportComparisonLine($row->measure, (int) $row->source_figure, (int) $row->here_figure);
+        }
 
         $views = [];
         foreach ($runs as $run) {
             /** @var ProviderRecord $provider */
-            $provider = $providers[$run->provider_id];
+            $provider = $providers[$run->providerId];
             /** @var ?Person $person */
-            $person = $run->person_id === null ? null : $people[$run->person_id];
-            /** @var list<ImportComparisonRow> $comparison */
-            $comparison = array_values(($rows[$run->id] ?? collect())->all());
-            $views[] = new ImportRunView($run, $provider->publicId(), $person?->publicId(), $comparison);
+            $person = $run->personId === null ? null : $people[$run->personId];
+            $views[] = new ImportRunView($run, $provider->publicId(), $person?->publicId(), $lines[$run->id] ?? []);
         }
 
         return $views;
     }
 
     /**
-     * Mark failed every run of a source left running by a worker that stopped: one whose run lock nobody
-     * holds, which this connection proves by taking it.
-     *
-     * @param  int  $providerId  The source's provider record.
+     * A builder over the runs, for reading.
      */
-    private function failStale(int $providerId): void
+    private function rows(): Builder
     {
-        $running = ImportRun::query()->where('provider_id', $providerId)->where('state', ImportRunState::Running->value)->get();
-        if ($running->isEmpty() || ! $this->locks->takeForSession(self::RUN_LOCK.$providerId, 0.0)) {
-            return;
-        }
-        try {
-            foreach ($running as $run) {
-                $run->state = ImportRunState::Failed;
-                $run->failure = 'Its worker stopped before it ended.';
-                $run->finished_at = $this->now();
-                $run->save();
-            }
-        } finally {
-            $this->locks->releaseSession(self::RUN_LOCK.$providerId);
-        }
+        return $this->store->table(WorkingTable::ImportRuns);
     }
 
     /**
-     * The time now, as the records keep it.
+     * The time now, as the table keeps it.
      */
-    private function now(): CarbonImmutable
+    private function moment(): string
     {
-        return CarbonImmutable::instance($this->clock->now());
+        return CarbonImmutable::instance($this->clock->now())->utc()->format(self::MOMENT_FORMAT);
+    }
+
+    /**
+     * A run as its row holds it.
+     *
+     * @param  object  $row  The row's columns.
+     *
+     * @throws \LogicException When the stored id is not a public id, which only a broken row can be.
+     */
+    private static function record(object $row): ImportRunRecord
+    {
+        /** @var object{id: int|string, public_id: string, provider_id: int|string, person_id: int|string|null, started_by_person: ?string, dry_run: bool, state: string, made_count: int|string, changed_count: int|string, unchanged_count: int|string, unplaced_count: int|string, refused_count: int|string, possible_duplicate_count: int|string, failure: ?string, created_at: string, started_at: ?string, finished_at: ?string} $row */
+        $publicId = PublicId::fromText($row->public_id);
+        if (! $publicId instanceof PublicId) {
+            throw new \LogicException('A run is named by a public id.');
+        }
+
+        return new ImportRunRecord(
+            id: (int) $row->id,
+            publicId: $publicId,
+            providerId: (int) $row->provider_id,
+            personId: $row->person_id === null ? null : (int) $row->person_id,
+            startedByPerson: $row->started_by_person,
+            dryRun: (bool) $row->dry_run,
+            state: ImportRunState::from($row->state),
+            madeCount: (int) $row->made_count,
+            changedCount: (int) $row->changed_count,
+            unchangedCount: (int) $row->unchanged_count,
+            unplacedCount: (int) $row->unplaced_count,
+            refusedCount: (int) $row->refused_count,
+            possibleDuplicateCount: (int) $row->possible_duplicate_count,
+            failure: $row->failure,
+            createdAt: self::day($row->created_at),
+            startedAt: $row->started_at === null ? null : self::day($row->started_at),
+            finishedAt: $row->finished_at === null ? null : self::day($row->finished_at),
+        );
+    }
+
+    /**
+     * A stored moment as read.
+     *
+     * @param  string  $stored  The moment as the database gives it.
+     */
+    private static function day(string $stored): \DateTimeImmutable
+    {
+        return CarbonImmutable::parse($stored)->utc()->toDateTimeImmutable();
+    }
+
+    /**
+     * The refusal of a start while another run or start of the source is in progress.
+     *
+     * @param  InstalledProvider  $provider  The source.
+     */
+    public static function inProgress(InstalledProvider $provider): Refusal
+    {
+        return new Refusal(
+            RefusalCode::RunInProgress,
+            "A run of {$provider->name()} is already waiting or running. Try again when it has ended.",
+            'One run of an import source at a time; listImportRuns shows the one in progress.',
+        );
     }
 
     /**

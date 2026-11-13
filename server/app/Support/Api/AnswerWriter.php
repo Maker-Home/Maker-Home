@@ -30,7 +30,8 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * the permission function says the caller may see its class for that person; a nested record is judged
  * for its own person. Null is an answer with no body, 204 unless the operation declares otherwise. A
  * refusal is the one envelope. The status of a success is set afterwards by the route's
- * {@see AnswerStatus}, where one is declared.
+ * {@see AnswerStatus}, where one is declared. How many people a resource held is kept on the request
+ * ({@see PeopleAnswered}), for the record of a key's export.
  */
 final readonly class AnswerWriter
 {
@@ -65,6 +66,7 @@ final readonly class AnswerWriter
         if (! is_object($result)) {
             throw new \LogicException('An operation returns a resource, null or a refusal, and this one returned a '.get_debug_type($result).'.');
         }
+        PeopleAnswered::count($result, $request);
 
         return new JsonResponse(json_encode((object) $this->fields($result, Caller::of($request)), self::JSON_FLAGS), 200, [], 0, true);
     }

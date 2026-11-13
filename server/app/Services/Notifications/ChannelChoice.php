@@ -8,6 +8,7 @@ use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Channel;
+use App\Enums\People\NotWorkingReason;
 use App\Models\People\Person;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -17,13 +18,14 @@ use App\Support\Notifications\Recipient;
 
 /**
  * The one decider of which channels a notification may use for one recipient, in the order they are
- * tried (docs/design.md NTF-3, NTF-6, NTF-7, NTF-9, MSG-6).
+ * tried (docs/design.md NTF-3, NTF-6, NTF-7, NTF-9, MSG-6, SEC-14, R79, R80).
  *
  * From the catalogue's channels: a notice that goes everywhere takes them all, whatever the person
  * chose; any other takes the person's choice, and one that may not be switched off takes its own when
- * they chose none, so at least one stays on. A notification a person may switch off and did is sent
+ * they chose none or none they chose works, so at least one stays on. A notice to one address of the
+ * person's goes by email, whatever they chose. A notification a person may switch off and did is sent
  * on none, and neither is one past the day's cap. Of what is left, a channel is kept only where the
- * recipient has an address on it that is not on the do-not-send list.
+ * recipient has an address on it that works for this notice ({@see works()}).
  */
 final readonly class ChannelChoice
 {
@@ -31,9 +33,9 @@ final readonly class ChannelChoice
      * @param  NotificationPreferences  $preferences  What the person chose.
      * @param  Destinations  $destinations  The recipient's addresses.
      * @param  DoNotSend  $doNotSend  The do-not-send list.
-     * @param  MessageRecords  $records  What the person was sent today.
+     * @param  MessageRecords  $records  What the person and the address were sent today.
      * @param  NotificationCatalogue  $catalogue  Which notifications are optional.
-     * @param  SettingsReader  $settings  The cap.
+     * @param  SettingsReader  $settings  The caps.
      */
     public function __construct(
         private NotificationPreferences $preferences,
@@ -55,16 +57,17 @@ final readonly class ChannelChoice
     {
         $recipient = $target->recipient;
         $person = $recipient->person;
-        if ($person === null) {
+        $works = fn (Channel $channel): bool => $this->works($entry, $channel, $recipient);
+        if ($person === null || $entry->everywhere) {
             $candidates = $entry->channels;
-        } elseif ($entry->everywhere) {
-            $candidates = $entry->channels;
+        } elseif ($recipient->email !== null) {
+            $candidates = $entry->uses(Channel::Email) ? [Channel::Email] : [];
         } else {
             if ($entry->canBeTurnedOff && ! $this->preferences->wants($person, $entry)) {
                 return [];
             }
             $candidates = array_values(array_filter($this->preferences->channels($person, $entry), $entry->uses(...)));
-            if ($candidates === [] && ! $entry->canBeTurnedOff) {
+            if (! $entry->canBeTurnedOff && array_filter($candidates, $works) === []) {
                 $candidates = $entry->channels;
             }
             if ($candidates !== [] && $entry->canBeTurnedOff && $this->overCap($person)) {
@@ -72,16 +75,47 @@ final readonly class ChannelChoice
             }
         }
 
-        return array_values(array_filter($candidates, fn (Channel $channel): bool => $this->works($channel, $recipient)));
+        return array_values(array_filter($candidates, $works));
     }
 
     /**
-     * Whether the recipient has an address on the channel that is not on the do-not-send list.
+     * Whether the recipient has an address on the channel that works for this notice. An address on the
+     * do-not-send list works only for a link the person asked for on the sign-in pages, and, when it was
+     * listed for a complaint, for a notice that goes everywhere; one listed for failing gets nothing else
+     * (MSG-6, R79). An email address not known to be the person's works until it has had the day's
+     * number of messages (SEC-14, R80).
+     *
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  Channel  $channel  The channel.
+     * @param  Recipient  $recipient  The recipient.
+     */
+    public function works(NotificationEntry $entry, Channel $channel, Recipient $recipient): bool
+    {
+        $destination = $this->destinations->for($channel, $recipient);
+        if ($destination === null) {
+            return false;
+        }
+        $address = $destination->address;
+        if ($address === null) {
+            return true;
+        }
+        $listed = $this->doNotSend->reasonFor($address);
+        if ($listed !== null && ! $entry->askedFor && ! ($entry->everywhere && $listed === NotWorkingReason::Complained)) {
+            return false;
+        }
+
+        return $destination->confirmed || $this->records->toAddressToday($address) < $this->settings->integer(NotificationSettings::UNCONFIRMED_PER_DAY);
+    }
+
+    /**
+     * Whether the recipient can be reached on the channel by what the system sends by itself: they have
+     * an address on it that is not on the do-not-send list. A day's cap, which ends with the day, is not
+     * asked.
      *
      * @param  Channel  $channel  The channel.
      * @param  Recipient  $recipient  The recipient.
      */
-    public function works(Channel $channel, Recipient $recipient): bool
+    public function reaches(Channel $channel, Recipient $recipient): bool
     {
         $destination = $this->destinations->for($channel, $recipient);
 

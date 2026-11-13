@@ -46,6 +46,7 @@ final readonly class ResolveCallerAddress
         $facts->keepOn($request);
         $this->context->add(LogContextKey::StatedAddress->value, $facts->statedAddress);
         $this->context->add(LogContextKey::AddressVouchedBy->value, $facts->vouchedBy->value);
+        $this->context->add(LogContextKey::VouchingIntegrationKeyId->value, $facts->vouchingIntegrationKeyId?->value);
 
         return $next($request);
     }

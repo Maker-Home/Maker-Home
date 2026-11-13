@@ -9,7 +9,8 @@ use App\Support\SettingDeclaration;
 
 /**
  * The settings of the backups (docs/design.md OPS-3, OPS-34, OPS-36): which destination they go to, how
- * many of each kind the destination keeps, and when the last good one is stale.
+ * many of each kind the destination keeps, when the last good one is stale, and how long storing a
+ * backup or giving one back may take.
  */
 final readonly class BackupSettings
 {
@@ -25,11 +26,20 @@ final readonly class BackupSettings
     /** The hours after which the last good backup is stale, which is a system fault. */
     public const string STALE_AFTER_HOURS = 'backupStaleAfterHours';
 
+    /**
+     * The seconds storing one backup at the destination, or giving one back, may take: a whole backup
+     * moves, so the limit of an ordinary provider call does not fit it (R83).
+     */
+    public const string TRANSFER_SECONDS = 'backupTransferSeconds';
+
     /** The default number kept: two weeks of nightly backups. */
     public const int DEFAULT_KEEP_COUNT = 14;
 
     /** The default hours: a nightly backup missed once, with room for a slow one. */
     public const int DEFAULT_STALE_AFTER_HOURS = 36;
+
+    /** The default seconds for storing or giving back one backup: an hour. */
+    public const int DEFAULT_TRANSFER_SECONDS = 3600;
 
     /**
      * The declarations.
@@ -42,6 +52,7 @@ final readonly class BackupSettings
             new SettingDeclaration(self::DESTINATION, SettingType::Text, ''),
             new SettingDeclaration(self::KEEP_COUNT, SettingType::Integer, self::DEFAULT_KEEP_COUNT),
             new SettingDeclaration(self::STALE_AFTER_HOURS, SettingType::Integer, self::DEFAULT_STALE_AFTER_HOURS),
+            new SettingDeclaration(self::TRANSFER_SECONDS, SettingType::Integer, self::DEFAULT_TRANSFER_SECONDS),
         ];
     }
 }

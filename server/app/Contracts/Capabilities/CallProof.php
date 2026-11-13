@@ -9,7 +9,8 @@ use App\Enums\Integrations\CallProofVerdict;
 /**
  * What a receiver found when it proved a call (docs/design.md SEC-26, PAY-54), and the record the call
  * is about: the key its calls are ordered and held by. The key is the provider's own, such as the id of
- * a subscription at the outside system; a call that is about no one record names itself.
+ * a subscription at the outside system; a call that is about no one record names itself. A proven call
+ * may carry what the door answers it with ({@see CallAnswer}); every other is answered with no body.
  */
 final readonly class CallProof
 {
@@ -20,6 +21,7 @@ final readonly class CallProof
      * @param  CallProofVerdict  $verdict  What it found.
      * @param  ?string  $recordKey  The record the call is about; given unless the call is refused.
      * @param  ?string  $reason  Why it was refused, in words that carry nothing of the call.
+     * @param  ?CallAnswer  $answer  What the door answers a proven call with; null for no body.
      *
      * @throws ProviderNonsense When a key is missing, empty or too long, or a refusal gives no reason.
      */
@@ -27,6 +29,7 @@ final readonly class CallProof
         public CallProofVerdict $verdict,
         public ?string $recordKey,
         public ?string $reason,
+        public ?CallAnswer $answer = null,
     ) {
         if ($verdict === CallProofVerdict::Refused) {
             if ($reason === null || trim($reason) === '') {
@@ -44,10 +47,12 @@ final readonly class CallProof
      * The call is genuine.
      *
      * @param  string  $recordKey  The record it is about.
+     * @param  ?CallAnswer  $answer  What the door is to answer it with, when its sender reads the answer;
+     *                               null for the usual answer, with no body.
      */
-    public static function proven(string $recordKey): self
+    public static function proven(string $recordKey, ?CallAnswer $answer = null): self
     {
-        return new self(CallProofVerdict::Proven, $recordKey, null);
+        return new self(CallProofVerdict::Proven, $recordKey, null, $answer);
     }
 
     /**

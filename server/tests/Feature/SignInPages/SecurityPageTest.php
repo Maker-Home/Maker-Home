@@ -81,7 +81,9 @@ final class SecurityPageTest extends SignInPagesTestCase
         $this->assertSame($new, $this->app->make(SignInAddresses::class)->of($person)?->value);
         $announced = array_values(array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::SignInAddressChanged));
         $this->assertNotEmpty($announced);
-        $this->assertSame($session->public_id, $announced[count($announced) - 1][1]['signInSessionId'] ?? null, 'The change names the session it was asked in.');
+        $hook = $announced[count($announced) - 1][1];
+        $this->assertArrayNotHasKey('signInSessionId', $hook, 'The hook every subscriber receives names no session.');
+        $this->assertSame($session->id, $this->app->make(SignInAddresses::class)->findChange((string) ($hook['signInAddressChangeId'] ?? ''))?->sign_in_session_id, 'The change records the session it was asked in.');
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $link)));
     }
 

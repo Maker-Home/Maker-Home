@@ -15,6 +15,11 @@ use App\Support\Refusal;
  * declared abilities ({@see MessageTransportAbility}). A transport that reports deliveries also receives
  * calls ({@see WebhookReceiver}) and hands each report to the core's {@see DeliveryReports}, which it
  * takes by its constructor. A transport decides nothing about who is sent what (P14).
+ *
+ * What it is handed is plain text: the subject and the text are exactly what the person is to read, and
+ * the core escapes nothing in them for any product (MSG-1, R82). A transport sends them so that every
+ * character shows as written, escaping whatever its own product would read as markup, a mention or a
+ * link. The one form the core makes besides is an email's HTML, which is already escaped HTML.
  */
 interface MessageTransport extends Provider
 {

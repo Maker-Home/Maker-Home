@@ -6,12 +6,15 @@ namespace App\Services\Hooks;
 
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Hooks\WebhookDeliveryState;
+use App\Http\Resources\Hooks\HookDelivery;
 use App\Listeners\Hooks\FailDeliveryOfFailedJob;
+use App\Services\Audit\AuditPath;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\WebhookSignature;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -26,7 +29,10 @@ use Psr\Log\LoggerInterface;
  * subscription was removed is failed without being sent, and one already delivered is left as it is, so
  * a try run twice sends nothing more. Whether the hook's facts go is read from the subscription at each
  * try, so one no longer marked as carrying personal data is sent none, whatever was kept at fan-out
- * (INT-8). A try whose job fails for good without recording itself is failed by
+ * (INT-8). A delivery taken by a subscription that carries personal data is an export, and is recorded
+ * on the audit path as one in the transaction that records it delivered: the subscription, the hook, the
+ * delivery, how many people it named and the address it went to (AUD-2, REP-7), so the delivery log can
+ * be purged and the record that the data left stays. A try whose job fails for good without recording itself is failed by
  * {@see FailDeliveryOfFailedJob}. The log names the delivery, never the address, the body or the
  * secret.
  */
@@ -38,6 +44,8 @@ final readonly class WebhookSender
      * @param  OutboundHttp  $http  Calls the address.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  ConnectionInterface  $database  The transaction a delivery and its export are recorded in.
+     * @param  AuditPath  $audit  Records the export.
      */
     public function __construct(
         private WebhookDeliveries $deliveries,
@@ -45,6 +53,8 @@ final readonly class WebhookSender
         private OutboundHttp $http,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private ConnectionInterface $database,
+        private AuditPath $audit,
     ) {}
 
     /**
@@ -89,7 +99,15 @@ final readonly class WebhookSender
         }
         $status = $answer instanceof Refusal ? null : $answer->status;
         if (! $answer instanceof Refusal && $answer->succeeded()) {
-            $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Delivered, null);
+            $this->database->transaction(function () use ($delivery, $status, $subscription): void {
+                $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Delivered, null);
+                if ($subscription->carries_personal_data) {
+                    $this->audit->recordExport($subscription, self::peopleIn(HookDelivery::fromBody($delivery->body)), $subscription->address, [
+                        'hook' => $delivery->hookName->value,
+                        'webhookDeliveryId' => $delivery->publicId,
+                    ]);
+                }
+            });
             $this->log->info('Webhook delivered', [...$context, 'status' => $status]);
 
             return null;
@@ -106,5 +124,23 @@ final readonly class WebhookSender
         $this->log->warning('Webhook delivery failed, to be tried again', [...$context, 'status' => $status, 'reason' => $why, 'retryInSeconds' => $delay]);
 
         return $delay;
+    }
+
+    /**
+     * How many people a delivery names: the distinct ids it gives under `personId` or a name ending in
+     * `PersonId`.
+     *
+     * @param  HookDelivery  $sent  The delivery as it was sent.
+     */
+    private static function peopleIn(HookDelivery $sent): int
+    {
+        $people = [];
+        foreach ($sent->ids as $name => $id) {
+            if ($name === 'personId' || str_ends_with($name, 'PersonId')) {
+                $people[$id->value] = true;
+            }
+        }
+
+        return count($people);
     }
 }

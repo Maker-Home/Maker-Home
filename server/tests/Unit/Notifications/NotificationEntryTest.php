@@ -47,6 +47,13 @@ final class NotificationEntryTest extends TestCase
             'a secret with no made-up value' => [static fn (): NotificationEntry => self::entry(secretParameters: ['code'])],
             'a hook with no receivers' => [static fn (): NotificationEntry => self::entry(receivers: null)],
             'receivers with no hook' => [static fn (): NotificationEntry => self::entry(hook: null)],
+            'an email with no subject' => [static fn (): NotificationEntry => self::entry(defaults: [new Wording(Channel::Email, null, 'x'), new Wording(Channel::ChatDirectMessage, null, 'x')])],
+            'an email with a blank subject' => [static fn (): NotificationEntry => self::entry(defaults: [new Wording(Channel::Email, ' ', 'x'), new Wording(Channel::ChatDirectMessage, null, 'x')])],
+            'a chat message with a subject' => [static fn (): NotificationEntry => self::entry(defaults: [new Wording(Channel::Email, 'S', 'x'), new Wording(Channel::ChatDirectMessage, 'S', 'x')])],
+            'a subject naming a secret' => [static fn (): NotificationEntry => self::entry(samples: ['name' => 'N', 'code' => 'C'], secretParameters: ['code'], defaults: [new Wording(Channel::Email, 'Your {code}', 'x'), new Wording(Channel::ChatDirectMessage, null, 'x')])],
+            'a typed value that is a secret one' => [static fn (): NotificationEntry => self::entry(samples: ['name' => 'N', 'code' => 'C'], secretParameters: ['code'], typedParameters: ['code' => 'a code'])],
+            'a typed value with no neutral text' => [static fn (): NotificationEntry => self::entry(typedParameters: ['name' => ' '])],
+            'a typed value that is not a parameter' => [static fn (): NotificationEntry => self::entry(typedParameters: ['nickname' => 'there'])],
         ];
     }
 
@@ -63,7 +70,7 @@ final class NotificationEntryTest extends TestCase
 
     public function test_the_record_keeps_every_plain_parameter_and_no_secret_one(): void
     {
-        $entry = self::entry(samples: ['name' => 'N', 'link' => 'L'], secretParameters: ['link'], defaults: [new Wording(Channel::Email, null, '{name} {link}'), new Wording(Channel::ChatDirectMessage, null, '{name}')]);
+        $entry = self::entry(samples: ['name' => 'N', 'link' => 'L'], secretParameters: ['link'], defaults: [new Wording(Channel::Email, 'S', '{name} {link}'), new Wording(Channel::ChatDirectMessage, null, '{name}')]);
         $target = new NotificationTarget(Recipient::place(new SharedPlace(new PublicIdGenerator(new FixedRandomSource)->next(), 'placeholderChannel')), [], ['link' => 'secret']);
 
         $this->assertSame(['name'], $entry->plainParameters());
@@ -71,6 +78,17 @@ final class NotificationEntryTest extends TestCase
         $this->assertSame(['link' => 'secret'], $target->values());
         $this->assertTrue($entry->uses(Channel::Email));
         $this->assertFalse($entry->uses(Channel::ChatChannel));
+    }
+
+    public function test_a_typed_value_is_replaced_by_its_neutral_text_and_the_facts_choose_the_hooks(): void
+    {
+        $entry = self::entry(samples: ['name' => 'N', 'when' => 'W'], typedParameters: ['name' => 'there'], onlyWhen: ['carriesGlobalAdmin' => true]);
+
+        $this->assertSame(['name' => 'there', 'when' => 'at noon'], $entry->neutralized(['name' => '<Typed>', 'when' => 'at noon']));
+        $this->assertTrue($entry->isFor(['carriesGlobalAdmin' => true, 'other' => 'x']));
+        $this->assertFalse($entry->isFor(['carriesGlobalAdmin' => false]));
+        $this->assertFalse($entry->isFor([]));
+        $this->assertTrue(self::entry()->isFor([]), 'An entry with no facts named is for every hook of its name.');
     }
 
     public function test_the_catalogue_refuses_a_key_twice_and_lists_in_key_order(): void
@@ -95,12 +113,13 @@ final class NotificationEntryTest extends TestCase
             $catalogue->declare($entry);
         }
 
-        $this->assertCount(11, $catalogue->all());
+        $this->assertCount(14, $catalogue->all());
         $this->assertSame([], array_filter($entries, static fn (NotificationEntry $entry): bool => $entry->canBeTurnedOff));
         $this->assertSame(['security.secondFactorReset', 'security.signInAddressChanged'], array_values(array_map(static fn (NotificationEntry $entry): string => $entry->key, array_filter($catalogue->all(), static fn (NotificationEntry $entry): bool => $entry->everywhere))));
         foreach ($entries as $entry) {
             $this->assertSame([], $entry->secretParameters, "{$entry->key} carries no link.");
-            $this->assertSame(Audience::Person, $entry->audience);
+            $this->assertSame(str_starts_with($entry->key, 'board.') ? Audience::Role : Audience::Person, $entry->audience);
+            $this->assertArrayHasKey('name', $entry->typedParameters, "{$entry->key} sends no name to an address nobody confirmed.");
         }
     }
 
@@ -115,6 +134,8 @@ final class NotificationEntryTest extends TestCase
      * @param  ?list<Wording>  $defaults  Its wording; null for one on each channel.
      * @param  array<string, string>  $samples  Its made-up values.
      * @param  list<string>  $secretParameters  Its secret parameters.
+     * @param  array<string, string>  $typedParameters  Its typed parameters, with their neutral text.
+     * @param  array<string, string|int|bool>  $onlyWhen  The facts it is sent for.
      */
     private static function entry(
         string $key = 'test.notice',
@@ -125,6 +146,8 @@ final class NotificationEntryTest extends TestCase
         ?array $defaults = null,
         array $samples = ['name' => 'Sample Person'],
         array $secretParameters = [],
+        array $typedParameters = [],
+        array $onlyWhen = [],
     ): NotificationEntry {
         return new NotificationEntry(
             key: $key,
@@ -138,6 +161,8 @@ final class NotificationEntryTest extends TestCase
             defaults: $defaults ?? [new Wording(Channel::Email, 'S {name}', 'B {name}'), new Wording(Channel::ChatDirectMessage, null, 'B {name}')],
             samples: $samples,
             secretParameters: $secretParameters,
+            typedParameters: $typedParameters,
+            onlyWhen: $onlyWhen,
         );
     }
 }

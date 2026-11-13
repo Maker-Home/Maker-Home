@@ -15,6 +15,7 @@ final readonly class MessageRecord
      * The fields, as the contract names them.
      *
      * @param  string|null  $notificationKey  The notification it was, where it was one.
+     * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1).
      */
     public function __construct(
         public string $id,
@@ -22,6 +23,7 @@ final readonly class MessageRecord
         public Channel|string $channel,
         public ?\DateTimeImmutable $sentAt,
         public MessageRecordState|string $state,
+        public bool $test,
     ) {}
 
     /**
@@ -39,6 +41,7 @@ final readonly class MessageRecord
             channel: Decode::caseOrValue(Channel::class, Decode::asString(Decode::field($data, 'channel'))),
             sentAt: (Decode::field($data, 'sentAt')) === null ? null : Decode::asMoment(Decode::field($data, 'sentAt')),
             state: Decode::caseOrValue(MessageRecordState::class, Decode::asString(Decode::field($data, 'state'))),
+            test: Decode::asBool(Decode::field($data, 'test')),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class MessageRecord
         $fields['channel'] = ($this->channel instanceof Channel ? $this->channel->value : $this->channel);
         $fields['sentAt'] = $this->sentAt === null ? null : Decode::moment($this->sentAt);
         $fields['state'] = ($this->state instanceof MessageRecordState ? $this->state->value : $this->state);
+        $fields['test'] = $this->test;
 
         return $fields;
     }

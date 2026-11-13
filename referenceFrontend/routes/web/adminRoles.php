@@ -1,0 +1,45 @@
+<?php
+
+/*
+ * The admin screens for roles (docs/design.md PRM-3 to PRM-8): the roles, the catalogue of permissions
+ * and who holds each, the report of who holds which role, and one person's roles. Each page asks the API
+ * and shows what it answers; App\Providers\AdminRolesServiceProvider adds the menu entry.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Admin\Roles\ChangeGivenRole;
+use App\Http\Controllers\Admin\Roles\ChangeRole;
+use App\Http\Controllers\Admin\Roles\CreateRole;
+use App\Http\Controllers\Admin\Roles\EndGivenRole;
+use App\Http\Controllers\Admin\Roles\FindPerson;
+use App\Http\Controllers\Admin\Roles\GiveRole;
+use App\Http\Controllers\Admin\Roles\ListGivenRoles;
+use App\Http\Controllers\Admin\Roles\ListPermissionHolders;
+use App\Http\Controllers\Admin\Roles\ListPermissions;
+use App\Http\Controllers\Admin\Roles\ListRoles;
+use App\Http\Controllers\Admin\Roles\RetireRole;
+use App\Http\Controllers\Admin\Roles\ShowNewRole;
+use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
+use App\Http\Controllers\Admin\Roles\ShowRole;
+use App\Http\Middleware\RequireSignIn;
+use Illuminate\Support\Facades\Route;
+
+$id = '[A-Za-z0-9]{22,64}';
+
+Route::prefix('admin/roles')->middleware(RequireSignIn::ALIAS)->name('admin.roles.')->group(function () use ($id): void {
+    Route::get('/', ListRoles::class)->name('index');
+    Route::get('/new', ShowNewRole::class)->name('new');
+    Route::post('/', CreateRole::class)->name('create');
+    Route::get('/permissions', ListPermissions::class)->name('permissions');
+    Route::get('/permissions/{permissionKey}', ListPermissionHolders::class)->where('permissionKey', '[a-z][A-Za-z]*(\.[a-z][A-Za-z]*)+')->name('holders');
+    Route::get('/holdings', ListGivenRoles::class)->name('holdings');
+    Route::get('/people', FindPerson::class)->name('people');
+    Route::get('/people/{personId}', ShowPersonRoles::class)->where('personId', $id)->name('person');
+    Route::post('/people/{personId}', GiveRole::class)->where('personId', $id)->name('give');
+    Route::patch('/people/{personId}/{givenRoleId}', ChangeGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('changeGiven');
+    Route::delete('/people/{personId}/{givenRoleId}', EndGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('endGiven');
+    Route::get('/{roleId}', ShowRole::class)->where('roleId', $id)->name('show');
+    Route::patch('/{roleId}', ChangeRole::class)->where('roleId', $id)->name('change');
+    Route::delete('/{roleId}', RetireRole::class)->where('roleId', $id)->name('retire');
+});

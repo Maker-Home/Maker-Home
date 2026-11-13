@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\SignIn\SignInSession;
 use App\Services\People\SignInAddressService;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -22,7 +23,9 @@ use Illuminate\Database\Eloquent\Model;
  * and never changed after but to follow a merge.
  *
  * It is what the notice to the old address and the undo read, since the contact point that held the
- * old address can be rewritten or removed by the next edit of the person's details. Both addresses are
+ * old address can be rewritten or removed by the next edit of the person's details. It also keeps what
+ * only the server needs of the change (R89): the session it was made in, and whether it ends the person's
+ * other sessions, which the sign-in part reads in place of anything the hook could carry. Both addresses are
  * sensitive: kept apart from the trail and removable with the rest of the person's details (AUD-8). An
  * ID check allows one change: the index on `sign_in_address_check_id` refuses a second.
  *
@@ -32,11 +35,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $previous_address The address they signed in with before; null when they had none.
  * @property string $address The address they sign in with after.
  * @property ?int $sign_in_address_check_id The ID check a volunteer's change was made on; null for the person's own.
+ * @property ?int $sign_in_session_id The sign-in session the person made their own change in, which stays
+ *                                    when their others end; null for a volunteer's change and a merge's.
+ * @property bool $ends_other_sessions Whether the change ends the person's other browsers' sessions: true
+ *                                     for a change of the address, false for one a merge records and for
+ *                                     a first sign-in address, which replaces none.
  * @property CarbonImmutable $created_at When the change was made.
  * @property CarbonImmutable $updated_at
  */
 #[Table('sign_in_address_changes')]
-#[Fillable(['person_id', 'previous_address', 'address', 'sign_in_address_check_id'])]
+#[Fillable(['person_id', 'previous_address', 'address', 'sign_in_address_check_id', 'sign_in_session_id', 'ends_other_sessions'])]
 final class SignInAddressChange extends Model implements AuditedRecord
 {
     use Audited;
@@ -57,6 +65,8 @@ final class SignInAddressChange extends Model implements AuditedRecord
             'previous_address' => AuditClass::Sensitive,
             'address' => AuditClass::Sensitive,
             'sign_in_address_check_id' => AuditClass::Ordinary,
+            'sign_in_session_id' => AuditClass::Ordinary,
+            'ends_other_sessions' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -73,6 +83,7 @@ final class SignInAddressChange extends Model implements AuditedRecord
         return [
             'person_id' => AuditReference::toRecord(Person::class),
             'sign_in_address_check_id' => AuditReference::toRecord(SignInAddressCheck::class),
+            'sign_in_session_id' => AuditReference::toRecord(SignInSession::class),
         ];
     }
 
@@ -87,6 +98,8 @@ final class SignInAddressChange extends Model implements AuditedRecord
         return [
             'person_id' => 'integer',
             'sign_in_address_check_id' => 'integer',
+            'sign_in_session_id' => 'integer',
+            'ends_other_sessions' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

@@ -1,0 +1,151 @@
+{{--
+    One notification (App\Http\Controllers\Admin\Notifications\ShowNotification): what it is, its wording
+    for each channel with a preview of each, its shared places, and a test sent to the person alone.
+--}}
+@php
+    use App\ApiClient\Channel;
+    use App\ApiClient\NotificationAudience;
+    use App\Support\Admin\IntegrationWords;
+    $saved = [];
+    foreach ($notification->wording as $channelWording) {
+        $saved[$channelWording->channel->value] = $channelWording;
+    }
+    $channels = array_values(array_filter($notification->channels, static fn (Channel|string $channel): bool => $channel instanceof Channel));
+    $places = $notification->sharedPlaces;
+    $showPlaces = $notification->audience === NotificationAudience::Channel || $places !== [];
+@endphp
+<x-layouts.admin :title="$notification->key">
+    <div class="page-header d-print-none">
+        <div class="page-pretitle"><a href="{{ route('admin.notifications') }}">Notifications</a></div>
+        <h1 class="page-title">{{ $notification->key }}</h1>
+    </div>
+
+    <x-admin.feedback :refusal="$refusal" :notice="$notice" />
+
+    <div class="row row-cards">
+        <div class="col-12 col-lg-5">
+            <section class="card" aria-labelledby="definitionTitle">
+                <div class="card-header"><h2 class="card-title" id="definitionTitle">What it is</h2></div>
+                <div class="card-body">
+                    <dl class="row mb-0" data-testid="definition">
+                        <dt class="col-sm-5">Triggered by</dt>
+                        <dd class="col-sm-7">{{ $notification->hook === null ? 'Not a hook' : (is_string($notification->hook) ? $notification->hook : $notification->hook->value) }}</dd>
+                        <dt class="col-sm-5">Who is told</dt>
+                        <dd class="col-sm-7">{{ IntegrationWords::audience($notification->audience) }}</dd>
+                        <dt class="col-sm-5">Channels</dt>
+                        <dd class="col-sm-7">{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</dd>
+                        <dt class="col-sm-5">When it goes</dt>
+                        <dd class="col-sm-7">{{ IntegrationWords::timing($notification->timing) }}</dd>
+                        <dt class="col-sm-5">Can be turned off</dt>
+                        <dd class="col-sm-7">{{ $notification->canBeTurnedOff ? 'Yes' : 'No' }}</dd>
+                    </dl>
+                </div>
+            </section>
+
+            @if ($mayManage && $channels !== [])
+                <section class="card mt-3" aria-labelledby="testTitle">
+                    <div class="card-header"><h2 class="card-title" id="testTitle">Send yourself a test</h2></div>
+                    <div class="card-body">
+                        <p class="text-secondary">It goes to you alone, with the saved wording, and is marked as a test.</p>
+                        <div class="btn-list">
+                            @foreach ($channels as $channel)
+                                <form method="post" action="{{ route('admin.notifications.test', ['notificationKey' => $notification->key]) }}" data-testid="testForm">
+                                    @csrf
+                                    <input type="hidden" name="channel" value="{{ $channel->value }}">
+                                    <input type="hidden" name="idempotencyKey" value="{{ $testKey }}{{ $loop->index }}">
+                                    <button type="submit" class="btn btn-outline-secondary">Send a test by {{ mb_strtolower(IntegrationWords::channel($channel)) }}</button>
+                                </form>
+                            @endforeach
+                        </div>
+                    </div>
+                </section>
+            @endif
+        </div>
+
+        <div class="col-12 col-lg-7">
+            <section class="card" aria-labelledby="wordingTitle">
+                <div class="card-header"><h2 class="card-title" id="wordingTitle">Wording</h2></div>
+                <div class="card-body">
+                    @if ($mayManage)
+                        <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-testid="wordingForm" novalidate>
+                            @csrf
+                            @foreach ($channels as $channel)
+                                @php
+                                    $wording = $saved[$channel->value] ?? null;
+                                    $hasSubject = $channel === Channel::Email || $wording?->subject !== null;
+                                    $subjectField = 'wording.'.$channel->value.'.subject';
+                                    $bodyField = 'wording.'.$channel->value.'.body';
+                                    $subjectAtFault = $refusal !== null && $refusal->concerns($subjectField);
+                                    $bodyAtFault = $refusal !== null && $refusal->concerns($bodyField);
+                                @endphp
+                                <fieldset class="mb-4">
+                                    <legend class="h4">{{ IntegrationWords::channel($channel) }}</legend>
+                                    @if ($hasSubject)
+                                        <div class="mb-2">
+                                            <label class="form-label" for="subject{{ $loop->index }}">Subject</label>
+                                            <input type="text" @class(['form-control', 'is-invalid' => $subjectAtFault]) id="subject{{ $loop->index }}" name="wording[{{ $channel->value }}][subject]" value="{{ old($subjectField, $wording?->subject ?? '') }}" @if ($subjectAtFault) aria-invalid="true" aria-describedby="subject{{ $loop->index }}Error" @endif>
+                                            @if ($subjectAtFault)
+                                                <div class="invalid-feedback" id="subject{{ $loop->index }}Error">{{ $refusal->fields[$subjectField] }}</div>
+                                            @endif
+                                        </div>
+                                    @endif
+                                    <div class="mb-2">
+                                        <label class="form-label" for="body{{ $loop->index }}">Body</label>
+                                        <textarea @class(['form-control', 'is-invalid' => $bodyAtFault]) id="body{{ $loop->index }}" name="wording[{{ $channel->value }}][body]" rows="6" @if ($bodyAtFault) aria-invalid="true" aria-describedby="body{{ $loop->index }}Error" @endif>{{ old($bodyField, $wording?->body ?? '') }}</textarea>
+                                        @if ($bodyAtFault)
+                                            <div class="invalid-feedback" id="body{{ $loop->index }}Error">{{ $refusal->fields[$bodyField] }}</div>
+                                        @endif
+                                    </div>
+                                    <button type="submit" class="btn btn-outline-primary" formaction="{{ route('admin.notifications.preview', ['notificationKey' => $notification->key]) }}" name="previewChannel" value="{{ $channel->value }}">Preview the {{ mb_strtolower(IntegrationWords::channel($channel)) }}</button>
+                                </fieldset>
+                            @endforeach
+
+                            @if ($showPlaces)
+                                <fieldset class="mb-4" data-testid="sharedPlaces">
+                                    <legend class="h4">Shared places it is posted to</legend>
+                                    <p class="form-hint">Nothing personal can be addressed to a shared place. Leave a row empty to remove it.</p>
+                                    @foreach ([...$places, null] as $place)
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label" for="placeProvider{{ $loop->index }}">Message provider id</label>
+                                                <input type="text" class="form-control" id="placeProvider{{ $loop->index }}" name="places[{{ $loop->index }}][providerId]" value="{{ old('places.'.$loop->index.'.providerId', $place?->providerId ?? '') }}" autocomplete="off">
+                                            </div>
+                                            <div class="col-12 col-md-6">
+                                                <label class="form-label" for="placeName{{ $loop->index }}">Place</label>
+                                                <input type="text" class="form-control" id="placeName{{ $loop->index }}" name="places[{{ $loop->index }}][place]" value="{{ old('places.'.$loop->index.'.place', $place?->place ?? '') }}" autocomplete="off">
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </fieldset>
+                            @endif
+
+                            <p class="text-secondary">Saving may ask you to prove it is you again.</p>
+                            <button type="submit" class="btn btn-primary">Save the wording</button>
+                        </form>
+                    @else
+                        @foreach ($notification->wording as $wording)
+                            <h3 class="h4">{{ IntegrationWords::channel($wording->channel) }}</h3>
+                            @if ($wording->subject !== null)
+                                <p><strong>{{ $wording->subject }}</strong></p>
+                            @endif
+                            <pre class="mb-3" tabindex="0">{{ $wording->body }}</pre>
+                        @endforeach
+                    @endif
+                </div>
+            </section>
+
+            @if ($preview !== null)
+                <section class="card mt-3" id="preview" aria-labelledby="previewTitle" data-testid="preview">
+                    <div class="card-header"><h2 class="card-title" id="previewTitle">Preview by {{ mb_strtolower($preview['channel'] ?? '') }}</h2></div>
+                    <div class="card-body">
+                        <p class="text-secondary">As it would be sent. Nothing was sent and nothing was saved.</p>
+                        @if (($preview['subject'] ?? null) !== null)
+                            <p><strong>{{ $preview['subject'] }}</strong></p>
+                        @endif
+                        <pre class="mb-0" tabindex="0">{{ $preview['body'] ?? '' }}</pre>
+                    </div>
+                </section>
+            @endif
+        </div>
+    </div>
+</x-layouts.admin>

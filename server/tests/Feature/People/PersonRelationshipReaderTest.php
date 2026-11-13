@@ -6,6 +6,7 @@ namespace Tests\Feature\People;
 
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonRelationships;
 use App\Enums\Catalogue\Relationship;
 use App\Models\People\Person;
@@ -47,11 +48,21 @@ final class PersonRelationshipReaderTest extends PeopleTestCase
         $this->assertSame([Relationship::HouseholdAdult], $this->between($adult, $minor));
     }
 
-    public function test_a_young_person_of_the_household_is_not_a_household_adult(): void
+    public function test_a_young_person_of_the_household_is_on_its_account_and_not_a_household_adult(): void
     {
-        ['payer' => $payer, 'minor' => $minor] = $this->fixture->household();
+        ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->fixture->household();
 
-        $this->assertSame([], $this->between($minor, $payer));
+        $this->assertSame([Relationship::HouseholdUnder18, Relationship::Child], $this->between($minor, $payer));
+        $this->assertSame([Relationship::HouseholdUnder18], $this->between($minor, $adult));
+    }
+
+    public function test_a_person_of_the_household_with_no_date_of_birth_is_on_it_as_one_under_18(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->fixture->household();
+        $this->app->make(PersonRecords::class)->correctDateOfBirth($adult, null);
+
+        $this->assertSame([Relationship::HouseholdUnder18], $this->between($adult, $payer));
+        $this->assertSame([Relationship::Payer], $this->between($payer, $adult));
     }
 
     public function test_a_guardian_of_a_young_person_is_their_guardian(): void
@@ -59,7 +70,7 @@ final class PersonRelationshipReaderTest extends PeopleTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->fixture->guardianAndMinor();
 
         $this->assertSame([Relationship::Guardian], $this->between($guardian, $minor));
-        $this->assertSame([], $this->between($minor, $guardian));
+        $this->assertSame([Relationship::Child], $this->between($minor, $guardian));
     }
 
     public function test_a_payer_who_is_a_guardian_holds_both(): void
@@ -78,8 +89,10 @@ final class PersonRelationshipReaderTest extends PeopleTestCase
 
         $this->travelTo($eighteenth->subSecond());
         $this->assertSame([Relationship::Guardian], $this->between($guardian, $minor));
+        $this->assertSame([Relationship::Child], $this->between($minor, $guardian));
         $this->travelTo($eighteenth);
         $this->assertSame([], $this->between($guardian, $minor));
+        $this->assertSame([], $this->between($minor, $guardian));
     }
 
     public function test_a_stranger_holds_nothing_and_a_guardian_of_another_holds_nothing(): void
@@ -94,7 +107,7 @@ final class PersonRelationshipReaderTest extends PeopleTestCase
     public function test_a_merged_person_holds_nothing_and_nothing_is_held_over_one(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->fixture->guardianAndMinor();
-        $kept = $this->fixture->person(50);
+        $kept = $this->fixture->person(42);
         $this->app->make(PersonMerger::class)->merge($kept, $guardian);
         $merged = $this->fresh($guardian);
 

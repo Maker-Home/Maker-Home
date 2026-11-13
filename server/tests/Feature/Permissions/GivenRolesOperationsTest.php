@@ -203,11 +203,11 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     public function test_a_payer_another_adult_and_a_guardian_are_answered_not_found_for_another_person_s_roles(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
-        ['guardian' => $guardian, 'minor' => $ward] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
-        foreach ([$adult, $minor, $ward] as $subject) {
+        ['guardian' => $guardian, 'minor' => $child] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
+        foreach ([$adult, $minor, $child] as $subject) {
             $this->give($subject, $this->role(['events' => 'view']));
         }
-        $cases = ['payer' => [$payer, $adult], 'householdAdult' => [$adult, $payer], 'guardian' => [$guardian, $ward], 'payer of a young person' => [$payer, $minor]];
+        $cases = ['payer' => [$payer, $adult], 'householdAdult' => [$adult, $payer], 'guardian' => [$guardian, $child], 'payer of a young person' => [$payer, $minor]];
 
         foreach ($cases as $name => [$caller, $subject]) {
             $as = $this->signedIn($caller);

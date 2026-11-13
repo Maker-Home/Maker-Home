@@ -68,12 +68,4 @@ final readonly class LinkPage extends SignInPageController
     {
         return $this->page('signIn.linkNotWorking');
     }
-
-    /**
-     * The page that says a second factor cannot be checked here yet.
-     */
-    public function secondFactorUnavailable(): Response
-    {
-        return $this->page('signIn.secondFactorUnavailable');
-    }
 }

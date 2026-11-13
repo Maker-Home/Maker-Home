@@ -9,12 +9,15 @@ use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Integrations\BackupDestinationAbility;
+use App\Support\Backups\BackupSettings;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 
 /**
  * A backup destination as the core is handed it (docs/design.md INT-11): every call goes through the
- * guard, and an optional call the provider does not declare is never made.
+ * guard, and an optional call the provider does not declare is never made. Storing a backup and giving
+ * one back move a whole backup, so they are held to the backups' own limit, `backupTransferSeconds`, and
+ * not to the limit of an ordinary call (OPS-34, R83).
  */
 final readonly class GuardedBackupDestination implements BackupDestination
 {
@@ -46,7 +49,7 @@ final readonly class GuardedBackupDestination implements BackupDestination
     #[\Override]
     public function store(BackupObject $backup): StoredBackup|Refusal
     {
-        return $this->guard->refuseActing($this->provider, 'backupDestination.store') ?? $this->guard->call($this->provider, 'backupDestination.store', fn (): StoredBackup|Refusal => $this->inner->store($backup), static fn (mixed $answer): bool => $answer instanceof StoredBackup);
+        return $this->guard->refuseActing($this->provider, 'backupDestination.store') ?? $this->guard->call($this->provider, 'backupDestination.store', fn (): StoredBackup|Refusal => $this->inner->store($backup), static fn (mixed $answer): bool => $answer instanceof StoredBackup, BackupSettings::TRANSFER_SECONDS);
     }
 
     /**
@@ -62,7 +65,7 @@ final readonly class GuardedBackupDestination implements BackupDestination
     {
         $this->demand(BackupDestinationAbility::GivesBack);
 
-        return $this->guard->call($this->provider, 'backupDestination.giveBack', fn (): true|Refusal => $this->inner->giveBack($backup, $toPath), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->provider, 'backupDestination.giveBack', fn (): true|Refusal => $this->inner->giveBack($backup, $toPath), static fn (mixed $answer): bool => $answer === true, BackupSettings::TRANSFER_SECONDS);
     }
 
     /**

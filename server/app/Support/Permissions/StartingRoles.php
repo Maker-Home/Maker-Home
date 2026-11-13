@@ -28,6 +28,9 @@ final class StartingRoles
     /** The name of the starting role that holds every power over the system. */
     public const string SYSTEM_ADMIN = 'System admin';
 
+    /** The name of the starting role of the board, which is told of the actions D127 names. */
+    public const string BOARD = 'Board member';
+
     /**
      * Every starting role, in the order of PRM-3's table.
      *
@@ -45,7 +48,7 @@ final class StartingRoles
                 Permission::MembersSignInAddressChangeForAnother,
                 Permission::SystemCallerAddressState,
             ]),
-            self::role('Board member', 'manage', 'view', 'view', 'view', 'view', 'work', 'manage', 'none', [
+            self::role(self::BOARD, 'manage', 'view', 'view', 'view', 'view', 'work', 'manage', 'none', [
                 Permission::MembersPersonSuspend,
                 Permission::ReportsPersonalDataExport,
             ]),

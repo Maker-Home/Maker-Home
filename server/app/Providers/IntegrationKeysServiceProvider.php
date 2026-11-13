@@ -12,6 +12,7 @@ use App\Enums\Catalogue\QueueKey;
 use App\Jobs\IntegrationKeys\AnnounceQuietKeys;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyAddresses;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\IntegrationKeys\KeyHealth;
 use App\Services\IntegrationKeys\QuietKeyAnnouncements;
@@ -43,6 +44,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(KeyHealth::class);
+        $this->app->singleton(KeyAddresses::class);
         $this->app->singleton(IntegrationKeyService::class);
         $this->app->singleton(KeyGrantRules::class);
         $this->app->singleton(QuietKeyAnnouncements::class);

@@ -8,8 +8,16 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Models\Permissions\Role;
+use App\Models\Permissions\RoleGrant;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Support\IntegrationKeys\IntegrationKeyFields;
 use App\Support\IntegrationKeys\KeyText;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 
@@ -80,7 +88,8 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
         $made = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
 
-        $this->assertSame('frontend', DB::table('integration_keys')->where('public_id', $made['id'])->value('kind'));
+        $this->assertSame(IntegrationKeyKind::Frontend, $this->app->make(IntegrationKeyService::class)->find($made['id'])?->kind());
+        $this->assertNotContains('kind', Schema::getColumnListing('integration_keys'), 'The kind follows from the permissions and is not stored.');
         $this->assertSame('frontend', $this->announced(HookName::IntegrationKeyCreated)[0]['kind']);
     }
 
@@ -128,6 +137,40 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
 
         $made->assertStatus(201)->assertJsonPath('integrationKey.endsAt', $endsAt->format('Y-m-d\TH:i:s\Z'));
         $this->assertSame([true], array_column($this->announced(HookName::IntegrationKeyCreated), 'readsPersonalData'));
+    }
+
+    public function test_the_starting_system_admin_role_makes_a_frontends_key(): void
+    {
+        $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
+        $this->assertInstanceOf(Role::class, $role);
+        $signedIn = $this->callers->admin();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null));
+
+        $this->makeKey($signedIn['headers'], ['system.callerAddress.state']);
+    }
+
+    public function test_a_key_that_reads_the_webhook_delivery_log_needs_the_export_permission(): void
+    {
+        $admin = $this->admin();
+
+        foreach (['system.webhookDelivery.view', 'system.webhookDelivery.replay'] as $permission) {
+            $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Deliveries', 'permissions' => [$permission], 'endsAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')], $admin['headers'])
+                ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
+        }
+    }
+
+    public function test_an_expectation_longer_than_a_year_is_refused_on_make_and_on_change(): void
+    {
+        $admin = $this->admin();
+        $tooLong = IntegrationKeyFields::MOST_EXPECTED_SECONDS + 1;
+
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Slow', 'permissions' => ['system.job.view'], 'expectedEverySeconds' => 3_000_000_000], $admin['headers'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expectedEverySeconds']]]);
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Slow', 'permissions' => ['system.job.view'], 'expectedEverySeconds' => $tooLong], $admin['headers'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expectedEverySeconds']]]);
+        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => IntegrationKeyFields::MOST_EXPECTED_SECONDS]);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$made['id'], ['expectedEverySeconds' => 3_000_000_000], $admin['headers'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expectedEverySeconds']]]);
     }
 
     public function test_an_undeclared_input_field_and_a_bad_value_are_refused(): void

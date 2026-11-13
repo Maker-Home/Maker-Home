@@ -21,6 +21,9 @@ final class IntegrationKeyFields
     /** The shortest expectation of how often a key calls: the stamps are a minute apart at most. */
     public const int FEWEST_EXPECTED_SECONDS = 60;
 
+    /** The longest expectation of how often a key calls: a year, which fits the column with room to spare. */
+    public const int MOST_EXPECTED_SECONDS = 31_536_000;
+
     /**
      * The formats an end is accepted in: ISO 8601 with an offset or `Z`, with no fraction of a second, with
      * milliseconds or with microseconds. Laravel's rule passes a value only when it formats back to the same

@@ -13,9 +13,10 @@ use Symfony\Component\HttpFoundation\Response;
  * The headers every answer of the sign-in pages carries, error pages included (docs/design.md SEC-18,
  * SEC-32, SEC-62).
  *
- * The content security policy allows no script at all, from anywhere, and no stylesheet and no image but
- * the server's own: the pages are plain server pages, drawn by the server's own copy of the kit's
- * stylesheet and its own (D190), with no inline style. A form posts only to the server itself, and to the
+ * The content security policy allows no image and no stylesheet but the server's own, and no script but
+ * the server's own files: the pages are plain server pages, drawn by the server's own copy of the kit's
+ * stylesheet and its own (D190), with no inline style, and the one script is the file that talks to the
+ * browser's passkeys (`public/assets/signIn/passkey.js`), never a script in a page. A form posts only to the server itself, and to the
  * origins of the registered clients' return addresses, because a browser holds a form's post to the
  * policy through the redirects that follow it, and a sign-in or a fresh proof ends by sending the
  * browser back to its client. No page may be framed. A page opened from a link sends no referrer, so a
@@ -28,7 +29,7 @@ final readonly class PageHeaders
     public const string POLICY_HEADER = 'Content-Security-Policy';
 
     /** The policy, but for where a form may post. */
-    public const string POLICY = "default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'";
+    public const string POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'";
 
     /**
      * @param  ClientOrigins  $clients  The origins a form may end at.

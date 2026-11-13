@@ -40,6 +40,25 @@ interface PersonRecords
     public function find(string $publicId): ?Person;
 
     /**
+     * The public ids of every record merged into the person with a public id, through any number of
+     * merges (MEM-14, R73): the merged records name the person kept and are never removed, so the kept
+     * person's history is read under all of them. None for an id that names nobody.
+     *
+     * @param  string  $publicId  The kept person's id.
+     * @return list<string>
+     */
+    public function mergedInto(string $publicId): array;
+
+    /**
+     * For each of some people's public ids that names a record merged into another, the public id of the
+     * person it now leads to (R73). An id of a person who stands, or of nobody, is not in the answer.
+     *
+     * @param  list<string>  $publicIds  The ids, as an answer would name them.
+     * @return array<string, string> Merged id to the kept person's id.
+     */
+    public function keptFor(array $publicIds): array;
+
+    /**
      * Change the details sent and leave the rest (MEM-13). An email address sent is the one messages go
      * to, never the sign-in address, which is changed only through {@see SignInAddresses} (MEM-21). A
      * change that changes nothing writes and announces nothing.

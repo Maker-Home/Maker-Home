@@ -20,6 +20,7 @@ use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
 use App\Support\Refusal;
 use App\Support\Secrets\Keyring;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
@@ -49,6 +50,28 @@ final readonly class AuditReader
         private ConnectionResolverInterface $connections,
         private Keyring $keyring,
     ) {}
+
+    /**
+     * When a record of one kind that referred to a record by one of its fields was last removed: the
+     * history a derived fact reads when the row that held it is gone, such as when a person last lost a
+     * guardian. The reference is matched as the entry keeps it, by the public id of the record referred
+     * to, and only in an ordinary field.
+     *
+     * @param  string  $recordKind  The kind of the record removed, as entries name it.
+     * @param  string  $field  The field that referred, as entries name it (`personId`).
+     * @param  string  $publicId  The public id it referred to.
+     *
+     * @throws \JsonException When the match cannot be written as JSON.
+     */
+    public function lastRemovalReferring(string $recordKind, string $field, string $publicId): ?CarbonImmutable
+    {
+        $at = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+            ->where('record_kind', $recordKind)->where('action', AuditAction::Deleted->value)
+            ->whereRaw('changes @> ?::jsonb', [json_encode([['field' => $field, 'before' => $publicId]], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)])
+            ->max('created_at');
+
+        return is_string($at) ? CarbonImmutable::parse($at)->utc() : null;
+    }
 
     /**
      * One page of the entries a filter asks for.
@@ -117,12 +140,12 @@ final readonly class AuditReader
         if ($filter->to !== null) {
             $query->where('created_at', '<', $this->moment($filter->to));
         }
-        $personId = $filter->aboutPersonId;
-        if ($personId !== null) {
-            $query->where(function (Builder $about) use ($personId, $filter): void {
-                $about->where(fn (Builder $own): Builder => $own->where('record_kind', $filter->personRecordKind)->where('record_public_id', $personId))
-                    ->orWhere('actor_person_id', $personId)
-                    ->orWhere('for_person_id', $personId);
+        if ($filter->aboutPersonId !== null) {
+            $ids = array_values(array_unique([$filter->aboutPersonId, ...$filter->mergedPersonIds]));
+            $query->where(function (Builder $about) use ($ids, $filter): void {
+                $about->where(fn (Builder $own): Builder => $own->where('record_kind', $filter->personRecordKind)->whereIn('record_public_id', $ids))
+                    ->orWhereIn('actor_person_id', $ids)
+                    ->orWhereIn('for_person_id', $ids);
             });
         }
     }

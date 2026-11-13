@@ -108,11 +108,11 @@ final class AccountApi
         }
         $account = $accountId ?? $token['accountId'];
         $this->paceFor('contactList', self::CONTACT_LIST_GAP_MICROSECONDS);
-        $response = $this->request()->withToken($token['token'])->get(self::API_ADDRESS.'/accounts/'.$account.'/contacts', [
+        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get(self::API_ADDRESS.'/accounts/'.$account.'/contacts', [
             '$async' => 'false',
             '$top' => min(max($top, 1), self::PAGE_MAXIMUM),
             '$skip' => max($skip, 0),
-        ]);
+        ]));
         $answer = $this->answerOf($response, 'the list of contacts');
         if ($answer instanceof Refusal) {
             return $answer;
@@ -145,8 +145,8 @@ final class AccountApi
             return ['token' => $this->token, 'accountId' => $this->tokenAccountId];
         }
         $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
-        $response = $this->request()->withBasicAuth('APIKEY', $apiKey)->asForm()
-            ->post(self::TOKEN_ADDRESS, ['grant_type' => 'client_credentials', 'scope' => 'auto']);
+        $response = self::sent(fn (): Response => $this->request()->withBasicAuth('APIKEY', $apiKey)->asForm()
+            ->post(self::TOKEN_ADDRESS, ['grant_type' => 'client_credentials', 'scope' => 'auto']));
         $answer = $this->answerOf($response, 'the token');
         if ($answer instanceof Refusal) {
             return $answer;
@@ -208,6 +208,29 @@ final class AccountApi
                 $guard($downloadTotal, $downloaded);
             },
         ])->acceptJson();
+    }
+
+    /**
+     * Send a request, and give back the provider's own failure where the HTTP client wrapped it: the size
+     * limit is checked inside the client's callbacks, and the client hands what they throw on wrapped as a
+     * failure to connect, which the guard would record as the call timing out.
+     *
+     * @param  \Closure(): Response  $send  The request.
+     *
+     * @throws ProviderFailure When a callback refused the answer.
+     */
+    private static function sent(\Closure $send): Response
+    {
+        try {
+            return $send();
+        } catch (\Throwable $thrown) {
+            for ($cause = $thrown; $cause !== null; $cause = $cause->getPrevious()) {
+                if ($cause instanceof ProviderFailure) {
+                    throw $cause;
+                }
+            }
+            throw $thrown;
+        }
     }
 
     /**

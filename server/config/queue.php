@@ -17,10 +17,11 @@ return [
             'connection' => null,
             'table' => 'jobs',
             'queue' => 'default',
-            // Longer than any job may run: the worker's own limit is 60 seconds, and a call out is held to
-            // at most 30 by its setting (OutboundHttpSettings::MOST_TIMEOUT_SECONDS), so a job still
-            // running is never taken by a second worker.
-            'retry_after' => 90,
+            // Longer than any job may run, so a job still running is never taken by a second worker: the
+            // worker's own limit is 60 seconds, a call out is held to at most 30 by its setting
+            // (OutboundHttpSettings::MOST_TIMEOUT_SECONDS), and an import run, the longest, to at most
+            // ImportSettings::MOST_RUN_SECONDS (3600). A test holds this above every job's limit.
+            'retry_after' => 3660,
             'after_commit' => false,
         ],
     ],

@@ -14,7 +14,12 @@ use Illuminate\Validation\ValidationException;
  * the operation's input, and the one place input becomes typed values.
  *
  * A field it does not declare is refused, not ignored, in the query as in the body, and a body with
- * fewer fields than its {@see MinimumFields} says is refused. Whether the caller
+ * fewer fields than its {@see MinimumFields} says is refused. So is a value that is a blank string, an
+ * empty one or one of spaces alone, in any field: Laravel's rules other than the implicit ones pass such
+ * a value unchecked, and input is checked as it was sent, so a blank would otherwise reach the
+ * operation as if it were a value. A field with nothing to say is left out, or sent as null where its
+ * rules take null. A field whose whole value is the caller's own, which a request names in
+ * {@see ownValues()}, such as a setting's value, takes a blank as any other value. Whether the caller
  * may make the call is the API layer's question, asked before the input is looked at, so `authorize()`
  * always answers yes here. A refusal leaves as the malformed envelope, naming each field at fault.
  */
@@ -66,6 +71,39 @@ abstract class ApiRequest extends FormRequest
         }
         foreach ((new \ReflectionClass($this))->getAttributes(MinimumFields::class) as $attribute) {
             $attribute->newInstance()->check($validator, $body, $declared);
+        }
+        foreach ([$this->query->all(), $body] as $input) {
+            $this->refuseBlanks($validator, array_diff_key($input, array_flip($this->ownValues())), '');
+        }
+    }
+
+    /**
+     * The fields whose whole value is the caller's own, checked by the operation and not here, so a blank
+     * string in them is a value like any other: none, unless a request says so.
+     *
+     * @return list<string>
+     */
+    protected function ownValues(): array
+    {
+        return [];
+    }
+
+    /**
+     * Give an error for each blank string in some input, by its dotted field name.
+     *
+     * @param  Validator  $validator  The validation.
+     * @param  array<array-key, mixed>  $input  The input, or a part of it.
+     * @param  string  $prefix  The dotted name of the part, with its trailing dot; empty at the top.
+     */
+    private function refuseBlanks(Validator $validator, array $input, string $prefix): void
+    {
+        foreach ($input as $key => $value) {
+            $field = $prefix.$key;
+            if (is_array($value)) {
+                $this->refuseBlanks($validator, $value, $field.'.');
+            } elseif (is_string($value) && trim($value) === '') {
+                $validator->errors()->add($field, 'A blank value is not taken. Leave the field out, or send null where it takes none.');
+            }
         }
     }
 }

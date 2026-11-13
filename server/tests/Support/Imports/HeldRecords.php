@@ -11,7 +11,8 @@ use Tests\Support\Integrations\FakeImportSource;
 /**
  * What each test's import source holds, by the provider's name: bound once in the container, so the
  * provider the registry makes afresh for each hand-out reads the same records. A source can be told to
- * refuse every read, as an outside system that cannot answer does.
+ * refuse every read, as an outside system that cannot answer does, to refuse from one read on, as one
+ * that stops answering part way, or to throw, as one that breaks.
  */
 final class HeldRecords
 {
@@ -20,6 +21,15 @@ final class HeldRecords
 
     /** @var array<string, Refusal> What a source answers every read with, by provider name. */
     private array $refusals = [];
+
+    /** @var array<string, array{0: int, 1: Refusal}> From which read on a source refuses, and with what, by provider name. */
+    private array $laterRefusals = [];
+
+    /** @var array<string, true> The sources that throw at every read, by provider name. */
+    private array $throwing = [];
+
+    /** @var array<string, int> How many reads each source has been asked, by provider name. */
+    private array $reads = [];
 
     /**
      * Hold records for a provider.
@@ -57,6 +67,50 @@ final class HeldRecords
     }
 
     /**
+     * Make a provider refuse from one read on, counting from the next.
+     *
+     * @param  string  $provider  The provider's name.
+     * @param  int  $read  The read that is refused first, from 1.
+     * @param  Refusal  $refusal  The refusal.
+     */
+    public function refuseFrom(string $provider, int $read, Refusal $refusal): void
+    {
+        $this->reads[$provider] = 0;
+        $this->laterRefusals[$provider] = [$read, $refusal];
+    }
+
+    /**
+     * Make a provider throw at every read.
+     *
+     * @param  string  $provider  The provider's name.
+     */
+    public function breakSource(string $provider): void
+    {
+        $this->throwing[$provider] = true;
+    }
+
+    /**
+     * Count one read of a provider, and give what it answers instead of its records, if anything.
+     *
+     * @param  string  $provider  The provider's name.
+     *
+     * @throws \RuntimeException When the provider is told to throw.
+     */
+    public function answerInstead(string $provider): ?Refusal
+    {
+        $this->reads[$provider] = ($this->reads[$provider] ?? 0) + 1;
+        if (isset($this->throwing[$provider])) {
+            throw new \RuntimeException('The held source broke.');
+        }
+        $later = $this->laterRefusals[$provider] ?? null;
+        if ($later !== null && $this->reads[$provider] >= $later[0]) {
+            return $later[1];
+        }
+
+        return $this->refusals[$provider] ?? null;
+    }
+
+    /**
      * The fake source of a provider.
      *
      * @param  string  $provider  The provider's name.
@@ -64,15 +118,5 @@ final class HeldRecords
     public function sourceOf(string $provider): FakeImportSource
     {
         return $this->sources[$provider] ??= new FakeImportSource;
-    }
-
-    /**
-     * What a provider refuses every read with, if it does.
-     *
-     * @param  string  $provider  The provider's name.
-     */
-    public function refusalOf(string $provider): ?Refusal
-    {
-        return $this->refusals[$provider] ?? null;
     }
 }

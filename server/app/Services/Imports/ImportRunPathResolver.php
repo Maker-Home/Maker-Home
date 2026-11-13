@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\PathRecordResolver;
-use App\Models\Imports\ImportRun;
+use App\Support\Imports\ImportRunRecord;
 
 /**
  * Resolves `importRunId` in a path (docs/design.md SEC-10): a run, by its public id. Whether the caller
@@ -25,7 +25,7 @@ final readonly class ImportRunPathResolver implements PathRecordResolver
      * @param  array<string, object>  $resolvedBefore  The records before it: none.
      */
     #[\Override]
-    public function resolve(string $value, array $resolvedBefore): ?ImportRun
+    public function resolve(string $value, array $resolvedBefore): ?ImportRunRecord
     {
         return $this->runs->find($value);
     }

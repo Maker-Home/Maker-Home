@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
@@ -17,31 +18,37 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\People\GuardianView;
 use App\Support\People\PersonView;
 use App\Support\People\ReachablePoint;
 
 /**
  * Reads together what an answer says about a person (docs/design.md MEM-1, MEM-13, SEC-10), for one
  * caller. Which of its fields leave is the answer writer's, by each field's visibility class; what is
- * read here is only which other people the answer names: a guardian, a young person or a household's
- * person is named only to a caller who may see that person's name, as the permission function says.
+ * read here is only which other people the answer names: a guardian, a child or a household's person
+ * is named only to a caller who may see that person's name, as the permission function says. Each
+ * guardian comes with the ways to reach them, which leave only to a caller who may see the guardian's
+ * contact details, their child among them (D186).
  *
  * The ways to reach a person are the address messages go to by email and their chat accounts. The
  * sign-in address is not among them, since it is of another visibility class, and a phone number is no
- * channel a message travels on, so it stands as a field of its own.
+ * channel a message travels on, so it stands as a field of its own. Whether the email address works is
+ * the do-not-send list's answer, which every send obeys (MSG-6); the reason stored on the point is
+ * read only where the list has none.
  */
 final readonly class PersonViews
 {
     /**
      * @param  PersonRecords  $people  The contact points.
      * @param  SignInAddresses  $signIns  The sign-in address.
-     * @param  Guardianships  $guardianships  Guardians and the young people they answer for.
+     * @param  Guardianships  $guardianships  Guardians and the children they answer for.
      * @param  Households  $households  The household.
      * @param  Suspensions  $suspensions  The suspension that holds.
      * @param  ChatAccounts  $chatAccounts  Accounts at chat transports.
      * @param  SecondFactorStates  $secondFactors  Whether a second factor is set up.
      * @param  ContactDetailsCharge  $charge  Whether the import source is in charge.
      * @param  PermissionAnswer  $permissions  Whose names the caller may see.
+     * @param  DoNotSend  $doNotSend  Whether the email address may be sent to.
      */
     public function __construct(
         private PersonRecords $people,
@@ -53,6 +60,7 @@ final readonly class PersonViews
         private SecondFactorStates $secondFactors,
         private ContactDetailsCharge $charge,
         private PermissionAnswer $permissions,
+        private DoNotSend $doNotSend,
     ) {}
 
     /**
@@ -66,7 +74,7 @@ final readonly class PersonViews
         $email = $this->people->email($person);
         $points = [];
         if ($email !== null) {
-            $points[] = new ReachablePoint(Channel::Email, null, $email->value, $email->not_working_reason, null);
+            $points[] = new ReachablePoint(Channel::Email, null, $email->value, $this->doNotSend->reasonFor($email->value) ?? $email->not_working_reason, null);
         }
         $suspension = $this->suspensions->current($person);
         $suspendedBy = $suspension === null ? null : Person::query()->whereKey($suspension->suspended_by_person_id)->first();
@@ -76,8 +84,8 @@ final readonly class PersonViews
             $email?->value,
             $this->people->phone($person)?->value,
             [...$points, ...$this->chatAccounts->of($person)],
-            $this->nameable($this->guardianships->guardiansOf($person), $caller),
-            $this->nameable($this->guardianships->youngPeopleOf($person), $caller),
+            array_map(fn (Person $guardian): GuardianView => new GuardianView($guardian, $this->people->email($guardian)?->value, $this->people->phone($guardian)?->value), $this->nameable($this->guardianships->guardiansOf($person), $caller)),
+            $this->nameable($this->guardianships->childrenOf($person), $caller),
             $this->charge->isInChargeElsewhere($person),
             $this->signIns->of($person)?->value,
             $this->secondFactors->isSetUp($person),

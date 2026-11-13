@@ -14,15 +14,18 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 
 /**
- * Who a merge tells (docs/design.md MEM-14, MSG-2): the person kept, at every address they have, and,
- * where the merge released a sign-in address, that address too, by email, since it no longer signs in.
- * The released address is read from the record of the change the hook names.
+ * Who a merge tells (docs/design.md MEM-14, MSG-2, NTF-9): the person kept, at every address they have;
+ * and, each by email and each once, the address the merge released and the one it kept, as the record
+ * of the change the hook names holds them, and the address the person kept signs in with now, which a
+ * merge of a record with a sign-in into one with none hands over without any change record. Whichever
+ * record's sign-in was kept, both sign-in addresses are told, the released one first, since it no
+ * longer signs in and may be the only one an intruder does not hold.
  */
 final readonly class MergeReceivers implements NotificationReceivers
 {
     /**
      * @param  PersonRecords  $people  Finds the person kept and their address.
-     * @param  SignInAddresses  $signIns  Finds the change.
+     * @param  SignInAddresses  $signIns  Finds the change and the address kept.
      * @param  NoticeValues  $values  The values of the notice.
      */
     public function __construct(
@@ -32,7 +35,7 @@ final readonly class MergeReceivers implements NotificationReceivers
     ) {}
 
     /**
-     * The person kept, and the address released.
+     * The person kept, the address released, the address kept.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  HookAnnouncement  $hook  The hook.
@@ -46,13 +49,17 @@ final readonly class MergeReceivers implements NotificationReceivers
             return [];
         }
         $values = $this->values->of($kept, $hook);
-        $targets = [new NotificationTarget(Recipient::person($kept), $values)];
         $changeId = $hook->ids['signInAddressChangeId'] ?? null;
-        $released = $changeId === null ? null : $this->signIns->findChange($changeId)?->previous_address;
-        if ($released !== null && mb_strtolower($released) !== mb_strtolower((string) $this->people->email($kept)?->value)) {
-            $targets[] = new NotificationTarget(Recipient::personAt($kept, $released), $values);
+        $change = $changeId === null ? null : $this->signIns->findChange($changeId);
+        $targets = [];
+        $told = [mb_strtolower((string) $this->people->email($kept)?->value)];
+        foreach ([$change?->previous_address, $change?->address, $this->signIns->of($kept)?->value] as $address) {
+            if ($address !== null && ! in_array(mb_strtolower($address), $told, true)) {
+                $targets[] = new NotificationTarget(Recipient::personAt($kept, $address), $values);
+                $told[] = mb_strtolower($address);
+            }
         }
 
-        return $targets;
+        return [...$targets, new NotificationTarget(Recipient::person($kept), $values)];
     }
 }

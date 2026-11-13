@@ -13,7 +13,10 @@ use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Services\People\UnavailableSignInAddressConfirmations;
+use App\Services\SignInPages\SignInAddressRequests;
 use App\Support\Refusal;
+use App\Support\SignInPages\SignInPagesQueue;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\People\RecordingSignInAddressConfirmations;
 
 /**
@@ -61,6 +64,8 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $check = $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->firstOrFail();
         $this->assertSame('Driver license', $check->id_kind_seen);
         $this->assertSame($volunteer->id, $check->seen_by_person_id);
+        $this->assertSame($address, $check->new_address);
+        $this->assertFalse($check->by_system_admin);
         $this->assertCount(1, $this->confirmations->asked);
         $this->assertSame($address, $this->confirmations->asked[0]['address']);
         $this->assertSame($old, $this->app->make(SignInAddresses::class)->of($person)?->value, 'Nothing changes until the new address confirms.');
@@ -104,17 +109,55 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     public function test_it_needs_the_permission_and_a_fresh_proof_and_another_person_s_id_answers_as_a_missing_one(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
-        $body = ['newAddress' => 'ward-'.$this->unknownId().'@example.org', 'idKindSeen' => 'Passport'];
+        $body = ['newAddress' => 'child-'.$this->unknownId().'@example.org', 'idKindSeen' => 'Passport'];
         $volunteer = $this->signedIn($this->volunteer());
 
-        $ward = $this->callOperation('POST', $this->path($minor), $body, $this->signedIn($guardian))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $child = $this->callOperation('POST', $this->path($minor), $body, $this->signedIn($guardian))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/signInAddressChanges', $body, $this->signedIn($guardian))->assertStatus(403);
-        $this->assertSame($missing->json(), $ward->json());
+        $this->assertSame($missing->json(), $child->json());
         $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/signInAddressChanges', $body, $volunteer)->assertStatus(404);
         $this->proofs->given = false;
         $this->callOperation('POST', $this->path($minor), $body, $volunteer)->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
 
         $this->assertSame([], $this->confirmations->asked);
+    }
+
+    public function test_a_role_given_between_asking_and_confirming_stops_the_change_unless_a_system_admin_asked(): void
+    {
+        $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
+        $old = $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $address = 'later-'.$this->unknownId().'@example.org';
+        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idKindSeen' => 'Passport'], $this->signedIn($this->volunteer()))->assertStatus(202);
+        $this->give($person, $this->role(['members' => Level::View->value]));
+
+        $confirmed = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[0]['check']));
+
+        $this->assertInstanceOf(Refusal::class, $confirmed);
+        $this->assertSame('roleHolder', $confirmed->code->value);
+        $this->assertSame($old, $this->app->make(SignInAddresses::class)->of($person)?->value);
+
+        $admin = $this->admin();
+        $this->give($admin, $this->role([], [Permission::MembersSignInAddressChangeForAnother]));
+        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idKindSeen' => 'Passport'], $this->signedIn($admin))->assertStatus(202);
+        $byAdmin = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[1]['check']));
+        $this->assertSame(SignInAddressOutcome::Changed, $byAdmin);
+    }
+
+    public function test_through_the_sign_in_pages_binding_the_change_sends_the_confirming_link_to_the_new_address(): void
+    {
+        $this->app->forgetInstance(SignInAddressConfirmations::class);
+        $this->app->singleton(SignInAddressConfirmations::class, SignInAddressRequests::class);
+        $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
+        $address = 'linked-'.$this->unknownId().'@example.org';
+
+        $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idKindSeen' => 'Passport'], $this->signedIn($this->volunteer()))->assertStatus(202);
+
+        $check = $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->firstOrFail();
+        $this->assertSame($address, $check->new_address);
+        $queue = $this->app->make(SignInPagesQueue::class)->name;
+        $payloads = DB::table('jobs')->where('queue', $queue)->pluck('payload')->all();
+        $sent = array_filter($payloads, static fn (mixed $payload): bool => is_string($payload) && str_contains($payload, $check->public_id) && str_contains($payload, $address));
+        $this->assertCount(1, $sent, 'The link to the new address waits on the queue, naming the check.');
     }
 
     public function test_until_the_sign_in_pages_can_confirm_an_address_the_change_is_refused_as_unavailable_and_keeps_no_check(): void

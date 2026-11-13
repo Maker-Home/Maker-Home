@@ -1,0 +1,37 @@
+// The audit trail's screen (docs/design.md AUD-7, AUD-2), driven as an admin does: the trail searched by
+// the person who acted, after a change they made, and a time that is not one marked on its field.
+
+import { openPage } from '../../helpers/pages.js';
+import { expect, test } from '../../helpers/watch.js';
+import { giveFreshProof, signInAsSystemAdmin } from '../settings/systemAdmin.js';
+
+/** A whole-number setting the spec changes and puts back. */
+const SETTING = 'backupStaleAfterHours';
+
+test('a change an admin made is found in the trail by who made it', async ({ page, request }) => {
+    const admin = await signInAsSystemAdmin(page, request, `/admin/settings/${SETTING}`);
+    const before = await page.getByLabel('New value').inputValue();
+    for (const value of [String(Number(before) + 1), before]) {
+        await page.getByLabel('New value').fill(value);
+        await page.getByRole('button', { name: 'Save the value' }).click();
+        await giveFreshProof(page);
+        await expect(page.getByTestId('done')).toBeVisible();
+    }
+
+    await openPage(page, '/admin/audit');
+    await page.getByLabel('Done by the person').fill(admin.person.publicId);
+    await page.getByRole('button', { name: 'Search' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`actorPersonId=${admin.person.publicId}`));
+    await expect(page.getByTestId('auditEntry').first()).toBeVisible();
+    await expect(page.getByTestId('auditEntries')).toContainText('setSetting');
+});
+
+test('a time that cannot be read is marked on its field and nothing is searched', async ({ page, request }) => {
+    await signInAsSystemAdmin(page, request, '/admin/audit');
+
+    await page.goto('/admin/audit?to=not+a+time');
+
+    await expect(page.getByText('This is not a date and time.')).toBeVisible();
+    await expect(page.getByTestId('auditEntry')).toHaveCount(0);
+});

@@ -39,4 +39,5 @@ enum HookName: string
     case RoleEnded = 'role.ended';
     case IntegrationKeyCreated = 'integrationKey.created';
     case IntegrationKeyRevoked = 'integrationKey.revoked';
+    case IntegrationKeyReplaced = 'integrationKey.replaced';
 }

@@ -61,6 +61,17 @@ final class SetSettingRequest extends ApiRequest
     }
 
     /**
+     * The field that holds the setting's own value, which may be blank.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function ownValues(): array
+    {
+        return [self::VALUE];
+    }
+
+    /**
      * Whether an input key is one the rules declare; everything inside the value is the value's own.
      *
      * @param  string  $inputKey  The key, in dot form.

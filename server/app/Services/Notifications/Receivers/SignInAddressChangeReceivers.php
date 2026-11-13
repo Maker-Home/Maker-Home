@@ -17,8 +17,8 @@ use App\Support\Notifications\Recipient;
  * Who a changed sign-in address tells (docs/design.md MSG-2, NTF-9, MEM-21): the person at every address
  * they have, and also the new sign-in address and the old one, each by email, where either is not the
  * address their messages go to, since the old one may be the only one an intruder does not hold. The
- * old address is read from the record of the change the hook names, where no later edit of the person's
- * details reaches it.
+ * old address comes first, so a send that fails for another holds it up least. It is read from the
+ * record of the change the hook names, where no later edit of the person's details reaches it.
  */
 final readonly class SignInAddressChangeReceivers implements NotificationReceivers
 {
@@ -50,15 +50,15 @@ final readonly class SignInAddressChangeReceivers implements NotificationReceive
         $values = $this->values->of($person, $hook);
         $changeId = $hook->ids['signInAddressChangeId'] ?? null;
         $change = $changeId === null ? null : $this->signIns->findChange($changeId);
-        $targets = [new NotificationTarget(Recipient::person($person), $values)];
+        $targets = [];
         $told = [mb_strtolower((string) $this->people->email($person)?->value)];
-        foreach ($change === null || $change->person_id !== $person->id ? [] : [$change->address, $change->previous_address] as $address) {
+        foreach ($change === null || $change->person_id !== $person->id ? [] : [$change->previous_address, $change->address] as $address) {
             if ($address !== null && ! in_array(mb_strtolower($address), $told, true)) {
                 $targets[] = new NotificationTarget(Recipient::personAt($person, $address), $values);
                 $told[] = mb_strtolower($address);
             }
         }
 
-        return $targets;
+        return [...$targets, new NotificationTarget(Recipient::person($person), $values)];
     }
 }

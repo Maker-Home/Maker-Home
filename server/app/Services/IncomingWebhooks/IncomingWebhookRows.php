@@ -70,11 +70,12 @@ final readonly class IncomingWebhookRows
      * @param  IncomingCall  $call  The call.
      * @param  bool  $proven  Whether it was proven at the door.
      * @param  list<string>  $keptHeaders  The headers, by lower-case name, its provider keeps after the door.
+     * @param  string  $callerAddress  Where it came from, as a limit counts it.
      */
-    public function store(int $providerRecordId, string $recordKey, IncomingCall $call, bool $proven, array $keptHeaders): IncomingWebhookRow
+    public function store(int $providerRecordId, string $recordKey, IncomingCall $call, bool $proven, array $keptHeaders, string $callerAddress): IncomingWebhookRow
     {
         $headers = array_intersect_key($call->headers, array_flip($keptHeaders));
-        $row = $this->newRow($providerRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null);
+        $row = $this->newRow($providerRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null, $callerAddress);
         $id = $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table->insertGetId($row));
 
         return $this->rowOf((object) [...$row, 'id' => $id]);
@@ -87,10 +88,11 @@ final readonly class IncomingWebhookRows
      * @param  int  $providerRecordId  The provider's record.
      * @param  IncomingCall  $call  The call.
      * @param  string  $reason  Why it was refused, in words that carry nothing of it.
+     * @param  string  $callerAddress  Where it came from, as a limit counts it.
      */
-    public function storeRefused(int $providerRecordId, IncomingCall $call, string $reason): void
+    public function storeRefused(int $providerRecordId, IncomingCall $call, string $reason, string $callerAddress): void
     {
-        $row = $this->newRow($providerRecordId, null, IncomingWebhookState::Refused, false, $call, [], $reason);
+        $row = $this->newRow($providerRecordId, null, IncomingWebhookState::Refused, false, $call, [], $reason, $callerAddress);
         if (strlen($call->body) > $this->refusedBodyBytes()) {
             $row['body_base64'] = null;
         }
@@ -301,9 +303,10 @@ final readonly class IncomingWebhookRows
      * @param  IncomingCall  $call  The call.
      * @param  array<string, string>  $headers  The headers kept.
      * @param  ?string  $error  Why it was refused.
+     * @param  string  $callerAddress  Where it came from, as a limit counts it.
      * @return array<string, string|int|bool|null>
      */
-    private function newRow(int $providerRecordId, ?string $recordKey, IncomingWebhookState $state, bool $proven, IncomingCall $call, array $headers, ?string $error): array
+    private function newRow(int $providerRecordId, ?string $recordKey, IncomingWebhookState $state, bool $proven, IncomingCall $call, array $headers, ?string $error, string $callerAddress): array
     {
         return [
             'public_id' => $this->ids->next()->value,
@@ -319,7 +322,20 @@ final readonly class IncomingWebhookRows
             'last_error' => $error === null ? null : mb_substr('Not proven: '.$error, 0, self::ERROR_MAX_LENGTH),
             'received_at' => CarbonImmutable::instance($call->receivedAt)->utc()->format('Y-m-d H:i:s.uP'),
             'processed_at' => null,
+            'caller_address' => $callerAddress,
         ];
+    }
+
+    /**
+     * The address a call came from, as a limit counts it; null for a call stored before it was kept.
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     */
+    public function callerAddressOf(IncomingWebhookRow $row): ?string
+    {
+        $address = $this->store->table(WorkingTable::IncomingWebhooks)->where('id', $row->id)->value('caller_address');
+
+        return is_string($address) ? $address : null;
     }
 
     /**

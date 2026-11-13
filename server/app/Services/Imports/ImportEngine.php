@@ -16,36 +16,45 @@ use App\Enums\CredentialKind;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Integrations\ImportKind;
 use App\Enums\LogContextKey;
-use App\Models\Imports\ImportRun;
+use App\Models\People\Person;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Audit\Actor;
+use App\Support\Database\DatabaseFailure;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\SourceRefused;
 use App\Support\Integrations\InstalledProvider;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Log\Context\Repository;
 use Psr\Log\LoggerInterface;
 
 /**
- * Works one import run (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22, MIG-29): it knows no product. It asks
- * the run's import source, through the registry's guard, for every record of each kind the mirror holds
- * that the source declares it reads (people, and the households they name; then memberships), a page at
- * a time, places each through {@see PeopleImport} and {@see MembershipImport}, and ends the run with its
- * counts, what it could not place and its comparison.
+ * Works one import run (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22, MIG-29, R86): it knows no product.
+ * It first reads, through the registry's guard, every record of each kind the mirror holds that the
+ * source declares it reads (people, and the households they name; then memberships), a page at a time
+ * and outside any transaction, keeping one record for each source id. Only then does it place them,
+ * through {@see PeopleImport} and {@see MembershipImport}, and end the run with its counts, what it
+ * could not place and its comparison. So the calls to the source, which are paced and take minutes, hold
+ * no transaction and no lock on a record.
  *
  * Everything it writes is written as the import: the actor's origin is the import, so the announcer
  * writes no hook for it (MIG-22), and the memberships writer lets it write what the source bills and
- * nothing else (MIG-14, MIG-25). What the import brings is kept as a record and acted on by nobody;
- * code that acts on a derived state checks its own starting point (MIG-23). A dry run does all of it
- * inside one transaction that it then rolls back, so it writes nothing but the run's own rows and
- * reports what a real run would do. A refresh of one person is the same run, kept to the records of that
- * person and their memberships.
+ * nothing else (MIG-14, MIG-25). The actor is for the person who started the run or, for a run on a
+ * schedule, the person the scheduler acts for (AUD-4). What the import brings is kept as a record and
+ * acted on by nobody; code that acts on a derived state checks its own starting point (MIG-23). A dry run
+ * places everything inside one transaction that it then rolls back, so it writes nothing but the run's
+ * own rows and reports what a real run would do; that transaction lasts as long as the placing, never
+ * the reading. A refresh of one person is the same run, kept to the records of that person and their
+ * memberships.
  *
- * Safe to run twice: it works a run only while that run is waiting, and only while it holds the run lock
- * of the run's source, so a second worker given the same run leaves it. A source that refuses a read
- * fails the run with its words; anything unexpected fails it too, and is logged.
+ * A run is worked only by whoever holds the run lock of its source: a queued run by the worker that
+ * takes the lock and finds it still waiting, a run started to be worked at once by the starter, which
+ * takes the lock before the run is written. A source that refuses a read fails the run with its words;
+ * anything unexpected fails it too, with its class alone, and is logged as the database failure
+ * describes it, never with a person's details.
  */
 final readonly class ImportEngine
 {
@@ -54,6 +63,9 @@ final readonly class ImportEngine
 
     /** The most pages it reads of one kind before it calls a source endless. */
     public const int MAXIMUM_PAGES = 10000;
+
+    /** How long a worker waits for the run lock, held for a moment by a start that checks for stale runs. */
+    public const float RUN_LOCK_WAIT_SECONDS = 5.0;
 
     /**
      * @param  ConnectionInterface  $database  The transaction a dry run rolls back.
@@ -83,12 +95,12 @@ final readonly class ImportEngine
     ) {}
 
     /**
-     * Work a run, if it is waiting and nobody else is working its source.
+     * Work a queued run, if it is waiting and nobody else is working its source.
      *
      * @param  string  $runId  The run's public id.
-     * @return ?ImportRun The run as it ended; null when it was not this call's to work.
+     * @return ?ImportRunRecord The run as it ended; null when it was not this call's to work.
      */
-    public function run(string $runId): ?ImportRun
+    public function run(string $runId): ?ImportRunRecord
     {
         $run = $this->runs->find($runId);
         if ($run === null) {
@@ -96,29 +108,58 @@ final readonly class ImportEngine
 
             return null;
         }
-        $lock = ImportRuns::RUN_LOCK.$run->provider_id;
-        if (! $this->locks->takeForSession($lock, 0.0)) {
+        $lock = ImportRuns::RUN_LOCK.$run->providerId;
+        if (! $this->locks->takeForSession($lock, self::RUN_LOCK_WAIT_SECONDS)) {
             $this->log->info('An import run was left: another worker works its source', ['importRunId' => $runId]);
 
             return null;
         }
         try {
-            return $this->actors->actingAs($this->actorFor($run), fn (): ?ImportRun => $this->work($run));
+            $running = $this->runs->markRunning($run);
+
+            return $running === null ? null : $this->actors->actingAs($this->actorFor($running), fn (): ImportRunRecord => $this->work($running));
         } finally {
             $this->locks->releaseSession($lock);
         }
     }
 
     /**
-     * Work a run, as the import, under its source's run lock.
+     * Start a run and work it now, in this process: the run lock is taken first and the run is written
+     * as running, so a run this process stops working is failed by the next start and never waits.
      *
-     * @param  ImportRun  $run  The run.
+     * @param  InstalledProvider  $provider  The import source.
+     * @param  bool  $dryRun  Whether it writes nothing.
+     * @param  ?Person  $person  The one person it brings up to date; null for a whole run.
+     * @param  ?PublicId  $startedBy  Who started it; null for a run on a schedule.
+     * @return ImportRunRecord|Refusal The run as it ended; a refusal with code `runInProgress` while
+     *                                 another run of the source is in progress, or `unknownReference` for a
+     *                                 provider that is not an import source in use.
      */
-    private function work(ImportRun $run): ?ImportRun
+    public function runNow(InstalledProvider $provider, bool $dryRun, ?Person $person, ?PublicId $startedBy): ImportRunRecord|Refusal
     {
-        if (! $this->runs->markRunning($run)) {
-            return null;
+        if ($provider->recordId === null) {
+            return ImportRuns::notASource();
         }
+        $lock = ImportRuns::RUN_LOCK.$provider->recordId;
+        if (! $this->locks->takeForSession($lock, 0.0)) {
+            return ImportRuns::inProgress($provider);
+        }
+        try {
+            $run = $this->runs->start($provider, $dryRun, $person, $startedBy, false);
+
+            return $run instanceof Refusal ? $run : $this->actors->actingAs($this->actorFor($run), fn (): ImportRunRecord => $this->work($run));
+        } finally {
+            $this->locks->releaseSession($lock);
+        }
+    }
+
+    /**
+     * Work a running run, as the import, under its source's run lock.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     */
+    private function work(ImportRunRecord $run): ImportRunRecord
+    {
         $tally = new ImportTally;
         $provider = $this->runs->providerOf($run);
         $source = $provider === null ? null : $this->registry->importSource($provider);
@@ -127,87 +168,111 @@ final readonly class ImportEngine
 
             return $this->runs->finish($run, $tally, [], $why);
         }
-        $this->log->info('Import run started', ['importRunId' => $run->public_id, 'dryRun' => $run->dry_run]);
+        $this->log->info('Import run started', ['importRunId' => $run->publicId->value, 'dryRun' => $run->dryRun]);
         $comparison = [];
         $failure = null;
         try {
-            if ($run->dry_run) {
+            [$only, $people, $memberships] = $this->read($run, $provider, $provider->recordId, $source);
+            if ($run->dryRun) {
                 $this->database->beginTransaction();
                 try {
-                    $comparison = $this->readAndPlace($run, $provider, $provider->recordId, $source, $tally);
+                    $comparison = $this->place($provider, $provider->recordId, $only, $people, $memberships, $tally);
                 } finally {
                     $this->database->rollBack();
                 }
             } else {
-                $comparison = $this->readAndPlace($run, $provider, $provider->recordId, $source, $tally);
+                $comparison = $this->place($provider, $provider->recordId, $only, $people, $memberships, $tally);
             }
         } catch (SourceRefused $refused) {
             $failure = 'The source refused a read: '.$refused->refusal->message;
-            $this->log->warning('An import run failed: its source refused a read', ['importRunId' => $run->public_id, 'code' => $refused->refusal->code->value]);
+            $this->log->warning('An import run failed: its source refused a read', ['importRunId' => $run->publicId->value, 'code' => $refused->refusal->code->value]);
         } catch (\Throwable $thrown) {
             $failure = 'It stopped on an unexpected failure ('.$thrown::class.').';
-            $this->log->error('An import run failed', ['importRunId' => $run->public_id, 'error' => $thrown::class, 'message' => $thrown->getMessage()]);
+            $this->log->error('An import run failed', ['importRunId' => $run->publicId->value, 'error' => $thrown::class, 'detail' => DatabaseFailure::describe($thrown)]);
         }
         $ended = $this->runs->finish($run, $tally, $comparison, $failure);
-        $this->log->info('Import run ended', ['importRunId' => $run->public_id, 'state' => $ended->state->value, 'made' => $ended->made_count, 'changed' => $ended->changed_count, 'unchanged' => $ended->unchanged_count, 'unplaced' => $ended->unplaced_count, 'refused' => $ended->refused_count]);
+        $this->log->info('Import run ended', ['importRunId' => $run->publicId->value, 'state' => $ended->state->value, 'made' => $ended->madeCount, 'changed' => $ended->changedCount, 'unchanged' => $ended->unchangedCount, 'unplaced' => $ended->unplacedCount, 'refused' => $ended->refusedCount]);
 
         return $ended;
     }
 
     /**
-     * Read every record of the kinds the mirror holds and place each, then compare.
+     * Read every record of the kinds the mirror holds that the source reads, kept to one person for a
+     * refresh.
      *
-     * @param  ImportRun  $run  The run.
+     * @param  ImportRunRecord  $run  The run.
      * @param  InstalledProvider  $provider  Its source, as installed.
      * @param  int  $providerId  Its source's provider record.
      * @param  ImportSource  $source  Its source, guarded.
-     * @param  ImportTally  $tally  What the run does.
-     * @return list<array{measure: string, source: int, here: int}> The comparison.
+     * @return array{0: ?string, 1: list<ImportedRecord>, 2: list<ImportedRecord>} The source's id of the
+     *                                                                             one person, or null for
+     *                                                                             a whole run; the people;
+     *                                                                             the memberships.
      *
-     * @throws SourceRefused When the source refuses a read.
+     * @throws SourceRefused When the source refuses a read, or a refresh names a person not from it.
      */
-    private function readAndPlace(ImportRun $run, InstalledProvider $provider, int $providerId, ImportSource $source, ImportTally $tally): array
+    private function read(ImportRunRecord $run, InstalledProvider $provider, int $providerId, ImportSource $source): array
     {
         $only = null;
-        $person = $this->runs->personOf($run);
-        if ($run->person_id !== null) {
+        if ($run->personId !== null) {
+            $person = $this->runs->personOf($run);
             $link = $person === null ? null : $this->links->to($providerId, ImportLinkKind::Person, $person->id);
             if ($link === null) {
                 throw new SourceRefused(new Refusal(RefusalCode::NotFound, 'This person did not come from this source.', 'No link from the source names the person.'));
             }
             $only = $link->source_reference;
         }
+        $people = [];
         if ($provider->can(ImportKind::People->ability())) {
-            $this->each($source, ImportKind::People, function (ImportedRecord $record) use ($providerId, $tally, $only): void {
-                if ($only === null || $record->outsideId === $only) {
-                    $this->people->place($providerId, $record, $tally);
-                }
-            });
+            $people = array_values(array_filter($this->every($source, ImportKind::People), static fn (ImportedRecord $record): bool => $only === null || $record->outsideId === $only));
+        }
+        $memberships = [];
+        if ($provider->can(ImportKind::Memberships->ability())) {
+            $memberships = array_values(array_filter($this->every($source, ImportKind::Memberships), static fn (ImportedRecord $record): bool => $only === null || ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) === $only));
+        }
+
+        return [$only, $people, $memberships];
+    }
+
+    /**
+     * Place what was read, then compare.
+     *
+     * @param  InstalledProvider  $provider  Its source, as installed.
+     * @param  int  $providerId  Its source's provider record.
+     * @param  ?string  $only  The source's id of the one person of a refresh; null for a whole run.
+     * @param  list<ImportedRecord>  $people  The people read.
+     * @param  list<ImportedRecord>  $memberships  The memberships read.
+     * @param  ImportTally  $tally  What the run does.
+     * @return list<array{measure: string, source: int, here: int}> The comparison.
+     */
+    private function place(InstalledProvider $provider, int $providerId, ?string $only, array $people, array $memberships, ImportTally $tally): array
+    {
+        if ($provider->can(ImportKind::People->ability())) {
+            foreach ($people as $record) {
+                $this->people->place($providerId, $record, $tally);
+            }
             $this->people->placeHouseholds($providerId, $tally);
         }
         if ($provider->can(ImportKind::Memberships->ability())) {
-            $planMap = $this->memberships->planMap($provider->name());
-            $this->each($source, ImportKind::Memberships, function (ImportedRecord $record) use ($providerId, $planMap, $tally, $only): void {
-                if ($only === null || ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) === $only) {
-                    $this->memberships->place($providerId, $record, $planMap, $tally);
-                }
-            });
+            $this->memberships->placeAll($providerId, $memberships, $this->memberships->planMap($provider->name()), $tally);
         }
 
         return $this->comparison->rows($providerId, $tally, $only === null);
     }
 
     /**
-     * Read every record of a kind, a page at a time, and hand each on.
+     * Read every record of a kind, a page at a time, keeping the first record of each source id, since a
+     * source paged by position can give one record twice when its records change during the read.
      *
      * @param  ImportSource  $source  The source, guarded.
      * @param  ImportKind  $kind  The kind.
-     * @param  \Closure(ImportedRecord): void  $place  What is done with each record.
+     * @return list<ImportedRecord>
      *
      * @throws SourceRefused When the source refuses a read, or gives pages without end.
      */
-    private function each(ImportSource $source, ImportKind $kind, \Closure $place): void
+    private function every(ImportSource $source, ImportKind $kind): array
     {
+        $records = [];
         $cursor = null;
         $pages = 0;
         do {
@@ -217,7 +282,7 @@ final readonly class ImportEngine
             }
             foreach ($page->records as $record) {
                 if ($record->kind === $kind) {
-                    $place($record);
+                    $records[$record->outsideId] ??= $record;
                 }
             }
             $cursor = $page->nextCursor;
@@ -226,14 +291,17 @@ final readonly class ImportEngine
         if ($cursor !== null) {
             throw new SourceRefused(new Refusal(RefusalCode::Unavailable, "The source gave more than {$pages} pages of {$kind->value}.", 'The source\'s pages did not come to an end.'));
         }
+
+        return array_values($records);
     }
 
     /**
-     * The actor of a run: the system, as the import, for the person who started it.
+     * The actor of a run: the system, as the import, for the person who started it or, on a schedule,
+     * for the person the scheduler acts for.
      *
-     * @param  ImportRun  $run  The run.
+     * @param  ImportRunRecord  $run  The run.
      */
-    private function actorFor(ImportRun $run): Actor
+    private function actorFor(ImportRunRecord $run): Actor
     {
         $requestId = $this->context->get(LogContextKey::RequestId->value);
 
@@ -242,8 +310,8 @@ final readonly class ImportEngine
             kind: ActorKind::System,
             credentialKind: CredentialKind::None,
             requestId: is_string($requestId) ? $requestId : null,
-            forPersonId: $run->started_by_person,
-            cause: 'importRun:'.$run->public_id,
+            forPersonId: $run->startedByPerson ?? $this->actors->current()?->forPersonId,
+            cause: 'importRun:'.$run->publicId->value,
         );
     }
 }

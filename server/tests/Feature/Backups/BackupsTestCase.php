@@ -6,15 +6,19 @@ namespace Tests\Feature\Backups;
 
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
+use App\Contracts\DatabaseHostDisk;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialKind;
 use App\Enums\Integrations\ProviderState;
+use App\Services\Backups\BackupDecrypter;
 use App\Services\Backups\BackupDestinations;
 use App\Services\Backups\BackupKeySource;
 use App\Services\Backups\BackupMaker;
+use App\Services\Backups\BackupRestorer;
+use App\Services\Backups\BackupWork;
 use App\Services\Backups\RestoreTester;
 use App\Services\Integrations\ProviderAdministration;
 use App\Services\Integrations\ProviderFolders;
@@ -32,14 +36,15 @@ use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FakeDatabaseHostDisk;
 use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
 /**
  * The base of the backups part's tests: each test has a folder destination of its own, a copy of the
- * folder provider under a name of its own writing to a folder of its own, turned on and named in the
- * settings; a backup key of its own; a log in memory; and callers named by bearer token with the part's
- * own permission fake. The run's database keeps what every earlier test made, so a test reads only what
+ * folder provider under a name of its own writing to a folder of its own that holds the operator's
+ * marker, turned on and named in the settings; a backup key of its own; a database host with room for a
+ * scratch copy; a log in memory; and callers named by bearer token with the part's own permission fake. The run's database keeps what every earlier test made, so a test reads only what
  * its own destination holds.
  */
 abstract class BackupsTestCase extends ApiTestCase
@@ -63,6 +68,9 @@ abstract class BackupsTestCase extends ApiTestCase
     /** The test's backup key, in the environment's form. */
     protected string $keyText;
 
+    /** The database host's free disk, as the test sets it. */
+    protected FakeDatabaseHostDisk $disk;
+
     /** The folder that holds the test's provider folders. */
     private string $providerRoot;
 
@@ -85,10 +93,13 @@ abstract class BackupsTestCase extends ApiTestCase
         $this->settings = new StaticSettings($values);
         $this->app->instance(SettingsReader::class, $this->settings);
 
+        $this->disk = new FakeDatabaseHostDisk(1 << 50);
+        $this->app->instance(DatabaseHostDisk::class, $this->disk);
         $this->useKey('1:'.bin2hex(random_bytes(32)));
         $this->providerRoot = $this->newFolder('providers');
         $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->providerRoot], $this->log));
         $this->folder = $this->newFolder('backups');
+        touch($this->folder.'/'.FolderBackupDestination::MARKER);
         $this->destination = $this->placeDestination($this->folder);
         $this->settings->set(BackupSettings::DESTINATION, $this->destination);
     }
@@ -97,11 +108,12 @@ abstract class BackupsTestCase extends ApiTestCase
      * Use a backup key from now on, in the environment's form.
      *
      * @param  string  $text  The key.
+     * @param  ?string  $previous  The retired keys, comma-separated.
      */
-    protected function useKey(string $text): void
+    protected function useKey(string $text, ?string $previous = null): void
     {
         $this->keyText = $text;
-        $this->app->instance(BackupKeySource::class, new BackupKeySource($text));
+        $this->app->instance(BackupKeySource::class, new BackupKeySource($text, $previous));
         $this->forgetBackupServices();
     }
 
@@ -151,33 +163,35 @@ abstract class BackupsTestCase extends ApiTestCase
     }
 
     /**
-     * The files the test's destination folder holds, by name.
+     * The files the test's destination folder holds, by name, but for the marker.
      *
      * @return list<string>
      */
     protected function folderFiles(): array
     {
-        return array_values(array_diff(scandir($this->folder) ?: [], ['.', '..']));
+        return array_values(array_diff(scandir($this->folder) ?: [], ['.', '..', FolderBackupDestination::MARKER]));
     }
 
     /**
-     * Every file in the run's temporary folder that a backup or a restore test makes there.
+     * Every file in the run's temporary folder that backup work makes there.
      *
      * @return list<string>
      */
     protected function temporaryBackupFiles(): array
     {
-        return [...glob(sys_get_temp_dir().'/backup-*') ?: [], ...glob(sys_get_temp_dir().'/restoreTest-*') ?: []];
+        return glob(sys_get_temp_dir().'/'.BackupWork::TEMPORARY_PREFIX.'*') ?: [];
     }
 
     /**
-     * The scratch databases of restore tests that exist now.
+     * The scratch database of this run's restore tests, when it exists now.
      *
      * @return list<string>
      */
     protected function scratchDatabases(): array
     {
-        return array_values(array_map(static fn (object $row): string => (string) ((array) $row)['datname'], DB::select("SELECT datname FROM pg_database WHERE datname LIKE 'mh\\_restoretest\\_%' ORDER BY datname")));
+        $name = RestoreTester::scratchNameFor(DB::connection()->getDatabaseName());
+
+        return array_values(array_map(static fn (object $row): string => (string) ((array) $row)['datname'], DB::select('SELECT datname FROM pg_database WHERE datname = ?', [$name])));
     }
 
     /**
@@ -236,6 +250,8 @@ abstract class BackupsTestCase extends ApiTestCase
             BackupDestinations::class,
             BackupMaker::class,
             RestoreTester::class,
+            BackupRestorer::class,
+            BackupDecrypter::class,
         ] as $service) {
             $this->app->forgetInstance($service);
         }

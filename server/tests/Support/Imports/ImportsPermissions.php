@@ -7,10 +7,10 @@ namespace Tests\Support\Imports;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Models\Imports\ImportRun;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Imports\ImportRunRecord;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -88,7 +88,7 @@ final class ImportsPermissions implements PermissionAnswer
      */
     private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
-        return $record instanceof ImportRun
+        return $record instanceof ImportRunRecord
             || ($record instanceof Person && in_array($record->public_id, $this->reached[$caller->personId->value ?? ''] ?? [], true));
     }
 

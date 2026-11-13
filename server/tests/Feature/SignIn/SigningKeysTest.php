@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
+use App\Contracts\RandomSource;
+use App\Contracts\Settings\ReencryptableStore;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Secrets\Keyring;
+use App\Support\Secrets\MasterKey;
+use App\Support\Settings\ReencryptableStores;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -97,6 +101,29 @@ final class SigningKeysTest extends SignInTestCase
         }
         $this->assertNull($this->app->make('config')->get('passport.private_key'));
         $this->assertDirectoryDoesNotExist($folder);
+    }
+
+    public function test_a_pair_sealed_under_a_retired_master_key_is_counted_and_sealed_again_as_it_is(): void
+    {
+        $registered = array_values(array_filter($this->app->make(ReencryptableStores::class)->all(), static fn (ReencryptableStore $store): bool => $store->name() === 'Token signing key pair'));
+        $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $random = $this->app->make(RandomSource::class);
+        $path = sys_get_temp_dir().'/mh-pair-'.bin2hex(random_bytes(6)).'/pair';
+        $made = (new SigningKeys(new Keyring($retired, [], $random), $path))->make();
+        $keys = new SigningKeys(new Keyring($current, [$retired], $random), $path);
+
+        $old = $keys->underOldKeys();
+        $resealed = $keys->reencrypt($old[0] ?? throw new \LogicException('The pair was not counted.'));
+
+        $this->assertCount(1, $registered);
+        $this->assertInstanceOf(SigningKeys::class, $registered[0]);
+        $this->assertSame('{enc:7.1}', $old[0]->keys);
+        $this->assertTrue($resealed);
+        $this->assertStringStartsWith('{enc:8.1}', (string) file_get_contents($path));
+        $this->assertSame([], $keys->underOldKeys());
+        $this->assertFalse($keys->reencrypt($old[0]), 'A pair under the current key is left as it is.');
+        $this->assertSame($made->privateKey, (new SigningKeys(new Keyring($current, [], $random), $path))->load()?->privateKey, 'The pair opens with the current key alone.');
     }
 
     public function test_none_of_the_librarys_own_commands_is_offered(): void

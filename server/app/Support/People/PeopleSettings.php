@@ -6,6 +6,7 @@ namespace App\Support\People;
 
 use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
+use App\Support\Settings\SettingChecks;
 use App\Support\System\SystemSettings;
 
 /**
@@ -13,13 +14,18 @@ use App\Support\System\SystemSettings;
  *
  * `ageBands` is declared here: the age each band starts at, youngest first, starting at 0, with the
  * default bands under 16, 16 to 17, and 18 and over (D42). Its check and its reader are one function,
- * {@see self::ageBands()}, so a value the check lets through is always one the reader can read. The
- * organization's time zone is the system part's setting and only read here.
+ * {@see self::ageBands()}, so a value the check lets through is always one the reader can read.
+ * `idCheckSeconds` is how long an ID check seen for a change of another person's sign-in address allows
+ * that change to be confirmed (MEM-21, D119), at least ten minutes, by default two days, which outlasts
+ * the confirming link. The organization's time zone is the system part's setting and only read here.
  */
 final class PeopleSettings
 {
     /** The age bands. */
     public const string AGE_BANDS = 'ageBands';
+
+    /** How long an ID check allows its change to be confirmed, in seconds. */
+    public const string ID_CHECK_SECONDS = 'idCheckSeconds';
 
     /** The organization's time zone, an IANA name, declared by the system part. */
     public const string TIME_ZONE = SystemSettings::ORGANIZATION_TIME_ZONE;
@@ -33,6 +39,7 @@ final class PeopleSettings
     {
         return [
             new SettingDeclaration(self::AGE_BANDS, SettingType::Structured, [0, 16, 18]),
+            new SettingDeclaration(self::ID_CHECK_SECONDS, SettingType::Integer, 172_800),
         ];
     }
 
@@ -50,6 +57,7 @@ final class PeopleSettings
 
                 return is_string($bands) ? $bands : null;
             },
+            self::ID_CHECK_SECONDS => SettingChecks::atLeast(600),
         ];
     }
 

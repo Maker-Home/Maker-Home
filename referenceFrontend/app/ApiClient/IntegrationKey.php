@@ -17,6 +17,7 @@ final readonly class IntegrationKey
      * @param  string  $publicId  The short public id that is part of the key, so that a key can be named in a list or a log without being shown.
      * @param  list<string>  $permissions
      * @param  \DateTimeImmutable|null  $endsAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
+     * @param  string  $madeByPersonId  Who made the key, or last replaced it: a replacement makes the replacer its maker (R71).
      * @param  \DateTimeImmutable|null  $lastCalledAt  When the key last called (INT-14).
      * @param  int|null  $expectedEverySeconds  Set where the key is expected to call at least this often.
      * @param  bool  $quiet  True where the key is expected to call and has not. Derived.

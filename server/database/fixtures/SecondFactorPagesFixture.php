@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures;
+
+use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\SignIn\SignInSessionKind;
+use App\Enums\SignInPages\LinkKind;
+use App\Models\People\Person;
+use App\Models\SignIn\SignInSession;
+use App\Services\SecondFactor\SecondFactorService;
+use App\Services\SignInPages\SignInAccounts;
+use App\Services\SignInPages\SignInLinks;
+use App\Support\Refusal;
+use PragmaRX\Google2FA\Google2FA;
+
+/**
+ * People with a second factor, for tests and for the browser stage (docs/design.md SEC-2, SEC-21, OPS-31):
+ * built through the second factor part's own services. An authenticator app's secret and its recovery
+ * codes are handed back once, as the pages show them, so a spec can make the codes the person's app would.
+ *
+ * The caller sets who is acting, as with {@see SignInPagesFixture}.
+ */
+final readonly class SecondFactorPagesFixture
+{
+    /**
+     * @param  SignInPagesFixture  $signInPages  Makes a person with a password.
+     * @param  SecondFactorService  $factors  Sets a factor up.
+     * @param  SystemAdmins  $systemAdmins  Makes a system admin.
+     * @param  SignInLinks  $links  Makes a set-up link.
+     * @param  SignInAccounts  $accounts  Finds the person an address names.
+     * @param  SignInSessions  $sessions  Whether a role's powers are live in a session.
+     */
+    public function __construct(
+        private SignInPagesFixture $signInPages,
+        private SecondFactorService $factors,
+        private SystemAdmins $systemAdmins,
+        private SignInLinks $links,
+        private SignInAccounts $accounts,
+        private SignInSessions $sessions,
+    ) {}
+
+    /**
+     * A person with a password and an authenticator app set up.
+     *
+     * @param  string  $password  Their password, long enough for any account.
+     * @return array{person: Person, address: string, secret: string, recoveryCodes: list<string>}
+     *
+     * @throws \LogicException When the app cannot be set up.
+     */
+    public function withAuthenticator(string $password): array
+    {
+        $made = $this->signInPages->withPassword($password);
+        $secret = $this->factors->newAuthenticator($made['person'])->secret;
+        $setUp = $this->factors->setUpAuthenticator($made['person'], 'Sample phone', $secret, (new Google2FA)->getCurrentOtp($secret));
+        if ($setUp instanceof Refusal) {
+            throw new \LogicException('The sample authenticator app is set up.');
+        }
+
+        return [...$made, 'secret' => $secret, 'recoveryCodes' => $setUp->recoveryCodes];
+    }
+
+    /**
+     * A new system admin with no password and no second factor, and the path of their set-up link, as
+     * the command line makes one.
+     *
+     * @return array{person: Person, address: string, link: string}
+     */
+    public function systemAdminWithSetUpLink(): array
+    {
+        $made = $this->signInPages->withoutPassword();
+        $this->systemAdmins->make($made['person']);
+        $link = $this->links->issue($made['person'], LinkKind::SetUp)->address;
+
+        return [...$made, 'link' => (string) parse_url($link, PHP_URL_PATH)];
+    }
+
+    /**
+     * Whether the roles of the person who signs in with an address are live in their newest browser's
+     * sign-in session that is live.
+     *
+     * @param  string  $address  Their sign-in address.
+     */
+    public function rolePowersLive(string $address): bool
+    {
+        $person = $this->accounts->byAddress($address);
+        if ($person === null || ! $this->factors->isSetUp($person)) {
+            return false;
+        }
+        foreach ((new SignInSession)->newQuery()->where('person_id', $person->id)->where('kind', SignInSessionKind::Browser->value)->whereNull('ended_at')->orderByDesc('id')->get() as $session) {
+            if ($this->sessions->isLive($session)) {
+                return $this->sessions->rolePowersUntil($session) !== null;
+            }
+        }
+
+        return false;
+    }
+}

@@ -65,6 +65,7 @@ services:
         environment: *laravelStorage
         volumes:
             - serverStorage:/var/lib/makerhome/storage
+            - backups:/var/lib/makerhome/backups
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -103,6 +104,7 @@ services:
         environment: *laravelStorage
         volumes:
             - schedulerStorage:/var/lib/makerhome/storage
+            - backups:/var/lib/makerhome/backups
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -124,6 +126,7 @@ services:
         environment: *laravelStorage
         volumes:
             - workerStorage:/var/lib/makerhome/storage
+            - backups:/var/lib/makerhome/backups
         depends_on:
             mh-db:
                 condition: service_healthy
@@ -225,3 +228,10 @@ volumes:
     webhookWorkerStorage:
     # The unix sockets of the connector's listeners, shared by mh-web and mh-tunnel alone.
     tunnelSockets:
+    # Where the backups go: the folder backup destination's folder (OPS-34), at /var/lib/makerhome/backups
+    # in mh-server (the mh backup commands), mh-scheduler (the nightly backup and the weekly restore test)
+    # and mh-worker, the one path all three see. The folder is used only when it holds the marker file
+    # .mh-backup-folder (R85); in development the server's entrypoint places it. Production: a bind to a
+    # folder on another disk or a network drive, never on the server's own disk, where the operator places
+    # the marker once on the drive itself.
+    backups:
