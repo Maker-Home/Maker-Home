@@ -103,6 +103,7 @@ final readonly class SecurityPage extends SignInPageController
             'name' => $person->name,
             'signInAddress' => $this->signInAddresses->of($person)?->value,
             'leastLength' => $this->passwords->leastLength($person),
+            'suggestedLength' => $this->passwords->suggestedLength($person),
             'back' => $this->backOf($form->session()),
         ]);
     }

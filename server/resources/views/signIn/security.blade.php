@@ -10,7 +10,7 @@
     <p>Signed in as <span data-testid="signed-in-as">{{ $name }}</span>@if ($signInAddress !== null), with {{ $signInAddress }}@endif.</p>
     <section aria-labelledby="change-password">
         <h2 id="change-password">Change your password</h2>
-        <p>A password needs at least {{ $leastLength }} characters.</p>
+        <p>A password needs at least {{ $leastLength }} characters.@if ($suggestedLength !== null) We suggest {{ $suggestedLength }} or more.@endif</p>
         <form method="post" action="/signIn/security/password">
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
             <p>

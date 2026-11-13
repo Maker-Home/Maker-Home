@@ -34,6 +34,9 @@ final readonly class Passwords
     /** The most characters a password may have. */
     public const int GREATEST_LENGTH = 1000;
 
+    /** The length the pages suggest, where the least length asks for less (docs/design.md SEC-20, D191). */
+    public const int SUGGESTED_LENGTH = 15;
+
     /**
      * @param  ConnectionInterface  $database  The transaction a change runs in.
      * @param  Hasher  $hasher  Laravel's hasher.
@@ -109,6 +112,17 @@ final readonly class Passwords
         return $this->settings->integer($this->secondFactors->isSetUp($person)
             ? SignInPagesSettings::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR
             : SignInPagesSettings::PASSWORD_LEAST_LENGTH);
+    }
+
+    /**
+     * The length the pages suggest for the person's password; null where the least length already asks
+     * as much.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function suggestedLength(Person $person): ?int
+    {
+        return $this->leastLength($person) < self::SUGGESTED_LENGTH ? self::SUGGESTED_LENGTH : null;
     }
 
     /**

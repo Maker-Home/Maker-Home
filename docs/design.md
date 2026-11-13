@@ -1494,7 +1494,7 @@ Registration, joining, checkout and mailing list sign-up are on the public side,
 - **SEC-61 A lost second factor** (D118). A system admin resets an admin's lost second factor, and the reset takes effect at once: the person signs in and sets up a new one. No check of the person and no wait is required. The reset asks the system admin for a fresh proof of their own (SEC-59), is recorded (AUD-3), is told to the person on every channel they have (NTF-9), and is told to every system admin. A member's second factor is reset the same way. A system admin's own is reset by another system admin and, where no system admin can sign in, by the command line tool on the server (OPS-31).
 - **SEC-20 Passwords and links.**
   - Passwords are stored with a modern slow hash and checked against lists of known-breached passwords. Where those lists come from, and how they are kept current, is to confirm: an outside lookup would be one more provider (P3).
-  - A password has a least length and no rules about kinds of character. The length is a setting, starting at 15 characters where the password is the only factor and 8 where a second factor is always used (R28).
+  - A password has a least length and no rules about kinds of character. The length is a setting and starts at 8 characters, and a page that asks for a new password suggests 15 or more (D191). A second setting gives the length for a person who has a second factor, and starts the same.
   - Repeated wrong guesses slow down. They never lock the real member out.
   - Emailed sign-in and reset links work once and expire within minutes. A link signs in the browser that opens it, never the one that asked for it, and only after a press on the page it opens, which says what is about to happen (SEC-32).
   - A person who knows only someone's address cannot keep them from signing in. Asking for a new link does not cancel one that has not expired, and a browser that has signed in before as that person is not held to the limit on links for one address (SEC-7).
@@ -1894,6 +1894,7 @@ Development runs in containers defined with Docker Compose, in the arrangement t
 - **OPS-26 Development values only.** The committed compose files hold development values and never a real secret: production takes its secrets from the host's environment (SEC-4).
 - **OPS-27 Tests fit the same arrangement.** Unit and integration tests run from the host or inside the server container, against the containers' database, each run in a database of its own. The browser tests start their own test server inside the server container and drive it from the Playwright container. That container shares the server container's network and reaches the test server by host names ending in `.localhost`, one for the frontend and one for the server (R41). A browser keeps the sign-in cookies (SEC-18) only in a secure context, which those names are and a service name over plain HTTP is not.
 - **OPS-28 The tunnel's connector is one more service.** The connector runs as a container in the same arrangement, commented like the rest (OPS-25), with its credential from the environment (SEC-4). It makes outbound connections only: Cloudflare's connector needs port 7844 allowed out, for TCP and UDP. It reaches the web server on a listener of its own, which nothing else can reach (SEC-54). Development and the tests need no front.
+- **OPS-37 A sample admin signs in at once on a development machine** (D192). The sample data makes a system admin who signs in as `admin` with the password `admin`. There is no password to set up, no second factor is asked, and the role's powers are live, so a developer reaches every admin screen straight after installing. It exists on a development machine only, held by two checks that do not depend on each other: the sample data refuses to load anywhere else, and the sign-in pages accept this short sign-in only where the environment is named as a development machine. A real host is anything the system is not told is a development machine or a test run (SEC-4), so a host that says nothing refuses it.
 
 ## 18. Phases
 
@@ -2110,6 +2111,8 @@ In the order they were made.
 | D188 | Making a personal token asks the member for a fresh proof each time: their second factor where they have one, otherwise their password or a new emailed link. Being signed in is not enough. Confirms R63. |
 | D189 | An email address is the key by which the import matches a person from the other system to a person here. An email match is enough, and the name and the date of birth need not agree. |
 | D190 | The reference frontend shows its kit's dark theme by default. |
+| D191 | A password is at least 8 characters, and a page that asks for a new password suggests 15 or more. Replaces R28, which had 15 as the least. |
+| D192 | On a development machine a sample system admin signs in as `admin` with the password `admin`, with no password to set up and no second factor asked. It exists on a development machine only. |
 
 ### Proposed in this draft, not yet confirmed
 
@@ -2144,7 +2147,7 @@ These are the drafter's choices where the brief was silent. Each stands until so
 | R25 | Levels per area is confirmed as D58. Still proposed: three levels (view, work, manage) with a few permissions that stand apart; an age band is a limit that no role lifts; the starting table of roles | Section 13.3, question 52 |
 | R26 | Because nearly every Wild Apricot feature is in use, discount codes, donations and texts are planned for launch, not after | PAY-17, PAY-18, MSG-9 |
 | R27 | A member's sign-in session lasts for weeks while it is used. A role's powers last about twelve hours after the second factor, and thirty minutes idle. Those two figures are from NIST SP 800-63B and are to confirm against its current text | SEC-21 |
-| R28 | A password is at least 15 characters where it is the only factor and 8 where a second factor is always used, with no rules about kinds of character. From NIST SP 800-63B, to confirm against its current text | SEC-20 |
+| R28 | Replaced by D191. It proposed that a password be at least 15 characters where it is the only factor and 8 where a second factor is always used, with no rules about kinds of character, from NIST SP 800-63B | SEC-20 |
 | R29 | Withdrawn (D131). It proposed that a badge work for about a week without the phone going online | ACC-27 |
 | R30 | Ending every sign-in session of a person also revokes their enrollments | ACC-28 |
 | R31 | The caps on unknown codes at a reader are set so that a guesser gets a few hundred tries at most. The figures are chosen once each door's real traffic is known | ACC-25 |

@@ -55,10 +55,10 @@ final class NewPasswordTest extends SignInPagesTestCase
         $this->cookie = null;
 
         $page = $this->follow($this->browse('GET', $link));
-        $page->assertStatus(200)->assertSee('Choose a new password')->assertSee('at least 15 characters');
-        $short = $this->browse('POST', '/signIn/newPassword', ['password' => 'too short', 'passwordAgain' => 'too short']);
+        $page->assertStatus(200)->assertSee('Choose a new password')->assertSee('at least 8 characters. We suggest 15 or more.');
+        $short = $this->browse('POST', '/signIn/newPassword', ['password' => 'short 7', 'passwordAgain' => 'short 7']);
         $this->assertSame('/signIn/newPassword', $this->pathOf($short));
-        $this->follow($short)->assertSee('A password has at least 15 characters.');
+        $this->follow($short)->assertSee('A password has at least 8 characters.');
         $set = $this->browse('POST', '/signIn/newPassword', ['password' => 'the password after the reset', 'passwordAgain' => 'the password after the reset']);
 
         $this->assertSame('/signIn/security', $this->pathOf($set));

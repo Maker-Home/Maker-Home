@@ -41,6 +41,8 @@ final class PasswordsTest extends TestCase
         $this->assertNull($passwords->refusalOf($alone, str_repeat('a', 15)), 'Any characters will do.');
         $this->assertNull($passwords->refusalOf($withFactor, 'eight ch'));
         $this->assertNotNull($passwords->refusalOf($withFactor, 'seven c'));
+        $this->assertNull($passwords->suggestedLength($alone), 'A least length that already asks as much is not topped by a suggestion.');
+        $this->assertSame(15, $passwords->suggestedLength($withFactor));
         $this->assertNotNull($passwords->refusalOf($alone, str_repeat('b', Passwords::GREATEST_LENGTH + 1)));
     }
 

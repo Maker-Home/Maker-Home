@@ -51,7 +51,7 @@ final class SignInPagesSettings
         self::RESET_LINK_SECONDS => [900, 60],
         self::FRESH_PROOF_LINK_SECONDS => [600, 60],
         self::SIGN_IN_ADDRESS_LINK_SECONDS => [86_400, 600],
-        self::PASSWORD_LEAST_LENGTH => [15, 8],
+        self::PASSWORD_LEAST_LENGTH => [8, 8],
         self::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR => [8, 8],
         self::WRONG_PASSWORDS_BEFORE_SLOWING => [5, 1],
     ];

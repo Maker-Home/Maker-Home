@@ -7,7 +7,7 @@
 @section('title', $setUp ? 'Set your password' : 'Choose a new password')
 
 @section('content')
-    <p>Your password needs at least {{ $leastLength }} characters. Any characters will do: a few words make a good one.</p>
+    <p>Your password needs at least {{ $leastLength }} characters.@if ($suggestedLength !== null) We suggest {{ $suggestedLength }} or more.@endif Any characters will do: a few words make a good one.</p>
     <form method="post" action="/signIn/newPassword">
         <input type="hidden" name="_token" value="{{ csrf_token() }}">
         <p>

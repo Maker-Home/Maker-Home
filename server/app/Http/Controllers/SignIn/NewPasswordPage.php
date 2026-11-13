@@ -67,7 +67,11 @@ final readonly class NewPasswordPage extends SignInPageController
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 
-        return $this->page('signIn.newPassword', ['setUp' => $link->kind === LinkKind::SetUp, 'leastLength' => $this->passwords->leastLength($person)]);
+        return $this->page('signIn.newPassword', [
+            'setUp' => $link->kind === LinkKind::SetUp,
+            'leastLength' => $this->passwords->leastLength($person),
+            'suggestedLength' => $this->passwords->suggestedLength($person),
+        ]);
     }
 
     /**
