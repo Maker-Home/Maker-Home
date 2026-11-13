@@ -310,6 +310,7 @@ A renewal that has already failed is W-6: the card entered from its link is save
 3. Every reader refuses the person from that moment. Every sign-in session of theirs ends, and their personal tokens stop working. Their badge enrollments are not revoked. While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
 4. To reinstate, the same in reverse, with a fresh proof again. Standing returns to whatever the dates give, and the badge works again. While Wild Apricot is still used, their membership there is made to match that standing again (MIG-42).
 
+**Goes wrong:** the person is already suspended (refused; their page shows the suspension that holds, with its reason and who gave it).
 **Needs:** MEM-10, ACC-2, ACC-28, API-18, SEC-2, SEC-3, SEC-21, SEC-59, MIG-42.
 
 ### W-15 Recording an outside payment, and refunding
@@ -839,7 +840,9 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 
 Where the address that bounced is the one they sign in with, changing it is W-110.
 
-**Needs:** MSG-6, NTF-6, QUE-3.
+An address whose owner marked a message as spam goes on the list too. It still gets the security notices that go everywhere. An address leaves the list when its owner uses a link they asked for on the sign-in pages, and in no other way.
+
+**Needs:** MSG-6, NTF-6, NTF-9, QUE-3.
 
 ### W-59 Choosing how to be notified
 1. The member opens their preferences and picks channels per kind of notification.
@@ -855,14 +858,15 @@ Where the address that bounced is the one they sign in with, changing it is W-11
 
 A course's own channel is named in W-34 and filled in W-95.
 
-**Goes wrong:** no Slack account has that email address (the member shows on the admins' list of people with no account, and an admin can tie the two by hand); the workspace's Slack plan does not let the system add or remove people (admins get a one-step prompt for each instead).
+**Goes wrong:** no Slack account has that email address (the member shows on the admins' list of people with no account, and an admin can tie the two by hand); the account is already tied to another person (refused); the workspace's Slack plan does not let the system add or remove people (admins get a one-step prompt for each instead).
 **Needs:** SLK-2, SLK-3, SLK-4.
 
 ### W-61 Addressing a notification to a Slack channel
 1. A system admin opens a notification in the catalogue and adds a Slack channel to who it is sent to, with the wording, and sends a test. It is the same screen that sets its email and text wording.
 2. From then on each occurrence posts there. Nothing personal can be addressed to a public channel.
 
-**Needs:** SLK-5, SLK-9.
+**Goes wrong:** the test cannot be sent (the admin is told so, and it is never shown as sent).
+**Needs:** NTF-1, SLK-5, SLK-9.
 
 ## Sign-in, directory and pages
 
@@ -1012,11 +1016,12 @@ An app that other people use is W-100.
 1. Every night a scheduled job backs up the database, encrypts the backup and sends it to the destination set in settings, which for now is a folder. The copy of the audit trail leaves the server the same way.
 2. An admin screen shows the last good backup and the last tested restore.
 3. To test a restore, a system admin runs the command for it on the server. It restores a backup into a scratch database and checks it.
+4. When a backup is needed for real, as after a lost server, a system admin restores it with the command for that, into a new and empty database and never over the live one (proposed, OPS-35).
 
 Getting a copy off the premises is left to how that folder is set up, and a destination off the site is added later (OPS-34). Who watches the backups and who holds the keys is the hackerspace's own procedure (D139).
 
 **Ends with:** a backup in the folder every night, and a restore that is known to work.
-**Goes wrong:** a backup fails, or the last good one is older than the set time (a fault in the system faults queue, W-62).
+**Goes wrong:** a backup fails, or the last good one is older than the set time (a fault in the system faults queue, W-62); the drive the folder is on is not mounted (the backup is refused and reported, and nothing is written to the server's own disk in its place).
 **Needs:** OPS-3, OPS-12, OPS-14, OPS-30, OPS-31, OPS-34 to OPS-36, AUD-6, QUE-3.
 
 ### W-65 Giving a volunteer a role
@@ -1026,8 +1031,10 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 4. They give a fresh proof (W-108). The role is given at once and recorded. When the role is system admin, the board is told afterwards.
 5. The volunteer sets up a second factor before the role's powers start: a code from an authenticator app, or a passkey or security key, whichever they choose (W-109).
 
+When a role ends or its holder is suspended, an integration key they made with chosen permissions holds only what they still hold. A system admin who holds those permissions replaces the key to take it over (PRM-12).
+
 **Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused).
-**Needs:** PRM-2 to PRM-7, SEC-2, SEC-3, SEC-11, SEC-59.
+**Needs:** PRM-2 to PRM-7, PRM-12, SEC-2, SEC-3, SEC-11, SEC-59.
 
 ### W-88 Changing what a role or an age band may do
 **Who:** a system admin. **Starts when:** the board changes who is permitted what.
@@ -1168,6 +1175,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 4. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23).
 5. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9).
 
+**Goes wrong:** a source record's email address is held here only as an address nobody confirmed, or by two people (the record is listed as not placed, for an admin to link by hand); a run is cut short (it is failed, and the next run brings what it missed).
 **Needs:** MIG-2, MIG-3, MIG-6, MIG-9, MIG-22, MIG-23, MIG-25, MIG-29, MIG-30, MSG-11, DIR-5, CNT-6, CERT-12.
 
 ### W-72 Members claim their records
