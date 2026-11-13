@@ -18,6 +18,7 @@ The status line at the top of `docs/design.md` says what stage the project is at
 | Path | What it holds | Open it |
 |---|---|---|
 | `README.md` | The entry point for people: what the project is, and to read the overview first | When the list of documents or folders changes |
+| `LICENSE` | The text of the license the code is under (`docs/design.md` D181). It is the license's own text and is never edited, so the date and the names in it stay | To read the terms |
 | `docs/overview.md` | The plan in brief, for people. Its appendices are the reference lists: every feature, the Wild Apricot checklist, the other systems in use, ideas held for later | First, and whenever explaining the project |
 | `docs/design.md` | The specification: how the hackerspace runs today, principles, vocabulary, numbered requirements, decisions, open questions, sources | Before changing or relying on any requirement |
 | `docs/workflows.md` | Every workflow step by step, each naming the requirements it needs | To check that a requirement is complete, or to add one |
@@ -43,6 +44,8 @@ docker compose up -d                Start the containers
 | The web server | 8190 for HTTP and 8191 for HTTPS, as `server.localhost` (the API and the sign-in pages) and `frontend.localhost` (the reference frontend) |
 | PostgreSQL | 8432 |
 | The debugger | 9103 |
+
+The web server's ports and PostgreSQL's are published on the host's loopback address only.
 
 ## Rules a session breaks unless told
 - **Coding conventions are in `docs/codingStandards.md` and nowhere else.** This file never restates one.

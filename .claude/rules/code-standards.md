@@ -9,6 +9,7 @@ paths:
   - "tests/**"
   - "dev/**"
   - "compose*.yml"
+  - "mh"
 ---
 
 The coding standards for this project are `docs/codingStandards.md`. Read that document before writing or changing any code, test or code sample, and follow it.

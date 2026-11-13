@@ -1,6 +1,6 @@
 # api
 
-The API contract: `openapi.json`, one OpenAPI 3.1 document that describes every operation. It is generated. `mh api generate` writes it from the server's code, and nobody edits it by hand (`docs/design.md` API-1). To add or change an operation, change its route under `server/routes/api/`, or its controller, form request or resource class, and run the command again. A test fails when the committed file differs from what the command would write. A check fails a change that would break a client built on the last released contract (`docs/design.md` API-2).
+The API contract: `openapi.json`, one OpenAPI 3.1 document that describes every operation. It is generated. `mh api generate` writes it from the server's code, and nobody edits it by hand (`docs/design.md` API-1). To add or change an operation, change its route under `server/routes/api/`, or its controller, form request or resource class, and run the command again. A test fails when the committed file differs from what the command would write. A check fails a change that would break a client built on the last released contract, `openapi.released.json`, which only `mh api release` writes (`docs/design.md` API-2).
 
 The layout of the repository and the rules for everything in this folder are in `docs/codingStandards.md`.
 
