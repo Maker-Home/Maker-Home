@@ -29,11 +29,7 @@ test('the server answers an unknown API address with the refusal envelope', asyn
     await expectRefusal(await request.get(`${stage.serverUrl}/api/v1/noSuchThing`), 404, 'notFound');
 });
 
-/** Why the people fixture cannot run on the stage yet: switch the two tests below on with the hooks part. */
-const NO_HOOK_ANNOUNCER = 'The people part announces every person it makes, and the server has no hook announcer until the hooks part is built.';
-
 test('setup recorded the person it made, by public id', async () => {
-    test.fixme(true, NO_HOOK_ANNOUNCER);
     const { person } = readTestData();
 
     expect(person).toMatchObject({ type: 'Person' });
@@ -41,7 +37,6 @@ test('setup recorded the person it made, by public id', async () => {
 });
 
 test('the fixture address builds a person through the people part and answers its public id', async ({ request }) => {
-    test.fixme(true, NO_HOOK_ANNOUNCER);
     const first = await runFixture(request, 'person', 'person', { age: 40 });
     const second = await runFixture(request, 'person', 'person', { age: 40 });
 
