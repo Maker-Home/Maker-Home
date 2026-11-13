@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\People;
+
+use App\Enums\SettingType;
+use App\Support\SettingDeclaration;
+use App\Support\System\SystemSettings;
+
+/**
+ * The settings the people part reads (docs/design.md AGE-2, OPS-9).
+ *
+ * `ageBands` is declared here: the age each band starts at, youngest first, starting at 0, with the
+ * default bands under 16, 16 to 17, and 18 and over (D42). Its check and its reader are one function,
+ * {@see self::ageBands()}, so a value the check lets through is always one the reader can read. The
+ * organization's time zone is the system part's setting and only read here.
+ */
+final class PeopleSettings
+{
+    /** The age bands. */
+    public const string AGE_BANDS = 'ageBands';
+
+    /** The organization's time zone, an IANA name, declared by the system part. */
+    public const string TIME_ZONE = SystemSettings::ORGANIZATION_TIME_ZONE;
+
+    /**
+     * The settings this part declares.
+     *
+     * @return list<SettingDeclaration>
+     */
+    public static function declarations(): array
+    {
+        return [
+            new SettingDeclaration(self::AGE_BANDS, SettingType::Structured, [0, 16, 18]),
+        ];
+    }
+
+    /**
+     * What each setting this part declares must be beyond its type, by name: given a value, what is
+     * wrong with it, or null.
+     *
+     * @return array<string, \Closure(string|int|bool|array<array-key, mixed>): ?string>
+     */
+    public static function checks(): array
+    {
+        return [
+            self::AGE_BANDS => static function (string|int|bool|array $starts): ?string {
+                $bands = is_array($starts) ? self::ageBands($starts) : 'The age bands are a list of ages.';
+
+                return is_string($bands) ? $bands : null;
+            },
+        ];
+    }
+
+    /**
+     * The bands a stored value of `ageBands` makes, or what is wrong with it: a list of whole numbers of
+     * years, the first 0, each greater than the one before.
+     *
+     * @param  array<array-key, mixed>  $starts  The value as stored.
+     * @return list<AgeBand>|string The bands, youngest first, or the problem, for the person who set it.
+     */
+    public static function ageBands(array $starts): array|string
+    {
+        if (! array_is_list($starts) || $starts === []) {
+            return 'The age bands are a list of the age each band starts at, youngest first.';
+        }
+        if ($starts[0] !== 0) {
+            return 'The first age band starts at 0.';
+        }
+        $bands = [];
+        foreach ($starts as $index => $from) {
+            $until = $starts[$index + 1] ?? null;
+            if (! is_int($from) || ($until !== null && ! is_int($until))) {
+                return 'An age band starts at a whole number of years.';
+            }
+            if ($until !== null && $until <= $from) {
+                return 'Each age band starts at a greater age than the one before.';
+            }
+            $bands[] = new AgeBand($from, $until);
+        }
+
+        return $bands;
+    }
+}

@@ -58,6 +58,7 @@ final readonly class CatalogueBlock
         Permission::SystemProviderChangeKeys,
         Permission::SystemWebhookSubscriptionManage,
         Permission::SystemJobSchedule,
+        Permission::SystemAddressBlock,
         Permission::SystemSettingManage,
         Permission::SystemQueueWork,
     ];

@@ -9,8 +9,8 @@ namespace App\Console\Front;
  * bootstrap sets each run up and takes it down (docs/codingStandards.md, How tests are run).
  *
  * `phpunit` runs the server's two suites, then the frontend's when it has a `phpunit.xml`, each stopping
- * the command at its failure, where the database driver is ({@see Workplace}). `unit` and `integration`
- * name the suites `Unit` and `Feature`. The whole run asks for a coverage report when a coverage driver
+ * the command at its failure: the server's where the database driver is, the frontend's here or in its
+ * own container ({@see Workplace}). `unit` and `integration` name the suites `Unit` and `Feature`. The whole run asks for a coverage report when a coverage driver
  * is there; a named suite runs without one. Arguments after the suite go to PHPUnit unchanged. It brings
  * `vendor/` up to the lock file first. `sandbox` runs the group of tests that call providers' sandboxes,
  * which no other run includes. `e2e` hands over to the browser stage, and `all` runs PHPUnit and then the
@@ -81,15 +81,18 @@ final readonly class TestCommand
      */
     private function runSuites(array $arguments, bool $coverage): int
     {
-        foreach (self::PROJECTS as $project) {
-            $folder = $this->workplace->root.'/'.$project;
-            if (! is_file($folder.'/phpunit.xml')) {
+        $projects = array_values(array_filter(self::PROJECTS, fn (string $project): bool => is_file($this->workplace->root.'/'.$project.'/phpunit.xml')));
+        $narrowed = count($projects) > 1 && $this->narrows($arguments);
+        $matched = false;
+        foreach ($projects as $project) {
+            $this->bringPackagesUpToDate($project);
+            if ($narrowed && ! $this->holdsAMatch($project, $arguments)) {
                 continue;
             }
-            $this->bringPackagesUpToDate($project);
+            $matched = true;
             $environment = [];
             $report = [];
-            if ($coverage && ($this->workplace->usesContainer() || $this->host->hasExtension('xdebug') || $this->host->hasExtension('pcov'))) {
+            if ($coverage && ($this->workplace->usesContainerFor($project) || $this->host->hasExtension('xdebug') || $this->host->hasExtension('pcov'))) {
                 $environment['XDEBUG_MODE'] = 'coverage';
                 $report = ['--coverage-html', 'tests/coverage', '--coverage-text'];
             } elseif ($coverage) {
@@ -104,8 +107,57 @@ final readonly class TestCommand
                 $this->terminal->line("Coverage report: {$project}/tests/coverage/index.html");
             }
         }
+        if (! $matched) {
+            $this->terminal->error('mh test: no project has a test these arguments match.');
+
+            return ExitCode::Error->value;
+        }
 
         return ExitCode::Success->value;
+    }
+
+    /**
+     * Whether the arguments choose tests beyond a suite: anything but `--testsuite <name>` and
+     * `--no-coverage`.
+     *
+     * @param  list<string>  $arguments  Arguments for PHPUnit.
+     */
+    private function narrows(array $arguments): bool
+    {
+        $rest = [];
+        for ($index = 0; $index < count($arguments); $index++) {
+            if ($arguments[$index] === '--testsuite') {
+                $index++;
+
+                continue;
+            }
+            if ($arguments[$index] !== '--no-coverage') {
+                $rest[] = $arguments[$index];
+            }
+        }
+
+        return $rest !== [];
+    }
+
+    /**
+     * Whether a project holds a test the arguments match, by asking PHPUnit for the list. A project
+     * PHPUnit cannot list for these arguments (a path it does not have) holds none. A skipped project is
+     * said on the terminal.
+     *
+     * @param  string  $project  The project's folder.
+     * @param  list<string>  $arguments  Arguments for PHPUnit.
+     */
+    private function holdsAMatch(string $project, array $arguments): bool
+    {
+        $listing = $this->workplace->capture(['php', 'vendor/bin/phpunit', '--list-tests', ...$arguments], $project);
+        if ($listing->exitCode === 0 && preg_match('/^ - /m', $listing->output) === 1) {
+            return true;
+        }
+        $lines = array_values(array_filter(array_map(trim(...), explode("\n", $listing->output)), static fn (string $line): bool => $line !== ''));
+        $why = $listing->exitCode === 0 || $lines === [] ? '' : ' ('.$lines[count($lines) - 1].')';
+        $this->terminal->line("No test in {$project} matches; its suites were skipped{$why}.");
+
+        return false;
     }
 
     /**
@@ -125,6 +177,13 @@ final readonly class TestCommand
         $exit = $this->workplace->run(['composer', 'install', '--no-interaction'], $project);
         if ($exit !== 0) {
             $this->terminal->error("composer install failed in {$project}/ (exit {$exit}); the run may use old packages.");
+
+            return;
+        }
+        // An install that changes nothing leaves installed.json as it was, so mark the packages as
+        // matching the lock file, or every later run would install again.
+        if (is_file($installed)) {
+            touch($installed);
         }
     }
 

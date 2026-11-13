@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\System;
+
+use App\Contracts\CallerIdentifier;
+use App\Contracts\FreshProofVerifier;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
+use App\Enums\SettingType;
+use App\Http\Requests\Audit\ListAuditEntriesRequest;
+use App\Http\Requests\Audit\ListLogEntriesRequest;
+use App\Http\Requests\PagedListRequest;
+use App\Http\Requests\Settings\PatchSettingRequest;
+use App\Http\Requests\Settings\SetSettingRequest;
+use App\Support\Api\Caller;
+use App\Support\PublicId;
+use App\Support\PublicIdGenerator;
+use App\Support\SettingDeclaration;
+use App\Support\SettingDeclarations;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
+use Tests\Support\Api\ScriptedCallerIdentifier;
+use Tests\Support\Api\ScriptedFreshProofs;
+
+/**
+ * The base of the settings, system and audit operations' tests: callers named by bearer token, the
+ * parts' own permission fake, fresh proofs the test gives, and settings declared under names of each
+ * test's own, since the run's settings table keeps what every earlier test stored.
+ */
+abstract class SystemTestCase extends ApiTestCase
+{
+    protected ScriptedCallerIdentifier $callers;
+
+    protected SystemPermissions $permissions;
+
+    protected ScriptedFreshProofs $proofs;
+
+    protected PublicIdGenerator $ids;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->callers = new ScriptedCallerIdentifier;
+        $this->permissions = new SystemPermissions;
+        $this->proofs = new ScriptedFreshProofs;
+        $this->proofs->given = true;
+        $this->app->instance(CallerIdentifier::class, $this->callers);
+        $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $this->ids = $this->app->make(PublicIdGenerator::class);
+    }
+
+    /**
+     * Call an operation, as the base class does, and then forget the form request the call bound, which
+     * the API layer's input step would otherwise hand to the next call within this one application.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        foreach ([PagedListRequest::class, SetSettingRequest::class, PatchSettingRequest::class, ListAuditEntriesRequest::class, ListLogEntriesRequest::class] as $formRequest) {
+            $this->app->forgetInstance($formRequest);
+        }
+
+        return $response;
+    }
+
+    /**
+     * A person signed in with a token of the given scope, holding the permissions given; the token is
+     * the person's id.
+     *
+     * @param  list<Permission>  $permissions  What the person holds.
+     * @param  TokenScope  $scope  The token's scope.
+     * @return array{0: PublicId, 1: array<string, string>} The person, and the header that names them.
+     */
+    protected function person(array $permissions = [], TokenScope $scope = TokenScope::Everything): array
+    {
+        $personId = $this->ids->next();
+        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+        $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
+        foreach ($permissions as $permission) {
+            $this->permissions->hold($personId, $permission);
+        }
+
+        return [$personId, ['Authorization' => 'Bearer '.$personId->value]];
+    }
+
+    /**
+     * Declare a setting under a name no other test uses.
+     *
+     * @param  SettingType  $type  Its type.
+     * @param  string|int|bool|array<array-key, mixed>  $default  Its default.
+     * @param  bool  $secret  Whether it is a secret.
+     */
+    protected function declareSetting(SettingType $type, string|int|bool|array $default, bool $secret = false): SettingDeclaration
+    {
+        $declaration = new SettingDeclaration('sample'.$this->ids->next()->value, $type, $default, $secret);
+        $this->app->make(SettingDeclarations::class)->declare($declaration);
+
+        return $declaration;
+    }
+}

@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Stage;
+
+use App\Contracts\ActorContext;
+use App\Enums\ActorKind;
+use App\Enums\ActorOrigin;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\CredentialKind;
+use App\Enums\LogContextKey;
+use App\Support\Api\AddressFacts;
+use App\Support\Api\RefusalResponse;
+use App\Support\Audit\Actor;
+use App\Support\Refusal;
+use App\Support\Stage\FixtureAnswer;
+use App\Support\Stage\FixtureCaller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Log\Context\Repository as Context;
+
+/**
+ * The browser stage's fixture address, `POST /stage/fixtures/{fixture}/{method}` (docs/codingStandards.md,
+ * Browser tests): a spec builds what it needs through production code, by running one method of a
+ * fixture class ({@see FixtureCaller}). It is not an operation of the API and is in no contract: its
+ * route exists in the testing environment alone (App\Providers\StageServiceProvider).
+ *
+ * The body is `{"arguments": {...}}`, the method's arguments by name; the answer is `{"made": ...}`, each
+ * record in it as its type and its public id. The fixture runs as the system acting at the stage's
+ * request, so every record it writes is audited as any other.
+ */
+final readonly class RunFixture
+{
+    /** What the audit trail records as the cause of what a fixture writes. */
+    public const string CAUSE = 'browserStage';
+
+    /**
+     * @param  FixtureCaller  $fixtures  Runs the fixture.
+     * @param  ActorContext  $actors  Who is acting while it runs.
+     * @param  Context  $context  Laravel's Context, which holds the request id.
+     */
+    public function __construct(
+        private FixtureCaller $fixtures,
+        private ActorContext $actors,
+        private Context $context,
+    ) {}
+
+    /**
+     * Run the fixture.
+     *
+     * @param  Request  $request  The request.
+     * @param  string  $fixture  The fixture's name, lowerCamelCase.
+     * @param  string  $method  The method's name.
+     * @return JsonResponse|RefusalResponse What it made; notFound for a fixture or method that cannot be
+     *                                      called, malformed for a body or arguments that do not fit.
+     */
+    public function __invoke(Request $request, string $fixture, string $method): JsonResponse|RefusalResponse
+    {
+        $body = $request->json()->all();
+        $arguments = $body['arguments'] ?? [];
+        if (! is_array($arguments) || array_diff(array_keys($body), ['arguments']) !== []) {
+            return new RefusalResponse(new Refusal(RefusalCode::Malformed, 'The fixture was called wrongly.', 'The body is {"arguments": {...}}, the arguments by name.'));
+        }
+        $requestId = $this->context->get(LogContextKey::RequestId->value);
+        $actor = new Actor(
+            ActorOrigin::Request,
+            ActorKind::System,
+            CredentialKind::None,
+            is_string($requestId) ? $requestId : null,
+            cause: self::CAUSE,
+            connectionAddress: AddressFacts::of($request)->connectionAddress,
+        );
+        $answer = $this->actors->actingAs($actor, fn (): FixtureAnswer|Refusal => $this->fixtures->call($fixture, $method, $arguments));
+
+        return $answer instanceof Refusal ? new RefusalResponse($answer) : new JsonResponse(['made' => $answer->made]);
+    }
+}

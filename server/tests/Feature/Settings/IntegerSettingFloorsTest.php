@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Settings;
+
+use App\Enums\SettingType;
+use App\Services\Database\DiskGuard;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use Tests\TestCase;
+
+/**
+ * Every whole-number setting has a floor its part registered beside its declaration (docs/design.md
+ * OPS-16): a size, a limit, a count of days or seconds that the part cannot work with is refused before it
+ * is stored, so one mistaken setSetting cannot take the server out with no way back through the API.
+ */
+final class IntegerSettingFloorsTest extends TestCase
+{
+    /** The whole-number settings for which nothing, 0, is a value the part works with. */
+    private const array ZERO_WORKS = [DiskGuard::MARGIN_SETTING];
+
+    public function test_every_declared_whole_number_refuses_what_its_part_cannot_work_with(): void
+    {
+        $checks = $this->app->make(SettingChecks::class);
+        $unguarded = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            if ($declaration->type !== SettingType::Integer) {
+                continue;
+            }
+            $this->assertNull($checks->problem($name, $declaration->default), "The default of {$name} passes its own check.");
+            if ($checks->problem($name, -1) === null) {
+                $unguarded[] = "{$name} takes -1";
+            }
+            if (! in_array($name, self::ZERO_WORKS, true) && $checks->problem($name, 0) === null) {
+                $unguarded[] = "{$name} takes 0";
+            }
+        }
+
+        $this->assertSame([], $unguarded, 'Each part registers a floor with SettingChecks beside its declaration.');
+    }
+
+    public function test_a_floor_refuses_below_it_and_takes_it(): void
+    {
+        $check = SettingChecks::atLeast(1);
+
+        $this->assertNull($check(1));
+        $this->assertSame('This setting is a whole number of at least 1.', $check(0));
+        $this->assertNotNull($check(-1));
+    }
+}

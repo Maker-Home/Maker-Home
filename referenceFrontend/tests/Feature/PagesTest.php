@@ -1,0 +1,342 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\ApiClient\Refusal;
+use App\Http\Middleware\ContentSecurityHeaders;
+use App\Services\Api\RefusalsForPeople;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\Admin\AdminMenu;
+use App\Support\Admin\AdminMenuEntry;
+use App\Support\Api\ShownRefusal;
+use App\Support\SignIn\TokenGrant;
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+use Tests\Support\MemoryLogger;
+use Tests\TestCase;
+
+/**
+ * The pages and the layer every request passes through: the policy, the one cookie, no-store for a
+ * signed-in person, the link to the source, the three faces and the component page.
+ */
+final class PagesTest extends TestCase
+{
+    /**
+     * Every page a browser can open now, and whether it needs a person signed in.
+     *
+     * @return array<string, array{0: string, 1: bool}>
+     */
+    public static function pages(): array
+    {
+        return [
+            'the public home page' => ['/', false],
+            'the component page' => ['/components', false],
+            'the component page in the portal layout' => ['/components/portal', false],
+            'the component page in the admin layout' => ['/components/admin', false],
+            'a page that does not exist' => ['/noSuchPage', false],
+            'the portal home page' => ['/portal', true],
+            'the admin home page' => ['/admin', true],
+        ];
+    }
+
+    /**
+     * @param  string  $path  The page.
+     * @param  bool  $signedIn  Whether a person is signed in.
+     */
+    #[DataProvider('pages')]
+    public function test_every_page_carries_the_policy_the_source_link_and_nothing_inline(string $path, bool $signedIn): void
+    {
+        if ($signedIn) {
+            $this->signIn();
+        }
+
+        $response = $this->get($path);
+
+        $this->assertContains($response->getStatusCode(), [200, 404]);
+        $response->assertHeader('Content-Security-Policy', ContentSecurityHeaders::POLICY);
+        $html = (string) $response->getContent();
+        $this->assertStringContainsString('href="https://source.mh.test/makerhome"', $html);
+        $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
+        $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
+        $this->assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
+        $this->assertDoesNotMatchRegularExpression('/(src|href)="(https?:)?\/\/(?!source\.mh\.test\/|localhost[\/"])/i', $html, 'Nothing from another host.');
+        $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/vendor/tabler/tabler\.min\.css\?v=\d+">#', $html);
+        $this->assertMatchesRegularExpression('#<script src="/assets/vendor/tabler/tabler\.min\.js\?v=\d+" defer></script>#', $html);
+        $response->assertHeader('MH-Request-Id');
+    }
+
+    public function test_the_frontend_sets_exactly_one_cookie_the_session_under_the_host_prefix(): void
+    {
+        $cookies = $this->get('/')->headers->getCookies();
+
+        $this->assertCount(1, $cookies);
+        $cookie = $cookies[0];
+        $this->assertSame('__Host-mhSession', $cookie->getName());
+        $this->assertTrue($cookie->isSecure());
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertSame('/', $cookie->getPath());
+        $this->assertNull($cookie->getDomain());
+        $this->assertSame(Cookie::SAMESITE_LAX, $cookie->getSameSite());
+    }
+
+    public function test_a_form_post_sets_only_the_session_cookie_too(): void
+    {
+        $this->signIn();
+        $this->fakeRevocation();
+
+        $names = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $this->post('/signOut')->headers->getCookies());
+
+        $this->assertSame(['__Host-mhSession'], $names);
+    }
+
+    public function test_the_session_cookie_names_an_entry_and_holds_no_token(): void
+    {
+        $this->signIn('theAccessToken');
+
+        $response = $this->get('/portal');
+
+        $this->assertStringNotContainsString('theAccessToken', (string) $response->getContent());
+        self::assertTheOneCookieNamesASession($response);
+    }
+
+    public function test_a_signed_in_persons_pages_are_not_stored_and_anyone_elses_may_be(): void
+    {
+        $this->assertStringNotContainsString('no-store', (string) $this->get('/')->headers->get('Cache-Control'));
+
+        $this->signIn();
+
+        $this->get('/')->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/portal')->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    public function test_a_419_answered_to_a_signed_in_person_is_not_stored(): void
+    {
+        $this->signIn();
+        $this->fakeRevocation();
+        // The forgery check lets every request through in the testing environment; outside it, it checks.
+        $this->app->instance('env', 'local');
+
+        $response = $this->post('/signOut');
+
+        $response->assertStatus(419)->assertSee('data-testid="errorPage"', false);
+        $response->assertHeader('Cache-Control', 'no-store, private');
+        Http::assertNothingSent();
+    }
+
+    public function test_a_404_answered_to_a_signed_in_person_is_not_stored_and_shows_them_signed_in(): void
+    {
+        $this->signIn();
+
+        $response = $this->get('/noSuchPage/at/all');
+
+        $response->assertNotFound()->assertSee('Page not found')->assertSee('Your portal');
+        $response->assertHeader('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * Every status Laravel ships a page of its own for, and others.
+     *
+     * @return array<string, array{0: int}>
+     */
+    public static function errorStatuses(): array
+    {
+        return array_combine(
+            array_map(static fn (int $status): string => 'status '.$status, [400, 401, 402, 403, 404, 405, 419, 422, 429, 500, 502, 503]),
+            array_map(static fn (int $status): array => [$status], [400, 401, 402, 403, 404, 405, 419, 422, 429, 500, 502, 503]),
+        );
+    }
+
+    /**
+     * @param  int  $status  The status the page answers.
+     */
+    #[DataProvider('errorStatuses')]
+    public function test_every_error_status_is_the_frontends_own_page_in_its_layout_with_nothing_inline(int $status): void
+    {
+        Route::middleware('web')->get('/answerWith/{status}', static function (string $status): never {
+            throw new HttpException((int) $status);
+        });
+
+        self::assertTheFrontendsErrorPage($this->get('/answerWith/'.$status), $status);
+    }
+
+    public function test_an_unexpected_failure_is_the_frontends_500_page(): void
+    {
+        config(['frontend.sign_in_url' => '']);
+
+        self::assertTheFrontendsErrorPage($this->get('/signIn'), 500);
+    }
+
+    public function test_every_error_page_laravel_ships_has_the_frontends_in_front_of_it(): void
+    {
+        $shipped = glob($this->app->basePath('vendor/laravel/framework/src/Illuminate/Foundation/Exceptions/views/[0-9]*.blade.php')) ?: [];
+
+        $this->assertNotEmpty($shipped);
+        foreach ($shipped as $page) {
+            $this->assertFileExists(resource_path('views/errors/'.basename($page)));
+        }
+    }
+
+    public function test_the_portal_and_the_admin_screens_send_nobody_signed_in_to_sign_in_and_back(): void
+    {
+        $this->get('/portal')->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
+        $this->get('/admin')->assertRedirect('http://localhost/signIn?returnTo=%2Fadmin');
+    }
+
+    public function test_each_face_has_its_own_layout_and_navigation(): void
+    {
+        $this->get('/')->assertOk()->assertSee('data-testid="publicNavigation"', false)->assertSee('Sign in');
+
+        $this->signIn();
+
+        $this->get('/')->assertSee('Your portal');
+        $this->get('/portal')->assertOk()->assertSee('data-testid="portalNavigation"', false)->assertSee('Sign out');
+        $this->get('/admin')->assertOk()->assertSee('data-testid="adminNavigation"', false)->assertSee('aria-current="page"', false);
+    }
+
+    public function test_the_admin_menu_shows_what_service_providers_added_in_their_order(): void
+    {
+        $this->app->afterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
+            $menu->add(new AdminMenuEntry('Components', 'kit.components', 50));
+        });
+        $this->signIn();
+
+        $html = (string) $this->get('/admin')->getContent();
+
+        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Home</span>.*<span class="nav-link-title">Components</span>#s', $html);
+        $this->assertStringContainsString('href="http://localhost/components"', $html);
+    }
+
+    public function test_the_component_page_shows_each_component_in_each_face(): void
+    {
+        foreach (['' => 'publicNavigation', '/portal' => 'portalNavigation', '/admin' => 'adminNavigation'] as $face => $navigation) {
+            $response = $this->get('/components'.$face)->assertOk();
+
+            foreach ([$navigation, 'buttons', 'form', 'alerts', 'table', 'modal', 'refusal'] as $testId) {
+                $response->assertSee('data-testid="'.$testId.'"', false);
+            }
+        }
+        $this->get('/components/other')->assertNotFound();
+    }
+
+    public function test_the_component_page_does_not_exist_in_production(): void
+    {
+        [$home, $components] = $this->inEnvironment('production', static fn (Application $app): array => [
+            $app->make(Kernel::class)->handle(Request::create('/')),
+            $app->make(Kernel::class)->handle(Request::create('/components')),
+        ]);
+
+        $this->assertSame(200, $home->getStatusCode());
+        $this->assertSame(404, $components->getStatusCode());
+    }
+
+    public function test_a_refusal_shows_the_persons_sentences_escaped(): void
+    {
+        $view = $this->blade('<x-refusal :refusal="$refusal" />', [
+            'refusal' => new ShownRefusal('malformed', 'Try <script>x</script> again.', ['email' => 'Not <b>an</b> address.']),
+        ]);
+
+        $view->assertSee('Try &lt;script&gt;x&lt;/script&gt; again.', false);
+        $view->assertSee('Not &lt;b&gt;an&lt;/b&gt; address.', false);
+        $view->assertDontSee('<script>', false);
+        $view->assertDontSee('<b>', false);
+    }
+
+    public function test_a_refusal_made_for_a_person_never_shows_the_developers_message(): void
+    {
+        $refusal = Refusal::fromArray(['error' => [
+            'code' => 'conflict',
+            'message' => 'Someone changed this first. Reload it and try again.',
+            'devMessage' => 'The row version 7 is older than the stored version 9.',
+            'fields' => ['name' => 'This name was changed.'],
+        ]]);
+
+        $view = $this->blade('<x-refusal :refusal="$refusal" />', ['refusal' => (new RefusalsForPeople(new MemoryLogger))->forPerson($refusal, 'changeThing')]);
+
+        $view->assertSee('Someone changed this first. Reload it and try again.');
+        $view->assertSee('This name was changed.');
+        $view->assertDontSee('row version');
+    }
+
+    public function test_a_front_header_that_is_not_an_address_is_refused_before_any_page(): void
+    {
+        config(['frontend.front_address_header' => 'CF-Connecting-IP']);
+
+        $response = $this->call('GET', '/', server: ['REMOTE_ADDR' => '127.0.0.1', 'MH_LISTENER' => 'connector', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9, 198.51.100.7']);
+
+        $this->assertSame(400, $response->getStatusCode());
+        $response->assertSee('data-testid="errorPage"', false);
+        $response->assertHeader('Content-Security-Policy', ContentSecurityHeaders::POLICY);
+    }
+
+    public function test_a_page_that_does_not_exist_is_the_404_page(): void
+    {
+        $this->get('/noSuchPage')->assertNotFound()->assertSee('Page not found');
+    }
+
+    /**
+     * The answer is the frontend's own error page for the status: in the public layout, with the link to
+     * the source, and nothing inline.
+     *
+     * @param  TestResponse<Response>  $response  The answer.
+     * @param  int  $status  The status it should have.
+     */
+    private static function assertTheFrontendsErrorPage(TestResponse $response, int $status): void
+    {
+        $response->assertStatus($status);
+        $response->assertSee('data-testid="errorPage"', false);
+        $response->assertSee('data-testid="publicNavigation"', false);
+        $html = (string) $response->getContent();
+        self::assertStringContainsString('href="https://source.mh.test/makerhome"', $html);
+        self::assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
+        self::assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
+        self::assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
+    }
+
+    /**
+     * Sign a person in, as the return from the server leaves the session.
+     *
+     * @param  string  $accessToken  Their token.
+     */
+    private function signIn(string $accessToken = 'access'): void
+    {
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant($accessToken, 'refresh', time() + 600))->toArray()]);
+    }
+
+    /**
+     * Answer the revocation at sign-out.
+     */
+    private function fakeRevocation(): void
+    {
+        Http::fake(['*/api/v1/tokens/current' => Http::response('', 204)]);
+    }
+
+    /**
+     * Run something against an application booted in another environment, then put the run's back.
+     *
+     * @param  string  $environment  The value of MH_ENVIRONMENT.
+     * @param  \Closure(Application): list<Response>  $run  What to do with it.
+     * @return list<Response> What it answered.
+     */
+    private function inEnvironment(string $environment, \Closure $run): array
+    {
+        $previous = (string) getenv('MH_ENVIRONMENT');
+        putenv('MH_ENVIRONMENT='.$environment);
+        $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $environment;
+        try {
+            return $run($this->createApplication());
+        } finally {
+            putenv('MH_ENVIRONMENT='.$previous);
+            $_SERVER['MH_ENVIRONMENT'] = $_ENV['MH_ENVIRONMENT'] = $previous;
+        }
+    }
+}

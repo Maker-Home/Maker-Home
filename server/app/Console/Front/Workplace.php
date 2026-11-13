@@ -5,16 +5,23 @@ declare(strict_types=1);
 namespace App\Console\Front;
 
 /**
- * Where the server's PHP runs for the front: here, or in the mh-server container.
+ * Where the server's PHP runs for the front: here, or in the mh-server container. And where the
+ * frontend's runs: here, or in the mh-frontend container.
  *
- * The server's commands reach the database, which needs the PostgreSQL driver. A host that has it (a
- * production server) runs them directly. A developer's machine usually has not, and the server
- * container always has, so there the front hands each command to `docker compose exec mh-server`, as the
+ * The server's commands reach the database, which needs the PostgreSQL driver and the server's
+ * environment. A host that has both (a production server) runs them directly. A developer's machine
+ * usually lacks one or the other, and the server container always has both, so there the front hands
+ * each command to `docker compose exec mh-server`, as the
  * host's own account so that what it writes into the checkout stays theirs, and passes the exit code
  * back. Inside the container `MH_IN_CONTAINER` is set, so a container without the driver is an error
  * and not a loop. An artisan command handed to the container is told the host's name and the account at
  * the terminal (`MH_OPERATOR_HOST`, `MH_OPERATOR_ACCOUNT`), so that the audit trail records a write from
  * the command line as made there, and not on the container (OPS-31).
+ *
+ * The frontend has no database, so what runs in its folder needs only the extensions Laravel needs. It
+ * runs here when this PHP has them and this machine says it is a development or test machine
+ * (`MH_ENVIRONMENT` is local or testing, which the frontend's test bootstrap asks for too), and
+ * otherwise in mh-frontend, which mounts the frontend's folder alone at the same place.
  */
 final readonly class Workplace
 {
@@ -23,6 +30,15 @@ final readonly class Workplace
 
     /** Where the repository is mounted inside the containers. */
     public const string CONTAINER_ROOT = '/srv/makerhome';
+
+    /** The frontend's folder, from the checkout's root. */
+    public const string FRONTEND_FOLDER = 'referenceFrontend';
+
+    /** The frontend's service, as the compose files name it. */
+    public const string FRONTEND_SERVICE = 'mh-frontend';
+
+    /** The extensions the frontend's PHP needs. */
+    public const array FRONTEND_EXTENSIONS = ['ctype', 'dom', 'mbstring', 'openssl', 'session', 'tokenizer', 'xml'];
 
     /**
      * @param  HostFacts  $host  The machine the front runs on.
@@ -42,14 +58,39 @@ final readonly class Workplace
      */
     public function usesContainer(): bool
     {
-        if ($this->host->hasExtension('pdo_pgsql')) {
+        if ($this->host->canRunServer()) {
             return false;
         }
         if ($this->host->variable('MH_IN_CONTAINER') !== null) {
+            if ($this->host->hasExtension('pdo_pgsql')) {
+                return false;
+            }
             throw new \RuntimeException('This PHP has no pdo_pgsql driver, and it is already the server container: the image is missing the driver.');
         }
 
         return true;
+    }
+
+    /**
+     * Whether a command in a folder is handed to a container: the frontend's to mh-frontend, any other
+     * to mh-server.
+     *
+     * @param  string  $folder  The folder it runs in, from the checkout's root.
+     *
+     * @throws \RuntimeException When this is already the server container and it lacks the driver.
+     */
+    public function usesContainerFor(string $folder): bool
+    {
+        if ($folder !== self::FRONTEND_FOLDER) {
+            return $this->usesContainer();
+        }
+        foreach (self::FRONTEND_EXTENSIONS as $extensionName) {
+            if (! $this->host->hasExtension($extensionName)) {
+                return true;
+            }
+        }
+
+        return ! in_array($this->host->variable('MH_ENVIRONMENT'), ['local', 'testing'], true);
     }
 
     /**
@@ -62,7 +103,7 @@ final readonly class Workplace
      */
     public function run(array $command, string $folder = 'server', array $environment = []): int
     {
-        if (! $this->usesContainer()) {
+        if (! $this->usesContainerFor($folder)) {
             return $this->processes->run($this->localCommand($command), $this->root.'/'.$folder, $environment);
         }
 
@@ -77,7 +118,7 @@ final readonly class Workplace
      */
     public function capture(array $command, string $folder = 'server'): ProcessOutput
     {
-        if (! $this->usesContainer()) {
+        if (! $this->usesContainerFor($folder)) {
             return $this->processes->capture($this->localCommand($command), $this->root.'/'.$folder);
         }
 
@@ -125,7 +166,8 @@ final readonly class Workplace
     }
 
     /**
-     * The command as handed to the server container.
+     * The command as handed to the container of its folder: mh-frontend for the frontend's, mh-server
+     * for any other. Only the server container is told it is one, which its own check needs.
      *
      * @param  list<string>  $command  The program and its arguments.
      * @param  string  $folder  The folder it runs in, from the checkout's root.
@@ -143,11 +185,15 @@ final readonly class Workplace
         if ($account !== null) {
             array_push($wrapped, '--user', $account);
         }
-        array_push($wrapped, '-e', 'HOME=/tmp', '-e', 'MH_IN_CONTAINER=1');
+        $frontend = $folder === self::FRONTEND_FOLDER;
+        array_push($wrapped, '-e', 'HOME=/tmp');
+        if (! $frontend) {
+            array_push($wrapped, '-e', 'MH_IN_CONTAINER=1');
+        }
         foreach ($environment as $variableName => $value) {
             array_push($wrapped, '-e', $variableName.'='.$value);
         }
-        array_push($wrapped, '-w', self::CONTAINER_ROOT.'/'.$folder, self::SERVICE, ...$command);
+        array_push($wrapped, '-w', self::CONTAINER_ROOT.'/'.$folder, $frontend ? self::FRONTEND_SERVICE : self::SERVICE, ...$command);
 
         return $wrapped;
     }

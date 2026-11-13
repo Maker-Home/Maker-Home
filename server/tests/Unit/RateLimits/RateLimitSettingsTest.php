@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\RateLimits;
 
-use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Support\DeclaredDefaultSettings;
 use App\Support\RateLimits\RateLimitSettings;
 use Tests\TestCase;
 
@@ -18,7 +18,7 @@ final class RateLimitSettingsTest extends TestCase
 {
     public function test_every_class_has_a_setting_for_its_sources_and_a_class_counted_by_target_one_for_its_targets(): void
     {
-        $settings = $this->app->make(SettingsReader::class);
+        $settings = $this->app->make(DeclaredDefaultSettings::class);
 
         foreach (RateLimitClass::cases() as $class) {
             $this->assertGreaterThan(0, $settings->integer(RateLimitSettings::perSource($class)), $class->value);

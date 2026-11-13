@@ -1,0 +1,233 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\JobQueue;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\JobQueue\JobQueueItemState;
+use App\Enums\WorkingTable;
+use App\Services\Audit\WorkingStore;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\JobQueue\QueueItem;
+use App\Support\JobQueue\SectionPager;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Queue\Factory as QueueFactory;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Queue\Failed\FailedJobProviderInterface;
+
+/**
+ * The items of the job queue, read from Laravel's own tables, `jobs` and `failed_jobs`, which Laravel
+ * writes (docs/design.md section 5.5): the one place they are listed, found and tried again.
+ *
+ * An item is named by the id the queue wrote into its payload ({@see QueuedJobFacts}); a job without one
+ * is not listed. A row of `jobs` is waiting, or running once a worker has taken it; a row of
+ * `failed_jobs` is failed. Laravel deletes a job that is done, so none is ever listed as done. The list is
+ * the failed items first, the newest first, then the queue in the order it is worked. Trying a failed
+ * item again removes its failed row, and only when that removed it pushes its payload back as it was, with
+ * its attempts and error set back to none, both on the one database, so inside the operation's transaction
+ * they happen together or not at all, and two retries of one item at once push it once; it keeps its id.
+ *
+ * A payload is never cast to JSON in the database: a job, or an object it carries, with a private or
+ * protected property holds an escaped NUL, which PostgreSQL refuses in `json` and `jsonb`. The rows are
+ * matched by the fixed text the facts block opens with ({@see QueuedJobFacts::opening()}) and read in
+ * PHP. The error shown is the one the facts block keeps ({@see CountedFailedJobs}); the `exception`
+ * column, Laravel's text with the values a statement bound, is never read.
+ */
+final readonly class JobQueueItems
+{
+    /** @var list<string> The characters LIKE treats as its own, with its escape character first. */
+    private const array LIKE_SPECIAL = ['\\', '%', '_'];
+
+    /**
+     * @param  WorkingStore  $store  Reads Laravel's tables.
+     * @param  SectionPager  $pager  Pages the two tables as one list.
+     * @param  QueueFactory  $queues  Pushes a job back.
+     * @param  FailedJobProviderInterface  $failed  Laravel's store of failed jobs.
+     */
+    public function __construct(
+        private WorkingStore $store,
+        private SectionPager $pager,
+        private QueueFactory $queues,
+        private FailedJobProviderInterface $failed,
+    ) {}
+
+    /**
+     * One page of the items.
+     *
+     * @param  ?JobQueueItemState  $state  Only items in this state.
+     * @param  ?string  $kind  Only items of this kind of work.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<QueueItem>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(?JobQueueItemState $state, ?string $kind, PageRequest $page): Page|Refusal
+    {
+        $sections = [];
+        if ($state === null || $state === JobQueueItemState::Failed) {
+            $sections[] = $this->withFacts($this->store->table(WorkingTable::FailedJobs), $kind)->orderByDesc('id');
+        }
+        if ($state === null || $state === JobQueueItemState::Waiting || $state === JobQueueItemState::Running) {
+            $queued = $this->withFacts($this->store->table(WorkingTable::Jobs), $kind)->orderBy('id');
+            if ($state === JobQueueItemState::Waiting) {
+                $queued->whereNull('reserved_at');
+            } elseif ($state === JobQueueItemState::Running) {
+                $queued->whereNotNull('reserved_at');
+            }
+            $sections[] = $queued;
+        }
+        if ($sections === []) {
+            return new Page([], null);
+        }
+        $page = $this->pager->page($sections, $page);
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+        $items = [];
+        foreach ($page->items as $row) {
+            $item = $row instanceof \stdClass ? $this->itemOf($row) : null;
+            if ($item !== null) {
+                $items[] = $item;
+            }
+        }
+
+        return new Page($items, $page->nextCursor);
+    }
+
+    /**
+     * An item by its id.
+     *
+     * @param  string  $id  The id as a path gave it.
+     */
+    public function find(string $id): ?QueueItem
+    {
+        foreach ([WorkingTable::FailedJobs, WorkingTable::Jobs] as $table) {
+            $rows = $this->store->table($table)->where('payload', 'like', '%'.self::likeText(QueuedJobFacts::opening($id)).'%')->get();
+            foreach ($rows as $row) {
+                $item = $this->itemOf($row);
+                if ($item !== null && $item->facts->id === $id) {
+                    return $item;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Try a failed item again: it waits in its queue from now, with no attempts behind it.
+     *
+     * Its failed row is removed first, and the payload pushed only when this call removed it: a second
+     * retry of the item at the same time waits on the first's removal and then finds nothing to remove.
+     *
+     * @param  QueueItem  $item  The item the path named.
+     * @return QueueItem|Refusal The item, waiting; a refusal with code `notFailed` for an item that is
+     *                           waiting or running, or whose failed row another retry has just removed.
+     *
+     * @throws \JsonException When a failed row's payload is not JSON, which Laravel never writes.
+     */
+    public function retry(QueueItem $item): QueueItem|Refusal
+    {
+        $uuid = $item->state === JobQueueItemState::Failed ? $item->failedUuid : null;
+        $row = $uuid === null ? null : $this->store->table(WorkingTable::FailedJobs)->where('uuid', $uuid)->first();
+        if ($row === null || ! $this->failed->forget($uuid)) {
+            return new Refusal(
+                RefusalCode::NotFailed,
+                'Only a failed item is tried again.',
+                'The item is waiting or running; only a failed item is tried again.',
+            );
+        }
+        $payload = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR);
+        if (! is_array($payload)) {
+            throw new \JsonException('A failed job keeps its payload as a JSON object.');
+        }
+        $payload['attempts'] = 0;
+        if (isset($payload['retryUntil'])) {
+            $payload['retryUntil'] = null;
+        }
+        $facts = QueuedJobFacts::fromPayload($payload);
+        if ($facts !== null) {
+            $payload[QueuedJobFacts::PAYLOAD_KEY] = $facts->beforeFailure()->toArray();
+        }
+        $this->queues->connection((string) $row->connection)->pushRaw(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), (string) $row->queue);
+
+        return $this->find($item->facts->id) ?? throw new \LogicException('The item pushed back is not in the queue.');
+    }
+
+    /**
+     * A table's rows that carry the queue's facts, of one kind if asked, matched as text: the kind
+     * follows the id, whose 22 characters LIKE's `_` stands for, and is matched as JSON writes it, with a
+     * slash escaped (Laravel's push) or not (a failed row and a retry, written here).
+     *
+     * @param  Builder  $table  `jobs` or `failed_jobs`.
+     * @param  ?string  $kind  The kind, or null for every one.
+     *
+     * @throws \JsonException Never: a kind is text.
+     */
+    private function withFacts(Builder $table, ?string $kind): Builder
+    {
+        if ($kind === null) {
+            return $table->where('payload', 'like', '%'.self::likeText(QueuedJobFacts::opening()).'%');
+        }
+        $patterns = [];
+        foreach ([JSON_UNESCAPED_UNICODE, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES] as $flags) {
+            $text = QueuedJobFacts::opening(str_repeat("\0", QueuedJobFacts::ID_LENGTH)).',"kind":'.json_encode($kind, $flags | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
+            $patterns[] = '%'.str_replace("\0", '_', self::likeText($text)).'%';
+        }
+
+        return $table->where(static function (Builder $either) use ($patterns): void {
+            foreach (array_unique($patterns) as $pattern) {
+                $either->orWhere('payload', 'like', $pattern);
+            }
+        });
+    }
+
+    /**
+     * Text to be matched as itself inside a LIKE pattern.
+     *
+     * @param  string  $text  The text.
+     */
+    private static function likeText(string $text): string
+    {
+        return str_replace(self::LIKE_SPECIAL, array_map(static fn (string $special): string => '\\'.$special, self::LIKE_SPECIAL), $text);
+    }
+
+    /**
+     * An item from a row of either table.
+     *
+     * @param  \stdClass  $row  The row.
+     */
+    private function itemOf(\stdClass $row): ?QueueItem
+    {
+        $payload = json_decode((string) ($row->payload ?? ''), true);
+        $facts = is_array($payload) ? QueuedJobFacts::fromPayload($payload) : null;
+        if (! is_array($payload) || $facts === null) {
+            return null;
+        }
+        $createdAt = is_int($payload['createdAt'] ?? null) ? $payload['createdAt'] : (int) ($row->created_at ?? 0);
+        if (isset($row->uuid)) {
+            return new QueueItem(
+                $facts,
+                JobQueueItemState::Failed,
+                $facts->attempts ?? 0,
+                null,
+                $facts->lastError,
+                CarbonImmutable::createFromTimestampUTC($createdAt)->toDateTimeImmutable(),
+                (string) $row->uuid,
+            );
+        }
+        $running = $row->reserved_at !== null;
+
+        return new QueueItem(
+            $facts,
+            $running ? JobQueueItemState::Running : JobQueueItemState::Waiting,
+            (int) $row->attempts,
+            $running ? null : CarbonImmutable::createFromTimestampUTC((int) $row->available_at)->toDateTimeImmutable(),
+            null,
+            CarbonImmutable::createFromTimestampUTC($createdAt)->toDateTimeImmutable(),
+            null,
+        );
+    }
+}

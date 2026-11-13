@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\People;
+
+use App\Enums\Catalogue\Relationship;
+use App\Models\People\Person;
+use App\Support\PublicId;
+
+/**
+ * Which relationships of PRM-15 hold between a caller's person and a record's person (docs/design.md
+ * PRM-15, SEC-10, D124), answered from the records at the moment asked. The permission function asks
+ * it; it decides no permission itself.
+ *
+ * `own` holds for the person themselves; `guardian` for a guardian on record of a person under 18 by a
+ * recorded date of birth, so it ends on the eighteenth birthday by itself (AGE-7); `payer` for the
+ * payer of the household the record's person is in; `householdAdult` for another person of 18 or
+ * more in that household who is not its payer. A person merged into another holds none. `queueRole`
+ * is a queue's, not a person's, and is never answered here.
+ */
+interface PersonRelationships
+{
+    /**
+     * The relationships that hold, in the catalogue's order.
+     *
+     * @param  PublicId  $callerPersonId  The caller's person.
+     * @param  Person  $subject  The person the record belongs to.
+     * @return list<Relationship>
+     */
+    public function between(PublicId $callerPersonId, Person $subject): array;
+}

@@ -1,0 +1,60 @@
+/*
+ * The frontend's own stylesheet, over the Tabler kit's (docs/design.md D168, section 5.4).
+ *
+ * Every page runs under a content security policy with no style attribute and no <style> element, so
+ * whatever a page needs that the kit's classes do not give is a class here.
+ *
+ * The kit's success, warning and info colors fail the contrast WCAG 2.1 AA asks for, against white
+ * and with light text on them, and its danger color is on the line. Each is set darker here, with the
+ * matching -rgb value the kit's utilities read: as text on white, and white text on each, they give
+ * success 5.9, warning 6.8, info 6.3 and danger 6.5 to 1. The kit derives its hover, tint and border
+ * shades from these, so those follow. The organization's own colors come from settings, later.
+ */
+
+:root,
+[data-bs-theme="light"] {
+    --tblr-success: #1a7431;
+    --tblr-success-rgb: 26, 116, 49;
+    --tblr-warning: #8a4b00;
+    --tblr-warning-rgb: 138, 75, 0;
+    --tblr-info: #05659e;
+    --tblr-info-rgb: 5, 101, 158;
+    --tblr-danger: #b3261e;
+    --tblr-danger-rgb: 179, 38, 30;
+    --tblr-green: #1a7431;
+    --tblr-yellow: #8a4b00;
+    --tblr-azure: #05659e;
+    --tblr-red: #b3261e;
+}
+
+/* The skip link: the first thing a keyboard reaches, shown only when it has the focus. */
+.mh-skip-link:focus {
+    position: absolute;
+    z-index: 2000;
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--tblr-bg-surface);
+    border: 2px solid var(--tblr-primary);
+    border-radius: var(--tblr-border-radius);
+}
+
+/* The page's main region takes the focus from the skip link; it needs no ring of its own. */
+main:focus {
+    outline: none;
+}
+
+/* A word never pushes a page wider than a phone at 360 pixels. */
+.page-body {
+    overflow-wrap: anywhere;
+}
+
+/* The portal is made for a phone first: its buttons are big enough to press with a thumb. */
+.mh-portal .btn {
+    min-height: 2.75rem;
+}
+
+/* A pagination link that cannot be followed is still read: the kit's grey on grey is too faint. */
+.pagination {
+    --tblr-pagination-disabled-color: #5b6270;
+}

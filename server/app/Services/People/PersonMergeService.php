@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\People;
+
+use App\Contracts\HookAnnouncer;
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\SignInAddresses;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
+use App\Models\People\Person;
+use App\Support\People\PersonMerge;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * Merging two people (docs/design.md MEM-14): the one place it is done, in one transaction.
+ *
+ * It locks both people's rows, in row-key order so two merges cannot wait on each other, and reads
+ * again that both still stand. Every part's holder is asked first whether it can take the merge, so a
+ * refusal leaves nothing written; each is told whose sign-in is kept ({@see PersonMerge}). The sign-in
+ * not kept loses its mark before anything moves, so the kept person never has two, and the change is
+ * written as a sign-in address change of the kept person holding the released address, where no later
+ * edit of a contact point reaches it, so that address can be told. Then each holder moves its
+ * references, the merged person names the one kept, and `person.merged` is announced naming that
+ * change, if there was one.
+ */
+final readonly class PersonMergeService implements PersonMerger
+{
+    /**
+     * @param  ConnectionInterface  $database  The merge's transaction.
+     * @param  PersonReferenceHolders  $holders  Every part's references to people.
+     * @param  SignInAddresses  $signIns  Each person's sign-in address.
+     * @param  HookAnnouncer  $hooks  Announces the merge.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private PersonReferenceHolders $holders,
+        private SignInAddresses $signIns,
+        private HookAnnouncer $hooks,
+    ) {}
+
+    /**
+     * Merge one person into another.
+     *
+     * @param  Person  $kept  The record kept.
+     * @param  Person  $merged  The record merged into it.
+     * @param  ?Person  $keepSignInOf  Whose sign-in is kept.
+     */
+    #[\Override]
+    public function merge(Person $kept, Person $merged, ?Person $keepSignInOf = null): Person|Refusal
+    {
+        if ($kept->id === $merged->id) {
+            return new Refusal(RefusalCode::SameRecord, 'A record is not merged into itself.', 'The two records named are one record.');
+        }
+
+        return $this->database->transaction(function () use ($kept, $merged, $keepSignInOf): Person|Refusal {
+            $standing = Person::query()->whereKey([$kept->id, $merged->id])->whereNull('merged_into_person_id')
+                ->orderBy('id')->lockForUpdate()->pluck('id')->all();
+            if (count($standing) !== 2) {
+                return $this->unknown('One of the two records was merged already.');
+            }
+            $keptSignIn = $this->signIns->of($kept);
+            $mergedSignIn = $this->signIns->of($merged);
+            if ($keptSignIn !== null || $mergedSignIn !== null) {
+                if ($keepSignInOf === null) {
+                    return new Refusal(RefusalCode::SignInOnRecord, 'One of the two records has a sign-in, so choose whose is kept.', 'A merge where either record has a sign-in keeps exactly one, which is named.');
+                }
+                $chosen = match ($keepSignInOf->id) {
+                    $kept->id => $keptSignIn,
+                    $merged->id => $mergedSignIn,
+                    default => null,
+                };
+                if ($chosen === null) {
+                    return $this->unknown('The sign-in kept is one of the two records\' own.');
+                }
+            } elseif ($keepSignInOf !== null && ! in_array($keepSignInOf->id, [$kept->id, $merged->id], true)) {
+                return $this->unknown('The sign-in kept is one of the two records\' own.');
+            }
+            $merge = new PersonMerge($merged, $kept, $keepSignInOf);
+            foreach ($this->holders->all() as $holder) {
+                $refusal = $holder->refusalToMerge($merge);
+                if ($refusal !== null) {
+                    return $refusal;
+                }
+            }
+
+            $released = null;
+            if ($keptSignIn !== null && $mergedSignIn !== null) {
+                [$lost, $chosen] = $keepSignInOf->id === $kept->id ? [$mergedSignIn, $keptSignIn] : [$keptSignIn, $mergedSignIn];
+                $released = $this->signIns->releaseForMerge($lost, $chosen, $kept);
+            }
+            foreach ($this->holders->all() as $holder) {
+                $holder->moveReferences($merge);
+            }
+            $merged->merged_into_person_id = $kept->id;
+            $merged->save();
+            $this->hooks->announce(HookName::PersonMerged, [
+                'personId' => $kept->publicId()->value,
+                'mergedPersonId' => $merged->publicId()->value,
+                'signInAddressChangeId' => $released?->publicId()->value,
+            ]);
+
+            return $kept;
+        });
+    }
+
+    /**
+     * The refusal for a record that cannot be named in a merge.
+     *
+     * @param  string  $devMessage  What the developer is told.
+     */
+    private function unknown(string $devMessage): Refusal
+    {
+        return new Refusal(RefusalCode::UnknownReference, 'One of the records named cannot be merged.', $devMessage);
+    }
+}

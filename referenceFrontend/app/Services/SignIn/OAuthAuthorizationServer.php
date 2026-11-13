@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SignIn;
+
+use App\Contracts\AuthorizationServer;
+use App\Enums\SignInRefusal;
+use App\Http\Middleware\TraceRequest;
+use App\Support\FrontendWiring;
+use App\Support\SignIn\PendingSignIn;
+use App\Support\SignIn\TokenGrant;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Response;
+use Illuminate\Log\Context\Repository;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * The server's two OAuth 2 addresses, reached as the contract's `x-signInPages` describes them: the
+ * authorization code flow with PKCE (RFC 6749 sections 4.1 and 6, RFC 7636; docs/design.md API-14).
+ *
+ * The browser is sent to the authorization address on the server's address as a browser reaches it.
+ * The frontend itself calls the token address on the API's address, form-encoded, with its client id
+ * and secret and never its integration key (API-17). A refusal there is OAuth's (`error`), which is
+ * logged and answered as Refused; a call that fails, or an answer that is not a token, is Unavailable.
+ * A redirect is never followed, so the client secret, the code and the renewal value go only to the
+ * token address (SEC-65): it is Unavailable, with its status in the log. No token, code or renewal value is ever logged.
+ */
+final readonly class OAuthAuthorizationServer implements AuthorizationServer
+{
+    /** The authorization address's path. */
+    public const string AUTHORIZE_PATH = '/oauth/authorize';
+
+    /** The token address's path. */
+    public const string TOKEN_PATH = '/oauth/token';
+
+    /** The scope a registered client's tokens carry (API-24). */
+    public const string SCOPE = 'everything';
+
+    /** How long a call to the token address may take, in seconds. */
+    private const int TIMEOUT = 15;
+
+    /**
+     * @param  Factory  $http  Laravel's HTTP client.
+     * @param  FrontendWiring  $wiring  The server's addresses and the client's id and secret.
+     * @param  ClockInterface  $clock  When an answer came, from which a token's end is reckoned.
+     * @param  Repository  $context  Laravel's context, which holds the request's id.
+     * @param  LoggerInterface  $log  Where a refusal or a failure is told.
+     */
+    public function __construct(
+        private Factory $http,
+        private FrontendWiring $wiring,
+        private ClockInterface $clock,
+        private Repository $context,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * The authorization address with the standard's values.
+     *
+     * @param  PendingSignIn  $pending  The sign-in: its state and the challenge of its secret.
+     * @param  string  $redirectUri  The frontend's return address, exactly as the client registered it.
+     *
+     * @throws \RuntimeException When the server's address or the client's id is not set.
+     */
+    #[\Override]
+    public function authorizationAddress(PendingSignIn $pending, string $redirectUri): string
+    {
+        return $this->wiring->signInUrl().self::AUTHORIZE_PATH.'?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $this->wiring->clientId(),
+            'redirect_uri' => $redirectUri,
+            'code_challenge' => $pending->challenge(),
+            'code_challenge_method' => 'S256',
+            'state' => $pending->state,
+            'scope' => self::SCOPE,
+        ], '', '&', PHP_QUERY_RFC3986);
+    }
+
+    /**
+     * Exchange a one-time code at the token address.
+     *
+     * @param  string  $code  The code the browser came back with.
+     * @param  string  $verifier  The sign-in's secret.
+     * @param  string  $redirectUri  The same return address the browser was sent with.
+     *
+     * @throws \RuntimeException When the API's address or the client's credentials are not set.
+     */
+    #[\Override]
+    public function exchange(string $code, string $verifier, string $redirectUri): TokenGrant|SignInRefusal
+    {
+        return $this->askForToken('authorization_code', [
+            'code' => $code,
+            'redirect_uri' => $redirectUri,
+            'code_verifier' => $verifier,
+        ]);
+    }
+
+    /**
+     * Renew a token at the token address.
+     *
+     * @param  string  $refreshToken  The renewal value.
+     *
+     * @throws \RuntimeException When the API's address or the client's credentials are not set.
+     */
+    #[\Override]
+    public function renew(string $refreshToken): TokenGrant|SignInRefusal
+    {
+        return $this->askForToken('refresh_token', ['refresh_token' => $refreshToken]);
+    }
+
+    /**
+     * One call to the token address.
+     *
+     * @param  string  $grantType  OAuth's `grant_type`.
+     * @param  array<string, string>  $fields  The grant's own fields.
+     */
+    private function askForToken(string $grantType, array $fields): TokenGrant|SignInRefusal
+    {
+        $headers = [];
+        $requestId = $this->context->get(TraceRequest::CONTEXT_KEY);
+        if (is_string($requestId)) {
+            $headers[TraceRequest::HEADER] = $requestId;
+        }
+        try {
+            $response = $this->http->timeout(self::TIMEOUT)->withoutRedirecting()->acceptJson()->asForm()->withHeaders($headers)
+                ->post($this->wiring->apiUrl().self::TOKEN_PATH, [
+                    'grant_type' => $grantType,
+                    ...$fields,
+                    'client_id' => $this->wiring->clientId(),
+                    'client_secret' => $this->wiring->clientSecret(),
+                ]);
+        } catch (ConnectionException $failure) {
+            $this->log->warning('The token address could not be reached', ['grantType' => $grantType, 'reason' => $failure->getMessage()]);
+
+            return SignInRefusal::Unavailable;
+        }
+
+        return $this->read($response, $grantType);
+    }
+
+    /**
+     * What the token address answered.
+     *
+     * @param  Response  $response  Its answer.
+     * @param  string  $grantType  The grant that was asked for, for the log.
+     */
+    private function read(Response $response, string $grantType): TokenGrant|SignInRefusal
+    {
+        $answer = $response->json();
+        if (! is_array($answer)) {
+            $answer = [];
+        }
+        if ($response->successful()) {
+            $grant = TokenGrant::fromAnswer($answer, $this->clock->now()->getTimestamp());
+            if ($grant !== null) {
+                return $grant;
+            }
+            $this->log->warning('The token address answered something that is not a token', ['grantType' => $grantType]);
+
+            return SignInRefusal::Unavailable;
+        }
+        if ($response->redirect()) {
+            $this->log->warning('The token address answered a redirect, which is not followed', ['grantType' => $grantType, 'status' => $response->status()]);
+
+            return SignInRefusal::Unavailable;
+        }
+        if ($response->clientError() && is_string($answer['error'] ?? null)) {
+            $this->log->info('The token address refused', [
+                'grantType' => $grantType,
+                'error' => $answer['error'],
+                'description' => is_string($answer['error_description'] ?? null) ? $answer['error_description'] : null,
+            ]);
+
+            return SignInRefusal::Refused;
+        }
+        $this->log->warning('The token address failed', ['grantType' => $grantType, 'status' => $response->status()]);
+
+        return SignInRefusal::Unavailable;
+    }
+}

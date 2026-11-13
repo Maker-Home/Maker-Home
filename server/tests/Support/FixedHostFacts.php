@@ -59,6 +59,15 @@ final readonly class FixedHostFacts implements HostFacts
     }
 
     /**
+     * Whether the pretend machine runs the server itself: one given the driver is taken to be set up.
+     */
+    #[\Override]
+    public function canRunServer(): bool
+    {
+        return in_array('pdo_pgsql', $this->extensions, true);
+    }
+
+    /**
      * The pretend account.
      */
     #[\Override]

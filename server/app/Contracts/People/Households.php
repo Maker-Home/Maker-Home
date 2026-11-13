@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\People;
+
+use App\Models\People\Household;
+use App\Models\People\Person;
+use App\Support\Audit\RecordGone;
+use App\Support\Refusal;
+
+/**
+ * Households (docs/design.md MEM-2): people paid for together by one payer, who is one of them. A
+ * person is in at most one. A household's size limit is its plan's, and adding a person to a plan is
+ * the memberships part's, which calls this. A change about a person merged into another writes nothing
+ * and throws {@see RecordGone}, which the operation answers as not found.
+ */
+interface Households
+{
+    /**
+     * Make a household of one, its payer.
+     *
+     * @param  Person  $payer  Who pays.
+     * @return Household|Refusal A refusal with code `stillDependedOn` when the payer is in a household.
+     */
+    public function create(Person $payer): Household|Refusal;
+
+    /**
+     * Add a person to a household.
+     *
+     * @param  Household  $household  The household.
+     * @param  Person  $person  The person.
+     * @return true|Refusal A refusal with code `stillDependedOn` when the person is in another one.
+     */
+    public function add(Household $household, Person $person): true|Refusal;
+
+    /**
+     * Take a person out of a household.
+     *
+     * @param  Household  $household  The household.
+     * @param  Person  $person  The person.
+     * @return true|Refusal A refusal: `stillDependedOn` for the payer, who is replaced first;
+     *                      `unknownReference` for a person not in it.
+     */
+    public function remove(Household $household, Person $person): true|Refusal;
+
+    /**
+     * Make another of its people the payer.
+     *
+     * @param  Household  $household  The household.
+     * @param  Person  $payer  The new payer.
+     * @return true|Refusal A refusal with code `unknownReference` for a person not in it.
+     */
+    public function changePayer(Household $household, Person $payer): true|Refusal;
+
+    /**
+     * A household by its public id, or null.
+     *
+     * @param  string  $publicId  The id as it arrived.
+     */
+    public function find(string $publicId): ?Household;
+
+    /**
+     * The household a person is in, or null.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function of(Person $person): ?Household;
+
+    /**
+     * Who pays for a household.
+     *
+     * @param  Household  $household  The household.
+     */
+    public function payer(Household $household): Person;
+
+    /**
+     * Everyone in a household, the payer included, by name.
+     *
+     * @param  Household  $household  The household.
+     * @return list<Person>
+     */
+    public function people(Household $household): array;
+}

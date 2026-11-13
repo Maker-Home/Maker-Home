@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Console\Front;
 
 use App\Console\Front\BrowserTestRunner;
+use App\Console\Front\ProcessOutput;
 use App\Console\Front\TestCommand;
 use App\Console\Front\Workplace;
 use PHPUnit\Framework\TestCase;
@@ -65,9 +66,55 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner;
 
-        $this->command($processes, new FixedHostFacts(['pdo_pgsql']))->run(['phpunit', 'unit']);
+        $this->command($processes, new FixedHostFacts(['pdo_pgsql', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']))->run(['phpunit', 'unit']);
 
         $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[1]['workingDirectory']);
+        $this->assertSame('php vendor/bin/phpunit --testsuite Unit', $processes->commandLines()[1]);
+    }
+
+    public function test_on_a_machine_that_cannot_run_them_the_frontends_suites_run_in_its_container_with_coverage(): void
+    {
+        mkdir($this->checkout.'/referenceFrontend');
+        touch($this->checkout.'/referenceFrontend/phpunit.xml');
+        $processes = new RecordingProcessRunner;
+
+        $this->command($processes, new FixedHostFacts([], '1000:1000'))->run(['phpunit']);
+
+        $this->assertSame(
+            'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --coverage-html tests/coverage --coverage-text',
+            $processes->commandLines()[1],
+        );
+    }
+
+    public function test_a_frontend_lock_file_newer_than_its_packages_installs_them_where_its_suites_run(): void
+    {
+        mkdir($this->checkout.'/referenceFrontend/vendor/composer', 0700, true);
+        touch($this->checkout.'/referenceFrontend/phpunit.xml');
+        touch($this->checkout.'/referenceFrontend/vendor/composer/installed.json', time() - 60);
+        touch($this->checkout.'/referenceFrontend/composer.lock');
+        $processes = new RecordingProcessRunner;
+
+        $this->command($processes, new FixedHostFacts([], '1000:1000'))->run(['phpunit', 'unit']);
+
+        $this->assertContains('docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend composer install --no-interaction', $processes->commandLines());
+    }
+
+    public function test_an_install_that_changes_nothing_is_not_made_again_on_the_next_run(): void
+    {
+        mkdir($this->checkout.'/referenceFrontend/vendor/composer', 0700, true);
+        touch($this->checkout.'/referenceFrontend/phpunit.xml');
+        touch($this->checkout.'/referenceFrontend/vendor/composer/installed.json', time() - 60);
+        touch($this->checkout.'/referenceFrontend/composer.lock');
+        $install = 'docker compose exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend composer install --no-interaction';
+
+        $first = new RecordingProcessRunner;
+        $this->command($first, new FixedHostFacts([], '1000:1000'))->run(['phpunit', 'unit']);
+        clearstatcache();
+        $second = new RecordingProcessRunner;
+        $this->command($second, new FixedHostFacts([], '1000:1000'))->run(['phpunit', 'unit']);
+
+        $this->assertContains($install, $first->commandLines());
+        $this->assertNotContains($install, $second->commandLines());
     }
 
     public function test_sandbox_runs_only_the_sandbox_group(): void
@@ -76,6 +123,64 @@ final class TestCommandTest extends TestCase
         $this->command($processes, new FixedHostFacts(['pdo_pgsql']))->run(['sandbox']);
 
         $this->assertSame(['php vendor/bin/phpunit --group sandbox'], $processes->commandLines());
+    }
+
+    public function test_with_both_projects_a_filter_only_the_server_matches_runs_the_server_alone(): void
+    {
+        $processes = new RecordingProcessRunner([], [$this->listing('Tests\\Unit\\PublicIdTest::test_one'), $this->listing()]);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->bothProjects($processes, $terminal)->run(['phpunit', 'unit', '--filter', 'PublicIdTest']));
+        $this->assertSame([
+            'php vendor/bin/phpunit --list-tests --testsuite Unit --filter PublicIdTest',
+            'php vendor/bin/phpunit --testsuite Unit --filter PublicIdTest',
+            'php vendor/bin/phpunit --list-tests --testsuite Unit --filter PublicIdTest',
+        ], $processes->commandLines());
+        $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[2]['workingDirectory']);
+        $this->assertStringContainsString('No test in referenceFrontend matches', $terminal->output());
+    }
+
+    public function test_with_both_projects_a_filter_only_the_frontend_matches_skips_the_server_and_runs_the_frontend(): void
+    {
+        $processes = new RecordingProcessRunner([], [$this->listing(), $this->listing('Tests\\Feature\\PagesTest::test_one')]);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->bothProjects($processes, $terminal)->run(['phpunit', 'integration', '--filter', 'PagesTest']));
+        $this->assertSame([
+            'php vendor/bin/phpunit --list-tests --testsuite Feature --filter PagesTest',
+            'php vendor/bin/phpunit --list-tests --testsuite Feature --filter PagesTest',
+            'php vendor/bin/phpunit --testsuite Feature --filter PagesTest',
+        ], $processes->commandLines());
+        $this->assertSame($this->checkout.'/referenceFrontend', $processes->runs()[2]['workingDirectory']);
+        $this->assertStringContainsString('No test in server matches', $terminal->output());
+    }
+
+    public function test_with_both_projects_sandbox_runs_only_where_the_group_has_tests(): void
+    {
+        $processes = new RecordingProcessRunner([], [$this->listing('Tests\\Integration\\ProviderSandboxTest::test_one'), $this->listing()]);
+
+        $this->assertSame(0, $this->bothProjects($processes)->run(['sandbox']));
+        $this->assertSame([
+            'php vendor/bin/phpunit --list-tests --group sandbox',
+            'php vendor/bin/phpunit --group sandbox',
+            'php vendor/bin/phpunit --list-tests --group sandbox',
+        ], $processes->commandLines());
+    }
+
+    public function test_with_both_projects_a_filter_nothing_matches_fails_and_a_path_one_lacks_skips_it(): void
+    {
+        $terminal = new MemoryTerminal;
+        $nothing = new RecordingProcessRunner([], [$this->listing(), $this->listing()]);
+
+        $this->assertSame(1, $this->bothProjects($nothing, $terminal)->run(['phpunit', '--filter', 'NoSuchTest']));
+        $this->assertCount(2, $nothing->runs());
+        $this->assertStringContainsString('no project has a test', $terminal->errors());
+
+        $path = new RecordingProcessRunner([], [$this->listing('Tests\\Unit\\PublicIdTest::test_one'), new ProcessOutput(2, "PHPUnit\n\nTest file \"tests/Unit/PublicIdTest.php\" not found\n")]);
+        $this->assertSame(0, $this->bothProjects($path, $terminal)->run(['phpunit', 'tests/Unit/PublicIdTest.php']));
+        $this->assertSame('php vendor/bin/phpunit --coverage-html tests/coverage --coverage-text tests/Unit/PublicIdTest.php', $path->commandLines()[1]);
+        $this->assertCount(3, $path->runs());
+        $this->assertStringContainsString('(Test file "tests/Unit/PublicIdTest.php" not found)', $terminal->output());
     }
 
     public function test_the_browser_tests_say_they_are_not_built_until_the_stage_exists(): void
@@ -130,6 +235,32 @@ final class TestCommandTest extends TestCase
         $this->checkout = sys_get_temp_dir().'/checkout'.bin2hex(random_bytes(4));
         mkdir($this->checkout.'/server', 0700, true);
         touch($this->checkout.'/server/phpunit.xml');
+    }
+
+    /**
+     * The command over a host that runs both projects' suites itself, with the frontend's phpunit.xml there.
+     *
+     * @param  RecordingProcessRunner  $processes  The pretend runner.
+     * @param  ?MemoryTerminal  $terminal  Where it writes.
+     */
+    private function bothProjects(RecordingProcessRunner $processes, ?MemoryTerminal $terminal = null): TestCommand
+    {
+        if (! is_dir($this->checkout.'/referenceFrontend')) {
+            mkdir($this->checkout.'/referenceFrontend');
+        }
+        touch($this->checkout.'/referenceFrontend/phpunit.xml');
+
+        return $this->command($processes, new FixedHostFacts(['pdo_pgsql', 'xdebug', ...Workplace::FRONTEND_EXTENSIONS], environment: ['MH_ENVIRONMENT' => 'local']), $terminal);
+    }
+
+    /**
+     * What `phpunit --list-tests` prints for the given tests; none, for a run that matches nothing.
+     *
+     * @param  string  ...$tests  Each test's name.
+     */
+    private function listing(string ...$tests): ProcessOutput
+    {
+        return new ProcessOutput(0, "PHPUnit 13.\n\nAvailable tests:\n".implode('', array_map(static fn (string $test): string => " - {$test}\n", $tests)));
     }
 
     /**

@@ -6,7 +6,7 @@ namespace Tests\Unit;
 
 use App\Contracts\SettingsReader;
 use App\Enums\LogContextKey;
-use App\Support\DeclaredDefaultSettings;
+use App\Services\Settings\StoredSettings;
 use App\Support\Secrets\FrameworkKeys;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
@@ -149,9 +149,9 @@ final class ApplicationTest extends TestCase
         $this->assertSame('UTC', $clock->now()->getTimezone()->getName());
     }
 
-    public function test_settings_answer_from_their_defaults_until_a_part_binds_a_reader(): void
+    public function test_settings_are_read_through_the_settings_part_s_stored_reader(): void
     {
-        $this->assertInstanceOf(DeclaredDefaultSettings::class, $this->app->make(SettingsReader::class));
+        $this->assertInstanceOf(StoredSettings::class, $this->app->make(SettingsReader::class));
     }
 
     public function test_a_reader_bound_before_the_grounds_provider_is_kept(): void

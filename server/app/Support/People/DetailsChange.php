@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\People;
+
+/**
+ * A change to the details a person keeps up to date themselves (docs/design.md MEM-13): only the
+ * details marked as sent are changed, and a detail sent as null is removed. The name and the date of
+ * birth are not here: they are corrected under a role (MEM-1, AGE-1).
+ */
+final readonly class DetailsChange
+{
+    /**
+     * @param  bool  $changesEmail  Whether the address messages go to is sent.
+     * @param  ?string  $email  The new address; null removes it.
+     * @param  bool  $changesPhone  Whether the phone number is sent.
+     * @param  ?string  $phone  The new number; null removes it.
+     * @param  bool  $changesPostalAddress  Whether the postal address is sent.
+     * @param  ?PostalAddress  $postalAddress  The new address; null removes it.
+     * @param  bool  $changesEmergencyContact  Whether the emergency contact is sent.
+     * @param  ?EmergencyContact  $emergencyContact  The new contact; null removes it.
+     */
+    public function __construct(
+        public bool $changesEmail = false,
+        public ?string $email = null,
+        public bool $changesPhone = false,
+        public ?string $phone = null,
+        public bool $changesPostalAddress = false,
+        public ?PostalAddress $postalAddress = null,
+        public bool $changesEmergencyContact = false,
+        public ?EmergencyContact $emergencyContact = null,
+    ) {}
+}

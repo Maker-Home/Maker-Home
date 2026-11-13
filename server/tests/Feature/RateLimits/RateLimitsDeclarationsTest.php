@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RateLimits;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Route;
@@ -13,7 +14,7 @@ use Tests\TestCase;
 /**
  * Each operation of the rateLimits tag declares on its route exactly what the designed contract gives
  * it (docs/design.md API-1, API-10): its method and path, its permission, its rate limit class, its fresh
- * proof, its scopes and the status of its answer.
+ * proof, its scopes, the refusals it answers by its rules and the status of its answer.
  */
 final class RateLimitsDeclarationsTest extends TestCase
 {
@@ -48,6 +49,7 @@ final class RateLimitsDeclarationsTest extends TestCase
         $statuses = array_values(array_filter(array_map(strval(...), array_keys($designed['responses'])), static fn (string $status): bool => $status[0] === '2'));
         $this->assertSame([(string) ($declared->answerStatus ?? ($operationId === 'unblockAddress' ? 204 : 200))], $statuses);
         $this->assertFalse($declared->takesIdempotencyKey);
+        $this->assertSame($designed['responses'][422]['x-refusalCodes'] ?? [], array_map(static fn (RefusalCode $code): string => $code->value, $declared->refusals));
     }
 
     /**
@@ -70,7 +72,7 @@ final class RateLimitsDeclarationsTest extends TestCase
      * The operation as the designed contract has it.
      *
      * @param  string  $operationId  The operation.
-     * @return array{0: string, 1: string, 2: array{x-permission: string, x-rateLimitClass: string, x-freshProof: string, x-scopes: list<string>, responses: array<string, mixed>}}
+     * @return array{0: string, 1: string, 2: array{x-permission: string, x-rateLimitClass: string, x-freshProof: string, x-scopes: list<string>, responses: array<int, array<string, mixed>>}}
      */
     private function designed(string $operationId): array
     {
@@ -79,7 +81,7 @@ final class RateLimitsDeclarationsTest extends TestCase
         foreach ($contract['paths'] as $path => $item) {
             foreach ($item as $method => $operation) {
                 if (is_array($operation) && ($operation['operationId'] ?? null) === $operationId) {
-                    /** @var array{x-permission: string, x-rateLimitClass: string, x-freshProof: string, x-scopes: list<string>, responses: array<string, mixed>} $operation */
+                    /** @var array{x-permission: string, x-rateLimitClass: string, x-freshProof: string, x-scopes: list<string>, responses: array<int, array<string, mixed>>} $operation */
                     return [strtoupper($method), $path, $operation];
                 }
             }

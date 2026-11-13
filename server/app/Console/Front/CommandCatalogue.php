@@ -9,8 +9,8 @@ namespace App\Console\Front;
  * so a command added by dropping a class into `app/Console/Commands/` is offered at once.
  *
  * Besides every `mh:` command, the scheduler's three are offered under the words `cron tick`,
- * `cron list` and `cron run-job`, which run Laravel's `schedule:run`, `schedule:list` and
- * `schedule:test`.
+ * `cron list` and `cron run-job`, which run Laravel's `schedule:run` and `schedule:list`, and
+ * `mh:scheduling:run-job`, which runs one built-in job with the run row a tick writes.
  */
 final class CommandCatalogue
 {
@@ -18,7 +18,7 @@ final class CommandCatalogue
     public const array CRON = [
         'tick' => ['schedule:run', 'Run the scheduled jobs that are due now'],
         'list' => ['schedule:list', 'Show every scheduled job and when it next runs'],
-        'run-job' => ['schedule:test', 'Run one scheduled job now'],
+        'run-job' => ['mh:scheduling:run-job', 'Run one scheduled job now'],
     ];
 
     /** @var ?list<ArtisanCommand> */

@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Settings;
+
+use App\Http\Requests\ApiRequest;
+use App\Support\Settings\AnyObject;
+use App\Support\Settings\SettingValues;
+
+/**
+ * The input of changing a structured setting in place (docs/design.md OPS-16): the parts to change, as
+ * an object whose properties belong to the setting. A part set to null is removed.
+ */
+final class PatchSettingRequest extends ApiRequest
+{
+    /** The field that holds the parts to change. */
+    private const string PATCH = 'patch';
+
+    /**
+     * The fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            self::PATCH => ['required', new AnyObject($this->asSent(...))],
+        ];
+    }
+
+    /**
+     * The parts to change, as sent, with objects kept apart from lists, so a part keyed by numbers or an
+     * empty object is changed as the object it is. Read after validation, which has refused anything but
+     * an object.
+     */
+    public function changes(): \stdClass
+    {
+        $patch = $this->asSent();
+
+        return $patch instanceof \stdClass ? $patch : new \stdClass;
+    }
+
+    /**
+     * The patch field as the body sent it, decoded with objects as `\stdClass`; null when the body is not
+     * a JSON object or has no such field.
+     *
+     * @return scalar|array<array-key, mixed>|\stdClass|null
+     */
+    private function asSent(): mixed
+    {
+        try {
+            $body = SettingValues::tree($this->getContent());
+        } catch (\JsonException) {
+            return null;
+        }
+
+        return $body instanceof \stdClass && property_exists($body, self::PATCH) ? $body->{self::PATCH} : null;
+    }
+
+    /**
+     * Whether an input key is one the rules declare; everything inside the patch is the setting's own.
+     *
+     * @param  string  $inputKey  The key, in dot form.
+     * @param  array<array-key, string>  $allowedKeys  The rules' keys.
+     */
+    #[\Override]
+    protected function isKnownField(string $inputKey, array $allowedKeys): bool
+    {
+        return str_starts_with($inputKey, self::PATCH.'.') || parent::isKnownField($inputKey, $allowedKeys);
+    }
+}

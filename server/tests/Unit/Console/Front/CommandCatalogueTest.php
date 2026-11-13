@@ -32,13 +32,13 @@ final class CommandCatalogueTest extends TestCase
         $this->assertNull($catalogue->resolve(['nothing', 'here']));
     }
 
-    public function test_the_cron_words_run_the_schedulers_own_commands(): void
+    public function test_the_cron_words_run_the_schedulers_commands(): void
     {
         $catalogue = $this->catalogue();
 
         $this->assertSame(['schedule:run', []], $catalogue->resolve(['cron', 'tick']));
         $this->assertSame(['schedule:list', []], $catalogue->resolve(['cron', 'list']));
-        $this->assertSame(['schedule:test', ['--name=report']], $catalogue->resolve(['cron', 'run-job', '--name=report']));
+        $this->assertSame(['mh:scheduling:run-job', ['scheduling.purgeRuns']], $catalogue->resolve(['cron', 'run-job', 'scheduling.purgeRuns']));
     }
 
     public function test_a_group_lists_its_commands_and_artisan_is_asked_once(): void

@@ -2687,16 +2687,18 @@ final readonly class ApiClient
      *
      * `GET /api/v1/specification`, public.
      *
+     * @return array<string, mixed>|Refusal
+     *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readSpecification(): string|Refusal
+    public function readSpecification(): array|Refusal
     {
         $response = $this->transport->send('GET', '/api/v1/specification', [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return $response->body();
+        return Decode::asObject($response->json());
     }
 
     /**

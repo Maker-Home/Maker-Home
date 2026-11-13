@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\People;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Services\People\SignInAddressService;
+use App\Support\Audit\AuditReference;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * That a photo ID was seen before a person's sign-in address was changed for them (docs/design.md
+ * MEM-21, D119): whose, what kind of document, by whom, and when (`created_at`). No image and no number
+ * from the document is kept here. Made only through {@see SignInAddressService}, which demands one for
+ * every change made for another person.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property int $person_id The person whose ID was seen.
+ * @property string $id_kind_seen The kind of document, as the volunteer named it.
+ * @property int $seen_by_person_id The volunteer who checked it against the person in front of them.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('sign_in_address_checks')]
+#[Fillable(['person_id', 'id_kind_seen', 'seen_by_person_id'])]
+final class SignInAddressCheck extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'person_id' => AuditClass::Ordinary,
+            'id_kind_seen' => AuditClass::Ordinary,
+            'seen_by_person_id' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'person_id' => AuditReference::toRecord(Person::class),
+            'seen_by_person_id' => AuditReference::toRecord(Person::class),
+        ];
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'person_id' => 'integer',
+            'seen_by_person_id' => 'integer',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

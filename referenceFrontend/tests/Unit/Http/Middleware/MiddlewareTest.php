@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Http\Middleware;
+
+use App\Http\Middleware\CheckCallerAddress;
+use App\Http\Middleware\ContentSecurityHeaders;
+use App\Http\Middleware\MarkNoStore;
+use App\Http\Middleware\TraceRequest;
+use App\Services\Api\CallerAddress;
+use App\Support\SignIn\TokenGrant;
+use Illuminate\Events\Dispatcher;
+use Illuminate\Http\Request;
+use Illuminate\Log\Context\Repository;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Tests\Support\FixedRandomSource;
+use Tests\Support\MemorySignInStore;
+
+final class MiddlewareTest extends TestCase
+{
+    public function test_every_answer_carries_the_policy_with_nothing_inline_and_no_other_host(): void
+    {
+        $response = (new ContentSecurityHeaders)->handle(Request::create('/'), static fn (): Response => new Response('page'));
+
+        $policy = (string) $response->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString("default-src 'self'", $policy);
+        $this->assertStringContainsString("script-src 'self';", $policy);
+        $this->assertStringContainsString("style-src 'self';", $policy);
+        $this->assertStringContainsString("img-src 'self' data:;", $policy);
+        $this->assertStringContainsString("frame-ancestors 'none'", $policy);
+        $this->assertStringNotContainsString('unsafe', $policy);
+        $this->assertStringNotContainsString('http', $policy);
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+    }
+
+    public function test_each_request_gets_an_id_of_its_own_in_the_context_and_on_the_answer(): void
+    {
+        $context = new Repository(new Dispatcher);
+        $trace = new TraceRequest(new FixedRandomSource, $context);
+        $request = Request::create('/', 'GET', [], [], [], ['HTTP_MH_REQUEST_ID' => 'chosenByTheBrowser']);
+
+        $first = $trace->handle($request, static fn (): Response => new Response('page'));
+        $firstId = $context->get(TraceRequest::CONTEXT_KEY);
+        $second = $trace->handle($request, static fn (): Response => new Response('page'));
+
+        $this->assertSame($firstId, $first->headers->get('MH-Request-Id'));
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $firstId);
+        $this->assertNotSame($first->headers->get('MH-Request-Id'), $second->headers->get('MH-Request-Id'));
+    }
+
+    public function test_an_answer_to_a_signed_in_person_is_not_stored(): void
+    {
+        $signedIn = new MarkNoStore(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)));
+        $nobody = new MarkNoStore(new MemorySignInStore);
+
+        $this->assertStringContainsString('no-store', (string) $signedIn->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
+        $this->assertStringNotContainsString('no-store', (string) $nobody->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
+    }
+
+    public function test_the_mark_is_read_after_the_page_so_the_answer_that_signs_in_carries_it(): void
+    {
+        $store = new MemorySignInStore;
+
+        $response = (new MarkNoStore($store))->handle(Request::create('/'), static function () use ($store): Response {
+            $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
+
+            return new Response('signed in');
+        });
+
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function test_an_answer_made_before_the_sign_in_ended_in_the_request_is_not_stored(): void
+    {
+        $store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
+
+        $response = (new MarkNoStore($store))->handle(Request::create('/'), static function () use ($store): Response {
+            $store->grant();
+            $store->signOut();
+
+            return new Response('a page made from the person\'s calls');
+        });
+
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+    }
+
+    public function test_a_believed_front_header_that_is_not_an_address_is_refused(): void
+    {
+        $check = new CheckCallerAddress(new CallerAddress('CF-Connecting-IP'));
+        $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => 'unix:', 'MH_LISTENER' => 'connector', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9, 198.51.100.7']);
+
+        $this->expectException(BadRequestHttpException::class);
+        $check->handle($request, static fn (): Response => new Response('page'));
+    }
+
+    public function test_a_request_with_an_address_goes_through(): void
+    {
+        $check = new CheckCallerAddress(new CallerAddress('CF-Connecting-IP'));
+        $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => 'unix:', 'MH_LISTENER' => 'connector', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9']);
+
+        $this->assertSame('page', $check->handle($request, static fn (): Response => new Response('page'))->getContent());
+    }
+}

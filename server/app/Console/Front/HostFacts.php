@@ -17,6 +17,13 @@ interface HostFacts
     public function hasExtension(string $extensionName): bool;
 
     /**
+     * Whether this machine is set up to run the server's PHP itself: it has the PostgreSQL driver and
+     * the server's environment (`MH_ENCRYPTION_KEY`, without which the server does not start). A
+     * developer's machine may have the driver and still leave the environment to the containers.
+     */
+    public function canRunServer(): bool;
+
+    /**
      * The operating-system account running the front, as `<uid>:<gid>`, so that what a container writes
      * into the checkout belongs to that account.
      *

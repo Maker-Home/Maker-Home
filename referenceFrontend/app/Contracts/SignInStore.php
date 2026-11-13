@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts;
+
+use App\Support\SignIn\PendingSignIn;
+use App\Support\SignIn\TokenGrant;
+
+/**
+ * Where the frontend keeps a browser's sign-in: the sign-in it started and has not finished, and the
+ * signed-in person's token and renewal value (docs/design.md API-16, SEC-19). It is the session store,
+ * on the frontend's own server and encrypted; the browser holds only the cookie that names the entry.
+ */
+interface SignInStore
+{
+    /**
+     * Keep a started sign-in, replacing one started before.
+     *
+     * @param  PendingSignIn  $pending  The sign-in.
+     */
+    public function keepPending(PendingSignIn $pending): void;
+
+    /**
+     * Take the started sign-in, so it can be finished once only.
+     *
+     * @return ?PendingSignIn Null when none is kept.
+     */
+    public function takePending(): ?PendingSignIn;
+
+    /**
+     * Sign the person in: keep their token and give the browser a new session id (SEC-19).
+     *
+     * @param  TokenGrant  $grant  The token and its renewal value.
+     */
+    public function signIn(TokenGrant $grant): void;
+
+    /**
+     * Replace the token after a renewal.
+     *
+     * @param  TokenGrant  $grant  The new token and renewal value.
+     */
+    public function renew(TokenGrant $grant): void;
+
+    /**
+     * The signed-in person's token.
+     *
+     * @return ?TokenGrant Null when nobody is signed in.
+     */
+    public function grant(): ?TokenGrant;
+
+    /**
+     * End the sign-in: forget everything kept for this browser and give it a new session id.
+     */
+    public function signOut(): void;
+
+    /**
+     * Whether this request has served a signed-in person: a token is held now, or one was read, kept or
+     * renewed earlier in the request and the sign-in ended after (a refused renewal, or the API no
+     * longer taking the token), so a page made from that person's calls is still theirs.
+     */
+    public function servedSignedIn(): bool;
+}

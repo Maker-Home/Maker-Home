@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\DeferredStepScheduler;
+use App\Contracts\PathRecordResolver;
+use App\Jobs\Scheduling\PurgeSchedulerRuns;
+use App\Jobs\Scheduling\RunDeferredSteps;
+use App\Listeners\Scheduling\RecordSchedulerRuns;
+use App\Services\Scheduling\ScheduledDeferredSteps;
+use App\Services\Scheduling\ScheduledJobEvents;
+use App\Services\Scheduling\ScheduledJobPathResolver;
+use App\Services\Scheduling\ScheduledJobRunner;
+use App\Services\Scheduling\ScheduledJobs;
+use App\Services\Scheduling\SchedulerRuns;
+use App\Support\Api\PathRecords;
+use App\Support\Scheduling\ProcessFacts;
+use App\Support\Scheduling\SchedulableJobs;
+use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
+use Illuminate\Console\Events\ScheduledTaskFailed;
+use Illuminate\Console\Events\ScheduledTaskFinished;
+use Illuminate\Console\Events\ScheduledTaskSkipped;
+use Illuminate\Console\Events\ScheduledTaskStarting;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The scheduling part (docs/design.md OPS-12, D163, D134, AUD-4): Laravel's scheduler with a row for every
+ * run, and jobs a person schedules.
+ *
+ * It listens to Laravel's scheduled-task events for the run rows; registers the schedulable jobs of its
+ * own; schedules the daily purge of run rows, which runs in the tick itself, so its run row is the
+ * purge's own; adds every row of `scheduled_jobs` to the schedule each time it is built, in this
+ * provider's callback, so among the built-in jobs, each row in the background so that no row's run holds
+ * up the jobs after it; resolves `scheduledJobId`; and binds the scheduler of a migration's deferred
+ * steps, so that they run as a one-off scheduled job at the next tick.
+ */
+final class SchedulingServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the part's services, and the scheduler of deferred steps.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(SchedulableJobs::class);
+        $this->app->singleton(ScheduledJobs::class);
+        $this->app->singleton(SchedulerRuns::class);
+        $this->app->singleton(ScheduledJobEvents::class);
+        $this->app->singleton(ScheduledJobRunner::class);
+        $this->app->singleton(RecordSchedulerRuns::class);
+        $this->app->singleton(ProcessFacts::class, static function (): ProcessFacts {
+            $host = gethostname();
+            $processId = getmypid();
+
+            return new ProcessFacts(is_string($host) && $host !== '' ? $host : 'unknown', is_int($processId) ? $processId : 0);
+        });
+        $this->app->when(ScheduledDeferredSteps::class)->needs('$everyProcessFolder')->give(static fn (): string => database_path('migrations'));
+        $this->app->singleton(DeferredStepScheduler::class, ScheduledDeferredSteps::class);
+    }
+
+    /**
+     * Register the part's schedulable jobs, its listeners, its path parameter and its schedule.
+     */
+    public function boot(): void
+    {
+        $schedulable = $this->app->make(SchedulableJobs::class);
+        $schedulable->register(PurgeSchedulerRuns::class);
+        $schedulable->register(RunDeferredSteps::class);
+
+        $this->app->make(PathRecords::class)->register('scheduledJobId', fn (): PathRecordResolver => $this->app->make(ScheduledJobPathResolver::class));
+
+        Event::listen(ScheduledTaskStarting::class, [RecordSchedulerRuns::class, 'starting']);
+        Event::listen(ScheduledTaskFinished::class, [RecordSchedulerRuns::class, 'finished']);
+        Event::listen(ScheduledTaskFailed::class, [RecordSchedulerRuns::class, 'failed']);
+        Event::listen(ScheduledTaskSkipped::class, [RecordSchedulerRuns::class, 'skipped']);
+        Event::listen(ScheduledBackgroundTaskFinished::class, [RecordSchedulerRuns::class, 'backgroundFinished']);
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->job(PurgeSchedulerRuns::class)->name(PurgeSchedulerRuns::key())->daily();
+            $this->app->make(ScheduledJobEvents::class)->addTo($schedule);
+        });
+    }
+}

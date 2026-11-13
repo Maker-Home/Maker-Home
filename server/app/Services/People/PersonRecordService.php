@@ -1,0 +1,326 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\People;
+
+use App\Contracts\HookAnnouncer;
+use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\HookName;
+use App\Enums\People\ContactPointKind;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
+use App\Support\Audit\RecordGone;
+use App\Support\People\DetailsChange;
+use App\Support\People\EmergencyContact;
+use App\Support\People\NewPerson;
+use App\Support\People\PostalAddress;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * People's records (docs/design.md MEM-1, MEM-13): the one place a person is made, found and changed,
+ * and the one place the contact points that messages go to are kept.
+ *
+ * A person has at most one email address and one phone number that messages go to. Changing one to an
+ * address the person already has another point for moves the mark to that point, so a sign-in address
+ * is also where messages go when the person says so; a point that is the sign-in address is never
+ * removed here, only no longer used for messages. Changing an address in place clears its confirmation
+ * and its reason for not working, which belonged to the old address. Every change first reads the
+ * person's row under a lock: a person merged into another is not written to ({@see RecordGone}), and
+ * two changes of one person's points take turns, so neither breaks the one-point-for-messages index.
+ */
+final readonly class PersonRecordService implements PersonRecords
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction every write runs in.
+     * @param  HookAnnouncer  $hooks  Announces each change.
+     * @param  StandingPeople  $standing  Checks the person changed still stands, under a lock.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private HookAnnouncer $hooks,
+        private StandingPeople $standing,
+    ) {}
+
+    /**
+     * Make a person with no sign-in.
+     *
+     * @param  NewPerson  $details  What the record starts with.
+     */
+    #[\Override]
+    public function create(NewPerson $details): Person
+    {
+        return $this->database->transaction(function () use ($details): Person {
+            $person = new Person(['name' => $details->name, 'date_of_birth' => $details->dateOfBirth?->format('Y-m-d')]);
+            $this->fillPostalAddress($person, $details->postalAddress);
+            $this->fillEmergencyContact($person, $details->emergencyContact);
+            $person->save();
+            if ($details->email !== null) {
+                $this->setMessagePoint($person, ContactPointKind::Email, $details->email);
+            }
+            if ($details->phone !== null) {
+                $this->setMessagePoint($person, ContactPointKind::Phone, $details->phone);
+            }
+            $this->hooks->announce(HookName::PersonCreated, ['personId' => $person->publicId()->value]);
+
+            return $person;
+        });
+    }
+
+    /**
+     * A person who stands, by public id.
+     *
+     * @param  string  $publicId  The id as it arrived.
+     */
+    #[\Override]
+    public function find(string $publicId): ?Person
+    {
+        if (PublicId::fromText($publicId) instanceof Refusal) {
+            return null;
+        }
+
+        return Person::query()->where('public_id', $publicId)->whereNull('merged_into_person_id')->first();
+    }
+
+    /**
+     * Change the details sent.
+     *
+     * @param  Person  $person  The person.
+     * @param  DetailsChange  $change  What to change.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function changeDetails(Person $person, DetailsChange $change): Person
+    {
+        return $this->database->transaction(function () use ($person, $change): Person {
+            $this->standing->hold($person);
+            $emailChanged = $change->changesEmail && $this->setMessagePoint($person, ContactPointKind::Email, $change->email);
+            $phoneChanged = $change->changesPhone && $this->setMessagePoint($person, ContactPointKind::Phone, $change->phone);
+            $changed = $emailChanged || $phoneChanged;
+            if ($change->changesPostalAddress) {
+                $this->fillPostalAddress($person, $change->postalAddress);
+            }
+            if ($change->changesEmergencyContact) {
+                $this->fillEmergencyContact($person, $change->emergencyContact);
+            }
+            if ($person->isDirty()) {
+                $person->save();
+                $changed = true;
+            }
+            if ($changed) {
+                $this->hooks->announce(HookName::PersonUpdated, ['personId' => $person->publicId()->value]);
+            }
+
+            return $person;
+        });
+    }
+
+    /**
+     * Correct a person's name.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $name  The name.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function correctName(Person $person, string $name): Person
+    {
+        return $this->correct($person, 'name', $name);
+    }
+
+    /**
+     * Correct or remove a person's date of birth.
+     *
+     * @param  Person  $person  The person.
+     * @param  ?\DateTimeImmutable  $dateOfBirth  The day; null removes it.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function correctDateOfBirth(Person $person, ?\DateTimeImmutable $dateOfBirth): Person
+    {
+        return $this->correct($person, 'date_of_birth', $dateOfBirth?->format('Y-m-d'));
+    }
+
+    /**
+     * Every way to reach the person.
+     *
+     * @param  Person  $person  The person.
+     * @return list<ContactPoint>
+     */
+    #[\Override]
+    public function contactPoints(Person $person): array
+    {
+        return array_values(ContactPoint::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * The address messages go to.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function email(Person $person): ?ContactPoint
+    {
+        return $this->messagePoint($person, ContactPointKind::Email);
+    }
+
+    /**
+     * The phone number.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function phone(Person $person): ?ContactPoint
+    {
+        return $this->messagePoint($person, ContactPointKind::Phone);
+    }
+
+    /**
+     * Write one corrected column, announcing the change when there is one.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $column  `name` or `date_of_birth`.
+     * @param  ?string  $value  Its new value.
+     */
+    private function correct(Person $person, string $column, ?string $value): Person
+    {
+        return $this->database->transaction(function () use ($person, $column, $value): Person {
+            $this->standing->hold($person);
+            $person->setAttribute($column, $value);
+            if ($person->isDirty()) {
+                $person->save();
+                $this->hooks->announce(HookName::PersonUpdated, ['personId' => $person->publicId()->value]);
+            }
+
+            return $person;
+        });
+    }
+
+    /**
+     * The person's point of a kind that messages go to.
+     *
+     * @param  Person  $person  The person.
+     * @param  ContactPointKind  $kind  Its kind.
+     */
+    private function messagePoint(Person $person, ContactPointKind $kind): ?ContactPoint
+    {
+        return ContactPoint::query()->where('person_id', $person->id)->where('kind', $kind->value)->where('for_messages', true)->first();
+    }
+
+    /**
+     * Make an address the one messages of its kind go to, or remove it.
+     *
+     * @param  Person  $person  The person, saved.
+     * @param  ContactPointKind  $kind  Email or phone.
+     * @param  ?string  $value  The address; null for none.
+     * @return bool Whether anything changed.
+     */
+    private function setMessagePoint(Person $person, ContactPointKind $kind, ?string $value): bool
+    {
+        $current = $this->messagePoint($person, $kind);
+        if ($value === null) {
+            if ($current === null) {
+                return false;
+            }
+            $this->retire($current);
+
+            return true;
+        }
+        if ($current !== null && $current->value === $value) {
+            return false;
+        }
+        $same = ContactPoint::query()->where('person_id', $person->id)->where('kind', $kind->value)
+            ->whereRaw('lower(value) = lower(?)', [$value])->orderBy('id')->first();
+        if ($same !== null && $current !== null && $same->id === $current->id) {
+            $current->value = $value;
+            $current->save();
+
+            return true;
+        }
+        if ($same !== null) {
+            if ($current !== null) {
+                $this->retire($current);
+            }
+            $same->for_messages = true;
+            $same->save();
+
+            return true;
+        }
+        if ($current !== null && ! $current->for_sign_in) {
+            $current->fill(['value' => $value, 'confirmed_at' => null, 'not_working_reason' => null]);
+            $current->save();
+
+            return true;
+        }
+        if ($current !== null) {
+            $this->retire($current);
+        }
+        (new ContactPoint([
+            'person_id' => $person->id,
+            'kind' => $kind,
+            'value' => $value,
+            'for_messages' => true,
+            'for_sign_in' => false,
+            'confirmed_at' => null,
+            'not_working_reason' => null,
+        ]))->save();
+
+        return true;
+    }
+
+    /**
+     * Stop sending messages to a point: a sign-in address stays, as one no longer for messages; any
+     * other point is removed.
+     *
+     * @param  ContactPoint  $point  The point messages go to now.
+     */
+    private function retire(ContactPoint $point): void
+    {
+        if ($point->for_sign_in) {
+            $point->for_messages = false;
+            $point->save();
+
+            return;
+        }
+        $point->delete();
+    }
+
+    /**
+     * Put a postal address, or none, on the person's columns.
+     *
+     * @param  Person  $person  The person.
+     * @param  ?PostalAddress  $address  The address; null for none.
+     */
+    private function fillPostalAddress(Person $person, ?PostalAddress $address): void
+    {
+        $person->fill([
+            'postal_line_1' => $address?->lines[0] ?? null,
+            'postal_line_2' => $address?->lines[1] ?? null,
+            'postal_line_3' => $address?->lines[2] ?? null,
+            'postal_city' => $address?->city,
+            'postal_region' => $address?->region,
+            'postal_code' => $address?->postalCode,
+            'postal_country' => $address?->country,
+        ]);
+    }
+
+    /**
+     * Put an emergency contact, or none, on the person's columns.
+     *
+     * @param  Person  $person  The person.
+     * @param  ?EmergencyContact  $contact  The contact; null for none.
+     */
+    private function fillEmergencyContact(Person $person, ?EmergencyContact $contact): void
+    {
+        $person->fill([
+            'emergency_contact_name' => $contact?->name,
+            'emergency_contact_phone' => $contact?->phone,
+            'emergency_contact_relationship' => $contact?->relationship,
+        ]);
+    }
+}

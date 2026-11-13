@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * The operation blockAddress (docs/design.md SEC-7, SEC-29, SEC-63): a person with the permission blocks
  * an address or a range in one step, audited, and every request from it is refused from then on; a
- * block of the caller's own address is refused unless it is confirmed.
+ * block of the caller's own address is refused with ownAddress unless it is confirmed.
  */
 final class BlockAddressTest extends RateLimitsTestCase
 {
@@ -55,21 +55,28 @@ final class BlockAddressTest extends RateLimitsTestCase
         $this->callOperation('GET', '/api/v1/blockedAddresses', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'addressBlocked');
     }
 
-    public function test_a_block_of_the_callers_own_address_is_refused_and_made_from_another_address(): void
+    public function test_a_block_of_the_callers_own_address_is_refused_until_it_is_confirmed(): void
     {
         [$adminId, $as] = $this->person();
         $this->permissions->hold($adminId, Permission::SystemAddressBlock);
         $address = $this->ownAddress();
+        $network = $this->ownNetwork24();
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
+        $before = DB::table('blocked_addresses')->count();
 
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $address, 'reason' => 'A slip.'], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['range']]]);
+            ->assertStatus(422)->assertJsonPath('error.code', 'ownAddress')->assertJsonStructure(['error' => ['fields' => ['range']]]);
+        $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $address, 'reason' => 'A slip.', 'confirmOwnAddress' => false], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'ownAddress');
+        $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $address, 'reason' => 'A slip.', 'confirmOwnAddress' => 'yes'], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['confirmOwnAddress']]]);
+        $this->assertSame($before, DB::table('blocked_addresses')->count());
         $this->callOperation('GET', '/api/v1/rateLimitHits', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $this->withServerVariables(['REMOTE_ADDR' => $this->ownAddress()]);
-        $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $address, 'reason' => 'Meant.'], $as)
+        $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $network.'.0/24', 'reason' => 'Not mine.', 'confirmOwnAddress' => true], $as)
+            ->assertStatus(201)->assertJsonPath('range', $network.'.0/24');
+        $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $address, 'reason' => 'Meant.', 'confirmOwnAddress' => true], $as)
             ->assertStatus(201)->assertJsonPath('range', $address);
-        $this->withServerVariables(['REMOTE_ADDR' => $address]);
         $this->callOperation('GET', '/api/v1/rateLimitHits', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'addressBlocked');
     }
 

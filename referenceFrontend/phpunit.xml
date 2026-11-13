@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    The frontend's PHPUnit suites. Run them through the command line (mh test phpunit [unit|integration]),
+    which runs them after the server's; tests/bootstrap.php gives each run its own world. There is no
+    database: the Feature suite drives the whole application with every call to the server faked.
+
+    A test that prints, warns, raises a notice or a deprecation, or is risky fails the run. No result
+    cache is kept: it would be one file shared by runs going at once.
+-->
+<phpunit bootstrap="tests/bootstrap.php"
+         recordTestRunHistory="false"
+         colors="true"
+         beStrictAboutOutputDuringTests="true"
+         failOnRisky="true"
+         failOnWarning="true"
+         failOnNotice="true"
+         failOnDeprecation="true"
+         failOnPhpunitDeprecation="true"
+         failOnPhpunitWarning="true"
+         displayDetailsOnTestsThatTriggerWarnings="true"
+         displayDetailsOnTestsThatTriggerNotices="true"
+         displayDetailsOnTestsThatTriggerDeprecations="true"
+         displayDetailsOnTestsThatTriggerErrors="true"
+         displayDetailsOnPhpunitDeprecations="true"
+         executionOrder="default">
+
+    <testsuites>
+        <!-- One class with its collaborators faked. -->
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <!-- The application booted whole, pages requested through its kernel, the server faked. -->
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+
+    <source>
+        <include>
+            <directory suffix=".php">app</directory>
+        </include>
+        <exclude>
+            <!-- Generated from the contract and tested where it is generated. -->
+            <directory>app/ApiClient</directory>
+        </exclude>
+    </source>
+
+    <php>
+        <ini name="memory_limit" value="512M"/>
+    </php>
+</phpunit>

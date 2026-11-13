@@ -2,7 +2,7 @@
     "name": "makerhome/server",
     "description": "The MakerHome API server and sign-in pages",
     "type": "project",
-    "license": "proprietary",
+    "license": "AGPL-3.0-or-later",
     "require": {
         "php": "^8.5",
         "ext-openssl": "*",

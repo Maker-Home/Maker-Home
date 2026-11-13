@@ -659,19 +659,19 @@ final class ClientGenerator
         [$returns, $returnDoc, $answer] = $this->success($operation, $context);
 
         $summary = $this->oneLine((string) ($operation['summary'] ?? $id));
-        $lines = ['    /**', '     * '.rtrim($summary, '.').'.', '     *', '     * `'.$operation['method'].' '.$operation['path'].'`, '.$this->permissionText($operation).'.'];
-        if ($docs !== []) {
-            $lines[] = '     *';
-        }
+        $lines = ['    /**', '     * '.rtrim($summary, '.').'.', '     *', '     * `'.$operation['method'].' '.$operation['path'].'`, '.$this->permissionText($operation).'.', '     *'];
+        $tags = [];
         foreach ($docs as [$doc, $variable, $description, $native]) {
             if ($description !== '' || ! $this->sameType($doc, $native)) {
-                $lines[] = '     * @param  '.$doc.'  $'.$variable.($description !== '' ? '  '.$description : '');
+                $tags[] = '     * @param  '.$doc.'  $'.$variable.($description !== '' ? '  '.$description : '');
             }
         }
         if (! $this->sameType($returnDoc, $returns)) {
-            $lines[] = '     * @return '.$returnDoc.'|Refusal';
+            $tags[] = '     * @return '.$returnDoc.'|Refusal';
         }
-        if (end($lines) !== '     *') {
+        if ($tags !== []) {
+            // The tags stand apart from the text above them and from the throws below.
+            array_push($lines, ...$tags);
             $lines[] = '     *';
         }
         $lines[] = '     * @throws UnexpectedAnswer When the answer is not what the contract says.';

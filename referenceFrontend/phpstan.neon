@@ -1,0 +1,28 @@
+# Larastan over the frontend's code, at level 8 with no baseline, as the server's: a finding is fixed,
+# never recorded.
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 8
+    # A method that overrides a parent's or implements an interface's carries #[\Override] (docs/design.md D173).
+    checkMissingOverrideMethodAttribute: true
+    paths:
+        - app
+        - bootstrap
+        - config
+        - routes
+        - tests
+        # The two entry points: the file with no suffix is named.
+        - public/index.php
+        - artisan
+    fileExtensions:
+        - php
+    excludePaths:
+        # The client generated from the contract is read for its types and not checked here: it is the
+        # generator's to keep right, and is never edited by hand.
+        analyse:
+            - app/ApiClient
+        analyseAndScan:
+            - bootstrap/cache (?)
+            - tests/coverage (?)

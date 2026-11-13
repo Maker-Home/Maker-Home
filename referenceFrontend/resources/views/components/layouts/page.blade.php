@@ -1,0 +1,39 @@
+{{--
+    The page shell every face shares: the kit's stylesheet and script, the frontend's own stylesheet,
+    a skip link, the face's navigation, the page, and the footer with the link to the source (POR-17).
+    Each file's address carries its modification time, so a changed file is fetched again. No inline
+    script and no style attribute (SEC-18).
+--}}
+@props(['title', 'navigation' => null, 'bodyClass' => ''])
+@php
+    $assets = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js'];
+    $versioned = [];
+    foreach ($assets as $asset) {
+        $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
+    }
+@endphp
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title }} · MakerHome</title>
+    <link rel="stylesheet" href="{{ $versioned['assets/vendor/tabler/tabler.min.css'] }}">
+    <link rel="stylesheet" href="{{ $versioned['assets/app.css'] }}">
+    <script src="{{ $versioned['assets/vendor/tabler/tabler.min.js'] }}" defer></script>
+</head>
+<body class="{{ $bodyClass }}">
+    <a class="visually-hidden-focusable mh-skip-link" href="#main">Skip to the page</a>
+    <div class="page">
+        {{ $navigation }}
+        <div class="page-wrapper">
+            <main id="main" class="page-body" tabindex="-1">
+                <div class="container-xl">
+                    {{ $slot }}
+                </div>
+            </main>
+            <x-source-footer />
+        </div>
+    </div>
+</body>
+</html>

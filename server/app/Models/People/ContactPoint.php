@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\People;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Enums\People\ContactPointKind;
+use App\Enums\People\NotWorkingReason;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Services\People\PersonRecordService;
+use App\Services\People\SignInAddressService;
+use App\Support\Audit\AuditReference;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * One way to reach a person (docs/design.md MEM-13, MSG-6): its kind, the address, whether messages
+ * go to it, whether it is the person's sign-in address, when it was confirmed and why it stopped
+ * working, if it did. Made and changed only through {@see PersonRecordService} and
+ * {@see SignInAddressService}.
+ *
+ * The database holds the rules of D124 and MEM-20: a person has at most one sign-in address, it is an
+ * email address, and no two points that are sign-in addresses share an address ignoring case. A person
+ * has at most one point of each kind that messages go to. Whether a point works is derived: it works
+ * while it has no reason to say otherwise.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property int $person_id
+ * @property ContactPointKind $kind
+ * @property string $value The address or number, as given.
+ * @property bool $for_messages Whether messages of its kind go to it.
+ * @property bool $for_sign_in Whether the person signs in with it.
+ * @property ?CarbonImmutable $confirmed_at When the person proved they receive at it.
+ * @property ?NotWorkingReason $not_working_reason Why it no longer works; null while it does.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('contact_points')]
+#[Fillable(['person_id', 'kind', 'value', 'for_messages', 'for_sign_in', 'confirmed_at', 'not_working_reason'])]
+final class ContactPoint extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class: the address is a contact detail, so sensitive (AUD-9).
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'person_id' => AuditClass::Ordinary,
+            'kind' => AuditClass::Ordinary,
+            'value' => AuditClass::Sensitive,
+            'for_messages' => AuditClass::Ordinary,
+            'for_sign_in' => AuditClass::Ordinary,
+            'confirmed_at' => AuditClass::Ordinary,
+            'not_working_reason' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * Whether messages sent to it can be expected to arrive.
+     */
+    public function works(): bool
+    {
+        return $this->not_working_reason === null;
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'person_id' => 'integer',
+            'kind' => ContactPointKind::class,
+            'for_messages' => 'boolean',
+            'for_sign_in' => 'boolean',
+            'confirmed_at' => 'immutable_datetime',
+            'not_working_reason' => NotWorkingReason::class,
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

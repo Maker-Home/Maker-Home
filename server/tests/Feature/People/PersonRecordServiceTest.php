@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\People;
+
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
+use App\Enums\Catalogue\HookName;
+use App\Enums\People\ContactPointKind;
+use App\Models\People\ContactPoint;
+use App\Support\Audit\AuditPathViolation;
+use App\Support\People\DetailsChange;
+use App\Support\People\EmergencyContact;
+use App\Support\People\NewPerson;
+use App\Support\People\PostalAddress;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * People's records are made, found and changed through one service, each change audited and announced
+ * (docs/design.md MEM-1, MEM-13, AUD-1).
+ */
+final class PersonRecordServiceTest extends PeopleTestCase
+{
+    private PersonRecords $people;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->people = $this->app->make(PersonRecords::class);
+    }
+
+    public function test_a_person_is_made_with_their_details_and_no_sign_in(): void
+    {
+        $born = $this->fifteenth()->subYears(36)->setTime(13, 0);
+        $person = $this->people->create(new NewPerson(
+            name: 'Made Person',
+            dateOfBirth: $born,
+            email: 'made-'.bin2hex(random_bytes(4)).'@example.org',
+            phone: '+1 555 010 2000',
+            postalAddress: new PostalAddress(['1 First Line', 'Unit 2'], 'Town', 'Region', '12345', 'US'),
+            emergencyContact: new EmergencyContact('Contact Name', '+1 555 010 3000', 'Sibling'),
+        ));
+
+        $stored = $this->fresh($person);
+        $this->assertSame('Made Person', $stored->name);
+        $this->assertSame($born->format('Y-m-d'), $stored->date_of_birth);
+        $this->assertEquals(new PostalAddress(['1 First Line', 'Unit 2'], 'Town', 'Region', '12345', 'US'), $stored->postalAddress());
+        $this->assertEquals(new EmergencyContact('Contact Name', '+1 555 010 3000', 'Sibling'), $stored->emergencyContact());
+        $this->assertSame('+1 555 010 2000', $this->people->phone($stored)?->value);
+        $this->assertTrue($this->people->email($stored)?->for_messages);
+        $this->assertNull($this->app->make(SignInAddresses::class)->of($stored));
+        $this->assertSame(22, strlen($stored->public_id));
+        $this->assertSame([['personId' => $stored->public_id]], $this->announced(HookName::PersonCreated));
+        $this->assertSame(1, $this->entries('person', $stored->public_id, 'created'));
+    }
+
+    public function test_a_person_is_not_made_with_nobody_acting(): void
+    {
+        $this->actors->forget();
+        $name = 'Nobody Acting '.bin2hex(random_bytes(4));
+
+        try {
+            $this->people->create(new NewPerson($name));
+            $this->fail('The person was made with nobody acting.');
+        } catch (AuditPathViolation) {
+        }
+        $this->assertSame(0, DB::table('people')->where('name', $name)->count());
+    }
+
+    public function test_find_answers_a_standing_person_and_nothing_for_an_id_of_the_wrong_shape(): void
+    {
+        $person = $this->fixture->person();
+
+        $this->assertSame($person->id, $this->people->find($person->public_id)?->id);
+        $this->assertNull($this->people->find('short'));
+        $this->assertNull($this->people->find(str_repeat('A', 22)));
+    }
+
+    public function test_changing_details_changes_only_what_is_sent(): void
+    {
+        $person = $this->fixture->personWithEveryDetail();
+        $email = $this->people->email($person)?->value;
+        $this->hooks->announced = [];
+
+        $this->people->changeDetails($person, new DetailsChange(changesPhone: true, phone: '+1 555 999 0000'));
+
+        $stored = $this->fresh($person);
+        $this->assertSame('+1 555 999 0000', $this->people->phone($stored)?->value);
+        $this->assertSame($email, $this->people->email($stored)?->value);
+        $this->assertNotNull($stored->postalAddress());
+        $this->assertNotNull($stored->emergencyContact());
+        $this->assertSame([['personId' => $person->public_id]], $this->announced(HookName::PersonUpdated));
+    }
+
+    public function test_a_detail_sent_as_null_is_removed(): void
+    {
+        $person = $this->fixture->personWithEveryDetail();
+
+        $this->people->changeDetails($person, new DetailsChange(
+            changesEmail: true, changesPhone: true, changesPostalAddress: true, changesEmergencyContact: true,
+        ));
+
+        $stored = $this->fresh($person);
+        $this->assertNull($stored->postalAddress());
+        $this->assertNull($stored->emergencyContact());
+        $this->assertSame([], $this->people->contactPoints($stored));
+    }
+
+    public function test_a_change_that_changes_nothing_writes_and_announces_nothing(): void
+    {
+        $person = $this->fixture->person();
+        $email = (string) $this->people->email($person)?->value;
+        $this->hooks->announced = [];
+
+        $this->people->changeDetails($person, new DetailsChange(changesEmail: true, email: $email, changesPostalAddress: true));
+        $this->people->correctName($person, $person->name);
+
+        $this->assertSame([], $this->hooks->announced);
+        $this->assertSame(0, $this->entries('person', $person->public_id, 'updated'));
+    }
+
+    public function test_a_new_email_address_replaces_the_old_one_in_place_and_clears_what_belonged_to_it(): void
+    {
+        $person = $this->fixture->person();
+        $point = $this->people->email($person);
+        $this->assertInstanceOf(ContactPoint::class, $point);
+
+        $this->people->changeDetails($person, new DetailsChange(changesEmail: true, email: 'changed-'.bin2hex(random_bytes(4)).'@example.org'));
+
+        $after = $this->people->email($person);
+        $this->assertInstanceOf(ContactPoint::class, $after);
+        $this->assertSame($point->id, $after->id);
+        $this->assertStringStartsWith('changed-', $after->value);
+        $this->assertNull($after->confirmed_at);
+        $this->assertSame(1, $this->entries('contactPoint', $point->public_id, 'updated'));
+    }
+
+    public function test_removing_the_email_messages_go_to_keeps_the_sign_in_address(): void
+    {
+        $person = $this->fixture->person();
+        $signIn = 'only-'.bin2hex(random_bytes(4)).'@example.org';
+        $this->people->changeDetails($person, new DetailsChange(changesEmail: true));
+        $this->app->make(SignInAddresses::class)->changeOwn($person, $signIn);
+        $this->assertSame($signIn, $this->people->email($person)?->value);
+
+        $this->people->changeDetails($person, new DetailsChange(changesEmail: true));
+
+        $this->assertNull($this->people->email($person));
+        $this->assertSame($signIn, $this->app->make(SignInAddresses::class)->of($person)?->value);
+    }
+
+    public function test_messages_can_go_to_the_sign_in_address_when_the_person_says_so(): void
+    {
+        $person = $this->fixture->withSignIn();
+        $signIn = $this->app->make(SignInAddresses::class)->of($person);
+        $this->assertNotNull($signIn);
+
+        $this->people->changeDetails($person, new DetailsChange(changesEmail: true, email: strtoupper($signIn->value)));
+
+        $email = $this->people->email($person);
+        $this->assertSame($signIn->id, $email?->id);
+        $this->assertCount(1, array_filter($this->people->contactPoints($person), static fn (ContactPoint $point): bool => $point->kind === ContactPointKind::Email));
+    }
+
+    public function test_the_name_is_kept_apart_from_the_trail_like_every_other_detail(): void
+    {
+        $name = 'Apart '.bin2hex(random_bytes(6));
+        $person = $this->people->create(new NewPerson($name));
+        $this->people->correctName($person, "{$name} Corrected");
+
+        $entries = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $person->public_id)->get();
+
+        $this->assertCount(2, $entries);
+        $this->assertStringNotContainsString($name, (string) json_encode($entries));
+    }
+
+    public function test_the_name_and_the_date_of_birth_are_corrected_and_announced(): void
+    {
+        $person = $this->fixture->person();
+        $this->hooks->announced = [];
+
+        $this->people->correctName($person, 'Corrected Name');
+        $this->people->correctDateOfBirth($person, $this->fifteenth()->subYears(25));
+        $this->people->correctDateOfBirth($person, null);
+
+        $stored = $this->fresh($person);
+        $this->assertSame('Corrected Name', $stored->name);
+        $this->assertNull($stored->date_of_birth);
+        $this->assertCount(3, $this->announced(HookName::PersonUpdated));
+        $this->assertSame(3, $this->entries('person', $person->public_id, 'updated'));
+    }
+}

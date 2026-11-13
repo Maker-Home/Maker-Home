@@ -1,0 +1,172 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\People;
+
+use App\Contracts\HookAnnouncer;
+use App\Contracts\People\Suspensions;
+use App\Enums\Catalogue\HookName;
+use App\Models\People\Person;
+use App\Models\People\Suspension;
+use App\Support\Api\StandardRefusals;
+use App\Support\Audit\RecordGone;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Suspensions (docs/design.md MEM-10): the one place a person is suspended or reinstated, and the one
+ * answer to whether they are suspended now, derived from the rows and the clock.
+ *
+ * Every change first reads the person's row, and the row of whoever acts, under a lock: two
+ * suspensions at once take turns, and a person merged into another is not written about
+ * ({@see RecordGone}). A suspension that would outlast the one holding is written beside it, so the
+ * later end is the one that counts; one that would not changes nothing.
+ */
+final readonly class SuspensionService implements Suspensions
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  HookAnnouncer  $hooks  Announces each change.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  StandingPeople  $standing  Checks the people named still stand, under a lock.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private HookAnnouncer $hooks,
+        private ClockInterface $clock,
+        private StandingPeople $standing,
+    ) {}
+
+    /**
+     * Suspend a person from now.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $reason  Why.
+     * @param  Person  $by  Who suspends them.
+     * @param  ?\DateTimeImmutable  $until  When it ends by itself; null to hold until lifted.
+     *
+     * @throws RecordGone When either person was merged into another.
+     */
+    #[\Override]
+    public function suspend(Person $person, string $reason, Person $by, ?\DateTimeImmutable $until = null): Suspension|Refusal
+    {
+        $now = $this->now();
+        $ends = $until === null ? null : CarbonImmutable::instance($until)->utc();
+        if ($ends !== null && $ends <= $now) {
+            return StandardRefusals::malformed(['until' => 'A suspension ends after it starts, which is now.']);
+        }
+
+        return $this->database->transaction(function () use ($person, $reason, $by, $now, $ends): Suspension {
+            $this->standing->hold($person, $by);
+            $holding = $this->current($person);
+            if ($holding !== null && ! $this->outlasts($ends, $holding)) {
+                return $holding;
+            }
+            $suspension = new Suspension([
+                'person_id' => $person->id,
+                'reason' => $reason,
+                'starts_at' => $now,
+                'ends_at' => $ends,
+                'suspended_by_person_id' => $by->id,
+                'lifted_by_person_id' => null,
+            ]);
+            $suspension->save();
+            $this->hooks->announce(HookName::MembershipSuspended, ['personId' => $person->publicId()->value, 'suspensionId' => $suspension->publicId()->value]);
+
+            return $suspension;
+        });
+    }
+
+    /**
+     * Lift every suspension that holds now.
+     *
+     * @param  Person  $person  The person.
+     * @param  Person  $by  Who lifts it.
+     *
+     * @throws RecordGone When either person was merged into another.
+     */
+    #[\Override]
+    public function reinstate(Person $person, Person $by): bool
+    {
+        return $this->database->transaction(function () use ($person, $by): bool {
+            $this->standing->hold($person, $by);
+            $holding = $this->holding($person)->orderBy('id')->lockForUpdate()->get();
+            if ($holding->isEmpty()) {
+                return false;
+            }
+            $now = $this->now();
+            foreach ($holding as $suspension) {
+                $suspension->fill(['ends_at' => $now, 'lifted_by_person_id' => $by->id]);
+                $suspension->save();
+            }
+            $this->hooks->announce(HookName::MembershipReinstated, ['personId' => $person->publicId()->value]);
+
+            return true;
+        });
+    }
+
+    /**
+     * The suspension that holds now.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function current(Person $person): ?Suspension
+    {
+        return $this->holding($person)->orderByDesc('id')->first();
+    }
+
+    /**
+     * Whether the person is suspended now.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function isSuspended(Person $person): bool
+    {
+        return $this->holding($person)->exists();
+    }
+
+    /**
+     * The person's suspensions that hold now.
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<Suspension>
+     */
+    private function holding(Person $person): Builder
+    {
+        $now = $this->now()->format('Y-m-d H:i:s.uP');
+
+        return Suspension::query()->where('person_id', $person->id)->where('starts_at', '<=', $now)
+            ->where(static function (Builder $query) use ($now): void {
+                $query->whereNull('ends_at')->orWhere('ends_at', '>', $now);
+            });
+    }
+
+    /**
+     * Whether a suspension ending at a moment would hold longer than one holding now.
+     *
+     * @param  ?CarbonImmutable  $ends  When the new one ends; null for never by itself.
+     * @param  Suspension  $holding  The one holding.
+     */
+    private function outlasts(?CarbonImmutable $ends, Suspension $holding): bool
+    {
+        if ($holding->ends_at === null) {
+            return false;
+        }
+
+        return $ends === null || $ends > $holding->ends_at;
+    }
+
+    /**
+     * The moment now, in UTC.
+     */
+    private function now(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc();
+    }
+}

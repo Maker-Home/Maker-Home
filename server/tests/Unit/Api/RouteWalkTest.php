@@ -62,6 +62,9 @@ final class RouteWalkTest extends TestCase
                 $operations->isOperation($route) => isset($this->contract['paths']['/'.$uri][strtolower($method)]),
                 $uri === 'oauth/authorize' => $method === 'GET',
                 $uri === 'oauth/token' => $method === 'POST',
+                $uri === 'specification' => $method === 'GET',
+                // The browser stage's fixture address, which is registered in the testing environment only.
+                $uri === 'stage/fixtures/{fixture}/{method}' => $method === 'POST',
                 default => $uri === 'signIn' || str_starts_with($uri, 'signIn/'),
             };
             if (! $accounted) {

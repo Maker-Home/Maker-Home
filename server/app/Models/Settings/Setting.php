@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Settings;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Services\Settings\SettingsStore;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * One stored setting (docs/design.md OPS-16): the value a declared setting has been given, as JSON text,
+ * or, for a secret, the same JSON encrypted through the keyring. Exactly one of the two columns holds
+ * it, and a row that holds an encrypted value keeps holding one on every later write (SEC-4). Written
+ * only through {@see SettingsStore}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $name The setting's lowerCamelCase name, as it is declared.
+ * @property ?string $value The value as JSON text; null for a secret.
+ * @property ?string $encrypted_value The value as JSON text, encrypted; null for a setting that is not secret.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('settings')]
+#[Fillable(['name', 'value', 'encrypted_value'])]
+final class Setting extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+
+    /**
+     * How a moment is given to the database: with its microseconds and its offset, so the session's own
+     * time zone cannot shift it.
+     */
+    public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /**
+     * The format the model writes its moments in.
+     */
+    #[\Override]
+    public function getDateFormat(): string
+    {
+        return self::MOMENT_FORMAT;
+    }
+
+    /**
+     * Each column's audit class: the encrypted value is a secret, so the trail says it changed and never
+     * holds it (AUD-9).
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'name' => AuditClass::Ordinary,
+            'value' => AuditClass::Ordinary,
+            'encrypted_value' => AuditClass::Secret,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * Whether the stored value is encrypted.
+     */
+    public function isEncrypted(): bool
+    {
+        return $this->encrypted_value !== null;
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

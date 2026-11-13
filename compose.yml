@@ -12,7 +12,8 @@
 # Every PHP service keeps Laravel's storage on a volume of its own (LARAVEL_STORAGE_PATH), because
 # PHP-FPM's account does not own the mounted checkout.
 # mh-db is PostgreSQL. mh-playwright and mh-tunnel start only when asked for by their profile, so a plain
-# `docker compose up -d` never starts them. `docker compose logs` shows every service's log.
+# `docker compose up -d` never starts them; `mh test e2e` runs mh-playwright once for each run.
+# `docker compose logs` shows every service's log.
 
 name: makerhome
 
@@ -71,10 +72,11 @@ services:
     # The reference frontend: referenceFrontend/, a second Laravel app, under PHP-FPM, from the same
     # image. One service serves every face: the public pages, the portal and the admin screens.
     # Depends on: nothing at start; it reaches the API through mh-web, as any client does.
-    # Trips a newcomer: its environment holds the API's address, its own key and its session store's key,
-    # and nothing of the server's: no database credentials and no master key (OPS-21, SEC-19). PHP-FPM
-    # needs no file of the app to stay up: with no referenceFrontend/public/index.php every request
-    # answers "File not found." and the container does not restart.
+    # Trips a newcomer: its environment holds the API's address, its own key, its client id and secret
+    # and its session store's key, and nothing of the server's: no database credentials and no master
+    # key (OPS-21, SEC-19). It has no database at all. Its vendor/ is installed by mh-server on a fresh
+    # checkout, so it serves once that has finished; mh test phpunit runs the frontend's suites in this
+    # container when the host's PHP cannot. A value it lacks stops the first page that needs it.
     # Production: the same, on the frontend's own host name.
     mh-frontend:
         image: makerhome/php:base
@@ -144,20 +146,22 @@ services:
             retries: 20
         restart: unless-stopped
 
-    # The browser tests' Playwright, started by `mh test e2e` and not by `docker compose up -d` (the
-    # browserTests profile).
-    # Depends on: mh-server, whose network it shares, so the test servers that `mh test e2e` starts there
-    # on free ports are its own localhost, and the .localhost host names give the browser the secure
-    # context that the __Host- cookies need.
-    # Trips a newcomer: it runs nothing by itself; the command line tool runs Playwright inside it.
+    # The browser tests' Playwright. `mh test e2e` runs one container of it for each run, with
+    # `docker compose run --rm`, and nothing else starts it: the browserTests profile keeps it out of
+    # `docker compose up -d`.
+    # Depends on: mh-server, whose network it shares. The stage that `mh test e2e` builds runs inside
+    # mh-server on free ports of its loopback, so those ports are this container's own localhost, and the
+    # names ending in .localhost that the browser uses are a secure context, which the __Host- cookies need.
+    # Trips a newcomer: the image's release is the release of @playwright/test in tests/e2e/package.json,
+    # and a test fails when they differ; raise both together. Each run's container is named
+    # makerhome-e2e-<run> and removed when the run ends.
     # Production: none.
     mh-playwright:
         profiles: ["browserTests"]
         image: mcr.microsoft.com/playwright:v1.58.2-noble
         network_mode: "service:mh-server"
-        depends_on:
-            - mh-server
-        entrypoint: ["tail", "-f", "/dev/null"]
+        # Signals reach Playwright, and its browsers are reaped, when a run is interrupted.
+        init: true
 
     # The tunnel's connector: Cloudflare's cloudflared, which opens the tunnel outward so people outside
     # reach the system with no port open inward (SEC-52, SEC-53, OPS-28). Started only with the tunnel

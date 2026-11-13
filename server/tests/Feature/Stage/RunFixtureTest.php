@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Stage;
+
+use App\Contracts\HookAnnouncer;
+use App\Contracts\People\PersonRecords;
+use Illuminate\Database\ConnectionInterface;
+use Tests\Support\Api\RecordingHookAnnouncer;
+use Tests\TestCase;
+
+final class RunFixtureTest extends TestCase
+{
+    public function test_the_fixture_address_builds_a_person_through_the_people_part_and_answers_its_public_id(): void
+    {
+        $answer = $this->postJson('/stage/fixtures/person/person', ['arguments' => ['age' => 40]]);
+
+        $answer->assertOk();
+        $this->assertSame('Person', $answer->json('made.type'));
+        $publicId = $answer->json('made.publicId');
+        $this->assertIsString($publicId);
+        $this->assertNotNull($this->app->make(PersonRecords::class)->find($publicId));
+        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+    }
+
+    public function test_a_fixture_that_does_not_exist_is_answered_with_the_refusal_envelope(): void
+    {
+        $this->postJson('/stage/fixtures/nothing/person', ['arguments' => []])
+            ->assertNotFound()
+            ->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_arguments_that_do_not_fit_and_a_body_of_another_shape_are_malformed(): void
+    {
+        $this->postJson('/stage/fixtures/person/person', ['arguments' => ['age' => 'forty']])
+            ->assertJsonPath('error.code', 'malformed');
+        $this->postJson('/stage/fixtures/person/person', ['age' => 40])
+            ->assertJsonPath('error.code', 'malformed');
+    }
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The people part announces each person it makes; the hooks part's announcer is not built yet.
+        $this->app->instance(HookAnnouncer::class, new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class)));
+    }
+}

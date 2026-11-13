@@ -24,3 +24,10 @@ proofOfConceptsToTestFirst/**/*.log
 .phpunit.cache/
 
 # The development certificate is made on each machine (dev/certificates/.gitignore keeps the folder).
+
+# What the browser tests leave: each run's own folder while it runs, the last run's report and the last
+# run's logs of the two servers.
+/tests/e2e/runs/
+/tests/e2e/report/
+/tests/e2e/serverLog
+/tests/e2e/frontendLog

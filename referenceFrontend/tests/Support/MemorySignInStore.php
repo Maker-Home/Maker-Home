@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use App\Contracts\SignInStore;
+use App\Support\SignIn\PendingSignIn;
+use App\Support\SignIn\TokenGrant;
+
+/**
+ * A sign-in store in memory, which counts how often a person was signed in and out, since each gives a
+ * real browser a new session id.
+ */
+final class MemorySignInStore implements SignInStore
+{
+    /** How many times {@see signIn()} was called. */
+    public int $signIns = 0;
+
+    /** How many times {@see signOut()} was called. */
+    public int $signOuts = 0;
+
+    /** Whether a token was held at any moment, as a request's would be. */
+    private bool $held = false;
+
+    /**
+     * @param  ?TokenGrant  $grant  The token held from the start; null for nobody signed in.
+     * @param  ?PendingSignIn  $pending  A sign-in started before the test; null for none.
+     */
+    public function __construct(
+        private ?TokenGrant $grant = null,
+        private ?PendingSignIn $pending = null,
+    ) {}
+
+    /**
+     * Keep a started sign-in.
+     *
+     * @param  PendingSignIn  $pending  The sign-in.
+     */
+    #[\Override]
+    public function keepPending(PendingSignIn $pending): void
+    {
+        $this->pending = $pending;
+    }
+
+    /**
+     * Take the started sign-in.
+     */
+    #[\Override]
+    public function takePending(): ?PendingSignIn
+    {
+        $pending = $this->pending;
+        $this->pending = null;
+
+        return $pending;
+    }
+
+    /**
+     * The started sign-in, left in place.
+     */
+    public function pending(): ?PendingSignIn
+    {
+        return $this->pending;
+    }
+
+    /**
+     * Sign the person in.
+     *
+     * @param  TokenGrant  $grant  The token.
+     */
+    #[\Override]
+    public function signIn(TokenGrant $grant): void
+    {
+        $this->signIns++;
+        $this->grant = $grant;
+        $this->held = true;
+    }
+
+    /**
+     * Replace the token.
+     *
+     * @param  TokenGrant  $grant  The new token.
+     */
+    #[\Override]
+    public function renew(TokenGrant $grant): void
+    {
+        $this->grant = $grant;
+        $this->held = true;
+    }
+
+    /**
+     * The token held.
+     */
+    #[\Override]
+    public function grant(): ?TokenGrant
+    {
+        $this->held = $this->held || $this->grant !== null;
+
+        return $this->grant;
+    }
+
+    /**
+     * Forget everything.
+     */
+    #[\Override]
+    public function signOut(): void
+    {
+        $this->signOuts++;
+        $this->grant = null;
+        $this->pending = null;
+    }
+
+    /**
+     * Whether a token is held now or was held before.
+     */
+    #[\Override]
+    public function servedSignedIn(): bool
+    {
+        return $this->grant() !== null || $this->held;
+    }
+}

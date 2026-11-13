@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Front\E2e;
+
+/**
+ * One browser-test run's folder under `tests/e2e/runs/`, and the lock its front holds for the run's
+ * whole life.
+ *
+ * The folder is the run's own, so two runs never share a file: the stage's holder reports in it
+ * ({@see StageStatus}), and Playwright writes the run's report, the evidence of failed tests and
+ * `testData.json` there. Its name is twelve hex digits. The lock is an exclusive `flock` on
+ * `front.lock`, taken while the folder still has a name that nothing else looks at, and let go when the
+ * run ends; the operating system lets it go the moment the front dies, however it dies. So whoever can
+ * take the lock knows the front has finished or is gone: the holder then takes the stage down, and a
+ * later front removes the folder ({@see open()}). The lock works across the container's mount of the
+ * checkout, since both sides lock the same file.
+ */
+final class StageRunFolder
+{
+    /** The lock file in the folder. */
+    public const string LOCK_FILE = 'front.lock';
+
+    /** The pattern of a run's name. */
+    public const string NAME_PATTERN = '/^[0-9a-f]{12}$/';
+
+    /** The prefix a folder has while it is made and locked, which {@see open()} never removes. */
+    private const string STARTING_PREFIX = '.starting-';
+
+    /** The held lock; null once let go. */
+    private ?\SplFileObject $lock;
+
+    /**
+     * @param  string  $name  The run's name.
+     * @param  string  $path  The folder.
+     * @param  \SplFileObject  $lock  The held lock file.
+     */
+    private function __construct(
+        public readonly string $name,
+        public readonly string $path,
+        \SplFileObject $lock,
+    ) {
+        $this->lock = $lock;
+    }
+
+    /**
+     * Make a run's folder and take its lock, after removing the folders whose fronts are gone.
+     *
+     * @param  string  $runs  The folder the runs' folders are made in, made when missing.
+     *
+     * @throws \RuntimeException When the folder cannot be made or locked.
+     */
+    public static function open(string $runs): self
+    {
+        if (! is_dir($runs) && ! @mkdir($runs, 0775, true) && ! is_dir($runs)) {
+            throw new \RuntimeException('The browser tests could not make '.$runs.'.');
+        }
+        foreach (glob($runs.'/*', GLOB_ONLYDIR) ?: [] as $folder) {
+            if (preg_match(self::NAME_PATTERN, basename($folder)) === 1 && self::frontIsGone($folder)) {
+                self::removeTree($folder);
+            }
+        }
+        $name = bin2hex(random_bytes(6));
+        $starting = $runs.'/'.self::STARTING_PREFIX.$name;
+        if (! @mkdir($starting, 0775)) {
+            throw new \RuntimeException('The browser tests could not make the run folder '.$starting.'.');
+        }
+        $lock = new \SplFileObject($starting.'/'.self::LOCK_FILE, 'c');
+        if (! $lock->flock(LOCK_EX | LOCK_NB) || ! @rename($starting, $runs.'/'.$name)) {
+            throw new \RuntimeException('The browser tests could not lock the run folder '.$starting.'.');
+        }
+
+        return new self($name, $runs.'/'.$name, $lock);
+    }
+
+    /**
+     * Whether the front of a run has finished or is gone: its lock can be taken, or its folder is gone.
+     * A lock taken here is let go at once.
+     *
+     * @param  string  $folder  The run's folder.
+     */
+    public static function frontIsGone(string $folder): bool
+    {
+        if (! is_file($folder.'/'.self::LOCK_FILE)) {
+            return true;
+        }
+        try {
+            $lock = new \SplFileObject($folder.'/'.self::LOCK_FILE, 'r');
+        } catch (\RuntimeException) {
+            return true;
+        }
+        if (! $lock->flock(LOCK_EX | LOCK_NB)) {
+            return false;
+        }
+        $lock->flock(LOCK_UN);
+
+        return true;
+    }
+
+    /**
+     * Let the lock go, which tells the holder the run has ended. Nothing when it was let go already.
+     */
+    public function release(): void
+    {
+        $this->lock?->flock(LOCK_UN);
+        $this->lock = null;
+    }
+
+    /**
+     * Let the lock go and remove the folder with everything in it.
+     */
+    public function remove(): void
+    {
+        $this->release();
+        self::removeTree($this->path);
+    }
+
+    /**
+     * Delete a directory and everything in it; nothing when it is not there.
+     *
+     * @param  string  $directory  The directory.
+     */
+    public static function removeTree(string $directory): void
+    {
+        if (! is_dir($directory) || is_link($directory)) {
+            return;
+        }
+        try {
+            $entries = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST,
+            );
+            foreach ($entries as $entry) {
+                /** @var \SplFileInfo $entry */
+                $entry->isDir() && ! $entry->isLink() ? @rmdir($entry->getPathname()) : @unlink($entry->getPathname());
+            }
+        } catch (\UnexpectedValueException) {
+            // Another process removed part of the tree under the walk; what is left goes below.
+        }
+        @rmdir($directory);
+    }
+}

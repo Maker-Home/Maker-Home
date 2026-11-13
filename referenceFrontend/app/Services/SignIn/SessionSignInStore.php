@@ -1,0 +1,123 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SignIn;
+
+use App\Contracts\SignInStore;
+use App\Support\SignIn\PendingSignIn;
+use App\Support\SignIn\TokenGrant;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Log\Context\Repository;
+
+/**
+ * The sign-in kept in Laravel's session store: the frontend's own, encrypted, on its own server
+ * (docs/design.md SEC-19). Signing in and signing out each give the browser a new session id and a new
+ * forgery secret, so a cookie or a secret seen before either is worth nothing after it.
+ *
+ * That a request has served a signed-in person is noted in Laravel's context, hidden from the log, which
+ * lasts as long as the request and is never stored: the sign-in can end during the request, and the
+ * session forgets it then.
+ */
+final readonly class SessionSignInStore implements SignInStore
+{
+    /** The session key of a started sign-in. */
+    public const string PENDING = 'signIn.pending';
+
+    /** The session key of the signed-in person's token. */
+    public const string GRANT = 'signIn.grant';
+
+    /** The hidden context key that notes a request has served a signed-in person. */
+    public const string SERVED = 'signIn.served';
+
+    /**
+     * @param  Session  $session  The browser's session.
+     * @param  Repository  $context  Laravel's context, for the request.
+     */
+    public function __construct(
+        private Session $session,
+        private Repository $context,
+    ) {}
+
+    /**
+     * Keep a started sign-in, replacing one started before.
+     *
+     * @param  PendingSignIn  $pending  The sign-in.
+     */
+    #[\Override]
+    public function keepPending(PendingSignIn $pending): void
+    {
+        $this->session->put(self::PENDING, $pending->toArray());
+    }
+
+    /**
+     * Take the started sign-in, so it can be finished once only.
+     */
+    #[\Override]
+    public function takePending(): ?PendingSignIn
+    {
+        $stored = $this->session->pull(self::PENDING);
+
+        return is_array($stored) ? PendingSignIn::fromStored($stored) : null;
+    }
+
+    /**
+     * Keep the person's token under a new session id and a new forgery secret.
+     *
+     * @param  TokenGrant  $grant  The token and its renewal value.
+     */
+    #[\Override]
+    public function signIn(TokenGrant $grant): void
+    {
+        $this->session->migrate(true);
+        $this->session->regenerateToken();
+        $this->session->put(self::GRANT, $grant->toArray());
+        $this->context->addHidden(self::SERVED, true);
+    }
+
+    /**
+     * Replace the token after a renewal.
+     *
+     * @param  TokenGrant  $grant  The new token and renewal value.
+     */
+    #[\Override]
+    public function renew(TokenGrant $grant): void
+    {
+        $this->session->put(self::GRANT, $grant->toArray());
+        $this->context->addHidden(self::SERVED, true);
+    }
+
+    /**
+     * The signed-in person's token.
+     */
+    #[\Override]
+    public function grant(): ?TokenGrant
+    {
+        $stored = $this->session->get(self::GRANT);
+        $grant = is_array($stored) ? TokenGrant::fromStored($stored) : null;
+        if ($grant !== null) {
+            $this->context->addHidden(self::SERVED, true);
+        }
+
+        return $grant;
+    }
+
+    /**
+     * Forget everything kept for this browser, under a new session id and a new forgery secret.
+     */
+    #[\Override]
+    public function signOut(): void
+    {
+        $this->session->invalidate();
+        $this->session->regenerateToken();
+    }
+
+    /**
+     * Whether a token is held now, or was earlier in this request.
+     */
+    #[\Override]
+    public function servedSignedIn(): bool
+    {
+        return $this->grant() !== null || $this->context->hasHidden(self::SERVED);
+    }
+}

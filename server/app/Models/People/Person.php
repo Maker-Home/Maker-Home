@@ -1,0 +1,165 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\People;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Services\People\PersonRecordService;
+use App\Support\Audit\AuditReference;
+use App\Support\People\EmergencyContact;
+use App\Support\People\PostalAddress;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * One human the system knows (docs/design.md MEM-1): a member, a nonmember, an instructor or an admin
+ * by what they hold, never by which table they are in. Made and changed only through
+ * {@see PersonRecordService}.
+ *
+ * The public id is the person's one stable id (SSO-12): random, never reused, never the row key. The
+ * ways to reach the person, the sign-in address among them, are {@see ContactPoint} rows. The age and
+ * the age band are derived from the date of birth when asked, never stored (AGE-1). A person merged
+ * into another keeps their row and their history, names the person kept in `merged_into_person_id`,
+ * and is found by no lookup again (MEM-14). The row is never deleted. The name, the date of birth and
+ * every contact detail are sensitive in the trail, kept apart from the entries so they can be removed
+ * when the person's details are (AUD-8, AUD-9, SEC-5).
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $name The name as one text.
+ * @property ?string $date_of_birth The day of birth, `Y-m-d`.
+ * @property ?string $postal_line_1
+ * @property ?string $postal_line_2
+ * @property ?string $postal_line_3
+ * @property ?string $postal_city
+ * @property ?string $postal_region
+ * @property ?string $postal_code
+ * @property ?string $postal_country The ISO 3166 two-letter code.
+ * @property ?string $emergency_contact_name
+ * @property ?string $emergency_contact_phone
+ * @property ?string $emergency_contact_relationship
+ * @property ?int $merged_into_person_id The person this one was merged into; null while it stands.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('people')]
+#[Fillable([
+    'name', 'date_of_birth',
+    'postal_line_1', 'postal_line_2', 'postal_line_3', 'postal_city', 'postal_region', 'postal_code', 'postal_country',
+    'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship',
+    'merged_into_person_id',
+])]
+final class Person extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /** The columns of the postal address, in the order they are given. */
+    public const array POSTAL_COLUMNS = ['postal_line_1', 'postal_line_2', 'postal_line_3', 'postal_city', 'postal_region', 'postal_code', 'postal_country'];
+
+    /** The columns of the emergency contact. */
+    public const array EMERGENCY_COLUMNS = ['emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship'];
+
+    /**
+     * Each column's audit class: the name, the date of birth and every contact detail are sensitive
+     * (AUD-9), so none of them is held inside an entry where a removal cannot reach it.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        $classes = [
+            'public_id' => AuditClass::Ordinary,
+            'name' => AuditClass::Sensitive,
+            'date_of_birth' => AuditClass::Sensitive,
+            'merged_into_person_id' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+        foreach ([...self::POSTAL_COLUMNS, ...self::EMERGENCY_COLUMNS] as $column) {
+            $classes[$column] = AuditClass::Sensitive;
+        }
+
+        return $classes;
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return ['merged_into_person_id' => AuditReference::toRecord(self::class)];
+    }
+
+    /**
+     * The day of birth, at midnight UTC, or null when it is not recorded.
+     */
+    public function dateOfBirth(): ?CarbonImmutable
+    {
+        if ($this->date_of_birth === null) {
+            return null;
+        }
+        $day = CarbonImmutable::createFromFormat('!Y-m-d', $this->date_of_birth, 'UTC');
+
+        return $day instanceof CarbonImmutable ? $day : null;
+    }
+
+    /**
+     * The postal address, or null when none is recorded.
+     */
+    public function postalAddress(): ?PostalAddress
+    {
+        if ($this->postal_line_1 === null) {
+            return null;
+        }
+        $lines = array_values(array_filter([$this->postal_line_1, $this->postal_line_2, $this->postal_line_3], static fn (?string $line): bool => $line !== null));
+
+        return new PostalAddress($lines, (string) $this->postal_city, (string) $this->postal_region, (string) $this->postal_code, (string) $this->postal_country);
+    }
+
+    /**
+     * The emergency contact, or null when none is recorded.
+     */
+    public function emergencyContact(): ?EmergencyContact
+    {
+        if ($this->emergency_contact_name === null) {
+            return null;
+        }
+
+        return new EmergencyContact($this->emergency_contact_name, (string) $this->emergency_contact_phone, $this->emergency_contact_relationship);
+    }
+
+    /**
+     * Whether the person was merged into another, so stands no longer.
+     */
+    public function isMerged(): bool
+    {
+        return $this->merged_into_person_id !== null;
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'merged_into_person_id' => 'integer',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

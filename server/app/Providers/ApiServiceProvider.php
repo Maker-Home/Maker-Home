@@ -34,6 +34,7 @@ use App\Support\Api\RefusingHookAnnouncer;
 use App\Support\Api\RefusingPermissionAnswer;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Contracts\ControllerDispatcher;
@@ -78,7 +79,7 @@ final class ApiServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the layer's settings, refuse undeclared input in every form request, and give each rate
+     * Declare the layer's settings and their floors, refuse undeclared input in every form request, and give each rate
      * limit class a limiter until the rate limits part defines its own.
      */
     public function boot(): void
@@ -87,6 +88,10 @@ final class ApiServiceProvider extends ServiceProvider
         $settings->declare(new SettingDeclaration(LimitRequestSize::SETTING, SettingType::Integer, LimitRequestSize::DEFAULT_BYTES));
         $settings->declare(new SettingDeclaration(LimitRequestTime::SETTING, SettingType::Integer, LimitRequestTime::DEFAULT_SECONDS));
         $settings->declare(new SettingDeclaration(IdempotencyKeyStore::HOURS_SETTING, SettingType::Integer, IdempotencyKeyStore::DEFAULT_HOURS));
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(LimitRequestSize::SETTING, SettingChecks::atLeast(1024));
+        $checks->add(LimitRequestTime::SETTING, SettingChecks::atLeast(1));
+        $checks->add(IdempotencyKeyStore::HOURS_SETTING, SettingChecks::atLeast(1));
 
         FormRequest::failOnUnknownFields();
 

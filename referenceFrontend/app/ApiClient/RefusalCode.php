@@ -51,4 +51,5 @@ enum RefusalCode: string
     case RunInProgress = 'runInProgress';
     case NoWorkingChannel = 'noWorkingChannel';
     case NotStructured = 'notStructured';
+    case OwnAddress = 'ownAddress';
 }

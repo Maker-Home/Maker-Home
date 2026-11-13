@@ -13,13 +13,12 @@ use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of blocking an address or a range (docs/design.md SEC-7, SEC-63): the range, the reason, and
- * when it lifts by itself, if it should.
+ * The input of blocking an address or a range (docs/design.md SEC-7, SEC-63): the range, the reason,
+ * when it lifts by itself, if it should, and whether a block of the caller's own address is meant.
  *
- * Beyond the rules, the range must be an address or a CIDR range, and an end must be still to come. A
- * range that holds the caller's own address now, or the address of the connection the call came over,
- * is refused, so that nobody shuts themselves out by a slip: the contract's body has no field to say it
- * is meant, so such a block is made from another address.
+ * Beyond the rules, the range must be an address or a CIDR range, and an end must be still to come.
+ * Whether the range holds the caller's own address is a fact for the operation to answer, with
+ * `ownAddress` unless the caller confirms it: the input is well formed either way.
  */
 final class BlockAddressRequest extends ApiRequest
 {
@@ -42,6 +41,7 @@ final class BlockAddressRequest extends ApiRequest
             'range' => ['required', 'string', 'min:2', 'max:49'],
             'reason' => ['required', 'string', 'min:1', 'max:500'],
             'endsAt' => ['sometimes', 'nullable', 'string', 'date_format:'.self::MOMENT_FORMATS],
+            'confirmOwnAddress' => ['sometimes', 'boolean:strict'],
         ];
     }
 
@@ -66,9 +66,6 @@ final class BlockAddressRequest extends ApiRequest
             $endsAt = $this->input('endsAt');
             if (is_string($endsAt) && CarbonImmutable::parse($endsAt)->lessThanOrEqualTo($clock->now())) {
                 $validator->errors()->add('endsAt', 'A block ends later than now.');
-            }
-            if ($this->holdsOwnAddress($range)) {
-                $validator->errors()->add('range', 'This blocks the address you are calling from. Block it from another address.');
             }
         }];
     }
@@ -107,11 +104,20 @@ final class BlockAddressRequest extends ApiRequest
     }
 
     /**
-     * Whether the range holds the caller's address now, or the connection's.
+     * Whether the caller said a block of their own address is meant.
+     */
+    public function confirmsOwnAddress(): bool
+    {
+        return $this->validated('confirmOwnAddress', false) === true;
+    }
+
+    /**
+     * Whether the range holds the caller's address now, or the connection's, so that the block would
+     * shut the caller out.
      *
      * @param  IpRange  $range  The range.
      */
-    private function holdsOwnAddress(IpRange $range): bool
+    public function holdsOwnAddress(IpRange $range): bool
     {
         $facts = AddressFacts::of($this);
         foreach ([$facts->callerAddress(), $facts->connectionAddress] as $text) {

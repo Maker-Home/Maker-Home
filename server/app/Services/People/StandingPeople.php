@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\People;
+
+use App\Models\People\Person;
+use App\Support\Audit\RecordGone;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * The check every writer of the people part makes first, inside its transaction: that the people it
+ * was handed still stand (docs/design.md MEM-14).
+ *
+ * A request may have loaded a person before a merge of that person committed. Each writer therefore
+ * reads the person's row again under a lock and refuses to write about a record that was merged, so
+ * nothing lands on a record nobody is any more, and the merge's own lock makes the writer wait until
+ * the merge has ended and then see it. The person written about is held `FOR NO KEY UPDATE`, so two
+ * writers of one person take turns, and the others named (who suspended, who saw an ID) `FOR SHARE`;
+ * neither waits on a row that merely refers to the person. Rows are taken in row-key order, the order
+ * a merge takes them in, so no two writers wait on each other.
+ */
+final readonly class StandingPeople
+{
+    /**
+     * @param  ConnectionInterface  $database  The connection whose transaction holds the locks.
+     */
+    public function __construct(private ConnectionInterface $database) {}
+
+    /**
+     * Lock the rows of the person written about and of the others named, and check every one stands.
+     *
+     * @param  Person  $subject  The person the write is about.
+     * @param  Person  ...$others  Other people the write names.
+     *
+     * @throws \LogicException When no transaction is open, since the locks would end at once.
+     * @throws RecordGone When one of them was merged into another person, or is not stored.
+     */
+    public function hold(Person $subject, Person ...$others): void
+    {
+        if ($this->database->transactionLevel() < 1) {
+            throw new \LogicException('The people a write is about are held inside its transaction.');
+        }
+        $modes = [];
+        foreach ($others as $other) {
+            $modes[$other->id] = 'for share';
+        }
+        $modes[$subject->id] = 'for no key update';
+        ksort($modes);
+        foreach ($modes as $id => $mode) {
+            $row = $this->database->table('people')->where('id', $id)->lock($mode)->first(['merged_into_person_id']);
+            if ($row === null || $row->merged_into_person_id !== null) {
+                throw new RecordGone('A person named in this write was merged into another record.');
+            }
+        }
+    }
+}

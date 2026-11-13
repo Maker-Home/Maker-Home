@@ -25,6 +25,28 @@ final class SystemProcessRunnerTest extends TestCase
         $this->assertSame('given|$(not a shell); `either`|'.sys_get_temp_dir(), file_get_contents($marker));
     }
 
+    public function test_with_the_fronts_output_sent_to_a_file_its_lines_and_the_programs_follow_one_another(): void
+    {
+        $log = sys_get_temp_dir().'/front.log';
+        $runner = <<<'PHP'
+            require $argv[1];
+            $runner = new App\Console\Front\SystemProcessRunner(getenv());
+            fwrite(STDOUT, "front before\n");
+            $runner->run([PHP_BINARY, '-r', 'echo "program\n"; fwrite(STDERR, "program error\n");'], sys_get_temp_dir());
+            $runner->capture([PHP_BINARY, '-r', 'fwrite(STDERR, "listing error\n");'], sys_get_temp_dir());
+            fwrite(STDOUT, "front after\n");
+            PHP;
+        $file = fopen($log, 'w');
+        $this->assertIsResource($file);
+        $process = proc_open([PHP_BINARY, '-r', $runner, dirname(__DIR__, 4).'/vendor/autoload.php'], [0 => ['pipe', 'r'], 1 => $file, 2 => $file], $pipes, sys_get_temp_dir());
+        $this->assertIsResource($process);
+        fclose($pipes[0]);
+
+        $this->assertSame(0, proc_close($process));
+        fclose($file);
+        $this->assertSame("front before\nprogram\nprogram error\nlisting error\nfront after\n", file_get_contents($log));
+    }
+
     public function test_a_capture_keeps_the_output_and_the_exit_code(): void
     {
         $captured = (new SystemProcessRunner(getenv()))->capture([PHP_BINARY, '-r', 'echo "listed"; exit(2);'], sys_get_temp_dir());

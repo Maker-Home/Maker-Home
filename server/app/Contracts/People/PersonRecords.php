@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\People;
+
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
+use App\Support\Audit\RecordGone;
+use App\Support\People\DetailsChange;
+use App\Support\People\NewPerson;
+
+/**
+ * People's records (docs/design.md MEM-1, MEM-13): making a person, finding one, and changing what is
+ * kept about them. Every write is one transaction, joined to the caller's when one is open, and needs
+ * somebody known to be acting (AUD-1); each announces `person.created` or `person.updated`. A change of
+ * a person merged into another writes nothing and throws {@see RecordGone}, answered as not found.
+ *
+ * Whether a caller may make a change is the permission function's, asked before any of this. The name
+ * and the date of birth are corrected apart from the other details, by the operations that require a
+ * role (MEM-1, AGE-1, PRM-10); the other details are kept up to date by the person, a guardian or an
+ * admin.
+ */
+interface PersonRecords
+{
+    /**
+     * Make a person with no sign-in (MEM-20): a sign-in address is given only through
+     * {@see SignInAddresses}.
+     *
+     * @param  NewPerson  $details  What the record starts with.
+     */
+    public function create(NewPerson $details): Person;
+
+    /**
+     * A person who stands, by their public id: null for an id of the wrong shape, one never given, or a
+     * person merged into another (MEM-14).
+     *
+     * @param  string  $publicId  The id as it arrived.
+     */
+    public function find(string $publicId): ?Person;
+
+    /**
+     * Change the details sent and leave the rest (MEM-13). An email address sent is the one messages go
+     * to, never the sign-in address, which is changed only through {@see SignInAddresses} (MEM-21). A
+     * change that changes nothing writes and announces nothing.
+     *
+     * @param  Person  $person  The person, who stands.
+     * @param  DetailsChange  $change  What to change.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function changeDetails(Person $person, DetailsChange $change): Person;
+
+    /**
+     * Correct a person's name: called only by the operation that requires a role (MEM-1).
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $name  The name as one text.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function correctName(Person $person, string $name): Person;
+
+    /**
+     * Correct or remove a person's date of birth: called only by the operation that requires a role,
+     * because the age band follows from it and an age line is a limit nobody lifts for themselves
+     * (AGE-1, PRM-10).
+     *
+     * @param  Person  $person  The person.
+     * @param  ?\DateTimeImmutable  $dateOfBirth  The day of birth; null removes it.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function correctDateOfBirth(Person $person, ?\DateTimeImmutable $dateOfBirth): Person;
+
+    /**
+     * Every way to reach the person, the sign-in address among them, oldest first.
+     *
+     * @param  Person  $person  The person.
+     * @return list<ContactPoint>
+     */
+    public function contactPoints(Person $person): array;
+
+    /**
+     * The address messages go to, or null when there is none.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function email(Person $person): ?ContactPoint;
+
+    /**
+     * The person's phone number, or null when there is none.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function phone(Person $person): ?ContactPoint;
+}

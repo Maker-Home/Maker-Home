@@ -26,6 +26,15 @@ final readonly class SystemHostFacts implements HostFacts
     }
 
     /**
+     * Whether this PHP has the PostgreSQL driver and this process has the server's environment.
+     */
+    #[\Override]
+    public function canRunServer(): bool
+    {
+        return extension_loaded('pdo_pgsql') && ($this->environment['MH_ENCRYPTION_KEY'] ?? '') !== '';
+    }
+
+    /**
      * The running account as `<uid>:<gid>`.
      *
      * @return ?string Null without the posix extension.

@@ -20,7 +20,8 @@ use Illuminate\Validation\Rules\Enum;
  * Each field's rules are translated one by one, and a rule without a translation stops the generator
  * with the field and the rule, so the contract never says less than the validator checks.
  *
- * - Presence: `required`, `sometimes`, `nullable`; `bail` says nothing a caller sees. Laravel reads
+ * - Presence: `required`, `present` (there, though it may be empty), `sometimes`, `nullable`; `bail`
+ *   says nothing a caller sees. Both `required` and `present` are a required field. Laravel reads
  *   `required` on a named child as required whatever its parent, so it is taken only where the parent
  *   is surely there; under a parent that may be left out or null, a field that must be there whenever
  *   its parent is says `required_with:<its parent>`, and the parent says `min:1`, since an empty parent
@@ -253,7 +254,7 @@ final readonly class RuleSchemas
             }
             [$name, $parameters] = array_pad(explode(':', $rule, 2), 2, '');
             match (true) {
-                $name === 'required' => $required = true,
+                in_array($name, ['required', 'present'], true) => $required = true,
                 $name === 'required_with' => $requiredWith = $parameters,
                 $name === 'nullable' => $nullable = true,
                 in_array($name, ['sometimes', 'bail'], true) => null,

@@ -32,7 +32,8 @@ use Illuminate\Routing\Route;
  *   without a frontend's key, and a key alone where the permission is not a person's alone
  *   ({@see CatalogueBlock::personOnly()}) and no fresh proof is asked, since a key can give none. A
  *   public operation with an opaque body is a provider's outside system calling in, and has no key.
- * - Refusals. 400 where there is input, 401 and 403 where the operation is not public, 404 where the path
+ * - Refusals. 400 always, since a field the operation does not declare is refused even where it declares
+ *   none (SEC-17), 401 and 403 where the operation is not public, 404 where the path
  *   names a record, 429 always, and each refusal the operation declares under the status of its kind.
  *   The refusals the API layer can give any operation (an unexpected failure, the service unavailable,
  *   a request too large, a blocked address, a reused or in-flight idempotency key) are written under no
@@ -180,8 +181,7 @@ final readonly class OperationDescriber
             });
             $operation['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => $reference]]];
         }
-        $hasInput = $pathParameters !== [] || $input['query'] !== [] || $input['body'] !== null || $input['opaque'];
-        $operation['responses'] = $this->responses($declared, $answer['schema'], $hasInput, $pathParameters !== []);
+        $operation['responses'] = $this->responses($declared, $answer['schema'], $pathParameters !== []);
 
         return [
             'method' => strtolower($declared->method),
@@ -319,11 +319,10 @@ final readonly class OperationDescriber
      *
      * @param  OperationDeclaration  $declared  What the operation declares.
      * @param  ?array<string, mixed>  $body  The schema of a success's body; null for none.
-     * @param  bool  $hasInput  Whether it takes any input, so can be malformed.
      * @param  bool  $namesRecords  Whether its path names a record, so can be not found.
      * @return array<int, array<string, mixed>> By status.
      */
-    private function responses(OperationDeclaration $declared, ?array $body, bool $hasInput, bool $namesRecords): array
+    private function responses(OperationDeclaration $declared, ?array $body, bool $namesRecords): array
     {
         $public = $declared->isPublic();
         $status = $declared->answerStatus ?? ($body === null ? 204 : 200);
@@ -335,10 +334,7 @@ final readonly class OperationDescriber
         }
         $responses = [$status => $success];
 
-        $groups = [];
-        if ($hasInput) {
-            $groups[400] = $this->sharedCodes(400);
-        }
+        $groups = [400 => $this->sharedCodes(400)];
         if (! $public) {
             $groups[401] = $this->sharedCodes(401);
             $groups[403] = $this->sharedCodes(403);

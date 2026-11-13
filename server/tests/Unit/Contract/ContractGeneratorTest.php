@@ -79,7 +79,8 @@ final class ContractGeneratorTest extends TestCase
         $personOnly = array_keys(array_filter($designed, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
 
         $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), $catalogue->personOnly(...)))));
-        $this->assertCount(14, $personOnly);
+        $this->assertCount(15, $personOnly);
+        $this->assertTrue($catalogue->personOnly(Permission::SystemAddressBlock));
         $this->assertTrue($catalogue->personOnly(Permission::MembersSecondFactorReset));
         $this->assertFalse($catalogue->personOnly(Permission::MembersPersonView));
     }

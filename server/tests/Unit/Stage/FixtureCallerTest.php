@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Stage;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Refusal;
+use App\Support\Stage\FixtureAnswer;
+use App\Support\Stage\FixtureCaller;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\Stage\SampleFixture;
+
+final class FixtureCallerTest extends TestCase
+{
+    public function test_a_fixture_named_in_lower_camel_case_runs_with_named_arguments_and_answers_plain_values(): void
+    {
+        $answer = $this->caller()->call('sample', 'made', ['name' => 'ab', 'count' => 2]);
+
+        $this->assertInstanceOf(FixtureAnswer::class, $answer);
+        $this->assertSame([
+            'record' => ['type' => 'SampleRecord', 'publicId' => str_pad('abab', 22, 'x')],
+            'at' => (new \DateTimeImmutable('@2'))->format(DATE_ATOM),
+            'environment' => 'testing',
+            'count' => 2,
+        ], $answer->made);
+    }
+
+    public function test_a_default_argument_may_be_left_out(): void
+    {
+        $answer = $this->caller()->call('sample', 'made', ['name' => 'a']);
+
+        $this->assertInstanceOf(FixtureAnswer::class, $answer);
+        $this->assertIsArray($answer->made);
+        $this->assertSame(1, $answer->made['count']);
+    }
+
+    public function test_a_fixture_that_does_not_exist_is_not_found(): void
+    {
+        $this->assertRefused(RefusalCode::NotFound, $this->caller()->call('nothing', 'made', []));
+        $this->assertRefused(RefusalCode::NotFound, $this->caller()->call('Sample', 'made', []));
+    }
+
+    public function test_only_the_fixtures_own_public_instance_methods_can_be_called(): void
+    {
+        foreach (['inherited', 'shared', 'nothing', '__construct'] as $method) {
+            $this->assertRefused(RefusalCode::NotFound, $this->caller()->call('sample', $method, []), $method);
+        }
+    }
+
+    public function test_arguments_the_method_does_not_take_are_malformed_and_named(): void
+    {
+        $answer = $this->caller()->call('sample', 'made', ['name' => 'a', 'colour' => 'red', 0 => 'positional']);
+
+        $this->assertRefused(RefusalCode::Malformed, $answer);
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame(['colour', '0'], array_map('strval', array_keys($answer->fields)));
+    }
+
+    public function test_an_argument_of_the_wrong_type_or_a_missing_one_is_malformed(): void
+    {
+        $this->assertRefused(RefusalCode::Malformed, $this->caller()->call('sample', 'made', ['name' => 'a', 'count' => 'two']));
+        $this->assertRefused(RefusalCode::Malformed, $this->caller()->call('sample', 'made', []));
+    }
+
+    public function test_a_type_error_inside_the_fixture_is_not_taken_for_a_wrong_argument(): void
+    {
+        $this->expectException(\TypeError::class);
+        $this->caller()->call('sample', 'brokenInside', []);
+    }
+
+    public function test_a_record_with_no_public_id_is_never_answered_with_its_row_key(): void
+    {
+        $this->expectException(\UnexpectedValueException::class);
+        $this->caller()->call('sample', 'keyless', []);
+    }
+
+    public function test_something_with_no_plain_form_is_not_answered(): void
+    {
+        $this->expectException(\UnexpectedValueException::class);
+        $this->caller()->call('sample', 'opaque', []);
+    }
+
+    /**
+     * Assert that an answer is a refusal with a code.
+     *
+     * @param  RefusalCode  $code  The code expected.
+     * @param  FixtureAnswer|Refusal  $answer  The answer.
+     * @param  string  $why  What the case is, for the failure message.
+     */
+    private function assertRefused(RefusalCode $code, FixtureAnswer|Refusal $answer, string $why = ''): void
+    {
+        $this->assertInstanceOf(Refusal::class, $answer, $why);
+        $this->assertSame($code, $answer->code, $why);
+    }
+
+    /**
+     * A caller over the sample fixtures' namespace, making each fixture with no services.
+     */
+    private function caller(): FixtureCaller
+    {
+        return new FixtureCaller(static fn (string $className): object => new SampleFixture, 'Tests\\Support\\Stage\\');
+    }
+}

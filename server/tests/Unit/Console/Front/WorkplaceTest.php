@@ -65,6 +65,34 @@ final class WorkplaceTest extends TestCase
         $this->assertStringStartsWith('docker compose exec -T ', $processes->commandLines()[0]);
     }
 
+    public function test_the_frontends_folder_runs_here_on_a_development_machine_whose_php_has_its_extensions(): void
+    {
+        $processes = new RecordingProcessRunner;
+        $host = new FixedHostFacts(Workplace::FRONTEND_EXTENSIONS, '1000:1000', false, ['MH_ENVIRONMENT' => 'testing']);
+        $workplace = new Workplace($host, $processes, '/checkout');
+
+        $this->assertFalse($workplace->usesContainerFor('referenceFrontend'));
+        $this->assertTrue($workplace->usesContainerFor('server'), 'The server still needs the driver.');
+        $workplace->run(['php', 'vendor/bin/phpunit'], 'referenceFrontend');
+        $this->assertSame(['php vendor/bin/phpunit'], $processes->commandLines());
+        $this->assertSame('/checkout/referenceFrontend', $processes->runs()[0]['workingDirectory']);
+    }
+
+    public function test_the_frontends_folder_runs_in_its_own_container_without_an_extension_or_off_a_development_machine(): void
+    {
+        $missing = new FixedHostFacts(array_slice(Workplace::FRONTEND_EXTENSIONS, 1), null, false, ['MH_ENVIRONMENT' => 'local']);
+        $production = new FixedHostFacts(Workplace::FRONTEND_EXTENSIONS);
+        $processes = new RecordingProcessRunner;
+
+        $this->assertTrue((new Workplace($missing, $processes, '/checkout'))->usesContainerFor('referenceFrontend'));
+        $this->assertTrue((new Workplace($production, $processes, '/checkout'))->usesContainerFor('referenceFrontend'));
+        (new Workplace($production, $processes, '/checkout'))->run(['php', 'vendor/bin/phpunit'], 'referenceFrontend', ['XDEBUG_MODE' => 'coverage']);
+        $this->assertSame(
+            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /srv/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit'],
+            $processes->commandLines(),
+        );
+    }
+
     public function test_a_container_without_the_driver_is_an_error_and_not_a_loop(): void
     {
         $workplace = new Workplace(new FixedHostFacts([], null, false, ['MH_IN_CONTAINER' => '1']), new RecordingProcessRunner, '/checkout');

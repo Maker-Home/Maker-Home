@@ -1,0 +1,16 @@
+<?php
+
+/*
+ * The admin screens' home. Every admin screen is under /admin and passes the sign-in door; each
+ * package's screens are a route file of their own beside this one, with the same prefix and door.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Admin\ShowHome;
+use App\Http\Middleware\RequireSignIn;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function (): void {
+    Route::get('/', ShowHome::class)->name('home');
+});

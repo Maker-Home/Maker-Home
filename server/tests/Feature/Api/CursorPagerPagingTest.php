@@ -10,6 +10,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
+use Illuminate\Pagination\Cursor;
 use Tests\TestCase;
 
 /**
@@ -43,6 +44,18 @@ final class CursorPagerPagingTest extends TestCase
     public function test_a_cursor_not_sealed_here_is_refused_as_malformed(): void
     {
         $page = $this->app->make(CursorPager::class)->page($this->app->make(WorkingStore::class)->table(WorkingTable::Migrations)->orderBy('id'), new PageRequest('eyJpZCI6MX0', 2));
+
+        $this->assertInstanceOf(Refusal::class, $page);
+        $this->assertSame('malformed', $page->codeText());
+        $this->assertSame(['cursor'], array_keys($page->fields));
+    }
+
+    public function test_a_cursor_sealed_for_a_list_ordered_otherwise_is_refused_as_malformed(): void
+    {
+        $pager = $this->app->make(CursorPager::class);
+        $foreign = $pager->seal(new Cursor(['name' => 'elsewhere']));
+
+        $page = $pager->page($this->app->make(WorkingStore::class)->table(WorkingTable::Migrations)->orderBy('id'), new PageRequest($foreign, 2));
 
         $this->assertInstanceOf(Refusal::class, $page);
         $this->assertSame('malformed', $page->codeText());

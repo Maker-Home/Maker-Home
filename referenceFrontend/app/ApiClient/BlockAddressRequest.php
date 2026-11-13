@@ -14,11 +14,13 @@ final readonly class BlockAddressRequest
      *
      * @param  string  $range  An address, or a range in CIDR form.
      * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the block lifts by itself, where it should.
+     * @param  bool|Omitted  $confirmOwnAddress  True to block a range that holds the caller's own address.
      */
     public function __construct(
         public string $range,
         public string $reason,
         public \DateTimeImmutable|null|Omitted $endsAt = Omitted::Field,
+        public bool|Omitted $confirmOwnAddress = Omitted::Field,
     ) {}
 
     /**
@@ -34,6 +36,7 @@ final readonly class BlockAddressRequest
             range: Decode::asString(Decode::field($data, 'range')),
             reason: Decode::asString(Decode::field($data, 'reason')),
             endsAt: array_key_exists('endsAt', $data) ? (($data['endsAt']) === null ? null : Decode::asMoment($data['endsAt'])) : Omitted::Field,
+            confirmOwnAddress: array_key_exists('confirmOwnAddress', $data) ? (Decode::asBool($data['confirmOwnAddress'])) : Omitted::Field,
         );
     }
 
@@ -49,6 +52,9 @@ final readonly class BlockAddressRequest
         $fields['reason'] = $this->reason;
         if ($this->endsAt !== Omitted::Field) {
             $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
+        }
+        if ($this->confirmOwnAddress !== Omitted::Field) {
+            $fields['confirmOwnAddress'] = $this->confirmOwnAddress;
         }
 
         return $fields;

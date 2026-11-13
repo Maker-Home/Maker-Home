@@ -22,6 +22,7 @@ use App\Support\Database\PostgresNamedLock;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Events\MigrationEnded;
 use Illuminate\Database\Events\SchemaLoaded;
@@ -78,6 +79,7 @@ final class DatabaseServiceProvider extends ServiceProvider
             SettingType::Integer,
             DiskGuard::DEFAULT_MARGIN_BYTES,
         ));
+        $this->app->make(SettingChecks::class)->add(DiskGuard::MARGIN_SETTING, SettingChecks::atLeast(0));
         DB::prohibitDestructiveCommands();
         Event::listen(MigrationEnded::class, RecordDeferredSteps::class);
         Event::listen(SchemaLoaded::class, InstallDiskProbe::class);

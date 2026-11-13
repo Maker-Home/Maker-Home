@@ -65,17 +65,29 @@ services:
     mh-frontend:
         image: *developmentImage
         # The frontend's own short block, and nothing of the server's (OPS-20, OPS-21): the API's
-        # address, its own key and the key that encrypts its session store, plus where its log goes.
+        # address as the frontend reaches it and the server's as a browser does, its own key, its id and
+        # secret as a registered client, the key that encrypts its session store, the address its pages
+        # link to for the source (POR-17), the front's address header (none in development, which has no
+        # connector), and where its log goes. The client id is the development client the server's
+        # sample data registers with the return address https://frontend.localhost:8191/signIn/return.
         environment:
+            MH_ENVIRONMENT: local
             MH_API_URL: http://server.localhost
+            MH_SIGN_IN_URL: https://server.localhost:8191
             MH_FRONTEND_KEY: mhk_devFront_frontendKeyForDevelopmentOnly
+            MH_CLIENT_ID: developmentFrontendClient
+            MH_CLIENT_SECRET: developmentFrontendClientSecretForDevelopmentOnly
             MH_SESSION_STORE_KEY: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+            MH_SOURCE_URL: https://example.org/makerhome
+            MH_FRONT_ADDRESS_HEADER: ""
             MH_LOG_WRITE: stdout
             MH_LOG_LEVEL: debug
         volumes:
             # The frontend's own folder only: it shares no code with the server (P2). The one file of
-            # dev/ it needs is its entrypoint.
+            # dev/ it needs is its entrypoint. The contract's folder is read only: the frontend's tests
+            # check its caller-address function against api/callerAddressCases.json there.
             - ./referenceFrontend:/srv/makerhome/referenceFrontend
+            - ./api:/srv/makerhome/api:ro
             - ./dev/phpEntrypoint.sh:/srv/makerhome/dev/phpEntrypoint.sh:ro
         working_dir: /srv/makerhome/referenceFrontend
         extra_hosts:
@@ -103,6 +115,7 @@ services:
         ports:
             - "127.0.0.1:8432:5432"
 
+    # The browser tests' folder alone, at the path the containers share, where each run's folder is.
     mh-playwright:
         working_dir: /srv/makerhome/tests/e2e
         volumes:

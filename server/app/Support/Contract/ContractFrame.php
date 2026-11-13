@@ -119,11 +119,15 @@ ties the request to its log lines and audit entries (LOG-2).
 
 TEXT;
 
-    /** The document's information, but for its description. */
+    /** The document's information, its license among it, but for its description. */
     public const array INFO = [
         'title' => 'MakerHome API',
         'version' => '1',
         'summary' => 'The published API of MakerHome, the member system. Version 1.',
+        'license' => [
+            'name' => 'GNU Affero General Public License, version 3 or any later version',
+            'identifier' => 'AGPL-3.0-or-later',
+        ],
     ];
 
     /** The server the API is on. */

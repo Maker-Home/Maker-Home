@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\JobQueue;
+
+use App\Contracts\PathRecordResolver;
+use App\Support\JobQueue\QueueItem;
+
+/**
+ * Resolves `jobQueueItemId` in a path (docs/design.md SEC-10): an item of the job queue, waiting, running
+ * or failed, by the id the queue gave it.
+ */
+final readonly class JobQueueItemPathResolver implements PathRecordResolver
+{
+    /**
+     * @param  JobQueueItems  $items  The items.
+     */
+    public function __construct(private JobQueueItems $items) {}
+
+    /**
+     * The item an id names.
+     *
+     * @param  string  $value  The path segment.
+     * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
+     */
+    #[\Override]
+    public function resolve(string $value, array $resolvedBefore): ?QueueItem
+    {
+        if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+            return null;
+        }
+
+        return $this->items->find($value);
+    }
+}

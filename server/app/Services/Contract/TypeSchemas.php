@@ -17,6 +17,7 @@ use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Illuminate\Http\JsonResponse;
 
 /**
  * The schemas of answers, from the PHP types that declare them (docs/design.md API-1, SEC-10).
@@ -27,7 +28,7 @@ use App\Support\Refusal;
  * a backed enum as its values, another resource class as an object, and `array` as the list or the map
  * its doc comment declares (`@param list<Plan> $plans`, `array<string, PublicId> $ids`, and
  * `array<string, mixed>` for an object whose values the contract leaves open). A union of plain types
- * (`string|float|bool|null`) is a value of any of them. A nullable type may also be null, or, where the
+ * (`string|float|bool|null`), as a property's type or a doc comment's, is a value of any of them. A nullable type may also be null, or, where the
  * property says {@see MayBeLeftOut}, is left out when null. A text field says what it holds with
  * {@see Format}; a field of a person carries its {@see Visibility}, and {@see AlwaysPresent} where every
  * caller of every operation that answers it sees it. Each class is one named schema, named for the
@@ -87,6 +88,10 @@ final readonly class TypeSchemas
         }
         if ($name === Page::class) {
             return ['schema' => $this->pageOf($invoke, $registry, $where)];
+        }
+        if (is_a($name, JsonResponse::class, true)) {
+            // A document the operation writes whole, such as the served contract: an object of any fields.
+            return ['schema' => ['type' => 'object', 'additionalProperties' => true]];
         }
         if (! class_exists($name)) {
             throw new ContractError(["{$where} is {$name}, which an operation cannot answer"]);
@@ -274,7 +279,11 @@ final readonly class TypeSchemas
             $doc = $this->types->parameter($constructor, $property->getName());
         }
         $scalars = $type instanceof \ReflectionUnionType ? $this->scalarUnion($type) : null;
-        if ($scalars !== null) {
+        if ($type instanceof \ReflectionUnionType && self::isJsonValue($type)) {
+            // Any JSON value, whose shape the contract leaves to what the field holds.
+            [$name, $nullable] = ['json', false];
+            $schema = ['x-freeForm' => true];
+        } elseif ($scalars !== null) {
             [$name, $nullable] = ['scalars', $scalars['nullable']];
             $schema = ['type' => count($scalars['types']) === 1 ? $scalars['types'][0] : $scalars['types']];
         } else {
@@ -316,26 +325,50 @@ final readonly class TypeSchemas
     {
         $names = array_map(static fn (\ReflectionType $part): string => $part instanceof \ReflectionNamedType ? $part->getName() : '', $type->getTypes());
         $others = array_values(array_filter($names, static fn (string $name): bool => $name !== 'null'));
-        if (count($others) < 2 || array_diff($others, ['string', 'int', 'float', 'bool']) !== []) {
+        $types = self::scalarTypes($others);
+
+        return $types === null ? null : ['types' => $types, 'nullable' => count($others) !== count($names)];
+    }
+
+    /**
+     * The contract's types of two or more of `string`, `int`, `float` and `bool`, in that order, `int`
+     * beside `float` a number.
+     *
+     * @param  list<string>  $names  The PHP type names, null taken out.
+     * @return ?non-empty-list<string> Null when the names are not two or more such types.
+     */
+    private static function scalarTypes(array $names): ?array
+    {
+        if (count($names) < 2 || array_diff($names, ['string', 'int', 'float', 'bool']) !== []) {
             return null;
         }
         $types = [];
-        if (in_array('string', $others, true)) {
+        if (in_array('string', $names, true)) {
             $types[] = 'string';
         }
-        if (in_array('float', $others, true)) {
+        if (in_array('float', $names, true)) {
             $types[] = 'number';
-        } elseif (in_array('int', $others, true)) {
+        } elseif (in_array('int', $names, true)) {
             $types[] = 'integer';
         }
-        if (in_array('bool', $others, true)) {
+        if (in_array('bool', $names, true)) {
             $types[] = 'boolean';
         }
-        if ($types === []) {
-            return null;
-        }
 
-        return ['types' => $types, 'nullable' => count($others) !== count($names)];
+        return $types === [] ? null : $types;
+    }
+
+    /**
+     * Whether a union is any JSON value: `array` beside one or more of `string`, `int`, `float`, `bool`
+     * and `null`, such as `string|int|bool|array|null`.
+     *
+     * @param  \ReflectionUnionType  $type  The union.
+     */
+    private static function isJsonValue(\ReflectionUnionType $type): bool
+    {
+        $names = array_map(static fn (\ReflectionType $part): string => $part instanceof \ReflectionNamedType ? $part->getName() : '', $type->getTypes());
+
+        return in_array('array', $names, true) && count($names) > 1 && array_diff($names, ['string', 'int', 'float', 'bool', 'array', 'null']) === [];
     }
 
     /**
@@ -406,10 +439,17 @@ final readonly class TypeSchemas
      * @param  string  $where  The property, for an error.
      * @return array<string, mixed>
      *
-     * @throws ContractError When it is not one type, or is an array that is not a list.
+     * @throws ContractError When it is not one type or a union of plain types, or is an array that is not a
+     *                       list.
      */
     private function docSchema(array $union, \ReflectionClass $context, SchemaRegistry $registry, string $where): array
     {
+        $plain = array_filter($union, static fn (DocType $alternative): bool => $alternative->arguments === []);
+        $scalars = count($plain) === count($union) ? self::scalarTypes(array_map(static fn (DocType $alternative): string => $alternative->name, $union)) : null;
+        if ($scalars !== null) {
+            // A value of several plain types, such as the values of array<string, string|float|bool>.
+            return ['type' => $scalars];
+        }
         if (count($union) !== 1) {
             throw new ContractError(["{$where}: an array declares its items with a doc comment, such as @param list<Plan> \$plans"]);
         }

@@ -15,14 +15,14 @@ final readonly class AuditChange
      * The fields, as the contract names them.
      *
      * @param  AuditChangeAuditClass|string  $auditClass  secret: the entry records that it changed and never its value. sensitive: the values are kept apart from the entry and can be removed. ordinary: the values are in the entry.
-     * @param  string|int|float|bool|array<mixed>|null  $before  The value before. Absent for a secret field, and for a sensitive one whose values were removed or that the caller may not see.
-     * @param  string|int|float|bool|array<mixed>|null  $after  The value after. Absent as before is.
+     * @param  string|int|float|bool|null  $before  The value before. Null when there is none: for a secret field, for a sensitive one whose values were removed or that the caller may not see, and before the record was made.
+     * @param  string|int|float|bool|null  $after  The value after. Null as before is, and after the record was removed.
      */
     public function __construct(
         public string $field,
         public AuditChangeAuditClass|string $auditClass,
-        public string|int|float|bool|array|null $before,
-        public string|int|float|bool|array|null $after,
+        public string|int|float|bool|null $before,
+        public string|int|float|bool|null $after,
     ) {}
 
     /**
@@ -37,8 +37,8 @@ final readonly class AuditChange
         return new self(
             field: Decode::asString(Decode::field($data, 'field')),
             auditClass: Decode::caseOrValue(AuditChangeAuditClass::class, Decode::asString(Decode::field($data, 'auditClass'))),
-            before: Decode::asValue($data['before'] ?? null),
-            after: Decode::asValue($data['after'] ?? null),
+            before: (Decode::field($data, 'before')) === null ? null : Decode::asScalar(Decode::field($data, 'before')),
+            after: (Decode::field($data, 'after')) === null ? null : Decode::asScalar(Decode::field($data, 'after')),
         );
     }
 

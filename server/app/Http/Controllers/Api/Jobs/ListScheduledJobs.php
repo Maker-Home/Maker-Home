@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Jobs;
+
+use App\Http\Requests\PagedListRequest;
+use App\Http\Resources\Jobs\ScheduledJob;
+use App\Http\Resources\Jobs\ScheduledJobList;
+use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
+use App\Services\Scheduling\BuiltInSchedule;
+use App\Services\Scheduling\ScheduledJobs;
+use App\Services\Scheduling\SchedulerRuns;
+use App\Support\JobQueue\SectionPager;
+use App\Support\Refusal;
+
+/**
+ * List the scheduled jobs (docs/design.md OPS-12, OPS-4): the built-in schedule by key, then the jobs
+ * people scheduled in the order they were made, each with when its last run and its last success started.
+ */
+final readonly class ListScheduledJobs
+{
+    /**
+     * @param  BuiltInSchedule  $builtIn  The built-in jobs.
+     * @param  ScheduledJobs  $rows  The rows.
+     * @param  SchedulerRuns  $runs  The last runs.
+     * @param  SectionPager  $pager  Pages the two as one list.
+     */
+    public function __construct(
+        private BuiltInSchedule $builtIn,
+        private ScheduledJobs $rows,
+        private SchedulerRuns $runs,
+        private SectionPager $pager,
+    ) {}
+
+    /**
+     * One page of them.
+     *
+     * @param  PagedListRequest  $request  The page.
+     * @return ScheduledJobList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(PagedListRequest $request): ScheduledJobList|Refusal
+    {
+        $builtIn = [];
+        foreach ($this->builtIn->jobs() as $key => $schedule) {
+            $builtIn[] = [$key, $schedule];
+        }
+        $page = $this->pager->page([$builtIn, $this->rows->listed()], $request->page());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+        $keys = [];
+        $ids = [];
+        foreach ($page->items as $item) {
+            if ($item instanceof ScheduledJobRecord) {
+                $ids[] = $item->public_id;
+            } elseif (is_array($item)) {
+                $keys[] = (string) $item[0];
+            }
+        }
+        $byKey = $this->runs->lastRuns('job', $keys);
+        $byRow = $this->runs->lastRuns('scheduled_job_id', $ids);
+        $items = [];
+        foreach ($page->items as $item) {
+            if ($item instanceof ScheduledJobRecord) {
+                $last = $byRow[$item->public_id];
+                $items[] = ScheduledJob::ofRow($item, $last['lastRunAt'], $last['lastSuccessAt']);
+            } elseif (is_array($item)) {
+                $last = $byKey[(string) $item[0]];
+                $items[] = ScheduledJob::builtIn((string) $item[0], $item[1], $last['lastRunAt'], $last['lastSuccessAt']);
+            }
+        }
+
+        return new ScheduledJobList($items, $page->nextCursor);
+    }
+}

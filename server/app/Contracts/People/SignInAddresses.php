@@ -1,0 +1,104 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\People;
+
+use App\Enums\People\SignInAddressOutcome;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
+use App\Models\People\SignInAddressChange;
+use App\Models\People\SignInAddressCheck;
+use App\Support\Audit\RecordGone;
+use App\Support\Refusal;
+
+/**
+ * The sign-in address rule (docs/design.md D124, MEM-20, MEM-21): a person signs in with at most one
+ * email address, and no two people sign in with the same one, ignoring case.
+ *
+ * A change is made here only once it is confirmed from the new address; asking for that confirmation,
+ * and the fresh proof, belong to the sign-in part. A change for another person first records that a
+ * photo ID was seen, of what kind and by whom, and that check allows one change. Every change is
+ * written as a {@see SignInAddressChange}, holding the address replaced where no later edit reaches it,
+ * and announces `signInAddress.changed` naming the new point and that record, so the notice reaches the
+ * old address, the undo can restore it, and the person's other sign-in sessions end (MSG-2, SEC-21). A
+ * person merged into another is not found here: a write about them throws {@see RecordGone}, which the
+ * operation answers as not found. An address already used by another person is answered
+ * {@see SignInAddressOutcome::Taken}, which the operation answers exactly as a change, so nobody learns
+ * who else is on file (SEC-16).
+ */
+interface SignInAddresses
+{
+    /**
+     * The person's sign-in address, or null when they have no sign-in.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function of(Person $person): ?ContactPoint;
+
+    /**
+     * Whether another person than the one given signs in with an address, ignoring case.
+     *
+     * @param  string  $address  The address.
+     * @param  ?Person  $except  The person asking for it, who may hold it already.
+     */
+    public function isTaken(string $address, ?Person $except = null): bool;
+
+    /**
+     * Make an address the person's own sign-in address, as they asked, signed in and with a fresh
+     * proof, once it is confirmed from that address (MEM-21).
+     *
+     * @param  Person  $person  The person, who stands.
+     * @param  string  $address  The new address, confirmed.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function changeOwn(Person $person, string $address): SignInAddressOutcome;
+
+    /**
+     * Record that a volunteer checked a photo ID against the person in front of them (MEM-21, D119).
+     *
+     * @param  Person  $person  The person whose ID was seen.
+     * @param  string  $idKindSeen  What kind of document it was.
+     * @param  Person  $seenBy  The volunteer.
+     *
+     * @throws RecordGone When either was merged into another person.
+     */
+    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy): SignInAddressCheck;
+
+    /**
+     * Make an address a person's sign-in address for them, once it is confirmed from that address: how
+     * a person whose address is dead or shared, or who has none, is given one (MEM-21).
+     *
+     * @param  Person  $person  The person, who stands.
+     * @param  string  $address  The new address, confirmed.
+     * @param  SignInAddressCheck  $check  The ID check made for this person, not used for a change yet.
+     * @return SignInAddressOutcome|Refusal A refusal with code `unknownReference` when the check has
+     *                                      allowed a change already, so the ID is seen again.
+     *
+     * @throws \LogicException When the check is of another person.
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function changeForAnother(Person $person, string $address, SignInAddressCheck $check): SignInAddressOutcome|Refusal;
+
+    /**
+     * Take the sign-in mark off the point a merge does not keep, and record it as a change of the kept
+     * person's sign-in address from that point's address to the one kept (MEM-14). Called only by the
+     * merge, inside its transaction, after it has locked both people.
+     *
+     * @param  ContactPoint  $released  The point that stops being a sign-in address.
+     * @param  ContactPoint  $chosen  The sign-in address the merge keeps.
+     * @param  Person  $kept  The person kept.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function releaseForMerge(ContactPoint $released, ContactPoint $chosen, Person $kept): SignInAddressChange;
+
+    /**
+     * A change of a sign-in address by its public id, as a hook names it, for the notice to the old
+     * address and its undo; null when there is none.
+     *
+     * @param  string  $publicId  The id as the hook gave it.
+     */
+    public function findChange(string $publicId): ?SignInAddressChange;
+}

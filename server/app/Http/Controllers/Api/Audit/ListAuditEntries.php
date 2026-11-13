@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Audit;
+
+use App\Http\Requests\Audit\ListAuditEntriesRequest;
+use App\Http\Resources\Audit\AuditEntry;
+use App\Http\Resources\Audit\AuditEntryList;
+use App\Services\Audit\AuditReader;
+use App\Support\Api\CursorPager;
+use App\Support\Api\StandardRefusals;
+use App\Support\Audit\AuditPage;
+use App\Support\Refusal;
+use App\Support\System\PermittedAuditReading;
+use Illuminate\Pagination\Cursor;
+
+/**
+ * Search the audit trail (docs/design.md AUD-1 to AUD-7, AUD-9): any record's history field by field,
+ * what was done by a person or a key, by time, by kind, by operation and by request, newest first.
+ *
+ * An ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart
+ * values to nobody until the question that governs them is decided ({@see PermittedAuditReading}); a
+ * secret field's never. Before and after are always given, null where there is nothing to
+ * show. The page's position is sealed into the cursor.
+ */
+final readonly class ListAuditEntries
+{
+    /** The name of the position in a sealed cursor. */
+    private const string POSITION = 'before';
+
+    /**
+     * @param  AuditReader  $reader  The trail.
+     * @param  CursorPager  $pager  Seals and opens the cursor.
+     */
+    public function __construct(
+        private AuditReader $reader,
+        private CursorPager $pager,
+    ) {}
+
+    /**
+     * One page of the entries asked for.
+     *
+     * @param  ListAuditEntriesRequest  $request  The filters and the page.
+     * @return AuditEntryList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     *
+     * @throws \RuntimeException When a kept-apart value does not decrypt.
+     * @throws \JsonException When an entry's changes are not JSON.
+     */
+    public function __invoke(ListAuditEntriesRequest $request): AuditEntryList|Refusal
+    {
+        $page = $request->page();
+        $before = null;
+        if ($page->cursor !== null) {
+            // A cursor another list sealed opens here too; it names no position, and is refused, never thrown.
+            $position = $this->pager->open($page->cursor)?->toArray()[self::POSITION] ?? null;
+            if (! is_numeric($position)) {
+                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+            }
+            $before = (int) $position;
+        }
+        $read = $this->reader->read($request->filter(), new PermittedAuditReading, $before, $page->limit);
+        if (! $read instanceof AuditPage) {
+            return $read;
+        }
+
+        return new AuditEntryList(
+            array_map(AuditEntry::of(...), $read->entries),
+            $read->nextBefore === null ? null : $this->pager->seal(new Cursor([self::POSITION => $read->nextBefore])),
+        );
+    }
+}

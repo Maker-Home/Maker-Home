@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+/*
+ * Artisan, the frontend's console entry point. The frontend has no commands of its own: mh runs the
+ * frontend's tests and checks, and this file is here for Laravel's own commands (route:list, view:cache).
+ */
+
+declare(strict_types=1);
+
+use Illuminate\Foundation\Application;
+use Symfony\Component\Console\Input\ArgvInput;
+
+define('LARAVEL_START', microtime(true));
+
+require __DIR__.'/vendor/autoload.php';
+
+/** @var Application $app */
+$app = require_once __DIR__.'/bootstrap/app.php';
+
+exit($app->handleCommand(new ArgvInput));

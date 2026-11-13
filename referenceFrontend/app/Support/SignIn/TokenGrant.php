@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\SignIn;
+
+/**
+ * A signed-in person's token and its renewal value, as the token address gave them (docs/design.md
+ * API-14, API-15). Kept in the frontend's session store and never given to the browser (API-16).
+ *
+ * It is due for renewal a little before it ends, so a call made with it does not arrive after it has.
+ */
+final readonly class TokenGrant
+{
+    /** How long before its end a token is renewed, in seconds. */
+    public const int RENEW_BEFORE = 30;
+
+    /**
+     * @param  string  $accessToken  The person's token, sent as `Authorization: Bearer`.
+     * @param  string  $refreshToken  The renewal value, replaced at each renewal.
+     * @param  int  $expiresAt  When the token ends, in seconds since the Unix epoch.
+     */
+    public function __construct(
+        public string $accessToken,
+        public string $refreshToken,
+        public int $expiresAt,
+    ) {}
+
+    /**
+     * Read the token address's answer.
+     *
+     * @param  array<array-key, mixed>  $answer  The decoded JSON of the answer.
+     * @param  int  $now  The moment the answer came, in seconds since the Unix epoch.
+     * @return ?self Null when the answer is not a bearer token with a renewal value and a lifetime.
+     */
+    public static function fromAnswer(array $answer, int $now): ?self
+    {
+        $type = $answer['token_type'] ?? null;
+        $accessToken = $answer['access_token'] ?? null;
+        $refreshToken = $answer['refresh_token'] ?? null;
+        $expiresIn = $answer['expires_in'] ?? null;
+        if (! is_string($type) || strcasecmp($type, 'Bearer') !== 0 || ! is_string($accessToken) || $accessToken === ''
+            || ! is_string($refreshToken) || $refreshToken === '' || ! is_int($expiresIn) || $expiresIn < 1) {
+            return null;
+        }
+
+        return new self($accessToken, $refreshToken, $now + $expiresIn);
+    }
+
+    /**
+     * Read one back from the session store.
+     *
+     * @param  array<array-key, mixed>  $stored  The array the store held, as {@see toArray()} wrote it
+     *                                           (`accessToken` and `refreshToken` strings, `expiresAt` an
+     *                                           int) or of another shape.
+     * @return ?self Null when it is not one.
+     */
+    public static function fromStored(array $stored): ?self
+    {
+        if (! is_string($stored['accessToken'] ?? null) || ! is_string($stored['refreshToken'] ?? null)
+            || ! is_int($stored['expiresAt'] ?? null)) {
+            return null;
+        }
+
+        return new self($stored['accessToken'], $stored['refreshToken'], $stored['expiresAt']);
+    }
+
+    /**
+     * The fields as the session store keeps them.
+     *
+     * @return array{accessToken: string, refreshToken: string, expiresAt: int}
+     */
+    public function toArray(): array
+    {
+        return ['accessToken' => $this->accessToken, 'refreshToken' => $this->refreshToken, 'expiresAt' => $this->expiresAt];
+    }
+
+    /**
+     * Whether the token should be renewed before it is used.
+     *
+     * @param  int  $now  The moment, in seconds since the Unix epoch.
+     */
+    public function isDueForRenewal(int $now): bool
+    {
+        return $now >= $this->expiresAt - self::RENEW_BEFORE;
+    }
+}

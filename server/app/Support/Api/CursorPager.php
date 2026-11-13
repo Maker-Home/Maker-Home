@@ -18,7 +18,8 @@ use Illuminate\Pagination\Cursor;
  * Laravel's cursor is the values of the order columns of the page's last row, so it carries row keys,
  * which never leave the server. The cursor a caller is given is that cursor sealed with the keyring:
  * encrypted and authenticated under its own derived key, then written in URL-safe base64. A cursor that
- * was changed, or made under a retired key, is refused as malformed, never read. The query must be
+ * was changed, or made under a retired key, is refused as malformed, never read, and so is one sealed
+ * here for another list, which lacks a column this list is ordered by. The query must be
  * ordered by columns that make the order total, the last of them unique.
  */
 final readonly class CursorPager
@@ -36,7 +37,8 @@ final readonly class CursorPager
      *
      * @param  EloquentBuilder<Model>|QueryBuilder  $query  The list's query, filtered and ordered.
      * @param  PageRequest  $page  The page asked for.
-     * @return Page<mixed>|Refusal A refusal with code `malformed` when the cursor is not one this server sealed.
+     * @return Page<mixed>|Refusal A refusal with code `malformed` when the cursor is not one this server
+     *                             sealed for a list ordered as this one is.
      */
     public function page(EloquentBuilder|QueryBuilder $query, PageRequest $page): Page|Refusal
     {
@@ -47,7 +49,12 @@ final readonly class CursorPager
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
-        $paginator = $query->cursorPaginate($page->limit, ['*'], 'cursor', $cursor);
+        try {
+            $paginator = $query->cursorPaginate($page->limit, ['*'], 'cursor', $cursor);
+        } catch (\UnexpectedValueException) {
+            // Laravel's answer to a cursor that lacks a column the list is ordered by: one another list sealed.
+            return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+        }
         $next = $paginator->nextCursor();
 
         return new Page(array_values($paginator->items()), $next === null ? null : $this->seal($next));

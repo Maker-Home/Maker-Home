@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\People;
+
+use App\Contracts\People\Guardianships;
+use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\RefusalCode;
+use App\Models\People\Guardianship;
+use App\Models\People\Person;
+use App\Support\People\NewPerson;
+use App\Support\Refusal;
+
+/**
+ * A guardian is an adult tied to a young person under 18, both by a recorded date of birth (docs/design.md
+ * AGE-8, AGE-7).
+ */
+final class GuardianshipServiceTest extends PeopleTestCase
+{
+    private Guardianships $guardianships;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->guardianships = $this->app->make(Guardianships::class);
+    }
+
+    public function test_a_guardian_is_tied_once_and_a_young_person_can_have_two(): void
+    {
+        ['guardian' => $guardian, 'minor' => $minor] = $this->fixture->guardianAndMinor();
+        $second = $this->fixture->person(45);
+
+        $this->assertTrue($this->guardianships->add($guardian, $minor));
+        $this->assertTrue($this->guardianships->add($second, $minor));
+
+        $this->assertSame(1, $this->stored(Guardianship::class)->where('guardian_person_id', $guardian->id)->where('person_id', $minor->id)->count());
+        $this->assertEqualsCanonicalizing([$guardian->id, $second->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->guardiansOf($minor)));
+        $this->assertSame([$minor->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->youngPeopleOf($guardian)));
+    }
+
+    public function test_each_refusal(): void
+    {
+        $adult = $this->fixture->person(30);
+        $minor = $this->fixture->person(10);
+        $teen = $this->fixture->person(17);
+        $grown = $this->fixture->person(18);
+        $unknown = $this->app->make(PersonRecords::class)->create(new NewPerson('Unknown Age'));
+
+        $this->assertRefused(RefusalCode::SameRecord, $this->guardianships->add($adult, $adult));
+        $this->assertRefused(RefusalCode::GuardianNotAdult, $this->guardianships->add($teen, $minor));
+        $this->assertRefused(RefusalCode::GuardianNotAdult, $this->guardianships->add($unknown, $minor));
+        $this->assertRefused(RefusalCode::NotUnder18, $this->guardianships->add($adult, $grown));
+        $this->assertRefused(RefusalCode::NotUnder18, $this->guardianships->add($adult, $unknown));
+        $this->assertTrue($this->guardianships->add($grown, $teen));
+        $this->assertSame(0, $this->stored(Guardianship::class)->where('person_id', $minor->id)->count());
+    }
+
+    public function test_a_guardian_stops_answering_for_a_person_who_turns_18_and_the_row_stays(): void
+    {
+        $start = $this->fifteenth();
+        $this->travelTo($start);
+        ['guardian' => $guardian, 'minor' => $minor] = $this->fixture->guardianAndMinor(17);
+
+        $this->travelTo($start->addYear());
+
+        $this->assertSame([], $this->guardianships->youngPeopleOf($guardian));
+        $this->assertCount(1, $this->guardianships->guardiansOf($minor));
+    }
+
+    public function test_untying_removes_the_tie_with_an_entry(): void
+    {
+        ['guardian' => $guardian, 'minor' => $minor] = $this->fixture->guardianAndMinor();
+        $tie = $this->stored(Guardianship::class)->where('guardian_person_id', $guardian->id)->firstOrFail();
+
+        $this->assertTrue($this->guardianships->remove($guardian, $minor));
+        $this->assertFalse($this->guardianships->remove($guardian, $minor));
+
+        $this->assertSame([], $this->guardianships->guardiansOf($minor));
+        $this->assertSame(1, $this->entries('guardianship', $tie->public_id, 'deleted'));
+    }
+
+    /**
+     * Assert an answer is a refusal with a code.
+     *
+     * @param  RefusalCode  $code  The code expected.
+     * @param  true|Refusal  $answer  The answer.
+     */
+    private function assertRefused(RefusalCode $code, true|Refusal $answer): void
+    {
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame($code, $answer->code);
+    }
+}

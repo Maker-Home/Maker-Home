@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\People;
+
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\Households;
+use App\Models\People\Household;
+
+/**
+ * Resolves `householdId` in a path (docs/design.md SEC-10): a household by its public id.
+ */
+final readonly class HouseholdPathResolver implements PathRecordResolver
+{
+    /**
+     * @param  Households  $households  The households.
+     */
+    public function __construct(private Households $households) {}
+
+    /**
+     * The household an id names.
+     *
+     * @param  string  $value  The path segment.
+     * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
+     */
+    #[\Override]
+    public function resolve(string $value, array $resolvedBefore): ?Household
+    {
+        return $this->households->find($value);
+    }
+}

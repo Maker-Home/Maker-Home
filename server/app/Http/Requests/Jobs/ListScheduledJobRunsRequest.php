@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Jobs;
+
+use App\Enums\Scheduling\ScheduledJobRunStatus;
+use App\Http\Requests\ApiRequest;
+use App\Http\Requests\PagedRequest;
+use Illuminate\Validation\Rule;
+
+/**
+ * The input of listing the runs of scheduled jobs: only one job's, one row's or one status's, if wanted,
+ * and the page.
+ */
+final class ListScheduledJobRunsRequest extends ApiRequest
+{
+    use PagedRequest;
+
+    /**
+     * The filters, and the paging fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'job' => ['sometimes', 'string', 'max:200'],
+            'scheduledJobId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'status' => ['sometimes', Rule::enum(ScheduledJobRunStatus::class)],
+            ...$this->pageRules(),
+        ];
+    }
+
+    /**
+     * The job's key asked for; null for every job.
+     */
+    public function job(): ?string
+    {
+        $job = $this->validated('job');
+
+        return is_string($job) ? $job : null;
+    }
+
+    /**
+     * The row asked for; null for every run.
+     */
+    public function scheduledJobId(): ?string
+    {
+        $id = $this->validated('scheduledJobId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * The status asked for; null for every status.
+     */
+    public function status(): ?ScheduledJobRunStatus
+    {
+        $status = $this->validated('status');
+
+        return is_string($status) ? ScheduledJobRunStatus::from($status) : null;
+    }
+}
