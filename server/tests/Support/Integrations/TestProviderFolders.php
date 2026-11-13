@@ -6,6 +6,7 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\MessageTransport;
 use App\Contracts\Capabilities\WebhookReceiver;
+use Psr\Clock\ClockInterface;
 
 /**
  * Provider folders a test makes for itself, in the run's own temp directory, each under a name of its own
@@ -51,8 +52,9 @@ final class TestProviderFolders
                 ['key' => 'retries', 'type' => 'integer', 'secret' => false, 'description' => 'How often it tries.'],
             ],
             'leastAuthority' => 'A key that can only send.',
+            'services' => [ClockInterface::class],
             'webhook' => ['contractVersion' => WebhookReceiver::RECEIVER_VERSION],
-            'listensTo' => ['person.updated'],
+            'listensTo' => [],
         ];
     }
 

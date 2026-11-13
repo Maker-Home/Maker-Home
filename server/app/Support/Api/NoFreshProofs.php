@@ -26,4 +26,13 @@ final readonly class NoFreshProofs implements FreshProofVerifier
     {
         return false;
     }
+
+    /**
+     * Nothing to claim: no proof was named.
+     */
+    #[\Override]
+    public function claim(): bool
+    {
+        return true;
+    }
 }

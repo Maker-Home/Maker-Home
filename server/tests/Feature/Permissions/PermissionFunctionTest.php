@@ -13,6 +13,8 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialKind;
 use App\Models\People\Household;
+use App\Models\Permissions\RoleGrant;
+use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
@@ -20,6 +22,7 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Tests\Support\Permissions\FixedKeyPermissions;
 use Tests\Support\Permissions\GivenToRoles;
@@ -52,7 +55,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
 
         $this->assertRefused('permissionMissing', $this->answers->forOperation($caller, Permission::MembersPersonList));
         $this->assertRefused('permissionMissing', $this->answers->forOperation(Caller::nobody(), Permission::MembersPersonList));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::MembersPersonView, $this->person()));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $this->person()));
     }
 
     public function test_a_role_gives_its_levels_and_its_permissions_apart_and_several_roles_give_the_most_of_any(): void
@@ -86,10 +89,39 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $other = $this->person();
         $otherRole = $this->role(['members' => 'view']);
         $otherGrant = $this->give($other, $otherRole);
-        $this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($otherGrant, null));
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($otherRole)));
-        $this->assertRefused('permissionMissing', $this->answers->forOperation($this->callerOf($other), Permission::MembersPersonList));
+        $this->assertTrue($this->answers->forOperation($this->callerOf($other), Permission::MembersPersonList));
+        DB::beginTransaction();
+        try {
+            // A holding that still counts, of a role retired under it: the services never leave one, so
+            // the row is written as it would stand if one slipped through, to prove the role gives nothing.
+            $this->asSomeone(function () use ($otherRole, $now): void {
+                $otherRole->retired_at = $now->utc();
+                $otherRole->save();
+            });
+            $this->app->make(HoldingsMemo::class)->forget();
+
+            $this->assertNull($otherGrant->fresh()?->ends_at);
+            $this->assertRefused('permissionMissing', $this->answers->forOperation($this->callerOf($other), Permission::MembersPersonList));
+        } finally {
+            DB::rollBack();
+            $this->app->make(HoldingsMemo::class)->forget();
+        }
         $this->assertNotNull($grant->fresh());
+    }
+
+    public function test_a_role_retired_while_a_give_waited_gives_nothing_to_the_person(): void
+    {
+        $actor = $this->limitedAdmin();
+        $person = $this->person();
+        $role = $this->role(['members' => 'view']);
+        $this->crossing(function () use ($role, $actor): void {
+            $this->assertTrue($this->app->make(RoleService::class)->retire($role, $actor));
+        });
+
+        $given = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $role, null, $actor));
+        $this->assertInstanceOf(Refusal::class, $given);
+        $this->assertSame('unknownReference', $given->code->value);
+        $this->assertRefused('permissionMissing', $this->answers->forOperation($this->callerOf($person), Permission::MembersPersonList));
     }
 
     public function test_own_reaches_the_person_themselves_and_their_records_and_no_one_else(): void
@@ -101,9 +133,9 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forOperation($caller, Permission::SystemRoleView));
         $this->assertTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $person));
         $this->assertTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $grant));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::SystemRoleView, $this->person()));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::SystemRoleView, $this->give($this->person(), $this->role())));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::MembersPersonCorrect, $person), 'A permission no relationship gives is not given by being one\'s own.');
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $this->person()));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemRoleView, $this->give($this->person(), $this->role())));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonCorrect, $person), 'A permission no relationship gives is not given by being one\'s own.');
         $this->assertSame([VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Age, VisibilityClass::Account, VisibilityClass::SignIn, VisibilityClass::Roles, VisibilityClass::Messages], $this->answers->visibleClasses($caller, $person->publicId()));
     }
 
@@ -115,8 +147,8 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $adult));
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $household));
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $adult));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $adult));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::MembersMembershipView, $this->person()));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $adult));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $this->person()));
         $this->assertSame([VisibilityClass::Name, VisibilityClass::Account], $this->answers->visibleClasses($caller, $adult->publicId()));
     }
 
@@ -127,7 +159,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
 
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $payer));
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $household));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $payer));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $payer));
         $this->assertSame([VisibilityClass::Name, VisibilityClass::Account], $this->answers->visibleClasses($caller, $payer->publicId()));
     }
 
@@ -146,11 +178,13 @@ final class PermissionFunctionTest extends PermissionsTestCase
             return $household;
         });
 
-        $this->assertFalse($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $payer));
+        $this->assertNotTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $payer));
         $this->assertSame([], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()));
-        $this->assertTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $household), 'Their own place in the household is their own.');
+        $this->assertNotTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $household), 'A household is the account of its payer and its adults.');
+        $this->assertTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $young), 'Their own record is their own.');
 
         $this->travelTo($start->startOfDay()->addYear());
+        $this->assertTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $household));
         $this->assertTrue($this->answers->forRecord($this->callerOf($young), Permission::MembersMembershipView, $payer));
         $this->assertSame([VisibilityClass::Name, VisibilityClass::Account], $this->answers->visibleClasses($this->callerOf($young), $payer->publicId()));
     }
@@ -166,15 +200,48 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $caller = $this->callerOf($guardian);
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $minor));
         $this->assertTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $minor));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::MembersMembershipView, $minor));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersMembershipView, $minor));
         $this->assertSame([VisibilityClass::Name, VisibilityClass::Profile], $this->answers->visibleClasses($caller, $minor->publicId()));
-        $this->assertFalse($this->answers->forRecord($this->callerOf($minor), Permission::MembersPersonUpdate, $guardian));
+        $this->assertNotTrue($this->answers->forRecord($this->callerOf($minor), Permission::MembersPersonUpdate, $guardian));
 
         $this->travelTo($eighteenth);
         $caller = $this->callerOf($guardian);
-        $this->assertFalse($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $minor));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::MembersPersonView, $minor));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $minor));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $minor));
         $this->assertSame([], $this->answers->visibleClasses($caller, $minor->publicId()));
+    }
+
+    public function test_a_guardian_does_not_reach_the_household_their_young_person_is_in(): void
+    {
+        ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
+        $payer = $this->person(40);
+        $household = $this->asSomeone(function () use ($payer, $minor): Household {
+            $households = $this->app->make(Households::class);
+            $household = $households->create($payer);
+            $this->assertInstanceOf(Household::class, $household);
+            $this->assertTrue($households->add($household, $minor));
+
+            return $household;
+        });
+        $caller = $this->callerOf($guardian);
+
+        $this->assertTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $minor));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $household));
+        $this->assertTrue($this->answers->forRecord($this->callerOf($payer), Permission::MembersPersonView, $household));
+    }
+
+    public function test_a_payer_s_personal_token_reaches_no_other_person_of_the_household(): void
+    {
+        ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
+        $personal = $this->callerOf($payer, TokenScope::PersonalToken);
+
+        $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $adult));
+        $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersPersonView, $minor), 'Nor as the young person\'s guardian.');
+        $this->assertTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $household), 'The household is the payer\'s own account.');
+        $this->assertSame([], $this->answers->visibleClasses($personal, $adult->publicId()));
+        $this->assertTrue($this->answers->forRecord($personal, Permission::MembersMembershipView, $payer));
+        $this->assertContains(VisibilityClass::Account, $this->answers->visibleClasses($personal, $payer->publicId()));
+        $this->assertTrue($this->answers->forRecord($this->callerOf($payer), Permission::MembersMembershipView, $adult), 'The same person with a full token still does.');
     }
 
     public function test_a_personal_token_narrows_what_the_same_person_may_do_to_their_own_records(): void
@@ -190,7 +257,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
 
         $this->assertRefused('permissionMissing', $this->answers->forOperation($personal, Permission::MembersPersonList));
         $this->assertRefused('permissionMissing', $this->answers->forOperation($personal, Permission::SystemGlobalAdmin));
-        $this->assertFalse($this->answers->forRecord($personal, Permission::MembersPersonView, $other));
+        $this->assertNotTrue($this->answers->forRecord($personal, Permission::MembersPersonView, $other));
         $this->assertSame([], $this->answers->visibleClasses($personal, $other->publicId()));
         $this->assertTrue($this->answers->forRecord($personal, Permission::MembersPersonView, $admin));
         $this->assertNotContains(VisibilityClass::Admin, $this->answers->visibleClasses($personal, $admin->publicId()));
@@ -228,7 +295,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $caller = $this->callerOf($person);
         $this->assertRefused('secondFactorNeeded', $answers->forOperation($caller, Permission::MembersPersonList));
         $this->assertTrue($answers->forOperation($caller, Permission::MembersPersonView), 'One\'s own record needs no role.');
-        $this->assertFalse($answers->forRecord($caller, Permission::MembersPersonView, $other));
+        $this->assertNotTrue($answers->forRecord($caller, Permission::MembersPersonView, $other));
         $this->assertTrue($answers->forRecord($caller, Permission::MembersPersonView, $person));
         $this->assertRefused('permissionMissing', $answers->forOperation($caller, Permission::SystemGlobalAdmin));
 
@@ -247,8 +314,8 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertTrue($this->answers->forOperation($caller, Permission::SystemQueueWork));
         $this->assertRefused('permissionMissing', $this->answers->forOperation($this->callerOf($this->person()), Permission::SystemQueueWork));
         $this->assertTrue($this->answers->forRecord($caller, Permission::SystemQueueWork, new GivenToRoles([$role->id])));
-        $this->assertFalse($this->answers->forRecord($caller, Permission::SystemQueueWork, new GivenToRoles([$this->role()->id])));
-        $this->assertFalse($this->answers->forRecord($this->callerOf($person, TokenScope::PersonalToken), Permission::SystemQueueWork, new GivenToRoles([$role->id])));
+        $this->assertNotTrue($this->answers->forRecord($caller, Permission::SystemQueueWork, new GivenToRoles([$this->role()->id])));
+        $this->assertNotTrue($this->answers->forRecord($this->callerOf($person, TokenScope::PersonalToken), Permission::SystemQueueWork, new GivenToRoles([$role->id])));
     }
 
     public function test_a_change_of_role_takes_effect_on_the_next_request(): void
@@ -280,6 +347,14 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertFalse(Gate::allows(Permission::MembersPersonList->value));
         $this->assertTrue(Gate::allows(Permission::MembersPersonView->value, [$member]));
         $this->assertFalse(Gate::allows(Permission::MembersPersonView->value, [$admin]));
+
+        $this->assertFalse(Gate::allows(Permission::MembersPersonView->value), 'With no record, a relationship reaches nothing.');
+        $this->assertFalse(Gate::allows(Permission::MembersPersonView->value, [null]));
+        $this->assertFalse(Gate::allows(Permission::MembersPersonView->value, [$member->public_id]), 'An id is not a record.');
+
+        $this->app->instance('request', $request);
+        $this->assertTrue(Gate::allows(Permission::MembersPersonView->value), 'A role gives it for every record.');
+        $this->assertTrue(Gate::allows(Permission::MembersPersonView->value, [$member->public_id]));
 
         $this->app->instance('request', Request::create('/'));
         $this->assertFalse(Gate::allows(Permission::MembersPersonView->value, [$member]), 'A request nobody identified is nobody.');

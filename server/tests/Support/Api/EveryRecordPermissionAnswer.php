@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
@@ -39,16 +40,40 @@ final class EveryRecordPermissionAnswer implements PermissionAnswer
     }
 
     /**
+     * The record question, as the permission function answers it: yes, or the record is not found.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is required.
+     * @param  object  $record  The record the path named.
+     */
+    #[\Override]
+    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    {
+        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
+    }
+
+    /**
      * Yes.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      * @param  object  $record  The record.
      */
-    #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
         return true;
+    }
+
+    /**
+     * The every-record question, as the permission function answers it: yes, or the permission is missing.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    {
+        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -57,8 +82,7 @@ final class EveryRecordPermissionAnswer implements PermissionAnswer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    private function holdsEverywhere(Caller $caller, Permission $permission): bool
     {
         $this->askedForEveryRecord[] = $permission;
 

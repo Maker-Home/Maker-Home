@@ -19,6 +19,7 @@ final readonly class CreatePlanRequest
         public int $peopleCovered,
         public int $gracePeriodSeconds,
         public bool $needsApproval,
+        public bool $allowsPause,
         public bool $publicCanBuy,
     ) {}
 
@@ -38,6 +39,7 @@ final readonly class CreatePlanRequest
             peopleCovered: Decode::asInt(Decode::field($data, 'peopleCovered')),
             gracePeriodSeconds: Decode::asInt(Decode::field($data, 'gracePeriodSeconds')),
             needsApproval: Decode::asBool(Decode::field($data, 'needsApproval')),
+            allowsPause: Decode::asBool(Decode::field($data, 'allowsPause')),
             publicCanBuy: Decode::asBool(Decode::field($data, 'publicCanBuy')),
         );
     }
@@ -56,6 +58,7 @@ final readonly class CreatePlanRequest
         $fields['peopleCovered'] = $this->peopleCovered;
         $fields['gracePeriodSeconds'] = $this->gracePeriodSeconds;
         $fields['needsApproval'] = $this->needsApproval;
+        $fields['allowsPause'] = $this->allowsPause;
         $fields['publicCanBuy'] = $this->publicCanBuy;
 
         return $fields;

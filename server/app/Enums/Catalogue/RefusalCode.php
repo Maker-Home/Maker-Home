@@ -98,6 +98,9 @@ enum RefusalCode: string
     /** The role is still given to someone. */
     case RoleStillHeld = 'roleStillHeld';
 
+    /** The person holds the role already, until another time: its end is changed instead (PRM-6). */
+    case RoleAlreadyHeld = 'roleAlreadyHeld';
+
     /** A guardian is an adult. */
     case GuardianNotAdult = 'guardianNotAdult';
 
@@ -154,6 +157,9 @@ enum RefusalCode: string
     /** The person is already in another household. */
     case HouseholdConflict = 'householdConflict';
 
+    /** The membership's plan does not allow a pause (MEM-8). */
+    case PauseNotAllowed = 'pauseNotAllowed';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -192,11 +198,13 @@ enum RefusalCode: string
             self::NotSchedulable,
             self::NoWorkingChannel,
             self::NotStructured,
-            self::OwnAddress => RefusalKind::Rule,
+            self::OwnAddress,
+            self::PauseNotAllowed => RefusalKind::Rule,
             self::IdempotencyKeyReused,
             self::IdempotencyKeyInFlight,
             self::LastSystemAdmin,
             self::RoleStillHeld,
+            self::RoleAlreadyHeld,
             self::StillDependedOn,
             self::TakenByAnother,
             self::NotFailed,

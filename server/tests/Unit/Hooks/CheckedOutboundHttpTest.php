@@ -9,6 +9,7 @@ use App\Services\Hooks\CheckedOutboundHttp;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\OutboundHttpSettings;
 use App\Support\Refusal;
+use App\Support\Settings\SettingChecks;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Promise\RejectedPromise;
 use GuzzleHttp\Psr7\Request as Psr7Request;
@@ -43,6 +44,7 @@ final class CheckedOutboundHttpTest extends TestCase
             'linklocal.example.org' => ['169.254.169.254'],
             'v6inside.example.org' => ['fd12:3456::1'],
             'mixed.example.org' => ['93.184.215.14', 'fe80::1'],
+            'sitelocal.example.org' => ['fec0::5'],
         ]);
         $this->settings = new StaticSettings([
             OutboundHttpSettings::TIMEOUT_SECONDS => 7,
@@ -74,6 +76,12 @@ final class CheckedOutboundHttpTest extends TestCase
             'a name with one public and one link-local address' => ['https://mixed.example.org/hooks'],
             'a multicast address' => ['https://224.0.0.1/hooks'],
             'a name that does not resolve' => ['https://nowhere.example.org/hooks'],
+            'a NAT64 address embedding a private address' => ['https://[64:ff9b::a00:1]/hooks'],
+            'a local-use NAT64 address embedding a private address' => ['https://[64:ff9b:1::a00:1]/hooks'],
+            'a local-use NAT64 address embedding a public address' => ['https://[64:ff9b:1::5db8:d70e]/hooks'],
+            'a NAT64 address embedding loopback' => ['https://[64:ff9b::7f00:1]/hooks'],
+            'a site-local IPv6 address' => ['https://[fec0::1]/hooks'],
+            'a name resolving to a site-local IPv6 address' => ['https://sitelocal.example.org/hooks'],
         ];
     }
 
@@ -103,6 +111,22 @@ final class CheckedOutboundHttpTest extends TestCase
         $this->assertTrue($answer->succeeded());
         Http::assertSent(static fn (Request $request): bool => $request->url() === 'https://listener.example.org/hooks' && $request->method() === 'POST'
             && $request->body() === '{"id":"x"}' && $request->header('MH-Signature') === ['abc']);
+    }
+
+    public function test_the_time_limit_is_a_setting_from_one_to_thirty_seconds(): void
+    {
+        $checks = $this->app->make(SettingChecks::class);
+
+        $this->assertSame([false, true, true, false], array_map(
+            static fn (int $seconds): bool => $checks->problem(OutboundHttpSettings::TIMEOUT_SECONDS, $seconds) === null,
+            [0, 1, OutboundHttpSettings::MOST_TIMEOUT_SECONDS, OutboundHttpSettings::MOST_TIMEOUT_SECONDS + 1],
+        ));
+    }
+
+    public function test_a_nat64_address_embedding_a_public_address_may_be_called(): void
+    {
+        $this->assertTrue($this->http()->check('https://[64:ff9b::5db8:d70e]/hooks'), 'It reaches 93.184.215.14.');
+        $this->assertTrue(CheckedOutboundHttp::isGlobal('2606:2800:21f:cb07:6820:80da:af6b:8b2c'));
     }
 
     public function test_a_host_named_as_an_exception_may_resolve_to_a_private_address(): void
@@ -141,7 +165,7 @@ final class CheckedOutboundHttpTest extends TestCase
         $this->assertSame([7, 7], [$options['timeout'], $options['connect_timeout']]);
         $this->assertIsArray($options['curl']);
         $this->assertSame(['listener.example.org:443:93.184.215.14'], $options['curl'][CURLOPT_RESOLVE]);
-        $this->assertSame(CURLPROTO_HTTPS, $options['curl'][CURLOPT_PROTOCOLS]);
+        $this->assertSame(['https'], $options['protocols']);
         $this->assertIsArray($v6['curl']);
         $this->assertSame(['other.example.org:8443:[2606:2800:21f:cb07:6820:80da:af6b:8b2c]'], $v6['curl'][CURLOPT_RESOLVE]);
     }

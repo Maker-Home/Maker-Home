@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\Households;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Memberships\AssignmentKind;
 use App\Models\Memberships\Membership;
-use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\Memberships\NewMembership;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations on memberships (docs/design.md MEM-6, MEM-11, PRM-15, ADM-1): assignMembership with
- * its fresh proof, readMembership and listPersonMemberships for a member's own and what a relationship
- * gives, and listMemberships with its filters, each answered as it declares with standing derived as it
- * is read, never stored along the way, and with another person's records answered as not found.
+ * The operations on memberships (docs/design.md MEM-6, MEM-11, PRM-15, SEC-10, ADM-1): assignMembership
+ * with its fresh proof, readMembership and listPersonMemberships for a member's own and what a
+ * relationship gives, through the real permission function, and listMemberships with its filters, each
+ * answered as it declares with standing derived as it is read, never stored along the way, and with
+ * another person's records answered as not found.
  */
 final class MembershipOperationsTest extends MembershipsTestCase
 {
@@ -26,8 +28,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
     public function test_an_admin_assigns_a_membership_without_charge_and_it_is_good_from_today(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersMembershipAssign]);
-        $this->permissions->seeEveryone($admin->publicId());
+        [$admin, $as] = $this->signedIn([Permission::MembersMembershipAssign, Permission::MembersMembershipView, Permission::MembersPersonView]);
         $holder = $this->people->person();
         $plan = $this->fixture->plan();
 
@@ -46,6 +47,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
             ->assertJsonPath('plan.id', $plan->public_id)->assertJsonPath('standing', 'good')
             ->assertJsonPath('startedOn', $this->fixture->day(0))->assertJsonPath('paidThrough', $this->fixture->day(60))
             ->assertJsonPath('endsOn', $this->fixture->day(60))->assertJsonPath('assignment.kind', 'scholarship')
+            ->assertJsonPath('assignment.reason', 'A scholarship for the term.')
             ->assertJsonPath('assignment.assignedByPersonId', $admin->public_id)->assertJsonPath('inChargeElsewhere', false)
             ->assertJsonPath('householdId', null)->assertJsonPath('canceledAt', null);
         $this->assertSame([['fresh' => 'recent', 'operation' => 'assignMembership']], array_map(static fn (array $asked): array => ['fresh' => $asked[0]->value, 'operation' => $asked[1]], $this->proofs->asked));
@@ -90,8 +92,8 @@ final class MembershipOperationsTest extends MembershipsTestCase
     {
         $membership = $this->fixture->inGrace();
         $holder = $this->holderOf($membership);
-        [, $own] = $this->signedIn([Permission::MembersMembershipView], TokenScope::PersonalToken, $holder);
-        [, $other] = $this->signedIn([Permission::MembersMembershipView]);
+        [, $own] = $this->signedIn(scope: TokenScope::PersonalToken, person: $holder);
+        [, $other] = $this->signedIn();
 
         $response = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own);
 
@@ -107,40 +109,62 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id.'?fields=all', headers: $own)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['fields']]]);
     }
 
-    public function test_the_payer_reads_a_membership_they_pay_for_through_the_relationship_the_permission_function_gives(): void
+    public function test_each_relationship_reads_a_membership_as_the_permission_function_answers_and_only_admins_see_why_it_was_assigned(): void
     {
-        ['membership' => $membership, 'payer' => $payer, 'minor' => $minor] = $this->fixture->family();
-        [, $asMinor] = $this->signedIn([Permission::MembersMembershipView], person: $minor);
-        [$adult, $asAdult] = $this->signedIn([Permission::MembersMembershipView]);
-        $this->permissions->reach($adult->publicId(), $membership->public_id, $payer->public_id);
+        ['household' => $household, 'payer' => $payer, 'adult' => $holder, 'minor' => $minor] = $this->people->household();
+        $otherAdult = $this->people->person(45);
+        $this->assertTrue($this->app->make(Households::class)->add($household, $otherAdult));
+        [$admin] = $this->signedIn();
+        $membership = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(4), AssignmentKind::Sponsored, 'Sponsored for the family.', null, $admin);
+        $this->assertInstanceOf(Membership::class, $membership);
+        $guardianAndMinor = $this->people->guardianAndMinor();
+        $minorsOwn = $this->fixture->inGoodStanding(holder: $guardianAndMinor['minor']);
+        [, $asHolder] = $this->signedIn(person: $holder);
+        [, $asPayer] = $this->signedIn(person: $payer);
+        [, $asOtherAdult] = $this->signedIn(person: $otherAdult);
+        [, $asMinor] = $this->signedIn(person: $minor);
+        [, $asGuardian] = $this->signedIn(person: $guardianAndMinor['guardian']);
+        [, $asStranger] = $this->signedIn();
+        [, $asAdmin] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
+        $path = '/api/v1/memberships/'.$membership->public_id;
 
-        $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $asAdult)->assertStatus(200)
-            ->assertJsonPath('householdId', $this->householdIdOf($membership))
-            ->assertJsonPath('standing', 'good');
-        $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $asMinor)->assertStatus(404);
+        foreach (['own' => $asHolder, 'payer' => $asPayer, 'household adult' => $asOtherAdult] as $relationship => $as) {
+            $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
+            $this->assertSame(self::FIELDS, array_keys((array) $read->json()), $relationship);
+            $read->assertJsonPath('householdId', $household->public_id)->assertJsonPath('standing', 'good');
+            $this->assertSame(['kind' => 'sponsored'], $read->json('assignment'), "The {$relationship} sees the kind and not the admin's reason or name.");
+        }
+        $asAdminRead = $this->callOperation('GET', $path, headers: $asAdmin)->assertStatus(200);
+        $this->assertSame(['kind' => 'sponsored', 'reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id], $asAdminRead->json('assignment'));
+
+        $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(404);
+        foreach (['a minor of the household' => [$asMinor, $path], 'a stranger' => [$asStranger, $path], 'a guardian' => [$asGuardian, '/api/v1/memberships/'.$minorsOwn->public_id]] as $relationship => [$as, $read]) {
+            $this->assertSame($missing->getContent(), $this->callOperation('GET', $read, headers: $as)->assertStatus(404)->getContent(), $relationship);
+        }
     }
 
-    public function test_a_persons_memberships_are_listed_for_them_with_their_households_and_another_persons_are_not_found(): void
+    public function test_a_persons_memberships_are_what_they_hold_and_each_relationship_lists_them_as_the_permission_function_answers(): void
     {
-        ['membership' => $family, 'minor' => $minor] = $this->fixture->family();
+        ['membership' => $family, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->fixture->family();
         $own = $this->fixture->lapsed();
         $holder = $this->holderOf($own);
-        [, $asHolder] = $this->signedIn([Permission::MembersMembershipView], person: $holder);
-        [, $asMinor] = $this->signedIn([Permission::MembersMembershipView], TokenScope::PersonalToken, $minor);
-        $this->permissions->reach($minor->publicId(), $this->holderOf($family)->public_id);
+        [, $asHolder] = $this->signedIn(person: $holder);
+        [, $asAdult] = $this->signedIn(person: $adult);
+        [, $asMinor] = $this->signedIn(scope: TokenScope::PersonalToken, person: $minor);
 
         $mine = $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/memberships', headers: $asHolder);
         $mine->assertStatus(200);
         $this->assertSame([[$own->public_id, 'lapsed']], array_map(static fn (array $item): array => [$item['id'], $item['standing']], (array) $mine->json('items')));
         $this->assertNull($mine->json('nextCursor'));
-        $theirs = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id.'/memberships', headers: $asMinor);
-        $this->assertSame([$family->public_id], array_column((array) $theirs->json('items'), 'id'), 'A family membership covers the household it pays for.');
+        $theirs = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id.'/memberships', headers: $asMinor)->assertStatus(200);
+        $this->assertSame([], $theirs->json('items'), 'A covered person holds no membership, so none is listed for them and no empty one is answered.');
+        $payers = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/memberships', headers: $asAdult)->assertStatus(200);
+        $this->assertSame([$family->public_id], array_column((array) $payers->json('items'), 'id'), 'Another adult of the household reads the holder\'s.');
+        $this->assertSame(self::FIELDS, array_keys((array) $payers->json('items.0')));
 
-        $notTheirs = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id.'/memberships', headers: $asHolder);
-        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/memberships', headers: $asHolder);
-        $notTheirs->assertStatus(404);
-        $missing->assertStatus(404);
-        $this->assertSame($missing->getContent(), $notTheirs->getContent());
+        $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/memberships', headers: $asHolder)->assertStatus(404);
+        $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$minor->public_id.'/memberships', headers: $asHolder)->assertStatus(404)->getContent());
+        $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/memberships', headers: $asMinor)->assertStatus(404)->getContent(), 'A minor reads nothing of the payer\'s account.');
         $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/memberships?standing=good', headers: $asHolder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['standing']]]);
     }
 
@@ -153,8 +177,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $paused = $this->fixture->paused($plan);
         $pending = $this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $plan));
         $this->assertInstanceOf(Membership::class, $pending);
-        [$admin, $as] = $this->signedIn([Permission::MembersMembershipList]);
-        $this->permissions->seeEveryone($admin->publicId());
+        [, $as] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView, Permission::MembersPersonView]);
         $entries = $this->auditEntries();
         $base = '/api/v1/memberships?planId='.$plan->public_id;
 
@@ -170,8 +193,12 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $byStart = $this->callOperation('GET', $base.'&sort=-startedOn', headers: $as);
         $this->assertSame([$pending->public_id, $paused->public_id, $good->public_id, $grace->public_id, $lapsed->public_id], array_column((array) $byStart->json('items'), 'id'));
 
+        $this->assertSame($entries, $this->auditEntries(), 'Listing stored nothing.');
+
         $this->travel(30)->days();
-        $later = $this->callOperation('GET', $base.'&standing=grace', headers: $as);
+        [, $asLater] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView, Permission::MembersPersonView]);
+        $entries = $this->auditEntries();
+        $later = $this->callOperation('GET', $base.'&standing=grace', headers: $asLater)->assertStatus(200);
         $this->assertSame([$good->public_id], array_column((array) $later->json('items'), 'id'), 'A month on, the good one is in grace.');
         $this->assertSame($entries, $this->auditEntries(), 'Listing stored nothing.');
     }
@@ -184,8 +211,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $second = $this->fixture->lapsed($plan);
         $this->fixture->inGoodStanding($plan);
         ['membership' => $family, 'household' => $household] = $this->fixture->family();
-        [$admin, $as] = $this->signedIn([Permission::MembersMembershipList]);
-        $this->permissions->seeEveryone($admin->publicId());
+        [, $as] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView, Permission::MembersPersonView]);
         $base = '/api/v1/memberships?planId='.$plan->public_id.'&standing=lapsed&limit=1';
 
         $page = $this->callOperation('GET', $base, headers: $as)->assertStatus(200);
@@ -203,7 +229,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
     public function test_listing_refuses_what_its_declarations_refuse(): void
     {
-        [, $member] = $this->signedIn([Permission::MembersMembershipView]);
+        [, $member] = $this->signedIn();
         [, $personal] = $this->signedIn([Permission::MembersMembershipList], TokenScope::PersonalToken);
         [, $admin] = $this->signedIn([Permission::MembersMembershipList]);
 
@@ -224,15 +250,5 @@ final class MembershipOperationsTest extends MembershipsTestCase
     private function holderOf(Membership $membership): Person
     {
         return $this->stored(Person::class)->whereKey($membership->person_id)->firstOrFail();
-    }
-
-    /**
-     * The public id of the household a membership covers.
-     *
-     * @param  Membership  $membership  The membership.
-     */
-    private function householdIdOf(Membership $membership): string
-    {
-        return $this->stored(Household::class)->whereKey($membership->household_id)->firstOrFail()->public_id;
     }
 }

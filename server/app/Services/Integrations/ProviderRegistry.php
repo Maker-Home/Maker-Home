@@ -15,6 +15,7 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ProviderState;
+use App\Enums\Integrations\ProviderWork;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 use Illuminate\Contracts\Container\Container;
@@ -25,11 +26,14 @@ use Illuminate\Contracts\Container\Container;
  * the providers of a capability, reads what each declares, and is handed one by what it found.
  *
  * Installed providers are the folders {@see ProviderFolders} reads, each with its record if it has one.
- * The core is handed a provider only when it fits the contracts this server has, only when it is not
- * off, and only inside the guard for its contract, which turns any failure into a recorded fault and a
- * refusal. The provider is made afresh for each hand-out, by the container, with its context: its
- * settings as saved, secrets decrypted, and its own store. Its own test can be run in any state, so an
- * admin can test it before enabling it.
+ * The core is handed a provider only when it fits the contracts this server has, only when its folder is
+ * the one an admin accepted (SEC-25), only when its state takes the work asked for ({@see ProviderWork},
+ * INT-15: new work to one in use, work on what it has to one closing too, questions about the past to one
+ * history only too), and only inside the guard for its contract, which turns any failure into a recorded
+ * fault and a refusal. The provider is made afresh for each hand-out, by the container, with its context:
+ * its settings as saved, secrets decrypted, and its own store. Its own test can be run in any state, so an
+ * admin can test it before enabling it. A provider's incoming calls are taken in any state but off, since
+ * a call about the past is one a provider winding down still answers.
  */
 final readonly class ProviderRegistry
 {
@@ -63,24 +67,37 @@ final readonly class ProviderRegistry
         $installed = [];
         foreach ($this->folders->found() as $found) {
             $record = $records[$found->manifest->name] ?? null;
-            $installed[] = $record === null
-                ? new InstalledProvider($found->manifest, $this->ids->forName($found->manifest->name), ProviderState::Off, null, $found->unfit)
-                : new InstalledProvider($found->manifest, $record->publicId(), $record->state, $record->id, $found->unfit);
+            if ($record === null) {
+                $installed[] = new InstalledProvider($found->manifest, $this->ids->forName($found->manifest->name), ProviderState::Off, null, $found->unfit, $found->manifestHash);
+
+                continue;
+            }
+            $changed = $found->unfit === null && $record->state->isHanded() && $record->manifest_hash !== $found->manifestHash;
+            $unfit = $changed
+                ? "Its folder is not the one an admin accepted (version {$record->manifest_version} then, {$found->manifest->version} now): give it its state again to accept it."
+                : $found->unfit;
+            $installed[] = new InstalledProvider($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed);
         }
 
         return $installed;
     }
 
     /**
-     * An installed provider, by its id.
+     * An installed provider, by its id. One that is not found sends the folders to be read again, once,
+     * so a provider placed while this process runs is found too.
      *
      * @param  string  $publicId  The id.
      */
     public function find(string $publicId): ?InstalledProvider
     {
-        foreach ($this->installed() as $provider) {
-            if ($provider->id->value === $publicId) {
-                return $provider;
+        foreach ([false, true] as $again) {
+            if ($again) {
+                $this->folders->readAgain();
+            }
+            foreach ($this->installed() as $provider) {
+                if ($provider->id->value === $publicId) {
+                    return $provider;
+                }
             }
         }
 
@@ -88,16 +105,18 @@ final readonly class ProviderRegistry
     }
 
     /**
-     * The providers of a capability the core may be handed now: those that fit and are not off.
+     * The providers of a capability the core may be handed now for some work: those that fit and whose
+     * state takes it.
      *
      * @param  Capability  $capability  The capability.
+     * @param  ProviderWork  $work  What they are wanted for; new work unless the caller says otherwise.
      * @return list<InstalledProvider>
      */
-    public function ofCapability(Capability $capability): array
+    public function ofCapability(Capability $capability, ProviderWork $work = ProviderWork::New): array
     {
         return array_values(array_filter(
             $this->installed(),
-            static fn (InstalledProvider $provider): bool => $provider->manifest->capability === $capability && $provider->unfit === null && $provider->state->isHanded(),
+            static fn (InstalledProvider $provider): bool => $provider->manifest->capability === $capability && $provider->unfit === null && $work->allowedIn($provider->state),
         ));
     }
 
@@ -105,12 +124,14 @@ final readonly class ProviderRegistry
      * A message transport, guarded.
      *
      * @param  InstalledProvider  $provider  The provider.
+     * @param  ProviderWork  $work  What it is wanted for; new work unless the caller says otherwise.
      * @return MessageTransport|Refusal A refusal with code `interfaceVersionMismatch` for one that does not
-     *                                  fit, `unavailable` for one that is off or could not be made.
+     *                                  fit, `unavailable` for one whose state does not take the work or
+     *                                  that could not be made.
      */
-    public function messageTransport(InstalledProvider $provider): MessageTransport|Refusal
+    public function messageTransport(InstalledProvider $provider, ProviderWork $work = ProviderWork::New): MessageTransport|Refusal
     {
-        $made = $this->make($provider, Capability::MessageTransport, false);
+        $made = $this->make($provider, Capability::MessageTransport, $work);
 
         return $made instanceof MessageTransport ? new GuardedMessageTransport($this->guard, $provider, $made) : $this->refusalOf($made);
     }
@@ -119,11 +140,12 @@ final readonly class ProviderRegistry
      * An import source, guarded.
      *
      * @param  InstalledProvider  $provider  The provider.
+     * @param  ProviderWork  $work  What it is wanted for; new work unless the caller says otherwise.
      * @return ImportSource|Refusal As {@see MessageTransport()}.
      */
-    public function importSource(InstalledProvider $provider): ImportSource|Refusal
+    public function importSource(InstalledProvider $provider, ProviderWork $work = ProviderWork::New): ImportSource|Refusal
     {
-        $made = $this->make($provider, Capability::ImportSource, false);
+        $made = $this->make($provider, Capability::ImportSource, $work);
 
         return $made instanceof ImportSource ? new GuardedImportSource($this->guard, $provider, $made) : $this->refusalOf($made);
     }
@@ -132,11 +154,12 @@ final readonly class ProviderRegistry
      * A challenge provider, guarded.
      *
      * @param  InstalledProvider  $provider  The provider.
+     * @param  ProviderWork  $work  What it is wanted for; new work unless the caller says otherwise.
      * @return ChallengeProvider|Refusal As {@see MessageTransport()}.
      */
-    public function challengeProvider(InstalledProvider $provider): ChallengeProvider|Refusal
+    public function challengeProvider(InstalledProvider $provider, ProviderWork $work = ProviderWork::New): ChallengeProvider|Refusal
     {
-        $made = $this->make($provider, Capability::ChallengeProvider, false);
+        $made = $this->make($provider, Capability::ChallengeProvider, $work);
 
         return $made instanceof ChallengeProvider ? new GuardedChallengeProvider($this->guard, $provider, $made) : $this->refusalOf($made);
     }
@@ -145,11 +168,12 @@ final readonly class ProviderRegistry
      * A backup destination, guarded.
      *
      * @param  InstalledProvider  $provider  The provider.
+     * @param  ProviderWork  $work  What it is wanted for; new work unless the caller says otherwise.
      * @return BackupDestination|Refusal As {@see MessageTransport()}.
      */
-    public function backupDestination(InstalledProvider $provider): BackupDestination|Refusal
+    public function backupDestination(InstalledProvider $provider, ProviderWork $work = ProviderWork::New): BackupDestination|Refusal
     {
-        $made = $this->make($provider, Capability::BackupDestination, false);
+        $made = $this->make($provider, Capability::BackupDestination, $work);
 
         return $made instanceof BackupDestination ? new GuardedBackupDestination($this->guard, $provider, $made) : $this->refusalOf($made);
     }
@@ -166,7 +190,7 @@ final readonly class ProviderRegistry
         if (! $provider->receivesCalls()) {
             return new Refusal(RefusalCode::NotFound, 'That provider receives no calls.', 'The provider\'s manifest declares no webhook.');
         }
-        $made = $this->make($provider, null, false);
+        $made = $this->make($provider, null, ProviderWork::Past);
 
         return $made instanceof WebhookReceiver ? new GuardedWebhookReceiver($this->guard, $provider, $made) : $this->refusalOf($made);
     }
@@ -181,7 +205,7 @@ final readonly class ProviderRegistry
      */
     public function selfTest(InstalledProvider $provider): SelfTestOutcome|Refusal
     {
-        $made = $this->make($provider, null, true);
+        $made = $this->make($provider, null, null);
         if (! $made instanceof Provider) {
             return $this->refusalOf($made);
         }
@@ -195,11 +219,11 @@ final readonly class ProviderRegistry
      *
      * @param  InstalledProvider  $provider  The provider.
      * @param  ?Capability  $capability  The capability the core asks for; null when any will do.
-     * @param  bool  $anyState  Whether a provider that is off is made too.
+     * @param  ?ProviderWork  $work  What it is wanted for; null for its own test, in any state.
      *
      * @throws \LogicException When a provider with no record would be made, which no caller does.
      */
-    private function make(InstalledProvider $provider, ?Capability $capability, bool $anyState): Provider|Refusal
+    private function make(InstalledProvider $provider, ?Capability $capability, ?ProviderWork $work): Provider|Refusal
     {
         $fits = $provider->fits();
         if ($fits instanceof Refusal) {
@@ -208,8 +232,10 @@ final readonly class ProviderRegistry
         if ($capability !== null && $provider->manifest->capability !== $capability) {
             return new Refusal(RefusalCode::NotFound, 'That provider is of another capability.', "The core asked for a {$capability->value}.");
         }
-        if (! $anyState && ! $provider->state->isHanded()) {
-            return new Refusal(RefusalCode::Unavailable, "The {$provider->name()} provider is off.", 'A provider that is off is handed to nothing.');
+        if ($work !== null && ! $work->allowedIn($provider->state)) {
+            return $provider->state === ProviderState::Off
+                ? new Refusal(RefusalCode::Unavailable, "The {$provider->name()} provider is off.", 'A provider that is off is handed to nothing.')
+                : new Refusal(RefusalCode::Unavailable, "The {$provider->name()} provider is being wound down and takes on nothing of this kind.", "A provider that is {$provider->state->value} is not handed this work (INT-15).");
         }
         if ($provider->recordId === null) {
             throw new \LogicException("The provider {$provider->name()} has no record, so it has never been changed and is off.");

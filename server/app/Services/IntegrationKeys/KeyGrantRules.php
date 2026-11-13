@@ -64,7 +64,7 @@ final readonly class KeyGrantRules
             }
         }
         foreach ($given as $permission) {
-            if (! $this->permissions->holdsForEveryRecord($maker, $permission)) {
+            if ($this->permissions->holdsForEveryRecord($maker, $permission) !== true) {
                 return new Refusal(
                     RefusalCode::PermissionNotHeld,
                     'A key cannot be given a permission you do not hold.',
@@ -76,7 +76,7 @@ final readonly class KeyGrantRules
         if (array_filter($given, static fn (Permission $permission): bool => $permission->readsPersonalData()) === []) {
             return $kind;
         }
-        if (! $this->permissions->holdsForEveryRecord($maker, Permission::ReportsPersonalDataExport)) {
+        if ($this->permissions->holdsForEveryRecord($maker, Permission::ReportsPersonalDataExport) !== true) {
             return new Refusal(
                 RefusalCode::ExportPermissionNeeded,
                 'A key that reads personal data needs the permission to export personal data.',

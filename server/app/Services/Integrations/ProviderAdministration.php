@@ -17,7 +17,9 @@ use Psr\Log\LoggerInterface;
  * What an admin changes about a provider (docs/design.md ADM-4, INT-6, INT-12, INT-15, SEC-25): its
  * settings, its state and running its test. Each is made inside the operation's transaction, with the
  * admin as the actor, and the first of them makes the provider's record, so installing a provider is in
- * the audit trail.
+ * the audit trail. Giving a provider a state it is handed in accepts its folder as it is (SEC-25), so an
+ * update placed in its folder is used only once an admin has done so, and lets the work that waited for
+ * it go on ({@see ProviderResumption}).
  */
 final readonly class ProviderAdministration
 {
@@ -27,6 +29,7 @@ final readonly class ProviderAdministration
      * @param  ProviderSettingValues  $settings  Their settings.
      * @param  ProviderDependents  $dependents  What still depends on each.
      * @param  SettingAddressCheck  $addresses  Checks an address as it is saved.
+     * @param  ProviderResumption  $resumption  What goes on once a provider is handed out again.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -35,6 +38,7 @@ final readonly class ProviderAdministration
         private ProviderSettingValues $settings,
         private ProviderDependents $dependents,
         private SettingAddressCheck $addresses,
+        private ProviderResumption $resumption,
         private LoggerInterface $log,
     ) {}
 
@@ -45,7 +49,8 @@ final readonly class ProviderAdministration
      * @param  array<string, string|int|float|bool|null>  $values  The values, by key.
      * @return InstalledProvider|Refusal The provider as it now is; a refusal with code `malformed` for a
      *                                   key its manifest does not declare or a value of another type,
-     *                                   `addressRefused` for an address that may not be called.
+     *                                   `addressRefused` for an address that may not be called,
+     *                                   `unavailable` when another first change of it is being made.
      */
     public function changeSettings(InstalledProvider $provider, #[\SensitiveParameter] array $values): InstalledProvider|Refusal
     {
@@ -70,6 +75,9 @@ final readonly class ProviderAdministration
             }
         }
         $record = $this->records->ensure($provider);
+        if ($record instanceof Refusal) {
+            return $record;
+        }
         $this->settings->change($record, $provider->manifest, $values);
         $this->log->info('Provider settings changed', ['provider' => $provider->name(), 'keys' => array_keys($values)]);
 
@@ -84,13 +92,14 @@ final readonly class ProviderAdministration
      * @return InstalledProvider|Refusal The provider as it now is; a refusal with code
      *                                   `interfaceVersionMismatch` for one that does not fit and is not
      *                                   being switched off, `stillDependedOn` for one switched off while
-     *                                   something depends on it.
+     *                                   something depends on it, `unavailable` when another first change
+     *                                   of it is being made.
      */
     public function changeState(InstalledProvider $provider, ProviderState $state): InstalledProvider|Refusal
     {
         if ($state !== ProviderState::Off) {
             $fits = $provider->fits();
-            if ($fits instanceof Refusal) {
+            if ($fits instanceof Refusal && ! $provider->updateWaiting) {
                 return $fits;
             }
         } elseif ($provider->state !== ProviderState::Off) {
@@ -100,10 +109,17 @@ final readonly class ProviderAdministration
             }
         }
         $record = $this->records->ensure($provider);
-        $this->records->changeState($record, $state);
-        $this->log->info('Provider state changed', ['provider' => $provider->name(), 'state' => $state->value]);
+        if ($record instanceof Refusal) {
+            return $record;
+        }
+        $this->records->changeState($record, $state, $provider);
+        $this->log->info('Provider state changed', ['provider' => $provider->name(), 'state' => $state->value, 'version' => $provider->manifest->version]);
+        $changed = $provider->withRecord($record->state, $record->id, $state->isHanded());
+        if ($state->isHanded()) {
+            $this->resumption->resume($changed);
+        }
 
-        return $provider->withRecord($record->state, $record->id);
+        return $changed;
     }
 
     /**
@@ -112,11 +128,15 @@ final readonly class ProviderAdministration
      *
      * @param  InstalledProvider  $provider  The provider.
      * @return SelfTestOutcome|Refusal A refusal with code `addressRefused` when an address in its settings
-     *                                 may not be called.
+     *                                 may not be called, `unavailable` when another first change of it is
+     *                                 being made.
      */
     public function test(InstalledProvider $provider): SelfTestOutcome|Refusal
     {
         $record = $this->records->ensure($provider);
+        if ($record instanceof Refusal) {
+            return $record;
+        }
         $outcome = $this->registry->selfTest($provider->withRecord($record->state, $record->id));
         if (! $outcome instanceof Refusal) {
             return $outcome;

@@ -4,22 +4,40 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\AssignmentKind;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * Why a membership was assigned by an admin without charge (docs/design.md MEM-11).
+ * Why a membership was assigned by an admin without charge (docs/design.md MEM-11, SEC-10, AUD-9): part
+ * of the holder's record, judged for the holder. The kind is the holder's account, which the holder and
+ * the adults of their household see; the reason and who assigned it are what an admin recorded for
+ * their own work, so only those who see the admin class of the holder see them.
  */
-final readonly class MembershipAssignment
+final readonly class MembershipAssignment implements PersonRecordAnswer
 {
     /**
      * @param  AssignmentKind  $kind  Sponsored, scholarship or volunteer.
      * @param  string  $reason  The reason, as the admin wrote it.
      * @param  PublicId  $assignedByPersonId  The admin who assigned it.
+     * @param  PublicId  $holderId  The holder, whose record it is; not a field of the answer.
      */
     public function __construct(
-        public AssignmentKind $kind,
-        public string $reason,
-        public PublicId $assignedByPersonId,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public AssignmentKind $kind,
+        #[Visibility(VisibilityClass::Admin)] public string $reason,
+        #[Visibility(VisibilityClass::Admin)] public PublicId $assignedByPersonId,
+        private PublicId $holderId,
     ) {}
+
+    /**
+     * The holder.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->holderId;
+    }
 }

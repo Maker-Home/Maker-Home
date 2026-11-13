@@ -21,6 +21,7 @@ enum HookName: string
     case MembershipPaused = 'membership.paused';
     case MembershipResumed = 'membership.resumed';
     case MembershipCanceled = 'membership.canceled';
+    case MembershipEnded = 'membership.ended';
     case MembershipSuspended = 'membership.suspended';
     case MembershipReinstated = 'membership.reinstated';
     case IntegrationQuiet = 'integration.quiet';
@@ -55,6 +56,7 @@ enum HookName: string
             self::MembershipPaused,
             self::MembershipResumed,
             self::MembershipCanceled,
+            self::MembershipEnded,
             self::MembershipSuspended,
             self::MembershipReinstated => HookArea::Membership,
             self::IntegrationQuiet,

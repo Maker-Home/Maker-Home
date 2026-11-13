@@ -5,59 +5,76 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\ActorContext;
-use App\Contracts\CallerIdentifier;
 use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
+use App\Contracts\SignIn\SignInSessions;
 use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialKind;
+use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Memberships\AssignMembershipRequest;
 use App\Http\Requests\Memberships\ChangePlanRequest;
 use App\Http\Requests\Memberships\CreatePlanRequest;
 use App\Http\Requests\Memberships\ListMembershipsRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\People\Person;
-use App\Support\Api\Caller;
+use App\Models\Permissions\RoleGrant;
+use App\Services\Memberships\MembershipAnnouncements;
+use App\Services\Memberships\MembershipService;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Services\SignIn\SigningKeys;
 use App\Support\Audit\Actor;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclarations;
+use Database\Fixtures\CallerFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
-use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedFreshProofs;
 use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
  * The base of the memberships part's integration and operation tests: a person acting, hooks recorded,
- * every setting at its default as values a test can change, callers named by bearer token, the part's
- * own permission fake, fresh proofs the test gives, and the people and memberships fixtures.
+ * every setting at its default as values a test can change, fresh proofs the test gives, and the
+ * people, memberships and callers fixtures.
+ *
+ * Every step of an operation is the real one: a caller signs in through the sign-in part's fixture and
+ * carries a real token, and the permission function is the real one over real roles and the real
+ * relationships of PRM-15. A caller given permissions holds a role of the test's own that gives them,
+ * in a session where a second factor was just proven. Each test calls from an address of its own, so
+ * no test's calls are counted against another's.
  */
 abstract class MembershipsTestCase extends ApiTestCase
 {
+    /** The form requests an operation of the tag binds, forgotten after each call. */
+    private const array FORM_REQUESTS = [PagedListRequest::class, CreatePlanRequest::class, ChangePlanRequest::class, AssignMembershipRequest::class, ListMembershipsRequest::class];
+
     protected FakeActorContext $actors;
 
     protected RecordingHookAnnouncer $hooks;
 
     protected StaticSettings $settings;
 
-    protected ScriptedCallerIdentifier $callers;
-
-    protected MembershipsPermissions $permissions;
+    protected CallerFixture $callers;
 
     protected ScriptedFreshProofs $proofs;
 
@@ -67,6 +84,9 @@ abstract class MembershipsTestCase extends ApiTestCase
 
     protected MembershipFixture $fixture;
 
+    /** How many addresses this run has handed out. */
+    private static int $addresses = 0;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -75,28 +95,35 @@ abstract class MembershipsTestCase extends ApiTestCase
         $this->app->instance(ActorContext::class, $this->actors);
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
         $this->app->instance(HookAnnouncer::class, $this->hooks);
+        // The run's first test migrates, and what that makes holds the announcer that was bound then.
+        foreach ([MembershipAnnouncements::class, MembershipService::class, RoleGrantService::class, RoleService::class] as $holdsAnnouncer) {
+            $this->app->forgetInstance($holdsAnnouncer);
+        }
         $values = [];
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
         $this->settings = new StaticSettings($values);
         $this->app->instance(SettingsReader::class, $this->settings);
-        $this->callers = new ScriptedCallerIdentifier;
-        $this->permissions = new MembershipsPermissions;
         $this->proofs = new ScriptedFreshProofs;
         $this->proofs->given = true;
-        $this->app->instance(CallerIdentifier::class, $this->callers);
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
         $this->app->instance(FreshProofVerifier::class, $this->proofs);
+        $keys = $this->app->make(SigningKeys::class);
+        if (! $keys->exist()) {
+            $keys->make();
+        }
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->people = $this->app->make(PersonFixture::class);
         $this->fixture = $this->app->make(MembershipFixture::class);
+        $this->callers = $this->app->make(CallerFixture::class);
+        $n = self::$addresses++;
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:17:'.dechex($n + 1).'::1']);
     }
 
     /**
-     * Call an operation, as the base class does, then forget the form request the call bound, which the
-     * API layer's input step would otherwise hand to the next call within this one application, and put
-     * back the person acting for the fixtures.
+     * Call an operation, as the base class does, each call as a request of its own: Passport keeps what
+     * it found for the rest of a request, and the API layer's input step would hand the next call within
+     * this application the form request it bound. The person acting for the fixtures is put back after.
      *
      * @param  string  $method  The HTTP method.
      * @param  string  $uri  The path, with any query.
@@ -107,8 +134,9 @@ abstract class MembershipsTestCase extends ApiTestCase
     #[\Override]
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
+        Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, CreatePlanRequest::class, ChangePlanRequest::class, AssignMembershipRequest::class, ListMembershipsRequest::class] as $formRequest) {
+        foreach (self::FORM_REQUESTS as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
         $this->actors->actAs(FakeActorContext::person());
@@ -117,23 +145,61 @@ abstract class MembershipsTestCase extends ApiTestCase
     }
 
     /**
-     * A person on file, signed in with a token of the given scope and holding the permissions given;
-     * the token is the person's id.
+     * A person signed in through the sign-in part's fixture, with a token of the given scope. Given
+     * permissions, they hold a role of this test's own that gives them, with a second factor just
+     * proven; a personal token carries no role whatever they hold (API-18).
      *
-     * @param  list<Permission>  $permissions  What they hold.
-     * @param  TokenScope  $scope  The token's scope.
-     * @param  ?Person  $person  Who; a new adult when null.
+     * @param  list<Permission>  $permissions  What their role gives; none for no role.
+     * @param  TokenScope  $scope  The token's scope: everything, or a personal token.
+     * @param  ?Person  $person  Who; a new adult with a sign-in when null.
      * @return array{0: Person, 1: array<string, string>} The person, and the header that names them.
      */
     protected function signedIn(array $permissions = [], TokenScope $scope = TokenScope::Everything, ?Person $person = null): array
     {
-        $person ??= $this->people->person();
-        $personId = $person->publicId();
-        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
-        $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
-        $this->permissions->hold($personId, ...$permissions);
+        if ($scope === TokenScope::PersonalToken) {
+            $made = $this->callers->withPersonalToken($person);
+        } else {
+            $made = $this->callers->signedIn($person);
+            if ($permissions !== []) {
+                $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+            }
+        }
+        if ($permissions !== []) {
+            $this->give($made['person'], $permissions);
+        }
 
-        return [$person, ['Authorization' => 'Bearer '.$personId->value]];
+        return [$made['person'], $made['headers']];
+    }
+
+    /**
+     * Give a person a role of this test's own: in each area the highest level the permissions given
+     * need there, and those that stand apart from the levels apart.
+     *
+     * @param  Person  $person  The person.
+     * @param  list<Permission>  $permissions  What the role gives.
+     */
+    protected function give(Person $person, array $permissions): void
+    {
+        $levels = [];
+        foreach (Area::cases() as $area) {
+            $levels[$area->value] = Level::None;
+        }
+        $apart = [];
+        foreach ($permissions as $permission) {
+            $level = $permission->level();
+            if ($level === null) {
+                $apart[] = $permission;
+
+                continue;
+            }
+            $area = $permission->area()->value;
+            if (! $levels[$area]->includes($level)) {
+                $levels[$area] = $level;
+            }
+        }
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), $apart));
+        $grant = $this->app->make(RoleGrantService::class)->give($person, $role, null, null);
+        $this->assertInstanceOf(RoleGrant::class, $grant);
     }
 
     /**

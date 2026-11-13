@@ -30,12 +30,12 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $first->assertStatus(200);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
-        $this->assertSame(['people.merged', 'security.integrationKeyMade'], array_column((array) $first->json('items'), 'key'));
+        $this->assertSame(['people.merged', 'queues.dailySummary'], array_column((array) $first->json('items'), 'key'));
         $this->assertSame(self::FIELDS, array_keys((array) $first->json('items.0')));
         $next = $this->callOperation('GET', '/api/v1/notifications?limit=2&cursor='.$first->json('nextCursor'), headers: $as);
-        $this->assertSame(['security.integrationKeyRevoked', 'security.newDevice'], array_column((array) $next->json('items'), 'key'));
+        $this->assertSame(['security.integrationKeyMade', 'security.integrationKeyRevoked'], array_column((array) $next->json('items'), 'key'));
         $all = $this->callOperation('GET', '/api/v1/notifications?limit=200', headers: $as);
-        $this->assertCount(11, (array) $all->json('items'));
+        $this->assertCount(17, (array) $all->json('items'));
         $this->assertNull($all->json('nextCursor'));
         $this->callOperation('GET', '/api/v1/notifications?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', '/api/v1/notifications?audience=person', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['audience']]]);

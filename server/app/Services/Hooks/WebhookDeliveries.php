@@ -30,8 +30,10 @@ use Psr\Clock\ClockInterface;
  * one subscription, in its working table, with the body exactly as it is sent, where it stands, its tries
  * and the status the address last answered. The one place the table is written and read.
  *
- * The body is written once, when the hook is fanned out, from {@see HookDelivery} by the answer writer,
- * so it is what the contract declares; every try and every replay sends the same bytes. When a
+ * The body is written when the hook is fanned out, from {@see HookDelivery} by the answer writer, so it
+ * is what the contract declares; every try and every replay sends the same bytes, but for one change:
+ * a subscription that no longer carries personal data is sent, and keeps, the body without the hook's
+ * facts from its next try on. When a
  * subscription last had a delivery taken is read from here, never stored on the subscription.
  *
  * The log is kept for the days a setting gives: a delivery that is not waiting and has not changed for
@@ -139,7 +141,8 @@ final readonly class WebhookDeliveries
     }
 
     /**
-     * Record one try.
+     * Record one try. A delivery taken once keeps the time it was taken, whatever a later try answers, so
+     * a replay that fails never erases that it was delivered.
      *
      * @param  WebhookDeliveryRecord  $delivery  The delivery.
      * @param  ?int  $status  The HTTP status the address answered; null for no answer.
@@ -155,7 +158,7 @@ final readonly class WebhookDeliveries
             'last_attempt_at' => $now,
             'next_attempt_at' => $nextAttemptAt?->format(self::MOMENT_FORMAT),
             'last_status' => $status,
-            'delivered_at' => $state === WebhookDeliveryState::Delivered ? $now : null,
+            ...($state === WebhookDeliveryState::Delivered ? ['delivered_at' => $now] : []),
             'updated_at' => $now,
         ]));
     }
@@ -176,23 +179,70 @@ final readonly class WebhookDeliveries
     }
 
     /**
-     * Put a delivery back to be sent again from now, as it was, with its tries kept.
+     * Put a delivery back to be sent again from now, as it was, with its tries kept, unless it is waiting
+     * already. The change is made only where the row is not waiting when it is written, so of two replays
+     * at once only one puts it back.
      *
      * @param  WebhookDeliveryRecord  $delivery  The delivery.
-     * @return WebhookDeliveryRecord The delivery as it stands now.
-     *
-     * @throws \LogicException When it is gone, which nothing does.
+     * @return bool Whether this call put it back; false when it was waiting already.
      */
-    public function replay(WebhookDeliveryRecord $delivery): WebhookDeliveryRecord
+    public function replay(WebhookDeliveryRecord $delivery): bool
     {
         $now = $this->now();
+
+        return $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries
+            ->where('id', $delivery->rowId)->where('state', '!=', WebhookDeliveryState::Waiting->value)->update([
+                'state' => WebhookDeliveryState::Waiting->value,
+                'next_attempt_at' => $now,
+                'updated_at' => $now,
+            ])) > 0;
+    }
+
+    /**
+     * Mark a delivery failed because its job failed for good without recording its last try: it threw,
+     * or its worker was ended. One already delivered or failed is left as it is.
+     *
+     * @param  string  $publicId  The delivery's public id.
+     */
+    public function failAfterError(string $publicId): void
+    {
+        $now = $this->now();
+        $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries
+            ->where('public_id', $publicId)->where('state', WebhookDeliveryState::Waiting->value)->update([
+                'state' => WebhookDeliveryState::Failed->value,
+                'next_attempt_at' => null,
+                'updated_at' => $now,
+            ]));
+    }
+
+    /**
+     * A delivery as its subscription may now be sent it: with the hook's facts left out of what is kept
+     * and sent when the subscription no longer carries personal data. The body is written again from its
+     * declaration, so every send after that is the same bytes, and the facts are no longer kept.
+     *
+     * @param  WebhookDeliveryRecord  $delivery  The delivery.
+     * @return WebhookDeliveryRecord The delivery, its body without facts.
+     *
+     * @throws \JsonException When the stored body is not JSON.
+     */
+    public function withoutFacts(WebhookDeliveryRecord $delivery): WebhookDeliveryRecord
+    {
+        $sent = HookDelivery::fromBody($delivery->body);
+        if ($sent->facts === null) {
+            return $delivery;
+        }
+        $without = new HookDelivery($sent->id, $sent->name, $sent->version, $sent->happenedAt, $sent->ids, $sent->changedFields, null);
+        $body = json_encode((object) $this->writer->fields($without, Caller::nobody()), AnswerWriter::JSON_FLAGS);
+        $now = $this->now();
         $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $delivery->rowId)->update([
-            'state' => WebhookDeliveryState::Waiting->value,
-            'next_attempt_at' => $now,
+            'body' => $body,
             'updated_at' => $now,
         ]));
 
-        return $this->find($delivery->publicId) ?? throw new \LogicException('The delivery was purged while it was replayed.');
+        return new WebhookDeliveryRecord(
+            $delivery->rowId, $delivery->publicId, $delivery->subscriptionRowId, $delivery->subscriptionId, $delivery->hookId, $delivery->hookName,
+            $delivery->state, $delivery->attempts, $delivery->lastAttemptAt, $delivery->nextAttemptAt, $delivery->lastStatus, $body,
+        );
     }
 
     /**

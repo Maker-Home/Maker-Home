@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Pagination\Cursor;
+use Illuminate\Support\Str;
 
 /**
  * Pages a list by cursor (docs/design.md API-5, SEC-48, SEC-10), on Laravel's own cursor pagination.
@@ -21,11 +22,18 @@ use Illuminate\Pagination\Cursor;
  * was changed, or made under a retired key, is refused as malformed, never read, and so is one sealed
  * here for another list, which lacks a column this list is ordered by. The query must be
  * ordered by columns that make the order total, the last of them unique.
+ *
+ * Laravel writes a moment into its cursor as text to the second, so a list ordered by a moment would
+ * skip, on the next page, the rows made in the same second as the page's last row. A moment is written
+ * here with its microseconds and its offset instead.
  */
 final readonly class CursorPager
 {
     /** The derived key that seals cursors. */
     public const string PURPOSE_NAME = 'listCursor';
+
+    /** How a moment is written into a cursor: with its microseconds and its offset. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /**
      * @param  Keyring  $keyring  Seals and opens cursors.
@@ -55,9 +63,34 @@ final readonly class CursorPager
             // Laravel's answer to a cursor that lacks a column the list is ordered by: one another list sealed.
             return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
         }
+        $items = array_values($paginator->items());
         $next = $paginator->nextCursor();
+        if ($next !== null && $items !== []) {
+            $next = $this->withWholeMoments($next, $items[count($items) - 1]);
+        }
 
-        return new Page(array_values($paginator->items()), $next === null ? null : $this->seal($next));
+        return new Page($items, $next === null ? null : $this->seal($next));
+    }
+
+    /**
+     * The next page's cursor with each moment of the last row as it is stored, to the microsecond.
+     *
+     * @param  Cursor  $cursor  Laravel's cursor, made from the last row.
+     * @param  object  $last  The page's last row: a model, or a row of a plain query.
+     */
+    private function withWholeMoments(Cursor $cursor, object $last): Cursor
+    {
+        $parameters = $cursor->toArray();
+        unset($parameters['_pointsToNextItems']);
+        foreach (array_keys($parameters) as $name) {
+            $column = Str::afterLast($name, '.');
+            $value = $last instanceof Model ? $last->getAttribute($column) : ($last->{$column} ?? null);
+            if ($value instanceof \DateTimeInterface) {
+                $parameters[$name] = $value->format(self::MOMENT_FORMAT);
+            }
+        }
+
+        return new Cursor($parameters, $cursor->pointsToNextItems());
     }
 
     /**

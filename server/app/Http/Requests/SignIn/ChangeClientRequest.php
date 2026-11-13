@@ -6,9 +6,11 @@ namespace App\Http\Requests\SignIn;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\MinimumFields;
+use App\Support\SignIn\ReturnAddress;
 
 /**
- * The input of changing a client (docs/design.md API-14): a new name, new return addresses, or both.
+ * The input of changing a client (docs/design.md API-14): a new name, new return addresses, or both,
+ * each address one {@see ReturnAddress} allows (R62).
  */
 #[MinimumFields(1)]
 final class ChangeClientRequest extends ApiRequest
@@ -16,7 +18,7 @@ final class ChangeClientRequest extends ApiRequest
     /**
      * The fields.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<string|ReturnAddress>>
      */
     #[\Override]
     public function rules(): array
@@ -24,7 +26,7 @@ final class ChangeClientRequest extends ApiRequest
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:100'],
             'returnAddresses' => ['sometimes', 'list', 'min:1', 'max:20'],
-            'returnAddresses.*' => ['string', 'url', 'max:2000'],
+            'returnAddresses.*' => ['string', 'url', 'max:2000', new ReturnAddress],
         ];
     }
 

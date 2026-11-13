@@ -10,9 +10,11 @@ use App\Contracts\Capabilities\ProviderTimedOut;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ProviderFaultKind;
+use App\Enums\Integrations\ProviderWork;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Psr\Clock\ClockInterface;
 
@@ -27,6 +29,11 @@ use Psr\Clock\ClockInterface;
  * can be repeated carries an idempotency key, so the core's retry is safe. A throw is recorded by its
  * class, and by its message only when it is one of the contracts' own exceptions, whose messages are
  * written to be safe to keep (LOG-3).
+ *
+ * Inside a transaction each call runs under a savepoint of its own, and a call that faults is rolled back
+ * to it before its fault is recorded: nothing a faulting provider wrote is kept, and a database error it
+ * caused (a deadlock, two first writes of one store key) leaves the caller's transaction usable, so the
+ * fault is recorded and the caller is answered.
  */
 final readonly class ProviderGuard
 {
@@ -34,11 +41,13 @@ final readonly class ProviderGuard
      * @param  ProviderFaults  $faults  Records each fault.
      * @param  SettingsReader  $settings  How long a call may take.
      * @param  ClockInterface  $clock  Times each call.
+     * @param  ConnectionInterface  $database  The transaction each call is given a savepoint in.
      */
     public function __construct(
         private ProviderFaults $faults,
         private SettingsReader $settings,
         private ClockInterface $clock,
+        private ConnectionInterface $database,
     ) {}
 
     /**
@@ -59,23 +68,51 @@ final readonly class ProviderGuard
     public function call(InstalledProvider $provider, string $action, \Closure $call, \Closure $allowed): mixed
     {
         $limit = $this->settings->integer(IntegrationSettings::CALL_SECONDS);
+        $savepoint = $this->database->transactionLevel() > 0;
+        if ($savepoint) {
+            $this->database->beginTransaction();
+        }
+        $level = $this->database->transactionLevel();
         $started = $this->clock->now();
         try {
             $answer = $call();
         } catch (\Throwable $thrown) {
             [$kind, $summary] = self::faultOf($thrown);
 
-            return $this->fault($provider, $action, $kind, $summary);
+            return $this->fault($provider, $action, $kind, $summary, $savepoint ? $level : null);
         }
         $seconds = (float) $this->clock->now()->format('U.u') - (float) $started->format('U.u');
         if ($seconds > $limit) {
-            return $this->fault($provider, $action, ProviderFaultKind::TimedOut, sprintf('It took %.1f seconds, past the limit of %d.', $seconds, $limit));
+            return $this->fault($provider, $action, ProviderFaultKind::TimedOut, sprintf('It took %.1f seconds, past the limit of %d.', $seconds, $limit), $savepoint ? $level : null);
         }
         if (! $answer instanceof Refusal && ! $allowed($answer)) {
-            return $this->fault($provider, $action, ProviderFaultKind::Nonsense, 'It answered with '.get_debug_type($answer).', which its contract does not allow.');
+            return $this->fault($provider, $action, ProviderFaultKind::Nonsense, 'It answered with '.get_debug_type($answer).', which its contract does not allow.', $savepoint ? $level : null);
+        }
+        if ($savepoint && $this->database->transactionLevel() === $level) {
+            $this->database->commit();
         }
 
         return $answer;
+    }
+
+    /**
+     * The refusal of a call that acts, made of a provider that is history only: it is asked about the
+     * past and nothing more (INT-15). Null when the call may be made.
+     *
+     * @param  InstalledProvider  $provider  The provider as it was handed out.
+     * @param  string  $action  What it would be asked to do, as `<capability>.<method>`.
+     */
+    public function refuseActing(InstalledProvider $provider, string $action): ?Refusal
+    {
+        if (ProviderWork::Ongoing->allowedIn($provider->state)) {
+            return null;
+        }
+
+        return new Refusal(
+            RefusalCode::Unavailable,
+            "The {$provider->name()} provider is kept for history only and does nothing new.",
+            "A provider that is {$provider->state->value} is asked only about the past, not {$action} (INT-15).",
+        );
     }
 
     /**
@@ -103,9 +140,13 @@ final readonly class ProviderGuard
      * @param  string  $action  What it was asked to do.
      * @param  ProviderFaultKind  $kind  How it faulted.
      * @param  string  $summary  What happened.
+     * @param  ?int  $savepointLevel  The level of the call's savepoint, rolled back first; null for none.
      */
-    private function fault(InstalledProvider $provider, string $action, ProviderFaultKind $kind, string $summary): Refusal
+    private function fault(InstalledProvider $provider, string $action, ProviderFaultKind $kind, string $summary, ?int $savepointLevel): Refusal
     {
+        while ($savepointLevel !== null && $this->database->transactionLevel() >= $savepointLevel) {
+            $this->database->rollBack();
+        }
         $this->faults->record($provider, $action, $kind, $summary);
 
         return new Refusal(

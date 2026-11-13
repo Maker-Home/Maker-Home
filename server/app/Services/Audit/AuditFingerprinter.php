@@ -13,7 +13,8 @@ namespace App\Services\Audit;
  * removing or reordering any entry breaks every link after it. A value kept apart (AUD-9) is not a column
  * of the entry, only its id is, so removing a person's details breaks nothing (AUD-8). The same function
  * reads a row as it is about to be inserted and as it is read back, so the writer and the verifier
- * cannot disagree.
+ * cannot disagree. A column added to the trail later is chained only where it holds a value, so an entry
+ * written before it keeps its fingerprint, and setting or clearing the value still breaks the link.
  */
 final readonly class AuditFingerprinter
 {
@@ -28,6 +29,12 @@ final readonly class AuditFingerprinter
         'changes', 'stated_address', 'connection_address', 'address_vouched_by', 'vouching_integration_key_id',
         'previous_fingerprint',
     ];
+
+    /**
+     * The columns a fingerprint covers where they hold a value, and leaves out where they are empty:
+     * those added to the trail after entries were already written, whose fingerprints did not cover them.
+     */
+    public const array CHAINED_WHEN_SET = ['sign_in_session_id'];
 
     /**
      * The fingerprint of an entry.
@@ -53,6 +60,12 @@ final readonly class AuditFingerprinter
                 'changes' => $this->sorted(is_string($value) ? json_decode($value, true, 32, JSON_THROW_ON_ERROR) : $value),
                 default => $value === null ? null : (is_scalar($value) ? (string) $value : throw new \InvalidArgumentException("An audit entry's {$column} is not text.")),
             };
+        }
+        foreach (self::CHAINED_WHEN_SET as $column) {
+            $value = $columns[$column] ?? null;
+            if ($value !== null) {
+                $facts[$column] = is_scalar($value) ? (string) $value : throw new \InvalidArgumentException("An audit entry's {$column} is not text.");
+            }
         }
         ksort($facts);
 

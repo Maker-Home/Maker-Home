@@ -9,6 +9,7 @@
 # for all three).
 # Production: several workers under unit files, with the same limits; their number is how fast the queue
 # drains.
+# Arguments given to it are passed on to `queue:work`: mh-webhook-worker gives `--queue=webhookDeliveries`.
 set -euo pipefail
 
 source /srv/makerhome/dev/waitForServer.sh
@@ -16,4 +17,4 @@ source /srv/makerhome/dev/waitForServer.sh
 waitForServer worker jobs cache
 
 echo "The worker is running."
-exec php /srv/makerhome/server/artisan queue:work --max-jobs=500 --max-time=3600 --memory=256 --sleep=3
+exec php /srv/makerhome/server/artisan queue:work --max-jobs=500 --max-time=3600 --memory=256 --sleep=3 "$@"

@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SignInPages;
+
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\HookName;
+use App\Enums\SignIn\SignInFactor;
+use App\Enums\SignIn\SignInSessionEnd;
+use App\Enums\SignInPages\LinkKind;
+use App\Models\SignIn\SignInSession;
+use App\Services\SignInPages\LinkMessages;
+use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\SignInLinks;
+use App\Support\SignInPages\SignInPagesNotices;
+use App\Support\SignInPages\SignInPagesSettings;
+use Database\Fixtures\CallerFixture;
+use Illuminate\Support\Str;
+
+/**
+ * Choosing a password from a set-up link or a reset link (docs/design.md SEC-16, SEC-20, SEC-21, OPS-31):
+ * asking for a reset is answered the same for every address; the page asks for the least length the
+ * account asks and no kind of character; choosing one uses the link up, ends every other browser's
+ * sign-in session, says so with `password.changed` where there was a password before, and signs the
+ * browser in; and a set-up link lives the time of its own setting.
+ */
+final class NewPasswordTest extends SignInPagesTestCase
+{
+    public function test_asking_for_a_reset_is_answered_the_same_for_a_known_and_an_unknown_address(): void
+    {
+        $known = $this->people->withSignIn();
+        $answers = [];
+        foreach ([$this->addressOf($known), 'nobody-'.Str::lower(Str::random(10)).'@example.org'] as $address) {
+            $this->cookie = null;
+            $answer = $this->browse('POST', '/signIn/reset', ['address' => $address]);
+            $answers[] = [$answer->getStatusCode(), $this->pathOf($answer)];
+        }
+
+        $this->assertSame($answers[0], $answers[1]);
+        $this->assertSame(2, $this->waitingJobs());
+        $this->workQueue();
+        $this->assertCount(1, $this->notifier->sent);
+        $this->assertCount(1, $this->notifier->to(SignInPagesNotices::RESET_LINK, $this->addressOf($known)));
+    }
+
+    public function test_a_reset_link_sets_the_password_ends_the_other_sessions_and_signs_the_browser_in(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person, 'the password before the reset');
+        $other = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $this->browse('POST', '/signIn/reset', ['address' => $this->addressOf($person)]);
+        $this->workQueue();
+        $link = $this->linkSentTo(SignInPagesNotices::RESET_LINK, $this->addressOf($person));
+        $this->cookie = null;
+
+        $page = $this->follow($this->browse('GET', $link));
+        $page->assertStatus(200)->assertSee('Choose a new password')->assertSee('at least 15 characters');
+        $short = $this->browse('POST', '/signIn/newPassword', ['password' => 'too short', 'passwordAgain' => 'too short']);
+        $this->assertSame('/signIn/newPassword', $this->pathOf($short));
+        $this->follow($short)->assertSee('A password has at least 15 characters.');
+        $set = $this->browse('POST', '/signIn/newPassword', ['password' => 'the password after the reset', 'passwordAgain' => 'the password after the reset']);
+
+        $this->assertSame('/signIn/security', $this->pathOf($set));
+        $passwords = $this->app->make(Passwords::class);
+        $this->assertTrue($passwords->matches($person, 'the password after the reset'));
+        $this->assertFalse($passwords->matches($person, 'the password before the reset'));
+        $this->assertSame(SignInSessionEnd::PasswordChanged, (new SignInSession)->newQuery()->whereKey($other->id)->firstOrFail()->end_reason);
+        $open = $this->openSessionsOf($person);
+        $this->assertCount(1, $open);
+        $this->assertNotNull($open[0]->emailed_link_proven_at);
+        $this->assertContains([HookName::PasswordChanged, ['personId' => $person->public_id], []], $this->hooks->announced);
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $link)), 'The link works once.');
+    }
+
+    public function test_two_passwords_that_differ_are_refused_and_the_link_still_works(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkKind::Reset);
+        $link = $this->linkSentTo(SignInPagesNotices::RESET_LINK, $this->addressOf($person));
+        $this->browse('GET', $link);
+
+        $refused = $this->browse('POST', '/signIn/newPassword', ['password' => 'a long enough password one', 'passwordAgain' => 'a long enough password two']);
+
+        $this->assertSame(302, $refused->getStatusCode());
+        $this->assertFalse($this->app->make(Passwords::class)->has($person));
+        $this->browse('GET', '/signIn/newPassword')->assertStatus(200)->assertSee('Choose a new password');
+    }
+
+    public function test_a_set_up_link_lives_its_own_setting_and_a_first_password_announces_no_change(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->settings->set(SignInPagesSettings::SET_UP_LINK_SECONDS, 7200);
+        $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SetUp);
+        $this->assertSame(7200, (int) round($issued->link->created_at->diffInSeconds($issued->link->expires_at)));
+        $this->browse('GET', (string) parse_url($issued->address, PHP_URL_PATH));
+
+        $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
+
+        $this->assertTrue($this->app->make(Passwords::class)->matches($person, self::PASSWORD));
+        $this->assertNotContains(HookName::PasswordChanged, array_column($this->hooks->announced, 0));
+        $this->travel(7201)->seconds();
+        $later = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SetUp);
+        $this->travel(7201)->seconds();
+        $this->assertNull($this->app->make(SignInLinks::class)->opened(substr((string) parse_url($later->address, PHP_URL_PATH), strlen('/signIn/links/'))), 'A set-up link runs out at its setting.');
+    }
+}

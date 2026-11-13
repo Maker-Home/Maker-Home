@@ -89,6 +89,10 @@ final readonly class ClientService
     /**
      * One page of the registered clients, the newest first.
      *
+     * Ordered by when each was made, then by its id, which makes the order total. The pager writes the
+     * moment into the cursor to the microsecond, so the next page skips no client made in the same second
+     * as the last one shown.
+     *
      * @param  PageRequest  $page  The page asked for.
      * @return Page<Client>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */

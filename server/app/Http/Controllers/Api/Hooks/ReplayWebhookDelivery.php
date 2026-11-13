@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Hooks;
 
-use App\Enums\Hooks\WebhookDeliveryState;
 use App\Http\Resources\Hooks\WebhookDelivery;
 use App\Jobs\Hooks\DeliverWebhook;
 use App\Services\Hooks\WebhookDeliveries;
@@ -19,9 +18,11 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * Send an outgoing webhook delivery again (docs/design.md INT-8, ADM-5): the same body, with the same
  * hook id, is put on the job queue for the same address, with the queue's tries again.
  *
- * A delivery that is waiting already is answered as it stands, so a second replay sends nothing twice. A
- * delivery on a subscription that was removed is answered as not found: nothing more is delivered to that
- * address.
+ * A delivery that is waiting already is answered as it stands and its job is not pushed again, also when
+ * two replays come at once, so a replay sends nothing twice. The answer leaves out what was sent, as a
+ * list does: the body is read only by reading one delivery, behind its own permission and a recent fresh
+ * proof. A delivery on a subscription that was removed is answered as not found: nothing more is
+ * delivered to that address.
  */
 final readonly class ReplayWebhookDelivery
 {
@@ -44,7 +45,7 @@ final readonly class ReplayWebhookDelivery
      * @param  WebhookDeliveryRecord  $webhookDeliveryId  The delivery the path named.
      * @return WebhookDelivery|Refusal A refusal with code `notFound` for a delivery on a removed subscription.
      *
-     * @throws \JsonException When the stored body is not JSON.
+     * @throws \LogicException When the delivery is gone, which a waiting one never is.
      */
     public function __invoke(WebhookDeliveryRecord $webhookDeliveryId): WebhookDelivery|Refusal
     {
@@ -52,12 +53,11 @@ final readonly class ReplayWebhookDelivery
         if ($subscription === null || $subscription->removed_at !== null) {
             return StandardRefusals::notFound();
         }
-        if ($webhookDeliveryId->state === WebhookDeliveryState::Waiting) {
-            return WebhookDelivery::of($webhookDeliveryId, true);
+        if ($this->deliveries->replay($webhookDeliveryId)) {
+            $this->bus->dispatch((new DeliverWebhook($webhookDeliveryId->publicId))->onQueue($this->queue->deliveries));
         }
-        $waiting = $this->deliveries->replay($webhookDeliveryId);
-        $this->bus->dispatch((new DeliverWebhook($waiting->publicId))->onQueue($this->queue->name));
+        $now = $this->deliveries->find($webhookDeliveryId->publicId) ?? throw new \LogicException('A delivery is never purged while it waits.');
 
-        return WebhookDelivery::of($waiting, true);
+        return WebhookDelivery::inList($now);
     }
 }

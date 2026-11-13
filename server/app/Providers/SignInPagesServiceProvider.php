@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\People\SignInAddressConfirmations;
+use App\Contracts\SignIn\SecondFactorStep;
+use App\Services\SignInPages\SecondFactorNotYetChecked;
+use App\Services\SignInPages\SignInAddressRequests;
+use App\Services\SignInPages\SignInPagesReferenceHolder;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use App\Support\SignInPages\Pause;
+use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesNotices;
+use App\Support\SignInPages\SignInPagesQueue;
+use App\Support\SignInPages\SignInPagesSettings;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The sign-in pages (docs/design.md API-13, SEC-16, SEC-20, SEC-32, SEC-59, MEM-21, OPS-31): the
+ * server's own pages under `/signIn`, on Laravel's session guard, hasher, validator, limiter and
+ * forgery check. Their routes are `routes/signIn/pages.php`.
+ *
+ * The part binds the people part's {@see SignInAddressConfirmations} for real, in place of the people
+ * part's stand-in, since a new sign-in address is confirmed on these pages. It binds the step after the
+ * first factor ({@see SecondFactorStep}) to a stand-in that fails closed, only where the second factor's
+ * part has bound none. It declares its settings and its four notices, and registers its holder of
+ * passwords and links for a merge.
+ */
+final class SignInPagesServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the part's services and the two contracts it provides.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(SignInAddressConfirmations::class, SignInAddressRequests::class);
+        $this->app->singletonIf(SecondFactorStep::class, SecondFactorNotYetChecked::class);
+        $this->app->singleton(SignInPagesAddresses::class, static fn (): SignInPagesAddresses => new SignInPagesAddresses((string) config('app.url')));
+        $this->app->singleton(SignInPagesQueue::class);
+        $this->app->singleton(Pause::class);
+    }
+
+    /**
+     * Declare the settings and the notices, and register the holder for a merge.
+     */
+    public function boot(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (SignInPagesSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $checks = $this->app->make(SettingChecks::class);
+        foreach (SignInPagesSettings::checks() as $name => $check) {
+            $checks->add($name, $check);
+        }
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (SignInPagesNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignInPagesReferenceHolder::class));
+    }
+}

@@ -9,14 +9,16 @@ use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 
 /**
- * The settings the sign-in part reads (docs/design.md SEC-21, API-15, API-18, SEC-59, R27, R52), each a
- * number of seconds.
+ * The settings the sign-in part reads (docs/design.md SEC-21, API-15, API-18, SEC-59, SEC-7, R27, R52):
+ * numbers of seconds, and one number of calls a minute.
  *
  * A token lasts a short time and is renewed. A renewal value lasts as long as a session may sit idle,
  * so the idle limit is its life (SEC-21). A session also ends at its greatest age. A role's powers last
  * a set time after the second factor and a shorter time idle (R27). A personal token's life is read
  * when it is made (R52). A recent fresh proof is one given within its setting, and a proof asked for
  * can be given within its own. The one-time code's ten minutes are Passport's and not a setting (R53).
+ * The token address counts a registered client's calls from one address by a number of its own, since
+ * every code and renewal of everyone signed in through a frontend comes from that frontend's address.
  */
 final class SignInSettings
 {
@@ -44,6 +46,12 @@ final class SignInSettings
     /** How long a proof asked for may wait to be given. */
     public const string FRESH_PROOF_REQUEST_SECONDS = 'freshProofRequestSeconds';
 
+    /** How many calls a registered client may make to the token address from one address a minute (SEC-7). */
+    public const string TOKEN_ADDRESS_PER_CLIENT = 'rateLimitTokenAddressPerClientPerMinute';
+
+    /** The calls a client may make there a minute until the setting is changed: one frontend's whole use. */
+    public const int DEFAULT_TOKEN_ADDRESS_PER_CLIENT = 600;
+
     /** Each setting's default and its least value. */
     private const array SECONDS = [
         self::TOKEN_SECONDS => [900, 60],
@@ -67,6 +75,7 @@ final class SignInSettings
         foreach (self::SECONDS as $name => [$default]) {
             $declarations[] = new SettingDeclaration($name, SettingType::Integer, $default);
         }
+        $declarations[] = new SettingDeclaration(self::TOKEN_ADDRESS_PER_CLIENT, SettingType::Integer, self::DEFAULT_TOKEN_ADDRESS_PER_CLIENT);
 
         return $declarations;
     }
@@ -82,6 +91,7 @@ final class SignInSettings
         foreach (self::SECONDS as $name => [, $least]) {
             $checks[$name] = SettingChecks::atLeast($least);
         }
+        $checks[self::TOKEN_ADDRESS_PER_CLIENT] = SettingChecks::atLeast(1);
 
         return $checks;
     }

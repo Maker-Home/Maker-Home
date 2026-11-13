@@ -35,8 +35,8 @@ use Tests\Support\Hooks\FixedHostResolver;
 
 /**
  * The base of the hooks part's integration tests: callers named by bearer token, the part's own
- * permission fake, fresh proofs given, a queue of each test's own, so its worker takes only its own
- * jobs, host names resolved as the test says, with `listener.example.org` and `other.example.org`
+ * permission fake, fresh proofs given, queues of each test's own (one for fan-outs and listeners, one for
+ * deliveries), so its worker takes only its own jobs, host names resolved as the test says, with `listener.example.org` and `other.example.org`
  * pointing at public addresses, and Laravel's HTTP client faked, so no call leaves the process.
  *
  * Subscriptions other tests made still hold and still choose their hooks, so a hook a test announces is
@@ -62,6 +62,9 @@ abstract class HooksTestCase extends ApiTestCase
 
     protected string $queue;
 
+    /** This test's own queue of webhook deliveries. */
+    protected string $deliveryQueue;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -77,7 +80,8 @@ abstract class HooksTestCase extends ApiTestCase
         $this->app->instance(HostResolver::class, $this->resolver);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->queue = 'test-'.$this->ids->next()->value;
-        $this->app->instance(HookQueue::class, new HookQueue($this->queue));
+        $this->deliveryQueue = $this->queue.'-deliveries';
+        $this->app->instance(HookQueue::class, new HookQueue($this->queue, $this->deliveryQueue));
         // The first test of a run migrates its database, and a commit there can build the announcer on the default queue.
         $this->app->forgetInstance(HookAnnouncer::class);
         $this->listener = 'https://listener.example.org/hooks/'.$this->ids->next()->value;
@@ -177,11 +181,11 @@ abstract class HooksTestCase extends ApiTestCase
     }
 
     /**
-     * Let a worker take one job from this test's queue, as the worker container does.
+     * Let a worker take one job from this test's queues, as the two worker containers do between them.
      */
     protected function work(): void
     {
-        [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);
+        [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $this->queue.','.$this->deliveryQueue, '--once' => true, '--sleep' => 0, '--tries' => 0]);
         $this->assertSame(0, $exitCode, $output);
     }
 
@@ -203,7 +207,7 @@ abstract class HooksTestCase extends ApiTestCase
     }
 
     /**
-     * The jobs of this test's queue of one class.
+     * The jobs of this test's queues of one class.
      *
      * @param  class-string  $job  The job's class.
      * @return list<object{id: int, attempts: int, available_at: int, payload: string}>
@@ -211,11 +215,11 @@ abstract class HooksTestCase extends ApiTestCase
     protected function jobsOf(string $job): array
     {
         /** @var list<object{id: int, attempts: int, available_at: int, payload: string}> */
-        return array_values(DB::table('jobs')->where('queue', $this->queue)->where('payload', 'like', '%"kind":"'.QueuedJobFacts::kindOf($job).'"%')->orderBy('id')->get()->all());
+        return array_values(DB::table('jobs')->whereIn('queue', [$this->queue, $this->deliveryQueue])->where('payload', 'like', '%"kind":"'.QueuedJobFacts::kindOf($job).'"%')->orderBy('id')->get()->all());
     }
 
     /**
-     * The job of this test's queue that carries a delivery, if one waits.
+     * The job of this test's queue of deliveries that carries a delivery, if one waits.
      *
      * @param  string  $deliveryId  The delivery's public id.
      * @return ?object{id: int, attempts: int, available_at: int, payload: string}
@@ -223,7 +227,7 @@ abstract class HooksTestCase extends ApiTestCase
     protected function jobOfDelivery(string $deliveryId): ?object
     {
         /** @var ?object{id: int, attempts: int, available_at: int, payload: string} */
-        return DB::table('jobs')->where('queue', $this->queue)->where('payload', 'like', '%'.$deliveryId.'%')->first();
+        return DB::table('jobs')->where('queue', $this->deliveryQueue)->where('payload', 'like', '%'.$deliveryId.'%')->first();
     }
 
     /**
@@ -239,10 +243,10 @@ abstract class HooksTestCase extends ApiTestCase
     }
 
     /**
-     * How many jobs of this test's queue are due now.
+     * How many jobs of this test's queues are due now.
      */
     protected function due(): int
     {
-        return DB::table('jobs')->where('queue', $this->queue)->where('available_at', '<=', now()->getTimestamp())->whereNull('reserved_at')->count();
+        return DB::table('jobs')->whereIn('queue', [$this->queue, $this->deliveryQueue])->where('available_at', '<=', now()->getTimestamp())->whereNull('reserved_at')->count();
     }
 }

@@ -11,15 +11,18 @@ use App\Enums\CredentialKind;
 use App\Support\Audit\Actor;
 use App\Support\Permissions\StartingRoles;
 use Illuminate\Database\ConnectionInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Makes the starting roles (docs/design.md PRM-3) as ordinary roles through {@see RoleService}, audited
- * as the system's doing at install. Run by the migration that follows the roles' tables, so a fresh
- * install has them and an upgrade makes them once.
+ * as the system's doing at install.
  *
- * It makes them only into a system that has never had a role, under the roles' lock, so running it again,
- * as a migration run again in development does, makes nothing, and the roles an admin has since changed
- * or retired are never made again.
+ * They are made after every migration has run, by the permissions part's listener for the end of a run
+ * of migrations, and not by a migration: so they are made with the schema as it is now, whatever later
+ * migrations added, and a fresh install from a base file, which has the tables and no migration left to
+ * run, has them too. They are made only into a system that has never had a role, under the roles' lock,
+ * so making them again makes nothing, and the roles an admin has since changed or retired are never made
+ * again.
  */
 final readonly class StartingRoleSeeder
 {
@@ -30,11 +33,13 @@ final readonly class StartingRoleSeeder
      * @param  ConnectionInterface  $database  The transaction the roles are made in.
      * @param  RoleService  $roles  Makes each role.
      * @param  ActorContext  $actors  Sets the system as the actor.
+     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ConnectionInterface $database,
         private RoleService $roles,
         private ActorContext $actors,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -42,7 +47,7 @@ final readonly class StartingRoleSeeder
      *
      * @return int How many roles were made: all of them, or none.
      */
-    public function seed(): int
+    public function makeIfNone(): int
     {
         $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
 
@@ -59,5 +64,19 @@ final readonly class StartingRoleSeeder
 
             return $made;
         }));
+    }
+
+    /**
+     * What the migration that once made the starting roles calls: it makes none and says so in the log,
+     * now that they are made after every migration ({@see makeIfNone()}). An applied migration is never
+     * edited, so it keeps its call.
+     *
+     * @return int How many roles were made: none.
+     */
+    public function seed(): int
+    {
+        $this->log->debug('The starting roles are made once every migration has run.');
+
+        return 0;
     }
 }

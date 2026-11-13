@@ -17,6 +17,9 @@ final class ScriptedFreshProofs implements FreshProofVerifier
     /** Whether a proof has been given. */
     public bool $given = false;
 
+    /** Whether the call's claim on its proof holds, or another call claimed it first. */
+    public bool $claimHolds = true;
+
     /** @var list<array{FreshProof, string, list<string>}> Each question: what was asked, the operation, the ids. */
     public array $asked = [];
 
@@ -34,5 +37,14 @@ final class ScriptedFreshProofs implements FreshProofVerifier
         $this->asked[] = [$asked, $operationId, $recordIds];
 
         return $this->given;
+    }
+
+    /**
+     * Whether the claim holds, as the test scripted it.
+     */
+    #[\Override]
+    public function claim(): bool
+    {
+        return $this->claimHolds;
     }
 }

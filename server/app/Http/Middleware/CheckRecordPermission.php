@@ -9,7 +9,6 @@ use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
-use App\Support\Api\StandardRefusals;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -22,8 +21,10 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * A path that names no record gives a relationship nothing to reach, so where the operation's permission
  * is one a relationship could give, the caller must hold it for every record, and is otherwise refused as
- * not permitted, as the step for the operation refuses. An operation on the caller's own records alone
- * declares so ({@see CheckPermission::ownRecords()}) and is not asked.
+ * not permitted, as the step for the operation refuses. Where the caller's roles would give it and their
+ * powers are not live, the answer, for a list and for a record alike, is that the second factor is needed
+ * (SEC-21). An operation on the caller's own records alone declares so
+ * ({@see CheckPermission::ownRecords()}) and is not asked.
  */
 final readonly class CheckRecordPermission
 {
@@ -50,12 +51,16 @@ final readonly class CheckRecordPermission
         if ($declared !== null && $permission !== null) {
             $caller = Caller::of($request);
             $records = ResolvedPath::of($request)->records;
-            if ($records === [] && $declared->asksForEveryRecord() && ! $this->permissions->holdsForEveryRecord($caller, $permission)) {
-                return new RefusalResponse(StandardRefusals::permissionMissing($permission));
+            if ($records === [] && $declared->asksForEveryRecord()) {
+                $everyRecord = $this->permissions->holdsForEveryRecord($caller, $permission);
+                if ($everyRecord !== true) {
+                    return new RefusalResponse($everyRecord);
+                }
             }
             foreach ($records as $record) {
-                if (! $this->permissions->forRecord($caller, $permission, $record)) {
-                    return new RefusalResponse(StandardRefusals::notFound());
+                $answer = $this->permissions->forRecord($caller, $permission, $record);
+                if ($answer !== true) {
+                    return new RefusalResponse($answer);
                 }
             }
         }

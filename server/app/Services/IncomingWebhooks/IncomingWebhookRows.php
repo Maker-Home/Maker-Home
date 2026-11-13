@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\IncomingWebhooks;
 
 use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\SettingsReader;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -13,6 +14,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
+use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -26,12 +28,18 @@ use Psr\Clock\ClockInterface;
  *
  * A row's id is the order its call arrived in, and the calls about one record of one provider are worked
  * in that order. A call refused at the door is kept through the rollback of the operation that refused
- * it. A failed row holds the later rows of its record; a refused one holds nothing.
+ * it. A failed row holds the later rows of its record; a refused one holds nothing. A refused call keeps
+ * its body only when it is no larger than the setting allows, so a caller with no proof cannot fill the
+ * disk; its size is kept either way. A list reads no body and no headers: only one call read, and the
+ * worker, read them. Calls that are done with, refused or processed, are purged by age.
  */
 final readonly class IncomingWebhookRows
 {
-    /** The columns of a row, the body as stored. */
-    private const array COLUMNS = ['id', 'public_id', 'provider_id', 'record_key', 'state', 'proven', 'content_type', 'body_base64', 'attempts', 'last_error', 'received_at', 'processed_at'];
+    /** The columns of a row a list reads: everything but the body and the headers. */
+    private const array LIST_COLUMNS = ['id', 'public_id', 'provider_id', 'record_key', 'state', 'proven', 'content_type', 'body_bytes', 'attempts', 'last_error', 'received_at', 'processed_at'];
+
+    /** The columns of a row, the body and the headers as stored. */
+    private const array COLUMNS = [...self::LIST_COLUMNS, 'body_base64', 'headers'];
 
     /** The most characters of an error kept on a row. */
     private const int ERROR_MAX_LENGTH = 1000;
@@ -42,6 +50,7 @@ final readonly class IncomingWebhookRows
      * @param  PublicIdGenerator  $ids  Each row's id.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the log.
+     * @param  SettingsReader  $settings  How much of a refused call is kept.
      */
     public function __construct(
         private WorkingStore $store,
@@ -49,6 +58,7 @@ final readonly class IncomingWebhookRows
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private CursorPager $pager,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -59,18 +69,20 @@ final readonly class IncomingWebhookRows
      * @param  string  $recordKey  The record it is about.
      * @param  IncomingCall  $call  The call.
      * @param  bool  $proven  Whether it was proven at the door.
+     * @param  list<string>  $keptHeaders  The headers, by lower-case name, its provider keeps after the door.
      */
-    public function store(int $providerRecordId, string $recordKey, IncomingCall $call, bool $proven): IncomingWebhookRow
+    public function store(int $providerRecordId, string $recordKey, IncomingCall $call, bool $proven, array $keptHeaders): IncomingWebhookRow
     {
-        $row = $this->newRow($providerRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, null);
+        $headers = array_intersect_key($call->headers, array_flip($keptHeaders));
+        $row = $this->newRow($providerRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null);
         $id = $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table->insertGetId($row));
 
         return $this->rowOf((object) [...$row, 'id' => $id]);
     }
 
     /**
-     * Store a call refused at the door, for the log. It is kept even when the operation that refused it
-     * rolls back.
+     * Store a call refused at the door, for the log, with its body only when it is small enough. It is
+     * kept even when the operation that refused it rolls back.
      *
      * @param  int  $providerRecordId  The provider's record.
      * @param  IncomingCall  $call  The call.
@@ -78,7 +90,10 @@ final readonly class IncomingWebhookRows
      */
     public function storeRefused(int $providerRecordId, IncomingCall $call, string $reason): void
     {
-        $row = $this->newRow($providerRecordId, null, IncomingWebhookState::Refused, false, $call, $reason);
+        $row = $this->newRow($providerRecordId, null, IncomingWebhookState::Refused, false, $call, [], $reason);
+        if (strlen($call->body) > $this->refusedBodyBytes()) {
+            $row['body_base64'] = null;
+        }
         $this->outlasting->write(function () use ($row): void {
             $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): bool => $table->insert($row));
         });
@@ -122,7 +137,7 @@ final readonly class IncomingWebhookRows
      */
     public function page(?int $providerRecordId, ?IncomingWebhookState $state, PageRequest $page): Page|Refusal
     {
-        $query = $this->store->table(WorkingTable::IncomingWebhooks)->select(self::COLUMNS)
+        $query = $this->store->table(WorkingTable::IncomingWebhooks)->select(self::LIST_COLUMNS)
             ->when($providerRecordId !== null, static fn (Builder $query): Builder => $query->where('provider_id', $providerRecordId))
             ->when($state !== null, static fn (Builder $query): Builder => $query->where('state', $state?->value))
             ->orderByDesc('id');
@@ -149,6 +164,23 @@ final readonly class IncomingWebhookRows
     {
         return $this->store->table(WorkingTable::IncomingWebhooks)->where('provider_id', $providerRecordId)
             ->whereIn('state', [IncomingWebhookState::Waiting->value, IncomingWebhookState::Failed->value])->count();
+    }
+
+    /**
+     * The records of a provider that have calls waiting.
+     *
+     * @param  int  $providerRecordId  The provider's record.
+     * @return list<string> Each record's key, once.
+     */
+    public function waitingRecords(int $providerRecordId): array
+    {
+        $keys = [];
+        foreach ($this->store->table(WorkingTable::IncomingWebhooks)->where('provider_id', $providerRecordId)
+            ->where('state', IncomingWebhookState::Waiting->value)->whereNotNull('record_key')->distinct()->orderBy('record_key')->pluck('record_key') as $key) {
+            $keys[] = (string) $key;
+        }
+
+        return $keys;
     }
 
     /**
@@ -184,14 +216,50 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * Mark a call refused, when asking its sender back did not prove it: one more attempt, and why.
+     * Mark a call refused, when it could not be proven after it was stored: one more attempt, and why.
+     * Its body is kept only as a call refused at the door keeps it.
      *
      * @param  IncomingWebhookRow  $row  The call.
      * @param  string  $reason  Why, in words that carry nothing of it.
      */
     public function markRefused(IncomingWebhookRow $row, string $reason): void
     {
-        $this->update($row, ['state' => IncomingWebhookState::Refused->value, 'attempts' => $row->attempts + 1, 'last_error' => mb_substr('Not proven: '.$reason, 0, self::ERROR_MAX_LENGTH)]);
+        $columns = ['state' => IncomingWebhookState::Refused->value, 'attempts' => $row->attempts + 1, 'last_error' => mb_substr('Not proven: '.$reason, 0, self::ERROR_MAX_LENGTH)];
+        if ($row->bodyBytes > $this->refusedBodyBytes()) {
+            $columns['body_base64'] = null;
+        }
+        $this->update($row, $columns);
+    }
+
+    /**
+     * Count one try that could not reach the sender of an unproven call, which goes on waiting: one more
+     * attempt, and what it failed with.
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     * @param  string  $error  What it failed with, in words that carry nothing of it.
+     * @return int How many tries it has had.
+     */
+    public function markUnreached(IncomingWebhookRow $row, string $error): int
+    {
+        $this->update($row, ['attempts' => $row->attempts + 1, 'last_error' => mb_substr('Not yet proven: '.$error, 0, self::ERROR_MAX_LENGTH)]);
+
+        return $row->attempts + 1;
+    }
+
+    /**
+     * Remove the calls that are done with, refused or processed, that arrived longer ago than the days
+     * given. A call that waits or has failed is never removed: it is still to be worked.
+     *
+     * @param  int  $keepDays  How many days a call is kept, 1 or more.
+     * @return int How many were removed.
+     */
+    public function purge(int $keepDays): int
+    {
+        $before = CarbonImmutable::instance($this->clock->now())->utc()->subDays(max(1, $keepDays))->format('Y-m-d H:i:s.uP');
+
+        return $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table
+            ->whereIn('state', [IncomingWebhookState::Refused->value, IncomingWebhookState::Processed->value])
+            ->where('received_at', '<', $before)->delete());
     }
 
     /**
@@ -208,7 +276,7 @@ final readonly class IncomingWebhookRows
 
         return new IncomingWebhookRow(
             $row->id, $row->publicId, $row->providerRecordId, $recordKey, IncomingWebhookState::Waiting, $row->proven,
-            $row->contentType, $row->body, $row->attempts, $row->lastError, $row->receivedAt, $row->processedAt,
+            $row->contentType, $row->body, $row->bodyBytes, $row->headers, $row->attempts, $row->lastError, $row->receivedAt, $row->processedAt,
         );
     }
 
@@ -231,10 +299,11 @@ final readonly class IncomingWebhookRows
      * @param  IncomingWebhookState  $state  Its state.
      * @param  bool  $proven  Whether it is proven.
      * @param  IncomingCall  $call  The call.
+     * @param  array<string, string>  $headers  The headers kept.
      * @param  ?string  $error  Why it was refused.
      * @return array<string, string|int|bool|null>
      */
-    private function newRow(int $providerRecordId, ?string $recordKey, IncomingWebhookState $state, bool $proven, IncomingCall $call, ?string $error): array
+    private function newRow(int $providerRecordId, ?string $recordKey, IncomingWebhookState $state, bool $proven, IncomingCall $call, array $headers, ?string $error): array
     {
         return [
             'public_id' => $this->ids->next()->value,
@@ -244,6 +313,8 @@ final readonly class IncomingWebhookRows
             'proven' => $proven,
             'content_type' => $call->contentType === null ? null : mb_substr($call->contentType, 0, 200),
             'body_base64' => base64_encode($call->body),
+            'body_bytes' => strlen($call->body),
+            'headers' => $headers === [] ? null : json_encode($headers, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
             'attempts' => 0,
             'last_error' => $error === null ? null : mb_substr('Not proven: '.$error, 0, self::ERROR_MAX_LENGTH),
             'received_at' => CarbonImmutable::instance($call->receivedAt)->utc()->format('Y-m-d H:i:s.uP'),
@@ -252,7 +323,7 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * A row as read.
+     * A row as read; one read for a list has no body and no headers.
      *
      * @param  \stdClass  $row  The columns.
      *
@@ -260,6 +331,14 @@ final readonly class IncomingWebhookRows
      */
     private function rowOf(\stdClass $row): IncomingWebhookRow
     {
+        $body = property_exists($row, 'body_base64') && $row->body_base64 !== null ? (string) base64_decode((string) $row->body_base64, true) : null;
+        $headers = [];
+        $decoded = property_exists($row, 'headers') && $row->headers !== null ? json_decode((string) $row->headers, true) : null;
+        foreach (is_array($decoded) ? $decoded : [] as $name => $value) {
+            if (is_string($value)) {
+                $headers[(string) $name] = $value;
+            }
+        }
         $publicId = PublicId::fromText((string) $row->public_id);
         $state = IncomingWebhookState::tryFrom((string) $row->state);
         if (! $publicId instanceof PublicId || $state === null) {
@@ -274,12 +353,22 @@ final readonly class IncomingWebhookRows
             $state,
             (bool) $row->proven,
             $row->content_type === null ? null : (string) $row->content_type,
-            (string) base64_decode((string) $row->body_base64, true),
+            $body,
+            (int) $row->body_bytes,
+            $headers,
             (int) $row->attempts,
             $row->last_error === null ? null : (string) $row->last_error,
             CarbonImmutable::parse((string) $row->received_at)->utc()->toDateTimeImmutable(),
             $row->processed_at === null ? null : CarbonImmutable::parse((string) $row->processed_at)->utc()->toDateTimeImmutable(),
         );
+    }
+
+    /**
+     * The most bytes of a refused call's body that are kept.
+     */
+    private function refusedBodyBytes(): int
+    {
+        return $this->settings->integer(IncomingWebhookSettings::REFUSED_BODY_BYTES);
     }
 
     /**

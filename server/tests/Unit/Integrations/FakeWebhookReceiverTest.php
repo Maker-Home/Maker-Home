@@ -53,6 +53,49 @@ final class FakeWebhookReceiverTest extends WebhookReceiverConformance
     }
 
     /**
+     * A call signed with the fake's secret an hour before it arrives.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        $signed = $this->signed(self::SECRET, $record, $callId, $at->modify('-1 hour'));
+
+        return new IncomingCall($signed->body, $signed->contentType, $signed->headers, $at);
+    }
+
+    /**
+     * A call signed with the fake's secret, with another record put in its body afterwards.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        $signed = $this->signed(self::SECRET, $record, $callId, $at);
+
+        return new IncomingCall((string) json_encode(['record' => $record.'-other', 'id' => $callId]), $signed->contentType, $signed->headers, $at);
+    }
+
+    /**
+     * A call with no signature whose body says it is not genuine, which the fake's sender does not confirm.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return new IncomingCall((string) json_encode(['record' => $record, 'id' => $callId, 'genuine' => false]), 'application/json', [], $at);
+    }
+
+    /**
      * A call that carries no signature, which the fake asks back.
      *
      * @param  string  $record  The record.

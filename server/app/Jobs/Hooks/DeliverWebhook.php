@@ -24,7 +24,7 @@ final class DeliverWebhook extends QueuedJob
      *
      * @param  WebhookSender  $sender  Sends it.
      *
-     * @throws \RuntimeException When the signing secret does not decrypt.
+     * @throws \JsonException When the stored body is not JSON.
      */
     public function handle(WebhookSender $sender): void
     {

@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands\Admin;
+
+use App\Contracts\ActorContext;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\SignIn\SignInSessions;
+use App\Services\Audit\CommandLineActors;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+
+/**
+ * Signs everyone out (docs/design.md SEC-29, D160, D177, API-18): the one-step response after a breach,
+ * run on the server, and reachable from nowhere else. It ends every sign-in session and every personal
+ * token, and with them every token, renewal value and code issued under them. It ends no integration
+ * key: keys are revoked one by one.
+ *
+ * The writes name the person they are made for with `--for`, as every write from the command line does,
+ * and the trail records each as the command line's, for that person. On a terminal it asks first.
+ *
+ *     mh admin sign-everyone-out --for=<person id>
+ */
+#[Signature('mh:admin:sign-everyone-out
+    {--for= : The id of the person the change is made for}')]
+#[Description('Sign everyone out and end every personal token. Run on the server after a breach')]
+final class SignEveryoneOutCommand extends Command
+{
+    /**
+     * End every session.
+     *
+     * @param  SignInSessions  $sessions  Ends them.
+     * @param  PersonRecords  $people  Finds the person `--for` names.
+     * @param  ActorContext  $actors  Sets the command line as acting.
+     * @param  CommandLineActors  $commandLine  Makes that actor.
+     */
+    public function handle(SignInSessions $sessions, PersonRecords $people, ActorContext $actors, CommandLineActors $commandLine): int
+    {
+        $forOption = $this->option('for');
+        $for = is_string($forOption) && $forOption !== '' ? PublicId::fromText($forOption) : null;
+        if ($for === null) {
+            $this->error('A write names the person it is made for: give --for=<person id>. Nothing was done.');
+
+            return self::FAILURE;
+        }
+        if ($for instanceof Refusal || $people->find($for->value) === null) {
+            $this->error('Nobody on file has the id --for names. Nothing was done.');
+
+            return self::FAILURE;
+        }
+        if ($this->input->isInteractive() && ! $this->confirm('Sign everyone out and end every personal token now?', false)) {
+            $this->line('Nothing was done.');
+
+            return self::FAILURE;
+        }
+        $ended = $actors->actingAs($commandLine->forPerson($for), static fn (): int => $sessions->endEveryone());
+        $this->info("Everyone is signed out: {$ended} sign-in sessions and personal tokens ended. No integration key was changed.");
+
+        return self::SUCCESS;
+    }
+}

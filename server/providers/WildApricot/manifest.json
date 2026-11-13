@@ -11,5 +11,6 @@
     {"key": "fieldMap", "type": "text", "secret": false, "description": "Which of the account's fields give each of the import's, as JSON. Nothing is read until it is set."}
   ],
   "leastAuthority": "An authorized server application with the read-only access setting: it reads contacts and membership levels and changes nothing.",
+  "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface"],
   "listensTo": []
 }

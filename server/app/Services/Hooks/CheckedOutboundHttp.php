@@ -11,9 +11,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\OutboundHttpSettings;
 use App\Support\Refusal;
-use GuzzleHttp\Exception\TransferException;
-use Illuminate\Http\Client\ConnectionException;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\HttpClientException;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -34,11 +34,14 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  HostResolver  $resolver  Resolves a host name now.
      * @param  SettingsReader  $settings  The time limit, the size limit and the private hosts.
+     * @param  ?string  $authorities  The file of the certificate authorities a certificate is verified
+     *                                against; null for the system's own. A certificate is verified either way.
      */
     public function __construct(
         private Factory $http,
         private HostResolver $resolver,
         private SettingsReader $settings,
+        private ?string $authorities = null,
     ) {}
 
     /**
@@ -78,7 +81,9 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
         try {
             $response = $this->http->withOptions($this->options($target['host'], $target['port'], $target['address'], $this->settings->integer(OutboundHttpSettings::TIMEOUT_SECONDS), $maxBytes, $tooLarge))
                 ->withHeaders($headers)->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address);
-        } catch (ConnectionException|TransferException) {
+        } catch (HttpClientException|GuzzleException) {
+            // A transfer cut off, refused or not answered in time, an error answer cut off by the size guard
+            // among them, is an answer of its own and never an exception (SEC-65).
             return new OutboundAnswer(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
         }
 
@@ -106,14 +111,15 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
                 throw new \RuntimeException('The answer is larger than the size limit.');
             }
         };
-        $curl = [CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
+        $curl = [];
         if (filter_var($host, FILTER_VALIDATE_IP) === false) {
             $curl[CURLOPT_RESOLVE] = [$host.':'.$port.':'.(str_contains($address, ':') ? '['.$address.']' : $address)];
         }
 
         return [
-            'verify' => true,
+            'verify' => $this->authorities ?? true,
             'allow_redirects' => false,
+            'protocols' => ['https'],
             'timeout' => $timeoutSeconds,
             'connect_timeout' => $timeoutSeconds,
             'curl' => $curl,
@@ -129,16 +135,30 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
 
     /**
      * Whether an address is one a call may reach without a named exception: global, and not multicast.
+     * PHP's own test of a global address passes three IPv6 ranges that are not: the well-known NAT64
+     * prefix 64:ff9b::/96, which is judged by the IPv4 address it carries; the local-use NAT64 prefix
+     * 64:ff9b:1::/48, whose embedding the network chooses, so it is refused; and the site-local
+     * fec0::/10, which is refused.
      *
      * @param  string  $address  An IPv4 or IPv6 address.
      */
     public static function isGlobal(string $address): bool
     {
-        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
-            return false;
-        }
         $packed = inet_pton($address);
         if ($packed === false) {
+            return false;
+        }
+        if (strlen($packed) === 16) {
+            if (str_starts_with($packed, "\x00\x64\xff\x9b\x00\x00\x00\x00\x00\x00\x00\x00")) {
+                $embedded = inet_ntop(substr($packed, 12));
+
+                return $embedded !== false && self::isGlobal($embedded);
+            }
+            if (str_starts_with($packed, "\x00\x64\xff\x9b\x00\x01") || (ord($packed[0]) === 0xFE && (ord($packed[1]) & 0xC0) === 0xC0)) {
+                return false;
+            }
+        }
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
             return false;
         }
         $first = ord($packed[0]);

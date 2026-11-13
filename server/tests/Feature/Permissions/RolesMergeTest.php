@@ -6,9 +6,13 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\People\PersonMerger;
 use App\Models\People\Person;
+use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleUses;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,7 +24,7 @@ final class RolesMergeTest extends PermissionsTestCase
     public function test_holdings_and_givers_move_to_the_person_kept_and_a_role_both_hold_is_held_once(): void
     {
         $kept = $this->person();
-        $merged = $this->person();
+        $merged = $this->limitedAdmin();
         $both = $this->role(['events' => 'view']);
         $onlyMerged = $this->role(['events' => 'work']);
         $keptHolding = $this->give($kept, $both);
@@ -38,5 +42,30 @@ final class RolesMergeTest extends PermissionsTestCase
         $this->assertSame($kept->id, $keptHolding->fresh()?->person_id);
         $this->assertSame($kept->id, $given->fresh()?->given_by_person_id);
         $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_kind', 'roleGrant')->where('record_public_id', $duplicate->public_id)->orderBy('sequence')->pluck('action')->all());
+    }
+
+    public function test_a_merge_keeps_the_later_end_of_a_role_both_hold_and_never_loses_the_last_lasting_system_admin(): void
+    {
+        $merged = $this->admin();
+        $this->withOnlyAdmin($merged, function () use ($merged): void {
+            $kept = $this->limitedAdmin();
+            $keptHolding = $this->stored(RoleGrant::class)->where('person_id', $kept->id)->firstOrFail();
+            $mergedHolding = $this->stored(RoleGrant::class)->where('person_id', $merged->id)->where('role_id', $keptHolding->role_id)->whereNull('ends_at')->firstOrFail();
+            $uses = $this->app->make(RoleUses::class);
+            $this->travelTo(CarbonImmutable::now()->subHours(2));
+            $uses->stamp($kept->publicId(), [$this->stored(Role::class)->findOrFail($keptHolding->role_id)]);
+            $this->travelBack();
+            $mergedUse = CarbonImmutable::now()->startOfSecond();
+            $this->travelTo($mergedUse);
+            $this->app->make(RoleUses::class)->stamp($merged->publicId(), [$this->stored(Role::class)->findOrFail($mergedHolding->role_id)]);
+
+            $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
+
+            $this->assertInstanceOf(Person::class, $result);
+            $this->assertNull($keptHolding->fresh()?->ends_at, 'The kept holding takes the later end, which is none.');
+            $this->assertNull($this->stored(RoleGrant::class)->find($mergedHolding->id));
+            $this->assertSame([$kept->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
+            $this->assertEquals($mergedUse, $uses->lastUsedAt([$keptHolding->id])[$keptHolding->id] ?? null, 'The later stamp of use is kept.');
+        });
     }
 }

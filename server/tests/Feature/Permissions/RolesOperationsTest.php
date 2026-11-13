@@ -9,6 +9,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Models\Permissions\Role;
 use App\Services\Permissions\RoleService;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -139,7 +140,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($this->admin());
         $role = $this->role(['reports' => 'view']);
         $retired = $this->role();
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($retired)));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($retired, null)));
 
         $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(200)->assertJsonPath('levels.reports', 'view');
         $retiredAnswer = $this->callOperation('GET', '/api/v1/roles/'.$retired->public_id, headers: $as)->assertStatus(404);
@@ -202,5 +203,56 @@ final class RolesOperationsTest extends PermissionsTestCase
         foreach (['/api/v1/permissions?sort=key', '/api/v1/permissions/members.person.list/holders?sort=name', '/api/v1/roles?sort=name'] as $uri) {
             $this->callOperation('GET', $uri, headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
         }
+    }
+
+    public function test_change_role_refuses_a_raise_of_a_role_the_caller_holds_and_lets_them_lower_it(): void
+    {
+        $admin = $this->admin();
+        $as = $this->signedIn($admin);
+        $held = $this->role(['events' => 'work'], [Permission::MembersPersonSuspend]);
+        $this->give($admin, $held);
+        $systemAdmin = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
+        $this->assertInstanceOf(Role::class, $systemAdmin);
+        $path = '/api/v1/roles/'.$held->public_id;
+
+        $this->callOperation('PATCH', '/api/v1/roles/'.$systemAdmin->public_id, ['levels' => [...self::NO_LEVELS, 'members' => 'manage', 'money' => 'manage', 'events' => 'manage', 'certifications' => 'manage', 'access' => 'manage', 'messages' => 'manage', 'reports' => 'manage', 'system' => 'manage']], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', $path, ['permissionsApart' => ['members.person.suspend', 'reports.personalData.export']], $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
+        $this->assertSame('view', $systemAdmin->fresh()?->money_level);
+        $this->assertSame('work', $held->fresh()?->events_level);
+
+        $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'view'], 'permissionsApart' => []], $as)
+            ->assertStatus(200)->assertJsonPath('levels.events', 'view')->assertJsonPath('permissionsApart', []);
+        $this->callOperation('PATCH', $path, ['levels' => [...self::NO_LEVELS, 'events' => 'manage']], $this->signedIn($this->admin()))
+            ->assertStatus(200)->assertJsonPath('levels.events', 'manage');
+    }
+
+    public function test_change_role_of_its_permissions_apart_alone_moves_when_it_was_changed(): void
+    {
+        $as = $this->signedIn($this->admin());
+        $role = $this->role(['events' => 'view']);
+        $before = $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(200)->json('updatedAt');
+        $this->travelTo(CarbonImmutable::now()->addMinutes(5));
+
+        $after = $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissionsApart' => ['members.person.suspend']], $as)->assertStatus(200)->json('updatedAt');
+
+        $this->assertIsString($before);
+        $this->assertIsString($after);
+        $this->assertGreaterThan(CarbonImmutable::parse($before), CarbonImmutable::parse($after));
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'role')->where('record_public_id', $role->public_id)->orderBy('sequence')->pluck('action')->all());
+    }
+
+    public function test_a_person_with_no_role_is_answered_not_found_for_a_role_and_a_permission_s_holders(): void
+    {
+        $as = $this->signedIn($this->person());
+        $role = $this->role(['events' => 'view']);
+
+        $role = $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(404);
+        $missing = $this->callOperation('GET', '/api/v1/roles/'.$this->ids->next()->value, headers: $as)->assertStatus(404);
+        $this->assertSame($missing->getContent(), $role->getContent());
+        $holders = $this->callOperation('GET', '/api/v1/permissions/members.person.list/holders', headers: $as)->assertStatus(404);
+        $unknown = $this->callOperation('GET', '/api/v1/permissions/members.person.nothing/holders', headers: $as)->assertStatus(404);
+        $this->assertSame($unknown->getContent(), $holders->getContent());
     }
 }

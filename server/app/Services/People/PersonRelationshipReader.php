@@ -75,7 +75,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
      */
     private function sharedHousehold(Person $caller, Person $subject): ?Household
     {
-        $places = HouseholdMember::query()->whereIn('person_id', [$caller->id, $subject->id])->pluck('household_id')->all();
+        $places = HouseholdMember::query()->whereIn('person_id', [$caller->id, $subject->id])->whereNull('last_day')->pluck('household_id')->all();
         if (count($places) !== 2 || $places[0] !== $places[1]) {
             return null;
         }

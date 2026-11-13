@@ -9,6 +9,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Suspension;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 
 /**
  * A suspension holds from the moment it is made until it ends or is lifted, and whether a person is
@@ -42,6 +43,27 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->assertSame($start->toIso8601String(), $stored->starts_at->toIso8601String());
         $this->assertNull($stored->ends_at);
         $this->assertSame([['personId' => $person->public_id, 'suspensionId' => $suspension->public_id]], $this->announced(HookName::MembershipSuspended));
+    }
+
+    public function test_who_was_suspended_at_a_moment_is_answered_for_the_past_by_the_one_rule(): void
+    {
+        $start = $this->fifteenth();
+        $this->travelTo($start);
+        $lifted = $this->fixture->person();
+        $held = $this->fixture->person();
+        $never = $this->fixture->person();
+        $admin = $this->fixture->person();
+        $this->assertInstanceOf(Suspension::class, $this->suspensions->suspend($lifted, 'Left a door open.', $admin));
+        $this->assertInstanceOf(Suspension::class, $this->suspensions->suspend($held, 'Left a machine running.', $admin));
+        $this->travelTo($start->addDay());
+        $this->assertTrue($this->suspensions->reinstate($lifted, $admin));
+        $liftedAt = CarbonImmutable::now()->toDateTimeImmutable();
+        $keys = [$lifted->id, $held->id, $never->id];
+
+        $this->assertSame([], $this->suspensions->suspendedAt($keys, $start->subSecond()->toDateTimeImmutable()), 'Before either began.');
+        $this->assertEqualsCanonicalizing([$lifted->id, $held->id], $this->suspensions->suspendedAt($keys, $start->addHour()->toDateTimeImmutable()));
+        $this->assertSame([$held->id], $this->suspensions->suspendedAt($keys, $liftedAt), 'The moment it was lifted is no longer held.');
+        $this->assertSame([], $this->suspensions->suspendedAt([], $liftedAt));
     }
 
     public function test_suspending_a_suspended_person_again_changes_nothing(): void

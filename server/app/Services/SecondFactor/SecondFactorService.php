@@ -1,0 +1,612 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SecondFactor;
+
+use App\Contracts\HookAnnouncer;
+use App\Contracts\People\SecondFactorStates;
+use App\Contracts\RandomSource;
+use App\Contracts\SettingsReader;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SignIn\SignInSessionEnd;
+use App\Models\People\Person;
+use App\Models\SecondFactor\Authenticator;
+use App\Models\SecondFactor\Passkey;
+use App\Models\SecondFactor\PasskeyOwner;
+use App\Models\SecondFactor\RecoveryCode;
+use App\Support\Api\StandardRefusals;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use App\Support\SecondFactor\FactorSetUp;
+use App\Support\SecondFactor\NewAuthenticator;
+use App\Support\SecondFactor\PasskeyCeremony;
+use App\Support\SecondFactor\SecondFactorKeys;
+use App\Support\Secrets\Keyring;
+use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Database\ConnectionInterface;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Laravel\Passkeys\Actions\DeletePasskey;
+use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
+use Laravel\Passkeys\Actions\StorePasskey;
+use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
+use Laravel\Passkeys\Support\WebAuthn;
+use ParagonIE\ConstantTime\Base32;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use Webauthn\Exception\WebauthnException;
+use Webauthn\PublicKeyCredential;
+use Webauthn\PublicKeyCredentialCreationOptions;
+
+/**
+ * A person's second factors (docs/design.md SEC-2, SEC-61, SEC-21, NTF-9, D117, D118, D170): the one place
+ * one is set up, removed or reset, and the one answer to whether a person has one.
+ *
+ * - An authenticator app is set up in two steps: the secret is made and shown, and only once the person
+ *   types a code their app made from it is it stored, encrypted through the keyring. Every code is
+ *   checked by Fortify's provider and is good once.
+ * - A passkey or security key is registered through the passkeys library's actions: the options are made
+ *   for the person, and the browser's answer is verified and stored as the part's own record.
+ * - Each factor set up comes with a new set of recovery codes, shown that once and kept as fingerprints;
+ *   the set it replaces stops working. When the last factor is removed its recovery codes go with it.
+ * - A reset removes every factor and every recovery code of the person at once and ends every browser's
+ *   sign-in session of theirs, so they sign in again and set up a new one; a person never resets their
+ *   own (SEC-61).
+ *
+ * Each change runs in one transaction, joined to the caller's when one is open, needs somebody known to be
+ * acting, and announces `secondFactor.setUp`, `secondFactor.removed` or `secondFactor.reset` inside it,
+ * naming the person and, for one factor, its kind. Nothing logs or announces a secret or a code.
+ */
+final readonly class SecondFactorService implements SecondFactorStates
+{
+    /** How many recovery codes come with a factor. */
+    public const int RECOVERY_CODE_COUNT = 10;
+
+    /** The characters a recovery code is made of: no two that look alike. */
+    private const string RECOVERY_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
+
+    /** How many characters a recovery code has, in groups of five. */
+    private const int RECOVERY_LENGTH = 20;
+
+    /** How many random bytes an authenticator app's secret has: 160 bits, as RFC 4226 advises. */
+    private const int SECRET_BYTES = 20;
+
+    /** The most characters the name of a factor has. */
+    private const int NAME_MAX_LENGTH = 100;
+
+    /** What a code's use is kept under in the cache, before the hash of the secret and the code. */
+    private const string CODE_USED = 'secondFactor.codeUsed.';
+
+    /**
+     * How long a code's use is kept, in seconds: longer than any code is accepted, which is its own time
+     * step and the one either side of it.
+     */
+    private const int CODE_USED_SECONDS = 180;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  Keyring  $keyring  Encrypts and decrypts the apps' secrets.
+     * @param  RandomSource  $random  Each secret and recovery code.
+     * @param  TwoFactorAuthenticationProvider  $codes  Fortify's checker of an app's codes.
+     * @param  GenerateRegistrationOptions  $registrationOptions  The library's options for a new passkey.
+     * @param  StorePasskey  $storePasskey  The library's check and store of a new passkey.
+     * @param  DeletePasskey  $deletePasskey  The library's removal of a passkey.
+     * @param  PasskeyCeremonies  $ceremonies  The registrations this server began.
+     * @param  HookAnnouncer  $hooks  Announces each change.
+     * @param  SignInSessions  $sessions  Ends a reset person's sessions.
+     * @param  SettingsReader  $settings  The organization's name, which an app shows beside the account.
+     * @param  WrongAnswers  $wrong  Counts a wrong code against the person.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  LoggerInterface  $log  The log.
+     * @param  Repository  $cache  The cache every server process shares, which keeps each code used.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private Keyring $keyring,
+        private RandomSource $random,
+        private TwoFactorAuthenticationProvider $codes,
+        private GenerateRegistrationOptions $registrationOptions,
+        private StorePasskey $storePasskey,
+        private DeletePasskey $deletePasskey,
+        private PasskeyCeremonies $ceremonies,
+        private HookAnnouncer $hooks,
+        private SignInSessions $sessions,
+        private SettingsReader $settings,
+        private WrongAnswers $wrong,
+        private ClockInterface $clock,
+        private LoggerInterface $log,
+        private Repository $cache,
+    ) {}
+
+    /**
+     * Whether the person has a second factor set up: an authenticator app, or a passkey or security key.
+     * Recovery codes alone are not one.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function isSetUp(Person $person): bool
+    {
+        return Authenticator::query()->where('person_id', $person->id)->exists()
+            || Passkey::query()->where('person_id', $person->id)->exists();
+    }
+
+    /**
+     * The person's authenticator apps, the oldest first.
+     *
+     * @param  Person  $person  The person.
+     * @return list<Authenticator>
+     */
+    public function authenticatorsOf(Person $person): array
+    {
+        return array_values(Authenticator::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * The person's passkeys and security keys, the oldest first.
+     *
+     * @param  Person  $person  The person.
+     * @return list<Passkey>
+     */
+    public function passkeysOf(Person $person): array
+    {
+        return array_values(Passkey::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * How many of the person's recovery codes are still unused.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function unusedRecoveryCodes(Person $person): int
+    {
+        return RecoveryCode::query()->where('person_id', $person->id)->whereNull('used_at')->count();
+    }
+
+    /**
+     * One of the person's authenticator apps, by its id; null for an id of the wrong shape or one that
+     * is not theirs.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $publicId  The id as it arrived.
+     */
+    public function findAuthenticator(Person $person, string $publicId): ?Authenticator
+    {
+        return PublicId::fromText($publicId) instanceof PublicId
+            ? Authenticator::query()->where('person_id', $person->id)->where('public_id', $publicId)->first()
+            : null;
+    }
+
+    /**
+     * One of the person's passkeys, by its id; null for an id of the wrong shape or one that is not theirs.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $publicId  The id as it arrived.
+     */
+    public function findPasskey(Person $person, string $publicId): ?Passkey
+    {
+        return PublicId::fromText($publicId) instanceof PublicId
+            ? Passkey::query()->where('person_id', $person->id)->where('public_id', $publicId)->first()
+            : null;
+    }
+
+    /**
+     * The secret of a new authenticator app for a person, and the address their app reads it from. Nothing
+     * is stored.
+     *
+     * @param  Person  $person  The person, whose name the app shows beside the organization's.
+     */
+    public function newAuthenticator(Person $person): NewAuthenticator
+    {
+        $secret = Base32::encodeUpperUnpadded($this->random->bytes(self::SECRET_BYTES));
+        $address = (string) $this->codes->qrCodeUrl($this->settings->text(SystemSettings::ORGANIZATION_NAME), $person->name, $secret);
+
+        return new NewAuthenticator($secret, $address);
+    }
+
+    /**
+     * Set up an authenticator app, once the person has typed a code it made from the secret.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $name  What they call it.
+     * @param  string  $secret  The secret {@see NewAuthenticator()} made.
+     * @param  string  $code  The code the app shows now.
+     * @return FactorSetUp|Refusal A refusal with code `malformed` naming `name` for an empty or too long
+     *                             name, `secret` for one this server would not have made, or `code` for
+     *                             a wrong code or one used already; `overLimit` once too many wrong codes
+     *                             came for the person this minute.
+     */
+    public function setUpAuthenticator(Person $person, string $name, #[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $code): FactorSetUp|Refusal
+    {
+        $name = trim($name);
+        if ($name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH) {
+            return StandardRefusals::malformed(['name' => 'A name of 1 to '.self::NAME_MAX_LENGTH.' characters.']);
+        }
+        if (preg_match('/^[A-Z2-7]{32}$/', $secret) !== 1) {
+            return StandardRefusals::malformed(['secret' => 'The secret this server made for the app.']);
+        }
+        $overLimit = $this->wrong->overLimit($person);
+        if ($overLimit instanceof Refusal) {
+            return $overLimit;
+        }
+        $code = (string) preg_replace('/\s+/', '', $code);
+        if (preg_match('/^[0-9]{6}$/', $code) !== 1 || ! $this->accepts($secret, $code)) {
+            $this->wrong->count($person);
+
+            return self::wrongAnswer('code', 'That code is not right. Type the code your app shows now.');
+        }
+
+        return $this->database->transaction(function () use ($person, $name, $secret): FactorSetUp {
+            $authenticator = new Authenticator([
+                'person_id' => $person->id,
+                'name' => $name,
+                'encrypted_secret' => $this->keyring->encrypt(SecondFactorKeys::authenticatorSecrets(), $secret),
+            ]);
+            $authenticator->save();
+
+            return $this->setUp($person, SecondFactorKind::AuthenticatorCode, $authenticator->publicId());
+        });
+    }
+
+    /**
+     * Begin registering a passkey or security key for a person: the options the browser hands their
+     * authenticator, which leave out the ones they have registered already.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function beginPasskey(Person $person): PasskeyCeremony
+    {
+        return $this->ceremonies->begin(($this->registrationOptions)($this->ownerOf($person)));
+    }
+
+    /**
+     * Register the passkey or security key the browser made for options {@see beginPasskey()} gave.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $name  What they call it.
+     * @param  string  $ceremony  What the server kept of the options.
+     * @param  string  $answer  The browser's public-key credential, as JSON.
+     * @return FactorSetUp|Refusal A refusal with code `malformed` naming `name` for an empty or too long
+     *                             name, or `passkey` for options this server did not give, used already or
+     *                             past their time, an answer that does not verify, or a credential
+     *                             registered already.
+     */
+    public function registerPasskey(Person $person, string $name, string $ceremony, string $answer): FactorSetUp|Refusal
+    {
+        $name = trim($name);
+        if ($name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH) {
+            return StandardRefusals::malformed(['name' => 'A name of 1 to '.self::NAME_MAX_LENGTH.' characters.']);
+        }
+        $options = $this->ceremonies->take($ceremony, PublicKeyCredentialCreationOptions::class);
+        $credential = $options === null ? null : self::credentialOf($answer);
+        if ($options === null || $credential === null) {
+            return self::wrongAnswer('passkey', 'That did not work. Try registering the passkey again.');
+        }
+        try {
+            return $this->database->transaction(function () use ($person, $name, $credential, $options): FactorSetUp {
+                $passkey = ($this->storePasskey)($this->ownerOf($person), $name, $credential, $options);
+                if (! $passkey instanceof Passkey) {
+                    throw new \LogicException('The passkeys library stores a passkey as this part\'s own model.');
+                }
+
+                return $this->setUp($person, SecondFactorKind::PasskeyOrSecurityKey, $passkey->publicId());
+            });
+        } catch (InvalidPasskeyException|WebauthnException) {
+            return self::wrongAnswer('passkey', 'That did not work. Try registering the passkey again.');
+        }
+    }
+
+    /**
+     * Remove one authenticator app.
+     *
+     * @param  Authenticator  $authenticator  One of the person's.
+     */
+    public function removeAuthenticator(Authenticator $authenticator): void
+    {
+        $this->database->transaction(function () use ($authenticator): void {
+            $authenticator->delete();
+            $this->removed($authenticator->person_id, SecondFactorKind::AuthenticatorCode);
+        });
+    }
+
+    /**
+     * Remove one passkey or security key, through the library's action.
+     *
+     * @param  Passkey  $passkey  One of the person's.
+     */
+    public function removePasskey(Passkey $passkey): void
+    {
+        $this->database->transaction(function () use ($passkey): void {
+            $person = $this->personOf($passkey->person_id);
+            ($this->deletePasskey)($this->ownerOf($person), $passkey);
+            $this->removed($passkey->person_id, SecondFactorKind::PasskeyOrSecurityKey);
+        });
+    }
+
+    /**
+     * Give the person a new set of recovery codes, in place of the set they had.
+     *
+     * @param  Person  $person  A person with a second factor set up.
+     * @return list<string> The codes, as they are shown, this once.
+     *
+     * @throws \LogicException For a person with no second factor, for whom a recovery code recovers nothing.
+     */
+    public function newRecoveryCodes(Person $person): array
+    {
+        if (! $this->isSetUp($person)) {
+            throw new \LogicException('Recovery codes are given only to a person with a second factor.');
+        }
+
+        return $this->database->transaction(fn (): array => $this->replaceRecoveryCodes($person));
+    }
+
+    /**
+     * Reset a person's lost second factor, at once (SEC-61): every factor and recovery code of theirs is
+     * removed and every browser's sign-in session of theirs ends.
+     *
+     * @param  Person  $person  The person whose factor is reset.
+     * @param  Person  $by  The person resetting it.
+     * @return true|Refusal A refusal with code `ownSecondFactor` when the two are one person.
+     */
+    public function reset(Person $person, Person $by): true|Refusal
+    {
+        if ($person->id === $by->id) {
+            return new Refusal(
+                RefusalCode::OwnSecondFactor,
+                'You cannot reset your own second factor. Another admin does it.',
+                'A person does not reset their own second factor (SEC-61).',
+            );
+        }
+
+        return $this->database->transaction(function () use ($person): true {
+            foreach (Authenticator::query()->where('person_id', $person->id)->orderBy('id')->lockForUpdate()->get() as $authenticator) {
+                $authenticator->delete();
+            }
+            $owner = $this->ownerOf($person);
+            foreach (Passkey::query()->where('person_id', $person->id)->orderBy('id')->lockForUpdate()->get() as $passkey) {
+                ($this->deletePasskey)($owner, $passkey);
+            }
+            $this->removeRecoveryCodes($person->id);
+            $ended = $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::SecondFactorReset);
+            $this->hooks->announce(HookName::SecondFactorReset, ['personId' => $person->public_id]);
+            $this->log->info('Second factor reset', ['personId' => $person->public_id, 'sessionsEnded' => $ended]);
+
+            return true;
+        });
+    }
+
+    /**
+     * Check an authenticator code against the person's apps, each code good once. A wrong code is not
+     * counted here: the caller counts it.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $code  Six digits.
+     */
+    public function codeMatches(Person $person, #[\SensitiveParameter] string $code): bool
+    {
+        foreach ($this->authenticatorsOf($person) as $authenticator) {
+            if ($this->accepts($this->keyring->decrypt(SecondFactorKeys::authenticatorSecrets(), $authenticator->encrypted_secret), $code)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Use up one of the person's recovery codes, if it is one of theirs and unused.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $code  The code as typed.
+     */
+    public function useRecoveryCode(Person $person, #[\SensitiveParameter] string $code): bool
+    {
+        $fingerprint = self::fingerprint($code);
+
+        return $this->database->transaction(function () use ($person, $fingerprint): bool {
+            $stored = RecoveryCode::query()->where('person_id', $person->id)->where('fingerprint', $fingerprint)->whereNull('used_at')->lockForUpdate()->first();
+            if ($stored === null) {
+                return false;
+            }
+            $stored->used_at = CarbonImmutable::instance($this->clock->now())->utc();
+            $stored->save();
+
+            return true;
+        });
+    }
+
+    /**
+     * The person a passkey ceremony is about, as the library sees its owner.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function ownerOf(Person $person): PasskeyOwner
+    {
+        return PasskeyOwner::of($person, $this->keyring->derivedKey(SecondFactorKeys::passkeyHandles()));
+    }
+
+    /**
+     * The authenticator apps whose secrets are under keys other than the current ones, in row order.
+     *
+     * @return list<Authenticator>
+     *
+     * @throws \RuntimeException When a stored secret is not in the encrypted form.
+     */
+    public function secretsUnderOldKeys(): array
+    {
+        $found = [];
+        foreach (Authenticator::query()->orderBy('id')->get() as $authenticator) {
+            if ($this->keyring->needsReencryption(SecondFactorKeys::authenticatorSecrets(), $authenticator->encrypted_secret)) {
+                $found[] = $authenticator;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Encrypt one app's secret again under the current keys, read fresh under its row's lock. The caller
+     * is inside a transaction, with its actor set.
+     *
+     * @param  string  $publicId  The authenticator's id.
+     * @return bool Whether it was encrypted again; false when it is gone or already under the current keys.
+     *
+     * @throws \RuntimeException When it does not decrypt with the keys this process holds.
+     */
+    public function reencryptSecret(string $publicId): bool
+    {
+        $authenticator = Authenticator::query()->where('public_id', $publicId)->lockForUpdate()->first();
+        $purpose = SecondFactorKeys::authenticatorSecrets();
+        if ($authenticator === null || ! $this->keyring->needsReencryption($purpose, $authenticator->encrypted_secret)) {
+            return false;
+        }
+        $authenticator->encrypted_secret = $this->keyring->encrypt($purpose, $this->keyring->decrypt($purpose, $authenticator->encrypted_secret));
+        $authenticator->save();
+
+        return true;
+    }
+
+    /**
+     * Whether an app's code is right and has not been accepted before, and if so, use it up. Fortify's
+     * checker refuses a code it accepted, but it notes the time step of the moment it checked, not the
+     * step the code was made for, so a code made for the next step would pass it twice; each code
+     * accepted is therefore also claimed here, once, in the cache every server process shares.
+     *
+     * @param  string  $secret  The app's secret.
+     * @param  string  $code  Six digits.
+     */
+    private function accepts(#[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $code): bool
+    {
+        return $this->codes->verify($secret, $code)
+            && $this->cache->add(self::CODE_USED.hash('sha256', $secret.'|'.$code), true, self::CODE_USED_SECONDS);
+    }
+
+    /**
+     * What follows a factor being stored, in its transaction: a new set of recovery codes and the hook.
+     *
+     * @param  Person  $person  The person.
+     * @param  SecondFactorKind  $kind  The kind set up.
+     * @param  PublicId  $id  Its record's id.
+     */
+    private function setUp(Person $person, SecondFactorKind $kind, PublicId $id): FactorSetUp
+    {
+        $codes = $this->replaceRecoveryCodes($person);
+        $this->hooks->announce(HookName::SecondFactorSetUp, ['personId' => $person->public_id, 'factor' => $kind->value]);
+        $this->log->info('Second factor set up', ['personId' => $person->public_id, 'factor' => $kind->value]);
+
+        return new FactorSetUp($kind, $id, $codes);
+    }
+
+    /**
+     * What follows a factor being removed, in its transaction: the person's recovery codes go when no
+     * factor is left, and the hook.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  SecondFactorKind  $kind  The kind removed.
+     */
+    private function removed(int $personKey, SecondFactorKind $kind): void
+    {
+        $person = $this->personOf($personKey);
+        if (! $this->isSetUp($person)) {
+            $this->removeRecoveryCodes($person->id);
+        }
+        $this->hooks->announce(HookName::SecondFactorRemoved, ['personId' => $person->public_id, 'factor' => $kind->value]);
+        $this->log->info('Second factor removed', ['personId' => $person->public_id, 'factor' => $kind->value]);
+    }
+
+    /**
+     * Remove the person's recovery codes and make a new set, inside the caller's transaction.
+     *
+     * @param  Person  $person  The person.
+     * @return list<string> The new codes, as they are shown.
+     */
+    private function replaceRecoveryCodes(Person $person): array
+    {
+        $this->removeRecoveryCodes($person->id);
+        $codes = [];
+        for ($made = 0; $made < self::RECOVERY_CODE_COUNT; $made++) {
+            $code = $this->recoveryCode();
+            (new RecoveryCode(['person_id' => $person->id, 'fingerprint' => self::fingerprint($code), 'used_at' => null]))->save();
+            $codes[] = $code;
+        }
+
+        return $codes;
+    }
+
+    /**
+     * Remove every recovery code of a person, inside the caller's transaction.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    private function removeRecoveryCodes(int $personKey): void
+    {
+        foreach (RecoveryCode::query()->where('person_id', $personKey)->orderBy('id')->lockForUpdate()->get() as $code) {
+            $code->delete();
+        }
+    }
+
+    /**
+     * One new recovery code, as it is shown: four groups of five characters.
+     */
+    private function recoveryCode(): string
+    {
+        $characters = '';
+        for ($i = 0; $i < self::RECOVERY_LENGTH; $i++) {
+            $characters .= self::RECOVERY_ALPHABET[$this->random->integer(0, strlen(self::RECOVERY_ALPHABET) - 1)];
+        }
+
+        return implode('-', str_split($characters, 5));
+    }
+
+    /**
+     * The person of a row key.
+     *
+     * @param  int  $personKey  The row key.
+     *
+     * @throws \LogicException When no such person is on record.
+     */
+    private function personOf(int $personKey): Person
+    {
+        return Person::query()->whereKey($personKey)->first() ?? throw new \LogicException('A second factor belongs to a person on record.');
+    }
+
+    /**
+     * The fingerprint a recovery code is kept as: spaces, dashes and case taken out, then SHA-256.
+     *
+     * @param  string  $code  The code as typed.
+     */
+    public static function fingerprint(#[\SensitiveParameter] string $code): string
+    {
+        return hash('sha256', (string) preg_replace('/[^0-9a-z]/', '', strtolower($code)));
+    }
+
+    /**
+     * A browser's public-key credential, read from its JSON; null when it is not one.
+     *
+     * @param  string  $answer  The JSON.
+     */
+    public static function credentialOf(string $answer): ?PublicKeyCredential
+    {
+        try {
+            return WebAuthn::fromJson($answer, PublicKeyCredential::class);
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * The refusal for a wrong answer to a check, naming what was wrong.
+     *
+     * @param  string  $field  What was answered: `code`, `passkey` or `recoveryCode`.
+     * @param  string  $message  What the person is told.
+     */
+    public static function wrongAnswer(string $field, string $message): Refusal
+    {
+        return StandardRefusals::malformed([$field => $message], 'The answer is not right, or not right any more.');
+    }
+}

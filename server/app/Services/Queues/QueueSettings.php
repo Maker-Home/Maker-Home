@@ -1,0 +1,231 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Queues;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Notifications\Channel;
+use App\Enums\Queues\PostingMode;
+use App\Models\Integrations\ProviderRecord;
+use App\Models\Permissions\Role;
+use App\Models\Queues\Queue;
+use App\Models\Queues\QueueRole;
+use App\Models\Queues\QueueSharedPlace;
+use App\Services\Notifications\MessageTransports;
+use App\Services\Permissions\RoleHoldings;
+use App\Support\Notifications\SharedPlace;
+use App\Support\PublicId;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
+use App\Support\Queues\QueueInPath;
+use App\Support\Queues\QueuePosting;
+use App\Support\Refusal;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * What is set on each queue (docs/design.md QUE-3, QUE-4, D155): the roles it is given to and where it
+ * posts. The one place those records are read and written.
+ *
+ * Which roles work a queue is data on the queue, never on the role: a role says nothing about queues
+ * (PRM-3). A retired role gives nothing and is not listed. A queue declared after the starting queues
+ * were made has no record until a person sets something on it, and until then is given to no role and
+ * posts nothing; {@see makeStarting()} makes a record for every declared queue that has none.
+ */
+final readonly class QueueSettings
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction a change runs in.
+     * @param  QueueDeclarations  $declarations  The declared queues.
+     * @param  RoleHoldings  $roles  Which roles are in use.
+     * @param  MessageTransports  $transports  The transports a shared place may be at.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private QueueDeclarations $declarations,
+        private RoleHoldings $roles,
+        private MessageTransports $transports,
+    ) {}
+
+    /**
+     * Every declared queue with what is set on it, in the catalogue's order.
+     *
+     * @return list<QueueInPath>
+     */
+    public function all(): array
+    {
+        return array_map($this->of(...), $this->declarations->all());
+    }
+
+    /**
+     * One declared queue with what is set on it.
+     *
+     * @param  QueueDeclaration  $declaration  The queue.
+     *
+     * @throws \LogicException When a shared place's transport has no public id, which only a broken row can be.
+     */
+    public function of(QueueDeclaration $declaration): QueueInPath
+    {
+        $record = Queue::query()->where('queue_key', $declaration->key->value)->first();
+        if ($record === null) {
+            return new QueueInPath($declaration, null, [], [], QueuePosting::none());
+        }
+        $roles = $this->roles->inUse()
+            ->whereIn('id', QueueRole::query()->where('queue_id', $record->id)->select('role_id'))
+            ->orderBy('id')->get(['id', 'public_id']);
+        $roleKeys = [];
+        $roleIds = [];
+        foreach ($roles as $role) {
+            $roleKeys[] = $role->id;
+            $roleIds[] = $role->publicId();
+        }
+        $rows = QueueSharedPlace::query()->where('queue_id', $record->id)->orderBy('id')->get();
+        $providerIds = ProviderRecord::query()->whereKey($rows->pluck('provider_id')->all())->pluck('public_id', 'id')->all();
+        $places = [];
+        foreach ($rows as $row) {
+            $providerId = PublicId::fromText((string) ($providerIds[$row->provider_id] ?? ''));
+            if (! $providerId instanceof PublicId) {
+                throw new \LogicException('A queue\'s shared place names its transport.');
+            }
+            $places[] = new SharedPlace($providerId, $row->place);
+        }
+
+        return new QueueInPath($declaration, $record, $roleKeys, $roleIds, new QueuePosting($record->posting_mode, $places));
+    }
+
+    /**
+     * Change what is sent and leave the rest: the roles, whole, and where it posts, whole. Inside a
+     * transaction, joined to the caller's, with somebody known to be acting.
+     *
+     * @param  QueueInPath  $queue  The queue.
+     * @param  ?list<PublicId>  $roleIds  The roles it is given to; null to leave them.
+     * @param  ?QueuePosting  $posting  Where it posts; null to leave it.
+     * @return QueueInPath|Refusal The queue as it now is; a refusal with code `unknownReference` for a
+     *                             role that is not in use, or a shared place at no installed transport
+     *                             that posts to one.
+     */
+    public function change(QueueInPath $queue, ?array $roleIds, ?QueuePosting $posting): QueueInPath|Refusal
+    {
+        $roleKeys = [];
+        foreach ($roleIds ?? [] as $index => $roleId) {
+            $role = $this->roles->inUse()->where('public_id', $roleId->value)->first();
+            if (! $role instanceof Role) {
+                return new Refusal(RefusalCode::UnknownReference, 'One of the roles is not a role in use.', 'Each role id names a role that is in use.', ["roleIds.{$index}" => 'No role in use has this id.']);
+            }
+            $roleKeys[$role->id] = $role->id;
+        }
+        $placeRows = [];
+        foreach ($posting === null ? [] : $posting->places as $index => $place) {
+            $provider = $this->transports->installed($place->providerId);
+            if ($provider?->recordId === null || ! MessageTransports::carries($provider, Channel::ChatChannel)) {
+                return new Refusal(RefusalCode::UnknownReference, 'One of the shared places is at no transport that can post to it.', 'Each shared place names an installed message transport that declares it carries chat to a shared place.', ["posting.sharedPlaces.{$index}.providerId" => 'No such transport posts to a shared place.']);
+            }
+            $placeRows[] = ['provider_id' => $provider->recordId, 'place' => $place->place];
+        }
+
+        $this->database->transaction(function () use ($queue, $roleIds, $roleKeys, $posting, $placeRows): void {
+            $record = $this->recordFor($queue->declaration, $posting->mode ?? PostingMode::None);
+            if ($posting !== null && $record->posting_mode !== $posting->mode) {
+                $record->posting_mode = $posting->mode;
+                $record->save();
+            }
+            if ($roleIds !== null) {
+                $this->replaceRoles($record, array_values($roleKeys));
+            }
+            if ($posting !== null) {
+                $this->replacePlaces($record, $placeRows);
+            }
+        });
+
+        return $this->of($queue->declaration);
+    }
+
+    /**
+     * Make a record for every declared queue that has none, given to the starting roles it names that
+     * are in use. Inside a transaction, with somebody known to be acting; a queue that has a record is
+     * left as people set it, so running this again changes nothing.
+     *
+     * @return int How many records were made.
+     */
+    public function makeStarting(): int
+    {
+        return $this->database->transaction(function (): int {
+            $made = 0;
+            foreach ($this->declarations->all() as $declaration) {
+                if (Queue::query()->where('queue_key', $declaration->key->value)->exists()) {
+                    continue;
+                }
+                $record = $this->recordFor($declaration, PostingMode::None);
+                $keys = $declaration->startingRoles === [] ? [] : array_values(array_map('intval', $this->roles->inUse()
+                    ->whereIn('name', $declaration->startingRoles)->orderBy('id')->pluck('id')->all()));
+                $this->replaceRoles($record, $keys);
+                $made++;
+            }
+
+            return $made;
+        });
+    }
+
+    /**
+     * The queue's record, made with a mode when it has none.
+     *
+     * @param  QueueDeclaration  $declaration  The queue.
+     * @param  PostingMode  $mode  The mode a new record starts with.
+     */
+    private function recordFor(QueueDeclaration $declaration, PostingMode $mode): Queue
+    {
+        $record = Queue::query()->where('queue_key', $declaration->key->value)->lockForUpdate()->first();
+        if ($record instanceof Queue) {
+            return $record;
+        }
+        $record = new Queue(['queue_key' => $declaration->key, 'posting_mode' => $mode]);
+        $record->save();
+
+        return $record;
+    }
+
+    /**
+     * Give the queue exactly these roles: rows for the new ones are made and rows for the others removed.
+     *
+     * @param  Queue  $record  The queue's record.
+     * @param  list<int>  $roleKeys  The roles' row keys.
+     */
+    private function replaceRoles(Queue $record, array $roleKeys): void
+    {
+        $kept = [];
+        foreach (QueueRole::query()->where('queue_id', $record->id)->orderBy('id')->get() as $row) {
+            if (in_array($row->role_id, $roleKeys, true)) {
+                $kept[] = $row->role_id;
+            } else {
+                $row->delete();
+            }
+        }
+        foreach ($roleKeys as $roleKey) {
+            if (! in_array($roleKey, $kept, true)) {
+                new QueueRole(['queue_id' => $record->id, 'role_id' => $roleKey])->save();
+            }
+        }
+    }
+
+    /**
+     * Put exactly these shared places on the queue, in this order; nothing is written when they are the
+     * ones it has.
+     *
+     * @param  Queue  $record  The queue's record.
+     * @param  list<array{provider_id: int, place: string}>  $placeRows  The places.
+     */
+    private function replacePlaces(Queue $record, array $placeRows): void
+    {
+        $rows = QueueSharedPlace::query()->where('queue_id', $record->id)->orderBy('id')->get();
+        $stored = array_values(array_map(static fn (QueueSharedPlace $row): array => ['provider_id' => $row->provider_id, 'place' => $row->place], $rows->all()));
+        if ($stored === $placeRows) {
+            return;
+        }
+        foreach ($rows as $row) {
+            $row->delete();
+        }
+        foreach ($placeRows as $placeRow) {
+            new QueueSharedPlace(['queue_id' => $record->id, ...$placeRow])->save();
+        }
+    }
+}

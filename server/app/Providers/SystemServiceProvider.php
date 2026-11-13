@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Http\Controllers\System\SpecificationPage;
 use App\Http\Middleware\IdentifyCaller;
@@ -12,8 +14,11 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Jobs\System\PurgeLogEntries;
 use App\Services\Audit\WorkingStore;
+use App\Services\Queues\Facts\SystemFaults;
 use App\Services\System\StoredLog;
 use App\Support\Api\CursorPager;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\System\AttachStoredLog;
@@ -97,5 +102,7 @@ final class SystemServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeLogEntries::class)->daily();
         });
+
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SystemFaults, 'System faults', [QueueKey::SystemFaults->startingRole()], fn (): QueueReader => $this->app->make(SystemFaults::class)));
     }
 }

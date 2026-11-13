@@ -259,6 +259,37 @@ final class PipelineTest extends ApiTestCase
         $this->assertStringStartsWith('{enc:', (string) $kept);
     }
 
+    public function test_a_repeat_with_a_kept_answer_is_answered_with_it_before_a_fresh_proof_is_asked_for(): void
+    {
+        $this->mayChange();
+        $this->proofs->given = true;
+        $headers = [...$this->as('memberToken'), 'Idempotency-Key' => 'sample-key-repeat-0123'];
+        $first = $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $headers);
+        $this->proofs->given = false;
+        $this->proofs->asked = [];
+
+        $repeat = $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $headers);
+
+        $first->assertStatus(201);
+        $repeat->assertStatus(201);
+        $this->assertSame($first->getContent(), $repeat->getContent());
+        $this->assertSame([], $this->proofs->asked, 'No proof is asked of a repeat that has a kept answer.');
+        $this->assertSame(1, $this->book->runs);
+    }
+
+    public function test_a_proof_another_call_claimed_first_is_refused_at_the_start_of_the_transaction_and_the_operation_does_not_run(): void
+    {
+        $this->mayChange();
+        $this->proofs->given = true;
+        $this->proofs->claimHolds = false;
+
+        $this->callOperation('POST', $this->samplePath().'/changes', ['name' => 'New Name'], $this->as('memberToken'))
+            ->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+
+        $this->assertSame(0, $this->book->runs);
+        $this->assertSame(0, $this->book->committed);
+    }
+
     public function test_a_key_another_use_still_holds_is_refused_as_in_flight_and_the_operation_does_not_run(): void
     {
         $this->mayChange();
@@ -371,8 +402,8 @@ final class PipelineTest extends ApiTestCase
 
         $this->assertSame([
             IdentifyCaller::class, ResolveCallerAddress::class, RateLimit::class, CheckScope::class, CheckPermission::class,
-            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, CheckFreshProof::class,
-            KeepIdempotency::class, WrapInTransaction::class, DeclareRefusals::class, AnswerStatus::class,
+            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, KeepIdempotency::class,
+            CheckFreshProof::class, WrapInTransaction::class, DeclareRefusals::class, AnswerStatus::class,
         ], $classes);
     }
 

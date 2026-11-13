@@ -10,5 +10,6 @@
     {"key": "apiKey", "type": "text", "secret": true, "description": "The key it would send with."}
   ],
   "leastAuthority": "A key that can only send.",
+  "services": ["Psr\\Clock\\ClockInterface"],
   "listensTo": []
 }

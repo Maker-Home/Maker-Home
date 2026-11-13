@@ -175,14 +175,22 @@ final class SignInRoundTripTest extends TestCase
         $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/callsTheApi')->assertOk()->assertSee('newToken');
     }
 
-    public function test_signing_out_revokes_the_token_and_forgets_the_session(): void
+    public function test_signing_out_ends_the_sign_in_session_and_forgets_the_session(): void
     {
-        Http::fake(['https://api.mh.test/api/v1/tokens/current' => Http::response('', 204)]);
+        Http::fake([
+            'https://api.mh.test/api/v1/tokens/current' => Http::response([
+                'personId' => 'Person0000000000000001', 'clientId' => 'Client0000000000000001', 'personalTokenId' => null,
+                'scope' => 'everything', 'issuedAt' => gmdate('Y-m-d\\TH:i:s\\Z', time()), 'expiresAt' => gmdate('Y-m-d\\TH:i:s\\Z', time() + 600),
+                'signInSessionId' => 'Session000000000000001', 'factors' => [], 'rolePowersLive' => false, 'rolePowersUntil' => null,
+            ]),
+            'https://api.mh.test/api/v1/people/*' => Http::response('', 204),
+        ]);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
 
         $this->post('/signOut')->assertRedirect('http://localhost');
 
         Http::assertSent(static fn (SentRequest $request): bool => $request->method() === 'DELETE'
+            && $request->url() === 'https://api.mh.test/api/v1/people/Person0000000000000001/signInSessions/Session000000000000001'
             && $request->header('Authorization') === ['Bearer personToken']);
         $this->assertNull(session(SessionSignInStore::GRANT));
         $this->get('/portal')->assertRedirect();

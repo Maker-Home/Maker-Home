@@ -6,12 +6,14 @@ namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\People\Households;
 use App\Contracts\People\Suspensions;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\Plan;
+use App\Models\Memberships\PlanGracePeriod;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\PlanService;
@@ -25,7 +27,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Standing is derived for any moment from the dates, the pauses, the plan's grace period and the
- * suspensions, through the clock, and nothing stores it (docs/design.md MEM-6, MEM-8, MEM-10, MEM-2, P6).
+ * suspensions, through the clock, each as it held on the day asked about, and nothing stores it
+ * (docs/design.md MEM-6, MEM-8, MEM-10, MEM-2, MEM-17, P6).
  */
 final class StandingTest extends MembershipsTestCase
 {
@@ -147,6 +150,42 @@ final class StandingTest extends MembershipsTestCase
         $this->assertTrue($this->standings->personNow($outsider)->isNone());
         $this->assertNull($this->standings->personNow($outsider)->membership);
         $this->assertSame($payer->id, $membership->payer_person_id);
+    }
+
+    public function test_a_family_membership_covers_a_person_on_the_days_they_were_in_the_household_and_no_others(): void
+    {
+        ['membership' => $membership, 'household' => $household, 'adult' => $leaver] = $this->fixture->family();
+        $households = $this->app->make(Households::class);
+        $joiner = $this->people->person();
+        $start = CarbonImmutable::now();
+
+        $this->travelTo($start->addDays(3));
+        $this->assertTrue($households->remove($household, $leaver));
+        $this->assertTrue($households->add($household, $joiner));
+
+        $this->assertSame(Standing::Good, $this->standings->personOn($leaver, $this->fixture->day(-3))->standing, 'Covered on the days they were in it.');
+        $this->assertSame($membership->id, $this->standings->personOn($leaver, $this->fixture->day(0))->membership?->id, 'The day they left is a day in it.');
+        $this->assertTrue($this->standings->personOn($leaver, $this->fixture->day(1))->isNone(), 'Not covered after they left.');
+        $this->assertTrue($this->standings->personOn($joiner, $this->fixture->day(-1))->isNone(), 'Not covered before they joined.');
+        $this->assertSame(Standing::Good, $this->standings->personOn($joiner, $this->fixture->day(0))->standing);
+        $this->assertSame(Standing::Good, $this->standings->personNow($joiner)->standing);
+    }
+
+    public function test_a_past_day_reads_the_grace_period_that_held_on_it(): void
+    {
+        $person = $this->people->person();
+        $membership = $this->paid($person, -40, -20, 30);
+        $plan = $this->stored(Plan::class)->whereKey($membership->plan_id)->firstOrFail();
+        $before = $this->standings->membershipAt($membership, $this->noonOn(-1));
+
+        $this->assertInstanceOf(Plan::class, $this->app->make(PlanService::class)->change($plan, new PlanChange(gracePeriodSeconds: 0)));
+
+        $this->assertSame(Standing::Grace, $before);
+        $this->assertSame(Standing::Grace, $this->standings->membershipAt($membership, $this->noonOn(-1)), 'Yesterday the plan still gave thirty days.');
+        $this->assertSame(Standing::Lapsed, $this->standings->membershipAt($membership, $this->noonOn(0)), 'From today it gives none.');
+        $kept = $this->stored(PlanGracePeriod::class)->where('plan_id', $plan->id)->sole();
+        $this->assertSame([30 * Plan::SECONDS_A_DAY, $this->fixture->day(0)], [$kept->grace_period_seconds, $kept->applies_from]);
+        $this->assertSame($this->fixture->day(0), $this->stored(Plan::class)->whereKey($plan->id)->firstOrFail()->grace_applies_from);
     }
 
     public function test_a_person_takes_the_best_standing_of_their_memberships_and_a_suspended_person_with_none_is_suspended(): void

@@ -63,7 +63,7 @@ final class EveryRecordTest extends ApiTestCase
         sort($own);
 
         $this->assertSame(['listGivenRoles', 'listPermissions', 'listRoles'], $asked, 'Each list whose permission a relationship could give.');
-        $this->assertSame(['readCurrentToken', 'requestFreshProof', 'revokeCurrentToken'], $own, 'Each acts on the token or the session in use.');
+        $this->assertSame(['listQueues', 'readCurrentToken', 'requestFreshProof', 'revokeCurrentToken'], $own, 'Each acts on the token or the session in use, or lists the queues given to the caller\'s roles.');
     }
 
     /**

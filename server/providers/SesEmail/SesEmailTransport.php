@@ -1,0 +1,342 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Providers\SesEmail;
+
+use App\Contracts\Capabilities\CallProof;
+use App\Contracts\Capabilities\DeliveryReports;
+use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\ProviderContext;
+use App\Contracts\Capabilities\ProviderFailure;
+use App\Contracts\Capabilities\ProviderTimedOut;
+use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SentMessage;
+use App\Contracts\Capabilities\WebhookReceiver;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\MessageChannel;
+use App\Support\Refusal;
+use Aws\Exception\AwsException;
+use Aws\Sns\Message as Notice;
+use Illuminate\Mail\Message;
+use Illuminate\Support\HtmlString;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Mime\Address;
+use Symfony\Component\Mime\Email;
+
+/**
+ * Email through Amazon SES (docs/design.md MSG-1, MSG-6, D157): the first message transport, and the
+ * receiver of the bounces and complaints SES publishes to one SNS topic.
+ *
+ * Sending goes through Laravel's mailer over its SES transport, built at each call from the provider's
+ * own settings ({@see AmazonClients}), to one person's address, from the address in the settings and
+ * with the configuration set they name. It carries email to a person and nothing else. A repeated
+ * idempotency key is answered from the provider's own store with what the first send answered, and
+ * sends nothing. A recipient or a message SES refuses is `noWorkingChannel`, so the core tries the next
+ * channel; anything else SES refuses, or settings that are not complete, is `unavailable`; SES that
+ * cannot be reached in time is a time-out fault.
+ *
+ * A notice is proven at the door ({@see NoticeProof}). A bounce or a complaint is proven and named by
+ * the message it is about, and processing hands each report to the core's {@see DeliveryReports}, which
+ * takes a report twice with no further effect. A subscription confirmation is proven by asking Amazon
+ * back, through SNS with the provider's own key: confirming it with the token it carries succeeds only
+ * for a token Amazon issued for the topic. Neither a message's body nor a notice's is ever logged, and
+ * no refusal or fault carries a secret or anything SES said in words of its own.
+ */
+final readonly class SesEmailTransport implements MessageTransport, WebhookReceiver
+{
+    /** The front of each store key under which a send is kept, by its idempotency key. */
+    private const string SENT = 'sent:';
+
+    /** SES's error codes that refuse the message or its recipient, as against the account or the call. */
+    private const array REFUSES_MESSAGE = ['MessageRejected', 'BadRequestException', 'InvalidParameterValue'];
+
+    /**
+     * @param  ProviderContext  $context  Its settings and its own store.
+     * @param  AmazonClients  $clients  Amazon's clients, from the settings.
+     * @param  NoticeProof  $proof  Proves a notice.
+     * @param  DeliveryReports  $reports  Takes the bounces and complaints.
+     * @param  ClockInterface  $clock  When a message is taken.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private ProviderContext $context,
+        private AmazonClients $clients,
+        private NoticeProof $proof,
+        private DeliveryReports $reports,
+        private ClockInterface $clock,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Ask SES for the account the key belongs to, which proves the key and the region and changes
+     * nothing, and say whether the account sends and is out of SES's sandbox (MSG-10).
+     */
+    #[\Override]
+    public function selfTest(): SelfTestOutcome
+    {
+        $settings = SesSettings::read($this->context->settings);
+        $refused = $settings->sendingRefusal();
+        if ($refused !== null) {
+            return new SelfTestOutcome(false, $refused->message);
+        }
+        try {
+            $account = $this->clients->ses($settings)->getAccount()->toArray();
+        } catch (AwsException $failed) {
+            return new SelfTestOutcome(false, $failed->isConnectionError()
+                ? 'Amazon SES could not be reached in the region set.'
+                : 'Amazon SES refused the call ('.self::codeOf($failed).'). Check the key, its policy and the region.');
+        }
+        $sending = ($account['SendingEnabled'] ?? false) === true;
+        $production = ($account['ProductionAccessEnabled'] ?? false) === true;
+        $quota = is_array($account['SendQuota'] ?? null) ? $account['SendQuota'] : [];
+        $detail = 'Amazon SES took the key. Sending is '.($sending ? 'on' : 'off').'. '
+            .($production ? 'The account is out of the sandbox.' : 'The account is still in the sandbox, so it sends only to verified addresses.')
+            .sprintf(' It may send %d messages a day and has sent %d in the last 24 hours.', (int) ($quota['Max24HourSend'] ?? 0), (int) ($quota['SentLast24Hours'] ?? 0));
+        $notices = $settings->noticeRefusal();
+
+        return new SelfTestOutcome($sending, $detail.($notices === null ? '' : ' Bounces and complaints cannot be heard yet: '.$notices));
+    }
+
+    /**
+     * Send one email to one person.
+     *
+     * @param  OutgoingMessage  $message  The message.
+     * @return SentMessage|Refusal A refusal with code `noWorkingChannel` for another channel, a shared
+     *                             place, an address that is not one, or a message SES refuses;
+     *                             `unavailable` for settings that are not complete or a refusal of SES's
+     *                             that is not about the message.
+     *
+     * @throws ProviderTimedOut When SES cannot be reached in time.
+     * @throws ProviderFailure When the mailer fails before SES is called.
+     */
+    #[\Override]
+    public function send(OutgoingMessage $message): SentMessage|Refusal
+    {
+        $address = $message->to->address;
+        if ($message->channel !== MessageChannel::Email || $address === null) {
+            return self::noWorkingChannel('This transport carries email to one person.');
+        }
+        $kept = $this->kept($message->idempotencyKey);
+        if ($kept !== null) {
+            return $kept;
+        }
+        if (filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
+            return self::noWorkingChannel('The recipient\'s address is not an email address.');
+        }
+        $settings = SesSettings::read($this->context->settings);
+        $refused = $settings->sendingRefusal();
+        if ($refused !== null) {
+            return $refused;
+        }
+        try {
+            $from = Address::create((string) $settings->fromAddress);
+        } catch (\InvalidArgumentException) {
+            return new Refusal(RefusalCode::Unavailable, 'The address messages come from is not an email address. Set it on the provider\'s settings.', 'The provider\'s settings are not complete.', ['fromAddress' => 'Not an email address.']);
+        }
+        $views = ['text' => new HtmlString($message->text)];
+        if ($message->html !== null) {
+            $views['html'] = new HtmlString($message->html);
+        }
+        try {
+            $sent = $this->clients->mailer($settings)->send($views, [], static function (Message $mail) use ($message, $address, $from): void {
+                $mail->from($from->getAddress(), $from->getName() === '' ? null : $from->getName())->to($address)->subject($message->subject ?? '');
+                $mail->getHeaders()->addTextHeader('Auto-Submitted', 'auto-generated');
+            });
+        } catch (TransportExceptionInterface $failed) {
+            return $this->refusalOf($failed);
+        }
+        $original = $sent?->getOriginalMessage();
+        $id = $original instanceof Email ? ($original->getHeaders()->get('X-SES-Message-ID')?->getBodyAsString() ?? '') : '';
+        $answer = new SentMessage($id, $this->clock->now());
+        $this->keep($message->idempotencyKey, $answer);
+
+        return $answer;
+    }
+
+    /**
+     * Prove a notice by its signature, then name the message it is about; a subscription confirmation
+     * is asked back.
+     *
+     * @param  IncomingCall  $call  The call as it arrived.
+     */
+    #[\Override]
+    public function prove(IncomingCall $call): CallProof|Refusal
+    {
+        $notice = $this->proof->prove($call, SesSettings::read($this->context->settings));
+        if (! $notice instanceof Notice) {
+            return $notice;
+        }
+        $recordKey = self::recordKeyOf($notice);
+
+        return $notice['Type'] === 'SubscriptionConfirmation' ? CallProof::askBack($recordKey) : CallProof::proven($recordKey);
+    }
+
+    /**
+     * Confirm a subscription to the topic in the settings, with the token the confirmation carries:
+     * Amazon takes it only when it issued it for that topic.
+     *
+     * @param  IncomingCall  $call  The call as stored.
+     * @return CallProof|Refusal A refusal with code `unavailable` when Amazon cannot be asked now.
+     */
+    #[\Override]
+    public function askBack(IncomingCall $call): CallProof|Refusal
+    {
+        $notice = NoticeProof::read($call->body);
+        if (is_string($notice) || $notice['Type'] !== 'SubscriptionConfirmation' || ! is_string($notice['Token'])) {
+            return CallProof::refused('Only a subscription confirmation is asked back.');
+        }
+        $settings = SesSettings::read($this->context->settings);
+        $topic = $settings->topicArn;
+        if ($topic === null || $notice['TopicArn'] !== $topic) {
+            return CallProof::refused('The confirmation is for a topic other than the one in the settings.');
+        }
+        $refused = $settings->callRefusal();
+        if ($refused !== null) {
+            return $refused;
+        }
+        try {
+            $this->clients->sns($settings)->confirmSubscription([
+                'TopicArn' => $topic,
+                'Token' => $notice['Token'],
+                'AuthenticateOnUnsubscribe' => 'true',
+            ]);
+        } catch (AwsException $failed) {
+            if ($failed->isConnectionError() || ($failed->getStatusCode() ?? 500) >= 500) {
+                return new Refusal(RefusalCode::Unavailable, 'Amazon\'s notice service could not be asked to confirm the subscription now.', 'The confirmation is held until it is replayed.');
+            }
+
+            return CallProof::refused('Amazon did not confirm the subscription ('.self::codeOf($failed).').');
+        }
+        $this->log->info('Subscription to the notice topic confirmed', ['provider' => $this->context->name]);
+
+        return CallProof::proven(self::recordKeyOf($notice));
+    }
+
+    /**
+     * Hand each bounce and complaint a notice reports to the core.
+     *
+     * @param  IncomingCall  $call  The call as stored.
+     * @return ProcessedCall|Refusal The core's refusal when it cannot take a report now.
+     */
+    #[\Override]
+    public function process(IncomingCall $call): ProcessedCall|Refusal
+    {
+        $notice = NoticeProof::read($call->body);
+        if (is_string($notice)) {
+            return new ProcessedCall('The call is not a notice, so nothing was done.');
+        }
+        if ($notice['Type'] === 'SubscriptionConfirmation') {
+            return new ProcessedCall('The subscription to the topic is confirmed.');
+        }
+        if ($notice['Type'] === 'UnsubscribeConfirmation') {
+            $this->log->warning('The notice topic\'s subscription has ended', ['provider' => $this->context->name]);
+
+            return new ProcessedCall('Amazon says the subscription to the topic has ended, so no bounce or complaint is heard until it is subscribed again.');
+        }
+        $delivery = DeliveryNotice::read(is_string($notice['Message']) ? $notice['Message'] : '');
+        if ($delivery === null) {
+            return new ProcessedCall('The notice is not one of SES\'s about a message, so nothing was done.');
+        }
+        foreach ($delivery->reports as $report) {
+            $taken = $this->reports->record($report);
+            if ($taken instanceof Refusal) {
+                return $taken;
+            }
+        }
+
+        return new ProcessedCall(sprintf('SES reported a %s about one message, for %d address(es).', strtolower($delivery->kind), count($delivery->reports)));
+    }
+
+    /**
+     * The record a notice is about: the message an SES event names, else the notice itself.
+     *
+     * @param  Notice  $notice  The notice.
+     */
+    private static function recordKeyOf(Notice $notice): string
+    {
+        $delivery = $notice['Type'] === 'Notification' && is_string($notice['Message']) ? DeliveryNotice::read($notice['Message']) : null;
+        $key = $delivery->messageId ?? (is_string($notice['MessageId']) ? $notice['MessageId'] : '');
+
+        return mb_substr($key, 0, CallProof::RECORD_KEY_MAX_LENGTH);
+    }
+
+    /**
+     * What the first send under an idempotency key answered; null when there was none.
+     *
+     * @param  string  $idempotencyKey  The key.
+     */
+    private function kept(string $idempotencyKey): ?SentMessage
+    {
+        $kept = $this->context->store->get(self::SENT.$idempotencyKey);
+        if (! is_array($kept) || ! is_string($kept['id'] ?? null) || ! is_string($kept['at'] ?? null)) {
+            return null;
+        }
+
+        return new SentMessage($kept['id'], new \DateTimeImmutable($kept['at']));
+    }
+
+    /**
+     * Keep what a send answered, under its idempotency key, in the caller's transaction, as every write to
+     * the store is made.
+     *
+     * @param  string  $idempotencyKey  The key.
+     * @param  SentMessage  $sent  The answer.
+     */
+    private function keep(string $idempotencyKey, SentMessage $sent): void
+    {
+        $this->context->store->put(self::SENT.$idempotencyKey, ['id' => $sent->providerMessageId, 'at' => $sent->sentAt->format(\DateTimeInterface::RFC3339_EXTENDED)]);
+    }
+
+    /**
+     * The refusal of a send SES did not take.
+     *
+     * @param  TransportExceptionInterface  $failed  What the mailer threw.
+     *
+     * @throws ProviderTimedOut When SES could not be reached in time.
+     * @throws ProviderFailure When the mailer failed before SES was called.
+     */
+    private function refusalOf(TransportExceptionInterface $failed): Refusal
+    {
+        $amazon = $failed->getPrevious();
+        if (! $amazon instanceof AwsException) {
+            throw new ProviderFailure('Laravel\'s mailer failed before Amazon SES was called.');
+        }
+        if ($amazon->isConnectionError()) {
+            throw new ProviderTimedOut('Amazon SES could not be reached in time.');
+        }
+        $code = self::codeOf($amazon);
+        if (in_array($code, self::REFUSES_MESSAGE, true)) {
+            return self::noWorkingChannel("Amazon SES refused the message ({$code}).");
+        }
+
+        return new Refusal(RefusalCode::Unavailable, "Amazon SES did not take the message ({$code}).", 'The outside system refused the call for a reason that is not about the message.');
+    }
+
+    /**
+     * Amazon's own code for what it refused, which carries nothing of the call.
+     *
+     * @param  AwsException  $failed  Its refusal.
+     */
+    private static function codeOf(AwsException $failed): string
+    {
+        $code = $failed->getAwsErrorCode();
+
+        return is_string($code) && preg_match('/^[A-Za-z0-9.]{1,100}$/', $code) === 1 ? $code : 'an error with no code';
+    }
+
+    /**
+     * The refusal of a message this transport cannot carry.
+     *
+     * @param  string  $why  Why, for the developer.
+     */
+    private static function noWorkingChannel(string $why): Refusal
+    {
+        return new Refusal(RefusalCode::NoWorkingChannel, 'This email could not be delivered to that address.', $why);
+    }
+}

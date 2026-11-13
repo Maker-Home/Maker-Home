@@ -11,11 +11,13 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Announces the changes of standing the dates have made true (docs/design.md MEM-6, section 6.3):
- * started, grace, lapsed, paused and resumed, each once. It decides nothing and stores no standing;
- * standing is right whether or not it has run. Safe to run twice: a change already announced is not
- * announced again. The memberships part's service provider schedules it daily; it takes no parameters,
- * so a person may also schedule it. It is not a queued job: the scheduler runs it in the tick.
+ * Announces the changes of standing the dates have made true (docs/design.md MEM-6, section 6.3, R67):
+ * started, grace, lapsed, paused, resumed and ended, each once. It decides nothing and stores no
+ * standing; standing is right whether or not it has run. Safe to run twice: a change already announced
+ * is not announced again, and a run after days without one announces what those days made true. The
+ * memberships part's service provider schedules it daily at midnight in the organization's time zone,
+ * when the organization's day turns; it takes no parameters, so a person may also schedule it. It is
+ * not a queued job: the scheduler runs it in the tick.
  */
 final readonly class AnnounceStandingChanges implements SchedulableJob
 {
@@ -34,7 +36,7 @@ final readonly class AnnounceStandingChanges implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Announces each membership that started, entered grace, lapsed, was paused or resumed in the last week, once.';
+        return 'Announces each membership that started, entered grace, lapsed, was paused, resumed or ended, once.';
     }
 
     /**
@@ -68,6 +70,6 @@ final readonly class AnnounceStandingChanges implements SchedulableJob
     public function handle(MembershipAnnouncements $announcements, LoggerInterface $log): void
     {
         $announced = $announcements->announceChanges();
-        $log->info('Membership standing changes announced', ['announced' => $announced, 'lookBackDays' => MembershipAnnouncements::LOOK_BACK_DAYS]);
+        $log->info('Membership standing changes announced', ['announced' => $announced]);
     }
 }

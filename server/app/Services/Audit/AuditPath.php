@@ -50,7 +50,8 @@ use Psr\Clock\ClockInterface;
  * referred record's public id, never as a row key ({@see AuditReference}). The entries are written at commit by {@see AuditChainWriter}, so a
  * rolled-back change leaves none.
  *
- * It also removes the values kept apart from a record's entries (AUD-8), which is itself recorded.
+ * It also removes the values kept apart from a record's entries (AUD-8), which is itself recorded, and
+ * records a sensitive reading of a record (AUD-2).
  */
 final readonly class AuditPath
 {
@@ -312,6 +313,37 @@ final readonly class AuditPath
         ));
 
         return count($removedRows);
+    }
+
+    /**
+     * Record that a record was read where its reading is recorded (AUD-2), such as an admin opening
+     * another person's record: an entry of the kind `sensitiveRead`, by whoever is acting, naming the
+     * record and no field or value. It is written at commit like any other entry, so a read whose call is
+     * refused or fails records nothing.
+     *
+     * @param  Model  $model  The record read, which implements {@see AuditedRecord}.
+     *
+     * @throws AuditPathViolation Outside a transaction, with nobody acting, or for a model that is not a record.
+     */
+    public function recordSensitiveRead(Model $model): void
+    {
+        $record = $this->recordOf($model);
+        $connection = $this->connectionOf($model);
+        $actor = $this->requireContext($connection);
+        $publicId = $model->getAttribute('public_id');
+        if (! is_string($publicId) || $publicId === '') {
+            throw new AuditPathViolation($model::class.' was read without its public id, so its entry could not name the record.');
+        }
+        $connection->holdAuditEntry(new PendingEntry(
+            AuditEntryKind::SensitiveRead,
+            AuditAction::Read,
+            $actor,
+            $this->now(),
+            $record->auditRecordKind(),
+            $publicId,
+            $this->tableOf($model),
+            [],
+        ));
     }
 
     /**

@@ -5,17 +5,20 @@ declare(strict_types=1);
 namespace App\Services\Integrations;
 
 use App\Contracts\NamedLock;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ProviderState;
 use App\Models\Integrations\ProviderRecord;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\PublicId;
+use App\Support\Refusal;
 use Illuminate\Database\QueryException;
 
 /**
  * The providers' records (docs/design.md INT-15, SEC-25): the one place they are made, read and changed.
  * A record is made the first time an admin changes its provider, inside that operation's transaction,
  * under the id the provider was listed under. While the table's migration is pending no provider has a
- * record, so the folders are still listed.
+ * record, so the folders are still listed. Giving a provider a state it is handed in also records the
+ * version and the fingerprint of its manifest as accepted (SEC-25).
  */
 final readonly class ProviderRecords
 {
@@ -76,16 +79,16 @@ final readonly class ProviderRecords
      * with its actor set.
      *
      * @param  InstalledProvider  $provider  The provider.
-     *
-     * @throws \RuntimeException When another first change of it holds it past the wait.
+     * @return ProviderRecord|Refusal A refusal with code `unavailable` when another first change of it
+     *                                holds it past the wait.
      */
-    public function ensure(InstalledProvider $provider): ProviderRecord
+    public function ensure(InstalledProvider $provider): ProviderRecord|Refusal
     {
         if ($provider->recordId !== null) {
             return ProviderRecord::query()->findOrFail($provider->recordId);
         }
         if (! $this->locks->takeForTransaction('providers.record:'.$provider->name(), self::LOCK_WAIT_SECONDS)) {
-            throw new \RuntimeException("Another change of the provider {$provider->name()} is still being made.");
+            return new Refusal(RefusalCode::Unavailable, "Another change of the {$provider->name()} provider is still being made. Try again shortly.", 'Another first change of the provider held its record past the wait.');
         }
         $record = ProviderRecord::query()->where('name', $provider->name())->first();
         if ($record !== null) {
@@ -98,17 +101,22 @@ final readonly class ProviderRecords
     }
 
     /**
-     * Give a provider's record a state. The caller is inside the operation's transaction, with its actor set.
+     * Give a provider's record a state, and for a state it is handed in, accept its folder as it is now.
+     * The caller is inside the operation's transaction, with its actor set.
      *
      * @param  ProviderRecord  $record  The record.
      * @param  ProviderState  $state  The state.
+     * @param  InstalledProvider  $provider  The provider, with its folder as it is now.
      */
-    public function changeState(ProviderRecord $record, ProviderState $state): void
+    public function changeState(ProviderRecord $record, ProviderState $state, InstalledProvider $provider): void
     {
-        if ($record->state === $state) {
-            return;
-        }
         $record->state = $state;
-        $record->save();
+        if ($state->isHanded()) {
+            $record->manifest_version = $provider->manifest->version;
+            $record->manifest_hash = $provider->manifestHash;
+        }
+        if ($record->isDirty()) {
+            $record->save();
+        }
     }
 }

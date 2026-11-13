@@ -36,6 +36,7 @@ enum RefusalCode: string
     case OwnRoles = 'ownRoles';
     case LastSystemAdmin = 'lastSystemAdmin';
     case RoleStillHeld = 'roleStillHeld';
+    case RoleAlreadyHeld = 'roleAlreadyHeld';
     case GuardianNotAdult = 'guardianNotAdult';
     case NotUnder18 = 'notUnder18';
     case PermissionNotHeld = 'permissionNotHeld';
@@ -53,4 +54,5 @@ enum RefusalCode: string
     case NotStructured = 'notStructured';
     case OwnAddress = 'ownAddress';
     case HouseholdConflict = 'householdConflict';
+    case PauseNotAllowed = 'pauseNotAllowed';
 }

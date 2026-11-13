@@ -19,7 +19,8 @@ use App\Support\PublicId;
  * A membership, as the API gives it (docs/design.md MEM-6, MEM-11, MIG-25): one person's holding of a
  * plan over time. Its dates are records; its start and paid-through day are derived from its spans and
  * its standing from them, its pauses, its plan's grace period and its holder's suspensions, when it is
- * asked. Every field is the holder's account.
+ * asked. Every field is the holder's account; of its assignment, the reason and who assigned it are the
+ * admin class (SEC-10).
  */
 final readonly class Membership implements PersonRecordAnswer
 {
@@ -64,7 +65,7 @@ final readonly class Membership implements PersonRecordAnswer
         $membership = $view->membership;
         $assignment = null;
         if ($membership->assignment_kind !== null && $view->assignedById !== null) {
-            $assignment = new MembershipAssignment($membership->assignment_kind, (string) $membership->assignment_reason, $view->assignedById);
+            $assignment = new MembershipAssignment($membership->assignment_kind, (string) $membership->assignment_reason, $view->assignedById, $view->holder->publicId());
         }
 
         return new self(

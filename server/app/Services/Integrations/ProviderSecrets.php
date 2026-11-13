@@ -6,19 +6,24 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Settings\ReencryptableStore;
 use App\Models\Integrations\ProviderSetting;
+use App\Models\Integrations\ProviderStoreEntry;
 use App\Support\Settings\StoredSecret;
 
 /**
- * The providers' secret settings as a re-encryptable store (docs/design.md SEC-64): each one is named by
- * its stored value's public id and encrypted again through {@see ProviderSettingValues}, under its row's
- * lock.
+ * The providers' secrets as a re-encryptable store (docs/design.md SEC-64): their secret settings and the
+ * secrets they keep in their own stores. Each is named by its row's public id and encrypted again, under
+ * its row's lock, through {@see ProviderSettingValues} or {@see ProviderStores}, whichever holds it.
  */
 final readonly class ProviderSecrets implements ReencryptableStore
 {
     /**
-     * @param  ProviderSettingValues  $values  The stored values.
+     * @param  ProviderSettingValues  $values  The stored settings.
+     * @param  ProviderStores  $stores  The providers' own stores.
      */
-    public function __construct(private ProviderSettingValues $values) {}
+    public function __construct(
+        private ProviderSettingValues $values,
+        private ProviderStores $stores,
+    ) {}
 
     /**
      * What the store holds.
@@ -37,10 +42,16 @@ final readonly class ProviderSecrets implements ReencryptableStore
     #[\Override]
     public function underOldKeys(): array
     {
-        return array_map(
-            static fn (ProviderSetting $row): StoredSecret => new StoredSecret($row->public_id, StoredSecret::keysOf((string) $row->encrypted_value)),
-            $this->values->secretsUnderOldKeys(),
-        );
+        return [
+            ...array_map(
+                static fn (ProviderSetting $row): StoredSecret => new StoredSecret($row->public_id, StoredSecret::keysOf((string) $row->encrypted_value)),
+                $this->values->secretsUnderOldKeys(),
+            ),
+            ...array_map(
+                static fn (ProviderStoreEntry $entry): StoredSecret => new StoredSecret($entry->public_id, StoredSecret::keysOf((string) $entry->encrypted_value)),
+                $this->stores->secretsUnderOldKeys(),
+            ),
+        ];
     }
 
     /**
@@ -60,6 +71,6 @@ final readonly class ProviderSecrets implements ReencryptableStore
     #[\Override]
     public function reencrypt(StoredSecret $secret): bool
     {
-        return $this->values->reencrypt($secret->id);
+        return $this->values->reencrypt($secret->id) || $this->stores->reencrypt($secret->id);
     }
 }

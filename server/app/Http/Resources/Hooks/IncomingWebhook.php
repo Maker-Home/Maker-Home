@@ -23,7 +23,8 @@ final readonly class IncomingWebhook
      * @param  IncomingWebhookState  $state  Where its processing stands; a call that was not proven is refused.
      * @param  int  $attempts  How many times it was tried.
      * @param  ?string  $lastError  What its last try failed with, or why it was refused.
-     * @param  ?string  $body  The stored message, as it arrived; left out in a list.
+     * @param  ?string  $body  The stored message, as it arrived; left out in a list, and null for a refused
+     *                         call whose body was too large to keep.
      */
     public function __construct(
         public PublicId $id,
@@ -51,7 +52,7 @@ final readonly class IncomingWebhook
             $row->state,
             $row->attempts,
             $row->lastError,
-            $withBody ? mb_scrub($row->body, 'UTF-8') : null,
+            $withBody && $row->body !== null ? mb_scrub($row->body, 'UTF-8') : null,
         );
     }
 }

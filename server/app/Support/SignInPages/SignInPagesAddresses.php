@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\SignInPages;
+
+use App\Support\SignIn\SignInPageAddresses;
+
+/**
+ * The paths of the server's sign-in pages (docs/design.md API-13, R37), and the full address of a link
+ * the pages send, on the server's own address, which is set at install.
+ *
+ * A link's address carries its secret on one path only, which the pages answer by keeping the link in
+ * the browser's session and sending the browser on to a page whose address carries no secret (SEC-32).
+ */
+final readonly class SignInPagesAddresses
+{
+    /** The sign-in page. */
+    public const string SIGN_IN = '/signIn';
+
+    /** Where the browser goes once signed in when nothing else waits for it. */
+    public const string SECURITY = '/signIn/security';
+
+    /** Where a link's secret arrives, followed by the secret. */
+    public const string LINK = '/signIn/links/';
+
+    /** The page an emailed sign-in link opens. */
+    public const string EMAILED_LINK = '/signIn/emailedLink';
+
+    /** The page where a new password is chosen, from a set-up link or a reset link. */
+    public const string NEW_PASSWORD = '/signIn/newPassword';
+
+    /** The page that confirms a new sign-in address. */
+    public const string CONFIRM_ADDRESS = '/signIn/confirmAddress';
+
+    /** The page that says a new sign-in address is confirmed. */
+    public const string ADDRESS_CONFIRMED = '/signIn/addressConfirmed';
+
+    /** The page every request for a link is answered with. */
+    public const string LINK_SENT = '/signIn/linkSent';
+
+    /** The page that asks for a reset link. */
+    public const string RESET = '/signIn/reset';
+
+    /** The page that signs out, and says so. */
+    public const string SIGN_OUT = '/signIn/signOut';
+
+    /** The page that says a link does not work. */
+    public const string LINK_NOT_WORKING = '/signIn/linkNotWorking';
+
+    /** The page that says a second factor cannot be checked yet. */
+    public const string SECOND_FACTOR_UNAVAILABLE = '/signIn/secondFactorUnavailable';
+
+    /** Where a fresh proof is given, followed by the proof's id: the address the sign-in part gives out. */
+    public const string FRESH_PROOF = SignInPageAddresses::FRESH_PROOF_PATH;
+
+    /** The page an emailed link for a fresh proof opens. */
+    public const string FRESH_PROOF_LINK = '/signIn/freshProofLink';
+
+    /**
+     * @param  string  $serverAddress  The server's address, with its scheme.
+     */
+    public function __construct(private string $serverAddress) {}
+
+    /**
+     * The full address of a link, carrying its secret.
+     *
+     * @param  string  $secret  The link's secret.
+     */
+    public function link(#[\SensitiveParameter] string $secret): string
+    {
+        return rtrim($this->serverAddress, '/').self::LINK.$secret;
+    }
+}

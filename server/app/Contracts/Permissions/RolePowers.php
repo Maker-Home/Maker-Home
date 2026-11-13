@@ -12,7 +12,8 @@ use App\Support\Api\Caller;
  * has set up a second factor, and lapse a set time after it was last proven in the session, and sooner
  * when idle; outside that the session is a member's session. The permission function asks this before
  * it counts any role, and answers `secondFactorNeeded` where only a role would have given the
- * permission.
+ * permission. The second factor part binds the one real answer with `singleton()`, and nothing stands in
+ * for it: an application without that binding cannot make the permission function.
  */
 interface RolePowers
 {

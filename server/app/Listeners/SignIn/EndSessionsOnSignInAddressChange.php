@@ -18,7 +18,9 @@ use App\Support\Hooks\HookAnnouncement;
  * Their personal tokens go on, as they do through a change of password (API-18, D177). Where the hook
  * names the sign-in session the person made the change in (`signInSessionId`), that one is kept, since
  * SEC-21 ends every other; a change made for the person by someone else names none, and ends them all.
- * It runs in a worker, as the system, and running it twice ends nothing the first did not.
+ * It ends only the sessions made at or before the hook happened, so a late or retried run never ends one
+ * made after the change. It runs in a worker, as the system, and running it twice ends nothing the first
+ * did not.
  */
 final readonly class EndSessionsOnSignInAddressChange implements HookListener
 {
@@ -50,6 +52,6 @@ final readonly class EndSessionsOnSignInAddressChange implements HookListener
         }
         $keptId = $hook->ids['signInSessionId'] ?? null;
         $kept = $keptId === null ? null : $this->sessions->find($keptId);
-        $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::SignInAddressChanged, $kept?->person_id === $person->id ? $kept : null);
+        $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::SignInAddressChanged, $kept?->person_id === $person->id ? $kept : null, $hook->happenedAt);
     }
 }

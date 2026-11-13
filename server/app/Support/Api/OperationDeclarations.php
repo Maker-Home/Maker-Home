@@ -161,7 +161,7 @@ final readonly class OperationDeclarations
 
     /**
      * The permission declaration: one key, or `public`, and for an operation on the caller's own records
-     * alone `ownRecords` after the key.
+     * alone, or on the records given to the caller's roles alone, `ownRecords` after the key.
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
@@ -177,7 +177,7 @@ final readonly class OperationDeclarations
         }
         $ownRecords = count($values) === 2 && $values[1] === CheckPermission::OWN_RECORDS;
         $permission = $this->one(Permission::class, $ownRecords ? [$values[0]] : $values, 'permission', $problems);
-        if ($ownRecords && $permission !== null && ! in_array(Relationship::Own, $permission->relationships(), true)) {
+        if ($ownRecords && $permission !== null && array_intersect([Relationship::Own->value, Relationship::QueueRole->value], array_map(static fn (Relationship $relationship): string => $relationship->value, $permission->relationships())) === []) {
             $problems[] = "declares {$permission->value} for own records alone, which the relationship own does not give";
         }
 

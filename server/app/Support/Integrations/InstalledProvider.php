@@ -13,7 +13,8 @@ use App\Support\Refusal;
 /**
  * A provider whose folder is in place (docs/design.md INT-2, INT-12, INT-15): its manifest, its id, the
  * state an admin gave it, and whether it fits the contracts this server has. A provider that does not
- * fit is still listed, so an admin sees why it is refused, and the registry hands it to nobody.
+ * fit is still listed, so an admin sees why it is refused, and the registry hands it to nobody. So is one
+ * whose folder has changed since an admin last accepted it (SEC-25): giving it a state again accepts it.
  */
 final readonly class InstalledProvider
 {
@@ -22,7 +23,10 @@ final readonly class InstalledProvider
      * @param  PublicId  $id  Its id: its record's, or, before it has one, the one its record will get.
      * @param  ProviderState  $state  Its state; off until an admin first changes it.
      * @param  ?int  $recordId  The row key of its record; null before it has one. Never leaves the server.
-     * @param  ?string  $unfit  Why it does not fit the contracts, for an admin; null when it fits.
+     * @param  ?string  $unfit  Why it does not fit, for an admin; null when it fits.
+     * @param  string  $manifestHash  The SHA-256 of the manifest in its folder now, in hex.
+     * @param  bool  $updateWaiting  Whether the only reason it does not fit is that its folder changed
+     *                               since an admin accepted it.
      */
     public function __construct(
         public ProviderManifest $manifest,
@@ -30,6 +34,8 @@ final readonly class InstalledProvider
         public ProviderState $state,
         public ?int $recordId,
         public ?string $unfit,
+        public string $manifestHash = '',
+        public bool $updateWaiting = false,
     ) {}
 
     /**
@@ -53,7 +59,9 @@ final readonly class InstalledProvider
 
         return new Refusal(
             RefusalCode::InterfaceVersionMismatch,
-            "The provider {$this->manifest->name} was built for another version of its interface, and cannot be used until it is updated.",
+            $this->updateWaiting
+                ? "The provider {$this->manifest->name} has changed since an admin accepted it, and cannot be used until an admin gives it its state again."
+                : "The provider {$this->manifest->name} was built for another version of its interface, and cannot be used until it is updated.",
             $this->unfit,
         );
     }
@@ -89,9 +97,12 @@ final readonly class InstalledProvider
      *
      * @param  ProviderState  $state  The state.
      * @param  int  $recordId  Its record's row key.
+     * @param  bool  $accepted  Whether an admin has just accepted its folder as it is now.
      */
-    public function withRecord(ProviderState $state, int $recordId): self
+    public function withRecord(ProviderState $state, int $recordId, bool $accepted = false): self
     {
-        return new self($this->manifest, $this->id, $state, $recordId, $this->unfit);
+        $waiting = $this->updateWaiting && ! $accepted;
+
+        return new self($this->manifest, $this->id, $state, $recordId, $this->updateWaiting && ! $waiting ? null : $this->unfit, $this->manifestHash, $waiting);
     }
 }

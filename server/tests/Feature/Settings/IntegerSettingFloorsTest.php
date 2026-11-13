@@ -6,6 +6,7 @@ namespace Tests\Feature\Settings;
 
 use App\Enums\SettingType;
 use App\Services\Database\DiskGuard;
+use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Tests\TestCase;
@@ -18,7 +19,7 @@ use Tests\TestCase;
 final class IntegerSettingFloorsTest extends TestCase
 {
     /** The whole-number settings for which nothing, 0, is a value the part works with. */
-    private const array ZERO_WORKS = [DiskGuard::MARGIN_SETTING];
+    private const array ZERO_WORKS = [DiskGuard::MARGIN_SETTING, IncomingWebhookSettings::REFUSED_BODY_BYTES];
 
     public function test_every_declared_whole_number_refuses_what_its_part_cannot_work_with(): void
     {

@@ -11,7 +11,7 @@ final readonly class OutboundAnswer
 {
     /**
      * @param  ?int  $status  The HTTP status; null when there was no answer.
-     * @param  ?string  $failure  Why there was no answer, or why it was cut off, for the log: `noAnswer`,
+     * @param  ?string  $failure  Why there was no answer, or why it was cut off, for the log: `noAnswer`, `error`,
      *                            `tooLarge`; null when the address answered whole.
      *
      * @throws \InvalidArgumentException When it has neither a status nor a failure.

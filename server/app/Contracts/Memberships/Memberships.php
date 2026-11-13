@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Memberships;
 
 use App\Enums\Memberships\AssignmentKind;
+use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
@@ -16,15 +17,17 @@ use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 
 /**
- * Writing memberships (docs/design.md MEM-6, MEM-8, MEM-11, MIG-14, MIG-25): the one way a membership is
- * opened, given a paid span, paused or resumed. Each write is audited and runs in a transaction of its
- * own, or in the caller's.
+ * Writing memberships (docs/design.md MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one way a
+ * membership is opened, given a paid span, paused, resumed or handed to another biller. Each write is
+ * audited and runs in a transaction of its own, or in the caller's.
  *
  * One biller per membership: while the import source bills a membership, its dates are written here only
- * by the import, run as an import, and by an admin's assignment; every other writer is refused with
- * `inChargeElsewhere`, and the import is refused the same way on a membership this system bills. The
- * guard is on the unattended path and has no override. A membership of the import source is opened only
- * by the import. A write about a person merged into another throws {@see RecordGone}.
+ * by the import, run as an import; every other writer is refused with `inChargeElsewhere`, and the import
+ * is refused the same way on a membership this system bills. Every write an import run makes is the
+ * import's, whatever writer it names. The guard reads who bills the membership as stored when the write
+ * is made, and is on the unattended path with no override. A membership of the import source is opened
+ * only by the import. A membership keeps the day its present biller took charge of it. A write about a
+ * person merged into another throws {@see RecordGone}.
  */
 interface Memberships
 {
@@ -44,7 +47,8 @@ interface Memberships
     /**
      * Assign a membership without charge (MEM-11): opened and given one span from today, to its end
      * where one is set, with the kind, the reason and who assigned it. `membership.started` is announced.
-     * On a plan that needs approval the admin's assignment is that approval.
+     * On a plan that needs approval the admin's assignment is that approval. On a family plan it covers
+     * the holder's household, and is refused where the household holds more people than the plan covers.
      *
      * @param  Person  $holder  Who is given it.
      * @param  Plan  $plan  The plan.
@@ -52,7 +56,9 @@ interface Memberships
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  ?string  $endsOn  The last day it runs, `Y-m-d`, today or later; null for no end.
      * @param  Person  $by  The admin who assigns it.
-     * @return Membership|Refusal A refusal with code `malformed` naming `endsOn` when it is before today.
+     * @return Membership|Refusal A refusal: `malformed` naming `endsOn` when it is before today, or
+     *                            `stillDependedOn` on a family plan that covers fewer people than the
+     *                            holder's household holds, naming both counts.
      *
      * @throws RecordGone When either person was merged into another.
      */
@@ -64,7 +70,7 @@ interface Memberships
      * @param  Membership  $membership  The membership.
      * @param  string  $startsOn  Its first day, `Y-m-d`.
      * @param  ?string  $paidThrough  Its last paid day, on or after the first; null for no end.
-     * @param  MembershipWriter  $writer  What records it: the import, an assignment or a payment.
+     * @param  MembershipWriter  $writer  What records it: the import, an assignment or a payment; an import run's write is the import's.
      * @return MembershipPeriod|Refusal A refusal: `inChargeElsewhere` from the biller guard, or `malformed`
      *                                  when the last day is before the first.
      */
@@ -78,9 +84,11 @@ interface Memberships
      * @param  ?string  $resumesOn  The first day not paused, after the first; null to hold until resumed.
      * @param  string  $reason  Why.
      * @param  ?Person  $by  Who asked; null for a pause the import brings.
-     * @param  MembershipWriter  $writer  What writes it: a pause asked for here, or the import.
-     * @return MembershipPause|Refusal A refusal: `inChargeElsewhere` from the biller guard, or `malformed`
-     *                                 when it resumes before it starts.
+     * @param  MembershipWriter  $writer  What writes it: a pause asked for here, or the import; an import run's write is the import's.
+     * @return MembershipPause|Refusal A refusal: `inChargeElsewhere` from the biller guard, `malformed`
+     *                                 when it resumes before it starts, or `pauseNotAllowed` when the
+     *                                 plan does not allow a pause; a pause the import brings is not
+     *                                 refused for that.
      */
     public function pause(Membership $membership, string $startsOn, ?string $resumesOn, string $reason, ?Person $by, MembershipWriter $writer = MembershipWriter::Pause): MembershipPause|Refusal;
 
@@ -95,6 +103,17 @@ interface Memberships
      *                      is before the pause starts.
      */
     public function resume(MembershipPause $pause, string $resumesOn, MembershipWriter $writer = MembershipWriter::Pause): true|Refusal;
+
+    /**
+     * Hand a membership to another biller (MIG-14): the one place who bills a membership changes, with
+     * today as the day the new biller took charge (R66). The step that hands a membership over calls
+     * it, and stopping the renewal at the other system is that step's. Handing it to the biller it has
+     * already changes nothing.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  MembershipBiller  $to  Who bills it from today.
+     */
+    public function changeBiller(Membership $membership, MembershipBiller $to): true;
 
     /**
      * A membership by its public id, or null.

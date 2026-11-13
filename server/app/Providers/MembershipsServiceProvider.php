@@ -17,6 +17,7 @@ use App\Services\Memberships\MembershipService;
 use App\Services\Memberships\PlanPathResolver;
 use App\Services\Memberships\PlanService;
 use App\Services\Memberships\StandingService;
+use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
@@ -25,8 +26,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The memberships part (docs/design.md MEM-3, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25): plans, memberships
- * and their paid spans and pauses, standing derived for any moment, and the daily announcement of what
- * the dates make true.
+ * and their paid spans and pauses, standing derived for any moment, and the announcement of what the
+ * dates make true, daily as the organization's day turns.
  *
  * It binds the writer and the standing by the contracts later parts call, resolves the path parameters
  * `planId` and `membershipId`, registers its holder of references to people for a merge, and registers
@@ -61,8 +62,9 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(MembershipReferenceHolder::class));
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceStandingChanges::class);
-        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
-            $schedule->job(AnnounceStandingChanges::class)->name(AnnounceStandingChanges::key())->daily();
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->job(AnnounceStandingChanges::class)->name(AnnounceStandingChanges::key())->daily()
+                ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
         });
     }
 }

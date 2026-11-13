@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\SignIn\FreshProofs;
-use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
+use App\Models\SignIn\FreshProof as FreshProofRecord;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\ClientService;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +24,7 @@ final class ClientOperationsTest extends SignInTestCase
 {
     public function test_registering_a_client_asks_a_proof_each_time_and_shows_the_secret_once(): void
     {
-        $admin = $this->admin(Permission::SystemClientManage);
+        $admin = $this->admin();
         $body = ['name' => 'Sample frontend', 'returnAddresses' => ['https://frontend.example.org/signedIn']];
         $this->callOperation('POST', '/api/v1/clients', $body, $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
         $this->prove($admin, 'registerClient', []);
@@ -44,7 +44,7 @@ final class ClientOperationsTest extends SignInTestCase
 
     public function test_clients_are_listed_and_read_and_the_personal_tokens_client_is_neither(): void
     {
-        $viewer = $this->admin(Permission::SystemClientView);
+        $viewer = $this->admin();
         $client = $this->callers->client();
         $this->callers->withPersonalToken();
         $personalClient = $this->app->make(ClientService::class)->personalAccessClient();
@@ -63,7 +63,7 @@ final class ClientOperationsTest extends SignInTestCase
 
     public function test_changing_a_client_asks_a_proof_for_that_client_and_changes_what_is_sent(): void
     {
-        $admin = $this->admin(Permission::SystemClientManage);
+        $admin = $this->admin();
         $client = $this->callers->client();
         $other = $this->callers->client();
         $path = '/api/v1/clients/'.$client['client']->public_id;
@@ -77,11 +77,14 @@ final class ClientOperationsTest extends SignInTestCase
         $this->assertSame(1, $this->entries('client', $client['client']->public_id, 'updated'));
     }
 
-    public function test_a_removed_client_is_found_no_more(): void
+    public function test_removing_a_client_asks_a_proof_each_time_and_it_is_found_no_more(): void
     {
-        $admin = $this->admin(Permission::SystemClientManage, Permission::SystemClientView);
+        $admin = $this->admin();
         $client = $this->callers->client();
         $path = '/api/v1/clients/'.$client['client']->public_id;
+        $this->callOperation('DELETE', $path, headers: $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->assertFalse((bool) DB::table('oauth_clients')->where('public_id', $client['client']->public_id)->value('revoked'));
+        $this->prove($admin, 'removeClient', ['clientId' => $client['client']->public_id]);
 
         $response = $this->callOperation('DELETE', $path, headers: $admin['headers']);
 
@@ -94,7 +97,7 @@ final class ClientOperationsTest extends SignInTestCase
     public function test_each_refuses_a_caller_without_the_permission_and_an_undeclared_field(): void
     {
         $plain = $this->callers->signedIn();
-        $admin = $this->admin(Permission::SystemClientManage, Permission::SystemClientView);
+        $admin = $this->admin();
         $client = $this->callers->client();
         $path = '/api/v1/clients/'.$client['client']->public_id;
 
@@ -112,26 +115,96 @@ final class ClientOperationsTest extends SignInTestCase
         $this->callOperation('GET', $path, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('name', $client['client']->name);
     }
 
+    public function test_a_return_address_is_https_with_no_fragment_no_user_part_and_no_loopback_ip_where_a_client_is_registered_or_changed(): void
+    {
+        $admin = $this->admin();
+        $client = $this->callers->client();
+        $refused = [
+            'http://frontend.example.org/signedIn',
+            'https://frontend.example.org/signedIn#there',
+            'https://someone@frontend.example.org/signedIn',
+            'https://someone:secret@frontend.example.org/signedIn',
+            'https://127.0.0.1:8000/back',
+            'https://127.1.2.3/back',
+            'https://[::1]:8000/back',
+            'https://[::ffff:127.0.0.1]/back',
+            'custom-scheme://frontend.example.org/signedIn',
+        ];
+
+        foreach ($refused as $address) {
+            $this->prove($admin, 'registerClient', []);
+            $this->callOperation('POST', '/api/v1/clients', ['name' => 'Refused', 'returnAddresses' => [$address]], $admin['headers'])
+                ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['returnAddresses.0']]]);
+            $this->prove($admin, 'changeClient', ['clientId' => $client['client']->public_id]);
+            $this->callOperation('PATCH', '/api/v1/clients/'.$client['client']->public_id, ['returnAddresses' => [$address]], $admin['headers'])
+                ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['returnAddresses.0']]]);
+        }
+        $this->prove($admin, 'registerClient', []);
+        $this->callOperation('POST', '/api/v1/clients', ['name' => 'Development frontend', 'returnAddresses' => ['https://frontend.localhost:8191/signIn/return']], $admin['headers'])
+            ->assertStatus(201)->assertJsonPath('client.returnAddresses', ['https://frontend.localhost:8191/signIn/return']);
+        $this->assertSame([$client['returnAddress']], (new Client)->newQuery()->whereKey($client['client']->public_id)->firstOrFail()->redirect_uris);
+    }
+
+    public function test_the_authorization_address_refuses_a_registered_address_at_another_port(): void
+    {
+        $returnAddress = 'https://ported-'.bin2hex(random_bytes(4)).'.example.org:8443/signedIn';
+        $registered = $this->app->make(ClientService::class)->register('Ported client', [$returnAddress]);
+        $session = $this->callers->signedIn()['session'];
+        $query = static fn (string $address): string => '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $registered->client->public_id,
+            'redirect_uri' => $address,
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', str_repeat('v', 64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'state' => 'state-of-the-ported-client',
+            'scope' => 'everything',
+        ]);
+
+        $elsewhere = $this->actingAs($session, 'signIn')->get($query(str_replace(':8443/', ':9443/', $returnAddress)));
+        $exact = $this->actingAs($session, 'signIn')->get($query($returnAddress));
+
+        $elsewhere->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $exact->assertStatus(302);
+        $this->assertStringStartsWith($returnAddress.'?', (string) $exact->headers->get('Location'));
+    }
+
+    public function test_the_list_pages_through_clients_made_in_one_second_and_skips_none(): void
+    {
+        $viewer = $this->admin();
+        $this->travelTo(now()->startOfSecond()->addMicroseconds(250_000));
+        $made = [];
+        for ($i = 0; $i < 3; $i++) {
+            $made[] = $this->callers->client()['client']->public_id;
+        }
+        $this->travelBack();
+
+        $seen = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/clients?limit=2'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $viewer['headers'])->assertStatus(200);
+            $seen = [...$seen, ...array_column((array) $page->json('items'), 'id')];
+            $next = $page->json('nextCursor');
+            $cursor = is_string($next) ? $next : null;
+        } while ($cursor !== null && array_diff($made, $seen) !== []);
+
+        $this->assertEqualsCanonicalizing($made, array_values(array_intersect($seen, $made)), 'Every client made in that second is listed, each once.');
+        $this->assertSame(count($seen), count(array_unique($seen)));
+    }
+
     /**
-     * A person signed in who holds some permissions.
+     * A system admin signed in with a second factor just proven: their role gives every client permission.
      *
-     * @param  Permission  ...$permissions  What they hold.
      * @return array{person: Person, session: SignInSession, client: Client, secret: string, token: string, refreshToken: string, headers: array<string, string>}
      */
-    private function admin(Permission ...$permissions): array
+    private function admin(): array
     {
-        $admin = $this->callers->admin();
-        foreach ($permissions as $permission) {
-            $this->permissions->hold($admin['person']->publicId(), $permission);
-        }
-
-        return $admin;
+        return $this->systemAdmin();
     }
 
     /**
      * Ask for a fresh proof through the API and give it as the sign-in page would.
      *
-     * @param  array{client: Client, headers: array<string, string>}  $caller  The caller.
+     * @param  array{session: SignInSession, client: Client, headers: array<string, string>}  $caller  The caller.
      * @param  string  $operationId  The operation.
      * @param  array<string, string>  $pathParameters  Its path parameters.
      */
@@ -145,9 +218,9 @@ final class ClientOperationsTest extends SignInTestCase
         ], $caller['headers']);
         $asked->assertStatus(201);
         $proofs = $this->app->make(FreshProofs::class);
-        $proof = $proofs->awaiting((string) $asked->json('id'));
+        $proof = $proofs->awaiting((string) $asked->json('id'), $caller['session']);
         $this->assertNotNull($proof);
-        $proofs->give($proof, SignInFactor::AuthenticatorCode);
+        $this->assertInstanceOf(FreshProofRecord::class, $proofs->give($proof, $caller['session'], SignInFactor::AuthenticatorCode));
     }
 
     /**

@@ -84,7 +84,7 @@ final class WebhookDeliveryLogTest extends HooksTestCase
 
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$deliveryId.'/replays', headers: $this->admin)->assertStatus(202)->assertJsonPath('state', 'waiting');
 
-        $this->assertSame(1, DB::table('jobs')->where('queue', $this->queue)->where('payload', 'like', '%'.$deliveryId.'%')->count(), 'Its own retry is the one job.');
+        $this->assertSame(1, DB::table('jobs')->where('queue', $this->deliveryQueue)->where('payload', 'like', '%'.$deliveryId.'%')->count(), 'Its own retry is the one job.');
     }
 
     public function test_a_delivery_the_caller_does_not_reach_is_not_found(): void

@@ -21,10 +21,15 @@ use Illuminate\Database\Eloquent\Model;
  * Made and removed only through {@see RoleService}, as the role is changed; a role carries each at most
  * once.
  *
+ * The key is read as the text it was stored as and mapped to the catalogue when asked
+ * ({@see catalogued()}), so a key the code has since renamed or removed is answered as none and never
+ * stops a row from being read. A migration that removes a key from the catalogue removes its rows
+ * through this model, so the trail records it.
+ *
  * @property int $id
  * @property string $public_id
  * @property int $role_id The role.
- * @property Permission $permission The permission, one that stands apart.
+ * @property string $permission The permission's key, one that stands apart when it was stored.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -73,6 +78,14 @@ final class RolePermissionApart extends Model implements AuditedRecord
     }
 
     /**
+     * The permission, as the catalogue holds it now; null for a key it no longer holds.
+     */
+    public function catalogued(): ?Permission
+    {
+        return Permission::tryFrom($this->permission);
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>
@@ -82,7 +95,6 @@ final class RolePermissionApart extends Model implements AuditedRecord
     {
         return [
             'role_id' => 'integer',
-            'permission' => Permission::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

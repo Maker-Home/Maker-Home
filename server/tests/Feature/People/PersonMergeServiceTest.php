@@ -20,6 +20,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\People\DetailsChange;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\People\FailingReferenceHolder;
 
@@ -247,6 +248,22 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $this->assertSame($adult->id, $stored->payer_person_id);
         $this->assertCount(2, $households->people($stored));
         $this->assertSame([], $this->referencesTo($payer));
+    }
+
+    public function test_the_places_a_merged_person_has_left_move_to_the_person_kept_with_their_days(): void
+    {
+        ['household' => $household, 'adult' => $merged] = $this->fixture->household();
+        $households = $this->app->make(Households::class);
+        $kept = $this->fixture->person();
+        $start = CarbonImmutable::now();
+        $this->travelTo($start->addDays(2));
+        $this->assertTrue($households->remove($household, $merged));
+
+        $this->assertInstanceOf(Person::class, $this->merger->merge($kept, $merged));
+
+        $this->assertSame([$household->id], array_map(static fn (Household $one): int => $one->id, $households->householdsOn($kept, $start->format('Y-m-d'))), 'The kept person was in it on the days the merged one was.');
+        $this->assertNull($households->of($kept));
+        $this->assertSame([], $this->referencesTo($merged));
     }
 
     /**

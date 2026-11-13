@@ -6,7 +6,9 @@ namespace App\Services\Hooks;
 
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Hooks\WebhookDeliveryState;
+use App\Listeners\Hooks\FailDeliveryOfFailedJob;
 use App\Services\JobQueue\QueuePayloads;
+use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\WebhookSignature;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -19,10 +21,13 @@ use Psr\Log\LoggerInterface;
  * where the address points at this call.
  *
  * An answer in the 200s delivers it. Anything else (another status, no answer in time, an address that
- * may not be called) is a failed try: the delivery waits again after the queue's next delay, and after
+ * may not be called, a secret that does not decrypt) is a failed try: the delivery waits again after the queue's next delay, and after
  * the queue's last try it is failed for good, where a person sees it and can replay it. A delivery whose
  * subscription was removed is failed without being sent, and one already delivered is left as it is, so
- * a try run twice sends nothing more. The log names the delivery, never the address, the body or the
+ * a try run twice sends nothing more. Whether the hook's facts go is read from the subscription at each
+ * try, so one no longer marked as carrying personal data is sent none, whatever was kept at fan-out
+ * (INT-8). A try whose job fails for good without recording itself is failed by
+ * {@see FailDeliveryOfFailedJob}. The log names the delivery, never the address, the body or the
  * secret.
  */
 final readonly class WebhookSender
@@ -49,7 +54,7 @@ final readonly class WebhookSender
      * @param  int  $attempt  Which try of its job this is, from 1.
      * @return ?int The seconds to wait before the next try; null when there is none to make.
      *
-     * @throws \RuntimeException When the secret does not decrypt with the keys this process holds.
+     * @throws \JsonException When the stored body is not JSON.
      */
     public function attempt(string $deliveryId, int $attempt): ?int
     {
@@ -65,13 +70,23 @@ final readonly class WebhookSender
 
             return null;
         }
+        if (! $subscription->carries_personal_data) {
+            $delivery = $this->deliveries->withoutFacts($delivery);
+        }
         $now = CarbonImmutable::instance($this->clock->now())->utc();
         $timestamp = $now->format(WebhookSignature::TIMESTAMP_FORMAT);
-        $answer = $this->http->post($subscription->address, $delivery->body, [
-            'Content-Type' => 'application/json',
-            WebhookSignature::TIMESTAMP_HEADER => $timestamp,
-            WebhookSignature::SIGNATURE_HEADER => WebhookSignature::sign($this->subscriptions->signingSecret($subscription), $timestamp, $delivery->body),
-        ]);
+        try {
+            $answer = $this->http->post($subscription->address, $delivery->body, [
+                'Content-Type' => 'application/json',
+                WebhookSignature::TIMESTAMP_HEADER => $timestamp,
+                WebhookSignature::SIGNATURE_HEADER => WebhookSignature::sign($this->subscriptions->signingSecret($subscription), $timestamp, $delivery->body),
+            ]);
+        } catch (\RuntimeException $failure) {
+            // A secret that does not decrypt, or a call that failed in a way nobody foresaw: a failed try
+            // like any other, so the delivery still reaches its failed state and can be replayed.
+            $this->log->error('Webhook delivery could not be sent', [...$context, 'exception' => $failure::class]);
+            $answer = new OutboundAnswer(null, 'error');
+        }
         $status = $answer instanceof Refusal ? null : $answer->status;
         if (! $answer instanceof Refusal && $answer->succeeded()) {
             $this->deliveries->recordAttempt($delivery, $status, WebhookDeliveryState::Delivered, null);

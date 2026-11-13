@@ -35,13 +35,16 @@ interface PermissionAnswer
 
     /**
      * Whether the caller holds the permission for one record. A record that is not the caller's is
-     * answered as not found by the layer, exactly as one that does not exist (SEC-10).
+     * answered as not found, exactly as one that does not exist (SEC-10); but where only the caller's
+     * roles would have given it and their powers are not live, the answer says the second factor is
+     * needed (SEC-21).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
      * @param  object  $record  The record a path id was resolved to.
+     * @return true|Refusal A refusal with code `notFound` or `secondFactorNeeded`.
      */
-    public function forRecord(Caller $caller, Permission $permission, object $record): bool;
+    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal;
 
     /**
      * Whether the caller holds the permission for every record, by a live role or a key's grant, and not
@@ -50,8 +53,10 @@ interface PermissionAnswer
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
+     * @return true|Refusal A refusal with code `permissionMissing`, or `secondFactorNeeded` where the
+     *                      caller's roles give it and their powers are not live.
      */
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool;
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal;
 
     /**
      * The visibility classes of one person's fields that the caller may see (SEC-10).

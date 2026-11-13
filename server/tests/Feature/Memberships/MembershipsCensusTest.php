@@ -9,6 +9,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\Plan;
+use App\Models\Memberships\PlanGracePeriod;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
@@ -21,11 +22,11 @@ use Tests\TestCase;
 final class MembershipsCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['plans', 'memberships', 'membership_periods', 'membership_pauses'];
+    private const array TABLES = ['plans', 'plan_grace_periods', 'memberships', 'membership_periods', 'membership_pauses'];
 
     public function test_every_memberships_model_declares_every_column_and_reference(): void
     {
-        $models = [Plan::class, Membership::class, MembershipPeriod::class, MembershipPause::class];
+        $models = [Plan::class, PlanGracePeriod::class, Membership::class, MembershipPeriod::class, MembershipPause::class];
 
         foreach ($models as $model) {
             $this->assertContains($model, AuditedModelCensus::applicationModels());

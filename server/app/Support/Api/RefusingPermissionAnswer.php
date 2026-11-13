@@ -30,16 +30,17 @@ final readonly class RefusingPermissionAnswer implements PermissionAnswer
     }
 
     /**
-     * Refused.
+     * Not found, as the layer answers a record that is not the caller's.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
      * @param  object  $record  The record.
+     * @return Refusal Always `notFound`.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    public function forRecord(Caller $caller, Permission $permission, object $record): Refusal
     {
-        return false;
+        return StandardRefusals::notFound();
     }
 
     /**
@@ -47,11 +48,12 @@ final readonly class RefusingPermissionAnswer implements PermissionAnswer
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
+     * @return Refusal Always `permissionMissing`.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): Refusal
     {
-        return false;
+        return StandardRefusals::permissionMissing($permission);
     }
 
     /**

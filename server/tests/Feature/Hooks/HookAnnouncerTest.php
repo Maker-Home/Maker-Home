@@ -11,6 +11,7 @@ use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialKind;
+use App\Enums\LogContextKey;
 use App\Jobs\Hooks\FanOutHook;
 use App\Jobs\Hooks\RunHookListener;
 use App\Services\Hooks\HookFanOut;
@@ -19,6 +20,7 @@ use App\Support\Audit\Actor;
 use App\Support\Hooks\HookListeners;
 use App\Support\JobQueue\QueuedJobFacts;
 use Database\Fixtures\PersonFixture;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FailingHookListener;
@@ -56,6 +58,25 @@ final class HookAnnouncerTest extends HooksTestCase
 
         $this->assertSame(0, DB::table('hook_outbox')->whereJsonContains('ids->personId', $personId)->count());
         $this->assertSame(0, DB::table('jobs')->where('queue', $this->queue)->count());
+    }
+
+    public function test_a_hook_takes_its_request_id_from_who_acts_and_never_from_an_earlier_job_in_the_same_worker(): void
+    {
+        Context::add(LogContextKey::RequestId->value, $this->ids->next()->value);
+        $announcer = $this->app->make(HookAnnouncer::class);
+        // What a worker does before each job: Laravel's Context is made anew, the announcer is not.
+        $this->app->forgetScopedInstances();
+        $personId = $this->ids->next()->value;
+
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job(), static fn (): bool => DB::transaction(static function () use ($announcer, $personId): bool {
+            $announcer->announce(HookName::PersonCreated, ['personId' => $personId]);
+
+            return true;
+        }));
+
+        $row = DB::table('hook_outbox')->whereJsonContains('ids->personId', $personId)->first();
+        $this->assertNotNull($row);
+        $this->assertNull($row->request_id, 'A job that came from no request belongs to none, and not to the job before it.');
     }
 
     public function test_a_hook_announced_in_a_committed_change_is_one_outbox_row_and_one_fan_out_job(): void
@@ -170,7 +191,7 @@ final class HookAnnouncerTest extends HooksTestCase
         $this->assertSame(1, DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $subscriptionId))->count());
         $delivery = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($delivery);
-        $this->assertSame(1, DB::table('jobs')->where('queue', $this->queue)->where('payload', 'like', '%'.$delivery->public_id.'%')->count(), 'One delivery job.');
+        $this->assertSame(1, DB::table('jobs')->where('queue', $this->deliveryQueue)->where('payload', 'like', '%'.$delivery->public_id.'%')->count(), 'One delivery job.');
         $this->assertNotNull(DB::table('hook_outbox')->where('public_id', $hookId)->value('fanned_out_at'));
     }
 }

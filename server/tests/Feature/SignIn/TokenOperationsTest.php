@@ -12,7 +12,7 @@ final class TokenOperationsTest extends SignInTestCase
 {
     public function test_the_current_token_is_answered_as_declared_and_not_stored(): void
     {
-        $signedIn = $this->callers->signedIn();
+        $signedIn = $this->callers->signedIn(secondFactor: false);
 
         $response = $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers']);
 
@@ -86,6 +86,9 @@ final class TokenOperationsTest extends SignInTestCase
             'client_secret' => $signedIn['secret'],
             'refresh_token' => $signedIn['refreshToken'],
         ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $after = $this->stored($signedIn['session']);
+        $this->assertNull($after->ended_at, 'A renewal value revoked with its token is refused and is no copy: the session goes on.');
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $other['headers'])->assertStatus(200);
     }
 
     public function test_revoking_refuses_an_undeclared_field_and_a_personal_token(): void

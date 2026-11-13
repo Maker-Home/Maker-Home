@@ -32,7 +32,7 @@ final class ListProvidersTest extends IntegrationsTestCase
         $this->assertContains('TinyEcho', $items->pluck('name')->all());
         $mine = $items->firstWhere('name', $name);
         $this->assertIsArray($mine);
-        $this->assertSame(['messageTransport', '1', 'inUse', ['carriesEmail'], 'A key that can only send.', ['person.updated'], 0],
+        $this->assertSame(['messageTransport', '1', 'inUse', ['carriesEmail'], 'A key that can only send.', [], 0],
             [$mine['capability'], $mine['interfaceVersion'], $mine['state'], $mine['abilities'], $mine['leastAuthority'], $mine['listensTo'], $mine['recentFaultCount']]);
         $this->assertSame([
             ['key' => 'signingSecret', 'secret' => true, 'isSet' => true, 'value' => null],

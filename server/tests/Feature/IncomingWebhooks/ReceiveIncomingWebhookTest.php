@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IncomingWebhooks;
 
+use App\Contracts\CallerIdentifier;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Integrations\ProviderState;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\RateLimits\SourceLimiter;
+use App\Services\SignIn\PassportCallerIdentifier;
+use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Cache\RateLimiter;
@@ -55,6 +58,25 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertCount(2, $rows, 'A refused call is kept through the rollback of the refusal.');
         $this->assertSame(['refused', false, null, 'Not proven: The signature is not valid.'], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->record_key, $rows[0]->last_error]);
         $this->assertSame([], $this->jobsOf($provider->id->value));
+    }
+
+    public function test_a_call_carrying_an_authorization_header_of_its_own_reaches_its_provider_and_is_no_refused_credential(): void
+    {
+        $this->app->instance(CallerIdentifier::class, $this->app->make(PassportCallerIdentifier::class));
+        $provider = $this->receiver();
+        $address = '2001:db8:3:'.bin2hex(random_bytes(2)).'::7';
+        $this->withServerVariables(['REMOTE_ADDR' => $address]);
+        $body = (string) json_encode(['record' => 'subscription-7', 'id' => 'call-7']);
+
+        $response = $this->sendCall($provider->id, $body, [
+            ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, self::SECRET),
+            'Authorization' => 'Basic '.base64_encode('sender:its-own-secret'),
+            KeyOnlyCallerIdentifier::KEY_HEADER => 'mhk_not-a-key-of-this-api',
+        ]);
+
+        $response->assertStatus(204);
+        $this->assertSame(['waiting', true], [$this->rows($provider)[0]->state, (bool) $this->rows($provider)[0]->proven]);
+        $this->assertSame(0, DB::table('security_events')->where('subject', IpAddress::parse($address)?->countedAs())->count());
     }
 
     public function test_an_unproven_call_is_counted_as_a_refused_credential_against_the_address_and_limited_past_the_setting(): void

@@ -132,6 +132,38 @@ final readonly class SuspensionService implements Suspensions
     }
 
     /**
+     * When the latest suspension that has begun began.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function lastBegan(Person $person): ?CarbonImmutable
+    {
+        $began = Suspension::query()->where('person_id', $person->id)->where('starts_at', '<=', $this->now()->format('Y-m-d H:i:s.uP'))
+            ->orderByDesc('starts_at')->first();
+
+        return $began?->starts_at;
+    }
+
+    /**
+     * Which of some people were suspended at a moment.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int>
+     */
+    #[\Override]
+    public function suspendedAt(array $personKeys, \DateTimeImmutable $at): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+        $held = self::holdingAt(Suspension::query()->whereIn('person_id', array_values(array_unique($personKeys))), $at)->distinct()->pluck('person_id')->all();
+
+        return array_values(array_map(static fn (mixed $personKey): int => (int) $personKey, $held));
+    }
+
+    /**
      * The person's suspensions that hold now.
      *
      * @param  Person  $person  The person.
@@ -139,11 +171,24 @@ final readonly class SuspensionService implements Suspensions
      */
     private function holding(Person $person): Builder
     {
-        $now = $this->now()->format('Y-m-d H:i:s.uP');
+        return self::holdingAt(Suspension::query()->where('person_id', $person->id), $this->now());
+    }
 
-        return Suspension::query()->where('person_id', $person->id)->where('starts_at', '<=', $now)
-            ->where(static function (Builder $query) use ($now): void {
-                $query->whereNull('ends_at')->orWhere('ends_at', '>', $now);
+    /**
+     * The suspensions of a query that hold at a moment: begun by then, and not ended or lifted by then,
+     * the moment of their end counting as no longer held. The one predicate of being suspended.
+     *
+     * @param  Builder<Suspension>  $query  The suspensions to look among.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return Builder<Suspension>
+     */
+    private static function holdingAt(Builder $query, \DateTimeImmutable $at): Builder
+    {
+        $moment = $at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.uP');
+
+        return $query->where('starts_at', '<=', $moment)
+            ->where(static function (Builder $query) use ($moment): void {
+                $query->whereNull('ends_at')->orWhere('ends_at', '>', $moment);
             });
     }
 

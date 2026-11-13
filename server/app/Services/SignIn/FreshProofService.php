@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\FreshProofVerifier;
+use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SignInSessions;
@@ -38,13 +39,18 @@ use Psr\Clock\ClockInterface;
  * given and counted.
  *
  * A proof is recorded on the sign-in session of the token the call is made with. It counts only for a
- * browser's token whose scope can give one; a personal token never has one. One given within the
- * setting's seconds is a recent proof, whatever it was asked for. One asked for an operation that asks
- * each time counts for one call of that operation on exactly the records it was asked for, once: the
- * API layer's step names it here, and the claim that it is used is written as that call's transaction
- * commits ({@see usePending()}), so a call refused or failed after the step leaves the proof unused. Two
- * calls racing for one proof both pass the step, and the second commit finds the claim taken and fails,
- * rolling its call back.
+ * browser's token whose scope can give one; a personal token never has one. One asked for an operation
+ * that asks for a recent proof, and given within the setting's seconds, is a recent proof for every such
+ * operation. One asked for an operation that asks each time counts for one call of that operation on
+ * exactly the records it was asked for, once, and never as a recent proof: the API layer's step names it
+ * here, and the call claims it as the first statement of its own transaction ({@see claim()}), so a call
+ * refused or failed afterwards rolls the claim back and leaves the proof unused. Of two calls racing for
+ * one proof, the second waits on the first one's claim, finds it taken once that commits, and is refused
+ * before its code runs.
+ *
+ * A proof is given only on the page of the browser signed in to the proof's own session, while it still
+ * waits, and only with a factor that person may prove with: a second factor where they have one set up,
+ * and otherwise their password or a new emailed link (SEC-59).
  */
 final readonly class FreshProofService implements FreshProofs, FreshProofVerifier
 {
@@ -58,6 +64,7 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
      * @param  Router  $router  The operations, to find the one a proof is asked for.
      * @param  OperationDeclarations  $operations  What each operation declares.
      * @param  SignInPageAddresses  $pages  Where a proof is given.
+     * @param  SecondFactorStates  $secondFactors  Whether a person proves with a second factor.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -69,6 +76,7 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
         private Router $router,
         private OperationDeclarations $operations,
         private SignInPageAddresses $pages,
+        private SecondFactorStates $secondFactors,
     ) {}
 
     /**
@@ -97,7 +105,7 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
         $given = FreshProof::query()->where('sign_in_session_id', $session->id)->whereNotNull('given_at')
             ->where('given_at', '>=', $this->now()->subSeconds($this->settings->integer(SignInSettings::FRESH_PROOF_SECONDS))->format(SignInSessionService::MOMENT_FORMAT));
         if ($asked === FreshProofAsked::Recent) {
-            return $given->exists();
+            return $given->whereIn('operation', $this->operationsAsking(FreshProofAsked::Recent))->exists();
         }
         $candidates = $given->where('operation', $operationId)
             ->whereNotExists(static fn (Builder $used): Builder => $used->from(WorkingTable::FreshProofUses->value)->whereColumn('fresh_proof_uses.fresh_proof_id', 'fresh_proofs.id'))
@@ -114,26 +122,25 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
     }
 
     /**
-     * Mark every proof the call named as used, inside its transaction as it commits.
-     *
-     * @throws \RuntimeException When another call used one first; the transaction is then rolled back.
+     * Claim every proof the call named as used, as the first statement of its transaction. A claim
+     * another call holds is waited on: the database holds the second insert of a key until the first
+     * transaction ends.
      */
-    public function usePending(): void
+    #[\Override]
+    public function claim(): bool
     {
         $proofIds = $this->pending->take();
         if ($proofIds === []) {
-            return;
+            return true;
         }
         $now = $this->now()->format(SignInSessionService::MOMENT_FORMAT);
         $rows = array_map(static fn (int $proofId): array => ['fresh_proof_id' => $proofId, 'used_at' => $now], $proofIds);
-        $written = $this->working->write(WorkingTable::FreshProofUses, static fn (Builder $uses): int => $uses->insertOrIgnore($rows));
-        if ($written !== count($rows)) {
-            throw new \RuntimeException('A fresh proof given for one call was used by another call first.');
-        }
+
+        return $this->working->write(WorkingTable::FreshProofUses, static fn (Builder $uses): int => $uses->insertOrIgnore($rows)) === count($rows);
     }
 
     /**
-     * Forget the proofs named, when the call's transaction rolls back or the call ends.
+     * Forget the proofs named, when the call ends without reaching its transaction.
      */
     public function forgetPending(): void
     {
@@ -198,41 +205,51 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
     }
 
     /**
-     * A proof waiting to be given.
+     * A proof waiting to be given, on the browser's own session.
      *
      * @param  string  $publicId  The proof's id.
+     * @param  SignInSession  $browser  The session the browser is signed in to at the sign-in pages.
      */
     #[\Override]
-    public function awaiting(string $publicId): ?FreshProof
+    public function awaiting(string $publicId, SignInSession $browser): ?FreshProof
     {
         if (! PublicId::fromText($publicId) instanceof PublicId) {
             return null;
         }
-        $proof = FreshProof::query()->where('public_id', $publicId)->whereNull('given_at')
-            ->where('expires_at', '>', $this->now()->format(SignInSessionService::MOMENT_FORMAT))->first();
-        if ($proof === null) {
-            return null;
-        }
-        $session = SignInSession::query()->whereKey($proof->sign_in_session_id)->first();
+        $proof = FreshProof::query()->where('public_id', $publicId)->first();
 
-        return $session !== null && $this->sessions->isLive($session) ? $proof : null;
+        return $proof !== null && $this->isWaitingFor($proof, $browser) ? $proof : null;
     }
 
     /**
-     * Record that the person has proven again.
+     * Record that the person has proven again, after checking once more, under the proof's lock, that it
+     * still waits on the browser's own session.
      *
      * @param  FreshProof  $proof  The proof.
+     * @param  SignInSession  $browser  The session the browser is signed in to at the sign-in pages.
      * @param  SignInFactor  $factor  What they proved with.
      */
     #[\Override]
-    public function give(FreshProof $proof, SignInFactor $factor): FreshProof
+    public function give(FreshProof $proof, SignInSession $browser, SignInFactor $factor): FreshProof|Refusal
     {
-        return $this->database->transaction(function () use ($proof, $factor): FreshProof {
-            $proof->given_at = $this->now();
-            $proof->given_with = $factor;
-            $proof->save();
+        return $this->database->transaction(function () use ($proof, $browser, $factor): FreshProof|Refusal {
+            $stored = FreshProof::query()->whereKey($proof->id)->lockForUpdate()->first();
+            if ($stored === null || ! $this->isWaitingFor($stored, $browser)) {
+                return StandardRefusals::notFound();
+            }
+            if (! $factor->isSecondFactor() && $this->secondFactors->isSetUp($browser->person)) {
+                return new Refusal(
+                    RefusalCode::SecondFactorNeeded,
+                    'Please confirm it is you with your second factor.',
+                    'A person with a second factor set up gives a fresh proof with it (SEC-59).',
+                );
+            }
+            $stored->given_at = $this->now();
+            $stored->given_with = $factor;
+            $stored->save();
+            $proof->setRawAttributes($stored->getAttributes(), true);
 
-            return $proof;
+            return $stored;
         });
     }
 
@@ -245,6 +262,40 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
     public function proofAddress(FreshProof $proof): string
     {
         return $this->pages->freshProof($proof->public_id);
+    }
+
+    /**
+     * Whether a proof still waits to be given, within its time, on the browser's own live session.
+     *
+     * @param  FreshProof  $proof  The proof, as stored.
+     * @param  SignInSession  $browser  The browser's session.
+     */
+    private function isWaitingFor(FreshProof $proof, SignInSession $browser): bool
+    {
+        if ($proof->given_at !== null || ! $proof->expires_at->greaterThan($this->now()) || $proof->sign_in_session_id !== $browser->id) {
+            return false;
+        }
+        $session = SignInSession::query()->whereKey($proof->sign_in_session_id)->first();
+
+        return $session !== null && $this->sessions->isLive($session);
+    }
+
+    /**
+     * The operations that ask for a kind of fresh proof, by the names the contract gives them.
+     *
+     * @param  FreshProofAsked  $asked  The kind.
+     * @return list<string>
+     */
+    private function operationsAsking(FreshProofAsked $asked): array
+    {
+        $operationIds = [];
+        foreach ($this->router->getRoutes()->getRoutes() as $route) {
+            if ($this->operations->isOperation($route) && $this->operations->read($route)->freshProof === $asked) {
+                $operationIds[] = $this->operations->read($route)->operationId;
+            }
+        }
+
+        return $operationIds;
     }
 
     /**

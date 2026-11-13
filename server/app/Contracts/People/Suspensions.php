@@ -8,6 +8,7 @@ use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 
 /**
  * Suspending a person and lifting it (docs/design.md MEM-10). It takes effect at once, stops access
@@ -57,4 +58,24 @@ interface Suspensions
      * @param  Person  $person  The person.
      */
     public function isSuspended(Person $person): bool;
+
+    /**
+     * When the latest suspension of the person that has begun began, whether it holds now or was lifted
+     * or ended since; null when none has begun. A sign-in session made before it never comes back, so it
+     * is what judging a session live reads (SEC-21), whether or not the listener that ends the sessions
+     * has run.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function lastBegan(Person $person): ?CarbonImmutable;
+
+    /**
+     * Which of some people were suspended at a moment, past, present or to come, by the one rule that
+     * says whether a suspension holds: from its start until its end or its lifting.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The row keys of those suspended then.
+     */
+    public function suspendedAt(array $personKeys, \DateTimeImmutable $at): array;
 }

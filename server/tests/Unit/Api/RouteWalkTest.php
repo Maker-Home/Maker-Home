@@ -14,10 +14,41 @@ use Tests\TestCase;
  * route on the server is one this plan accounts for (docs/design.md SEC-1, SEC-7, API-10).
  *
  * The census accounts for: the operations of the designed contract, under `/api/v1`; Passport's two
- * addresses, `GET /oauth/authorize` and `POST /oauth/token`; and the sign-in pages under `/signIn`.
+ * addresses, `GET /oauth/authorize` and `POST /oauth/token`; and the sign-in pages under `/signIn`, each
+ * named.
  */
 final class RouteWalkTest extends TestCase
 {
+    /** The sign-in pages, each by its method and path (routes/signIn/pages.php). */
+    private const array SIGN_IN_PAGES = [
+        'GET signIn',
+        'POST signIn/password',
+        'POST signIn/link',
+        'GET signIn/linkSent',
+        'GET signIn/reset',
+        'POST signIn/reset',
+        'GET signIn/links/{secret}',
+        'GET signIn/linkNotWorking',
+        'GET signIn/secondFactorUnavailable',
+        'GET signIn/emailedLink',
+        'POST signIn/emailedLink',
+        'GET signIn/newPassword',
+        'POST signIn/newPassword',
+        'GET signIn/confirmAddress',
+        'POST signIn/confirmAddress',
+        'GET signIn/addressConfirmed',
+        'GET signIn/freshProof/{proofId}',
+        'POST signIn/freshProof/{proofId}/password',
+        'POST signIn/freshProof/{proofId}/link',
+        'GET signIn/freshProofLink',
+        'POST signIn/freshProofLink',
+        'GET signIn/security',
+        'POST signIn/security/password',
+        'POST signIn/security/signInAddress',
+        'GET signIn/signOut',
+        'POST signIn/signOut',
+    ];
+
     /** @var array<string, mixed> */
     private array $contract;
 
@@ -65,7 +96,7 @@ final class RouteWalkTest extends TestCase
                 $uri === 'specification' => $method === 'GET',
                 // The browser stage's fixture address, which is registered in the testing environment only.
                 $uri === 'stage/fixtures/{fixture}/{method}' => $method === 'POST',
-                default => $uri === 'signIn' || str_starts_with($uri, 'signIn/'),
+                default => in_array($method.' '.$uri, self::SIGN_IN_PAGES, true),
             };
             if (! $accounted) {
                 $unaccounted[] = $method.' '.$uri;

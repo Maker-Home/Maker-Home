@@ -8,12 +8,12 @@ use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\FreshProofVerifier;
 use App\Contracts\HookAnnouncer;
+use App\Contracts\NamedLock;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Roles\ChangeGivenRoleRequest;
 use App\Http\Requests\Roles\ChangeRoleRequest;
@@ -27,13 +27,18 @@ use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RoleService;
+use App\Services\Permissions\RolesReferenceHolder;
+use App\Services\Permissions\StartingRoleSeeder;
 use App\Support\Api\Caller;
+use App\Support\Database\PostgresNamedLock;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
+use Carbon\CarbonImmutable;
 use Closure;
+use Database\Fixtures\CallerFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -46,6 +51,7 @@ use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedFreshProofs;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Permissions\CrossingRolesLock;
 use Tests\Support\StaticSettings;
 
 /**
@@ -163,16 +169,15 @@ abstract class PermissionsTestCase extends ApiTestCase
     }
 
     /**
-     * A caller who is a person with a token of a scope.
+     * A caller who is a person with a token of a scope: a browser's sign-in session in which a second
+     * factor was just proven, or a personal token's.
      *
      * @param  Person  $person  The person.
      * @param  TokenScope  $scope  The token's scope.
      */
     protected function callerOf(Person $person, TokenScope $scope = TokenScope::Everything): Caller
     {
-        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
-
-        return new Caller($credential, $person->publicId(), $this->ids->next(), [$scope]);
+        return $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($person, $scope));
     }
 
     /**
@@ -217,6 +222,36 @@ abstract class PermissionsTestCase extends ApiTestCase
         $this->asSomeone(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->make($person));
 
         return $person;
+    }
+
+    /**
+     * A person who holds the global admin permission until tomorrow, so they may change roles and are not
+     * counted among those who keep it with no end.
+     *
+     * @param  ?Person  $person  The person; a new one when null.
+     */
+    protected function limitedAdmin(?Person $person = null): Person
+    {
+        $person ??= $this->person();
+        $role = $this->app->make(RoleService::class)->firstCarrying(Permission::SystemGlobalAdmin);
+        $this->assertInstanceOf(Role::class, $role);
+        $this->give($person, $role, CarbonImmutable::now()->addDay());
+
+        return $person;
+    }
+
+    /**
+     * Make the roles' lock wait no longer than a test can afford, and run a crossing change once, just
+     * before the next change takes it; the part's services are made again to take it.
+     *
+     * @param  ?Closure(): void  $crossing  The change that crosses; none to only wait less.
+     */
+    protected function crossing(?Closure $crossing = null): void
+    {
+        $this->app->instance(NamedLock::class, new CrossingRolesLock($this->app->make(PostgresNamedLock::class), $crossing));
+        foreach ([RoleService::class, RoleGrantService::class, SystemAdmins::class, RolesReferenceHolder::class, StartingRoleSeeder::class] as $service) {
+            $this->app->forgetInstance($service);
+        }
     }
 
     /**

@@ -13,7 +13,6 @@ use App\Services\People\PersonListing;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
-use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -42,18 +41,20 @@ final readonly class ListPeople
      *
      * @param  ListPeopleRequest  $request  The search, the filters, the order and the page.
      * @return Page<Person>|Refusal A refusal with code `permissionMissing` for a filter or an order on a
-     *                              field the caller may not see, or `malformed` for a cursor this list
-     *                              did not give.
+     *                              field the caller may not see, `secondFactorNeeded` where only their
+     *                              roles would let them see it and those powers are not live, or
+     *                              `malformed` for a cursor this list did not give.
      */
     public function __invoke(ListPeopleRequest $request): Page|Refusal
     {
         $caller = Caller::of($request);
         foreach ([VisibilityClass::Name, ...array_values($request->asked())] as $class) {
-            if (! $this->permissions->holdsForEveryRecord($caller, $class->seenWith())) {
-                return StandardRefusals::permissionMissing($class->seenWith());
+            $everyone = $this->permissions->holdsForEveryRecord($caller, $class->seenWith());
+            if ($everyone !== true) {
+                return $everyone;
             }
         }
-        $searchesEmail = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Profile->seenWith());
+        $searchesEmail = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Profile->seenWith()) === true;
         $page = $this->listing->page($request->filter($searchesEmail), $request->page());
         if ($page instanceof Refusal) {
             return $page;

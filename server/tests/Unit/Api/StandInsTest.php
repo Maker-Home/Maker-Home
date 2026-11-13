@@ -7,6 +7,7 @@ namespace Tests\Unit\Api;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialKind;
+use App\Http\Controllers\Api\Hooks\ReceiveIncomingWebhook;
 use App\Support\Api\Caller;
 use App\Support\Api\ConnectionOnlyCallerAddress;
 use App\Support\Api\KeyOnlyCallerIdentifier;
@@ -16,6 +17,7 @@ use App\Support\Api\RefusingPermissionAnswer;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,13 +39,25 @@ final class StandInsTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $identifier->identify($key));
     }
 
+    public function test_a_provider_calling_in_is_nobody_whatever_its_credential_headers_carry(): void
+    {
+        $identifier = new KeyOnlyCallerIdentifier(new NoIntegrationKeys);
+        $call = Request::create('/api/v1/providers/someProvider/incomingWebhooks', 'POST');
+        $call->headers->set('Authorization', 'Basic c2VuZGVyOnNlY3JldA==');
+        $call->headers->set('MH-Integration-Key', 'mhk_something');
+        $route = new Route('POST', 'api/v1/providers/{providerId}/incomingWebhooks', [ReceiveIncomingWebhook::class, '__invoke']);
+        $call->setRouteResolver(static fn (): Route => $route);
+
+        $this->assertTrue($this->callerOf($identifier->identify($call))->isNobody());
+    }
+
     public function test_nothing_is_permitted_and_no_field_is_shown(): void
     {
         $answer = new RefusingPermissionAnswer;
         $caller = new Caller(CredentialKind::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat("\5", 16)));
 
         $this->assertSame('permissionMissing', $answer->forOperation($caller, Permission::SystemJobView)->codeText());
-        $this->assertFalse($answer->forRecord($caller, Permission::SystemJobView, new \stdClass));
+        $this->assertNotTrue($answer->forRecord($caller, Permission::SystemJobView, new \stdClass));
         $this->assertSame([], $answer->visibleClasses($caller, PublicId::fromBits(str_repeat("\6", 16))));
     }
 

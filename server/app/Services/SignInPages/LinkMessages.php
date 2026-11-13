@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SignInPages;
+
+use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\SignInAddresses;
+use App\Contracts\SettingsReader;
+use App\Enums\SignInPages\LinkKind;
+use App\Models\People\Person;
+use App\Models\People\SignInAddressCheck;
+use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\SignInSession;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
+use App\Support\SignInPages\SignInPagesNotices;
+use App\Support\System\SystemSettings;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Makes a link of the sign-in pages and sends it by email (docs/design.md SEC-20, SEC-32, MEM-21,
+ * SEC-59, NTF-1): the one place a link leaves in a message.
+ *
+ * The link is made and committed first, then sent through the notifications part outside any
+ * transaction, as that part asks. The link's address is the message's one secret parameter, so the
+ * message's record keeps the person's name, the organization's name and the minutes the link lives, and
+ * the address is in the message alone. A sign-in, reset or proof link goes to the person's sign-in
+ * address; a confirming link goes to the new address it confirms, and nowhere else. A person with no
+ * sign-in address is sent no sign-in, reset or proof link.
+ */
+final readonly class LinkMessages
+{
+    /**
+     * @param  SignInLinks  $links  Makes the link.
+     * @param  Notifier  $notifier  Sends the message.
+     * @param  SignInAddresses  $signInAddresses  The person's sign-in address.
+     * @param  SettingsReader  $settings  The organization's name and each kind's life.
+     * @param  LoggerInterface  $log  The log, which never sees the link.
+     */
+    public function __construct(
+        private SignInLinks $links,
+        private Notifier $notifier,
+        private SignInAddresses $signInAddresses,
+        private SettingsReader $settings,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Send a person a sign-in link, or a link that sets a new password.
+     *
+     * @param  Person  $person  The person, who may sign in.
+     * @param  LinkKind  $kind  {@see LinkKind::SignIn} or {@see LinkKind::Reset}.
+     *
+     * @throws \InvalidArgumentException For another kind.
+     */
+    public function sendToSignInAddress(Person $person, LinkKind $kind): void
+    {
+        $key = match ($kind) {
+            LinkKind::SignIn => SignInPagesNotices::SIGN_IN_LINK,
+            LinkKind::Reset => SignInPagesNotices::RESET_LINK,
+            default => throw new \InvalidArgumentException('Only a sign-in link or a reset link goes to the sign-in address by itself.'),
+        };
+        $this->send($person, $kind, $key);
+    }
+
+    /**
+     * Send a person an emailed link that gives a fresh proof.
+     *
+     * @param  Person  $person  The person whose session asked for the proof.
+     * @param  FreshProof  $proof  The proof.
+     */
+    public function sendFreshProof(Person $person, FreshProof $proof): void
+    {
+        $this->send($person, LinkKind::FreshProof, SignInPagesNotices::FRESH_PROOF_LINK, $proof);
+    }
+
+    /**
+     * Send the link that confirms a new sign-in address, to that address.
+     *
+     * @param  Person  $person  The person whose sign-in address is to change.
+     * @param  string  $newAddress  The new address.
+     * @param  ?SignInAddressCheck  $check  The ID check, for a change made for them.
+     * @param  ?SignInSession  $session  The session they asked in, for their own change.
+     */
+    public function sendSignInAddress(Person $person, string $newAddress, ?SignInAddressCheck $check, ?SignInSession $session): void
+    {
+        $issued = $this->links->issue($person, LinkKind::SignInAddress, newAddress: $newAddress, check: $check, session: $session);
+        $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkKind::SignInAddress, $issued->address, $issued->link->public_id);
+    }
+
+    /**
+     * Make a link of a kind and send it to the person's sign-in address.
+     *
+     * @param  Person  $person  The person.
+     * @param  LinkKind  $kind  The kind.
+     * @param  string  $key  The notice.
+     * @param  ?FreshProof  $proof  The proof, for that kind.
+     */
+    private function send(Person $person, LinkKind $kind, string $key, ?FreshProof $proof = null): void
+    {
+        $address = $this->signInAddresses->of($person)?->value;
+        if ($address === null) {
+            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkKind' => $kind->value]);
+
+            return;
+        }
+        $issued = $this->links->issue($person, $kind, $proof);
+        $this->deliver($key, Recipient::personAt($person, $address), $person, $kind, $issued->address, $issued->link->public_id);
+    }
+
+    /**
+     * Hand the message to the notifications part.
+     *
+     * @param  string  $key  The notice.
+     * @param  Recipient  $recipient  Where it goes.
+     * @param  Person  $person  Whom it is about.
+     * @param  LinkKind  $kind  The link's kind.
+     * @param  string  $link  The link's address, with its secret.
+     * @param  string  $origin  The link's public id, which makes a repeat a repeat.
+     */
+    private function deliver(string $key, Recipient $recipient, Person $person, LinkKind $kind, #[\SensitiveParameter] string $link, string $origin): void
+    {
+        $minutes = (string) intdiv($this->settings->integer($kind->lifetimeSetting()), 60);
+        $this->notifier->send($key, new NotificationTarget(
+            $recipient,
+            ['name' => $person->name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'minutes' => $minutes],
+            ['link' => $link],
+        ), $origin);
+        $this->log->info('Sign-in pages link sent', ['personId' => $person->public_id, 'linkKind' => $kind->value, 'linkId' => $origin]);
+    }
+}

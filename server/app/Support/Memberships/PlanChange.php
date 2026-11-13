@@ -18,6 +18,7 @@ final readonly class PlanChange
      * @param  ?int  $peopleCovered  How many people it now covers.
      * @param  ?int  $gracePeriodSeconds  A new grace period.
      * @param  ?bool  $needsApproval  Whether it now needs an admin's approval.
+     * @param  ?bool  $allowsPause  Whether its memberships may now be paused.
      * @param  ?bool  $publicCanBuy  Whether the public can now buy it.
      */
     public function __construct(
@@ -27,6 +28,7 @@ final readonly class PlanChange
         public ?int $peopleCovered = null,
         public ?int $gracePeriodSeconds = null,
         public ?bool $needsApproval = null,
+        public ?bool $allowsPause = null,
         public ?bool $publicCanBuy = null,
     ) {}
 }

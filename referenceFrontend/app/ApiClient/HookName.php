@@ -22,6 +22,7 @@ enum HookName: string
     case MembershipPaused = 'membership.paused';
     case MembershipResumed = 'membership.resumed';
     case MembershipCanceled = 'membership.canceled';
+    case MembershipEnded = 'membership.ended';
     case MembershipSuspended = 'membership.suspended';
     case MembershipReinstated = 'membership.reinstated';
     case IntegrationQuiet = 'integration.quiet';

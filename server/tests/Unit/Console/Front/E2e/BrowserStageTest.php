@@ -252,7 +252,7 @@ final class BrowserStageTest extends TestCase
 
         $this->assertSame(1, $this->stage($processes, $terminal)->run('kiosk', []));
         $this->assertSame([], $processes->commandLines());
-        $this->assertStringContainsString("there is no browser project 'kiosk'. The projects are public, portal, admin, tablet, stage.", $terminal->errors());
+        $this->assertStringContainsString("there is no browser project 'kiosk'. The projects are public, portal, admin, tablet, stage, signIn.", $terminal->errors());
     }
 
     public function test_packages_older_than_the_lock_file_are_installed_first_in_the_playwright_container(): void

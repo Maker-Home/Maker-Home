@@ -56,6 +56,6 @@ final readonly class GuardedMessageTransport implements MessageTransport
             );
         }
 
-        return $this->guard->call($this->provider, 'messageTransport.send', fn (): SentMessage|Refusal => $this->inner->send($message), static fn (mixed $answer): bool => $answer instanceof SentMessage);
+        return $this->guard->refuseActing($this->provider, 'messageTransport.send') ?? $this->guard->call($this->provider, 'messageTransport.send', fn (): SentMessage|Refusal => $this->inner->send($message), static fn (mixed $answer): bool => $answer instanceof SentMessage);
     }
 }

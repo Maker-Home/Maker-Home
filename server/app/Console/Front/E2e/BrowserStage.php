@@ -82,6 +82,7 @@ final readonly class BrowserStage implements BrowserTestRunner
         'admin' => ['admin'],
         'tablet' => ['tablet'],
         'stage' => ['stage'],
+        'signIn' => ['signIn'],
     ];
 
     /**

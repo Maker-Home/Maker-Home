@@ -1866,14 +1866,14 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeWebhookSubscription(string $webhookSubscriptionId, ChangeWebhookSubscriptionRequest $body): WebhookSubscription|Refusal
+    public function changeWebhookSubscription(string $webhookSubscriptionId, ChangeWebhookSubscriptionRequest $body): ChangedWebhookSubscription|Refusal
     {
         $response = $this->transport->send('PATCH', strtr('/api/v1/webhookSubscriptions/{webhookSubscriptionId}', ['{webhookSubscriptionId}' => rawurlencode((string) $webhookSubscriptionId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return WebhookSubscription::fromArray(Decode::asObject($response->json()));
+        return ChangedWebhookSubscription::fromArray(Decode::asObject($response->json()));
     }
 
     /**

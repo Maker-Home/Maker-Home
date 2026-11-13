@@ -14,10 +14,11 @@ use App\Services\Permissions\RoleService;
 use App\Support\Refusal;
 
 /**
- * Give a person a role (docs/design.md PRM-4, PRM-6, PRM-7, D141). Only a holder of the global admin
- * permission gives a role, and can give any role, as the permission function answers. It takes effect
- * at once. Nobody gives themselves a role. A role the person holds already is answered as the holding
- * they have, unchanged.
+ * Give a person a role (docs/design.md PRM-4, PRM-6, PRM-7, D127, D141). Only a holder of the global
+ * admin permission gives a role, and can give any role, as the permission function answers. It takes
+ * effect at once and is announced (`role.granted`). Nobody gives themselves a role. A role the person
+ * holds already, with the end asked for, is answered as the holding they have; with another end it is
+ * refused, and its end is changed by changeGivenRole.
  */
 final readonly class GiveRole
 {
@@ -37,8 +38,9 @@ final readonly class GiveRole
      *
      * @param  Person  $personId  The person the path named.
      * @param  GiveRoleRequest  $request  The role and its end.
-     * @return GivenRole|Refusal A refusal with code `unknownReference` for a role not in use, or `ownRoles`
-     *                           when the person is the caller.
+     * @return GivenRole|Refusal A refusal with code `unknownReference` for a role not in use, `ownRoles`
+     *                           when the person is the caller, or `roleAlreadyHeld` when the person holds
+     *                           the role with another end.
      */
     public function __invoke(Person $personId, GiveRoleRequest $request): GivenRole|Refusal
     {

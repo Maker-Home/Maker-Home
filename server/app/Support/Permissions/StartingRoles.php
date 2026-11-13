@@ -16,9 +16,12 @@ use App\Enums\Catalogue\Permission;
  * system admin; suspending a person to the board; exporting personal data to the system admin and the
  * board; resetting a second factor, and merging two records where either has a sign-in, to the system
  * admin; changing another person's sign-in address to membership and the front desk, and to the system
- * admin for a person who holds a role (MEM-21). Only the treasurer's role reaches money at manage, so
- * only it creates and changes a plan (D175). The instructor's and the shop steward's roles are not yet
- * limited to their own classes and shop: a role's limit comes with a later phase (PRM-5).
+ * admin for a person who holds a role (MEM-21). The system admin also holds stating a caller's address,
+ * which no person uses, so that a system admin can make a frontend's key under the rule that a key
+ * never holds more than its maker (PRM-12). Only the treasurer's role reaches money at manage, so only
+ * it creates and changes a plan (D175). The instructor's and the shop steward's roles of the table are
+ * left out until a holding can carry its limit to the holder's own classes or shop (PRM-5, R59): given
+ * without one, either would reach every person.
  */
 final class StartingRoles
 {
@@ -40,6 +43,7 @@ final class StartingRoles
                 Permission::MembersSecondFactorReset,
                 Permission::MembersPersonMergeWithSignIn,
                 Permission::MembersSignInAddressChangeForAnother,
+                Permission::SystemCallerAddressState,
             ]),
             self::role('Board member', 'manage', 'view', 'view', 'view', 'view', 'work', 'manage', 'none', [
                 Permission::MembersPersonSuspend,
@@ -50,8 +54,6 @@ final class StartingRoles
             ]),
             self::role('Treasurer', 'view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none', []),
             self::role('Events', 'view', 'work', 'manage', 'view', 'none', 'work', 'view', 'none', []),
-            self::role('Instructor', 'view', 'none', 'work', 'work', 'none', 'work', 'none', 'none', []),
-            self::role('Shop steward', 'view', 'none', 'view', 'manage', 'manage', 'work', 'view', 'none', []),
             self::role('Communications', 'view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none', []),
             self::role('Front desk', 'work', 'view', 'work', 'none', 'none', 'none', 'none', 'none', [
                 Permission::MembersSignInAddressChangeForAnother,

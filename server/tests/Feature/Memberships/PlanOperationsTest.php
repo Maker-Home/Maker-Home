@@ -7,10 +7,11 @@ namespace Tests\Feature\Memberships;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\Memberships\Plan;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operations on plans (docs/design.md MEM-3, PRM-2, D175): createPlan and changePlan under the
+ * The operations on plans (docs/design.md MEM-2, MEM-3, MEM-8, PRM-2, D175): createPlan and changePlan under the
  * treasurer's permission, readPlan and listPlans under the permission to view plans, each answered as it
  * declares, never stored along the way, refusing a field it does not declare and an id it does not know.
  */
@@ -24,10 +25,10 @@ final class PlanOperationsTest extends MembershipsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'name', 'price', 'term', 'peopleCovered', 'gracePeriodSeconds', 'needsApproval', 'publicCanBuy', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'name', 'price', 'term', 'peopleCovered', 'gracePeriodSeconds', 'needsApproval', 'allowsPause', 'publicCanBuy', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $response->assertJsonPath('name', 'Plan made')->assertJsonPath('price.amount', 2500)->assertJsonPath('price.currency', 'USD')
             ->assertJsonPath('term', 'monthly')->assertJsonPath('peopleCovered', 1)->assertJsonPath('gracePeriodSeconds', 1209600)
-            ->assertJsonPath('needsApproval', false)->assertJsonPath('publicCanBuy', true);
+            ->assertJsonPath('needsApproval', false)->assertJsonPath('allowsPause', true)->assertJsonPath('publicCanBuy', true);
         $id = (string) $response->json('id');
         $entry = DB::table('audit_entries')->where('record_kind', 'plan')->where('record_public_id', $id)->sole();
         $this->assertSame(['created', $treasurer->public_id, 'createPlan'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
@@ -57,6 +58,10 @@ final class PlanOperationsTest extends MembershipsTestCase
         $body = $this->planBody('Missing');
         unset($body['term']);
         $this->callOperation('POST', '/api/v1/plans', $body, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['term']]]);
+        $body = $this->planBody('No pause rule');
+        unset($body['allowsPause']);
+        $this->callOperation('POST', '/api/v1/plans', $body, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['allowsPause']]]);
+        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Text flag'), 'allowsPause' => 'false'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['allowsPause']]]);
         $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Text'), 'peopleCovered' => '2'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleCovered']]]);
         $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Lower'), 'price' => ['amount' => 1, 'currency' => 'usd']], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['price.currency']]]);
         $this->assertSame($before, DB::table('plans')->count());
@@ -88,6 +93,50 @@ final class PlanOperationsTest extends MembershipsTestCase
         $this->assertSame([3000, false, $plan->name], [$stored->price_amount, $stored->public_can_buy, $stored->name]);
         $entry = DB::table('audit_entries')->where('record_kind', 'plan')->where('record_public_id', $plan->public_id)->where('action', 'updated')->sole();
         $this->assertSame([$treasurer->public_id, 'changePlan'], [$entry->actor_person_id, $entry->operation_id]);
+    }
+
+    public function test_a_price_below_nothing_is_refused_when_a_plan_is_made_and_when_it_is_changed(): void
+    {
+        $plan = $this->fixture->plan();
+        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+        $before = DB::table('plans')->count();
+
+        $this->callOperation('POST', '/api/v1/plans', [...$this->planBody('Negative'), 'price' => ['amount' => -2500, 'currency' => 'USD']], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['price']]]);
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => -1, 'currency' => 'USD']], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['price']]]);
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['price' => ['amount' => 0, 'currency' => 'USD']], $as)->assertStatus(200)->assertJsonPath('price.amount', 0);
+
+        $this->assertSame($before, DB::table('plans')->count());
+        $this->expectException(QueryException::class);
+        $stored = $this->stored(Plan::class)->whereKey($plan->id)->firstOrFail();
+        $stored->price_amount = -1;
+        DB::transaction(static fn (): bool => $stored->save());
+    }
+
+    public function test_whether_a_plan_allows_a_pause_is_changed_by_itself(): void
+    {
+        $plan = $this->fixture->plan();
+        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['allowsPause' => false], $as)->assertStatus(200)
+            ->assertJsonPath('allowsPause', false)->assertJsonPath('price.amount', $plan->price_amount);
+
+        $this->assertFalse($this->stored(Plan::class)->whereKey($plan->id)->firstOrFail()->allows_pause);
+    }
+
+    public function test_a_plan_is_not_made_to_cover_fewer_people_than_a_household_a_membership_on_it_covers(): void
+    {
+        ['membership' => $family] = $this->fixture->family();
+        $plan = $this->stored(Plan::class)->whereKey($family->plan_id)->firstOrFail();
+        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['peopleCovered' => 2], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn')->assertJsonStructure(['error' => ['fields' => ['peopleCovered']]]);
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['peopleCovered' => 1], $as)->assertStatus(409);
+        $this->assertSame(4, $this->stored(Plan::class)->whereKey($plan->id)->firstOrFail()->people_covered);
+
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['peopleCovered' => 3], $as)->assertStatus(200)->assertJsonPath('peopleCovered', 3);
     }
 
     public function test_a_change_that_sends_nothing_or_half_a_price_or_an_unknown_field_is_refused_and_an_unknown_plan_is_not_found(): void
@@ -141,6 +190,7 @@ final class PlanOperationsTest extends MembershipsTestCase
             'peopleCovered' => 1,
             'gracePeriodSeconds' => 1209600,
             'needsApproval' => false,
+            'allowsPause' => true,
             'publicCanBuy' => true,
         ];
     }

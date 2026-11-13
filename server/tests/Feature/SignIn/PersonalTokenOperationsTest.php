@@ -4,21 +4,43 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
+use App\Contracts\SignIn\FreshProofs;
+use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
+use App\Models\People\Person;
+use App\Models\SignIn\Client;
+use App\Models\SignIn\FreshProof as FreshProofRecord;
+use App\Models\SignIn\SignInSession;
 use Illuminate\Support\Facades\DB;
 
 /**
  * The operations listPersonalTokens, makePersonalToken and revokePersonalToken (docs/design.md API-18,
  * D128, R52, PRM-14): a member makes a token for their own scripts, sees it once, lists and revokes it.
  * It carries the personal token's scope alone, so it reaches no operation outside that scope and none of
- * the member's roles, and it ends when the setting says. Another person's are answered as not found.
+ * the member's roles, and it ends when the setting says. Making one asks a fresh proof each time (R63).
+ * Another person's are answered as not found.
  */
 final class PersonalTokenOperationsTest extends SignInTestCase
 {
+    public function test_making_a_token_asks_a_fresh_proof_each_time(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $path = '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens';
+
+        $this->callOperation('POST', $path, ['name' => 'Unproven script'], $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+        $this->prove($signedIn);
+        $this->callOperation('POST', $path, ['name' => 'Proven script'], $signedIn['headers'])->assertStatus(201);
+        $this->callOperation('POST', $path, ['name' => 'Second script'], $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
+
+        $names = array_column((array) $this->callOperation('GET', $path, headers: $signedIn['headers'])->json('items'), 'name');
+        $this->assertSame(['Proven script'], $names, 'Only the call the proof was given for made a token.');
+    }
+
     public function test_a_member_makes_a_token_shown_once_that_works_with_its_own_scope_and_end(): void
     {
         $signedIn = $this->callers->signedIn();
         $this->settings->set('personalTokenSeconds', 86_400);
+        $this->prove($signedIn);
 
         $response = $this->callOperation('POST', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens', ['name' => 'Calendar script'], $signedIn['headers']);
 
@@ -28,7 +50,14 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $this->assertSame(now()->utc()->addDay()->format('Y-m-d\TH:i'), substr((string) $response->json('personalToken.expiresAt'), 0, 16));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$token])
             ->assertStatus(200)->assertJsonPath('scope', 'personalToken')->assertJsonPath('personalTokenId', $response->json('personalToken.id'));
-        $this->assertSame(0, DB::table('oauth_access_tokens')->where('id', $token)->count());
+        $signature = explode('.', $token)[2] ?? $token;
+        foreach (['oauth_access_tokens' => 'user_id', 'sign_in_sessions' => 'public_id'] as $table => $naming) {
+            $row = (array) DB::table($table)->where($naming, $response->json('personalToken.id'))->first();
+            $this->assertNotSame([], $row);
+            foreach ($row as $column => $value) {
+                $this->assertStringNotContainsString($signature, (string) json_encode($value), "The token is not kept in {$table}.{$column}.");
+            }
+        }
         $this->assertSame(0, DB::table('audit_entries')->where('changes', 'like', '%'.substr($token, -40).'%')->count(), 'The token is in no audit entry.');
     }
 
@@ -91,6 +120,21 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $other['headers'])->assertStatus(200);
     }
 
+    public function test_a_write_made_with_a_personal_token_or_a_client_s_token_names_its_session_in_the_trail(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $personal = $this->callers->withPersonalToken($signedIn['person']);
+        $path = '/api/v1/people/'.$signedIn['person']->public_id;
+
+        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0001'], $personal['headers'])->assertStatus(200);
+        $byPersonal = DB::table('audit_entries')->where('actor_person_id', $signedIn['person']->public_id)->where('operation_id', 'updatePersonDetails')->pluck('sign_in_session_id')->unique()->values()->all();
+        $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0002'], $signedIn['headers'])->assertStatus(200);
+        $byBoth = DB::table('audit_entries')->where('actor_person_id', $signedIn['person']->public_id)->where('operation_id', 'updatePersonDetails')->pluck('sign_in_session_id')->unique()->values()->all();
+
+        $this->assertSame([$personal['session']->public_id], $byPersonal);
+        $this->assertEqualsCanonicalizing([$personal['session']->public_id, $signedIn['session']->public_id], $byBoth);
+    }
+
     public function test_each_refuses_an_undeclared_field(): void
     {
         $signedIn = $this->callers->signedIn();
@@ -102,5 +146,26 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $this->callOperation('GET', $base.'?name=Script', headers: $signedIn['headers'])->assertStatus(400);
         $this->callOperation('DELETE', $base.'/'.$personal['session']->public_id.'?soon=1', headers: $signedIn['headers'])->assertStatus(400);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
+    }
+
+    /**
+     * Ask for a fresh proof to make one of the caller's own personal tokens, and give it as the sign-in
+     * page would.
+     *
+     * @param  array{person: Person, session: SignInSession, client: Client, headers: array<string, string>}  $caller  The caller.
+     */
+    private function prove(array $caller): void
+    {
+        $asked = $this->callOperation('POST', '/api/v1/freshProofRequests', [
+            'operationId' => 'makePersonalToken',
+            'pathParameters' => (object) ['personId' => $caller['person']->public_id],
+            'returnAddress' => $caller['client']->redirect_uris[0],
+            'state' => 'state-of-the-sample-client',
+        ], $caller['headers']);
+        $asked->assertStatus(201);
+        $proofs = $this->app->make(FreshProofs::class);
+        $proof = $proofs->awaiting((string) $asked->json('id'), $caller['session']);
+        $this->assertNotNull($proof);
+        $this->assertInstanceOf(FreshProofRecord::class, $proofs->give($proof, $caller['session'], SignInFactor::AuthenticatorCode));
     }
 }

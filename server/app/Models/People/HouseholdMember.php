@@ -16,19 +16,22 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One person in a household (docs/design.md MEM-2). A person is in at most one household, which the
- * database holds. Made and removed only through {@see HouseholdService}; who was in a household before
- * is read in the audit trail.
+ * One place of a person in a household, with its first day and its last (docs/design.md MEM-2,
+ * MEM-17), so who was in a household on any day is on file. The place a person holds now is the one
+ * with no last day, and a person holds at most one such place, which the database holds. Made and
+ * closed only through {@see HouseholdService}; a closed place is kept.
  *
  * @property int $id
  * @property string $public_id
  * @property int $household_id
  * @property int $person_id
+ * @property string $first_day The first day in the household, `Y-m-d`.
+ * @property ?string $last_day The last day in it, `Y-m-d`; null while the person is in it.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('household_members')]
-#[Fillable(['household_id', 'person_id'])]
+#[Fillable(['household_id', 'person_id', 'first_day', 'last_day'])]
 final class HouseholdMember extends Model implements AuditedRecord
 {
     use Audited;
@@ -47,6 +50,8 @@ final class HouseholdMember extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'household_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
+            'first_day' => AuditClass::Ordinary,
+            'last_day' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

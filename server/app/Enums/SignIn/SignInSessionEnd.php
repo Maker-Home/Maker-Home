@@ -29,8 +29,14 @@ enum SignInSessionEnd: string
     /** An old renewal value of this session was presented again (API-15). */
     case RenewalReused = 'renewalReused';
 
+    /** The person's password changed, in another session or from a reset link (SEC-21). */
+    case PasswordChanged = 'passwordChanged';
+
     /** The person's sign-in address changed (SEC-21). */
     case SignInAddressChanged = 'signInAddressChanged';
+
+    /** The person's second factor was reset (SEC-61, SEC-21). */
+    case SecondFactorReset = 'secondFactorReset';
 
     /** The person was suspended (MEM-10, SEC-21). */
     case Suspended = 'suspended';

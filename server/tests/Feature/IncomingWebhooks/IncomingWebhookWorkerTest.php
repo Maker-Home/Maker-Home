@@ -91,8 +91,8 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         ]);
         $otherWorker->rollBack();
 
-        $this->assertFalse($busy, 'The job for a record another worker holds is to be tried again.');
-        $this->assertTrue($quiet);
+        $this->assertSame(IncomingWebhookWorker::BUSY_RETRY_SECONDS, $busy, 'The job for a record another worker holds is to be tried again.');
+        $this->assertNull($quiet);
         $this->assertSame(['goes'], $this->script->processed[$provider->name()]);
         $this->assertSame(['waiting', 'processed'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($provider)));
     }

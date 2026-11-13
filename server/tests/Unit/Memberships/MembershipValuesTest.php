@@ -39,7 +39,10 @@ final class MembershipValuesTest extends TestCase
             'resumed into a lapse' => [Standing::Paused, Standing::Lapsed, HookName::MembershipResumed],
             'unchanged' => [Standing::Good, Standing::Good, null],
             'paid again' => [Standing::Lapsed, Standing::Good, null],
-            'ended' => [Standing::Good, Standing::Ended, null],
+            'ended' => [Standing::Good, Standing::Ended, HookName::MembershipEnded],
+            'ended from grace' => [Standing::Grace, Standing::Ended, HookName::MembershipEnded],
+            'ended while lapsed' => [Standing::Lapsed, Standing::Ended, HookName::MembershipEnded],
+            'ended before it began' => [Standing::Pending, Standing::Ended, null],
         ];
     }
 

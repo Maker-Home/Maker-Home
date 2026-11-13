@@ -8,7 +8,8 @@
 #
 # How the pieces fit: a browser reaches mh-web, which serves the API and the sign-in pages on one host
 # name (handing PHP to mh-server) and the reference frontend on another (handing PHP to mh-frontend).
-# mh-scheduler runs Laravel's scheduler and mh-worker drains the job queue; both run the server's artisan.
+# mh-scheduler runs Laravel's scheduler, mh-worker drains the job queue and mh-webhook-worker the outgoing
+# webhook deliveries; all three run the server's artisan.
 # Every PHP service keeps Laravel's storage on a volume of its own (LARAVEL_STORAGE_PATH), because
 # PHP-FPM's account does not own the mounted checkout.
 # mh-db is PostgreSQL. mh-playwright and mh-tunnel start only when asked for by their profile, so a plain
@@ -130,6 +131,28 @@ services:
                 condition: service_started
         restart: unless-stopped
 
+    # The webhook worker: the same image and entrypoint as mh-worker, draining only the queue of outgoing
+    # webhook deliveries (INT-7, INT-8). Each try calls an outside address and can hold its worker for the
+    # whole time limit, so these calls have workers of their own and a slow or dead subscriber never holds
+    # up the internal jobs on mh-worker.
+    # Depends on: mh-db, server/vendor, and the jobs table.
+    # Trips a newcomer: mh-worker does not take a delivery and this one takes nothing else, so with this
+    # service down hooks are still fanned out and their deliveries wait until it is back.
+    # Production: workers of their own under unit files, with `--queue=webhookDeliveries`.
+    mh-webhook-worker:
+        image: makerhome/php:base
+        pull_policy: never
+        command: ["/srv/makerhome/dev/workerEntrypoint.sh", "--queue=webhookDeliveries"]
+        environment: *laravelStorage
+        volumes:
+            - webhookWorkerStorage:/var/lib/makerhome/storage
+        depends_on:
+            mh-db:
+                condition: service_healthy
+            mh-server:
+                condition: service_started
+        restart: unless-stopped
+
     # The database: PostgreSQL 17, its data in a named volume.
     # Depends on: nothing.
     # Trips a newcomer: the account the server uses creates and drops a database for every test run, so
@@ -199,5 +222,6 @@ volumes:
     frontendStorage:
     schedulerStorage:
     workerStorage:
+    webhookWorkerStorage:
     # The unix sockets of the connector's listeners, shared by mh-web and mh-tunnel alone.
     tunnelSockets:

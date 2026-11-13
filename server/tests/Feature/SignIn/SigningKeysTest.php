@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Services\SignIn\SigningKeys;
+use App\Support\Secrets\Keyring;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Passport\PersonalAccessTokenFactory;
@@ -16,7 +18,9 @@ use Tests\Support\MemoryLogger;
 /**
  * The key pair that signs people's tokens (docs/design.md API-15, SEC-29, SEC-64): replaced in one step,
  * after which every token and personal token issued before stops at once while sign-in sessions go on
- * and a client renews; and the private half is never in a log line, an audit entry or an answer.
+ * and a client renews; the private half is never in a log line, an audit entry or an answer; with no
+ * sealed pair nothing is signed or checked, and the library's own commands, its key file's among them,
+ * are not offered.
  */
 final class SigningKeysTest extends SignInTestCase
 {
@@ -75,6 +79,31 @@ final class SigningKeysTest extends SignInTestCase
         $this->assertStringNotContainsString($marker, json_encode([DB::table('audit_entries')->get(), DB::table('audit_sensitive_values')->get(), DB::table('settings')->get()], JSON_THROW_ON_ERROR));
         $this->assertStringNotContainsString($marker, implode("\n", array_map('strval', $answers)));
         $this->assertSame([], $log->messages('error'), 'A token refused is an expected answer, not an error.');
+    }
+
+    public function test_with_no_sealed_pair_no_token_can_be_signed_or_checked(): void
+    {
+        $folder = sys_get_temp_dir().'/mh-no-pair-'.bin2hex(random_bytes(6));
+        $this->app->instance(SigningKeys::class, new SigningKeys($this->app->make(Keyring::class), $folder.'/pair'));
+        $this->restartServer();
+
+        foreach ([AuthorizationServer::class, ResourceServer::class, PersonalAccessTokenFactory::class] as $needsKeys) {
+            try {
+                $this->app->make($needsKeys);
+                $this->fail($needsKeys.' was made with no sealed pair in place.');
+            } catch (\RuntimeException $refused) {
+                $this->assertStringContainsString('No sealed signing pair', $refused->getMessage());
+            }
+        }
+        $this->assertNull($this->app->make('config')->get('passport.private_key'));
+        $this->assertDirectoryDoesNotExist($folder);
+    }
+
+    public function test_none_of_the_librarys_own_commands_is_offered(): void
+    {
+        $offered = array_filter(array_keys(Artisan::all()), static fn (string $name): bool => str_starts_with($name, 'passport:'));
+
+        $this->assertSame([], array_values($offered));
     }
 
     /**

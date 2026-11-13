@@ -83,7 +83,22 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
      */
     public function limit(RateLimitClass $class, Request $request): RefusalResponse|Unlimited
     {
-        $counts = $this->countsFor($class, $request);
+        return $this->limitCounts($class, $this->countsFor($class, $request));
+    }
+
+    /**
+     * Count one call against limits its caller worked out, for a call that is not an operation and whose
+     * source is what it presents: the token address counts a registered client at the address it calls
+     * from, and the sign-in session of a code or a renewal value as one person's brake. Each count is
+     * kept and refused as {@see Limit()} keeps and refuses its own.
+     *
+     * @param  RateLimitClass  $class  The class the limits belong to.
+     * @param  list<array{0: CountedBy, 1: string, 2: int}>  $counts  What each count is by, its subject, and the most calls a minute.
+     * @return RefusalResponse|Unlimited The refusal when the call is over a limit; otherwise Laravel's sign
+     *                                   to go on, the call already counted.
+     */
+    public function limitCounts(RateLimitClass $class, array $counts): RefusalResponse|Unlimited
+    {
         foreach ($counts as [$countedBy, $subject, $maximum]) {
             $key = $this->key($class->value, $countedBy, $subject);
             if ($this->limiter->tooManyAttempts($key, $maximum)) {

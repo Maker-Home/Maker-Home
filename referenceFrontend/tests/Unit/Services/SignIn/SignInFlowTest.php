@@ -98,36 +98,56 @@ final class SignInFlowTest extends TestCase
         $this->assertNull($this->store->grant());
     }
 
-    public function test_signing_out_revokes_the_token_then_forgets_the_session(): void
+    public function test_signing_out_ends_the_token_s_sign_in_session_then_forgets_the_session(): void
     {
         $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
-        $transport = new FakeApiTransport([[204, '']]);
+        $transport = new FakeApiTransport([[200, $this->currentToken('Session000000000000001')], [204, '']]);
 
         $this->flow(new FakeAuthorizationServer, $transport)->signOut();
 
-        $this->assertSame([['method' => 'DELETE', 'path' => '/api/v1/tokens/current']], $transport->calls);
+        $this->assertSame([
+            ['method' => 'GET', 'path' => '/api/v1/tokens/current'],
+            ['method' => 'DELETE', 'path' => '/api/v1/people/Person0000000000000001/signInSessions/Session000000000000001'],
+        ], $transport->calls);
         $this->assertSame(1, $this->store->signOuts);
+    }
+
+    public function test_a_session_that_cannot_be_ended_has_its_token_revoked_and_still_signs_out(): void
+    {
+        $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
+        $transport = new FakeApiTransport([[200, $this->currentToken('Session000000000000001')], [404, $this->refusal('notFound')], [204, '']]);
+
+        $this->flow(new FakeAuthorizationServer, $transport)->signOut();
+
+        $this->assertSame([
+            ['method' => 'GET', 'path' => '/api/v1/tokens/current'],
+            ['method' => 'DELETE', 'path' => '/api/v1/people/Person0000000000000001/signInSessions/Session000000000000001'],
+            ['method' => 'DELETE', 'path' => '/api/v1/tokens/current'],
+        ], $transport->calls);
+        $this->assertSame(1, $this->store->signOuts);
+        $this->assertTrue($this->log->has('info', 'The sign-in session was not ended at sign-out'));
     }
 
     public function test_a_refused_revocation_still_signs_out(): void
     {
         $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
-        $transport = new FakeApiTransport([[401, (string) json_encode(['error' => ['code' => 'noCredential', 'message' => 'Sign in.', 'devMessage' => 'Ended.', 'fields' => []]])]]);
+        $transport = new FakeApiTransport([[401, $this->refusal('noCredential')], [401, $this->refusal('noCredential')]]);
 
         $this->flow(new FakeAuthorizationServer, $transport)->signOut();
 
         $this->assertSame(1, $this->store->signOuts);
+        $this->assertTrue($this->log->has('info', 'The token was not read at sign-out'));
         $this->assertTrue($this->log->has('info', 'The token was not revoked at sign-out'));
     }
 
-    public function test_an_unreadable_revocation_answer_still_signs_out(): void
+    public function test_an_unreadable_answer_still_signs_out(): void
     {
         $this->store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
 
         $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[401, '{}']]))->signOut();
 
         $this->assertSame(1, $this->store->signOuts);
-        $this->assertTrue($this->log->has('warning', 'The API answered the revocation with something unexpected'));
+        $this->assertTrue($this->log->has('warning', 'The API answered the sign-out with something unexpected'));
     }
 
     public function test_signing_out_with_nobody_signed_in_calls_nothing(): void
@@ -156,5 +176,36 @@ final class SignInFlowTest extends TestCase
     private function flow(FakeAuthorizationServer $server, ?FakeApiTransport $transport = null): SignInFlow
     {
         return new SignInFlow($this->store, $server, new FixedRandomSource, new ApiClient($transport ?? new FakeApiTransport), $this->log);
+    }
+
+    /**
+     * The API's answer to readCurrentToken for a token of a browser's session.
+     *
+     * @param  string  $signInSessionId  The session's id.
+     */
+    private function currentToken(string $signInSessionId): string
+    {
+        return (string) json_encode([
+            'personId' => 'Person0000000000000001',
+            'clientId' => 'Client0000000000000001',
+            'personalTokenId' => null,
+            'scope' => 'everything',
+            'issuedAt' => gmdate('Y-m-d\\TH:i:s\\Z', time()),
+            'expiresAt' => gmdate('Y-m-d\\TH:i:s\\Z', time() + 600),
+            'signInSessionId' => $signInSessionId,
+            'factors' => [],
+            'rolePowersLive' => false,
+            'rolePowersUntil' => null,
+        ]);
+    }
+
+    /**
+     * A refusal as the API answers it.
+     *
+     * @param  string  $code  Its code.
+     */
+    private function refusal(string $code): string
+    {
+        return (string) json_encode(['error' => ['code' => $code, 'message' => 'Refused.', 'devMessage' => 'Refused.', 'fields' => []]]);
     }
 }

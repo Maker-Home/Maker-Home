@@ -10,7 +10,8 @@ use App\Support\Settings\StoredSecret;
 
 /**
  * The outgoing webhooks' signing secrets as a re-encryptable store (docs/design.md SEC-64, INT-8): each
- * is named by its subscription's public id, removed subscriptions included, and encrypted again through
+ * is named by its subscription's public id, live subscriptions only, since removing one erases its secret
+ * (R65), and encrypted again through
  * {@see WebhookSubscriptions} under its row's lock, so a receiver goes on verifying with the same secret.
  */
 final readonly class WebhookSigningSecrets implements ReencryptableStore
@@ -40,7 +41,7 @@ final readonly class WebhookSigningSecrets implements ReencryptableStore
     public function underOldKeys(): array
     {
         return array_map(
-            static fn (WebhookSubscription $subscription): StoredSecret => new StoredSecret($subscription->public_id, StoredSecret::keysOf($subscription->encrypted_signing_secret)),
+            static fn (WebhookSubscription $subscription): StoredSecret => new StoredSecret($subscription->public_id, StoredSecret::keysOf((string) $subscription->encrypted_signing_secret)),
             $this->subscriptions->secretsUnderOldKeys(),
         );
     }

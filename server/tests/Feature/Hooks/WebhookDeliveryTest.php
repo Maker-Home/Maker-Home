@@ -9,6 +9,11 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Http\Controllers\Api\Hooks\ReplayWebhookDelivery;
+use App\Http\Resources\Hooks\WebhookDelivery;
+use App\Jobs\Hooks\DeliverWebhook;
+use App\Jobs\Hooks\FanOutHook;
+use App\Services\Hooks\WebhookDeliveries;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\WebhookSignature;
@@ -146,7 +151,7 @@ final class WebhookDeliveryTest extends HooksTestCase
 
         $this->permissions->reach($this->adminId, $row->public_id);
         $replayed = $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin);
-        $replayed->assertStatus(202)->assertJsonPath('state', 'waiting');
+        $replayed->assertStatus(202)->assertJsonPath('state', 'waiting')->assertJsonMissingPath('body');
         $this->workAll();
 
         $calls = $this->calls->callsTo($this->listener);
@@ -188,5 +193,159 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertSame(['failed', 0], [$row->state, (int) $row->attempts]);
         $this->permissions->reach($this->adminId, (string) $row->public_id);
         $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(404);
+    }
+
+    public function test_a_subscription_unmarked_and_readdressed_is_sent_no_facts_on_a_retry_and_keeps_none(): void
+    {
+        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::MembershipSuspended], true);
+        $this->calls->answer($this->listener, new OutboundAnswer(500));
+        $this->announce(HookName::MembershipSuspended, ['personId' => $this->ids->next()->value, 'reason' => 'Unpaid dues']);
+        $this->workAll();
+        $first = json_decode($this->calls->callsTo($this->listener)[0]['body'] ?? '', true);
+        $this->assertSame(['reason' => 'Unpaid dues'], is_array($first) ? $first['facts'] : null, 'Marked, the first try carries the facts.');
+        [$changerId, $changer] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        $this->permissions->reach($changerId, $subscriptionId);
+
+        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$subscriptionId, ['carriesPersonalData' => false, 'address' => $this->otherListener], $changer)->assertStatus(200);
+        $this->settle($subscriptionId);
+
+        $calls = $this->calls->callsTo($this->otherListener);
+        $this->assertCount(1, $calls);
+        $sent = json_decode($calls[0]['body'], true);
+        $this->assertIsArray($sent);
+        $this->assertArrayHasKey('facts', $sent);
+        $this->assertNull($sent['facts'], 'The retry to the new address carries ids and no personal values.');
+        $row = $this->deliveryRow($subscriptionId);
+        $this->assertNotNull($row);
+        $this->assertStringNotContainsString('Unpaid dues', (string) DB::table('hook_deliveries')->where('id', $row->id)->value('body'), 'The facts are no longer kept.');
+        $this->permissions->reach($this->adminId, $row->public_id);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->settle($subscriptionId);
+        $replayed = json_decode($this->calls->callsTo($this->otherListener)[1]['body'] ?? '', true);
+        $this->assertIsArray($replayed);
+        $this->assertNull($replayed['facts'], 'Nor does a replay.');
+    }
+
+    public function test_a_try_that_throws_is_a_failed_try_and_after_the_last_the_delivery_is_failed_and_can_be_replayed(): void
+    {
+        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::PasswordChanged]);
+        $this->calls->throwOn($this->listener, new \RuntimeException('The call out failed.'));
+
+        $this->announce(HookName::PasswordChanged, ['personId' => $this->ids->next()->value]);
+        $this->settle($subscriptionId);
+
+        $row = $this->deliveryRow($subscriptionId);
+        $this->assertNotNull($row);
+        $this->assertSame(['failed', QueuePayloads::TRIES], [$row->state, (int) $row->attempts]);
+        $this->calls->throwOn($this->listener, null);
+        $this->permissions->reach($this->adminId, $row->public_id);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202)->assertJsonPath('state', 'waiting');
+        $this->settle($subscriptionId);
+        $after = $this->deliveryRow($subscriptionId);
+        $this->assertNotNull($after);
+        $this->assertSame('delivered', $after->state);
+    }
+
+    public function test_a_delivery_whose_job_fails_for_good_without_recording_its_try_is_failed_and_can_be_replayed(): void
+    {
+        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SecondFactorRemoved]);
+        $this->calls->throwOn($this->listener, new \LogicException('A defect in the call out.'));
+
+        $this->announce(HookName::SecondFactorRemoved, ['personId' => $this->ids->next()->value]);
+        $this->settle($subscriptionId);
+
+        $this->assertCount(QueuePayloads::TRIES, $this->calls->callsTo($this->listener), 'The queue tried it every time.');
+        $this->assertSame(1, DB::table('failed_jobs')->where('payload', 'like', '%'.(string) $this->deliveryRow($subscriptionId)?->public_id.'%')->count());
+        $row = $this->deliveryRow($subscriptionId);
+        $this->assertNotNull($row);
+        $this->assertSame('failed', $row->state, 'Never left waiting with no job to send it.');
+        $this->calls->throwOn($this->listener, null);
+        $this->permissions->reach($this->adminId, $row->public_id);
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->settle($subscriptionId);
+        $this->assertSame('delivered', $this->deliveryRow($subscriptionId)?->state);
+    }
+
+    public function test_two_replays_of_one_delivery_at_once_push_one_job(): void
+    {
+        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SignInNewDevice]);
+        $this->announce(HookName::SignInNewDevice, ['personId' => $this->ids->next()->value]);
+        $this->settle($subscriptionId);
+        $row = $this->deliveryRow($subscriptionId);
+        $this->assertNotNull($row);
+        $read = $this->app->make(WebhookDeliveries::class)->find($row->public_id);
+        $this->assertNotNull($read);
+        $replay = $this->app->make(ReplayWebhookDelivery::class);
+
+        // Both read the delivery as delivered before either wrote, as two requests at once do.
+        $first = $replay($read);
+        $second = $replay($read);
+
+        $this->assertInstanceOf(WebhookDelivery::class, $first);
+        $this->assertInstanceOf(WebhookDelivery::class, $second);
+        $this->assertSame(['waiting', 'waiting'], [$first->state->value, $second->state->value]);
+        $this->assertCount(1, $this->jobsOf(DeliverWebhook::class), 'One job, so it is sent once.');
+    }
+
+    public function test_a_replay_that_fails_keeps_the_time_the_delivery_was_taken(): void
+    {
+        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SignInAddressChanged]);
+        $this->announce(HookName::SignInAddressChanged, ['personId' => $this->ids->next()->value]);
+        $this->settle($subscriptionId);
+        $delivered = DB::table('hook_deliveries')->where('id', $this->deliveryRow($subscriptionId)?->id)->value('delivered_at');
+        $this->assertNotNull($delivered);
+        $row = $this->deliveryRow($subscriptionId);
+        $this->assertNotNull($row);
+        $this->calls->answer($this->listener, ...array_fill(0, QueuePayloads::TRIES, new OutboundAnswer(503)));
+        $this->permissions->reach($this->adminId, $row->public_id);
+
+        $this->callOperation('POST', '/api/v1/webhookDeliveries/'.$row->public_id.'/replays', headers: $this->admin)->assertStatus(202);
+        $this->settle($subscriptionId);
+
+        $after = DB::table('hook_deliveries')->where('id', $row->id)->first();
+        $this->assertNotNull($after);
+        $this->assertSame('failed', $after->state);
+        $this->assertSame($delivered, $after->delivered_at, 'That it was taken is not erased.');
+        $subscriptionRowId = (int) DB::table('webhook_subscriptions')->where('public_id', $subscriptionId)->value('id');
+        $this->assertArrayHasKey($subscriptionRowId, $this->app->make(WebhookDeliveries::class)->lastDeliveredAt([$subscriptionRowId]), 'The subscription still had a delivery taken.');
+    }
+
+    public function test_a_delivery_goes_on_the_queue_of_deliveries_and_the_fan_out_on_the_queue_of_internal_jobs(): void
+    {
+        [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::RoleGranted]);
+
+        $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
+
+        $this->assertSame([$this->queue], array_values(array_unique(array_map(static fn (object $job): string => (string) DB::table('jobs')->where('id', $job->id)->value('queue'), $this->jobsOf(FanOutHook::class)))));
+        $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);
+        $row = $this->deliveryRow($subscriptionId);
+        $this->assertNotNull($row);
+        $job = $this->jobOfDelivery($row->public_id);
+        $this->assertNotNull($job, 'The delivery waits on the queue of deliveries.');
+        [$exit] = $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 0]);
+        $this->assertSame(0, $exit);
+        $this->assertSame([], $this->calls->callsTo($this->listener), 'A worker of internal jobs never calls out.');
+        $this->workAll();
+        $this->assertCount(1, $this->calls->callsTo($this->listener));
+    }
+
+    /**
+     * Let workers take every job of the test's queues, moving the clock to each retry, until nothing
+     * waits for the subscription's delivery.
+     *
+     * @param  string  $subscriptionId  The subscription.
+     */
+    private function settle(string $subscriptionId): void
+    {
+        for ($round = 0; $round <= QueuePayloads::TRIES + 1; $round++) {
+            $this->workAll();
+            $row = $this->deliveryRow($subscriptionId);
+            $job = $row === null ? null : $this->jobOfDelivery($row->public_id);
+            if ($job === null) {
+                return;
+            }
+            $this->travelTo(now()->setTimestamp(max((int) $job->available_at, now()->getTimestamp())));
+        }
+        $this->fail('The delivery settles within its tries.');
     }
 }

@@ -4,24 +4,48 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
+use App\Contracts\Capabilities\DeliveryReports;
+use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Hooks\OutboundHttp;
+use App\Support\Backups\ApplicationFolders;
 use App\Support\Integrations\FoundProvider;
 use App\Support\Integrations\ManifestRefused;
 use App\Support\Integrations\ProviderManifest;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Mail\MailManager;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The provider folders (docs/design.md INT-2, INT-12): every folder under the provider roots that holds a
- * `manifest.json`, read once a process, in name order.
+ * The provider folders (docs/design.md INT-2, INT-12, SEC-25): every folder under the provider roots that
+ * holds a `manifest.json`, read once a process and again when asked, in name order.
  *
  * A folder whose manifest cannot be read is not listed, and the log says why at warning. One whose
- * manifest reads but does not fit the contracts this server has (a capability with no contract here,
- * another version of its contract or of the webhook receiver's, a class that is missing or does not
- * implement them) is listed with the reason, so the registry can refuse it with a clear message. A name
- * found under two roots is listed once, from the first root.
+ * manifest reads but does not fit (a capability with no contract here, another version of its contract or
+ * of the webhook receiver's, a class that is missing or does not implement them, or a constructor that
+ * takes more than its manifest declares) is listed with the reason, so the registry can refuse it with a
+ * clear message. A name found under two roots is listed once, from the first root.
+ *
+ * A provider is made by the container, which would give it whatever its constructor names. So each of
+ * its constructors, and those of the classes of its own namespace that they take, may take only its
+ * context, a class of that namespace, a value with a default, and a core service its manifest names that
+ * is on {@see SERVICES}, the fixed list of what a provider may be given. Its settings, its secrets, other
+ * providers' stores and the database are reached through its context, or not at all (SEC-25, INT-6).
  */
 final class ProviderFolders
 {
+    /** The core services a provider may take, beside its context, when its manifest names them. */
+    public const array SERVICES = [
+        ClockInterface::class,
+        LoggerInterface::class,
+        OutboundHttp::class,
+        Factory::class,
+        ApplicationFolders::class,
+        DeliveryReports::class,
+        MailManager::class,
+    ];
+
     /** @var ?list<FoundProvider> The folders, once read. */
     private ?array $found = null;
 
@@ -52,19 +76,29 @@ final class ProviderFolders
                 if (isset($byName[$folder])) {
                     continue;
                 }
+                $text = (string) file_get_contents($file);
                 try {
-                    $manifest = ProviderManifest::read((string) file_get_contents($file), $folder);
+                    $manifest = ProviderManifest::read($text, $folder);
                 } catch (ManifestRefused $refused) {
                     $this->log->warning('Provider folder not listed', ['provider' => $folder, 'reason' => $refused->getMessage()]);
 
                     continue;
                 }
-                $byName[$folder] = new FoundProvider($manifest, self::unfit($manifest));
+                $byName[$folder] = new FoundProvider($manifest, self::unfit($manifest), hash('sha256', $text));
             }
         }
         ksort($byName, SORT_STRING);
 
         return $this->found = array_values($byName);
+    }
+
+    /**
+     * Forget the folders read, so the next question reads them again: a provider placed while this
+     * process runs is then found, as INT-2 asks with no restart.
+     */
+    public function readAgain(): void
+    {
+        $this->found = null;
     }
 
     /**
@@ -95,6 +129,60 @@ final class ProviderFolders
             if (! is_subclass_of($manifest->class, WebhookReceiver::class)) {
                 return 'It says it receives calls, and its class does not implement the webhook receiver contract.';
             }
+        }
+        foreach ($manifest->services as $service) {
+            if (! in_array($service, self::SERVICES, true)) {
+                return "Its manifest names {$service}, which is not a service a provider may be given.";
+            }
+        }
+        $namespace = substr($manifest->class, 0, (int) strrpos($manifest->class, '\\') + 1);
+
+        return self::overreach($manifest->class, $namespace, $manifest->services, []);
+    }
+
+    /**
+     * What a class of a provider takes beyond what it may, or null when it takes nothing more: each
+     * parameter of its constructor is its context, a class of the provider's own namespace (whose own
+     * constructor is read the same way), a value with a default, or a service the manifest names.
+     *
+     * @param  class-string  $class  The class.
+     * @param  string  $namespace  The provider's namespace, with its last separator.
+     * @param  list<string>  $services  The services its manifest names.
+     * @param  list<string>  $read  The classes already read, so a class that takes itself ends.
+     */
+    private static function overreach(string $class, string $namespace, array $services, array $read): ?string
+    {
+        $constructor = (new \ReflectionClass($class))->getConstructor();
+        if ($constructor === null || in_array($class, $read, true)) {
+            return null;
+        }
+        $read[] = $class;
+        foreach ($constructor->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            if (! $type instanceof \ReflectionNamedType) {
+                return "{$class} takes \${$parameter->getName()} with a type the registry cannot read.";
+            }
+            $name = $type->getName();
+            if ($type->isBuiltin()) {
+                if (! $parameter->isDefaultValueAvailable()) {
+                    return "{$class} takes \${$parameter->getName()}, a value with no default, which nothing gives it.";
+                }
+
+                continue;
+            }
+            if ($name === ProviderContext::class || in_array($name, $services, true)) {
+                continue;
+            }
+            if (str_starts_with($name, $namespace) && class_exists($name)) {
+                $within = self::overreach($name, $namespace, $services, $read);
+                if ($within !== null) {
+                    return $within;
+                }
+
+                continue;
+            }
+
+            return "{$class} takes {$name}, which its manifest does not name among the services it takes.";
         }
 
         return null;

@@ -11,6 +11,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Hooks\AddedSubscription;
+use App\Support\Hooks\ChangedSubscription;
 use App\Support\Refusal;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
@@ -24,7 +25,8 @@ use Psr\Clock\ClockInterface;
  * listed, changed and removed, and where a subscription's signing secret is made and read.
  *
  * A secret is 32 bytes from the system's random source, written as hexadecimal, shown once when the
- * subscription is made and kept only encrypted through the keyring, for its own purpose. Only a
+ * subscription is made or its address changed, which makes a new one, kept only encrypted through the
+ * keyring, for its own purpose, and erased when the subscription is removed. Only a
  * subscription that holds is found, listed or changed: one that was removed is history, read in the audit
  * trail and its delivery log. Whether a caller may mark a subscription as carrying personal data, and
  * whether its address may be called, are asked before these are; they only write.
@@ -78,18 +80,22 @@ final readonly class WebhookSubscriptions
     }
 
     /**
-     * Change what was sent of a subscription. The caller is inside the operation's transaction, with its
-     * actor set.
+     * Change what was sent of a subscription. A new address gets a new signing secret in the same change
+     * (R70), so whoever received at the old address cannot sign for the new one. The caller is inside the
+     * operation's transaction, with its actor set.
      *
      * @param  WebhookSubscription  $subscription  A subscription that holds.
      * @param  ?string  $address  The new address, already checked; null to keep it.
      * @param  ?list<HookName>  $hooks  The new hooks; null to keep them.
      * @param  ?bool  $carriesPersonalData  Whether it carries personal data from now; null to keep it.
      */
-    public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks, ?bool $carriesPersonalData): WebhookSubscription
+    public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks, ?bool $carriesPersonalData): ChangedSubscription
     {
-        if ($address !== null) {
+        $secret = null;
+        if ($address !== null && $address !== $subscription->address) {
             $subscription->address = $address;
+            $secret = bin2hex($this->random->bytes(self::SECRET_BYTES));
+            $subscription->encrypted_signing_secret = $this->keyring->encrypt(self::purpose(), $secret);
         }
         if ($hooks !== null) {
             $subscription->hooks = self::names($hooks);
@@ -101,18 +107,19 @@ final readonly class WebhookSubscriptions
             $subscription->save();
         }
 
-        return $subscription;
+        return new ChangedSubscription($subscription, $secret);
     }
 
     /**
-     * Remove a subscription now: nothing more is delivered to its address. The caller is inside the
-     * operation's transaction, with its actor set.
+     * Remove a subscription now: nothing more is delivered to its address, and its signing secret is
+     * erased in the same change (R65). The caller is inside the operation's transaction, with its actor set.
      *
      * @param  WebhookSubscription  $subscription  A subscription that holds.
      */
     public function remove(WebhookSubscription $subscription): void
     {
         $subscription->removed_at = CarbonImmutable::instance($this->clock->now())->utc();
+        $subscription->encrypted_signing_secret = null;
         $subscription->save();
     }
 
@@ -167,16 +174,19 @@ final readonly class WebhookSubscriptions
      *
      * @param  WebhookSubscription  $subscription  The subscription.
      *
-     * @throws \RuntimeException When it does not decrypt with the keys this process holds.
+     * @throws \RuntimeException When it does not decrypt with the keys this process holds, or the
+     *                           subscription was removed and holds none.
      */
     public function signingSecret(WebhookSubscription $subscription): string
     {
-        return $this->keyring->decrypt(self::purpose(), $subscription->encrypted_signing_secret);
+        $stored = $subscription->encrypted_signing_secret ?? throw new \RuntimeException('A removed subscription has no signing secret.');
+
+        return $this->keyring->decrypt(self::purpose(), $stored);
     }
 
     /**
-     * Every subscription, held or removed, whose signing secret is under keys other than the current
-     * ones, in the order they were made (SEC-64).
+     * Every subscription that holds whose signing secret is under keys other than the current ones, in
+     * the order they were made (SEC-64). A removed one signs nothing more and is left out.
      *
      * @return list<WebhookSubscription>
      *
@@ -185,8 +195,8 @@ final readonly class WebhookSubscriptions
     public function secretsUnderOldKeys(): array
     {
         $found = [];
-        foreach (WebhookSubscription::query()->orderBy('id')->get() as $subscription) {
-            if ($this->keyring->needsReencryption(self::purpose(), $subscription->encrypted_signing_secret)) {
+        foreach ($this->holding()->whereNotNull('encrypted_signing_secret')->orderBy('id')->get() as $subscription) {
+            if ($this->keyring->needsReencryption(self::purpose(), (string) $subscription->encrypted_signing_secret)) {
                 $found[] = $subscription;
             }
         }
@@ -195,7 +205,7 @@ final readonly class WebhookSubscriptions
     }
 
     /**
-     * Encrypt one subscription's signing secret again under the current keys, read under its row's lock.
+     * Encrypt one live subscription's signing secret again under the current keys, read under its row's lock.
      * The caller is inside a transaction, with its actor set; the secret itself does not change.
      *
      * @param  string  $publicId  The subscription's public id.
@@ -205,8 +215,9 @@ final readonly class WebhookSubscriptions
      */
     public function reencryptSecret(string $publicId): bool
     {
-        $subscription = WebhookSubscription::query()->where('public_id', $publicId)->lockForUpdate()->first();
-        if ($subscription === null || ! $this->keyring->needsReencryption(self::purpose(), $subscription->encrypted_signing_secret)) {
+        $subscription = $this->holding()->where('public_id', $publicId)->lockForUpdate()->first();
+        if ($subscription === null || $subscription->encrypted_signing_secret === null
+            || ! $this->keyring->needsReencryption(self::purpose(), $subscription->encrypted_signing_secret)) {
             return false;
         }
         $subscription->encrypted_signing_secret = $this->keyring->encrypt(self::purpose(), $this->signingSecret($subscription));

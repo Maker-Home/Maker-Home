@@ -103,6 +103,11 @@ final readonly class AuditChainWriter
                     'vouching_integration_key_id' => $entry->actor->vouchingIntegrationKeyId,
                     'previous_fingerprint' => $previous,
                 ];
+                // A column added to the trail later is written only where it holds a value, so the
+                // migrations that run before the one that adds it can still write their entries.
+                if ($entry->actor->signInSessionId !== null) {
+                    $row['sign_in_session_id'] = $entry->actor->signInSessionId;
+                }
                 $row['fingerprint'] = $previous = $this->fingerprinter->fingerprint($row);
                 $entryKey = $connection->table(WriteGuard::AUDIT_ENTRIES)->insertGetId($row);
 

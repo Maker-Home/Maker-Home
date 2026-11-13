@@ -8,7 +8,6 @@ use App\Contracts\ActorContext;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
 use App\Enums\ActorOrigin;
-use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\AssignmentKind;
 use App\Enums\Memberships\MembershipBiller;
@@ -35,17 +34,26 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\Cursor;
 
 /**
- * Memberships (docs/design.md MEM-6, MEM-8, MEM-11, MIG-14, MIG-25): the one place a membership is
- * opened, given a paid span, paused, resumed, found and listed.
+ * Memberships (docs/design.md MEM-2, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one place a
+ * membership is opened, given a paid span, paused, resumed, handed to another biller, found and listed.
  *
- * Every write of a membership's dates passes one guard first, {@see guard()}: while the import source
- * bills the membership only the import and an admin's assignment write them, and the import never
- * writes one this system bills. The import is known by its actor's origin, which only an import run
- * sets, so no caller can claim to be it. The guard sits on the unattended path and has no override. A
- * merge moving a membership to the person kept changes no date and does not pass it.
+ * Every write of a membership's dates passes one guard, {@see guard()}, inside the write's transaction
+ * and on the membership's row read again there under a shared lock, so it judges who bills the
+ * membership as stored at that moment, never as a model loaded earlier says; handing a membership to
+ * another biller takes the row for update, so the two take turns. While the import source bills the
+ * membership only the import writes its dates, and the import never writes one this system bills.
+ * Whether a write is the import's is decided from the actor, whose origin only an import run sets:
+ * whatever writer a caller names, a write made by an import run is the import's, and a writer that
+ * claims to be the import outside one is a bug. The guard sits on the unattended path and has no
+ * override. A merge moving a membership to the person kept changes no date and does not pass it.
+ *
+ * A membership keeps the day its present biller took charge of it, written when it is made and when it
+ * is handed over (R66); nothing dated before that day is announced. A pause is refused on a plan that
+ * does not allow one, except a pause the import brings, which records what the other system did.
  *
  * The people a write names are read again under a lock inside its transaction, so nothing is written
- * about a person a merge has just folded into another. A list derives each row's standing as it is
+ * about a person a merge has just folded into another; the plan a household is covered by is read under
+ * a shared lock, so a change of its size waits for the opening and is judged with it. A list derives each row's standing as it is
  * read, never from a stored value; a list asked for one standing reads rows in order until it has a
  * page of them or has read {@see SCAN_LIMIT} rows, and then gives the page it has, perhaps short, with
  * the cursor after the last row it read.
@@ -91,14 +99,14 @@ final readonly class MembershipService implements Memberships
         if ($fromImport !== ($facts->billedBy === MembershipBiller::ImportSource)) {
             return $this->inChargeElsewhere($fromImport);
         }
-        $refusal = $this->householdRefusal($facts->plan, $facts->household, $facts->holder);
-        if ($refusal !== null) {
-            return $refusal;
-        }
         $payer = $facts->payer ?? ($facts->household === null ? $facts->holder : $this->households->payer($facts->household));
 
-        return $this->database->transaction(function () use ($facts, $payer): Membership {
+        return $this->database->transaction(function () use ($facts, $payer): Membership|Refusal {
             $this->people->hold($facts->holder, $payer);
+            $refusal = $this->householdRefusal($this->sharedPlan($facts->plan), $facts->household, $facts->holder);
+            if ($refusal !== null) {
+                return $refusal;
+            }
 
             return $this->save($facts->holder, $facts->plan, $payer, $facts->household, $facts->billedBy, $facts->endsOn);
         });
@@ -122,13 +130,13 @@ final readonly class MembershipService implements Memberships
             return StandardRefusals::malformed(['endsOn' => 'A membership ends today or later.']);
         }
         $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
-        if ($household !== null && $this->householdRefusal($plan, $household, $holder) !== null) {
-            // A household larger than the plan covers: the holder alone is covered.
-            $household = null;
-        }
 
-        return $this->database->transaction(function () use ($holder, $plan, $kind, $reason, $endsOn, $by, $household, $today): Membership {
+        return $this->database->transaction(function () use ($holder, $plan, $kind, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
             $this->people->hold($holder, $by);
+            $refusal = $this->householdRefusal($this->sharedPlan($plan), $household, $holder);
+            if ($refusal !== null) {
+                return $refusal;
+            }
             $membership = $this->save($holder, $plan, $holder, $household, MembershipBiller::Here, $endsOn, [
                 'assignment_kind' => $kind,
                 'assignment_reason' => $reason,
@@ -141,7 +149,7 @@ final readonly class MembershipService implements Memberships
                 'recorded_by' => PeriodSource::Assignment,
             ]);
             $period->save();
-            $this->announcements->announceOnce($membership, HookName::MembershipStarted, $today, $holder->public_id);
+            $this->announcements->announceStart($membership, $today, $holder);
 
             return $membership;
         });
@@ -158,16 +166,17 @@ final readonly class MembershipService implements Memberships
     #[\Override]
     public function recordPeriod(Membership $membership, string $startsOn, ?string $paidThrough, MembershipWriter $writer): MembershipPeriod|Refusal
     {
-        $refusal = $this->guard($membership, $writer);
-        if ($refusal !== null) {
-            return $refusal;
-        }
         if ($paidThrough !== null && $paidThrough < $startsOn) {
             return StandardRefusals::malformed(['paidThrough' => 'A span is paid through its first day or later.']);
         }
+        $writer = $this->writerOf($writer);
         $source = $writer->periodSource();
 
-        return $this->database->transaction(static function () use ($membership, $startsOn, $paidThrough, $source): MembershipPeriod {
+        return $this->database->transaction(function () use ($membership, $startsOn, $paidThrough, $writer, $source): MembershipPeriod|Refusal {
+            $refusal = $this->guard($this->shared($membership), $writer);
+            if ($refusal !== null) {
+                return $refusal;
+            }
             $period = new MembershipPeriod([
                 'membership_id' => $membership->id,
                 'starts_on' => $startsOn,
@@ -193,17 +202,22 @@ final readonly class MembershipService implements Memberships
     #[\Override]
     public function pause(Membership $membership, string $startsOn, ?string $resumesOn, string $reason, ?Person $by, MembershipWriter $writer = MembershipWriter::Pause): MembershipPause|Refusal
     {
-        $refusal = $this->guard($membership, $writer);
-        if ($refusal !== null) {
-            return $refusal;
-        }
         if ($resumesOn !== null && $resumesOn <= $startsOn) {
             return StandardRefusals::malformed(['resumesOn' => 'A pause resumes after the day it starts.']);
         }
+        $writer = $this->writerOf($writer);
 
-        return $this->database->transaction(function () use ($membership, $startsOn, $resumesOn, $reason, $by): MembershipPause {
+        return $this->database->transaction(function () use ($membership, $startsOn, $resumesOn, $reason, $by, $writer): MembershipPause|Refusal {
             if ($by !== null) {
                 $this->people->hold($by);
+            }
+            $stored = $this->shared($membership);
+            $refusal = $this->guard($stored, $writer);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            if ($writer !== MembershipWriter::Import && ! $this->sharedPlan(Plan::query()->whereKey($stored->plan_id)->firstOrFail())->allows_pause) {
+                return new Refusal(RefusalCode::PauseNotAllowed, 'This membership\'s plan does not allow a pause.', 'A membership is paused only where its plan allows it (MEM-8); allowsPause is false on this plan.');
             }
             $pause = new MembershipPause([
                 'membership_id' => $membership->id,
@@ -228,21 +242,44 @@ final readonly class MembershipService implements Memberships
     #[\Override]
     public function resume(MembershipPause $pause, string $resumesOn, MembershipWriter $writer = MembershipWriter::Pause): true|Refusal
     {
-        $membership = Membership::query()->whereKey($pause->membership_id)->firstOrFail();
-        $refusal = $this->guard($membership, $writer);
-        if ($refusal !== null) {
-            return $refusal;
-        }
         if ($resumesOn < $pause->starts_on) {
             return StandardRefusals::malformed(['resumesOn' => 'A pause resumes on the day it starts or later.']);
         }
-        if ($pause->resumes_on !== null && $pause->resumes_on <= $resumesOn) {
-            return true;
-        }
+        $writer = $this->writerOf($writer);
 
-        return $this->database->transaction(static function () use ($pause, $resumesOn): true {
+        return $this->database->transaction(function () use ($pause, $resumesOn, $writer): true|Refusal {
+            $membership = Membership::query()->whereKey($pause->membership_id)->sharedLock()->firstOrFail();
+            $refusal = $this->guard($membership, $writer);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            if ($pause->resumes_on !== null && $pause->resumes_on <= $resumesOn) {
+                return true;
+            }
             $pause->resumes_on = $resumesOn;
             $pause->save();
+
+            return true;
+        });
+    }
+
+    /**
+     * Hand a membership to another biller.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  MembershipBiller  $to  Who bills it from today.
+     */
+    #[\Override]
+    public function changeBiller(Membership $membership, MembershipBiller $to): true
+    {
+        return $this->database->transaction(function () use ($membership, $to): true {
+            $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
+            if ($stored->billed_by !== $to) {
+                $stored->billed_by = $to;
+                $stored->biller_since = $this->days->today();
+                $stored->save();
+            }
+            $membership->setRawAttributes($stored->getAttributes(), true);
 
             return true;
         });
@@ -348,8 +385,9 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
-     * One page of the memberships that cover a person, held by them or covering their household, the
-     * newest first.
+     * One page of the memberships a person holds or has held, the newest first. A family membership is
+     * listed for its holder: each row is its holder's record (PRM-15), so the others it covers read it
+     * through their relationship to the holder, as any record of the holder's.
      *
      * @param  Person  $person  The person.
      * @param  PageRequest  $page  The page asked for.
@@ -357,15 +395,7 @@ final readonly class MembershipService implements Memberships
      */
     public function pageForPerson(Person $person, PageRequest $page): Page|Refusal
     {
-        $household = $this->households->of($person);
-        $query = Membership::query()
-            ->where(static function (Builder $query) use ($person, $household): void {
-                $query->where('person_id', $person->id);
-                if ($household !== null) {
-                    $query->orWhere('household_id', $household->id);
-                }
-            })
-            ->orderByDesc('id');
+        $query = Membership::query()->where('person_id', $person->id)->orderByDesc('id');
 
         return $this->pageOf($query, $page, null);
     }
@@ -464,6 +494,7 @@ final readonly class MembershipService implements Memberships
             'payer_person_id' => $payer->id,
             'household_id' => $household?->id,
             'billed_by' => $billedBy,
+            'biller_since' => $this->days->today(),
             'ends_on' => $endsOn,
             'canceled_at' => null,
             'assignment_kind' => null,
@@ -477,24 +508,60 @@ final readonly class MembershipService implements Memberships
     }
 
     /**
-     * The biller guard (MIG-14, MIG-25): whether a writer may write a membership's dates.
+     * The writer a write is made as: the import for any write an import run makes, whatever writer the
+     * caller named, since the actor's origin and not the caller says what writes (MIG-25).
      *
-     * @param  Membership  $membership  The membership.
-     * @param  MembershipWriter  $writer  What would write.
+     * @param  MembershipWriter  $named  The writer the caller named.
+     *
+     * @throws \LogicException When a writer outside an import run claims to be the import.
+     */
+    private function writerOf(MembershipWriter $named): MembershipWriter
+    {
+        $fromImport = $this->actors->current()?->origin === ActorOrigin::Import;
+        if ($named === MembershipWriter::Import && ! $fromImport) {
+            throw new \LogicException('Only an import run writes as the import.');
+        }
+
+        return $fromImport ? MembershipWriter::Import : $named;
+    }
+
+    /**
+     * The biller guard (MIG-14, MIG-25): whether a writer may write a membership's dates. While the
+     * import source bills it only the import does; while this system bills it the import never does.
+     *
+     * @param  Membership  $membership  The membership as stored, read under a lock in the write's transaction.
+     * @param  MembershipWriter  $writer  What writes, as {@see writerOf()} decided it.
      * @return ?Refusal A refusal with code `inChargeElsewhere`; null when the writer may.
-     *
-     * @throws \LogicException When the import writes from anything but an import run.
      */
     private function guard(Membership $membership, MembershipWriter $writer): ?Refusal
     {
-        if ($writer === MembershipWriter::Import && $this->actors->current()?->origin !== ActorOrigin::Import) {
-            throw new \LogicException('Only an import run writes as the import.');
-        }
         if ($membership->isInChargeElsewhere()) {
-            return in_array($writer, [MembershipWriter::Import, MembershipWriter::Assignment], true) ? null : $this->inChargeElsewhere(false);
+            return $writer === MembershipWriter::Import ? null : $this->inChargeElsewhere(false);
         }
 
         return $writer === MembershipWriter::Import ? $this->inChargeElsewhere(true) : null;
+    }
+
+    /**
+     * A membership's row as stored, read under a shared lock until the transaction ends, so who bills
+     * it cannot change under the write.
+     *
+     * @param  Membership  $membership  The membership as the caller holds it.
+     */
+    private function shared(Membership $membership): Membership
+    {
+        return Membership::query()->whereKey($membership->id)->sharedLock()->firstOrFail();
+    }
+
+    /**
+     * A plan's row as stored, read under a shared lock until the transaction ends, so a change of how
+     * many people it covers waits for the write that reads it.
+     *
+     * @param  Plan  $plan  The plan as the caller holds it.
+     */
+    private function sharedPlan(Plan $plan): Plan
+    {
+        return Plan::query()->whereKey($plan->id)->sharedLock()->firstOrFail();
     }
 
     /**
@@ -506,7 +573,7 @@ final readonly class MembershipService implements Memberships
     {
         return $toImport
             ? new Refusal(RefusalCode::InChargeElsewhere, 'This system is in charge of this membership, so the import does not write it.', 'The import writes only a membership the import source bills (MIG-25).')
-            : new Refusal(RefusalCode::InChargeElsewhere, 'The system being left is still in charge of this membership, so it is read-only here.', 'While the import source bills a membership its dates are written only by the import and by an admin\'s assignment (MIG-14, MIG-25).');
+            : new Refusal(RefusalCode::InChargeElsewhere, 'The system being left is still in charge of this membership, so it is read-only here.', 'While the import source bills a membership its dates are written only by the import (MIG-14, MIG-25).');
     }
 
     /**
@@ -524,7 +591,9 @@ final readonly class MembershipService implements Memberships
         $people = $this->households->people($household);
         $ids = array_map(static fn (Person $person): int => $person->id, $people);
         if (! $plan->isFamilyPlan() || count($people) > $plan->people_covered || ! in_array($holder->id, $ids, true)) {
-            return new Refusal(RefusalCode::StillDependedOn, 'This plan cannot cover that household.', 'A household is covered only by a family plan that covers at least as many people as it holds, and only with the holder one of them.');
+            $counts = 'The plan covers '.$plan->people_covered.' and the household holds '.count($people).'.';
+
+            return new Refusal(RefusalCode::StillDependedOn, 'This plan cannot cover that household. '.$counts, 'A household is covered only by a family plan that covers at least as many people as it holds, and only with the holder one of them. '.$counts);
         }
 
         return null;

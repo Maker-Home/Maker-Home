@@ -20,14 +20,16 @@ use Illuminate\Database\Eloquent\Model;
  * listed and removed only through {@see WebhookSubscriptions}.
  *
  * The signing secret is kept encrypted through the keyring and is a secret to the audit trail, which
- * says only that it changed. Removing a subscription ends it now; the row stays, beside its deliveries.
+ * says only that it changed. Removing a subscription ends it now and erases its secret; the row stays,
+ * beside its deliveries.
  *
  * @property int $id
  * @property string $public_id
  * @property string $address The outside address, an HTTPS URL as it was given.
  * @property list<string> $hooks The names of the hooks it chose.
  * @property bool $carries_personal_data Whether a delivery carries the hook's facts, and not only its ids.
- * @property string $encrypted_signing_secret The signing secret, encrypted for the purpose `webhookSigning`.
+ * @property ?string $encrypted_signing_secret The signing secret, encrypted for the purpose `webhookSigning`;
+ *                                             null once the subscription was removed, which erases it.
  * @property ?CarbonImmutable $removed_at When it was removed; null while it holds.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at

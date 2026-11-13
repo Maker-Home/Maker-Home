@@ -6,13 +6,16 @@ namespace App\Services\Memberships;
 
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Households;
+use App\Contracts\People\Suspensions;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\Plan;
+use App\Models\Memberships\PlanGracePeriod;
+use App\Models\People\Household;
 use App\Models\People\Person;
-use App\Models\People\Suspension;
+use App\Support\Memberships\GracePeriods;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\PaidSpan;
 use App\Support\Memberships\PauseSpan;
@@ -20,14 +23,15 @@ use App\Support\Memberships\PersonStanding;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Standing, derived when it is asked and never stored (docs/design.md MEM-6, P6): it reads a
+ * Standing, derived when it is asked and never stored (docs/design.md MEM-6, MEM-17, P6): it reads a
  * membership's facts, hands them to {@see MembershipFacts}, the one function that decides, and asks the
- * people part's suspension rows whether the holder was suspended at the moment asked about (MEM-10).
+ * people part whether the holder was suspended at the moment asked about (MEM-10).
  *
  * The facts of many memberships are read together, a few queries for a whole page, so a list derives
- * every row's standing at once. Suspensions are read from their rows for the moment asked, past or now,
- * as the people part writes them: a suspension holds from its start until its end or its lifting. A
- * family membership covers the people of its household as the household stands now.
+ * every row's standing at once. Everything is read as it held on the day asked about, past or now: the
+ * plan's grace that applied on that day, from its grace periods with the day each began; the people of
+ * a household a family membership covers, from each place's first and last day; and whether the person
+ * was suspended, which the people part's {@see Suspensions} answers by its one rule.
  *
  * A pause makes a day it covers paused, and in this phase does nothing else: it does not move the
  * paid-through day, so the days paid for that fall inside a pause are not given back after it. What
@@ -38,11 +42,13 @@ final readonly class StandingService implements MembershipStandings
 {
     /**
      * @param  MembershipDays  $days  The organization's days and the time now.
-     * @param  Households  $households  The household a person is in.
+     * @param  Households  $households  The households a person was in on a day.
+     * @param  Suspensions  $suspensions  Who was suspended at a moment.
      */
     public function __construct(
         private MembershipDays $days,
         private Households $households,
+        private Suspensions $suspensions,
     ) {}
 
     /**
@@ -66,9 +72,9 @@ final readonly class StandingService implements MembershipStandings
     #[\Override]
     public function personAt(Person $person, \DateTimeImmutable $at): PersonStanding
     {
-        $memberships = $this->covering($person);
-        $facts = $this->factsOf($memberships);
         $day = $this->days->dayOf($at);
+        $memberships = $this->covering($person, $day);
+        $facts = $this->factsOf($memberships);
         $best = null;
         $bestStanding = null;
         foreach ($memberships as $membership) {
@@ -94,6 +100,30 @@ final readonly class StandingService implements MembershipStandings
     public function personOn(Person $person, string $day): PersonStanding
     {
         return $this->personAt($person, $this->days->momentOf($day));
+    }
+
+    /**
+     * Whether a person was a member on a day through a membership other than one: the question a hook
+     * about that one answers for its listeners (INT-7), so none derives standing again to tell.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @param  Membership  $other  The membership left out.
+     */
+    public function memberOnThroughAnother(Person $person, string $day, Membership $other): bool
+    {
+        $memberships = array_values(array_filter($this->covering($person, $day), static fn (Membership $membership): bool => $membership->id !== $other->id));
+        if ($memberships === [] || $this->suspendedAt([$person->id], $this->days->momentOf($day))[$person->id]) {
+            return false;
+        }
+        $facts = $this->factsOf($memberships);
+        foreach ($memberships as $membership) {
+            if ($facts[$membership->id]->standingOn($day, false)->isMember()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -141,10 +171,7 @@ final readonly class StandingService implements MembershipStandings
         }
         $ids = array_map(static fn (Membership $membership): int => $membership->id, $memberships);
         $planIds = array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships)));
-        $graceDays = [];
-        foreach (Plan::query()->whereIn('id', $planIds)->get() as $plan) {
-            $graceDays[$plan->id] = $plan->graceDays();
-        }
+        $grace = $this->graceOf($planIds);
         $spans = [];
         foreach (MembershipPeriod::query()->whereIn('membership_id', $ids)->orderBy('id')->get() as $period) {
             $spans[$period->membership_id][] = new PaidSpan($period->starts_on, $period->paid_through);
@@ -158,7 +185,7 @@ final readonly class StandingService implements MembershipStandings
             $facts[$membership->id] = new MembershipFacts(
                 $spans[$membership->id] ?? [],
                 $pauses[$membership->id] ?? [],
-                $graceDays[$membership->plan_id] ?? 0,
+                $grace[$membership->plan_id] ?? GracePeriods::always(0),
                 $membership->ends_on,
                 $membership->canceled_at === null ? null : $this->days->dayOf($membership->canceled_at),
             );
@@ -168,8 +195,31 @@ final readonly class StandingService implements MembershipStandings
     }
 
     /**
-     * Whether each of some people was suspended at a moment, by their row keys: a suspension holds from
-     * its start until its end, the moment it was lifted included as no longer held.
+     * The grace periods of some plans, by their row keys: each earlier one and the one that applies now,
+     * each with the day it began, the oldest first.
+     *
+     * @param  list<int>  $planIds  The plans' row keys.
+     * @return array<int, GracePeriods>
+     */
+    private function graceOf(array $planIds): array
+    {
+        $periods = [];
+        foreach (PlanGracePeriod::query()->whereIn('plan_id', $planIds)->orderBy('applies_from')->orderBy('id')->get() as $earlier) {
+            $periods[$earlier->plan_id][] = ['from' => $earlier->applies_from, 'days' => GracePeriods::daysOf($earlier->grace_period_seconds)];
+        }
+        $grace = [];
+        foreach (Plan::query()->whereIn('id', $planIds)->get() as $plan) {
+            $all = [...($periods[$plan->id] ?? []), ['from' => $plan->grace_applies_from, 'days' => $plan->graceDays()]];
+            usort($all, static fn (array $one, array $other): int => $one['from'] <=> $other['from']);
+            $grace[$plan->id] = new GracePeriods($all);
+        }
+
+        return $grace;
+    }
+
+    /**
+     * Whether each of some people was suspended at a moment, by their row keys, as the people part
+     * answers it.
      *
      * @param  list<int>  $personIds  The people's row keys.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -178,38 +228,30 @@ final readonly class StandingService implements MembershipStandings
     public function suspendedAt(array $personIds, \DateTimeImmutable $at): array
     {
         $suspended = array_fill_keys($personIds, false);
-        if ($personIds === []) {
-            return $suspended;
-        }
-        $moment = $at->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s.uP');
-        $held = Suspension::query()->whereIn('person_id', array_values(array_unique($personIds)))
-            ->where('starts_at', '<=', $moment)
-            ->where(static function (Builder $query) use ($moment): void {
-                $query->whereNull('ends_at')->orWhere('ends_at', '>', $moment);
-            })
-            ->pluck('person_id');
-        foreach ($held as $personId) {
-            $suspended[(int) $personId] = true;
+        foreach ($this->suspensions->suspendedAt(array_values(array_unique($personIds)), $at) as $personId) {
+            $suspended[$personId] = true;
         }
 
         return $suspended;
     }
 
     /**
-     * The memberships that cover a person: those they hold, and those that cover their household.
+     * The memberships that cover a person on a day: those they hold, and those that cover a household
+     * they were in on that day.
      *
      * @param  Person  $person  The person.
+     * @param  string  $day  The day, `Y-m-d`.
      * @return list<Membership>
      */
-    private function covering(Person $person): array
+    private function covering(Person $person, string $day): array
     {
-        $household = $this->households->of($person);
+        $householdIds = array_map(static fn (Household $household): int => $household->id, $this->households->householdsOn($person, $day));
 
         return array_values(Membership::query()
-            ->where(static function (Builder $query) use ($person, $household): void {
+            ->where(static function (Builder $query) use ($person, $householdIds): void {
                 $query->where('person_id', $person->id);
-                if ($household !== null) {
-                    $query->orWhere('household_id', $household->id);
+                if ($householdIds !== []) {
+                    $query->orWhereIn('household_id', $householdIds);
                 }
             })
             ->orderBy('id')->get()->all());

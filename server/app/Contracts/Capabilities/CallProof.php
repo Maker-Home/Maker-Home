@@ -51,12 +51,18 @@ final readonly class CallProof
     }
 
     /**
-     * The call can be proven only by asking its sender back.
+     * The call can be proven only by asking its sender back. The key is read from a call nobody has
+     * proven yet, so a key that is empty or too long is the caller's doing, not the provider's: the call
+     * is refused, and is no fault of the provider's (SEC-26).
      *
      * @param  string  $recordKey  The record it says it is about, read from the unproven call.
      */
     public static function askBack(string $recordKey): self
     {
+        if (trim($recordKey) === '' || mb_strlen($recordKey) > self::RECORD_KEY_MAX_LENGTH) {
+            return self::refused('It names no record in 1 to '.self::RECORD_KEY_MAX_LENGTH.' characters.');
+        }
+
         return new self(CallProofVerdict::AskBack, $recordKey, null);
     }
 

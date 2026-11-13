@@ -1,0 +1,22 @@
+{
+  "name": "SesEmail",
+  "version": "1.0.0",
+  "description": "Sends email through Amazon SES, and hears of bounces and complaints from the notices SES publishes to one SNS topic. Every notice is proven by its signature, with the signing certificate fetched only from the address in the settings, and a subscription to the topic is confirmed by asking Amazon back.",
+  "capability": "messageTransport",
+  "contractVersion": "1",
+  "class": "Providers\\SesEmail\\SesEmailTransport",
+  "abilities": ["carriesEmail", "reportsDeliveries", "asksBack"],
+  "settings": [
+    {"key": "region", "type": "text", "secret": false, "description": "The AWS region the sending identity is in, such as us-east-1."},
+    {"key": "accessKeyId", "type": "text", "secret": true, "description": "The access key id of the IAM user the provider sends as."},
+    {"key": "secretAccessKey", "type": "text", "secret": true, "description": "The secret access key of that IAM user."},
+    {"key": "fromAddress", "type": "text", "secret": false, "description": "The address messages come from, verified in SES: the address alone, or a name and the address as Name <address>."},
+    {"key": "configurationSet", "type": "text", "secret": false, "description": "The configuration set each message is sent with, whose event destination publishes bounces and complaints to the topic below. Left empty, messages are sent with none."},
+    {"key": "topicArn", "type": "text", "secret": false, "description": "The ARN of the SNS topic SES publishes bounces and complaints to. A notice from any other topic is refused."},
+    {"key": "signingCertificateAddress", "type": "address", "secret": false, "description": "The address of the certificate Amazon signs the topic's notices with, as a notice names it in SigningCertURL: https://sns.<region>.amazonaws.com/SimpleNotificationService-<id>.pem. Only this address is fetched, and a notice signed with any other certificate is refused, so it is changed here when Amazon changes its certificate."}
+  ],
+  "leastAuthority": "An IAM user whose policy allows only ses:SendEmail from the sending identity, ses:GetAccount for the provider's own test, and sns:ConfirmSubscription on the one topic. It cannot read mail, change identities or manage the account.",
+  "webhook": {"contractVersion": "1"},
+  "services": ["App\\Contracts\\Capabilities\\DeliveryReports", "App\\Contracts\\Hooks\\OutboundHttp", "Illuminate\\Http\\Client\\Factory", "Illuminate\\Mail\\MailManager", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
+  "listensTo": []
+}

@@ -45,6 +45,29 @@ final readonly class OwnProviderStore implements ProviderStore
     }
 
     /**
+     * The secret under a key.
+     *
+     * @param  string  $key  The key.
+     */
+    #[\Override]
+    public function getSecret(string $key): ?string
+    {
+        return $this->stores->getSecret($this->providerRecordId, $key);
+    }
+
+    /**
+     * Keep a secret under a key.
+     *
+     * @param  string  $key  The key.
+     * @param  string  $secret  The secret.
+     */
+    #[\Override]
+    public function putSecret(string $key, #[\SensitiveParameter] string $secret): void
+    {
+        $this->stores->putSecret($this->providerRecordId, $key, $secret);
+    }
+
+    /**
      * Keep nothing under a key.
      *
      * @param  string  $key  The key.

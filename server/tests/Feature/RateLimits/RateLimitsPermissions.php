@@ -70,17 +70,41 @@ final class RateLimitsPermissions implements PermissionAnswer
     }
 
     /**
-     * Whether the caller reaches the block.
+     * The record question, as the permission function answers it: yes, or the record is not found.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.
      * @param  object  $record  The record the path named.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    {
+        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
+    }
+
+    /**
+     * Whether the caller reaches the block.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is required.
+     * @param  object  $record  The record the path named.
+     */
+    private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
         return $record instanceof BlockedAddress
             && in_array($record->public_id, $this->reached[$caller->personId->value ?? ''] ?? [], true);
+    }
+
+    /**
+     * The every-record question, as the permission function answers it: yes, or the permission is missing.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    {
+        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -89,8 +113,7 @@ final class RateLimitsPermissions implements PermissionAnswer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    private function holdsEverywhere(Caller $caller, Permission $permission): bool
     {
         return $this->forOperation($caller, $permission) === true;
     }

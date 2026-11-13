@@ -12,6 +12,8 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ChatAccounts as PeopleChatAccounts;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Queues\QueueReader;
+use App\Enums\Catalogue\QueueKey;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountPoints;
@@ -21,6 +23,7 @@ use App\Services\Notifications\DeliveryReportService;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\NotificationPathResolver;
 use App\Services\Notifications\NotificationReferenceHolder;
+use App\Services\Queues\Facts\Unreachable;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Hooks\HookListeners;
@@ -29,6 +32,8 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSettings;
 use App\Support\Notifications\SecurityNotices;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
@@ -98,5 +103,7 @@ final class NotificationsServiceProvider extends ServiceProvider
                 $listeners->listen($hook, SendHookNotifications::class);
             }
         });
+
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Unreachable, 'Unreachable', [QueueKey::Unreachable->startingRole()], fn (): QueueReader => $this->app->make(Unreachable::class)));
     }
 }

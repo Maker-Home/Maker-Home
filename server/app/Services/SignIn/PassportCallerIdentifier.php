@@ -14,6 +14,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\Caller;
 use App\Support\Api\KeyOnlyCallerIdentifier;
+use App\Support\Api\OpaqueBodyOperation;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
@@ -32,9 +33,11 @@ use Laravel\Passport\Guards\TokenGuard;
  * whose person is suspended, is refused at once although its signature is good. The session gives the
  * person. A token's scopes must be what its session's kind issues: everything for a browser's session,
  * the personal token's scope alone for a personal token's. A key in `MH-Integration-Key` is the key
- * verifier's to check, alone or beside a token. Only the Authorization header is read for a token:
- * the guard is never asked about a request without one, so the cookie Passport's guard would accept
- * names nobody (API-16). Each good call stamps its session as used.
+ * verifier's to check, alone or beside a token. Only the Authorization header is read for a token,
+ * and only a bearer token that is there: the guard is never asked about a request without one, an
+ * empty one included, so the cookie Passport's guard would accept names nobody (API-16). A provider's
+ * outside system calling in is nobody, and neither header is read for it: what it sends there is its own
+ * proof, for the provider's code (INT-9, SEC-26). Each good call stamps its session as used.
  */
 final readonly class PassportCallerIdentifier implements CallerIdentifier
 {
@@ -58,11 +61,15 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
      * The caller of a request, with its token kept on the request.
      *
      * @param  Request  $request  The request.
-     * @return Caller|Refusal A refusal with code `noCredential` for a credential that is not good.
+     * @return Caller|Refusal A refusal with code `noCredential` for a credential that is not good, an
+     *                        Authorization header that carries no bearer token among them.
      */
     #[\Override]
     public function identify(Request $request): Caller|Refusal
     {
+        if (OpaqueBodyOperation::is($request)) {
+            return Caller::nobody();
+        }
         $keyId = null;
         if ($request->headers->has(KeyOnlyCallerIdentifier::KEY_HEADER)) {
             $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER));
@@ -74,7 +81,9 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
         if (! $request->headers->has('Authorization')) {
             return $keyId === null ? Caller::nobody() : new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId);
         }
-        $token = $request->bearerToken() === null ? null : $this->tokenOf($request);
+        $bearer = $request->bearerToken();
+        // `Bearer ,` gives an empty token, and the guard would then read its cookie.
+        $token = $bearer === null || $bearer === '' ? null : $this->tokenOf($request);
         if ($token === null) {
             return StandardRefusals::noCredential();
         }

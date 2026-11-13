@@ -31,6 +31,18 @@ enum TokenScope: string
     }
 
     /**
+     * Whether a token of this scope reaches another person's records through a relationship (payer,
+     * another adult of the household, guardian): a personal token reaches its member's own alone (API-18).
+     */
+    public function reachesOthers(): bool
+    {
+        return match ($this) {
+            self::Everything => true,
+            self::PersonalToken => false,
+        };
+    }
+
+    /**
      * Whether a token of this scope can come with a fresh proof.
      */
     public function canGiveFreshProof(): bool

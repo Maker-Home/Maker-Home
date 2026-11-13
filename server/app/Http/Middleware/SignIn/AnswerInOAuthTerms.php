@@ -9,6 +9,7 @@ use App\Support\Api\RefusalResponse;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as LaravelResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -17,11 +18,13 @@ use Symfony\Component\HttpFoundation\Response;
  * which a client of OAuth does not read. A refusal made by the project's own steps in front of Passport,
  * the rate limit of the class `signIn` above all, is written again in those terms with its status and its
  * headers kept, so a caller over the limit is answered 429 with `Retry-After` and the error `slow_down`.
+ * A failure thrown behind it, which Laravel has already logged and drawn as its own page, is answered
+ * `server_error` with status 500, saying nothing of what went wrong.
  */
 final readonly class AnswerInOAuthTerms
 {
     /**
-     * Write a refusal of the steps behind it as OAuth's.
+     * Write a refusal of the steps behind it, or a failure thrown behind it, as OAuth's.
      *
      * @param  Request  $request  The request to the token address.
      * @param  Closure(Request): Response  $next  The rate limit, and Passport's token address.
@@ -29,6 +32,9 @@ final readonly class AnswerInOAuthTerms
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        if (($response instanceof JsonResponse || $response instanceof LaravelResponse) && $response->exception !== null) {
+            return new JsonResponse(['error' => 'server_error', 'error_description' => 'The server failed unexpectedly.'], 500, ['Cache-Control' => 'no-store']);
+        }
         if (! $response instanceof RefusalResponse) {
             return $response;
         }

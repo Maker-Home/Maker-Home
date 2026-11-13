@@ -16,6 +16,8 @@ use App\Support\Api\AddressFacts;
  * scripts, shown this once. Its scope is fixed: it reads the member's own records and acts for the
  * member, carries none of their roles, and can do nothing that asks for a fresh proof. It ends at the
  * time the setting gives, or when the member revokes it, and does not work while they are suspended.
+ * Making one asks a fresh proof each time (R63), so a token held for minutes cannot make one that
+ * lasts for months, and a personal token, which can give no proof, can never make another.
  */
 final readonly class MakePersonalToken
 {

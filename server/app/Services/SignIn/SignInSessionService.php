@@ -33,9 +33,11 @@ use Psr\Clock\ClockInterface;
  *
  * Live is derived at the moment asked from the record, the stamp and the clock: not ended; for a
  * browser, used within the idle limit and younger than the greatest age; for a personal token, before
- * its end; and its person standing and not suspended. Ending writes the end on the record, through the
- * audit path, and in the same transaction revokes every token, renewal value and one-time code Passport
- * issued under the session, by their subject, so the guard refuses each at its next use. The last-used
+ * its end; its person standing and not suspended; and made after their latest suspension began, so a
+ * session that a suspension ended stays ended though the listener that records the end never ran.
+ * Ending writes the end on the record, through the audit path, and in the same transaction revokes
+ * every token, renewal value and one-time code Passport issued under the session, by their subject, so
+ * the guard refuses each at its next use. The last-used
  * stamp is a working row of its own, and so is the moment a role's powers lapsed for want of use, which
  * a later use cannot undo: only a second factor proven after it brings the powers back (SEC-21).
  */
@@ -46,6 +48,9 @@ final readonly class SignInSessionService implements SignInSessions
 
     /** How a moment is written to a working table: with its microseconds and its offset. */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /** How many sessions signing everyone out ends in one transaction. */
+    private const int END_EVERYONE_CHUNK = 500;
 
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
@@ -121,6 +126,7 @@ final readonly class SignInSessionService implements SignInSessions
             $session->setAttribute($factor->column(), $this->now());
             $session->save();
             $session->setRelation('person', $person);
+            $this->touch($session);
 
             return $session;
         });
@@ -142,6 +148,7 @@ final readonly class SignInSessionService implements SignInSessions
         }
 
         return $this->database->transaction(function () use ($session, $factor): SignInSession {
+            $this->touch($session);
             $session->setAttribute($factor->column(), $this->now());
             $session->save();
 
@@ -208,13 +215,19 @@ final readonly class SignInSessionService implements SignInSessions
         if (! $person instanceof Person || $person->isMerged() || $this->suspensions->isSuspended($person)) {
             return false;
         }
+        // A session made before a suspension stays ended after it is lifted, though nothing recorded it.
+        $suspendedAt = $this->suspensions->lastBegan($person);
+        if ($suspendedAt !== null && ! $session->created_at->greaterThan($suspendedAt)) {
+            return false;
+        }
         $session->setRelation('person', $person);
 
         return true;
     }
 
     /**
-     * Stamp the session as used now, noting when a role's powers lapsed if it sat idle past their limit.
+     * Stamp the session as used now, noting when a role's powers lapsed if it sat idle past their limit
+     * since it was last used, or since it was made when it has not been used.
      *
      * @param  SignInSession  $session  The session.
      */
@@ -225,8 +238,9 @@ final readonly class SignInSessionService implements SignInSessions
         $previous = $this->stamp($session);
         $lapsed = $previous['powers_lapsed_at'];
         $idle = $this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS);
-        if ($previous['last_used_at'] !== null && $previous['last_used_at']->addSeconds($idle)->lessThan($now)) {
-            $lapsed = $previous['last_used_at']->addSeconds($idle);
+        $lastUsed = $previous['last_used_at'] ?? $session->created_at;
+        if ($lastUsed->addSeconds($idle)->lessThan($now)) {
+            $lapsed = $lastUsed->addSeconds($idle);
         }
         $this->working->write(WorkingTable::SignInSessionUses, static fn (QueryBuilder $uses): int => $uses->upsert(
             [['sign_in_session_id' => $session->id, 'last_used_at' => $now->format(self::MOMENT_FORMAT), 'powers_lapsed_at' => $lapsed?->format(self::MOMENT_FORMAT)]],
@@ -281,13 +295,14 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
-     * Revoke one token and its renewal value; its session goes on (API-15).
+     * Revoke one token and its renewal value; its session goes on (API-15). The renewal value's row is
+     * removed rather than marked: a marked one is a used one, which presented again ends the session.
      *
      * @param  string  $tokenId  Passport's id of the token.
      */
     public function revokeToken(string $tokenId): void
     {
-        $this->working->write(WorkingTable::OauthRefreshTokens, static fn (QueryBuilder $renewals): int => $renewals->where('access_token_id', $tokenId)->update(['revoked' => true]));
+        $this->working->write(WorkingTable::OauthRefreshTokens, static fn (QueryBuilder $renewals): int => $renewals->where('access_token_id', $tokenId)->delete());
         $this->working->write(WorkingTable::OauthAccessTokens, static fn (QueryBuilder $tokens): int => $tokens->where('id', $tokenId)->update(['revoked' => true]));
     }
 
@@ -319,11 +334,12 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  Person  $person  The person.
      * @param  SignInSessionEnd  $reason  Why.
      * @param  ?SignInSession  $except  The session to keep.
+     * @param  ?\DateTimeInterface  $madeBy  End only sessions made at or before this moment; null for all.
      */
     #[\Override]
-    public function endBrowserSessionsOf(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null): int
+    public function endBrowserSessionsOf(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null, ?\DateTimeInterface $madeBy = null): int
     {
-        $query = $this->openSessionsOf($person)->where('kind', SignInSessionKind::Browser->value);
+        $query = $this->openSessionsOf($person, $madeBy)->where('kind', SignInSessionKind::Browser->value);
         if ($except !== null) {
             $query->whereKeyNot($except->id);
         }
@@ -336,27 +352,71 @@ final readonly class SignInSessionService implements SignInSessions
      *
      * @param  Person  $person  The person.
      * @param  SignInSessionEnd  $reason  Why.
+     * @param  ?\DateTimeInterface  $madeBy  End only sessions made at or before this moment; null for all.
      */
     #[\Override]
-    public function endEverySessionOf(Person $person, SignInSessionEnd $reason): int
+    public function endEverySessionOf(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int
     {
-        return $this->endAll($this->openSessionsOf($person), $reason);
+        return $this->endAll($this->openSessionsOf($person, $madeBy), $reason);
     }
 
     /**
      * End every session of everyone, and revoke every token, renewal value and code.
+     *
+     * The tokens, renewal values and codes are revoked first, in one statement each, so nothing issued
+     * before the command works from then on. The sessions are then ended a chunk at a time, each chunk in
+     * a transaction of its own, and only those not yet run out: a session past its idle limit or its
+     * greatest age, or a personal token past its end, is not live and never will be again, so it is left
+     * as it is rather than read and written. A session made while the command runs is ended with the rest.
      */
     #[\Override]
     public function endEveryone(): int
     {
-        return $this->database->transaction(function (): int {
-            $ended = $this->endAll(SignInSession::query()->whereNull('ended_at'), SignInSessionEnd::EveryoneSignedOut);
+        $this->database->transaction(function (): void {
             $this->working->write(WorkingTable::OauthAccessTokens, static fn (QueryBuilder $tokens): int => $tokens->where('revoked', false)->update(['revoked' => true]));
             $this->working->write(WorkingTable::OauthRefreshTokens, static fn (QueryBuilder $renewals): int => $renewals->where('revoked', false)->update(['revoked' => true]));
             $this->working->write(WorkingTable::OauthAuthCodes, static fn (QueryBuilder $codes): int => $codes->where('revoked', false)->update(['revoked' => true]));
-
-            return $ended;
         });
+        $ended = 0;
+        $after = 0;
+        do {
+            $keys = $this->notRunOut()->where('sign_in_sessions.id', '>', $after)->orderBy('sign_in_sessions.id')
+                ->limit(self::END_EVERYONE_CHUNK)->pluck('sign_in_sessions.id')->all();
+            if ($keys !== []) {
+                $ended += $this->endAll(SignInSession::query()->whereKey($keys)->whereNull('ended_at'), SignInSessionEnd::EveryoneSignedOut);
+                $after = (int) end($keys);
+            }
+        } while (count($keys) === self::END_EVERYONE_CHUNK);
+
+        return $ended;
+    }
+
+    /**
+     * Every session not ended and not yet run out, in SQL: a browser's used within the idle limit and
+     * younger than the greatest age, a personal token's before its end. Whether its person is suspended
+     * is not asked here.
+     *
+     * @return Builder<SignInSession>
+     */
+    private function notRunOut(): Builder
+    {
+        $now = $this->now();
+        $idleSince = $now->subSeconds($this->settings->integer(SignInSettings::IDLE_SECONDS))->format(self::MOMENT_FORMAT);
+        $bornSince = $now->subSeconds($this->settings->integer(SignInSettings::GREATEST_AGE_SECONDS))->format(self::MOMENT_FORMAT);
+
+        return SignInSession::query()
+            ->leftJoin(WorkingTable::SignInSessionUses->value, 'sign_in_session_uses.sign_in_session_id', '=', 'sign_in_sessions.id')
+            ->whereNull('sign_in_sessions.ended_at')
+            ->where(static function (Builder $live) use ($now, $idleSince, $bornSince): void {
+                $live->where(static function (Builder $browser) use ($idleSince, $bornSince): void {
+                    $browser->where('sign_in_sessions.kind', SignInSessionKind::Browser->value)
+                        ->where('sign_in_sessions.created_at', '>', $bornSince)
+                        ->whereRaw('coalesce(sign_in_session_uses.last_used_at, sign_in_sessions.created_at) > ?', [$idleSince]);
+                })->orWhere(static function (Builder $personal) use ($now): void {
+                    $personal->where('sign_in_sessions.kind', SignInSessionKind::PersonalToken->value)
+                        ->where('sign_in_sessions.expires_at', '>', $now->format(self::MOMENT_FORMAT));
+                });
+            });
     }
 
     /**
@@ -387,11 +447,17 @@ final readonly class SignInSessionService implements SignInSessions
      * A person's sessions that have not ended.
      *
      * @param  Person  $person  The person.
+     * @param  ?\DateTimeInterface  $madeBy  Only those made at or before this moment; null for all.
      * @return Builder<SignInSession>
      */
-    private function openSessionsOf(Person $person): Builder
+    private function openSessionsOf(Person $person, ?\DateTimeInterface $madeBy = null): Builder
     {
-        return SignInSession::query()->where('person_id', $person->id)->whereNull('ended_at');
+        $query = SignInSession::query()->where('person_id', $person->id)->whereNull('ended_at');
+        if ($madeBy !== null) {
+            $query->where('created_at', '<=', CarbonImmutable::instance($madeBy)->utc()->format(self::MOMENT_FORMAT));
+        }
+
+        return $query;
     }
 
     /**

@@ -10,9 +10,12 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Services\People\StandingPeople;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Api\StandardRefusals;
+use App\Support\Audit\RecordGone;
 use App\Support\Permissions\GivenRoleView;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -23,26 +26,37 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The given roles (docs/design.md PRM-4, PRM-6, PRM-7, D141): the one place a role is given to a person,
- * its end changed, or ended, and where the holdings are found and listed. Whether the caller may do any
- * of it, which is the global admin permission's alone, is the permission function's, asked before.
+ * The given roles (docs/design.md PRM-4, PRM-6, PRM-7, D127, D141): the one place a role is given to a
+ * person, its end changed, or ended, and where the holdings are found and listed. Whether the caller may
+ * use the operation, which is the global admin permission's alone, is the permission function's, asked
+ * before.
  *
  * The rules a holder of that permission still meets are here. Nobody gives, changes or ends a role of
  * their own (`ownRoles`). A change that would leave nobody holding the global admin permission with no
  * end is refused (`lastSystemAdmin`). Every change takes the roles' lock (see {@see RoleService}) and
- * takes effect at once: on the person's next request. Giving a role the person already holds changes
- * nothing and answers the holding they have. Who gave a role is null where the command line gave it.
+ * reads what it decides on again once it holds it: the person given a role still stands, held so no
+ * merge lands meanwhile; the role is still in use; the holding still counts; and the person making the
+ * change still holds the global admin permission. Each change is applied to the row as stored, and takes
+ * effect at once: on the person's next request.
+ *
+ * Giving a role the person already holds answers the holding they have when it ends when asked, and is
+ * refused as `roleAlreadyHeld` when it ends otherwise, since the end is changed by changing the holding.
+ * A role given and a holding ended are announced in the change's own transaction (`role.granted`,
+ * `role.ended`, {@see RoleAnnouncements}); a holding that reaches its end by itself is announced by the
+ * part's daily job. Who gave a role is null where the command line gave it.
  */
 final readonly class RoleGrantService implements SystemAdmins
 {
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
-     * @param  RoleService  $roles  The roles, and the lock.
+     * @param  RoleService  $roles  The roles, the lock, and whether the person acting may.
      * @param  RoleHoldings  $holdings  Who holds what now.
      * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after a change.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  ClockInterface  $clock  The time a holding is ended at.
      * @param  RoleUses  $uses  When each holding was last used.
+     * @param  StandingPeople  $standing  Holds the person given a role, who must still stand.
+     * @param  RoleAnnouncements  $announcements  Announces a role given and a holding ended.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -52,6 +66,8 @@ final readonly class RoleGrantService implements SystemAdmins
         private CursorPager $pager,
         private ClockInterface $clock,
         private RoleUses $uses,
+        private StandingPeople $standing,
+        private RoleAnnouncements $announcements,
     ) {}
 
     /**
@@ -61,28 +77,48 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  Role  $role  A role in use.
      * @param  ?\DateTimeImmutable  $endsAt  When it ends by itself; null to hold until ended.
      * @param  ?Person  $by  Who gives it; null for the command line or the system.
-     * @return RoleGrant|Refusal A refusal with code `ownRoles` when the giver is the person.
+     * @return RoleGrant|Refusal The holding, or a refusal: `ownRoles` when the giver is the person,
+     *                           `unknownReference` for a role retired meanwhile, `permissionMissing` when
+     *                           the giver no longer holds the global admin permission, or
+     *                           `roleAlreadyHeld` when the person holds the role with another end.
+     *
+     * @throws RecordGone When the person was merged into another meanwhile, which is answered as not found.
      */
     public function give(Person $person, Role $role, ?\DateTimeImmutable $endsAt, ?Person $by): RoleGrant|Refusal
     {
         if ($by !== null && $by->id === $person->id) {
             return self::ownRoles();
         }
+        $end = $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc();
 
-        return $this->database->transaction(function () use ($person, $role, $endsAt, $by): RoleGrant {
+        return $this->database->transaction(function () use ($person, $role, $end, $by): RoleGrant|Refusal {
+            // The person's row before the roles' lock, the order a merge takes them in.
+            $this->standing->hold($person);
             $this->roles->lock();
+            $refused = $this->roles->refusalOfActing($by);
+            if ($refused !== null) {
+                return $refused;
+            }
+            if (! $this->holdings->inUse()->whereKey($role->id)->exists()) {
+                return new Refusal(RefusalCode::UnknownReference, 'There is no such role.', 'roleId names no role in use.', ['roleId' => 'There is no such role.']);
+            }
             $held = $this->holdings->current()->where('person_id', $person->id)->where('role_id', $role->id)->orderBy('id')->first();
             if ($held !== null) {
-                return $held;
+                return self::sameEnd($held->ends_at, $end) ? $held : new Refusal(
+                    RefusalCode::RoleAlreadyHeld,
+                    'This person holds this role already, until another time. Change when it ends instead.',
+                    'The person holds the role with another end; changeGivenRole changes it.',
+                );
             }
             $grant = new RoleGrant([
                 'person_id' => $person->id,
                 'role_id' => $role->id,
                 'given_by_person_id' => $by?->id,
-                'ends_at' => $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc(),
+                'ends_at' => $end,
             ]);
             $grant->save();
             $this->memo->forget();
+            $this->announcements->granted($grant);
 
             return $grant;
         });
@@ -93,27 +129,28 @@ final readonly class RoleGrantService implements SystemAdmins
      *
      * @param  RoleGrant  $grant  A holding that counts now.
      * @param  ?\DateTimeImmutable  $endsAt  Its new end; null to hold until ended.
-     * @param  ?Person  $by  Who changes it.
-     * @return RoleGrant|Refusal A refusal with code `ownRoles` for one's own holding, or `lastSystemAdmin`
-     *                           when an end would leave nobody holding the global admin permission with
-     *                           no end.
+     * @param  ?Person  $by  Who changes it; null for the command line or the system.
+     * @return RoleGrant|Refusal The holding as stored now, or a refusal: `ownRoles` for one's own
+     *                           holding, `notFound` for one that ended or moved meanwhile,
+     *                           `permissionMissing` when the person changing it no longer holds the
+     *                           global admin permission, or `lastSystemAdmin` when an end would leave
+     *                           nobody holding that permission with no end.
      */
     public function changeEnd(RoleGrant $grant, ?\DateTimeImmutable $endsAt, ?Person $by): RoleGrant|Refusal
     {
-        if ($by !== null && $by->id === $grant->person_id) {
-            return self::ownRoles();
-        }
-
-        return $this->database->transaction(function () use ($grant, $endsAt): RoleGrant|Refusal {
-            $this->roles->lock();
-            if ($endsAt !== null && $this->roles->wouldLeaveNoSystemAdmin($grant->id, null)) {
+        return $this->database->transaction(function () use ($grant, $endsAt, $by): RoleGrant|Refusal {
+            $stored = $this->storedUnderLock($grant, $by);
+            if ($stored instanceof Refusal) {
+                return $stored;
+            }
+            if ($endsAt !== null && $this->roles->wouldLeaveNoSystemAdmin($stored->id, null)) {
                 return RoleService::lastSystemAdmin();
             }
-            $grant->ends_at = $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc();
-            $grant->save();
+            $stored->ends_at = $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc();
+            $stored->save();
             $this->memo->forget();
 
-            return $grant;
+            return $stored;
         });
     }
 
@@ -121,31 +158,34 @@ final readonly class RoleGrantService implements SystemAdmins
      * End a holding now.
      *
      * @param  RoleGrant  $grant  A holding that counts now.
-     * @param  ?Person  $by  Who ends it.
-     * @return true|Refusal A refusal with code `ownRoles` for one's own holding, or `lastSystemAdmin` when
-     *                      it would leave nobody holding the global admin permission with no end.
+     * @param  ?Person  $by  Who ends it; null for the command line or the system.
+     * @return true|Refusal A refusal: `ownRoles` for one's own holding, `notFound` for one that ended or
+     *                      moved meanwhile, `permissionMissing` when the person ending it no longer holds
+     *                      the global admin permission, or `lastSystemAdmin` when it would leave nobody
+     *                      holding that permission with no end.
      */
     public function end(RoleGrant $grant, ?Person $by): true|Refusal
     {
-        if ($by !== null && $by->id === $grant->person_id) {
-            return self::ownRoles();
-        }
-
-        return $this->database->transaction(function () use ($grant): true|Refusal {
-            $this->roles->lock();
-            if ($this->roles->wouldLeaveNoSystemAdmin($grant->id, null)) {
+        return $this->database->transaction(function () use ($grant, $by): true|Refusal {
+            $stored = $this->storedUnderLock($grant, $by);
+            if ($stored instanceof Refusal) {
+                return $stored;
+            }
+            if ($this->roles->wouldLeaveNoSystemAdmin($stored->id, null)) {
                 return RoleService::lastSystemAdmin();
             }
-            $grant->ends_at = CarbonImmutable::instance($this->clock->now())->utc();
-            $grant->save();
+            $stored->ends_at = CarbonImmutable::instance($this->clock->now())->utc();
+            $stored->save();
             $this->memo->forget();
+            $this->announcements->ended($stored);
 
             return true;
         });
     }
 
     /**
-     * Make a person a system admin from the server (OPS-31).
+     * Make a person a system admin from the server (OPS-31): a holding of the first role that carries the
+     * global admin permission, with no end. A holding of it they have with an end has the end taken away.
      *
      * @param  Person  $person  The person.
      */
@@ -153,11 +193,13 @@ final readonly class RoleGrantService implements SystemAdmins
     public function make(Person $person): RoleGrant
     {
         return $this->database->transaction(function () use ($person): RoleGrant {
+            $this->standing->hold($person);
             $this->roles->lock();
             $role = $this->roles->firstCarrying(Permission::SystemGlobalAdmin) ?? $this->roles->create(StartingRoles::systemAdmin());
-            $grant = $this->give($person, $role, null, null);
+            $held = $this->holdings->current()->where('person_id', $person->id)->where('role_id', $role->id)->orderBy('id')->first();
+            $grant = $held === null ? $this->give($person, $role, null, null) : $this->changeEnd($held, null, null);
             if ($grant instanceof Refusal) {
-                throw new \LogicException('A role given by nobody is never refused as one\'s own.');
+                throw new \LogicException("A system admin made from the server is never refused: {$grant->devMessage}");
             }
 
             return $grant;
@@ -241,6 +283,48 @@ final readonly class RoleGrantService implements SystemAdmins
         }
 
         return $views;
+    }
+
+    /**
+     * Take the roles' lock and read a holding again as it is stored: still counting and still the same
+     * person's, the person acting still able to change it, and not their own.
+     *
+     * @param  RoleGrant  $grant  The holding as the request found it.
+     * @param  ?Person  $by  Who changes it.
+     * @return RoleGrant|Refusal The stored holding, or a refusal with code `permissionMissing`, `notFound`
+     *                           or `ownRoles`.
+     */
+    private function storedUnderLock(RoleGrant $grant, ?Person $by): RoleGrant|Refusal
+    {
+        $this->roles->lock();
+        $refused = $this->roles->refusalOfActing($by);
+        if ($refused !== null) {
+            return $refused;
+        }
+        $stored = $this->holdings->current()->whereKey($grant->id)->where('person_id', $grant->person_id)->first();
+        if ($stored === null) {
+            return StandardRefusals::notFound();
+        }
+        if ($by !== null && $by->id === $stored->person_id) {
+            return self::ownRoles();
+        }
+
+        return $stored;
+    }
+
+    /**
+     * Whether two ends are the same moment, no end included.
+     *
+     * @param  ?\DateTimeInterface  $held  The end the holding has.
+     * @param  ?\DateTimeInterface  $asked  The end asked for.
+     */
+    private static function sameEnd(?\DateTimeInterface $held, ?\DateTimeInterface $asked): bool
+    {
+        if ($held === null || $asked === null) {
+            return $held === $asked;
+        }
+
+        return CarbonImmutable::instance($held)->equalTo(CarbonImmutable::instance($asked));
     }
 
     /**

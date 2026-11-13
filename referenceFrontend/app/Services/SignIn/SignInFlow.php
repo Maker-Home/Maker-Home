@@ -22,8 +22,8 @@ use Psr\Log\LoggerInterface;
  * answers the authorization address to send the browser to. The browser comes back to the return
  * address with a code and the same state: the state must be the one kept, which is taken so it is used
  * once, and the code is exchanged at the token address with the secret. The token and its renewal value
- * go into the session store under a new session id and never to the browser. Signing out revokes the
- * token at the API and forgets the session.
+ * go into the session store under a new session id and never to the browser. Signing out ends the
+ * token's sign-in session at the API and forgets the session.
  *
  * The page to go back to is always a path on the frontend, so a sign-in cannot be made to send a
  * person to another site.
@@ -34,7 +34,7 @@ final readonly class SignInFlow
      * @param  SignInStore  $store  Where the sign-in is kept.
      * @param  AuthorizationServer  $server  The server's two OAuth addresses.
      * @param  RandomSource  $random  Where the secret and the state come from.
-     * @param  ApiClient  $api  The API, to revoke the token at sign-out.
+     * @param  ApiClient  $api  The API, to end the sign-in session at sign-out.
      * @param  LoggerInterface  $log  Where a refused step is told.
      */
     public function __construct(
@@ -99,21 +99,54 @@ final readonly class SignInFlow
     }
 
     /**
-     * Sign out: revoke the token at the API, then forget this browser's session whatever the API said.
+     * Sign out: end the token's sign-in session at the API, then forget this browser's session whatever
+     * the API said. Ending the session ends its token and renewal value too, and signs the browser out of
+     * the sign-in pages, so the next sign-in asks for the person again (SEC-21). Where the session cannot
+     * be read or ended, the token alone is revoked.
      */
     public function signOut(): void
     {
         if ($this->store->grant() !== null) {
             try {
-                $revoked = $this->api->revokeCurrentToken();
-                if ($revoked instanceof Refusal) {
-                    $this->log->info('The token was not revoked at sign-out', ['code' => $revoked->error->code]);
+                if (! $this->endSession()) {
+                    $revoked = $this->api->revokeCurrentToken();
+                    if ($revoked instanceof Refusal) {
+                        $this->log->info('The token was not revoked at sign-out', ['code' => $revoked->error->code]);
+                    }
                 }
             } catch (UnexpectedAnswer $failure) {
-                $this->log->warning('The API answered the revocation with something unexpected', ['reason' => $failure->getMessage()]);
+                $this->log->warning('The API answered the sign-out with something unexpected', ['reason' => $failure->getMessage()]);
             }
         }
         $this->store->signOut();
+    }
+
+    /**
+     * End the sign-in session the token in use belongs to.
+     *
+     * @return bool Whether it was ended.
+     *
+     * @throws UnexpectedAnswer When the API answers with something its contract does not declare.
+     */
+    private function endSession(): bool
+    {
+        $current = $this->api->readCurrentToken();
+        if ($current instanceof Refusal) {
+            $this->log->info('The token was not read at sign-out', ['code' => $current->error->code]);
+
+            return false;
+        }
+        if ($current->signInSessionId === null) {
+            return false;
+        }
+        $ended = $this->api->endSignInSession($current->personId, $current->signInSessionId);
+        if ($ended instanceof Refusal) {
+            $this->log->info('The sign-in session was not ended at sign-out', ['code' => $ended->error->code]);
+
+            return false;
+        }
+
+        return true;
     }
 
     /**

@@ -10,5 +10,6 @@
     {"key": "folder", "type": "text", "secret": false, "description": "The absolute path of the folder backups are written to, on another disk or a network drive, outside the application's own folders. The server's account must be able to write it."}
   ],
   "leastAuthority": "Write, read and remove files in the one folder, as the server's own account.",
+  "services": ["App\\Support\\Backups\\ApplicationFolders", "Psr\\Clock\\ClockInterface"],
   "listensTo": []
 }

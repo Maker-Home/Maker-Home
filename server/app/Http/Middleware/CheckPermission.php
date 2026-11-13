@@ -28,7 +28,8 @@ use Symfony\Component\HttpFoundation\Response;
  * ({@see CheckRecordPermission}): whether the caller holds the permission for every record, which a
  * relationship never gives. An operation that acts only on the caller's own records, such as the token
  * in use, says so instead, in the one way there is: `CheckPermission::ownRecords(Permission::MembersSignInOwn)`.
- * Only a permission that the relationship `own` gives may be declared so.
+ * Only a permission that the relationship `own` gives may be declared so, or one that `queueRole` gives,
+ * for a list of the records given to the caller's roles, which asks the permission function of each.
  */
 final readonly class CheckPermission
 {
@@ -57,7 +58,7 @@ final readonly class CheckPermission
      * The declaration of the permission a route requires, for an operation whose path names no record
      * because it acts only on the caller's own: the token in use, the caller's own sign-in session.
      *
-     * @param  Permission  $permission  The permission, one the relationship `own` gives.
+     * @param  Permission  $permission  The permission, one the relationship `own` or `queueRole` gives.
      */
     public static function ownRecords(Permission $permission): string
     {

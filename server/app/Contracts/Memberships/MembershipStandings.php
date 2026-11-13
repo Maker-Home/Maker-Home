@@ -10,10 +10,12 @@ use App\Models\People\Person;
 use App\Support\Memberships\PersonStanding;
 
 /**
- * Standing, derived and never stored (docs/design.md MEM-6, P6): the one answer to where a membership,
- * or a person, stands at a moment, from the membership's paid spans, its pauses, its plan's grace period
- * and the people part's suspensions. The same function answers for now, for a moment past and for one
- * to come, and nothing records or caches what it answered. The day of a moment is the organization's.
+ * Standing, derived and never stored (docs/design.md MEM-6, MEM-17, P6): the one answer to where a
+ * membership, or a person, stands at a moment, from the membership's paid spans, its pauses, its plan's
+ * grace period and the people part's suspensions. The same function answers for now, for a moment past
+ * and for one to come, and nothing records or caches what it answered. The day of a moment is the
+ * organization's. A moment is answered from what held on its day: the grace the plan had then, the
+ * people in a covered household then, and the suspensions that held then.
  */
 interface MembershipStandings
 {
@@ -27,7 +29,8 @@ interface MembershipStandings
 
     /**
      * Where a person stands at a moment: the best standing of the memberships that cover them, as
-     * holder or through the household a family membership covers, and suspended while they are.
+     * holder or through a household they were in that day which a family membership covers, and
+     * suspended while they are.
      *
      * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.

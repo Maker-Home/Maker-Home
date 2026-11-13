@@ -182,4 +182,40 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
             $this->assertNull($grant->fresh()?->ends_at);
         });
     }
+
+    public function test_give_role_answers_a_role_held_already_only_when_it_ends_as_asked(): void
+    {
+        $as = $this->signedIn($this->admin());
+        $person = $this->person();
+        $role = $this->role();
+        $endsAt = CarbonImmutable::now()->addWeek()->startOfSecond();
+        $path = '/api/v1/people/'.$person->public_id.'/givenRoles';
+        $first = $this->callOperation('POST', $path, ['roleId' => $role->public_id, 'endsAt' => $endsAt->format('Y-m-d\TH:i:sP')], $as)->assertStatus(201);
+
+        $this->callOperation('POST', $path, ['roleId' => $role->public_id, 'endsAt' => $endsAt->format('Y-m-d\TH:i:sP')], $as)->assertStatus(201)->assertJsonPath('id', $first->json('id'));
+        $this->callOperation('POST', $path, ['roleId' => $role->public_id], $as)->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
+        $this->callOperation('POST', $path, ['roleId' => $role->public_id, 'endsAt' => $endsAt->subDay()->format('Y-m-d\TH:i:sP')], $as)->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
+
+        $this->assertSame(1, DB::table('role_grants')->where('person_id', $person->id)->count());
+        $this->assertEquals($endsAt, $this->stored(RoleGrant::class)->where('person_id', $person->id)->firstOrFail()->ends_at);
+    }
+
+    public function test_a_payer_another_adult_and_a_guardian_are_answered_not_found_for_another_person_s_roles(): void
+    {
+        ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
+        ['guardian' => $guardian, 'minor' => $ward] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
+        foreach ([$adult, $minor, $ward] as $subject) {
+            $this->give($subject, $this->role(['events' => 'view']));
+        }
+        $cases = ['payer' => [$payer, $adult], 'householdAdult' => [$adult, $payer], 'guardian' => [$guardian, $ward], 'payer of a young person' => [$payer, $minor]];
+
+        foreach ($cases as $name => [$caller, $subject]) {
+            $as = $this->signedIn($caller);
+            foreach (['givenRoles', 'permissions'] as $list) {
+                $theirs = $this->callOperation('GET', '/api/v1/people/'.$subject->public_id.'/'.$list, headers: $as)->assertStatus(404);
+                $missing = $this->callOperation('GET', '/api/v1/people/'.$this->ids->next()->value.'/'.$list, headers: $as)->assertStatus(404);
+                $this->assertSame($missing->getContent(), $theirs->getContent(), "{$name}: {$list}");
+            }
+        }
+    }
 }

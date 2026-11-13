@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware\SignInPages;
+
+use App\Enums\Catalogue\RateLimitClass;
+use App\Services\RateLimits\SourceLimiter;
+use App\Services\SignInPages\KnownBrowsers;
+use App\Support\RateLimits\RateLimitTarget;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The rate limit of a sign-in page that is sent something (docs/design.md SEC-7, SEC-14, SEC-20,
+ * SEC-63): the sign-in class, counted by Laravel's limiter through the rate limits part, by source
+ * always, and by target for a page that emails a link, where the target is the address typed.
+ *
+ * Counting links by the address they go to means nobody can flood one inbox from many sources. A browser
+ * that has signed in before as the person whose address it is is not held to that count, so a stranger
+ * who knows the address cannot keep its owner from getting a link there. A page that takes a password is
+ * counted by source only: wrong passwords for one address slow it down instead, and are never refused.
+ * Over a limit the answer is the limiter's, with the time to wait, which the pages draw as a page.
+ *
+ * Declared on a route as `LimitSignInPage::class` alone, or with the name of the field that holds the
+ * address a link goes to: `LimitSignInPage::class.':address'`.
+ */
+final readonly class LimitSignInPage
+{
+    /**
+     * @param  SourceLimiter  $limiter  Counts the call against its source and its target.
+     * @param  KnownBrowsers  $known  Whether the browser has signed in as the address's person before.
+     */
+    public function __construct(
+        private SourceLimiter $limiter,
+        private KnownBrowsers $known,
+    ) {}
+
+    /**
+     * Count the call.
+     *
+     * @param  Request  $request  The request, its connection read.
+     * @param  Closure(Request): Response  $next  The page.
+     * @param  string  $targetField  The field holding the address a link goes to; empty for none.
+     */
+    public function handle(Request $request, Closure $next, string $targetField = ''): Response
+    {
+        if ($targetField !== '') {
+            $address = $request->input($targetField);
+            if (is_string($address) && trim($address) !== '' && ! $this->known->hasSignedInAs($request, $address)) {
+                (new RateLimitTarget('signInLinkAddress:'.mb_strtolower(trim($address))))->keepOn($request);
+            }
+        }
+        $counted = $this->limiter->limit(RateLimitClass::SignIn, $request);
+
+        return $counted instanceof Response ? $counted : $next($request);
+    }
+}

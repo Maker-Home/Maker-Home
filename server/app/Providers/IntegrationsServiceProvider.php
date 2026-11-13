@@ -12,6 +12,7 @@ use App\Services\Integrations\ProviderDependents;
 use App\Services\Integrations\ProviderFolders;
 use App\Services\Integrations\ProviderPathResolver;
 use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\ProviderResumption;
 use App\Services\Integrations\ProviderSecrets;
 use App\Support\Api\PathRecords;
 use App\Support\Integrations\IncomingWebhookAddresses;
@@ -34,8 +35,9 @@ use Psr\Log\LoggerInterface;
 final class IntegrationsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the registry and the folders it reads, the list of what depends on a provider, and the
-     * stand-in taker of delivery reports until the messages part binds its own.
+     * Bind the registry and the folders it reads, the lists of what depends on a provider and of what
+     * goes on once it is handed out again, and the stand-in taker of delivery reports until the messages
+     * part binds its own.
      */
     #[\Override]
     public function register(): void
@@ -43,6 +45,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $this->app->singleton(ProviderFolders::class, static fn (Application $app): ProviderFolders => new ProviderFolders([$app->basePath('providers')], $app->make(LoggerInterface::class)));
         $this->app->singleton(ProviderRegistry::class);
         $this->app->singleton(ProviderDependents::class);
+        $this->app->singleton(ProviderResumption::class);
         $this->app->singleton(IncomingWebhookAddresses::class, static fn (): IncomingWebhookAddresses => new IncomingWebhookAddresses((string) config('app.url')));
         if (! $this->app->bound(DeliveryReports::class)) {
             $this->app->singleton(DeliveryReports::class, RefusingDeliveryReports::class);

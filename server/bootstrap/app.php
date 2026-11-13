@@ -17,8 +17,10 @@
  * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
  * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
  * of the priority list: who the caller is, the caller's address, the rate limit, the scope, the
- * permission, the path's records, the permission for each, the input, the fresh proof, the idempotency
- * key, one transaction, and the operation's own declarations of its refusals and status. The answer
+ * permission, the path's records, the permission for each, the input, a repeat that has a kept answer
+ * (answered with it, under the idempotency key), the fresh proof, one transaction (which claims a proof
+ * given each time as its first statement and keeps a new answer to an idempotency key), and the
+ * operation's own declarations of its refusals and status. The answer
  * itself is written where Laravel turns the controller's return value into a response
  * (App\Support\Api\AnswerWriter). Laravel's own exceptions leave in the same envelope.
  */
@@ -101,8 +103,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
             ResolvePathRecords::class,
             CheckRecordPermission::class,
             CheckInput::class,
-            CheckFreshProof::class,
             KeepIdempotency::class,
+            CheckFreshProof::class,
             WrapInTransaction::class,
             DeclareRefusals::class,
             AnswerStatus::class,

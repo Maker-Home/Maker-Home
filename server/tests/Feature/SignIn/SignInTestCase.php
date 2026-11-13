@@ -10,9 +10,11 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
+use App\Models\People\Person;
+use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\SigningKeys;
 use App\Support\SettingDeclarations;
@@ -26,18 +28,16 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\FakeActorContext;
-use Tests\Support\SignIn\SignInPermissions;
 use Tests\Support\StaticSettings;
 
 /**
  * The base of the sign-in part's integration tests: the real caller identifier, Passport's real
- * addresses and the run's own signing pair, with the part's permission fake, hooks recorded, every
+ * addresses, the run's own signing pair and the real permission function, with hooks recorded, every
  * setting at its default as a value a test can change, and a person acting for the fixtures' writes.
+ * A role is given through the permissions part's own services ({@see systemAdmin()}).
  */
 abstract class SignInTestCase extends ApiTestCase
 {
-    protected SignInPermissions $permissions;
-
     protected RecordingHookAnnouncer $hooks;
 
     protected StaticSettings $settings;
@@ -54,8 +54,6 @@ abstract class SignInTestCase extends ApiTestCase
         if (! $keys->exist()) {
             $keys->make();
         }
-        $this->permissions = new SignInPermissions;
-        $this->app->instance(PermissionAnswer::class, $this->permissions);
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
         $this->app->instance(HookAnnouncer::class, $this->hooks);
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
@@ -103,6 +101,20 @@ abstract class SignInTestCase extends ApiTestCase
         Once::flush();
 
         return $this->call('POST', '/oauth/token', $form, [], [], ['HTTP_ACCEPT' => 'application/json']);
+    }
+
+    /**
+     * A person made a system admin through the permissions part's own service, signed in with a second
+     * factor just proven, so their role's powers are live in the session.
+     *
+     * @return array{person: Person, session: SignInSession, client: Client, secret: string, token: string, refreshToken: string, headers: array<string, string>}
+     */
+    protected function systemAdmin(): array
+    {
+        $person = $this->people->withSignIn();
+        $this->app->make(SystemAdmins::class)->make($person);
+
+        return $this->callers->admin($person);
     }
 
     /**

@@ -44,6 +44,21 @@ final class AuditFingerprinterTest extends TestCase
         }
     }
 
+    public function test_a_column_added_later_is_chained_only_where_it_holds_a_value(): void
+    {
+        $fingerprinter = new AuditFingerprinter;
+        $before = $fingerprinter->fingerprint($this->row());
+        foreach (AuditFingerprinter::CHAINED_WHEN_SET as $column) {
+            $empty = [...$this->row(), $column => null];
+            $set = [...$this->row(), $column => 'Session000000000000001'];
+            $other = [...$this->row(), $column => 'Session000000000000002'];
+
+            $this->assertSame($before, $fingerprinter->fingerprint($empty), "An entry written before {$column} keeps its fingerprint.");
+            $this->assertNotSame($before, $fingerprinter->fingerprint($set), $column);
+            $this->assertNotSame($fingerprinter->fingerprint($set), $fingerprinter->fingerprint($other), $column);
+        }
+    }
+
     public function test_a_missing_column_is_refused(): void
     {
         $row = $this->row();

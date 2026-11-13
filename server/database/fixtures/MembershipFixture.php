@@ -51,22 +51,24 @@ final readonly class MembershipFixture
     ) {}
 
     /**
-     * A plan for one person, monthly, with a grace period of {@see GRACE_DAYS} days.
+     * A plan for one person, monthly, with a grace period of {@see GRACE_DAYS} days, that allows a pause.
      *
      * @param  int  $peopleCovered  How many people it covers.
      * @param  int  $graceDays  Its grace period in days.
+     * @param  bool  $allowsPause  Whether its memberships may be paused.
      */
-    public function plan(int $peopleCovered = 1, int $graceDays = self::GRACE_DAYS): Plan
+    public function plan(int $peopleCovered = 1, int $graceDays = self::GRACE_DAYS, bool $allowsPause = true): Plan
     {
-        return $this->plans->create(new NewPlan(
+        return $this->accepted($this->plans->create(new NewPlan(
             name: 'Sample Plan '.bin2hex($this->random->bytes(4)),
             price: new Money(2500 * $peopleCovered, 'USD'),
             term: PlanTerm::Monthly,
             peopleCovered: $peopleCovered,
             gracePeriodSeconds: $graceDays * Plan::SECONDS_A_DAY,
             needsApproval: false,
+            allowsPause: $allowsPause,
             publicCanBuy: true,
-        ));
+        )));
     }
 
     /**

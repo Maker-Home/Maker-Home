@@ -61,7 +61,7 @@ final class AuditReferenceTest extends TestCase
                     }
                 }
             }
-            $this->assertSame(['id', ...AuditFingerprinter::CHAINED, 'fingerprint'], array_keys((array) $entry), 'An entry holds no column but its own key, the chained facts and its fingerprint.');
+            $this->assertSame(['id', ...AuditFingerprinter::CHAINED, 'fingerprint', ...AuditFingerprinter::CHAINED_WHEN_SET], array_keys((array) $entry), 'An entry holds no column but its own key, the chained facts and its fingerprint.');
         }
     }
 

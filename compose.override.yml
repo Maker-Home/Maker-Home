@@ -109,6 +109,12 @@ services:
         extra_hosts:
             - "host.docker.internal:host-gateway"
 
+    mh-webhook-worker:
+        image: *developmentImage
+        environment: *serverEnvironment
+        volumes:
+            - .:/srv/makerhome
+
     mh-db:
         environment:
             POSTGRES_USER: makerhome

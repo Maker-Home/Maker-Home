@@ -17,7 +17,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * An installed provider's record (docs/design.md INT-2, INT-15, SEC-25): its name, which is its folder's,
- * and the state an admin gave it. It is made the first time an admin changes the provider's state, its
+ * the state an admin gave it, and the version and fingerprint of the manifest an admin last accepted by
+ * giving it a state it is handed in. It is made the first time an admin changes the provider's state, its
  * settings or runs its test, so enabling a provider is in the audit trail. Its public id is the one the
  * provider was listed under before it had a record. Written only through {@see ProviderRecords}.
  *
@@ -25,11 +26,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property string $name The provider's name.
  * @property ProviderState $state Its state.
+ * @property ?string $manifest_version The version its accepted manifest gave.
+ * @property ?string $manifest_hash The SHA-256 of its accepted manifest's text, in hex.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('providers')]
-#[Fillable(['public_id', 'name', 'state'])]
+#[Fillable(['public_id', 'name', 'state', 'manifest_version', 'manifest_hash'])]
 final class ProviderRecord extends Model implements AuditedRecord
 {
     use Audited;
@@ -59,6 +62,8 @@ final class ProviderRecord extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
             'state' => AuditClass::Ordinary,
+            'manifest_version' => AuditClass::Ordinary,
+            'manifest_hash' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

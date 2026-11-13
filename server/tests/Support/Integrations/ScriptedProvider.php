@@ -23,7 +23,9 @@ use Psr\Clock\ClockInterface;
  * calls. A call is genuine when it carries, in `x-test-signature`, the HMAC-SHA-256 of its body under the
  * secret setting `signingSecret`. The body is JSON naming its record (`record`) and its own id (`id`); one
  * that says `"unsigned": true` and carries no signature is to be asked back, and asking back proves it
- * unless it says `"genuine": false`. Processing keeps the call's id in the script and in its own store.
+ * unless it says `"genuine": false`. Processing keeps the call's id in the script and in its own store,
+ * and what it was handed with the call. Told to, it answers a refusal of its own, with words that must not
+ * reach a caller who proved nothing.
  */
 final readonly class ScriptedProvider implements MessageTransport, WebhookReceiver
 {
@@ -75,6 +77,11 @@ final readonly class ScriptedProvider implements MessageTransport, WebhookReceiv
     #[\Override]
     public function send(OutgoingMessage $message): SentMessage
     {
+        if ($this->script->writesThenThrows($this->context->name, 'send')) {
+            $this->context->store->put('half-sent', $message->idempotencyKey);
+
+            throw new \RuntimeException('The scripted provider was told to throw after it wrote.');
+        }
         $this->script->before($this->context->name, 'send');
 
         return new SentMessage('scripted-'.$message->idempotencyKey, CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
@@ -86,9 +93,12 @@ final readonly class ScriptedProvider implements MessageTransport, WebhookReceiv
      * @param  IncomingCall  $call  The call.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof
+    public function prove(IncomingCall $call): CallProof|Refusal
     {
         $this->script->before($this->context->name, 'prove');
+        if ($this->script->refuses($this->context->name, 'prove')) {
+            return new Refusal(RefusalCode::Unavailable, 'Scripted provider internals are down.', 'The scripted provider was told to refuse at its door.');
+        }
         $data = json_decode($call->body, true);
         $record = is_array($data) && is_string($data['record'] ?? null) ? $data['record'] : null;
         $signature = $call->header(self::SIGNATURE);
@@ -136,6 +146,7 @@ final readonly class ScriptedProvider implements MessageTransport, WebhookReceiv
         }
         $this->context->store->put('lastProcessed', $id);
         $this->script->processed[$this->context->name][] = $id;
+        $this->script->handed[$this->context->name][] = ['idempotencyKey' => $call->idempotencyKey, 'headers' => $call->headers];
 
         return new ProcessedCall('Kept the call.');
     }

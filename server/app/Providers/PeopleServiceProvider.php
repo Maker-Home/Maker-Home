@@ -19,6 +19,8 @@ use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
+use App\Contracts\Queues\QueueReader;
+use App\Enums\Catalogue\QueueKey;
 use App\Services\People\GuardianshipService;
 use App\Services\People\HouseholdPathResolver;
 use App\Services\People\HouseholdService;
@@ -35,9 +37,12 @@ use App\Services\People\PossibleDuplicateFinder;
 use App\Services\People\SignInAddressService;
 use App\Services\People\SuspensionService;
 use App\Services\People\UnavailableSignInAddressConfirmations;
+use App\Services\Queues\Facts\GuardianMissing;
 use App\Support\Api\PathRecords;
 use App\Support\People\PeopleSettings;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
@@ -99,5 +104,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $paths->register('householdId', fn (): PathRecordResolver => $this->app->make(HouseholdPathResolver::class));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PeopleReferenceHolder::class));
+
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::GuardianMissing, 'Guardian missing', [QueueKey::GuardianMissing->startingRole()], fn (): QueueReader => $this->app->make(GuardianMissing::class)));
     }
 }

@@ -37,11 +37,11 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 // A person's own sessions and tokens, named in the path and checked against it.
-$own = static fn (TokenScope ...$scopes): array => [
+$own = static fn (FreshProof $proof = FreshProof::None): array => [
     CheckPermission::using(Permission::MembersSignInOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
-    CheckFreshProof::using(FreshProof::None),
-    CheckScope::using(...($scopes === [] ? [TokenScope::Everything] : $scopes)),
+    CheckFreshProof::using($proof),
+    CheckScope::using(TokenScope::Everything),
 ];
 // The token and the session in use: the caller's own, so the path names no record.
 $current = static fn (TokenScope ...$scopes): array => [
@@ -70,7 +70,8 @@ Route::delete('/people/{personId}/signInSessions', [EndAllSignInSessions::class,
 Route::delete('/people/{personId}/signInSessions/{signInSessionId}', [EndSignInSession::class, '__invoke'])->middleware($own());
 
 Route::get('/people/{personId}/personalTokens', [ListPersonalTokens::class, '__invoke'])->middleware($own());
-Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([...$own(), AnswerStatus::using(201)]);
+// Making a personal token asks a fresh proof each time (R63), so a token cannot make one that outlasts it.
+Route::post('/people/{personId}/personalTokens', [MakePersonalToken::class, '__invoke'])->middleware([...$own(FreshProof::Each), AnswerStatus::using(201)]);
 Route::delete('/people/{personId}/personalTokens/{personalTokenId}', [RevokePersonalToken::class, '__invoke'])->middleware($own());
 
 Route::get('/clients', [ListClients::class, '__invoke'])->middleware($clients(Permission::SystemClientView, FreshProof::None));
@@ -84,4 +85,5 @@ Route::patch('/clients/{clientId}', [ChangeClient::class, '__invoke'])->middlewa
     ...$clients(Permission::SystemClientManage, FreshProof::Each),
     DeclareRefusals::using(RefusalCode::UnknownReference),
 ]);
-Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware($clients(Permission::SystemClientManage, FreshProof::None));
+// Removing a client asks a fresh proof each time (D185): one call could otherwise lock everyone out.
+Route::delete('/clients/{clientId}', [RemoveClient::class, '__invoke'])->middleware($clients(Permission::SystemClientManage, FreshProof::Each));

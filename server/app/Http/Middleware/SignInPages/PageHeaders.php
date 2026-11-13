@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware\SignInPages;
+
+use App\Services\SignInPages\ClientOrigins;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The headers every answer of the sign-in pages carries, error pages included (docs/design.md SEC-18,
+ * SEC-32, SEC-62).
+ *
+ * The content security policy allows no script and no style at all, from anywhere, and no image but the
+ * server's own: the pages are plain server pages. A form posts only to the server itself, and to the
+ * origins of the registered clients' return addresses, because a browser holds a form's post to the
+ * policy through the redirects that follow it, and a sign-in or a fresh proof ends by sending the
+ * browser back to its client. No page may be framed. A page opened from a link sends no referrer, so a
+ * link's secret never leaves in one, and nothing is stored along the way (the API layer's `no-store`
+ * is on every answer already).
+ */
+final readonly class PageHeaders
+{
+    /** The header. */
+    public const string POLICY_HEADER = 'Content-Security-Policy';
+
+    /** The policy, but for where a form may post. */
+    public const string POLICY = "default-src 'none'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'";
+
+    /**
+     * @param  ClientOrigins  $clients  The origins a form may end at.
+     */
+    public function __construct(private ClientOrigins $clients) {}
+
+    /**
+     * Set the headers on the answer.
+     *
+     * @param  Request  $request  The request.
+     * @param  Closure(Request): Response  $next  The rest of the pages' layer.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = $next($request);
+        $response->headers->set(self::POLICY_HEADER, self::POLICY."; form-action 'self'".implode('', array_map(static fn (string $origin): string => ' '.$origin, $this->clients->all())));
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('X-Frame-Options', 'DENY');
+
+        return $response;
+    }
+}

@@ -5,17 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Requests\SignIn;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\SignIn\ReturnAddress;
 
 /**
  * The input of registering a client (docs/design.md API-14): its name and the exact addresses it may
- * send people back to.
+ * send people back to, each one {@see ReturnAddress} allows (R62).
  */
 final class RegisterClientRequest extends ApiRequest
 {
     /**
      * The fields.
      *
-     * @return array<string, list<string>>
+     * @return array<string, list<string|ReturnAddress>>
      */
     #[\Override]
     public function rules(): array
@@ -23,7 +24,7 @@ final class RegisterClientRequest extends ApiRequest
         return [
             'name' => ['required', 'string', 'min:1', 'max:100'],
             'returnAddresses' => ['required', 'list', 'min:1', 'max:20'],
-            'returnAddresses.*' => ['string', 'url', 'max:2000'],
+            'returnAddresses.*' => ['string', 'url', 'max:2000', new ReturnAddress],
         ];
     }
 

@@ -15,4 +15,5 @@ enum QueueItemRecordKind: string
     case ScheduledJobRun = 'scheduledJobRun';
     case WebhookDelivery = 'webhookDelivery';
     case ProviderFault = 'providerFault';
+    case LogEntry = 'logEntry';
 }

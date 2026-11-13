@@ -41,9 +41,13 @@ use App\Support\Refusal;
  * - A relationship to the record gives what the permission's catalogue row names (PRM-15), read from
  *   the people part's records when asked ({@see PersonRelationships}): own, payer, another adult of the
  *   household, and a guardian of a person under 18, which ends on the eighteenth birthday by itself. A
- *   household is reached through the caller's relationship to any of its people; a record of one
- *   person ({@see RecordOfPerson}) through the relationship to that person; a record given to roles
- *   ({@see RoleReachedRecord}) through holding one of them (`queueRole`).
+ *   household is the account of its payer and its other adults (D142): it is reached as payer or as
+ *   another adult of it, and as one's own only by its payer or one of its adults, so neither a young
+ *   person on it nor a guardian of one reaches it. A record of one person ({@see RecordOfPerson}) is
+ *   reached through the relationship to that person; a record given to roles ({@see RoleReachedRecord})
+ *   through holding one of them (`queueRole`). A token whose scope reaches nobody else (a personal
+ *   token, API-18) reaches through `own` alone: a household only as the own account of its payer or
+ *   of one of its adults, and no other person's record through it.
  * - A key that calls alone holds what it was given ({@see KeyPermissions}), never a permission the
  *   catalogue marks for a person only (PRM-14). A key that comes beside a person's token calls for that
  *   person, who is asked about.
@@ -106,40 +110,47 @@ final readonly class PermissionFunction implements PermissionAnswer
         if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value]) !== []) {
             return true;
         }
-        if (in_array(Relationship::QueueRole, $relationships, true) && $held->roles !== [] && $this->powers->areLive($caller)) {
-            return true;
+        if (in_array(Relationship::QueueRole, $relationships, true) && $held->roles !== []) {
+            return $this->powers->areLive($caller) ? true : self::secondFactorNeeded($permission);
         }
         if ($byRole) {
-            return new Refusal(RefusalCode::SecondFactorNeeded, 'Prove your second factor again to use this role.', "Only a role gives {$permission->value}, and the role's powers are not live in this session.");
+            return self::secondFactorNeeded($permission);
         }
 
         return StandardRefusals::permissionMissing($permission);
     }
 
     /**
-     * Whether the caller holds the permission for one record.
+     * Whether the caller holds the permission for one record. Where no relationship reaches it and only
+     * the caller's roles would have given it, were their powers live, the answer is that the second
+     * factor is needed, never that the record is not there.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What the operation requires.
      * @param  object  $record  The record a path id was resolved to.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        if ($this->holdsForEveryRecord($caller, $permission)) {
+        $everyRecord = $this->holdsForEveryRecord($caller, $permission);
+        if ($everyRecord === true) {
             return true;
         }
         $through = $permission->relationships();
         if ($caller->personId === null || $through === []) {
-            return false;
+            return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::notFound();
         }
 
-        $reached = array_intersect(self::values($this->relationshipsTo($caller, $caller->personId, $record)), self::values($through));
+        $reached = array_intersect(self::values(self::withinScope($caller, $this->relationshipsTo($caller, $caller->personId, $record))), self::values($through));
         if (in_array(Relationship::QueueRole->value, $reached, true)) {
             $this->uses->stamp($caller->personId, $this->sharedRoles($caller, $record));
         }
+        if ($reached !== []) {
+            return true;
+        }
+        $byQueueRole = in_array(Relationship::QueueRole, $through, true) && $this->sharedRoles($caller, $record) !== [];
 
-        return $reached !== [];
+        return $everyRecord->code === RefusalCode::SecondFactorNeeded || $byQueueRole ? self::secondFactorNeeded($permission) : StandardRefusals::notFound();
     }
 
     /**
@@ -156,7 +167,7 @@ final readonly class PermissionFunction implements PermissionAnswer
         $visible = [];
         $toPerson = null;
         foreach (VisibilityClass::cases() as $class) {
-            if ($this->holdsForEveryRecord($caller, $class->seenWith())) {
+            if ($this->holdsForEveryRecord($caller, $class->seenWith()) === true) {
                 $visible[] = $class;
 
                 continue;
@@ -166,7 +177,7 @@ final readonly class PermissionFunction implements PermissionAnswer
             }
             if ($toPerson === null) {
                 $subject = $this->people->find($personId->value);
-                $toPerson = $subject === null ? [] : self::values($this->relationships->between($caller->personId, $subject));
+                $toPerson = $subject === null ? [] : self::values(self::withinScope($caller, $this->relationships->between($caller->personId, $subject)));
             }
             if (array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
                 $visible[] = $class;
@@ -185,14 +196,17 @@ final readonly class PermissionFunction implements PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
     {
         if ($caller->personId === null) {
-            return $this->keyHolds($caller, $permission);
+            return $this->keyHolds($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
         }
         $held = $this->held($caller);
-        if (! $held->gives($permission) || ! $this->powers->areLive($caller)) {
-            return false;
+        if (! $held->gives($permission)) {
+            return StandardRefusals::permissionMissing($permission);
+        }
+        if (! $this->powers->areLive($caller)) {
+            return self::secondFactorNeeded($permission);
         }
         $this->uses->stamp($caller->personId, $held->rolesGiving($permission));
 
@@ -248,9 +262,7 @@ final readonly class PermissionFunction implements PermissionAnswer
         if ($record instanceof Person) {
             $found = $this->relationships->between($personId, $record);
         } elseif ($record instanceof Household) {
-            foreach ($this->households->people($record) as $member) {
-                $found = [...$found, ...$this->relationships->between($personId, $member)];
-            }
+            $found = $this->relationshipsToHousehold($personId, $record);
         } elseif ($record instanceof RecordOfPerson) {
             $subject = Person::query()->whereKey($record->personKey())->first();
             $found = $subject === null ? [] : $this->relationships->between($personId, $subject);
@@ -260,6 +272,67 @@ final readonly class PermissionFunction implements PermissionAnswer
         }
 
         return $found;
+    }
+
+    /**
+     * The relationships between the caller's person and a household: payer and another adult of it, as
+     * the caller holds them to its other people, and `own` where the caller is its payer or one of its
+     * adults. A guardian's reach to one of its people, and a young person's own place on it, reach
+     * nothing of the account.
+     *
+     * @param  PublicId  $personId  The caller's person.
+     * @param  Household  $household  The household.
+     * @return list<Relationship>
+     */
+    private function relationshipsToHousehold(PublicId $personId, Household $household): array
+    {
+        $found = [];
+        $isMember = false;
+        foreach ($this->households->people($household) as $member) {
+            if ($member->public_id === $personId->value) {
+                $isMember = true;
+
+                continue;
+            }
+            foreach ($this->relationships->between($personId, $member) as $relationship) {
+                if (in_array($relationship, [Relationship::Payer, Relationship::HouseholdAdult], true)) {
+                    $found[] = $relationship;
+                }
+            }
+        }
+        if ($isMember && ($found !== [] || $this->households->payer($household)->public_id === $personId->value)) {
+            $found[] = Relationship::Own;
+        }
+
+        return $found;
+    }
+
+    /**
+     * The relationships a caller's credential lets count: all of them, or `own` alone for a token whose
+     * scope reaches nobody else.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Relationship>  $relationships  The relationships on record.
+     * @return list<Relationship>
+     */
+    private static function withinScope(Caller $caller, array $relationships): array
+    {
+        if (self::reachesOthers($caller)) {
+            return $relationships;
+        }
+
+        return array_values(array_filter($relationships, static fn (Relationship $relationship): bool => $relationship === Relationship::Own));
+    }
+
+    /**
+     * Whether the caller's credential reaches other people's records: a key alone, or a token one of
+     * whose scopes does.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    private static function reachesOthers(Caller $caller): bool
+    {
+        return $caller->scopes === [] || array_filter($caller->scopes, static fn (TokenScope $scope): bool => $scope->reachesOthers()) !== [];
     }
 
     /**
@@ -276,6 +349,17 @@ final readonly class PermissionFunction implements PermissionAnswer
         }
 
         return array_values(array_filter($this->held($caller)->roles, static fn (Role $role): bool => in_array($role->id, $record->roleKeys(), true)));
+    }
+
+    /**
+     * The answer to a caller whose roles would give the permission but whose role's powers are not live
+     * in this session (SEC-21).
+     *
+     * @param  Permission  $permission  The permission.
+     */
+    private static function secondFactorNeeded(Permission $permission): Refusal
+    {
+        return new Refusal(RefusalCode::SecondFactorNeeded, 'Prove your second factor again to use this role.', "Only a role gives {$permission->value} here, and the role's powers are not live in this session.");
     }
 
     /**

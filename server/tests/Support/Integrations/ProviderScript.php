@@ -6,6 +6,7 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\ProviderNonsense;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What the scripted providers of a test do, by provider name (docs/design.md INT-11): which of their calls
@@ -23,6 +24,9 @@ final class ProviderScript
     /** @var array<string, list<string>> The ids of the incoming calls each provider processed, in order. */
     public array $processed = [];
 
+    /** @var array<string, list<array{idempotencyKey: ?string, headers: array<string, string>}>> What each provider was handed with each call it processed. */
+    public array $handed = [];
+
     /** How many seconds a slow call takes. */
     public const int SLOW_SECONDS = 120;
 
@@ -31,7 +35,9 @@ final class ProviderScript
      *
      * @param  string  $provider  The provider's name.
      * @param  string  $action  The method.
-     * @param  string  $how  `throw`, `nonsense` or `slow`.
+     * @param  string  $how  `throw`, `nonsense`, `nonsenseValue`, `slow`, `databaseError` (a statement the
+     *                       database refuses, which aborts a transaction around it), `writeThenThrow`, or `refuse`
+     *                       (answer a refusal of its own).
      */
     public function misbehave(string $provider, string $action, string $how): void
     {
@@ -85,7 +91,32 @@ final class ProviderScript
         if ($how === 'nonsenseValue') {
             throw new ProviderNonsense('A value it answered breaks its contract.');
         }
+        if ($how === 'databaseError') {
+            DB::select('SELECT 1 / 0');
+        }
 
         return $how === 'nonsense';
+    }
+
+    /**
+     * Whether a call of a provider is to answer a refusal of its own.
+     *
+     * @param  string  $provider  The provider's name.
+     * @param  string  $action  The method.
+     */
+    public function refuses(string $provider, string $action): bool
+    {
+        return ($this->misbehaviours[$provider][$action] ?? null) === 'refuse';
+    }
+
+    /**
+     * Whether a call of a provider is to write to its store and then throw.
+     *
+     * @param  string  $provider  The provider's name.
+     * @param  string  $action  The method.
+     */
+    public function writesThenThrows(string $provider, string $action): bool
+    {
+        return ($this->misbehaviours[$provider][$action] ?? null) === 'writeThenThrow';
     }
 }

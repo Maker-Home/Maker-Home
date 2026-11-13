@@ -6,12 +6,18 @@ namespace Tests\Feature\SignIn;
 
 use App\Contracts\CallerIdentifier;
 use App\Contracts\FreshProofVerifier;
+use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SignIn\FreshProofs;
 use App\Enums\Catalogue\FreshProof;
 use App\Enums\SignIn\SignInFactor;
+use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\FreshProof as FreshProofRecord;
+use App\Models\SignIn\SignInSession;
+use App\Services\SignIn\FreshProofService;
 use App\Support\Api\Caller;
+use App\Support\Refusal;
+use App\Support\SignIn\PendingProofUses;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
@@ -22,8 +28,10 @@ use Symfony\Component\HttpFoundation\Response;
  * Fresh proofs (docs/design.md SEC-59, API-13, API-24) and the operation requestFreshProof: a client
  * asks for a proof for one operation and its records, the person gives it on the sign-in pages, and it
  * is recorded on the token's sign-in session. One given for an operation that asks each time counts for
- * one call of it on those records, used up as that call commits; any given within the setting is a
- * recent proof; a token that cannot give a proof, a personal token's, never has one.
+ * one call of it on those records, claimed at the start of that call's transaction, and never as a
+ * recent proof; one given for an operation that asks for a recent proof is a recent proof within the
+ * setting; a token that cannot give a proof, a personal token's, never has one. A proof is given only by
+ * the browser signed in to its own session, while it waits, with a factor that person may use.
  */
 final class FreshProofTest extends SignInTestCase
 {
@@ -77,10 +85,40 @@ final class FreshProofTest extends SignInTestCase
         $this->assertFalse($verifier->hasProof($caller, FreshProof::Each, 'changeClient', ['ClientTwo000000000000a']));
         $this->assertFalse($verifier->hasProof($caller, FreshProof::Each, 'registerClient', []));
         $this->assertTrue($verifier->hasProof($caller, FreshProof::Each, 'changeClient', ['ClientOne000000000000a']));
-        DB::transaction(static fn (): bool => true);
+        $this->assertTrue(DB::transaction(static fn (): bool => $verifier->claim()));
 
-        $this->assertFalse($verifier->hasProof($caller, FreshProof::Each, 'changeClient', ['ClientOne000000000000a']), 'It was used by the call that committed.');
-        $this->assertTrue($verifier->hasProof($caller, FreshProof::Recent, 'anyOperation', []), 'It still counts as recent.');
+        $this->assertFalse($verifier->hasProof($caller, FreshProof::Each, 'changeClient', ['ClientOne000000000000a']), 'It was claimed by the call that committed.');
+    }
+
+    public function test_a_proof_given_each_time_is_not_a_recent_proof_and_one_asked_for_a_recent_operation_is(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $verifier = $this->app->make(FreshProofVerifier::class);
+        $caller = $this->callerOf($signedIn['headers']);
+        $this->give($this->ask($signedIn, 'registerClient', []));
+
+        $this->assertFalse($verifier->hasProof($caller, FreshProof::Recent, 'listIncomingWebhooks', []), 'A proof for one call does not count as a recent proof for any other.');
+
+        $this->give($this->ask($signedIn, 'listIncomingWebhooks', []));
+
+        $this->assertTrue($verifier->hasProof($caller, FreshProof::Recent, 'listIncomingWebhooks', []));
+        $this->assertTrue($verifier->hasProof($caller, FreshProof::Recent, 'readIncomingWebhook', ['Inc0mingWebhook0000000a']));
+    }
+
+    public function test_of_two_calls_holding_one_proof_the_second_finds_it_claimed_and_is_refused(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $this->give($this->ask($signedIn, 'registerClient', []));
+        $caller = $this->callerOf($signedIn['headers']);
+        $first = $this->app->make(FreshProofService::class, ['pending' => new PendingProofUses]);
+        $second = $this->app->make(FreshProofService::class, ['pending' => new PendingProofUses]);
+        $this->assertTrue($first->hasProof($caller, FreshProof::Each, 'registerClient', []));
+        $this->assertTrue($second->hasProof($caller, FreshProof::Each, 'registerClient', []), 'Both calls pass the step before either claims.');
+
+        $this->assertTrue(DB::transaction(static fn (): bool => $first->claim()));
+
+        $this->assertFalse(DB::transaction(static fn (): bool => $second->claim()));
+        $this->assertSame(1, DB::table('fresh_proof_uses')->join('fresh_proofs', 'fresh_proofs.id', '=', 'fresh_proof_uses.fresh_proof_id')->where('fresh_proofs.sign_in_session_id', $signedIn['session']->id)->count());
     }
 
     public function test_a_call_that_rolls_back_leaves_its_proof_unused(): void
@@ -92,10 +130,10 @@ final class FreshProofTest extends SignInTestCase
 
         $this->assertTrue($verifier->hasProof($caller, FreshProof::Each, 'registerClient', []));
         DB::beginTransaction();
+        $this->assertTrue($verifier->claim());
         DB::rollBack();
-        DB::transaction(static fn (): bool => true);
 
-        $this->assertTrue($verifier->hasProof($caller, FreshProof::Each, 'registerClient', []), 'The call that named it never committed.');
+        $this->assertTrue($verifier->hasProof($caller, FreshProof::Each, 'registerClient', []), 'The claim rolled back with the call that made it.');
     }
 
     public function test_a_proof_counts_only_within_its_time_and_one_not_given_never_does(): void
@@ -126,10 +164,68 @@ final class FreshProofTest extends SignInTestCase
         $ended = $this->ask($other, 'registerClient', []);
         $this->callOperation('DELETE', '/api/v1/people/'.$other['person']->public_id.'/signInSessions', headers: $other['headers'])->assertStatus(204);
 
+        $this->assertNotNull($proofs->awaiting((string) $late->json('id'), $signedIn['session']), 'A proof on a live session waits within its time.');
+        $this->assertNull($proofs->awaiting((string) $ended->json('id'), $other['session']), 'A proof on an ended session waits no more, within its time.');
         $this->travel(601)->seconds();
 
-        $this->assertNull($proofs->awaiting((string) $late->json('id')));
-        $this->assertNull($proofs->awaiting((string) $ended->json('id')));
+        $this->assertNull($proofs->awaiting((string) $late->json('id'), $signedIn['session']));
+        $this->assertNull($proofs->awaiting((string) $ended->json('id'), $other['session']));
+    }
+
+    public function test_a_proof_is_given_only_by_the_browser_of_its_own_session_and_only_while_it_waits(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $other = $this->callers->signedIn();
+        $proofs = $this->app->make(FreshProofs::class);
+        $asked = $this->ask($signedIn, 'registerClient', []);
+        $proof = $proofs->awaiting((string) $asked->json('id'), $signedIn['session']);
+        $this->assertNotNull($proof);
+
+        $this->assertNull($proofs->awaiting((string) $asked->json('id'), $other['session']), 'Another session\'s browser does not see it.');
+        $byAnother = $proofs->give($proof, $other['session'], SignInFactor::AuthenticatorCode);
+        $given = $proofs->give($proof, $signedIn['session'], SignInFactor::AuthenticatorCode);
+        $again = $proofs->give($proofs->awaiting((string) $asked->json('id'), $signedIn['session']) ?? $proof, $signedIn['session'], SignInFactor::AuthenticatorCode);
+
+        $this->assertInstanceOf(Refusal::class, $byAnother);
+        $this->assertSame('notFound', $byAnother->code->value);
+        $this->assertInstanceOf(FreshProofRecord::class, $given);
+        $this->assertInstanceOf(Refusal::class, $again, 'A proof given once is no longer waiting.');
+        $this->assertSame('notFound', $again->code->value);
+        $this->assertSame(SignInFactor::AuthenticatorCode, (new FreshProofRecord)->newQuery()->whereKey($proof->id)->firstOrFail()->given_with);
+    }
+
+    public function test_a_person_with_a_second_factor_gives_a_proof_only_with_it(): void
+    {
+        $this->app->instance(SecondFactorStates::class, new class implements SecondFactorStates
+        {
+            /**
+             * Everyone has one set up.
+             *
+             * @param  Person  $person  The person.
+             */
+            #[\Override]
+            public function isSetUp(Person $person): bool
+            {
+                return true;
+            }
+        });
+        foreach ([FreshProofService::class, FreshProofs::class, FreshProofVerifier::class] as $holdsSecondFactors) {
+            $this->app->forgetInstance($holdsSecondFactors);
+        }
+        $signedIn = $this->callers->signedIn();
+        $proofs = $this->app->make(FreshProofs::class);
+        $asked = $this->ask($signedIn, 'registerClient', []);
+        $proof = $proofs->awaiting((string) $asked->json('id'), $signedIn['session']);
+        $this->assertNotNull($proof);
+
+        $withPassword = $proofs->give($proof, $signedIn['session'], SignInFactor::Password);
+        $withLink = $proofs->give($proof, $signedIn['session'], SignInFactor::EmailedLink);
+        $withPasskey = $proofs->give($proof, $signedIn['session'], SignInFactor::PasskeyOrSecurityKey);
+
+        $this->assertInstanceOf(Refusal::class, $withPassword);
+        $this->assertSame('secondFactorNeeded', $withPassword->code->value);
+        $this->assertInstanceOf(Refusal::class, $withLink);
+        $this->assertInstanceOf(FreshProofRecord::class, $withPasskey);
     }
 
     public function test_a_personal_token_never_has_a_proof_whatever_its_session_holds(): void
@@ -156,7 +252,7 @@ final class FreshProofTest extends SignInTestCase
     /**
      * Ask for a proof through the operation.
      *
-     * @param  array{client: Client, headers: array<string, string>}  $caller  The caller.
+     * @param  array{session: SignInSession, client: Client, headers: array<string, string>}  $caller  The caller.
      * @param  string  $operationId  The operation.
      * @param  array<string, string>  $pathParameters  Its path parameters.
      * @param  ?string  $returnAddress  Where to come back; the client's own when null.
@@ -173,7 +269,8 @@ final class FreshProofTest extends SignInTestCase
     }
 
     /**
-     * Give a proof asked for, as the sign-in page would.
+     * Give a proof asked for, as the sign-in page would: with the second factor, which the fixture's
+     * callers have set up.
      *
      * @param  TestResponse<Response>  $asked  The answer that asked for it.
      */
@@ -181,9 +278,10 @@ final class FreshProofTest extends SignInTestCase
     {
         $asked->assertStatus(201);
         $proofs = $this->app->make(FreshProofs::class);
-        $proof = $proofs->awaiting((string) $asked->json('id'));
-        $this->assertNotNull($proof);
-        $proofs->give($proof, SignInFactor::Password);
+        $proof = (new FreshProofRecord)->newQuery()->where('public_id', $asked->json('id'))->firstOrFail();
+        $session = (new SignInSession)->newQuery()->whereKey($proof->sign_in_session_id)->firstOrFail();
+        $this->assertNotNull($proofs->awaiting($proof->public_id, $session));
+        $this->assertInstanceOf(FreshProofRecord::class, $proofs->give($proof, $session, SignInFactor::AuthenticatorCode));
     }
 
     /**

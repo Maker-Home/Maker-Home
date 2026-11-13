@@ -20,7 +20,6 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialKind;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\People\ChangePersonDateOfBirthRequest;
 use App\Http\Requests\People\ChangePersonNameRequest;
@@ -43,6 +42,7 @@ use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Closure;
+use Database\Fixtures\CallerFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -211,7 +211,8 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
     }
 
     /**
-     * The header of a person signed in with a token of a scope; the token is a new id.
+     * The header of a person signed in with a token of a scope; the token is a new id, and its session is
+     * a browser's in which a second factor was just proven, or a personal token's.
      *
      * @param  Person  $person  The person.
      * @param  TokenScope  $scope  The token's scope.
@@ -220,8 +221,7 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
     protected function signedIn(Person $person, TokenScope $scope = TokenScope::Everything): array
     {
         $token = $this->ids->next()->value;
-        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
-        $this->callers->accept($token, new Caller($credential, $person->publicId(), $this->ids->next(), [$scope]));
+        $this->callers->accept($token, $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($person, $scope)));
 
         return ['Authorization' => 'Bearer '.$token];
     }

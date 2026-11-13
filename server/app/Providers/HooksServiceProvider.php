@@ -10,6 +10,7 @@ use App\Contracts\Hooks\HostResolver;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\PathRecordResolver;
 use App\Jobs\Hooks\PurgeHookLog;
+use App\Listeners\Hooks\FailDeliveryOfFailedJob;
 use App\Services\Hooks\CheckedOutboundHttp;
 use App\Services\Hooks\HookFanOut;
 use App\Services\Hooks\HookOutbox;
@@ -32,6 +33,8 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -45,8 +48,9 @@ use Illuminate\Support\ServiceProvider;
  *
  * Here the announcer, the call out and its resolver are bound, the settings of calls out declared with
  * their checks, `webhookSubscriptionId` and `webhookDeliveryId` resolved, the signing secrets registered for
- * re-encryption, the delivery to a receiver declared for the contract, and the daily purge of the outbox
- * and the delivery log scheduled, the log kept for the days a setting gives.
+ * re-encryption, the delivery to a receiver declared for the contract, a delivery whose job failed for
+ * good failed with it, and the daily purge of the outbox and the delivery log scheduled, the log kept for
+ * the days a setting gives.
  */
 final class HooksServiceProvider extends ServiceProvider
 {
@@ -72,7 +76,8 @@ final class HooksServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings of calls out and of the delivery log, resolve the two path ids, register the
-     * signing secrets, declare the delivery for the contract, and schedule the purge.
+     * signing secrets, declare the delivery for the contract, listen for a delivery's job failing, and
+     * schedule the purge.
      */
     public function boot(): void
     {
@@ -81,7 +86,7 @@ final class HooksServiceProvider extends ServiceProvider
         foreach (OutboundHttpSettings::declarations() as $declaration) {
             $settings->declare($declaration);
         }
-        $checks->add(OutboundHttpSettings::TIMEOUT_SECONDS, SettingChecks::atLeast(1));
+        $checks->add(OutboundHttpSettings::TIMEOUT_SECONDS, OutboundHttpSettings::timeoutCheck());
         $checks->add(OutboundHttpSettings::MAX_BYTES, SettingChecks::atLeast(1024));
         $checks->add(OutboundHttpSettings::PRIVATE_HOSTS, OutboundHttpSettings::privateHostsCheck());
         $settings->declare(HookLogSettings::declaration());
@@ -97,6 +102,8 @@ final class HooksServiceProvider extends ServiceProvider
         });
 
         $this->app->make(OutgoingWebhooks::class)->declare(HookDeliveryWebhook::declaration());
+
+        Event::listen(JobFailed::class, [FailDeliveryOfFailedJob::class, 'handle']);
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeHookLog::class)->daily();

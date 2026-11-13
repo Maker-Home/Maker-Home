@@ -65,7 +65,7 @@ final readonly class HookFanOut
             $subscriptions = $this->subscriptions->listeningTo($hook->name);
             foreach ($subscriptions as $subscription) {
                 $deliveryId = $this->deliveries->create($subscription, $held['rowId'], $hook);
-                $this->bus->dispatch((new DeliverWebhook($deliveryId))->onQueue($this->queue->name));
+                $this->bus->dispatch((new DeliverWebhook($deliveryId))->onQueue($this->queue->deliveries));
             }
             $this->outbox->markFannedOut($held['rowId']);
             $this->log->debug('Hook fanned out', ['hookId' => $hookId, 'hook' => $hook->name->value, 'listeners' => count($listeners), 'deliveries' => count($subscriptions)]);

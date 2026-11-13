@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Services\Permissions;
 
 use App\Contracts\NamedLock;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RolePermissionApart;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Api\StandardRefusals;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
@@ -22,14 +25,21 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The roles (docs/design.md PRM-2, PRM-3, PRM-7, D58): the one place a role is made, changed, retired,
- * found and listed. Whether the caller may do any of it is the permission function's, asked before.
+ * The roles (docs/design.md PRM-2, PRM-3, PRM-7, D58, R58): the one place a role is made, changed,
+ * retired, found and listed. Whether the caller may use the operation is the permission function's,
+ * asked before.
  *
  * Every change is one transaction, joined to the caller's when one is open, under the lock every change
- * of a role or a holding takes, so two changes never both see a system admin the other is taking away.
- * A change that would leave nobody holding the global admin permission with no end is refused as
- * `lastSystemAdmin`, and a role still given to someone is not retired (`roleStillHeld`). A change takes
- * effect on the next request of everyone who holds the role (SEC-21).
+ * of a role or a holding takes, and reads what it decides on again once it holds the lock: the role, and
+ * whether the person making the change still holds the global admin permission, so a change that waited
+ * behind another never acts on what that one took away. A person who no longer holds that permission is
+ * refused as `permissionMissing`; the command line and the system, which make a change for nobody, are
+ * not asked. A change that would leave nobody holding the global admin permission with no end is refused
+ * as `lastSystemAdmin`. A person never raises what a role they hold gives, by a higher level in any area
+ * or one more permission apart (`ownRoles`): another system admin does; lowering is allowed. A role
+ * still given to someone is not retired (`roleStillHeld`). A change takes effect on the next request of
+ * everyone who holds the role (SEC-21), and a change of its permissions apart alone still moves the
+ * role's own `updated_at` and its trail.
  */
 final readonly class RoleService
 {
@@ -57,19 +67,41 @@ final readonly class RoleService
     ) {}
 
     /**
-     * Make a role.
+     * Make a role for nobody: the command line, the system and the starting roles.
      *
      * @param  RoleDefinition  $definition  What it says.
      */
     public function create(RoleDefinition $definition): Role
     {
-        return $this->database->transaction(function () use ($definition): Role {
+        $role = $this->createAs($definition, null);
+        if ($role instanceof Refusal) {
+            throw new \LogicException('A role made for nobody is never refused.');
+        }
+
+        return $role;
+    }
+
+    /**
+     * Make a role for a person.
+     *
+     * @param  RoleDefinition  $definition  What it says.
+     * @param  ?Person  $by  Who makes it; null for the command line or the system.
+     * @return Role|Refusal A refusal with code `permissionMissing` when the person no longer holds the
+     *                      global admin permission.
+     */
+    public function createAs(RoleDefinition $definition, ?Person $by): Role|Refusal
+    {
+        return $this->database->transaction(function () use ($definition, $by): Role|Refusal {
             $this->lock();
+            $refused = $this->refusalOfActing($by);
+            if ($refused !== null) {
+                return $refused;
+            }
             $role = new Role(['name' => $definition->name]);
             $role->setLevels($definition->levels);
             $role->save();
             foreach ($definition->permissionsApart as $permission) {
-                (new RolePermissionApart(['role_id' => $role->id, 'permission' => $permission]))->save();
+                (new RolePermissionApart(['role_id' => $role->id, 'permission' => $permission->value]))->save();
             }
             $this->memo->forget();
 
@@ -84,41 +116,65 @@ final readonly class RoleService
      * @param  ?string  $name  Its new name.
      * @param  ?AreaLevels  $levels  Its new levels.
      * @param  ?list<Permission>  $permissionsApart  Its new permissions apart, each one that stands apart.
-     * @return Role|Refusal A refusal with code `lastSystemAdmin` when the role would no longer carry the
-     *                      global admin permission and nobody else would hold it with no end.
+     * @param  ?Person  $by  Who changes it; null for the command line or the system.
+     * @return Role|Refusal The role as stored now, or a refusal: `notFound` for a role retired meanwhile,
+     *                      `permissionMissing` when the person no longer holds the global admin
+     *                      permission, `ownRoles` for a raise of a role they hold, or `lastSystemAdmin`
+     *                      when the role would no longer carry the global admin permission and nobody
+     *                      else would hold it with no end.
      */
-    public function change(Role $role, ?string $name, ?AreaLevels $levels, ?array $permissionsApart): Role|Refusal
+    public function change(Role $role, ?string $name, ?AreaLevels $levels, ?array $permissionsApart, ?Person $by): Role|Refusal
     {
-        return $this->database->transaction(function () use ($role, $name, $levels, $permissionsApart): Role|Refusal {
+        return $this->database->transaction(function () use ($role, $name, $levels, $permissionsApart, $by): Role|Refusal {
             $this->lock();
-            $carried = $this->holdings->apartOf([$role])[$role->id] ?? [];
+            $refused = $this->refusalOfActing($by);
+            if ($refused !== null) {
+                return $refused;
+            }
+            $stored = $this->holdings->inUse()->whereKey($role->id)->first();
+            if ($stored === null) {
+                return StandardRefusals::notFound();
+            }
+            $carried = $this->holdings->apartOf([$stored])[$stored->id] ?? [];
+            if ($by !== null && self::raises($stored, $carried, $levels, $permissionsApart)
+                && $this->holdings->current()->where('person_id', $by->id)->where('role_id', $stored->id)->exists()) {
+                return new Refusal(RefusalCode::OwnRoles, 'Nobody raises what a role they hold gives. Another system admin can.', 'The change raises a level or adds a permission apart on a role the caller holds.');
+            }
             if ($permissionsApart !== null && in_array(Permission::SystemGlobalAdmin, $carried, true)
                 && ! in_array(Permission::SystemGlobalAdmin, $permissionsApart, true)
-                && $this->wouldLeaveNoSystemAdmin(null, $role->id)) {
+                && $this->wouldLeaveNoSystemAdmin(null, $stored->id)) {
                 return self::lastSystemAdmin();
             }
             if ($name !== null) {
-                $role->name = $name;
+                $stored->name = $name;
             }
             if ($levels !== null) {
-                $role->setLevels($levels);
+                $stored->setLevels($levels);
             }
-            $role->save();
+            $apartChanged = false;
             if ($permissionsApart !== null) {
-                foreach (RolePermissionApart::query()->where('role_id', $role->id)->orderBy('id')->get() as $row) {
-                    if (! in_array($row->permission, $permissionsApart, true)) {
+                $wanted = array_map(static fn (Permission $permission): string => $permission->value, $permissionsApart);
+                foreach (RolePermissionApart::query()->where('role_id', $stored->id)->orderBy('id')->get() as $row) {
+                    if (! in_array($row->permission, $wanted, true)) {
                         $row->delete();
+                        $apartChanged = true;
                     }
                 }
                 foreach ($permissionsApart as $permission) {
                     if (! in_array($permission, $carried, true)) {
-                        (new RolePermissionApart(['role_id' => $role->id, 'permission' => $permission]))->save();
+                        (new RolePermissionApart(['role_id' => $stored->id, 'permission' => $permission->value]))->save();
+                        $apartChanged = true;
                     }
                 }
             }
+            if ($apartChanged && ! $stored->isDirty()) {
+                $stored->touch();
+            } else {
+                $stored->save();
+            }
             $this->memo->forget();
 
-            return $role;
+            return $stored;
         });
     }
 
@@ -126,17 +182,28 @@ final readonly class RoleService
      * Retire a role: it gives nothing from now on and is found by no lookup again.
      *
      * @param  Role  $role  A role in use.
-     * @return true|Refusal A refusal with code `roleStillHeld` while someone holds it.
+     * @param  ?Person  $by  Who retires it; null for the command line or the system.
+     * @return true|Refusal A refusal: `notFound` for a role retired meanwhile, `permissionMissing` when
+     *                      the person no longer holds the global admin permission, or `roleStillHeld`
+     *                      while someone holds it.
      */
-    public function retire(Role $role): true|Refusal
+    public function retire(Role $role, ?Person $by): true|Refusal
     {
-        return $this->database->transaction(function () use ($role): true|Refusal {
+        return $this->database->transaction(function () use ($role, $by): true|Refusal {
             $this->lock();
-            if ($this->holdings->current()->where('role_id', $role->id)->exists()) {
+            $refused = $this->refusalOfActing($by);
+            if ($refused !== null) {
+                return $refused;
+            }
+            $stored = $this->holdings->inUse()->whereKey($role->id)->first();
+            if ($stored === null) {
+                return StandardRefusals::notFound();
+            }
+            if ($this->holdings->current()->where('role_id', $stored->id)->exists()) {
                 return new Refusal(RefusalCode::RoleStillHeld, 'Someone still holds this role. End each holding first.', 'The role is still given to someone; end every holding of it before it is retired.');
             }
-            $role->retired_at = CarbonImmutable::instance($this->clock->now())->utc();
-            $role->save();
+            $stored->retired_at = CarbonImmutable::instance($this->clock->now())->utc();
+            $stored->save();
             $this->memo->forget();
 
             return true;
@@ -217,6 +284,48 @@ final readonly class RoleService
     {
         return $this->holdings->lastingSystemAdmins() !== []
             && $this->holdings->lastingSystemAdmins($exceptGrantKey, $exceptRoleKey) === [];
+    }
+
+    /**
+     * The refusal of a person who no longer holds the global admin permission, read from the rows now
+     * and not from what this request remembered; none for nobody, which is the command line or the
+     * system. Asked under the lock.
+     *
+     * @param  ?Person  $by  Who makes the change.
+     */
+    public function refusalOfActing(?Person $by): ?Refusal
+    {
+        if ($by === null || $this->holdings->of($by->id)->gives(Permission::SystemGlobalAdmin)) {
+            return null;
+        }
+
+        return StandardRefusals::permissionMissing(Permission::SystemGlobalAdmin);
+    }
+
+    /**
+     * Whether a change raises what a role gives: a higher level in any area, or a permission apart it
+     * does not carry now.
+     *
+     * @param  Role  $role  The role as stored.
+     * @param  list<Permission>  $carried  The permissions apart it carries now.
+     * @param  ?AreaLevels  $levels  The levels asked for, if any.
+     * @param  ?list<Permission>  $permissionsApart  The permissions apart asked for, if any.
+     */
+    private static function raises(Role $role, array $carried, ?AreaLevels $levels, ?array $permissionsApart): bool
+    {
+        if ($levels !== null) {
+            $now = $role->levels();
+            foreach (Area::cases() as $area) {
+                if (! $now->of($area)->includes($levels->of($area))) {
+                    return true;
+                }
+            }
+        }
+
+        return $permissionsApart !== null && array_diff(
+            array_map(static fn (Permission $permission): string => $permission->value, $permissionsApart),
+            array_map(static fn (Permission $permission): string => $permission->value, $carried),
+        ) !== [];
     }
 
     /**

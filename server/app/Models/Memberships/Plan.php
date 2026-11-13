@@ -11,6 +11,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
 use App\Services\Memberships\PlanService;
+use App\Support\Memberships\GracePeriods;
 use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -18,11 +19,12 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A kind of membership (docs/design.md MEM-3): its name, its price for one term in minor units of a
- * currency, its term, how many people it covers, its grace period, whether a membership on it needs an
- * admin's approval before it starts, and whether the public can buy it. A plan's name is data, never
- * code. What a plan grants in another part is added with that part. Made and changed only through
- * {@see PlanService}.
+ * A kind of membership (docs/design.md MEM-3, MEM-8, MEM-17): its name, its price for one term in minor
+ * units of a currency, never below nothing, its term, how many people it covers, its grace period with
+ * the day it began to apply, whether a membership on it needs an admin's approval before it starts,
+ * whether its memberships may be paused, and whether the public can buy it. Each grace period it had
+ * before is a {@see PlanGracePeriod}. A plan's name is data, never code. What a plan grants in another
+ * part is added with that part. Made and changed only through {@see PlanService}.
  *
  * @property int $id
  * @property string $public_id
@@ -31,14 +33,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $price_currency The ISO 4217 code.
  * @property PlanTerm $term
  * @property int $people_covered How many people one membership on it covers; more than one is a family plan.
- * @property int $grace_period_seconds How long past the last paid day a membership is in grace.
+ * @property int $grace_period_seconds How long past the last paid day a membership is in grace, now.
+ * @property string $grace_applies_from The day the grace it has now began to apply, `Y-m-d`.
  * @property bool $needs_approval
+ * @property bool $allows_pause Whether its memberships may be paused (MEM-8).
  * @property bool $public_can_buy
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('plans')]
-#[Fillable(['name', 'price_amount', 'price_currency', 'term', 'people_covered', 'grace_period_seconds', 'needs_approval', 'public_can_buy'])]
+#[Fillable(['name', 'price_amount', 'price_currency', 'term', 'people_covered', 'grace_period_seconds', 'grace_applies_from', 'needs_approval', 'allows_pause', 'public_can_buy'])]
 final class Plan extends Model implements AuditedRecord
 {
     use Audited;
@@ -64,7 +68,9 @@ final class Plan extends Model implements AuditedRecord
             'term' => AuditClass::Ordinary,
             'people_covered' => AuditClass::Ordinary,
             'grace_period_seconds' => AuditClass::Ordinary,
+            'grace_applies_from' => AuditClass::Ordinary,
             'needs_approval' => AuditClass::Ordinary,
+            'allows_pause' => AuditClass::Ordinary,
             'public_can_buy' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -85,7 +91,7 @@ final class Plan extends Model implements AuditedRecord
      */
     public function graceDays(): int
     {
-        return intdiv($this->grace_period_seconds + self::SECONDS_A_DAY - 1, self::SECONDS_A_DAY);
+        return GracePeriods::daysOf($this->grace_period_seconds);
     }
 
     /**
@@ -110,6 +116,7 @@ final class Plan extends Model implements AuditedRecord
             'people_covered' => 'integer',
             'grace_period_seconds' => 'integer',
             'needs_approval' => 'boolean',
+            'allows_pause' => 'boolean',
             'public_can_buy' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

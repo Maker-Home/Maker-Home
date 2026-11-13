@@ -76,18 +76,42 @@ final class ScriptedPermissionAnswer implements PermissionAnswer
     }
 
     /**
+     * The record question, as the permission function answers it: yes, or the record is not found.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is required.
+     * @param  object  $record  The record the path named.
+     */
+    #[\Override]
+    public function forRecord(Caller $caller, Permission $permission, object $record): true|Refusal
+    {
+        return $this->reaches($caller, $permission, $record) ? true : StandardRefusals::notFound();
+    }
+
+    /**
      * Whether the caller reaches the record, which in tests carries a public `id`.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.
      * @param  object  $record  The record.
      */
-    #[\Override]
-    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
         $recordId = property_exists($record, 'id') && $record->id instanceof PublicId ? $record->id->value : null;
 
         return in_array($recordId, $this->reached[$caller->personId->value ?? ''] ?? [], true);
+    }
+
+    /**
+     * The every-record question, as the permission function answers it: yes, or the permission is missing.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    {
+        return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
 
     /**
@@ -96,8 +120,7 @@ final class ScriptedPermissionAnswer implements PermissionAnswer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
-    #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    private function holdsEverywhere(Caller $caller, Permission $permission): bool
     {
         return $this->forOperation($caller, $permission) === true;
     }

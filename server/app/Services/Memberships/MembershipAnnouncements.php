@@ -16,35 +16,48 @@ use App\Support\Memberships\MembershipFacts;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
+use Psr\Log\LoggerInterface;
 
 /**
- * Announces the changes of standing that the dates make true (docs/design.md MEM-6, section 6.3): a
- * membership started, entered grace, lapsed, was paused or resumed. It decides nothing: each change is
- * the difference between the standing one day and the day before, as {@see MembershipFacts} derives
- * both, and the standing itself is never stored.
+ * Announces the changes of standing that the dates make true (docs/design.md MEM-6, section 6.3, R66,
+ * R67): a membership started, entered grace, lapsed, was paused or resumed, or reached its end. It
+ * decides nothing: each change is the difference between the standing one day and the day before, as
+ * {@see MembershipFacts} derives both, and the standing itself is never stored.
  *
- * Each change is announced once: the claim on a membership, a hook and a day is a row of the working
- * table `membership_announcements`, written in the transaction that announces it, so a second run, or an
- * operation that announced the change itself, finds the claim and announces nothing. A run looks back
- * over the last {@see LOOK_BACK_DAYS} days, so a missed run is made up for, and never before the day the
- * membership was made, so history brought in is never announced (MIG-23). A membership the import
- * source bills is left to that system, which is in charge of its standing (MIG-25). A suspension has
- * hooks of its own, from the people part, and is not read here.
+ * A run finds every change from each membership's starting point to today, however long ago that is, so
+ * no change is lost to days the job did not run. It reads only the days a change can fall on
+ * ({@see MembershipFacts::boundaryDays()}), never a window of recent days. The starting point is the
+ * later of the day the membership was made and the day its present biller took charge of it, so history
+ * brought in, and the days another system was in charge, are never announced (MIG-23, R66). A
+ * membership the import source bills is left to that system (MIG-25). A suspension has hooks of its
+ * own, from the people part, and is not read here.
+ *
+ * Each change is announced once: the claim is a row of the working table `membership_announcements`,
+ * written in the transaction that announces it, keyed by the membership, the hook and what the change
+ * follows from, never by the day it fell on, which a later fact can move: a start and an end follow from
+ * the membership itself, grace and a lapse from the paid-through day they come after, a pause and its
+ * resumption from the pause's first day. So a grace period changed after a lapse was announced does not
+ * announce it again, and one shortened so the lapse falls on a day already passed still announces it.
+ * Each hook says whether the holder was still a member that day through another membership (INT-7).
+ *
+ * A membership whose changes cannot be announced is logged as an error and the run carries on with the
+ * rest; the next run tries it again.
  */
 final readonly class MembershipAnnouncements
 {
-    /** How many days, today included, a run looks back over. */
-    public const int LOOK_BACK_DAYS = 7;
-
     /** How many memberships a run reads at once. */
     private const int CHUNK = 200;
+
+    /** What a start and an end follow from: the membership, once. */
+    private const string FOLLOWS_MEMBERSHIP = 'membership';
 
     /**
      * @param  ConnectionInterface  $database  The transaction of each announcement.
      * @param  WorkingStore  $store  Writes the claims.
      * @param  HookAnnouncer  $hooks  Announces.
-     * @param  StandingService  $standings  The facts of each membership.
+     * @param  StandingService  $standings  The facts of each membership, and the holder's other standing.
      * @param  MembershipDays  $days  Today, and the day a membership was made.
+     * @param  LoggerInterface  $log  Where a membership that fails is reported.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -52,57 +65,76 @@ final readonly class MembershipAnnouncements
         private HookAnnouncer $hooks,
         private StandingService $standings,
         private MembershipDays $days,
+        private LoggerInterface $log,
     ) {}
 
     /**
-     * Announce a change on a day unless it was announced already.
+     * Announce a change unless it was announced already.
      *
      * @param  Membership  $membership  The membership.
      * @param  HookName  $hook  The change.
      * @param  string  $day  The day it came true, `Y-m-d`.
-     * @param  string  $holderId  The holder's public id, which the hook names.
+     * @param  string  $follows  What it follows from, which keys the claim.
+     * @param  Person  $holder  The holder, whom the hook names.
      * @return bool Whether it was announced now.
      */
-    public function announceOnce(Membership $membership, HookName $hook, string $day, string $holderId): bool
+    public function announceOnce(Membership $membership, HookName $hook, string $day, string $follows, Person $holder): bool
     {
-        return $this->database->transaction(function () use ($membership, $hook, $day, $holderId): bool {
+        return $this->database->transaction(function () use ($membership, $hook, $day, $follows, $holder): bool {
             $claimed = $this->store->write(WorkingTable::MembershipAnnouncements, static fn (Builder $table): int => $table->insertOrIgnore([
                 'membership_id' => $membership->id,
                 'hook' => $hook->value,
+                'follows' => $follows,
                 'on_day' => $day,
             ]));
             if ($claimed !== 1) {
                 return false;
             }
-            $this->hooks->announce($hook, ['membershipId' => $membership->public_id, 'personId' => $holderId, 'onDay' => $day]);
+            $this->hooks->announce($hook, [
+                'membershipId' => $membership->public_id,
+                'personId' => $holder->public_id,
+                'onDay' => $day,
+                'memberThroughAnother' => $this->standings->memberOnThroughAnother($holder, $day, $membership),
+            ]);
 
             return true;
         });
     }
 
     /**
-     * Announce every change of the last days not announced yet.
+     * Announce the start of a membership, once.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $day  The day it started, `Y-m-d`.
+     * @param  Person  $holder  The holder.
+     * @return bool Whether it was announced now.
+     */
+    public function announceStart(Membership $membership, string $day, Person $holder): bool
+    {
+        return $this->announceOnce($membership, HookName::MembershipStarted, $day, self::FOLLOWS_MEMBERSHIP, $holder);
+    }
+
+    /**
+     * Announce every change of standing not announced yet, from each membership's starting point to today.
      *
      * @return int How many were announced now.
      */
     public function announceChanges(): int
     {
         $today = $this->days->today();
-        $from = MembershipFacts::addDays($today, 1 - self::LOOK_BACK_DAYS);
         $announced = 0;
-        Membership::query()->where('billed_by', MembershipBiller::Here->value)->chunkById(self::CHUNK, function (Collection $chunk) use ($today, $from, &$announced): void {
+        Membership::query()->where('billed_by', MembershipBiller::Here->value)->chunkById(self::CHUNK, function (Collection $chunk) use ($today, &$announced): void {
             /** @var list<Membership> $memberships */
             $memberships = array_values($chunk->all());
             $facts = $this->standings->factsOf($memberships);
-            $holders = Person::query()->whereIn('id', array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))->pluck('public_id', 'id');
+            $holders = Person::query()->whereIn('id', array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))->get()->keyBy('id');
             foreach ($memberships as $membership) {
-                $day = max($from, $this->days->dayOf($membership->created_at));
-                while ($day <= $today) {
-                    $hook = self::transition($facts[$membership->id]->standingOn(MembershipFacts::addDays($day, -1), false), $facts[$membership->id]->standingOn($day, false));
-                    if ($hook !== null && $this->announceOnce($membership, $hook, $day, (string) $holders[$membership->person_id])) {
-                        $announced++;
-                    }
-                    $day = MembershipFacts::addDays($day, 1);
+                /** @var Person $holder */
+                $holder = $holders[$membership->person_id];
+                try {
+                    $announced += $this->announceFor($membership, $facts[$membership->id], $holder, $today);
+                } catch (\Throwable $failure) {
+                    $this->log->error('A membership\'s changes of standing could not be announced', ['membershipId' => $membership->public_id, 'exception' => $failure]);
                 }
             }
         });
@@ -122,10 +154,60 @@ final readonly class MembershipAnnouncements
             $before === $after => null,
             $before === Standing::Paused && in_array($after, [Standing::Good, Standing::Grace, Standing::Lapsed], true) => HookName::MembershipResumed,
             $after === Standing::Paused => HookName::MembershipPaused,
+            $after === Standing::Ended && $before !== Standing::Pending => HookName::MembershipEnded,
             $before === Standing::Pending && $after->isMember() => HookName::MembershipStarted,
             $before === Standing::Good && $after === Standing::Grace => HookName::MembershipGraceStarted,
             $before->isMember() && $after === Standing::Lapsed => HookName::MembershipLapsed,
             default => null,
+        };
+    }
+
+    /**
+     * Announce one membership's changes from its starting point to today.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  MembershipFacts  $facts  Its facts.
+     * @param  Person  $holder  Its holder.
+     * @param  string  $today  Today, `Y-m-d`.
+     * @return int How many were announced now.
+     */
+    private function announceFor(Membership $membership, MembershipFacts $facts, Person $holder, string $today): int
+    {
+        $from = max($this->days->dayOf($membership->created_at), $membership->biller_since);
+        $announced = 0;
+        foreach ($facts->boundaryDays() as $day) {
+            if ($day < $from || $day > $today) {
+                continue;
+            }
+            $before = MembershipFacts::addDays($day, -1);
+            $hook = self::transition($facts->standingOn($before, false), $facts->standingOn($day, false));
+            if ($hook !== null && $this->announceOnce($membership, $hook, $day, self::follows($hook, $facts, $day, $before), $holder)) {
+                $announced++;
+            }
+        }
+
+        return $announced;
+    }
+
+    /**
+     * What a change follows from, which keys its claim: the membership for a start and an end, the
+     * paid-through day for grace and a lapse, and the pause's first day for a pause and its resumption.
+     *
+     * @param  HookName  $hook  The change.
+     * @param  MembershipFacts  $facts  The membership's facts.
+     * @param  string  $day  The day it fell on, `Y-m-d`.
+     * @param  string  $before  The day before, `Y-m-d`.
+     *
+     * @throws \LogicException For a hook this job does not announce, or a change whose fact is missing.
+     */
+    private static function follows(HookName $hook, MembershipFacts $facts, string $day, string $before): string
+    {
+        return match ($hook) {
+            HookName::MembershipStarted, HookName::MembershipEnded => self::FOLLOWS_MEMBERSHIP,
+            HookName::MembershipGraceStarted, HookName::MembershipLapsed => 'paidThrough:'.($facts->lastPaidBy($day) ?? throw new \LogicException('A grace or a lapse follows a paid-through day.')),
+            HookName::MembershipPaused => 'pause:'.($facts->pauseCovering($day)->startsOn ?? throw new \LogicException('A pause covers the day it began.')),
+            HookName::MembershipResumed => 'pause:'.($facts->pauseCovering($before)->startsOn ?? throw new \LogicException('A pause covers the day before it resumed.')),
+            default => throw new \LogicException("The announcing job does not announce {$hook->value}."),
         };
     }
 }

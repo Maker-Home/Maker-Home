@@ -20,4 +20,7 @@ enum AuditAction: string
 
     /** The values kept apart from the record's earlier entries were removed (AUD-8); the entries stay. */
     case SensitiveValuesRemoved = 'sensitiveValuesRemoved';
+
+    /** The record was read where reading it is recorded (AUD-2): the entry names no field and no value. */
+    case Read = 'read';
 }

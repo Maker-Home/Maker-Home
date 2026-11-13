@@ -10,19 +10,27 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialKind;
 use App\Enums\SignIn\SignInSessionEnd;
+use App\Models\SignIn\SignInSession;
+use App\Services\SignIn\PassportCallerIdentifier;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
+use Illuminate\Contracts\Encryption\Encrypter;
+use Illuminate\Cookie\CookieValuePrefix;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
+use Illuminate\Support\Str;
+use Laravel\Passport\ApiTokenCookieFactory;
+use Laravel\Passport\Guards\TokenGuard;
+use Laravel\Passport\Passport;
 
 /**
  * Who is calling (docs/design.md SSO-14, API-15, API-16, API-18, API-24, R54): Passport's guard checks a
  * bearer token, and the caller is the person through the token's live sign-in session. A token revoked,
  * a session ended, idle or past its age, a personal token past its end, and any token of a suspended
  * person are refused at the next call, though each signature is still good. A cookie is never a
- * credential.
+ * credential, not even one the library's guard accepts, alone or beside an empty bearer token.
  */
 final class CallerIdentificationTest extends SignInTestCase
 {
@@ -60,8 +68,8 @@ final class CallerIdentificationTest extends SignInTestCase
 
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->assertNull($this->stored($signedIn['session'])->ended_at);
-        $this->assertTrue((bool) DB::table('oauth_refresh_tokens')->join('oauth_access_tokens', 'oauth_access_tokens.id', '=', 'oauth_refresh_tokens.access_token_id')
-            ->where('oauth_access_tokens.user_id', $signedIn['session']->public_id)->value('oauth_refresh_tokens.revoked'), 'Its renewal value is revoked with it.');
+        $this->assertSame(0, DB::table('oauth_refresh_tokens')->join('oauth_access_tokens', 'oauth_access_tokens.id', '=', 'oauth_refresh_tokens.access_token_id')
+            ->where('oauth_access_tokens.user_id', $signedIn['session']->public_id)->count(), 'Its renewal value goes with it.');
     }
 
     public function test_a_token_whose_session_has_ended_is_refused(): void
@@ -110,16 +118,40 @@ final class CallerIdentificationTest extends SignInTestCase
         $this->assertNotNull($this->app->make(SignInSessions::class)->live($signedIn['session']->public_id), 'Each use starts the idle limit again (SEC-21).');
     }
 
-    public function test_a_passport_cookie_identifies_nobody(): void
+    public function test_a_cookie_the_librarys_guard_accepts_identifies_nobody_alone_or_beside_an_empty_bearer(): void
     {
         $signedIn = $this->callers->signedIn();
+        $csrf = Str::random(40);
+        $encrypter = $this->app->make(Encrypter::class);
+        $made = $this->app->make(ApiTokenCookieFactory::class)->make($signedIn['session']->public_id, $csrf);
+        $cookie = [Passport::cookie() => $encrypter->encrypt(CookieValuePrefix::create(Passport::cookie(), $encrypter->getKey()).$made->getValue(), false)];
+        $alone = Request::create('/api/v1/tokens/current', 'GET', [], $cookie, [], ['HTTP_X_CSRF_TOKEN' => $csrf]);
+        $guard = $this->app->make('auth')->guard(PassportCallerIdentifier::GUARD);
+        $this->assertInstanceOf(TokenGuard::class, $guard);
+        $guard->setRequest($alone);
+        $guard->forgetUser();
+        $this->assertInstanceOf(SignInSession::class, $guard->user(), 'The library\'s guard takes this cookie for the session.');
+        $besideEmptyBearer = Request::create('/api/v1/tokens/current', 'GET', [], $cookie, [], ['HTTP_X_CSRF_TOKEN' => $csrf, 'HTTP_AUTHORIZATION' => 'Bearer ,']);
 
-        $response = $this->withUnencryptedCookie('laravel_token', $signedIn['token'])->callOperation('GET', '/api/v1/tokens/current');
+        Once::flush();
+        $nobody = $this->app->make(CallerIdentifier::class)->identify($alone);
+        Once::flush();
+        $refused = $this->app->make(CallerIdentifier::class)->identify($besideEmptyBearer);
 
-        $response->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $caller = $this->app->make(CallerIdentifier::class)->identify(Request::create('/api/v1/tokens/current', 'GET', [], ['laravel_token' => $signedIn['token']]));
-        $this->assertInstanceOf(Caller::class, $caller);
-        $this->assertTrue($caller->isNobody());
+        $this->assertInstanceOf(Caller::class, $nobody);
+        $this->assertTrue($nobody->isNobody());
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('noCredential', $refused->code->value);
+        $this->withCredentials()->withUnencryptedCookies($cookie)
+            ->callOperation('GET', '/api/v1/tokens/current', headers: ['X-CSRF-TOKEN' => $csrf, 'Authorization' => 'Bearer ,'])
+            ->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+    }
+
+    public function test_an_authorization_header_with_no_bearer_token_in_it_is_refused(): void
+    {
+        $this->assertInstanceOf(Refusal::class, $this->identify(['Authorization' => 'Bearer ,']));
+        $this->assertInstanceOf(Refusal::class, $this->identify(['Authorization' => 'Bearer ']));
+        $this->assertInstanceOf(Refusal::class, $this->identify(['Authorization' => '']));
     }
 
     public function test_a_token_that_is_not_one_and_a_header_that_is_not_bearer_are_refused(): void
@@ -130,7 +162,7 @@ final class CallerIdentificationTest extends SignInTestCase
 
     public function test_each_good_call_stamps_its_session_as_used(): void
     {
-        $signedIn = $this->callers->signedIn();
+        $signedIn = $this->callers->signedIn(secondFactor: false);
         $this->travel(600)->seconds();
 
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200);

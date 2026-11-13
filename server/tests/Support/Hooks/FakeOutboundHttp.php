@@ -25,6 +25,9 @@ final class FakeOutboundHttp implements OutboundHttp
     /** @var list<string> The addresses refused. */
     private array $refused = [];
 
+    /** @var array<string, \Throwable> What a call to each address throws, until the test stops it. */
+    private array $throws = [];
+
     /**
      * Answer the next calls to an address with these, in order.
      *
@@ -58,6 +61,22 @@ final class FakeOutboundHttp implements OutboundHttp
     }
 
     /**
+     * Throw on every call to an address from now on, as a call out that fails in a way nobody foresaw;
+     * null stops it.
+     *
+     * @param  string  $address  The address.
+     * @param  ?\Throwable  $failure  What each call throws.
+     */
+    public function throwOn(string $address, ?\Throwable $failure): void
+    {
+        if ($failure === null) {
+            unset($this->throws[$address]);
+        } else {
+            $this->throws[$address] = $failure;
+        }
+    }
+
+    /**
      * Whether the address may be called.
      *
      * @param  string  $address  The address.
@@ -71,11 +90,13 @@ final class FakeOutboundHttp implements OutboundHttp
     }
 
     /**
-     * Keep the call and give the next answer.
+     * Keep the call and give the next answer, or throw what the test said.
      *
      * @param  string  $address  The address.
      * @param  string  $body  The body.
      * @param  array<string, string>  $headers  The headers.
+     *
+     * @throws \Throwable What the test said a call to the address throws.
      */
     #[\Override]
     public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal
@@ -85,6 +106,9 @@ final class FakeOutboundHttp implements OutboundHttp
             return $checked;
         }
         $this->calls[] = ['address' => $address, 'body' => $body, 'headers' => $headers];
+        if (isset($this->throws[$address])) {
+            throw $this->throws[$address];
+        }
 
         $answers = $this->answers[$address] ?? [];
         $answer = array_shift($answers);

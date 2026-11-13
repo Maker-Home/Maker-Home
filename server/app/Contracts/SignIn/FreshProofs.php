@@ -7,6 +7,7 @@ namespace App\Contracts\SignIn;
 use App\Contracts\FreshProofVerifier;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\SignInSession;
 use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
 
@@ -36,20 +37,27 @@ interface FreshProofs
     public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, string $returnAddress, string $state): FreshProof|Refusal;
 
     /**
-     * A proof asked for and not yet given, still within its time, on a live session: what the sign-in
-     * page that gives it opens. Null otherwise.
+     * A proof asked for and not yet given, still within its time, on a live session that is the one the
+     * browser is signed in to: what the sign-in page that gives it opens. Null otherwise, for a proof of
+     * another session alike.
      *
      * @param  string  $publicId  The proof's id, as the page's address carries it.
+     * @param  SignInSession  $browser  The session the browser is signed in to at the sign-in pages.
      */
-    public function awaiting(string $publicId): ?FreshProof;
+    public function awaiting(string $publicId, SignInSession $browser): ?FreshProof;
 
     /**
      * Record that the person has proven again, now, for a proof asked for.
      *
      * @param  FreshProof  $proof  A proof {@see awaiting()} answered.
+     * @param  SignInSession  $browser  The session the browser is signed in to at the sign-in pages.
      * @param  SignInFactor  $factor  What they proved with.
+     * @return FreshProof|Refusal The proof, given; a refusal with code `notFound` when, read again under
+     *                            its lock, it no longer waits on that browser's session, and
+     *                            `secondFactorNeeded` when the person has a second factor set up and
+     *                            proved with something else.
      */
-    public function give(FreshProof $proof, SignInFactor $factor): FreshProof;
+    public function give(FreshProof $proof, SignInSession $browser, SignInFactor $factor): FreshProof|Refusal;
 
     /**
      * The address on the sign-in pages where a proof is given.

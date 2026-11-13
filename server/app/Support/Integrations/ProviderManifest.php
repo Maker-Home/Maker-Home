@@ -23,19 +23,28 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "abilities": ["carriesEmail"],
  *       "settings": [{"key": "apiKey", "type": "text", "secret": true, "description": "..."}],
  *       "leastAuthority": "A key that can only send.",
- *       "webhook": {"contractVersion": "1"},
- *       "listensTo": ["person.updated"]
+ *       "services": ["Psr\\Clock\\ClockInterface"],
+ *       "webhook": {"contractVersion": "1", "headers": ["x-event-kind"]},
+ *       "listensTo": []
  *     }
  *
- * `webhook` is null or left out for a provider that receives no calls; `abilities` may hold those of
- * its capability and, for one that receives calls, those of the webhook receiver. Reading refuses a
- * manifest whose fields are missing or of the wrong kind, whose name is not its folder's, whose
- * capability, ability, setting type or hook is not one there is, or whose settings repeat a key. Whether
- * its versions and its class fit the contracts is a separate question the registry asks, so a provider
- * built for another version is listed and refused, never hidden.
+ * `webhook` is null or left out for a provider that receives no calls, and its `headers` name the headers
+ * the provider needs of a call after the door, which are kept with the stored call; `abilities` may hold
+ * those of its capability and, for one that receives calls, those of the webhook receiver. `services`
+ * names each core service the provider's classes take besides their context (SEC-25, INT-6): the
+ * registry compares it with what their constructors ask for and with the services a provider may take
+ * at all. Reading refuses a manifest whose fields are missing or of the wrong kind, whose name is not its
+ * folder's, whose capability, ability, setting type or hook is not one there is, or whose settings repeat
+ * a key; one with a secret setting that states no least authority (INT-6); one that keeps a header that
+ * carries a credential; and one that listens to hooks, since nothing yet hands a hook to a provider.
+ * Whether its versions, its class and its services fit is a separate question the registry asks, so a
+ * provider built for another version is listed and refused, never hidden.
  */
 final readonly class ProviderManifest
 {
+    /** The headers a manifest may never keep, since each carries a credential of its own. */
+    private const array CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'mh-integration-key'];
+
     /**
      * @param  string  $name  The provider's name, which is its folder's.
      * @param  string  $version  Its own version.
@@ -48,6 +57,8 @@ final readonly class ProviderManifest
      * @param  ?string  $webhookContractVersion  The webhook receiver contract's version it was built for;
      *                                           null when it receives no calls.
      * @param  list<HookName>  $listensTo  The hooks it listens to.
+     * @param  list<string>  $services  The core services its classes take besides their context, by class or interface name.
+     * @param  list<string>  $webhookHeaders  The headers of a call it needs after the door, by lower-case name.
      */
     public function __construct(
         public string $name,
@@ -60,6 +71,8 @@ final readonly class ProviderManifest
         public ?string $leastAuthority,
         public ?string $webhookContractVersion,
         public array $listensTo,
+        public array $services = [],
+        public array $webhookHeaders = [],
     ) {}
 
     /**
@@ -97,6 +110,16 @@ final readonly class ProviderManifest
         if ($leastAuthority !== null && ! is_string($leastAuthority)) {
             throw new ManifestRefused("The manifest of {$folder} gives its least authority as something other than text.");
         }
+        $settings = self::settings($data['settings'] ?? [], $folder);
+        foreach ($settings as $setting) {
+            if ($setting->secret && trim((string) $leastAuthority) === '') {
+                throw new ManifestRefused("The manifest of {$folder} takes a secret, {$setting->key}, and does not state the least authority its key needs.");
+            }
+        }
+        $listensTo = self::hooks($data['listensTo'] ?? [], $folder);
+        if ($listensTo !== []) {
+            throw new ManifestRefused("The manifest of {$folder} listens to hooks, and nothing yet hands a hook to a provider.");
+        }
 
         return new self(
             $name,
@@ -105,10 +128,12 @@ final readonly class ProviderManifest
             self::text($data, 'contractVersion', $folder),
             self::text($data, 'class', $folder),
             self::abilities($data['abilities'] ?? [], $capability, $webhookVersion !== null, $folder),
-            self::settings($data['settings'] ?? [], $folder),
+            $settings,
             $leastAuthority,
             $webhookVersion,
-            self::hooks($data['listensTo'] ?? [], $folder),
+            $listensTo,
+            self::names($data['services'] ?? [], $folder, 'services'),
+            $webhook === null ? [] : self::headers($webhook['headers'] ?? [], $folder),
         );
     }
 
@@ -228,6 +253,59 @@ final readonly class ProviderManifest
         }
 
         return $settings;
+    }
+
+    /**
+     * A list of names, each text that is not empty, each once.
+     *
+     * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The field as decoded: a list of text.
+     * @param  string  $folder  The folder, for the message.
+     * @param  string  $field  The field, for the message.
+     * @return list<string>
+     *
+     * @throws ManifestRefused When it is not a list of names.
+     */
+    private static function names(mixed $value, string $folder, string $field): array
+    {
+        if (! is_array($value) || ! array_is_list($value)) {
+            throw new ManifestRefused("The manifest of {$folder} gives its {$field} as something other than a list.");
+        }
+        $names = [];
+        foreach ($value as $item) {
+            if (! is_string($item) || trim($item) === '') {
+                throw new ManifestRefused("The manifest of {$folder} has one of its {$field} that is not a name.");
+            }
+            if (! in_array($item, $names, true)) {
+                $names[] = $item;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The headers a call keeps after the door, by lower-case name; never one that carries a credential.
+     *
+     * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The field as decoded: a list of header names.
+     * @param  string  $folder  The folder, for the message.
+     * @return list<string>
+     *
+     * @throws ManifestRefused When it is not a list of header names, or names a credential's header.
+     */
+    private static function headers(mixed $value, string $folder): array
+    {
+        $headers = [];
+        foreach (self::names($value, $folder, 'webhook headers') as $name) {
+            $name = strtolower($name);
+            if (preg_match('/^[a-z0-9][a-z0-9-]{0,63}$/', $name) !== 1 || in_array($name, self::CREDENTIAL_HEADERS, true)) {
+                throw new ManifestRefused("The manifest of {$folder} keeps a header that is not a header's name or that carries a credential.");
+            }
+            if (! in_array($name, $headers, true)) {
+                $headers[] = $name;
+            }
+        }
+
+        return $headers;
     }
 
     /**

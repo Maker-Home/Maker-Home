@@ -19,6 +19,13 @@ final class OutboundHttpSettings
     /** The seconds a call may take, connecting included. */
     public const string TIMEOUT_SECONDS = 'outboundHttpTimeoutSeconds';
 
+    /**
+     * The most seconds the setting may give: well inside the worker's own time limit for a job (60) and
+     * the queue's retry_after (90), with the name lookups that run before the call, so a call is never
+     * killed part way, nor taken by a second worker while the first still sends.
+     */
+    public const int MOST_TIMEOUT_SECONDS = 30;
+
     /** The seconds until the setting is changed. */
     public const int DEFAULT_TIMEOUT_SECONDS = 10;
 
@@ -43,6 +50,17 @@ final class OutboundHttpSettings
             new SettingDeclaration(self::MAX_BYTES, SettingType::Integer, self::DEFAULT_MAX_BYTES),
             new SettingDeclaration(self::PRIVATE_HOSTS, SettingType::Structured, []),
         ];
+    }
+
+    /**
+     * The check of the time limit: a whole number of seconds from 1 to {@see MOST_TIMEOUT_SECONDS}.
+     *
+     * @return Closure(string|int|bool|array<array-key, mixed>): ?string
+     */
+    public static function timeoutCheck(): Closure
+    {
+        return static fn (string|int|bool|array $value): ?string => is_int($value) && $value >= 1 && $value <= self::MOST_TIMEOUT_SECONDS
+            ? null : 'This setting is a whole number of seconds from 1 to '.self::MOST_TIMEOUT_SECONDS.'.';
     }
 
     /**

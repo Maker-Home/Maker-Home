@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\ProviderSettingType;
@@ -13,17 +12,23 @@ use App\Support\Integrations\ManifestRefused;
 use App\Support\Integrations\ProviderManifest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\TestProviderFolders;
 
 /**
- * A provider's manifest (docs/design.md INT-2, INT-4, INT-6): read whole when it is well formed, refused
- * with what is wrong when it is not.
+ * A provider's manifest (docs/design.md INT-2, INT-4, INT-6, INT-9): read whole when it is well formed,
+ * refused with what is wrong when it is not, a secret with no least authority and a hook nothing would
+ * hand it among them.
  */
 final class ProviderManifestTest extends TestCase
 {
     public function test_a_well_formed_manifest_is_read_whole(): void
     {
-        $manifest = ProviderManifest::read((string) json_encode([...TestProviderFolders::scriptedManifest('Mail'), 'abilities' => ['carriesEmail', 'asksBack']]), 'Mail');
+        $manifest = ProviderManifest::read((string) json_encode([
+            ...TestProviderFolders::scriptedManifest('Mail'),
+            'abilities' => ['carriesEmail', 'asksBack'],
+            'webhook' => ['contractVersion' => '1', 'headers' => ['X-Event-Kind', 'x-event-kind', 'x-delivery-id']],
+        ]), 'Mail');
 
         $this->assertSame(['Mail', Capability::MessageTransport, '1', '1'], [$manifest->name, $manifest->capability, $manifest->contractVersion, $manifest->webhookContractVersion]);
         $this->assertSame([MessageTransportAbility::CarriesEmail, WebhookReceiverAbility::AsksBack], $manifest->abilities);
@@ -31,7 +36,9 @@ final class ProviderManifestTest extends TestCase
         $this->assertSame(ProviderSettingType::Address, $manifest->setting('endpoint')?->type);
         $this->assertTrue($manifest->setting('signingSecret')?->secret);
         $this->assertNull($manifest->setting('nothing'));
-        $this->assertSame([HookName::PersonUpdated], $manifest->listensTo);
+        $this->assertSame([], $manifest->listensTo);
+        $this->assertSame([ClockInterface::class], $manifest->services);
+        $this->assertSame(['x-event-kind', 'x-delivery-id'], $manifest->webhookHeaders);
     }
 
     /**
@@ -50,7 +57,13 @@ final class ProviderManifestTest extends TestCase
             'a setting of no type' => [['settings' => [['key' => 'x', 'type' => 'colour']]], 'of a type there is not'],
             'a setting given twice' => [['settings' => [['key' => 'x', 'type' => 'text'], ['key' => 'x', 'type' => 'text']]], 'given twice'],
             'a hook there is not' => [['listensTo' => ['person.teleported']], 'hook there is not'],
+            'a hook nothing would hand it' => [['listensTo' => ['person.updated']], 'nothing yet hands a hook to a provider'],
             'a webhook that is not an object' => [['webhook' => 'yes'], 'other than an object'],
+            'a secret and no least authority' => [['leastAuthority' => null], 'does not state the least authority'],
+            'a secret and an empty least authority' => [['leastAuthority' => ' '], 'does not state the least authority'],
+            'services that are not a list' => [['services' => 'clock'], 'services as something other than a list'],
+            'a kept header that carries a credential' => [['webhook' => ['contractVersion' => '1', 'headers' => ['Authorization']]], 'carries a credential'],
+            'a kept header that is no header' => [['webhook' => ['contractVersion' => '1', 'headers' => ['x event']]], 'not a header'],
         ];
     }
 
@@ -67,6 +80,17 @@ final class ProviderManifestTest extends TestCase
         $this->expectExceptionMessage($why);
 
         ProviderManifest::read((string) json_encode($manifest), 'Mail');
+    }
+
+    public function test_a_manifest_with_no_secret_need_state_no_least_authority(): void
+    {
+        $manifest = ProviderManifest::read((string) json_encode([
+            ...TestProviderFolders::scriptedManifest('Mail'),
+            'settings' => [['key' => 'fromName', 'type' => 'text', 'secret' => false, 'description' => 'Who it is from.']],
+            'leastAuthority' => null,
+        ]), 'Mail');
+
+        $this->assertNull($manifest->leastAuthority);
     }
 
     public function test_text_that_is_not_json_is_refused(): void

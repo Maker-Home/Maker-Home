@@ -17,6 +17,9 @@ return [
             'connection' => null,
             'table' => 'jobs',
             'queue' => 'default',
+            // Longer than any job may run: the worker's own limit is 60 seconds, and a call out is held to
+            // at most 30 by its setting (OutboundHttpSettings::MOST_TIMEOUT_SECONDS), so a job still
+            // running is never taken by a second worker.
             'retry_after' => 90,
             'after_commit' => false,
         ],

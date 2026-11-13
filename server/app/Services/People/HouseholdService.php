@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\People\Households;
+use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
@@ -13,10 +14,14 @@ use App\Support\Audit\RecordGone;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Households (docs/design.md MEM-2): the one place one is made or its people change. The payer is
- * always one of its people; a person is in at most one household, which the database holds too.
+ * Households (docs/design.md MEM-2, MEM-17): the one place one is made or its people change. The payer
+ * is always one of its people; a person is in at most one household at a time, which the database holds
+ * too. Each place is kept with its first day and its last: a person who joins has today as their first
+ * day, and one who leaves keeps their place with today as its last, so who was in a household on any
+ * day can be answered. Days are the organization's, as {@see PersonAges} counts them.
  *
  * Every change decides inside its transaction, from what is stored, never from the models it was
  * handed: it reads the person's row under a lock first (so a person merged into another is not written
@@ -29,10 +34,12 @@ final readonly class HouseholdService implements Households
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
      * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
+     * @param  PersonAges  $ages  Today, in the organization's days.
      */
     public function __construct(
         private ConnectionInterface $database,
         private StandingPeople $standing,
+        private PersonAges $ages,
     ) {}
 
     /**
@@ -52,7 +59,7 @@ final readonly class HouseholdService implements Households
             }
             $household = new Household(['payer_person_id' => $payer->id]);
             $household->save();
-            (new HouseholdMember(['household_id' => $household->id, 'person_id' => $payer->id]))->save();
+            $this->place($household, $payer);
 
             return $household;
         });
@@ -75,7 +82,7 @@ final readonly class HouseholdService implements Households
             if ($membership !== null) {
                 return $membership->household_id === $household->id ? true : $this->inAnother();
             }
-            (new HouseholdMember(['household_id' => $household->id, 'person_id' => $person->id]))->save();
+            $this->place($household, $person);
 
             return true;
         });
@@ -102,7 +109,8 @@ final readonly class HouseholdService implements Households
             if ($stored->payer_person_id === $person->id) {
                 return new Refusal(RefusalCode::StillDependedOn, 'The payer stays in the household until someone else pays for it.', 'The payer of a household is replaced before they leave it.');
             }
-            $membership->delete();
+            $membership->last_day = $this->today();
+            $membership->save();
 
             return true;
         });
@@ -182,9 +190,39 @@ final readonly class HouseholdService implements Households
     #[\Override]
     public function people(Household $household): array
     {
-        $ids = HouseholdMember::query()->where('household_id', $household->id)->pluck('person_id')->all();
+        $ids = HouseholdMember::query()->where('household_id', $household->id)->whereNull('last_day')->pluck('person_id')->all();
 
         return array_values(Person::query()->whereKey($ids)->orderBy('name')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Everyone who was in it on a day.
+     *
+     * @param  Household  $household  The household.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return list<Person>
+     */
+    #[\Override]
+    public function peopleOn(Household $household, string $day): array
+    {
+        $ids = self::placesOn($day)->where('household_id', $household->id)->pluck('person_id')->all();
+
+        return array_values(Person::query()->whereKey($ids)->orderBy('name')->orderBy('id')->get()->all());
+    }
+
+    /**
+     * The households a person was in on a day.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return list<Household>
+     */
+    #[\Override]
+    public function householdsOn(Person $person, string $day): array
+    {
+        $ids = self::placesOn($day)->where('person_id', $person->id)->pluck('household_id')->all();
+
+        return array_values(Household::query()->whereKey($ids)->orderBy('id')->get()->all());
     }
 
     /**
@@ -211,7 +249,40 @@ final readonly class HouseholdService implements Households
      */
     private function membership(Person $person): ?HouseholdMember
     {
-        return HouseholdMember::query()->where('person_id', $person->id)->first();
+        return HouseholdMember::query()->where('person_id', $person->id)->whereNull('last_day')->first();
+    }
+
+    /**
+     * Give a person a place in a household from today.
+     *
+     * @param  Household  $household  The household.
+     * @param  Person  $person  The person.
+     */
+    private function place(Household $household, Person $person): void
+    {
+        (new HouseholdMember(['household_id' => $household->id, 'person_id' => $person->id, 'first_day' => $this->today(), 'last_day' => null]))->save();
+    }
+
+    /**
+     * The places held on a day.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return Builder<HouseholdMember>
+     */
+    private static function placesOn(string $day): Builder
+    {
+        return HouseholdMember::query()->where('first_day', '<=', $day)
+            ->where(static function (Builder $query) use ($day): void {
+                $query->whereNull('last_day')->orWhere('last_day', '>=', $day);
+            });
+    }
+
+    /**
+     * Today, `Y-m-d`.
+     */
+    private function today(): string
+    {
+        return $this->ages->today()->format('Y-m-d');
     }
 
     /**

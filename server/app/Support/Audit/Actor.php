@@ -20,7 +20,8 @@ use App\Support\Refusal;
  * did by itself (`cause`); the credential and its scope; the operation; the request id; and where the
  * request came from, which is three facts (the address stated, the connection's own address, and what
  * vouched for the first, with the frontend key that did). A command-line actor also names the host and
- * the operating-system account.
+ * the operating-system account. A person acting with a token names the sign-in session it belongs to, or
+ * the personal token (its own session), so one token's writes can be told from another's (API-18).
  *
  * The constructor refuses a combination the trail could not answer for, by throwing: setting an actor
  * is wiring, so a wrong one is a bug, not an answer. Every id is a public id; no row key is ever here.
@@ -44,6 +45,7 @@ final readonly class Actor
      * @param  ?string  $vouchingIntegrationKeyId  The frontend key that vouched, when one did.
      * @param  ?string  $host  The host a command ran on; required for the command line.
      * @param  ?string  $systemAccount  The operating-system account it ran as; required for the command line.
+     * @param  ?string  $signInSessionId  The sign-in session or personal token a person's token belongs to.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -64,9 +66,10 @@ final readonly class Actor
         public ?string $vouchingIntegrationKeyId = null,
         public ?string $host = null,
         public ?string $systemAccount = null,
+        public ?string $signInSessionId = null,
     ) {
         foreach (['requestId' => $requestId, 'personId' => $personId, 'integrationKeyId' => $integrationKeyId,
-            'forPersonId' => $forPersonId, 'vouchingIntegrationKeyId' => $vouchingIntegrationKeyId] as $name => $id) {
+            'forPersonId' => $forPersonId, 'vouchingIntegrationKeyId' => $vouchingIntegrationKeyId, 'signInSessionId' => $signInSessionId] as $name => $id) {
             if ($id !== null && PublicId::fromText($id) instanceof Refusal) {
                 throw new \InvalidArgumentException("An actor's {$name} is a public id.");
             }
@@ -91,6 +94,9 @@ final readonly class Actor
             if ($kind === ActorKind::System && $credentialKind !== CredentialKind::None) {
                 throw new \InvalidArgumentException('A request that no person or key made came with no credential.');
             }
+        }
+        if ($signInSessionId !== null && $kind !== ActorKind::Person) {
+            throw new \InvalidArgumentException('Only a person acting with a token names a sign-in session.');
         }
         if (($origin === ActorOrigin::Job || $origin === ActorOrigin::Import) && $kind !== ActorKind::System) {
             throw new \InvalidArgumentException('A job or an import is the system acting (AUD-4).');

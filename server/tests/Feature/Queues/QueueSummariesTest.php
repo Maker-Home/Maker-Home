@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Queues;
+
+use App\Contracts\ActorContext;
+use App\Enums\Catalogue\QueueKey;
+use App\Enums\Queues\PostingMode;
+use App\Jobs\Queues\PostQueueSummaries;
+use App\Services\Queues\QueueSettings;
+use App\Services\Queues\QueueSummaries;
+use App\Support\Notifications\SharedPlace;
+use App\Support\Queues\QueueDeclarations;
+use App\Support\Queues\QueuePosting;
+use App\Support\Refusal;
+use App\Support\Scheduling\SchedulableJobs;
+use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
+
+/**
+ * A queue's daily summary (docs/design.md QUE-4, SLK-6, SLK-9): the scheduled job posts each queue set to
+ * a daily summary to its admin channels, through the notifications part and the message transport the
+ * provider registry gives. It says the queue's name and its count and nothing about a person, posts once
+ * a day however often it runs, and posts nothing for a queue set to post nothing.
+ */
+final class QueueSummariesTest extends QueuesTestCase
+{
+    public function test_the_summary_posts_once_a_day_however_often_the_job_runs(): void
+    {
+        $transport = $this->transport();
+        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $quiet = 'otherPlaceholderChannel'.$this->ids->next()->value;
+        $settings = $this->app->make(QueueSettings::class);
+        $declarations = $this->app->make(QueueDeclarations::class);
+        foreach (QueueKey::cases() as $queue) {
+            $declaration = $declarations->find($queue);
+            $this->assertNotNull($declaration);
+            $posting = match ($queue) {
+                QueueKey::GuardianMissing => new QueuePosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]),
+                QueueKey::Unreachable => new QueuePosting(PostingMode::None, [new SharedPlace($transport->id, $quiet)]),
+                default => QueuePosting::none(),
+            };
+            $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
+        }
+        $minor = $this->minorWithoutGuardian();
+        $this->travelTo(CarbonImmutable::now()->startOfDay()->addHours(12));
+
+        $this->runJob();
+        $this->runJob();
+        $this->travel(1)->days();
+        $this->runJob();
+
+        $posts = $this->outbox->to($place);
+        $this->assertCount(2, $posts, 'Once on each of two days.');
+        $text = $posts[0]->text;
+        $this->assertMatchesRegularExpression('/^Guardian missing: \\d+ waiting\\.$/', $text);
+        $this->assertStringNotContainsString($minor->name, $text, 'Nothing personal is posted.');
+        $this->assertSame([], $this->outbox->to($quiet), 'A queue set to post nothing posts nothing.');
+    }
+
+    public function test_the_job_is_scheduled_daily_and_may_be_scheduled_by_a_person(): void
+    {
+        $this->assertContains(PostQueueSummaries::class, $this->app->make(SchedulableJobs::class)->all());
+        $events = array_values(array_filter(
+            $this->app->make(Schedule::class)->events(),
+            static fn (Event $event): bool => $event->description === PostQueueSummaries::key(),
+        ));
+        $this->assertCount(1, $events);
+        $this->assertSame('0 0 * * *', $events[0]->expression);
+        $this->assertSame(QueueSummaries::NOTIFICATION_KEY, QueueSummaries::notification()->key);
+    }
+
+    /**
+     * Run the job as the scheduler does.
+     */
+    private function runJob(): void
+    {
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('scheduledJob:'.PostQueueSummaries::key()), function (): bool {
+            $this->app->call([new PostQueueSummaries, 'handle']);
+
+            return true;
+        });
+    }
+}

@@ -15,19 +15,28 @@ use App\Support\Permissions\PersonHoldings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Who holds which roles now, and what those roles give (docs/design.md PRM-4, PRM-6, PRM-8), read from
  * the rows when asked: a holding counts from when it was given until its end, and a retired role gives
  * nothing. What a role gives is {@see LevelPermissions}'s answer for its levels and its permissions
  * apart, so nothing here decides what a level means. It reads and never writes.
+ *
+ * A stored permission apart that the catalogue no longer holds gives nothing and is logged, so a key
+ * renamed or removed in the code never stops the role's other permissions, or every request of its
+ * holders; a change of the role clears it.
  */
 final readonly class RoleHoldings
 {
     /**
      * @param  ClockInterface  $clock  The time now, which decides which holdings have ended.
+     * @param  LoggerInterface  $log  Where a stored permission the catalogue no longer holds is reported.
      */
-    public function __construct(private ClockInterface $clock) {}
+    public function __construct(
+        private ClockInterface $clock,
+        private LoggerInterface $log,
+    ) {}
 
     /**
      * What a person's roles give them now.
@@ -77,7 +86,13 @@ final readonly class RoleHoldings
         $carried = [];
         $rows = RolePermissionApart::query()->whereIn('role_id', array_map(static fn (Role $role): int => $role->id, $roles))->get();
         foreach ($rows as $row) {
-            $carried[$row->role_id][] = $row->permission;
+            $permission = $row->catalogued();
+            if ($permission === null) {
+                $this->log->warning('A role carries a permission the catalogue no longer holds', ['rolePermissionApartId' => $row->public_id, 'permission' => $row->permission]);
+
+                continue;
+            }
+            $carried[$row->role_id][] = $permission;
         }
         $ordered = [];
         foreach ($carried as $roleKey => $permissions) {

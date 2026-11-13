@@ -7,6 +7,8 @@ namespace Tests\Feature\Hooks;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Services\Hooks\WebhookSigningSecrets;
+use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +32,22 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
         $this->workAll();
         $this->assertSame(0, DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $id))->count());
+    }
+
+    public function test_removing_a_subscription_erases_its_signing_secret_in_the_same_change(): void
+    {
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
+        $this->assertNotNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
+
+        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(204);
+
+        $this->assertNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
+        $entry = DB::table('audit_entries')->where('record_kind', 'webhookSubscription')->where('record_public_id', $id)->orderByDesc('sequence')->first();
+        $this->assertNotNull($entry);
+        $this->assertStringContainsString('"field": "encryptedSigningSecret", "auditClass": "secret"}', (string) $entry->changes, 'The trail says the secret changed, and not what it was.');
+        $named = array_map(static fn (StoredSecret $secret): string => $secret->id, $this->app->make(WebhookSigningSecrets::class)->underOldKeys());
+        $this->assertNotContains($id, $named, 'Nothing is left to encrypt again.');
     }
 
     public function test_a_subscription_the_caller_does_not_reach_is_not_found_and_stays(): void

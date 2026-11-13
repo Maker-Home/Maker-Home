@@ -43,7 +43,9 @@ final readonly class AssignMembership
      *
      * @param  AssignMembershipRequest  $request  The person, the plan, the kind, the reason and the end.
      * @return Membership|Refusal A refusal with code `unknownReference` for a person or plan not on file,
-     *                            or `malformed` naming `endsOn` for an end before today.
+     *                            `malformed` naming `endsOn` for an end before today, or
+     *                            `stillDependedOn` on a family plan that covers fewer people than the
+     *                            person's household holds.
      *
      * @throws \LogicException When the caller names no person on file, which a call for a person only
      *                         that passed the fresh proof never does.

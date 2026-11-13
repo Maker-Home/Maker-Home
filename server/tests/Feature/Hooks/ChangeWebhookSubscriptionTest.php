@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Hooks;
 
+use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Support\Hooks\WebhookSignature;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
  * The operation changeWebhookSubscription (docs/design.md INT-8, SEC-65): only the fields sent change,
@@ -24,11 +27,40 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
         $response = $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended', 'role.granted']], $as);
 
-        $response->assertStatus(200)->assertJsonPath('hooks', ['role.ended', 'role.granted'])->assertJsonPath('address', $this->listener)->assertJsonPath('carriesPersonalData', false);
-        $this->assertArrayNotHasKey('signingSecret', (array) $response->json());
+        $response->assertStatus(200)->assertJsonPath('webhookSubscription.hooks', ['role.ended', 'role.granted'])
+            ->assertJsonPath('webhookSubscription.address', $this->listener)->assertJsonPath('webhookSubscription.carriesPersonalData', false);
+        $this->assertArrayNotHasKey('signingSecret', (array) $response->json(), 'No new secret without a new address.');
         $this->assertSame($secretBefore, DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->otherListener], $as)->assertStatus(200)->assertJsonPath('address', $this->otherListener);
+        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->listener], $as)->assertStatus(200)->assertJsonMissingPath('signingSecret');
+        $this->assertSame($secretBefore, DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'), 'The same address is no change of address.');
+    }
+
+    public function test_a_new_address_gets_a_new_signing_secret_shown_once_and_deliveries_are_signed_with_it_alone(): void
+    {
+        $calls = new FakeOutboundHttp;
+        $this->app->instance(OutboundHttp::class, $calls);
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
+        [$id, $oldSecret] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
+
+        $response = $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->otherListener], $as);
+
+        $response->assertStatus(200)->assertJsonPath('webhookSubscription.address', $this->otherListener);
+        $newSecret = $response->json('signingSecret');
+        $this->assertIsString($newSecret);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $newSecret);
+        $this->assertNotSame($oldSecret, $newSecret);
+        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertStringNotContainsString($newSecret, (string) DB::table('audit_entries')->where('record_public_id', $id)->get()->toJson(), 'The trail never holds the secret.');
+        $this->assertArrayNotHasKey('signingSecret', (array) $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(200)->json(), 'Shown this once.');
+        $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
+        $this->workAll();
+        $call = $calls->callsTo($this->otherListener)[0] ?? null;
+        $this->assertNotNull($call);
+        $timestamp = $call['headers'][WebhookSignature::TIMESTAMP_HEADER];
+        $signature = $call['headers'][WebhookSignature::SIGNATURE_HEADER];
+        $this->assertTrue(WebhookSignature::verify($newSecret, $timestamp, $call['body'], $signature));
+        $this->assertFalse(WebhookSignature::verify($oldSecret, $timestamp, $call['body'], $signature), 'Whoever held the old secret cannot sign for the new address.');
     }
 
     public function test_a_new_address_the_server_may_not_call_and_personal_data_without_the_permission_are_refused(): void

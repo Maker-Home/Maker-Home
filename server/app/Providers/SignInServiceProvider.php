@@ -16,7 +16,10 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\SignIn\ActAtTokenAddress;
 use App\Http\Middleware\SignIn\AnswerInOAuthTerms;
+use App\Http\Middleware\SignIn\IssueInOneTransaction;
+use App\Http\Middleware\SignIn\LimitTokenAddress;
 use App\Http\Middleware\SignIn\RequireS256Challenge;
+use App\Jobs\SignIn\PurgeOAuthRows;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
 use App\Models\SignIn\Client;
@@ -41,14 +44,15 @@ use App\Support\Secrets\Keyring;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\NoConsentScreen;
+use App\Support\SignIn\PassportWithoutCommands;
 use App\Support\SignIn\PendingProofUses;
 use App\Support\SignIn\SignInPageAddresses;
 use App\Support\SignIn\SignInSettings;
+use App\Support\SignIn\TokenAddressCall;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\AuthManager;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Debug\ExceptionHandler;
-use Illuminate\Database\Events\TransactionCommitting;
-use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\Exceptions\Handler;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Http\RedirectResponse;
@@ -84,7 +88,10 @@ use League\OAuth2\Server\ResourceServer;
  * the only override of its internals. A token lasts the token setting, a renewal value the idle limit,
  * a personal token its own setting; each is read when Passport's server is made, once a process. Codes
  * and renewal values are sealed with a key derived from the master key, and the signing pair is loaded
- * from the file the keyring seals ({@see SigningKeys}), so the one master key starts the server.
+ * from the file the keyring seals ({@see SigningKeys}), so the one master key starts the server. With
+ * no sealed pair in place nothing is signed or checked, and Passport's own key file is never read.
+ * Passport's service provider is registered here, without its console commands
+ * ({@see PassportWithoutCommands}).
  *
  * The part binds the caller identifier and the fresh-proof records the API layer stands on, resolves
  * `signInSessionId`, `personalTokenId` and `clientId`, registers its holder for a merge, declares its
@@ -102,6 +109,7 @@ final class SignInServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->register(PassportWithoutCommands::class);
         Passport::ignoreRoutes();
         Passport::$deviceCodeGrantEnabled = false;
         Passport::$passwordGrantEnabled = false;
@@ -113,6 +121,7 @@ final class SignInServiceProvider extends ServiceProvider
         $this->app->singleton(SignInSessions::class, SignInSessionService::class);
         $this->app->singleton(SignInSessionService::class);
         $this->app->singleton(PendingProofUses::class);
+        $this->app->singleton(TokenAddressCall::class);
         $this->app->singleton(FreshProofService::class);
         $this->app->singleton(FreshProofs::class, FreshProofService::class);
         $this->app->singleton(FreshProofVerifier::class, FreshProofService::class);
@@ -128,7 +137,8 @@ final class SignInServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings, give Passport its scopes, lifetimes, keys and provider, register the two
-     * OAuth addresses, resolve the part's path parameters, and use up fresh proofs as calls commit.
+     * OAuth addresses, resolve the part's path parameters, schedule the daily purge of the library's rows,
+     * and forget a fresh proof named for a call that ended without claiming it.
      */
     public function boot(): void
     {
@@ -155,16 +165,11 @@ final class SignInServiceProvider extends ServiceProvider
         $listeners->listen(EndSessionsOnSuspension::HOOK, EndSessionsOnSuspension::class);
         $listeners->listen(EndSessionsOnSignInAddressChange::HOOK, EndSessionsOnSignInAddressChange::class);
 
-        Event::listen(TransactionCommitting::class, function (TransactionCommitting $event): void {
-            if ($event->connection->getName() === $this->app->make('db')->getDefaultConnection()) {
-                $this->app->make(FreshProofService::class)->usePending();
-            }
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(PurgeOAuthRows::class)->daily();
         });
-        Event::listen(TransactionRolledBack::class, function (TransactionRolledBack $event): void {
-            if ($event->connection->transactionLevel() === 0) {
-                $this->app->make(FreshProofService::class)->forgetPending();
-            }
-        });
+
+        // A proof named for a call that never reached its transaction is not carried to the next call.
         Event::listen(RequestHandled::class, function (): void {
             $this->app->make(FreshProofService::class)->forgetPending();
         });
@@ -203,10 +208,12 @@ final class SignInServiceProvider extends ServiceProvider
                     return;
                 }
                 $pair = $this->app->make(SigningKeys::class)->load();
-                if ($pair !== null) {
-                    $config->set('passport.private_key', $pair->privateKey);
-                    $config->set('passport.public_key', $pair->publicKey);
+                if ($pair === null) {
+                    // Passport would otherwise read an unsealed key file (SEC-64): a missing pair fails loudly.
+                    throw new \RuntimeException('No sealed signing pair is in place, so no token can be signed or checked: make one with mh signIn make-signing-key.');
                 }
+                $config->set('passport.private_key', $pair->privateKey);
+                $config->set('passport.public_key', $pair->publicKey);
             });
         }
 
@@ -224,15 +231,18 @@ final class SignInServiceProvider extends ServiceProvider
     }
 
     /**
-     * The two OAuth addresses, outside the API's group, under OAuth's names (API-14).
+     * The two OAuth addresses, outside the API's group, under OAuth's names (API-14), each limited under
+     * the sign-in class before anything else is done (SEC-7): the authorization address by the browser's
+     * address, before a browser session is opened for it; the token address by the client it names at its
+     * address ({@see LimitTokenAddress}), and then in one transaction, as the system.
      */
     private function registerAddresses(): void
     {
         Route::get('oauth/authorize', [AuthorizationController::class, 'authorize'])
-            ->middleware([StartSession::class, RequireS256Challenge::class])
+            ->middleware([AnswerInOAuthTerms::class, RateLimit::using(RateLimitClass::SignIn), StartSession::class, RequireS256Challenge::class])
             ->name('passport.authorizations.authorize');
         Route::post('oauth/token', [AccessTokenController::class, 'issueToken'])
-            ->middleware([AnswerInOAuthTerms::class, RateLimit::using(RateLimitClass::SignIn), ActAtTokenAddress::class])
+            ->middleware([AnswerInOAuthTerms::class, LimitTokenAddress::class, ActAtTokenAddress::class, IssueInOneTransaction::class])
             ->name('passport.token');
     }
 }

@@ -1,0 +1,75 @@
+<?php
+
+/*
+ * The operations of the queues tag (docs/design.md QUE-1 to QUE-4, D155): the caller's queues, a queue's
+ * settings, its items, and taking, giving back and noting an item. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Queues\AddQueueItemNote;
+use App\Http\Controllers\Api\Queues\ChangeQueue;
+use App\Http\Controllers\Api\Queues\ListQueueItems;
+use App\Http\Controllers\Api\Queues\ListQueues;
+use App\Http\Controllers\Api\Queues\ReadQueue;
+use App\Http\Controllers\Api\Queues\ReleaseQueueItem;
+use App\Http\Controllers\Api\Queues\TakeQueueItem;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/queues', [ListQueues::class, '__invoke'])->middleware([
+    CheckPermission::ownRecords(Permission::SystemQueueWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/queues/{queueKey}', [ReadQueue::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemQueueManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::patch('/queues/{queueKey}', [ChangeQueue::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemQueueManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
+Route::get('/queues/{queueKey}/items', [ListQueueItems::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemQueueWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::put('/queues/{queueKey}/items/{queueItemId}/taker', [TakeQueueItem::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemQueueWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::TakenByAnother),
+]);
+Route::delete('/queues/{queueKey}/items/{queueItemId}/taker', [ReleaseQueueItem::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemQueueWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::TakenByAnother),
+]);
+Route::post('/queues/{queueKey}/items/{queueItemId}/notes', [AddQueueItemNote::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemQueueWork),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    AnswerStatus::using(201),
+]);

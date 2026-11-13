@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Queues;
+
+use App\Contracts\Queues\QueueReader;
+use App\Enums\Catalogue\QueueKey;
+
+/**
+ * One queue as the part that owns its fact declares it (docs/design.md QUE-1, QUE-3, D155): its key
+ * from the catalogue, its name as people read it, the names of the roles it is given to when the system
+ * starts, and its reader, made only when its items are asked for.
+ */
+final readonly class QueueDeclaration
+{
+    /**
+     * @param  QueueKey  $key  Its key.
+     * @param  string  $name  Its name, plain words with nothing of the organization.
+     * @param  list<string>  $startingRoles  The names of the starting roles it is given to (QUE-3).
+     * @param  \Closure(): QueueReader  $reader  Makes its reader.
+     *
+     * @throws \InvalidArgumentException When the name is empty.
+     */
+    public function __construct(
+        public QueueKey $key,
+        public string $name,
+        public array $startingRoles,
+        public \Closure $reader,
+    ) {
+        if (trim($name) === '') {
+            throw new \InvalidArgumentException("The queue {$key->value} has a name.");
+        }
+    }
+
+    /**
+     * Its reader.
+     */
+    public function reader(): QueueReader
+    {
+        return ($this->reader)();
+    }
+}

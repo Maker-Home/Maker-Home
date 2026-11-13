@@ -9,6 +9,7 @@ use App\Console\Front\E2e\StageRunFolder;
 use App\Console\Front\E2e\StageState;
 use App\Console\Front\E2e\StageStatus;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Hooks\HookQueue;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Hidden;
 use Illuminate\Console\Attributes\Signature;
@@ -209,7 +210,7 @@ final class StageCommand extends Command
         // Started before the frontend, so one that fails as it boots has had that long to show it.
         $worker = StageProcess::start('the worker', [
             'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server),
-            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1',
+            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1', '--queue=default,'.HookQueue::DELIVERIES,
         ], $app->basePath(), $run->temporaryDirectory.'/worker.out');
         $this->running[] = $worker;
 

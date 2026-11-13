@@ -14,6 +14,9 @@ final class MemoryProviderStore implements ProviderStore
     /** @var array<string, string|int|float|bool|array<array-key, mixed>> The values, by key. */
     private array $values = [];
 
+    /** @var array<string, string> The secrets, by key. */
+    private array $secrets = [];
+
     /**
      * The value under a key.
      *
@@ -35,7 +38,32 @@ final class MemoryProviderStore implements ProviderStore
     #[\Override]
     public function put(string $key, string|int|float|bool|array $value): void
     {
+        unset($this->secrets[$key]);
         $this->values[$key] = $value;
+    }
+
+    /**
+     * The secret under a key.
+     *
+     * @param  string  $key  The key.
+     */
+    #[\Override]
+    public function getSecret(string $key): ?string
+    {
+        return $this->secrets[$key] ?? null;
+    }
+
+    /**
+     * Keep a secret under a key, in place of a value.
+     *
+     * @param  string  $key  The key.
+     * @param  string  $secret  The secret.
+     */
+    #[\Override]
+    public function putSecret(string $key, #[\SensitiveParameter] string $secret): void
+    {
+        unset($this->values[$key]);
+        $this->secrets[$key] = $secret;
     }
 
     /**
@@ -46,6 +74,6 @@ final class MemoryProviderStore implements ProviderStore
     #[\Override]
     public function forget(string $key): void
     {
-        unset($this->values[$key]);
+        unset($this->values[$key], $this->secrets[$key]);
     }
 }

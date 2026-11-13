@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\ActorContext;
+use App\Contracts\FreshProofVerifier;
 use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\TokenScope;
@@ -15,6 +16,8 @@ use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\RefusalResponse;
+use App\Support\Api\StandardRefusals;
 use App\Support\Audit\Actor;
 use Closure;
 use Illuminate\Database\ConnectionInterface;
@@ -24,18 +27,22 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Step eleven of an operation (docs/design.md AUD-1, API-4): one database transaction around the
- * operation's code, with the caller set as the actor for the audit path.
+ * Step eleven of an operation (docs/design.md AUD-1, API-4, SEC-59): one database transaction around
+ * the operation's code, with the caller set as the actor for the audit path.
  *
- * The operation and its answer run inside the transaction. A successful answer commits, keeping the
+ * The transaction's first statement claims the fresh proof given each time that the proof step named
+ * for this call ({@see FreshProofVerifier::claim()}). A second call holding the same proof waits on that
+ * claim, finds it taken once the first commits, and is answered `freshProofNeeded` before its code runs.
+ * The operation and its answer then run inside the transaction. A successful answer commits, keeping the
  * first answer to an idempotency key in the same transaction; any other answer, a refusal or a failure,
- * rolls everything back, so a refused call changes nothing.
+ * rolls everything back, the claim on a proof included, so a refused call changes nothing.
  */
 final readonly class WrapInTransaction
 {
     /**
      * @param  ConnectionInterface  $database  The database.
      * @param  ActorContext  $actors  Who is acting, for the audit path.
+     * @param  FreshProofVerifier  $proofs  Claims the proof the call was given.
      * @param  OperationDeclarations  $operations  Names the operation.
      * @param  IdempotencyKeyStore  $idempotency  Keeps the first answer to a key.
      * @param  Context  $context  Laravel's Context, which holds the request id.
@@ -43,6 +50,7 @@ final readonly class WrapInTransaction
     public function __construct(
         private ConnectionInterface $database,
         private ActorContext $actors,
+        private FreshProofVerifier $proofs,
         private OperationDeclarations $operations,
         private IdempotencyKeyStore $idempotency,
         private Context $context,
@@ -61,6 +69,11 @@ final readonly class WrapInTransaction
         $actor = $this->actorFor($request);
         $this->database->beginTransaction();
         try {
+            if (! $this->proofs->claim()) {
+                $this->database->rollBack();
+
+                return new RefusalResponse(StandardRefusals::freshProofNeeded());
+            }
             $response = $this->actors->actingAs($actor, static fn (): Response => $next($request));
         } catch (\Throwable $thrown) {
             $this->database->rollBack();
@@ -112,6 +125,7 @@ final readonly class WrapInTransaction
             connectionAddress: $address->connectionAddress,
             addressVouchedBy: $address->vouchedBy,
             vouchingIntegrationKeyId: $address->vouchingIntegrationKeyId?->value,
+            signInSessionId: $kind === ActorKind::Person ? $caller->signInSessionId?->value : null,
         );
     }
 }

@@ -10,8 +10,9 @@ use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 
 /**
- * Households (docs/design.md MEM-2): people paid for together by one payer, who is one of them. A
- * person is in at most one. A household's size limit is its plan's, and adding a person to a plan is
+ * Households (docs/design.md MEM-2, MEM-17): people paid for together by one payer, who is one of them.
+ * A person is in at most one at a time. Each place is kept with its first and last day, so who was in a
+ * household on any day is answered, the organization's days. A household's size limit is its plan's, and adding a person to a plan is
  * the memberships part's, which calls this. A change about a person merged into another writes nothing
  * and throws {@see RecordGone}, which the operation answers as not found.
  */
@@ -81,4 +82,22 @@ interface Households
      * @return list<Person>
      */
     public function people(Household $household): array;
+
+    /**
+     * Everyone who was in a household on a day, the first and the last day of a place included.
+     *
+     * @param  Household  $household  The household.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return list<Person>
+     */
+    public function peopleOn(Household $household, string $day): array;
+
+    /**
+     * The households a person was in on a day: one, or two on the day they moved, or none.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return list<Household>
+     */
+    public function householdsOn(Person $person, string $day): array;
 }

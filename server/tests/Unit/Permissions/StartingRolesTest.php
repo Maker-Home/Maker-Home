@@ -13,9 +13,10 @@ use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The starting roles are PRM-3's table (docs/design.md PRM-3, question 52's recommendation, D175): the
+ * The starting roles are PRM-3's table (docs/design.md PRM-3, question 52's recommendation, D175, R59): the
  * levels row by row, the permissions apart where PRM-3 puts them, and only the treasurer's role able to
- * create and change a plan.
+ * create and change a plan. The instructor's and the shop steward's rows are left out until a holding can
+ * carry its limit (PRM-5).
  */
 final class StartingRolesTest extends TestCase
 {
@@ -26,8 +27,6 @@ final class StartingRolesTest extends TestCase
         'Membership' => ['manage', 'work', 'view', 'view', 'view', 'work', 'view', 'none'],
         'Treasurer' => ['view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none'],
         'Events' => ['view', 'work', 'manage', 'view', 'none', 'work', 'view', 'none'],
-        'Instructor' => ['view', 'none', 'work', 'work', 'none', 'work', 'none', 'none'],
-        'Shop steward' => ['view', 'none', 'view', 'manage', 'manage', 'work', 'view', 'none'],
         'Communications' => ['view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none'],
         'Front desk' => ['work', 'view', 'work', 'none', 'none', 'none', 'none', 'none'],
     ];
@@ -35,7 +34,7 @@ final class StartingRolesTest extends TestCase
     public function test_the_levels_are_prm_3_s_table(): void
     {
         $roles = StartingRoles::all();
-        $this->assertSame(array_keys(self::TABLE), array_map(static fn (RoleDefinition $role): string => $role->name, $roles));
+        $this->assertSame(array_keys(self::TABLE), array_map(static fn (RoleDefinition $role): string => $role->name, $roles), 'Instructor and Shop steward wait for a holding\'s limit.');
         foreach ($roles as $role) {
             $levels = array_map(static fn (Level $level): string => $level->value, array_values($role->levels->all()));
             $this->assertSame(self::TABLE[$role->name], $levels, $role->name);
@@ -58,7 +57,7 @@ final class StartingRolesTest extends TestCase
         $this->assertSame(['System admin'], $holders[Permission::MembersSecondFactorReset->value] ?? []);
         $this->assertSame(['System admin'], $holders[Permission::MembersPersonMergeWithSignIn->value] ?? []);
         $this->assertSame(['System admin', 'Membership', 'Front desk'], $holders[Permission::MembersSignInAddressChangeForAnother->value] ?? []);
-        $this->assertArrayNotHasKey(Permission::SystemCallerAddressState->value, $holders, "A frontend's key holds it, never a role.");
+        $this->assertSame(['System admin'], $holders[Permission::SystemCallerAddressState->value] ?? [], 'So a system admin can make a frontend\'s key (PRM-12).');
     }
 
     public function test_only_the_treasurer_s_role_creates_and_changes_a_plan(): void

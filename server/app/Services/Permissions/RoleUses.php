@@ -93,6 +93,24 @@ final class RoleUses
     }
 
     /**
+     * Carry one holding's stamp onto another, the later of the two kept, and remove the first's: a merge
+     * folds a holding into the kept person's holding of the same role.
+     *
+     * @param  int  $fromGrantKey  The holding that is removed.
+     * @param  int  $toGrantKey  The holding that stays.
+     */
+    public function carry(int $fromGrantKey, int $toGrantKey): void
+    {
+        $this->store->statement(
+            WorkingTable::RoleGrantUses,
+            'INSERT INTO role_grant_uses (role_grant_id, last_used_at) SELECT ?, last_used_at FROM role_grant_uses WHERE role_grant_id = ? '
+            .'ON CONFLICT (role_grant_id) DO UPDATE SET last_used_at = GREATEST(role_grant_uses.last_used_at, EXCLUDED.last_used_at)',
+            [$toGrantKey, $fromGrantKey],
+        );
+        $this->store->statement(WorkingTable::RoleGrantUses, 'DELETE FROM role_grant_uses WHERE role_grant_id = ?', [$fromGrantKey]);
+    }
+
+    /**
      * When each of some holdings was last used.
      *
      * @param  list<int>  $grantKeys  The holdings' row keys.

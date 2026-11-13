@@ -11,8 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The authorization address's own check (docs/design.md API-14, API-24): every client uses PKCE with
- * S256, and asks for the scope of everything and no other, or is refused in OAuth's own words before
- * Passport sees the request.
+ * S256, asks for the scope of everything and no other, and sends no prompt, or is refused in OAuth's
+ * own words before Passport sees the request.
  */
 final class RequireS256ChallengeTest extends TestCase
 {
@@ -43,6 +43,13 @@ final class RequireS256ChallengeTest extends TestCase
         $this->assertRefused('invalid_scope', $this->check(['code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256', 'scope' => 'personalToken']));
         $this->assertRefused('invalid_scope', $this->check(['code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256', 'scope' => 'everything personalToken']));
         $this->assertRefused('invalid_scope', $this->check(['code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256']));
+    }
+
+    public function test_a_request_with_a_prompt_is_refused(): void
+    {
+        foreach (['login', 'none', 'consent', ''] as $prompt) {
+            $this->assertRefused('invalid_request', $this->check(['code_challenge' => self::CHALLENGE, 'code_challenge_method' => 'S256', 'scope' => 'everything', 'prompt' => $prompt]));
+        }
     }
 
     /**

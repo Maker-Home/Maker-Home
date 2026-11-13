@@ -9,8 +9,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * `POST /signOut`: revoke the person's token and forget this browser's session, then go to the public
- * home page. It is a form, so the forgery check stands in front of it.
+ * `POST /signOut`: end the person's sign-in session and forget this browser's session, then go to the
+ * public home page. It is a form, so the forgery check stands in front of it.
  */
 final readonly class SignOut
 {

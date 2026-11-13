@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\ProviderNonsense;
 use App\Contracts\Capabilities\ProviderSettings;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
+use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ListedCapability;
 use App\Enums\Integrations\ProviderSettingType;
@@ -25,7 +26,7 @@ final class ContractValuesTest extends TestCase
     {
         $this->assertSame('r', CallProof::proven('r')->recordKey);
         $this->assertSame('why', CallProof::refused('why')->reason);
-        foreach ([static fn (): CallProof => CallProof::proven(''), static fn (): CallProof => CallProof::askBack(str_repeat('k', CallProof::RECORD_KEY_MAX_LENGTH + 1)), static fn (): CallProof => CallProof::refused(' ')] as $make) {
+        foreach ([static fn (): CallProof => CallProof::proven(''), static fn (): CallProof => CallProof::proven(str_repeat('k', CallProof::RECORD_KEY_MAX_LENGTH + 1)), static fn (): CallProof => CallProof::refused(' ')] as $make) {
             try {
                 $make();
                 $this->fail('A proof that breaks its rules is nonsense.');
@@ -33,6 +34,17 @@ final class ContractValuesTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    public function test_an_unproven_call_whose_record_key_is_empty_or_too_long_is_refused_not_nonsense(): void
+    {
+        foreach (['', ' ', str_repeat('k', CallProof::RECORD_KEY_MAX_LENGTH + 1)] as $key) {
+            $proof = CallProof::askBack($key);
+
+            $this->assertSame([CallProofVerdict::Refused, null], [$proof->verdict, $proof->recordKey]);
+            $this->assertNotSame('', trim((string) $proof->reason));
+        }
+        $this->assertSame([CallProofVerdict::AskBack, 'r'], [CallProof::askBack('r')->verdict, CallProof::askBack('r')->recordKey]);
     }
 
     public function test_a_recipient_is_one_person_or_one_place_and_a_test_says_what_it_found(): void

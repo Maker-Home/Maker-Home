@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SignInPages;
+
+use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\Permission;
+use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Enums\SignIn\SignInFactor;
+use App\Enums\SignIn\SignInSessionEnd;
+use App\Enums\SignInPages\LinkKind;
+use App\Models\SignIn\SignInSession;
+use App\Models\SignInPages\SignInLink;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Permissions\RoleHoldings;
+use App\Services\SignInPages\SignInAccounts;
+use App\Services\SignInPages\SystemAdminsOnFile;
+use Database\Fixtures\CallerFixture;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * The two commands of `mh admin` (docs/design.md OPS-31, D144, SEC-29, SEC-61, D160, D177): adding a
+ * system admin makes the person or names one on file, gives the global admin permission through the
+ * permissions part, prints a one-time set-up link that opens the page to choose a password, and writes
+ * for the person `--for` names, or, for the first admin only, for that admin; signing everyone out ends
+ * every sign-in session and personal token and leaves every integration key working.
+ */
+final class AdminCommandsTest extends SignInPagesTestCase
+{
+    public function test_the_first_admin_is_made_with_a_set_up_link_and_written_for_themselves(): void
+    {
+        $this->app->instance(SystemAdminsOnFile::class, new readonly class($this->app->make(RoleHoldings::class)) extends SystemAdminsOnFile
+        {
+            /**
+             * Nobody is a system admin yet.
+             */
+            #[\Override]
+            public function anyExists(): bool
+            {
+                return false;
+            }
+        });
+        $address = 'first-admin-'.Str::lower(Str::random(10)).'@example.org';
+
+        [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $address, '--name' => 'Sample First Admin']);
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertSame(1, preg_match('#https://\S+/signIn/links/([A-Za-z0-9_-]{43})#', $output, $printed), $output);
+        $person = $this->app->make(SignInAccounts::class)->byAddress($address);
+        $this->assertNotNull($person);
+        $this->assertStringContainsString($person->public_id, $output);
+        $this->assertTrue($this->holdsGlobalAdmin($person->id));
+        $link = (new SignInLink)->newQuery()->where('person_id', $person->id)->firstOrFail();
+        $this->assertSame(LinkKind::SetUp, $link->kind);
+        $this->assertSame(hash('sha256', $printed[1] ?? ''), $link->fingerprint);
+        $entries = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $person->public_id)->get();
+        $this->assertNotEmpty($entries);
+        foreach ($entries as $entry) {
+            $this->assertSame('commandLine', $entry->actor_kind);
+            $this->assertSame($person->public_id, $entry->for_person_id, 'The first admin\'s writes are made for that admin.');
+        }
+
+        $this->cookie = null;
+        $opened = $this->browse('GET', '/signIn/links/'.($printed[1] ?? ''));
+        $this->assertSame('/signIn/newPassword', $this->pathOf($opened));
+        $this->follow($opened)->assertStatus(200)->assertSee('Set your password');
+    }
+
+    public function test_once_there_is_a_system_admin_an_admin_is_added_only_for_a_person_named(): void
+    {
+        $address = 'admin-'.Str::lower(Str::random(10)).'@example.org';
+        $makesFor = $this->people->person();
+        $this->runCommand('mh:admin:add', ['address' => $this->addressOf($this->people->withSignIn()), '--for' => $makesFor->public_id]);
+        $this->assertTrue($this->app->make(SystemAdminsOnFile::class)->anyExists());
+
+        [$refusedCode, $refused] = $this->runCommand('mh:admin:add', ['address' => $address, '--name' => 'Sample Admin']);
+        [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $address, '--name' => 'Sample Admin', '--for' => $makesFor->public_id]);
+
+        $this->assertSame(1, $refusedCode);
+        $this->assertStringContainsString('--for', $refused);
+        $this->assertSame(0, $exitCode, $output);
+        $person = $this->app->make(SignInAccounts::class)->byAddress($address);
+        $this->assertNotNull($person);
+        $this->assertTrue($this->holdsGlobalAdmin($person->id));
+        $entry = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $person->public_id)->first();
+        $this->assertNotNull($entry);
+        $this->assertSame($makesFor->public_id, $entry->for_person_id);
+    }
+
+    public function test_a_person_on_file_is_made_an_admin_by_their_sign_in_address_and_unknown_ids_are_refused(): void
+    {
+        $person = $this->people->withSignIn();
+        $for = $this->people->person();
+
+        [$unknownCode] = $this->runCommand('mh:admin:add', ['address' => $this->addressOf($person), '--for' => 'Nob0dy0nF1le0000000000']);
+        [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $this->addressOf($person), '--for' => $for->public_id]);
+
+        $this->assertSame(1, $unknownCode);
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString($person->public_id, $output);
+        $this->assertTrue($this->holdsGlobalAdmin($person->id));
+        $this->assertSame(1, (new SignInLink)->newQuery()->where('person_id', $person->id)->where('kind', LinkKind::SetUp->value)->count());
+    }
+
+    public function test_signing_everyone_out_ends_every_session_and_personal_token_and_leaves_keys(): void
+    {
+        $for = $this->people->person();
+        $browser = $this->app->make(SignInSessions::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $signedIn = $this->callers->signedIn();
+        $personal = $this->callers->withPersonalToken();
+        $key = $this->app->make(IntegrationKeyService::class)->make('Sample key '.Str::random(6), IntegrationKeyKind::General, [Permission::MembersPersonList], null, null, $for->publicId());
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
+
+        [$withoutFor] = $this->runCommand('mh:admin:sign-everyone-out');
+        $this->assertSame(1, $withoutFor);
+        $this->assertNull((new SignInSession)->newQuery()->whereKey($browser->id)->firstOrFail()->ended_at, 'Nothing ends without --for.');
+        [$exitCode, $output] = $this->runCommand('mh:admin:sign-everyone-out', ['--for' => $for->public_id]);
+
+        $this->assertSame(0, $exitCode, $output);
+        foreach ([$browser, $signedIn['session'], $personal['session']] as $session) {
+            $this->assertSame(SignInSessionEnd::EveryoneSignedOut, (new SignInSession)->newQuery()->whereKey($session->id)->firstOrFail()->end_reason);
+        }
+        $this->assertSame(0, (new SignInSession)->newQuery()->whereNull('ended_at')->count(), 'Every session and personal token ended.');
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
+        $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($key->text->text()), 'An integration key still works.');
+        $entry = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $browser->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame('commandLine', $entry->actor_kind);
+        $this->assertSame($for->public_id, $entry->for_person_id);
+    }
+
+    /**
+     * Whether a person holds the global admin permission through a holding with no end.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    private function holdsGlobalAdmin(int $personKey): bool
+    {
+        return in_array($personKey, $this->app->make(RoleHoldings::class)->lastingSystemAdmins(), true);
+    }
+}

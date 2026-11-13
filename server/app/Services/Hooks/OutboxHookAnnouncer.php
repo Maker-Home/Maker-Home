@@ -8,7 +8,6 @@ use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
-use App\Enums\LogContextKey;
 use App\Jobs\Hooks\FanOutHook;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookQueue;
@@ -16,7 +15,6 @@ use App\Support\PublicIdGenerator;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Log\Context\Repository;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -26,7 +24,9 @@ use Psr\Log\LoggerInterface;
  * It refuses outside a transaction. In one, it writes the hook's row in the outbox and pushes the one job
  * that fans it out, both in the caller's transaction: the queue is the database's, never held back for
  * the commit, so a change rolled back leaves neither and a change committed has both. Who caused the hook
- * and the request it came from are taken from the actor acting and Laravel's Context. Work whose actor
+ * and the request it came from are taken from the actor acting, which every way in (a request, a queued
+ * job, a scheduled job, the command line) sets with its request id, and never from Laravel's Context: the
+ * announcer lives as long as its process, and a worker replaces the Context before every job. Work whose actor
  * is an import announces nothing, so a record brought in is never announced. The fields the part says
  * changed travel on the row to every delivery.
  */
@@ -34,8 +34,7 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
 {
     /**
      * @param  ConnectionInterface  $database  The connection whose transaction the hook joins.
-     * @param  ActorContext  $actors  Who is acting.
-     * @param  Repository  $context  Laravel's Context, which holds the request id.
+     * @param  ActorContext  $actors  Who is acting, and the request it came from.
      * @param  PublicIdGenerator  $ids  Makes the hook's id.
      * @param  ClockInterface  $clock  When it happened.
      * @param  HookOutbox  $outbox  The outbox.
@@ -46,7 +45,6 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
     public function __construct(
         private ConnectionInterface $database,
         private ActorContext $actors,
-        private Repository $context,
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private HookOutbox $outbox,
@@ -78,7 +76,6 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
         }
         $parts = HookAnnouncement::split($about);
         HookAnnouncement::checkChangedFields($changedFields);
-        $requestId = $actor->requestId ?? $this->context->get(LogContextKey::RequestId->value);
         $announcement = new HookAnnouncement(
             $this->ids->next(),
             $hook,
@@ -87,7 +84,7 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
             $parts['ids'],
             $changedFields,
             $parts['facts'],
-            is_string($requestId) ? $requestId : null,
+            $actor?->requestId,
             $actor->personId ?? $actor?->forPersonId,
             $actor?->integrationKeyId,
         );

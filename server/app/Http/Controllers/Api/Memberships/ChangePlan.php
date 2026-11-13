@@ -8,6 +8,7 @@ use App\Http\Requests\Memberships\ChangePlanRequest;
 use App\Http\Resources\Memberships\Plan;
 use App\Models\Memberships\Plan as PlanRecord;
 use App\Services\Memberships\PlanService;
+use App\Support\Refusal;
 
 /**
  * Change a plan, its price included (docs/design.md MEM-3, PRM-2, D175): only the fields sent change.
@@ -24,9 +25,14 @@ final readonly class ChangePlan
      *
      * @param  ChangePlanRequest  $request  What changes.
      * @param  PlanRecord  $planId  The plan the path named.
+     * @return Plan|Refusal A refusal: `malformed` naming `price` for a price below nothing, or
+     *                      `stillDependedOn` naming `peopleCovered` for fewer people than a household a
+     *                      membership on the plan covers.
      */
-    public function __invoke(ChangePlanRequest $request, PlanRecord $planId): Plan
+    public function __invoke(ChangePlanRequest $request, PlanRecord $planId): Plan|Refusal
     {
-        return Plan::of($this->plans->change($planId, $request->change()));
+        $plan = $this->plans->change($planId, $request->change());
+
+        return $plan instanceof Refusal ? $plan : Plan::of($plan);
     }
 }

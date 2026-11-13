@@ -4,18 +4,27 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
+use App\Contracts\ActorContext;
+use App\Contracts\People\Suspensions;
 use App\Contracts\SignIn\SignInSessions;
+use App\Enums\ActorKind;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\CredentialKind;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
+use App\Http\Middleware\SignIn\ActAtTokenAddress;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\ClientService;
 use App\Support\RateLimits\RateLimitSettings;
 use Database\Fixtures\CallerFixture;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Passport\Bridge\AccessTokenRepository;
+use League\OAuth2\Server\AuthorizationServer;
+use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -35,8 +44,9 @@ final class OAuthAddressesTest extends SignInTestCase
         $client = $this->callers->client();
         [$verifier, $challenge] = $this->pkce();
 
-        $authorized = $this->signedInBrowser($session)->get($this->authorizeAddress($client, $challenge, 'state-'.Str::random(16)));
-        $code = $this->codeFrom($authorized, $client['returnAddress']);
+        $state = 'state-'.Str::random(16);
+        $authorized = $this->signedInBrowser($session)->get($this->authorizeAddress($client, $challenge, $state));
+        $code = $this->codeFrom($authorized, $client['returnAddress'], $state);
         $exchanged = $this->tokenAddress($this->codeForm($client, $code, $verifier));
 
         $exchanged->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
@@ -125,8 +135,8 @@ final class OAuthAddressesTest extends SignInTestCase
     {
         $client = $this->callers->client();
         $session = $this->callers->signedIn(client: $client)['session'];
-        [, $challenge] = $this->pkce();
-        $code = $this->codeFrom($this->signedInBrowser($session)->get($this->authorizeAddress($client, $challenge, 'state-'.Str::random(16))), $client['returnAddress']);
+        [$verifier, $challenge] = $this->pkce();
+        $code = $this->codeFor($client, $session, $challenge);
         $tokensBefore = DB::table('oauth_access_tokens')->where('user_id', $session->public_id)->count();
 
         $response = $this->tokenAddress($this->codeForm($client, $code, Str::random(64)));
@@ -134,16 +144,58 @@ final class OAuthAddressesTest extends SignInTestCase
         $response->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
         $this->assertNull($response->json('access_token'));
         $this->assertSame($tokensBefore, DB::table('oauth_access_tokens')->where('user_id', $session->public_id)->count());
+        $this->tokenAddress($this->codeForm($client, $code, $verifier))->assertStatus(200);
+        $this->assertNull($this->stored($session)->ended_at, 'A refused exchange spends nothing, so the code given again is no copy (R60).');
+    }
+
+    public function test_a_code_whose_tokens_could_not_be_issued_can_be_presented_again_and_ends_nothing(): void
+    {
+        $client = $this->callers->client();
+        $session = $this->callers->signedIn(client: $client)['session'];
+        [$verifier, $challenge] = $this->pkce();
+        $code = $this->codeFor($client, $session, $challenge);
+        $failing = new class($this->app->make(Dispatcher::class)) extends AccessTokenRepository
+        {
+            /** Whether the next token's insert fails. */
+            public bool $fails = true;
+
+            /**
+             * Fail once, as a database gone for a moment would, then store as the library does.
+             *
+             * @param  AccessTokenEntityInterface  $accessTokenEntity  The token.
+             */
+            #[\Override]
+            public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
+            {
+                if ($this->fails) {
+                    $this->fails = false;
+
+                    throw new \RuntimeException('The token could not be stored.');
+                }
+                parent::persistNewAccessToken($accessTokenEntity);
+            }
+        };
+        $this->app->instance(AccessTokenRepository::class, $failing);
+        $this->app->forgetInstance(AuthorizationServer::class);
+
+        $failed = $this->tokenAddress($this->codeForm($client, $code, $verifier));
+        $retried = $this->tokenAddress($this->codeForm($client, $code, $verifier));
+
+        $failed->assertStatus(500)->assertJsonPath('error', 'server_error');
+        $retried->assertStatus(200);
+        $this->assertNull($this->stored($session)->ended_at);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$retried->json('access_token')])->assertStatus(200);
     }
 
     public function test_a_code_used_twice_is_refused_and_ends_the_session_and_its_tokens(): void
     {
         $client = $this->callers->client();
-        $session = $this->callers->signedIn(client: $client)['session'];
+        $session = $this->callers->signedIn(client: $client, secondFactor: false)['session'];
         [$verifier, $challenge] = $this->pkce();
-        $code = $this->codeFrom($this->signedInBrowser($session)->get($this->authorizeAddress($client, $challenge, 'state-'.Str::random(16))), $client['returnAddress']);
+        $code = $this->codeFor($client, $session, $challenge);
         $first = $this->tokenAddress($this->codeForm($client, $code, $verifier));
         $first->assertStatus(200);
+        $this->app->make(ActorContext::class)->forget();
 
         $second = $this->tokenAddress($this->codeForm($client, $code, $verifier));
 
@@ -152,6 +204,7 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->assertNotNull($stored->ended_at);
         $this->assertSame(SignInSessionEnd::CodeReused, $stored->end_reason);
         $this->assertSame(1, $this->entries('signInSession', $session->public_id, 'updated'), 'The end is recorded through the audit path.');
+        $this->assertEndedAtTheTokenAddress($session);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$first->json('access_token')])
             ->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->tokenAddress($this->renewForm($client, (string) $first->json('refresh_token')))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
@@ -168,13 +221,113 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->assertNotSame($signedIn['refreshToken'], $renewed->json('refresh_token'));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$renewed->json('access_token')])->assertStatus(200);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
+        $this->app->make(ActorContext::class)->forget();
 
         $again = $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']));
 
         $again->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
         $this->assertSame(SignInSessionEnd::RenewalReused, $this->stored($signedIn['session'])->end_reason);
+        $this->assertEndedAtTheTokenAddress($signedIn['session']);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$renewed->json('access_token')])->assertStatus(401);
         $this->tokenAddress($this->renewForm($client, (string) $renewed->json('refresh_token')))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+    }
+
+    public function test_a_suspended_persons_code_and_renewal_value_are_refused(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $client = ['client' => $signedIn['client'], 'secret' => $signedIn['secret'], 'returnAddress' => $signedIn['client']->redirect_uris[0]];
+        [$verifier, $challenge] = $this->pkce();
+        $code = $this->codeFor($client, $signedIn['session'], $challenge);
+
+        $this->app->make(Suspensions::class)->suspend($signedIn['person'], 'For the test.', $this->people->person());
+
+        $this->tokenAddress($this->codeForm($client, $code, $verifier))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+    }
+
+    public function test_a_session_idle_past_its_limit_can_exchange_no_code_and_renew_nothing(): void
+    {
+        $this->settings->set('signInIdleSeconds', 600);
+        $signedIn = $this->callers->signedIn();
+        $client = ['client' => $signedIn['client'], 'secret' => $signedIn['secret'], 'returnAddress' => $signedIn['client']->redirect_uris[0]];
+        $this->travel(500)->seconds();
+        [$verifier, $challenge] = $this->pkce();
+        $code = $this->codeFor($client, $signedIn['session'], $challenge);
+
+        $this->travel(200)->seconds();
+
+        $this->tokenAddress($this->codeForm($client, $code, $verifier))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+    }
+
+    public function test_calls_for_different_sessions_from_one_frontends_address_are_not_refused_together(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 1);
+        // The fixture's own exchange is each session's first count.
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 2);
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5:'.bin2hex(random_bytes(2)).'::1']);
+        $client = $this->callers->client();
+        $sessions = [$this->callers->signedIn(client: $client), $this->callers->signedIn(client: $client), $this->callers->signedIn(client: $client)];
+
+        foreach ($sessions as $signedIn) {
+            $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(200);
+        }
+        $junk = $this->tokenAddress($this->renewForm($client, Str::random(40)));
+
+        $junk->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+    }
+
+    public function test_one_session_over_its_brake_is_refused_in_oauth_terms_and_its_value_stays_good(): void
+    {
+        // The fixture's own exchange is the session's first count, the renewal its second.
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 2);
+        $client = $this->callers->client();
+        $signedIn = $this->callers->signedIn(client: $client);
+        $renewed = $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']));
+        $renewed->assertStatus(200);
+
+        $braked = $this->tokenAddress($this->renewForm($client, (string) $renewed->json('refresh_token')));
+
+        $braked->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $this->assertGreaterThan(0, (int) $braked->headers->get('Retry-After'));
+        $this->assertNull($this->stored($signedIn['session'])->ended_at);
+        $this->travel(61)->seconds();
+        $this->tokenAddress($this->renewForm($client, (string) $renewed->json('refresh_token')))->assertStatus(200);
+    }
+
+    public function test_the_authorization_address_refuses_a_browser_past_the_limit(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 2);
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:6:'.bin2hex(random_bytes(2)).'::1']);
+        $client = $this->callers->client();
+        [, $challenge] = $this->pkce();
+        $address = $this->authorizeAddress($client, $challenge, 'state-'.Str::random(16));
+        $sessionsBefore = DB::table('sessions')->count();
+
+        $this->get($address)->assertStatus(302);
+        $this->get($address)->assertStatus(302);
+        $limited = $this->get($address);
+
+        $limited->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $this->assertGreaterThan(0, (int) $limited->headers->get('Retry-After'));
+        $this->assertNull($limited->headers->getCookies()[0] ?? null, 'No browser session is opened for a refused call.');
+        $this->assertLessThanOrEqual($sessionsBefore + 2, DB::table('sessions')->count());
+    }
+
+    public function test_a_signed_in_browser_sent_with_prompt_is_refused_and_stays_signed_in(): void
+    {
+        $client = $this->callers->client();
+        $session = $this->callers->signedIn(client: $client)['session'];
+        [, $challenge] = $this->pkce();
+        $state = 'state-'.Str::random(16);
+        $browser = $this->signedInBrowser($session);
+
+        $prompted = $browser->get($this->authorizeAddress($client, $challenge, $state, ['prompt' => 'login']));
+
+        $prompted->assertStatus(400)->assertJsonPath('error', 'invalid_request');
+        $this->assertNull($this->stored($session)->ended_at);
+        // Signed out, the browser would now be sent to the sign-in page and get no code.
+        $this->codeFrom($browser->get($this->authorizeAddress($client, $challenge, $state)), $client['returnAddress'], $state);
     }
 
     public function test_a_removed_client_can_exchange_nothing_renew_nothing_and_its_tokens_are_refused(): void
@@ -258,16 +411,49 @@ final class OAuthAddressesTest extends SignInTestCase
      * @param  TestResponse<Response>  $response  The authorization address's answer.
      * @param  string  $returnAddress  Where it must send the browser.
      */
-    private function codeFrom(TestResponse $response, string $returnAddress): string
+    private function codeFrom(TestResponse $response, string $returnAddress, string $state): string
     {
         $response->assertStatus(302);
         $location = (string) $response->headers->get('Location');
         $this->assertStringStartsWith($returnAddress.'?', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
         $this->assertIsString($query['code'] ?? null);
-        $this->assertIsString($query['state'] ?? null);
+        $this->assertSame($state, $query['state'] ?? null, 'The browser comes back with the state the client sent.');
 
         return $query['code'];
+    }
+
+    /**
+     * A one-time code for a session, as its browser gets it from the authorization address.
+     *
+     * @param  array{client: Client, secret: string, returnAddress: string}  $client  The client.
+     * @param  SignInSession  $session  The session the browser is signed in to.
+     * @param  string  $challenge  The PKCE challenge.
+     */
+    private function codeFor(array $client, SignInSession $session, string $challenge): string
+    {
+        $state = 'state-'.Str::random(16);
+
+        return $this->codeFrom($this->signedInBrowser($session)->get($this->authorizeAddress($client, $challenge, $state)), $client['returnAddress'], $state);
+    }
+
+    /**
+     * Assert that a session's end, its latest change, was recorded as the token address's doing: the
+     * system, at that call.
+     *
+     * @param  SignInSession  $session  The session.
+     */
+    private function assertEndedAtTheTokenAddress(SignInSession $session): void
+    {
+        $entry = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $session->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame(ActorKind::System->value, $entry->actor_kind);
+        $this->assertSame(ActAtTokenAddress::CAUSE, $entry->cause);
+        $this->assertSame(CredentialKind::None->value, $entry->credential_kind);
+        $this->assertNull($entry->actor_person_id);
+        $this->assertIsString($entry->request_id);
+        $this->assertNotSame('', $entry->request_id);
+        $this->assertSame('127.0.0.1', $entry->connection_address);
     }
 
     /**

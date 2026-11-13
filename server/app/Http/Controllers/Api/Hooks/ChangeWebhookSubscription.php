@@ -8,6 +8,7 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Hooks\ChangeWebhookSubscriptionRequest;
+use App\Http\Resources\Hooks\ChangedWebhookSubscription;
 use App\Http\Resources\Hooks\WebhookSubscription;
 use App\Models\Hooks\WebhookSubscription as WebhookSubscriptionRecord;
 use App\Services\Hooks\WebhookDeliveries;
@@ -16,8 +17,9 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Change an outgoing webhook subscription (docs/design.md INT-8, SEC-65), behind a fresh proof each time:
- * only the fields sent are changed, and its signing secret stays as it is.
+ * Change an outgoing webhook subscription (docs/design.md INT-8, SEC-65, R70), behind a fresh proof each
+ * time: only the fields sent are changed. A new address gets a new signing secret, answered this once;
+ * otherwise the secret stays as it is.
  *
  * A subscription that will carry personal data after the change needs the permission to export it, so
  * personal data cannot be sent to a new address, or newly sent, by a caller who may not export it
@@ -43,9 +45,9 @@ final readonly class ChangeWebhookSubscription
      *
      * @param  ChangeWebhookSubscriptionRequest  $request  What to change.
      * @param  WebhookSubscriptionRecord  $webhookSubscriptionId  The subscription the path named, one that holds.
-     * @return WebhookSubscription|Refusal A refusal with code `exportPermissionNeeded` or `addressRefused`.
+     * @return ChangedWebhookSubscription|Refusal A refusal with code `exportPermissionNeeded` or `addressRefused`.
      */
-    public function __invoke(ChangeWebhookSubscriptionRequest $request, WebhookSubscriptionRecord $webhookSubscriptionId): WebhookSubscription|Refusal
+    public function __invoke(ChangeWebhookSubscriptionRequest $request, WebhookSubscriptionRecord $webhookSubscriptionId): ChangedWebhookSubscription|Refusal
     {
         $carries = $request->carriesPersonalData();
         if (($carries ?? $webhookSubscriptionId->carries_personal_data)
@@ -60,7 +62,11 @@ final readonly class ChangeWebhookSubscription
             }
         }
         $changed = $this->subscriptions->change($webhookSubscriptionId, $address, $request->hooks(), $carries);
+        $subscription = $changed->subscription;
 
-        return WebhookSubscription::of($changed, $this->deliveries->lastDeliveredAt([$changed->id])[$changed->id] ?? null);
+        return new ChangedWebhookSubscription(
+            WebhookSubscription::of($subscription, $this->deliveries->lastDeliveredAt([$subscription->id])[$subscription->id] ?? null),
+            $changed->signingSecret,
+        );
     }
 }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Memberships;
 use App\Http\Requests\Memberships\CreatePlanRequest;
 use App\Http\Resources\Memberships\Plan;
 use App\Services\Memberships\PlanService;
+use App\Support\Refusal;
 
 /**
  * Make a plan (docs/design.md MEM-3, PRM-2, D175). Who may is the permission function's answer to the
@@ -23,9 +24,12 @@ final readonly class CreatePlan
      * Make it.
      *
      * @param  CreatePlanRequest  $request  The plan's facts.
+     * @return Plan|Refusal A refusal with code `malformed` naming `price` for a price below nothing.
      */
-    public function __invoke(CreatePlanRequest $request): Plan
+    public function __invoke(CreatePlanRequest $request): Plan|Refusal
     {
-        return Plan::of($this->plans->create($request->plan()));
+        $plan = $this->plans->create($request->plan());
+
+        return $plan instanceof Refusal ? $plan : Plan::of($plan);
     }
 }

@@ -23,7 +23,8 @@ use App\Support\Refusal;
  * people merged earlier into the one merged now.
  *
  * Each row moves through its own audit path. Where the two cannot both keep a mark the kept person's
- * stays: one point of each kind for messages, one place in a household. The sign-in mark is settled by
+ * stays: one point of each kind for messages, one place in a household now (the places either has
+ * left are kept, moved to the kept person). The sign-in mark is settled by
  * the merge before this runs. A guardianship between the two, or one the kept person already has, is
  * removed. Two people in different households are not merged here: which household a person is paid
  * for in is not this part's choice.
@@ -39,8 +40,8 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
     public function refusalToMerge(PersonMerge $merge): ?Refusal
     {
         [$from, $to] = [$merge->from, $merge->to];
-        $fromPlace = HouseholdMember::query()->where('person_id', $from->id)->first();
-        $toPlace = HouseholdMember::query()->where('person_id', $to->id)->first();
+        $fromPlace = HouseholdMember::query()->where('person_id', $from->id)->whereNull('last_day')->first();
+        $toPlace = HouseholdMember::query()->where('person_id', $to->id)->whereNull('last_day')->first();
         if ($fromPlace !== null && $toPlace !== null && $fromPlace->household_id !== $toPlace->household_id) {
             return new Refusal(RefusalCode::HouseholdConflict, 'The two are paid for in different households. Take one out of their household first.', 'A merged person keeps one place in a household, so two in different households are not merged.');
         }
@@ -101,21 +102,28 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
     }
 
     /**
-     * Move the merged person's place in a household, and their part as its payer.
+     * Move the merged person's places in households, those they have left included, and their part as
+     * a payer. Where both hold a place in the household now, the kept person's place stays with the
+     * earlier of the two first days, and the merged person's is removed.
      *
      * @param  Person  $from  The person merged.
      * @param  Person  $to  The person kept.
      */
     private function moveHouseholdPlace(Person $from, Person $to): void
     {
-        $fromPlace = HouseholdMember::query()->where('person_id', $from->id)->first();
-        if ($fromPlace !== null) {
-            if (HouseholdMember::query()->where('person_id', $to->id)->exists()) {
+        $toPlace = HouseholdMember::query()->where('person_id', $to->id)->whereNull('last_day')->first();
+        foreach (HouseholdMember::query()->where('person_id', $from->id)->orderBy('id')->get() as $fromPlace) {
+            if ($fromPlace->last_day === null && $toPlace !== null) {
+                if ($fromPlace->first_day < $toPlace->first_day) {
+                    $toPlace->first_day = $fromPlace->first_day;
+                    $toPlace->save();
+                }
                 $fromPlace->delete();
-            } else {
-                $fromPlace->person_id = $to->id;
-                $fromPlace->save();
+
+                continue;
             }
+            $fromPlace->person_id = $to->id;
+            $fromPlace->save();
         }
         foreach (Household::query()->where('payer_person_id', $from->id)->orderBy('id')->get() as $household) {
             $household->payer_person_id = $to->id;

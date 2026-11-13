@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\People\Households;
+use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Household;
+use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 
 /**
- * A household is people paid for together by one payer who is one of them, and a person is in at most
- * one (docs/design.md MEM-2).
+ * A household is people paid for together by one payer who is one of them, a person is in at most one
+ * at a time, and each place is kept with its first and last day (docs/design.md MEM-2, MEM-17).
  */
 final class HouseholdServiceTest extends PeopleTestCase
 {
@@ -76,6 +79,51 @@ final class HouseholdServiceTest extends PeopleTestCase
         $this->assertSame($adult->id, $stored->payer_person_id);
         $this->assertSame($household->id, $this->households->of($adult)?->id);
         $this->assertSame($adult->id, $household->payer_person_id);
+    }
+
+    public function test_each_place_is_kept_with_its_first_and_last_day_and_who_was_in_a_household_on_a_day_is_answered(): void
+    {
+        ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->fixture->household();
+        $start = CarbonImmutable::now();
+        $firstDay = $this->today();
+        $this->travelTo($start->addDays(5));
+        $this->assertTrue($this->households->remove($household, $adult));
+        $leftOn = $this->today();
+        $this->travelTo($start->addDays(9));
+        $other = $this->households->create($adult);
+        $this->assertInstanceOf(Household::class, $other);
+        $movedOn = $this->today();
+
+        $this->assertEqualsCanonicalizing([$payer->id, $adult->id, $minor->id], $this->ids($this->households->peopleOn($household, $firstDay)));
+        $this->assertEqualsCanonicalizing([$payer->id, $adult->id, $minor->id], $this->ids($this->households->peopleOn($household, $leftOn)), 'The last day of a place is a day in it.');
+        $this->assertEqualsCanonicalizing([$payer->id, $minor->id], $this->ids($this->households->peopleOn($household, $movedOn)));
+        $this->assertEqualsCanonicalizing([$payer->id, $minor->id], $this->ids($this->households->people($household)));
+        $this->assertSame([], $this->households->peopleOn($household, $start->subDay()->format('Y-m-d')), 'Nobody was in it before it was made.');
+        $this->assertSame([$household->id], array_map(static fn (Household $one): int => $one->id, $this->households->householdsOn($adult, $leftOn)));
+        $this->assertSame([], $this->households->householdsOn($adult, $start->addDays(7)->format('Y-m-d')));
+        $this->assertSame([$other->id], array_map(static fn (Household $one): int => $one->id, $this->households->householdsOn($adult, $movedOn)));
+        $this->assertSame($other->id, $this->households->of($adult)?->id);
+        $places = $this->stored(HouseholdMember::class)->where('person_id', $adult->id)->orderBy('id')->get();
+        $this->assertSame([[$firstDay, $leftOn], [$movedOn, null]], $places->map(static fn (HouseholdMember $place): array => [$place->first_day, $place->last_day])->all());
+    }
+
+    public function test_one_who_leaves_and_comes_back_the_same_day_holds_one_place_now(): void
+    {
+        ['household' => $household, 'adult' => $adult] = $this->fixture->household();
+
+        $this->assertTrue($this->households->remove($household, $adult));
+        $this->assertTrue($this->households->add($household, $adult));
+
+        $this->assertSame(1, $this->stored(HouseholdMember::class)->where('person_id', $adult->id)->whereNull('last_day')->count());
+        $this->assertSame([$household->id], array_map(static fn (Household $one): int => $one->id, $this->households->householdsOn($adult, $this->today())));
+    }
+
+    /**
+     * Today, in the organization's days.
+     */
+    private function today(): string
+    {
+        return $this->app->make(PersonAges::class)->today()->format('Y-m-d');
     }
 
     /**

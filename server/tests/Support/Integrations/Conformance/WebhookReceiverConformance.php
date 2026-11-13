@@ -13,9 +13,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The conformance suite of the `webhookReceiver` contract (docs/design.md INT-5, INT-9, SEC-26): a
- * receiver's own test extends it. A genuine call is proven and names its record; a forged one is refused,
- * never thrown at; processing a call twice has no further effect; and a receiver that asks back is asked
- * back for an unsigned call, and proves the genuine one.
+ * receiver's own test extends it. A genuine call is proven and names its record; a forged one, a genuine
+ * one replayed long after it was signed and a genuine one whose body was changed are each refused with a
+ * reason, never thrown at; processing a call twice has no further effect; and a receiver that asks back is
+ * asked back for an unsigned call, proves the genuine one and refuses one its sender does not confirm.
  */
 abstract class WebhookReceiverConformance extends TestCase
 {
@@ -41,6 +42,34 @@ abstract class WebhookReceiverConformance extends TestCase
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     abstract protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall;
+
+    /**
+     * A genuine call whose proof was made long before it arrives: one captured and sent again later.
+     *
+     * @param  string  $record  The record's key.
+     * @param  string  $callId  An id of the call's own.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    abstract protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall;
+
+    /**
+     * A genuine call whose body was changed after its proof was made.
+     *
+     * @param  string  $record  The record's key.
+     * @param  string  $callId  An id of the call's own.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    abstract protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall;
+
+    /**
+     * A call that carries no proof and that its sender, asked back, does not confirm; null for a receiver
+     * that does not ask back.
+     *
+     * @param  string  $record  The record's key.
+     * @param  string  $callId  An id of the call's own.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    abstract protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall;
 
     /**
      * A call that carries no proof, as a sender that is proven by asking it back sends it; null for a
@@ -69,6 +98,24 @@ abstract class WebhookReceiverConformance extends TestCase
     public function test_a_forged_call_is_refused_with_a_reason(): void
     {
         $proof = $this->receiver()->prove($this->forgedCall('record-1', 'call-2', new \DateTimeImmutable('@1800000000')));
+
+        $this->assertNotInstanceOf(Refusal::class, $proof);
+        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertNotSame('', (string) $proof->reason);
+    }
+
+    public function test_a_genuine_call_signed_long_before_it_arrives_is_refused_with_a_reason(): void
+    {
+        $proof = $this->receiver()->prove($this->staleCall('record-1', 'call-5', new \DateTimeImmutable('@1800000000')));
+
+        $this->assertNotInstanceOf(Refusal::class, $proof);
+        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertNotSame('', (string) $proof->reason);
+    }
+
+    public function test_a_genuine_call_whose_body_was_changed_is_refused_with_a_reason(): void
+    {
+        $proof = $this->receiver()->prove($this->tamperedCall('record-1', 'call-6', new \DateTimeImmutable('@1800000000')));
 
         $this->assertNotInstanceOf(Refusal::class, $proof);
         $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
@@ -107,5 +154,21 @@ abstract class WebhookReceiverConformance extends TestCase
         $this->assertSame([CallProofVerdict::AskBack, 'record-3'], [$atDoor->verdict, $atDoor->recordKey]);
         $this->assertNotInstanceOf(Refusal::class, $askedBack);
         $this->assertSame(CallProofVerdict::Proven, $askedBack->verdict);
+    }
+
+    public function test_a_receiver_that_asks_back_refuses_a_call_its_sender_does_not_confirm(): void
+    {
+        $call = $this->unconfirmedCall('record-4', 'call-7', new \DateTimeImmutable('@1800000000'));
+        if ($call === null) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+
+        $askedBack = $this->receiver()->askBack(new IncomingCall($call->body, $call->contentType, [], $call->receivedAt));
+
+        $this->assertNotInstanceOf(Refusal::class, $askedBack);
+        $this->assertSame(CallProofVerdict::Refused, $askedBack->verdict);
+        $this->assertNotSame('', (string) $askedBack->reason);
     }
 }

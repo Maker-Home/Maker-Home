@@ -47,7 +47,7 @@ final readonly class GuardedChallengeProvider implements ChallengeProvider
     #[\Override]
     public function issue(ChallengeRequest $request): Challenge|Refusal
     {
-        return $this->guard->call($this->provider, 'challengeProvider.issue', fn (): Challenge|Refusal => $this->inner->issue($request), static fn (mixed $answer): bool => $answer instanceof Challenge);
+        return $this->guard->refuseActing($this->provider, 'challengeProvider.issue') ?? $this->guard->call($this->provider, 'challengeProvider.issue', fn (): Challenge|Refusal => $this->inner->issue($request), static fn (mixed $answer): bool => $answer instanceof Challenge);
     }
 
     /**

@@ -7,14 +7,17 @@ namespace Tests\Feature\People;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\People\Person;
+use App\Services\Audit\AuditChainVerifier;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * readPerson (docs/design.md SEC-10, PRM-15, ADM-2): one operation for every caller, whose answer carries
  * only the fields of the visibility classes the caller may see for that person. A person reaches their
  * own record, a payer and another adult of the household the account, a guardian a young person's
  * profile until their eighteenth birthday, and a holder of a role everyone's; any other record is not
- * found, exactly as one that does not exist.
+ * found, exactly as one that does not exist. A holder of a role opening another person's record, with no
+ * relationship to them, is recorded as a sensitive read (AUD-2).
  */
 final class ReadPersonTest extends PeopleOperationsTestCase
 {
@@ -118,6 +121,31 @@ final class ReadPersonTest extends PeopleOperationsTestCase
             $other = $this->callOperation('GET', '/api/v1/people/'.$subject->public_id, headers: $this->signedIn($caller))->assertStatus(404);
             $this->assertSame($missing->json(), $other->json(), "For {$case}, another person's record answers as one that does not exist.");
         }
+    }
+
+    public function test_an_admin_opening_another_person_s_record_is_recorded_as_a_sensitive_read_and_no_other_reading_is(): void
+    {
+        $person = $this->person();
+        $viewer = $this->staff(Level::View);
+        ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
+        $guardianAdmin = $payer;
+        $this->give($guardianAdmin, $this->role(['members' => Level::View->value]));
+
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($viewer))->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$viewer->public_id, headers: $this->signedIn($viewer))->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($guardianAdmin))->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $this->signedIn($adult))->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$this->unknownId(), headers: $this->signedIn($viewer))->assertStatus(404);
+
+        $reads = DB::table('audit_entries')->where('kind', 'sensitiveRead')
+            ->whereIn('record_public_id', [$person->public_id, $viewer->public_id, $minor->public_id, $payer->public_id])->get();
+        $this->assertCount(1, $reads, 'Only the admin opening another person by a role is a sensitive read.');
+        $read = $reads->first();
+        $this->assertNotNull($read);
+        $this->assertSame(['person', $person->public_id, 'read', $viewer->public_id, 'readPerson', '[]'], [
+            $read->record_kind, $read->record_public_id, $read->action, $read->actor_person_id, $read->operation_id, $read->changes,
+        ]);
+        $this->assertTrue($this->app->make(AuditChainVerifier::class)->verify()->isWhole(), 'The read is chained like any other entry.');
     }
 
     public function test_an_undeclared_field_and_no_credential_are_refused(): void

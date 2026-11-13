@@ -39,7 +39,7 @@ final class SessionEndsTest extends SignInTestCase
 
     public function test_the_suspension_listener_ends_every_session_and_personal_token_of_the_person(): void
     {
-        $signedIn = $this->callers->signedIn();
+        $signedIn = $this->callers->signedIn(secondFactor: false);
         $personal = $this->callers->withPersonalToken($signedIn['person']);
         $stranger = $this->callers->signedIn();
         $this->app->make(Suspensions::class)->suspend($signedIn['person'], 'For the test.', $this->people->person());
@@ -106,6 +106,60 @@ final class SessionEndsTest extends SignInTestCase
         $this->assertNull($this->stored($stranger['session'])->ended_at);
     }
 
+    public function test_a_late_run_of_either_listener_ends_no_session_made_after_the_hook(): void
+    {
+        $person = $this->people->withSignIn();
+        $before = $this->callers->signedIn($person);
+        $happenedAt = new \DateTimeImmutable;
+        $this->travel(5)->seconds();
+        $after = $this->callers->signedIn($person);
+        $afterPersonal = $this->callers->withPersonalToken($person);
+
+        $this->app->make(EndSessionsOnSignInAddressChange::class)->handle($this->hook(HookName::SignInAddressChanged, ['personId' => $person->public_id], $happenedAt));
+        $this->app->make(EndSessionsOnSuspension::class)->handle($this->hook(HookName::MembershipSuspended, ['personId' => $person->public_id], $happenedAt));
+
+        $this->assertSame(SignInSessionEnd::SignInAddressChanged, $this->stored($before['session'])->end_reason);
+        $this->assertNull($this->stored($after['session'])->ended_at, 'A browser signed in after the change goes on.');
+        $this->assertNull($this->stored($afterPersonal['session'])->ended_at, 'A personal token made after the suspension goes on.');
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $after['headers'])->assertStatus(200);
+    }
+
+    public function test_a_session_made_before_a_suspension_stays_ended_after_it_is_lifted_though_the_listener_never_ran(): void
+    {
+        $before = $this->callers->signedIn();
+        $personal = $this->callers->withPersonalToken($before['person']);
+        $admin = $this->people->person();
+        $this->app->make(Suspensions::class)->suspend($before['person'], 'For the test.', $admin);
+        $this->travel(5)->seconds();
+        $this->app->make(Suspensions::class)->reinstate($before['person'], $admin);
+        $this->travel(5)->seconds();
+        $after = $this->callers->signedIn($before['person']);
+
+        $this->assertNull($this->stored($before['session'])->ended_at, 'Nothing recorded the end.');
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $before['headers'])->assertStatus(401);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
+        $this->assertFalse($this->app->make(SignInSessions::class)->isLive($this->stored($before['session'])));
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $after['headers'])->assertStatus(200);
+    }
+
+    public function test_a_session_kept_in_use_ends_at_its_greatest_age(): void
+    {
+        $this->settings->set('signInIdleSeconds', 3_600);
+        $this->settings->set('signInGreatestAgeSeconds', 10_000);
+        $sessions = $this->app->make(SignInSessions::class);
+        $session = $this->callers->signedIn()['session'];
+
+        foreach ([3_000, 3_000, 3_000] as $seconds) {
+            $this->travel($seconds)->seconds();
+            $this->assertTrue($sessions->isLive($this->stored($session)), 'Used within every idle window, it is live.');
+            $sessions->touch($session);
+        }
+        $this->travel(1_100)->seconds();
+
+        $this->assertFalse($sessions->isLive($this->stored($session)), 'Past its greatest age it ends, used or not.');
+        $this->assertNull($sessions->live($session->public_id));
+    }
+
     public function test_a_merge_ends_the_sessions_of_the_sign_in_not_kept_and_moves_every_one(): void
     {
         $kept = $this->callers->signedIn();
@@ -125,13 +179,18 @@ final class SessionEndsTest extends SignInTestCase
 
     public function test_signing_everyone_out_ends_every_session_and_personal_token_and_revokes_every_token(): void
     {
+        $this->settings->set('signInIdleSeconds', 3_600);
+        $runOut = $this->callers->signedIn();
+        $this->travel(3_700)->seconds();
         $signedIn = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken();
 
         $ended = $this->app->make(SignInSessions::class)->endEveryone();
 
         $this->assertGreaterThanOrEqual(2, $ended);
-        $this->assertSame(0, (new SignInSession)->newQuery()->whereNull('ended_at')->count());
+        $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($signedIn['session'])->end_reason);
+        $this->assertNull($this->stored($runOut['session'])->ended_at, 'A session already run out is not read or written.');
+        $this->assertFalse($this->app->make(SignInSessions::class)->isLive($this->stored($runOut['session'])));
         $this->assertSame(0, DB::table('oauth_access_tokens')->where('revoked', false)->count());
         $this->assertSame(0, DB::table('oauth_refresh_tokens')->where('revoked', false)->count());
         $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($personal['session'])->end_reason);
@@ -144,11 +203,12 @@ final class SessionEndsTest extends SignInTestCase
      *
      * @param  HookName  $name  The hook.
      * @param  array<string, string|int|bool|null>  $about  The ids and facts, as announced.
+     * @param  ?\DateTimeImmutable  $happenedAt  When the hook happened; now when null.
      */
-    private function hook(HookName $name, array $about): HookAnnouncement
+    private function hook(HookName $name, array $about, ?\DateTimeImmutable $happenedAt = null): HookAnnouncement
     {
         ['ids' => $ids, 'facts' => $facts] = HookAnnouncement::split($about);
 
-        return new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), $name, HookAnnouncement::VERSION, new \DateTimeImmutable, $ids, [], $facts, null, null, null);
+        return new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), $name, HookAnnouncement::VERSION, $happenedAt ?? new \DateTimeImmutable, $ids, [], $facts, null, null, null);
     }
 }

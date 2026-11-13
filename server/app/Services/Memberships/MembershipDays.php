@@ -52,7 +52,9 @@ final readonly class MembershipDays
     }
 
     /**
-     * The moment a day is asked about at: now for today, the day's last microsecond otherwise.
+     * The moment a day is asked about at: now for today, the day's last microsecond otherwise. The last
+     * moment is set on the day itself, never reached by counting from its start, since where the clock
+     * change skips midnight a day starts at another hour and a day counted on from it ends on the next.
      *
      * @param  string  $day  The day, `Y-m-d`.
      *
@@ -64,11 +66,11 @@ final readonly class MembershipDays
             return $this->clock->now();
         }
         $start = \DateTimeImmutable::createFromFormat('!Y-m-d', $day, $this->zone());
-        if ($start === false) {
+        if ($start === false || $start->format('Y-m-d') !== $day) {
             throw new \LogicException("{$day} is not a day written Y-m-d.");
         }
 
-        return $start->modify('+1 day')->modify('-1 microsecond');
+        return $start->setTime(23, 59, 59, 999999);
     }
 
     /**

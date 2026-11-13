@@ -57,7 +57,7 @@ final readonly class ChangeSignInAddressForPerson
     public function __invoke(ChangeSignInAddressForPersonRequest $request, Person $personId): ?Refusal
     {
         if ($this->holdings->of($personId->id)->roles !== []
-            && ! $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::SystemGlobalAdmin)) {
+            && $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::SystemGlobalAdmin) !== true) {
             return new Refusal(
                 RefusalCode::RoleHolder,
                 'This person holds a role, so a system admin changes their sign-in address.',

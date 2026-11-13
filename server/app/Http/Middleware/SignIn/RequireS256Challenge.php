@@ -17,7 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Passport demands PKCE only of a public client and accepts the `plain` method, and every client here is
  * confidential, so the check is here: a request with no `code_challenge`, or with a method other than
  * `S256`, is refused. A client asks only for the scope of everything the person may do; every other
- * scope is given by the operation that issues its token. A refusal is OAuth's, `error` and
+ * scope is given by the operation that issues its token. A request that carries `prompt` is refused:
+ * the library would act on `prompt=login` by signing the browser out of the sign-in pages, and a GET
+ * that any site can link to must change nothing. A refusal is OAuth's, `error` and
  * `error_description`, answered to the browser and never sent to the return address, which is not yet
  * known to be the client's.
  */
@@ -27,7 +29,7 @@ final readonly class RequireS256Challenge
     private const string METHOD = 'S256';
 
     /**
-     * Refuse a request without an S256 challenge or with another scope.
+     * Refuse a request without an S256 challenge, with another scope, or with a prompt.
      *
      * @param  Request  $request  The request to the authorization address.
      * @param  Closure(Request): Response  $next  Passport's authorization.
@@ -43,6 +45,9 @@ final readonly class RequireS256Challenge
         }
         if ($request->query('scope') !== TokenScope::Everything->value) {
             return self::refusal('invalid_scope', 'A client asks for the scope everything here, and no other.');
+        }
+        if ($request->query->has('prompt')) {
+            return self::refusal('invalid_request', 'The authorization address takes no prompt: a browser signed in is not asked again.');
         }
 
         return $next($request);

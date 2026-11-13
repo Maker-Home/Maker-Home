@@ -27,8 +27,9 @@ use Illuminate\Database\Eloquent\Model;
  * {@see MembershipPeriod} rows and its pauses {@see MembershipPause} rows; its start, its paid-through
  * day and its standing are derived from them when asked and are never stored (P6). An admin's
  * assignment without charge carries its kind, its reason and who made it. Made and changed only
- * through {@see MembershipService}, which refuses a write of its dates by any writer but the import and
- * an admin's assignment while the import source bills it (MIG-25).
+ * through {@see MembershipService}, which refuses a write of its dates by any writer but the import
+ * while the import source bills it (MIG-25). It keeps the day its present biller took charge of it
+ * (R66).
  *
  * @property int $id
  * @property string $public_id
@@ -37,6 +38,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $payer_person_id Who pays for it.
  * @property ?int $household_id The household it covers; null for a membership of one person.
  * @property MembershipBiller $billed_by
+ * @property string $biller_since The day its present biller took charge of it, `Y-m-d`.
  * @property ?string $ends_on The last day it runs, `Y-m-d`, where one is set.
  * @property ?CarbonImmutable $canceled_at
  * @property ?AssignmentKind $assignment_kind
@@ -46,7 +48,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('memberships')]
-#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'ends_on', 'canceled_at', 'assignment_kind', 'assignment_reason', 'assigned_by_person_id'])]
+#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'assignment_kind', 'assignment_reason', 'assigned_by_person_id'])]
 final class Membership extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -69,6 +71,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'payer_person_id' => AuditClass::Ordinary,
             'household_id' => AuditClass::Ordinary,
             'billed_by' => AuditClass::Ordinary,
+            'biller_since' => AuditClass::Ordinary,
             'ends_on' => AuditClass::Ordinary,
             'canceled_at' => AuditClass::Ordinary,
             'assignment_kind' => AuditClass::Ordinary,

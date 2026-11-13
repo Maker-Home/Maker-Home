@@ -1,0 +1,51 @@
+{{--
+    The security page (docs/design.md API-13, R37, SEC-20, MEM-21): a signed-in person changes their own
+    password and sign-in address here. Each change asks for the password in use.
+--}}
+@extends('signIn.layout')
+
+@section('title', 'Sign-in and security')
+
+@section('content')
+    <p>Signed in as <span data-testid="signed-in-as">{{ $name }}</span>@if ($signInAddress !== null), with {{ $signInAddress }}@endif.</p>
+    <section aria-labelledby="change-password">
+        <h2 id="change-password">Change your password</h2>
+        <p>A password needs at least {{ $leastLength }} characters.</p>
+        <form method="post" action="/signIn/security/password">
+            <input type="hidden" name="_token" value="{{ csrf_token() }}">
+            <p>
+                <label for="current-password">Your password now</label>
+                <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required>
+            </p>
+            <p>
+                <label for="security-new-password">New password</label>
+                <input id="security-new-password" name="password" type="password" autocomplete="new-password" required minlength="{{ $leastLength }}">
+            </p>
+            <p>
+                <label for="security-new-password-again">The same password again</label>
+                <input id="security-new-password-again" name="passwordAgain" type="password" autocomplete="new-password" required>
+            </p>
+            <p><button type="submit">Change the password</button></p>
+        </form>
+    </section>
+    <section aria-labelledby="change-address">
+        <h2 id="change-address">Change your sign-in address</h2>
+        <p>A link is sent to the new address, and the change is made once it is opened there.</p>
+        <form method="post" action="/signIn/security/signInAddress">
+            <input type="hidden" name="_token" value="{{ csrf_token() }}">
+            <p>
+                <label for="address-password">Your password now</label>
+                <input id="address-password" name="currentPassword" type="password" autocomplete="current-password" required>
+            </p>
+            <p>
+                <label for="new-address">New email address</label>
+                <input id="new-address" name="address" type="email" autocomplete="email" required>
+            </p>
+            <p><button type="submit">Send the link</button></p>
+        </form>
+    </section>
+    <p><a href="/signIn/signOut">Sign out</a></p>
+    @if ($back !== null)
+        <p><a href="{{ $back['address'] }}" data-testid="back">Back to {{ $back['client'] }}</a></p>
+    @endif
+@endsection

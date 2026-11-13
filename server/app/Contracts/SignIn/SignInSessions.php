@@ -59,7 +59,8 @@ interface SignInSessions
 
     /**
      * Whether a session is live now: not ended, not idle past the setting, not past its greatest age or
-     * a personal token's end, and its person neither suspended nor merged into another.
+     * a personal token's end, its person neither suspended nor merged into another, and made after the
+     * latest suspension of its person began.
      *
      * @param  SignInSession  $session  The session.
      */
@@ -102,22 +103,27 @@ interface SignInSessions
      * @param  Person  $person  The person.
      * @param  SignInSessionEnd  $reason  Why.
      * @param  ?SignInSession  $except  A session to keep, such as the one a change of password was made in.
+     * @param  ?\DateTimeInterface  $madeBy  End only the sessions made at or before this moment, such as
+     *                                       when the change that ends them happened; null for all.
      * @return int How many ended.
      */
-    public function endBrowserSessionsOf(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null): int;
+    public function endBrowserSessionsOf(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null, ?\DateTimeInterface $madeBy = null): int;
 
     /**
      * End every session of a person, their personal tokens included, as a suspension does (MEM-10).
      *
      * @param  Person  $person  The person.
      * @param  SignInSessionEnd  $reason  Why.
+     * @param  ?\DateTimeInterface  $madeBy  End only the sessions made at or before this moment, such as
+     *                                       when the suspension was announced; null for all.
      * @return int How many ended.
      */
-    public function endEverySessionOf(Person $person, SignInSessionEnd $reason): int;
+    public function endEverySessionOf(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int;
 
     /**
      * End every session of everyone and every personal token, and revoke every token, renewal value and
-     * code (SEC-29, D177): what the command that signs everyone out does.
+     * code (SEC-29, D177): what the command that signs everyone out does. It is not one transaction: the
+     * revocation commits first, then the sessions not yet run out are ended a chunk at a time.
      *
      * @return int How many sessions ended.
      */

@@ -18,6 +18,7 @@ final readonly class NewPlan
      * @param  int  $peopleCovered  How many people one membership on it covers, 1 or more.
      * @param  int  $gracePeriodSeconds  How long past the last paid day a membership is in grace.
      * @param  bool  $needsApproval  Whether an admin approves a membership before it starts (MEM-5).
+     * @param  bool  $allowsPause  Whether its memberships may be paused (MEM-8).
      * @param  bool  $publicCanBuy  Whether the public can buy it; otherwise only admins assign it.
      */
     public function __construct(
@@ -27,6 +28,7 @@ final readonly class NewPlan
         public int $peopleCovered,
         public int $gracePeriodSeconds,
         public bool $needsApproval,
+        public bool $allowsPause,
         public bool $publicCanBuy,
     ) {}
 }

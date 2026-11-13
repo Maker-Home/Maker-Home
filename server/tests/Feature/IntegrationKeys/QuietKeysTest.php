@@ -37,6 +37,8 @@ final class QuietKeysTest extends IntegrationKeysTestCase
         $this->runJob();
         $this->runJob();
         $this->assertSame([['integrationKeyId' => $key['id'], 'lastCalledAt' => $calledAt, 'expectedEverySeconds' => 3600]], $this->about(HookName::IntegrationQuiet, $key['id']));
+        // The admin's role has sat idle past its time, so the second factor is proven again (SEC-21).
+        $this->callers->proveSecondFactor($admin['session']);
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$key['id'], headers: $admin['headers'])->assertJsonPath('quiet', true);
         $this->assertSame([], $this->about(HookName::IntegrationHeard, $key['id']));
 

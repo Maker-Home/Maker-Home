@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SignInPages;
+
+use App\Contracts\ActorContext;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
+use App\Contracts\Permissions\SystemAdmins;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\People\SignInAddressOutcome;
+use App\Enums\SignInPages\LinkKind;
+use App\Models\People\Person;
+use App\Services\Audit\CommandLineActors;
+use App\Support\People\NewPerson;
+use App\Support\PublicId;
+use App\Support\PublicIdGenerator;
+use App\Support\Refusal;
+use App\Support\SignInPages\IssuedLink;
+use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Database\ConnectionInterface;
+
+/**
+ * Adding a system admin from the server's command line (docs/design.md OPS-31, D144, SEC-61, API-13):
+ * the first one, a new one, or one to restore access.
+ *
+ * It makes the person, with the address as their sign-in address, or names one on file; gives them a
+ * role that carries the global admin permission through the permissions part; and makes a one-time
+ * set-up link, with which they choose their password on the sign-in pages. All of it is one
+ * transaction, written as the command line for a named person, so the audit trail records each entry
+ * as the command line's, on its host and as its account, for that person.
+ *
+ * The person named is the one `--for` names, who must be on file. Only while nobody is a system admin
+ * may it be left out: there is then nobody else to act for, and the writes are made for the admin being
+ * added. A person made then is given, as their public id, the id the writes were made for, drawn before
+ * anything is written, so the trail's first entry about them already names them.
+ */
+final readonly class AdminAdditions
+{
+    /**
+     * @param  ConnectionInterface  $database  The one transaction.
+     * @param  ActorContext  $actors  Sets the command line as acting.
+     * @param  CommandLineActors  $commandLine  Makes that actor.
+     * @param  PersonRecords  $people  Makes or finds the person.
+     * @param  SignInAddresses  $signInAddresses  Gives a person made here their sign-in address.
+     * @param  SystemAdmins  $systemAdmins  Gives the role.
+     * @param  SystemAdminsOnFile  $systemAdminsOnFile  Whether anybody is a system admin.
+     * @param  SignInLinks  $links  Makes the set-up link.
+     * @param  PublicIdGenerator  $ids  Draws the id a first admin made here is given.
+     * @param  Dispatcher  $events  Gives that id to the person as they are first saved.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private ActorContext $actors,
+        private CommandLineActors $commandLine,
+        private PersonRecords $people,
+        private SignInAddresses $signInAddresses,
+        private SystemAdmins $systemAdmins,
+        private SystemAdminsOnFile $systemAdminsOnFile,
+        private SignInLinks $links,
+        private PublicIdGenerator $ids,
+        private Dispatcher $events,
+    ) {}
+
+    /**
+     * Whether anybody is a system admin now, through a holding with no end.
+     */
+    public function anyExists(): bool
+    {
+        return $this->systemAdminsOnFile->anyExists();
+    }
+
+    /**
+     * Make a new person a system admin.
+     *
+     * @param  string  $name  Their name.
+     * @param  string  $address  Their sign-in address, which nobody signs in with.
+     * @param  ?PublicId  $for  The person the change is made for; null for the first admin.
+     * @return array{person: Person, link: IssuedLink}|Refusal A refusal with code `malformed` for an address
+     *                                                         that is not one, `signInOnRecord` for one somebody
+     *                                                         signs in with, and as {@see forWhom()} says.
+     */
+    public function addNew(string $name, string $address, ?PublicId $for): array|Refusal
+    {
+        if (filter_var($address, FILTER_VALIDATE_EMAIL) === false || trim($name) === '') {
+            return new Refusal(RefusalCode::Malformed, 'Give a name and an email address to sign in with.', 'The name is empty or the address is not an email address.');
+        }
+        if ($this->signInAddresses->isTaken($address)) {
+            return new Refusal(RefusalCode::SignInOnRecord, 'Somebody signs in with that address already: name them with --person.', 'The address is a sign-in address already.');
+        }
+        $actingFor = $for ?? $this->ids->next();
+        $refusal = $this->forWhom($for);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+        $reserved = $for === null ? $actingFor : null;
+
+        return $this->actors->actingAs($this->commandLine->forPerson($actingFor), fn (): array => $this->database->transaction(function () use ($name, $address, $reserved): array {
+            if ($reserved !== null) {
+                $this->giveNextPersonTheId($reserved);
+            }
+            $person = $this->people->create(new NewPerson(name: $name, email: $address));
+            if ($this->signInAddresses->changeOwn($person, $address) !== SignInAddressOutcome::Changed) {
+                throw new \LogicException('A new person is given a sign-in address nobody has.');
+            }
+            $this->systemAdmins->make($person);
+
+            return ['person' => $person, 'link' => $this->links->issue($person, LinkKind::SetUp)];
+        }));
+    }
+
+    /**
+     * Make a person on file a system admin.
+     *
+     * @param  Person  $person  The person, who stands and has a sign-in address.
+     * @param  ?PublicId  $for  The person the change is made for; null for the first admin, who is then
+     *                          the person named.
+     * @return array{person: Person, link: IssuedLink}|Refusal A refusal with code `unknownReference` for a
+     *                                                         person with no sign-in address, and as
+     *                                                         {@see forWhom()} says.
+     */
+    public function addExisting(Person $person, ?PublicId $for): array|Refusal
+    {
+        if ($this->signInAddresses->of($person) === null) {
+            return new Refusal(RefusalCode::UnknownReference, 'That person has no sign-in address: give them one first.', 'The person named has no sign-in address.');
+        }
+        $refusal = $this->forWhom($for);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        return $this->actors->actingAs($this->commandLine->forPerson($for ?? $person->publicId()), fn (): array => $this->database->transaction(function () use ($person): array {
+            $this->systemAdmins->make($person);
+
+            return ['person' => $person, 'link' => $this->links->issue($person, LinkKind::SetUp)];
+        }));
+    }
+
+    /**
+     * Whether the change may be made for the person named, or for nobody named.
+     *
+     * @param  ?PublicId  $for  The person named.
+     * @return ?Refusal A refusal with code `unknownReference` when the person named is not on file, or
+     *                  `malformed` when nobody is named while somebody is a system admin.
+     */
+    private function forWhom(?PublicId $for): ?Refusal
+    {
+        if ($for === null) {
+            return $this->anyExists()
+                ? new Refusal(RefusalCode::Malformed, 'There is a system admin already: name the person this is done for with --for.', 'Only the first system admin is added for nobody named.')
+                : null;
+        }
+
+        return $this->people->find($for->value) === null
+            ? new Refusal(RefusalCode::UnknownReference, 'Nobody on file has the id --for names.', 'The person named with --for is not on file.')
+            : null;
+    }
+
+    /**
+     * Give the next person first saved in this process the id drawn for them, which only a person with
+     * no id yet takes, once: as it is saved, before the insert draws an id of its own.
+     *
+     * @param  PublicId  $id  The id.
+     */
+    private function giveNextPersonTheId(PublicId $id): void
+    {
+        $given = false;
+        $this->events->listen('eloquent.saving: '.Person::class, static function (Person $person) use ($id, &$given): void {
+            if (! $given && ! $person->exists && ($person->public_id ?? '') === '') {
+                $person->public_id = $id->value;
+                $given = true;
+            }
+        });
+    }
+}

@@ -25,7 +25,8 @@ final readonly class KeyOnlyCallerIdentifier implements CallerIdentifier
     public function __construct(private IntegrationKeyVerifier $keys) {}
 
     /**
-     * A key alone, or nobody; any token is refused.
+     * A key alone, or nobody; any token is refused. A provider's outside system calling in is nobody,
+     * whatever headers it sends ({@see OpaqueBodyOperation}).
      *
      * @param  Request  $request  The request.
      * @return Caller|Refusal A refusal with code `noCredential` for any token, and for a key that is not live.
@@ -33,6 +34,9 @@ final readonly class KeyOnlyCallerIdentifier implements CallerIdentifier
     #[\Override]
     public function identify(Request $request): Caller|Refusal
     {
+        if (OpaqueBodyOperation::is($request)) {
+            return Caller::nobody();
+        }
         if ($request->headers->has('Authorization')) {
             return StandardRefusals::noCredential();
         }
