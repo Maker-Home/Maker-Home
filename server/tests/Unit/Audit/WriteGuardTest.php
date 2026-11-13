@@ -28,12 +28,48 @@ final class WriteGuardTest extends TestCase
         $this->guard = new WriteGuard(new StatementClassifier, $this->window);
     }
 
-    public function test_reads_control_and_schema_pass(): void
+    public function test_reads_and_session_settings_pass(): void
     {
         $this->guard->check('select * from "people"');
-        $this->guard->check('BEGIN');
-        $this->guard->check('CREATE TABLE people (id bigint)');
+        $this->guard->check("SET LOCAL lock_timeout = '1s'");
+        $this->guard->check('SHOW search_path');
         $this->addToAssertionCount(3);
+    }
+
+    public function test_a_schema_statement_passes_only_in_a_migration(): void
+    {
+        $statements = ['CREATE TABLE people (id bigint)', "ALTER TABLE people ALTER COLUMN a TYPE text USING ''", 'DROP TABLE audit_entries', 'CREATE DATABASE other'];
+
+        $this->assertSame($statements, $this->refused($statements));
+        $this->window->during(function () use ($statements): void {
+            foreach ($statements as $sql) {
+                $this->guard->check($sql);
+            }
+        });
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_transaction_statements_sent_as_text_are_refused(): void
+    {
+        $statements = ['BEGIN', 'SAVEPOINT trans2', 'RELEASE SAVEPOINT trans2', 'ROLLBACK TO SAVEPOINT trans2', 'COMMIT'];
+
+        $this->assertSame($statements, $this->refused($statements));
+    }
+
+    public function test_a_table_made_from_a_writing_query_is_refused_as_the_write_it_is(): void
+    {
+        $this->expectException(RecordWriteRefused::class);
+        $this->expectExceptionMessage('people');
+        $this->guard->check('CREATE TABLE t AS WITH d AS (DELETE FROM people RETURNING *) SELECT * FROM d');
+    }
+
+    public function test_a_truncate_that_cascades_is_refused_even_of_a_framework_table(): void
+    {
+        $this->guard->check('TRUNCATE jobs');
+        $this->addToAssertionCount(1);
+
+        $this->expectException(RecordWriteRefused::class);
+        $this->guard->check('TRUNCATE jobs CASCADE');
     }
 
     public function test_a_record_write_is_refused_without_an_opening(): void
@@ -90,6 +126,7 @@ final class WriteGuardTest extends TestCase
             $this->guard->check('delete from "audit_sensitive_values" where "id" in (?)');
         });
         $refused = 0;
+        $this->assertSame(['delete from "audit_sensitive_values" where "id" in (?)'], $this->refused(['delete from "audit_sensitive_values" where "id" in (?)']));
         foreach (['update "audit_entries" set "a" = 1', 'delete from "audit_entries"', 'truncate audit_entries'] as $sql) {
             try {
                 $this->guard->asAuditTrail(function () use ($sql): void {
@@ -117,5 +154,25 @@ final class WriteGuardTest extends TestCase
 
         $this->expectException(RecordWriteRefused::class);
         $this->guard->check('CALL tidy()');
+    }
+
+    /**
+     * The statements among some that the guard refuses, in order.
+     *
+     * @param  list<string>  $statements  The statements.
+     * @return list<string>
+     */
+    private function refused(array $statements): array
+    {
+        $refused = [];
+        foreach ($statements as $sql) {
+            try {
+                $this->guard->check($sql);
+            } catch (RecordWriteRefused) {
+                $refused[] = $sql;
+            }
+        }
+
+        return $refused;
     }
 }

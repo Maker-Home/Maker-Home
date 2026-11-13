@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Contracts;
 
+use App\Support\DeclaredDefaultSettings;
+
 /**
  * Reads the system's settings (docs/design.md OPS-16).
  *
  * A setting is declared before it is read, with its type, so each getter answers only for a setting of
  * its own type. A secret setting comes back decrypted. Writing is not here: a reader cannot change
- * anything. Until the settings part stores them, every setting answers with its declared default.
+ * anything. A binding that stores no settings answers every one with its declared default
+ * ({@see DeclaredDefaultSettings}).
  */
 interface SettingsReader
 {

@@ -6,7 +6,9 @@ namespace Tests\Feature\Audit;
 
 use App\Contracts\ActorContext;
 use App\Services\Audit\AuditChainVerifier;
+use App\Services\Audit\AuditFingerprinter;
 use App\Support\Audit\ChainVerdict;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
@@ -66,25 +68,45 @@ final class AuditChainTest extends TestCase
         $this->assertStringContainsString('missing', (string) $verdict->reason);
     }
 
-    public function test_an_entry_refingerprinted_after_a_change_still_breaks_the_next_link(): void
+    public function test_an_entry_changed_and_given_a_correct_fingerprint_breaks_the_link_to_the_next(): void
     {
         $this->makeEntries(3);
         $place = (int) DB::table('audit_entries')->max('sequence') - 1;
+        $row = (array) DB::table('audit_entries')->where('sequence', $place)->first();
+        $row['changes'] = '[]';
+        $fingerprint = $this->app->make(AuditFingerprinter::class)->fingerprint($row);
 
-        $verdict = $this->tampered("UPDATE audit_entries SET fingerprint = repeat('a', 64) WHERE sequence = {$place}");
+        $verdict = $this->tampered("UPDATE audit_entries SET changes = '[]', fingerprint = '{$fingerprint}' WHERE sequence = {$place}");
 
-        $this->assertSame($place, $verdict->brokenAt);
+        $this->assertSame($place + 1, $verdict->brokenAt);
+        $this->assertStringContainsString('does not follow', (string) $verdict->reason);
+    }
+
+    public function test_a_chain_longer_than_one_chunk_is_walked_whole(): void
+    {
+        $this->makeEntries(3);
+        $verifier = new AuditChainVerifier($this->app->make(ConnectionResolverInterface::class), $this->app->make(AuditFingerprinter::class), 2);
+
+        $verdict = $verifier->verify();
+        $broken = $this->tampered('UPDATE audit_entries SET action = \'deleted\' WHERE sequence = '.((int) DB::table('audit_entries')->max('sequence')), $verifier);
+
+        $this->assertTrue($verdict->isWhole(), (string) $verdict->reason);
+        $this->assertSame(DB::table('audit_entries')->count(), $verdict->entriesChecked);
+        $this->assertSame((int) DB::table('audit_entries')->max('sequence'), $broken->brokenAt);
     }
 
     public function test_two_processes_committing_at_once_land_in_one_unbroken_chain(): void
     {
         $before = DB::table('audit_entries')->count();
         $label = 'race-'.bin2hex(random_bytes(4));
+        $gate = 'test.gate:'.$label;
         $transactions = 25;
+        $gatekeeper = $this->otherConnection();
+        $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $writers = [];
         foreach (['left', 'right'] as $side) {
             $process = proc_open(
-                ['php', '-r', ConcurrentAuditWriter::command("{$label}-{$side}", $transactions)],
+                [PHP_BINARY, '-r', ConcurrentAuditWriter::command("{$label}-{$side}", $transactions, $gate)],
                 [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
                 $pipes,
                 dirname(__DIR__, 3),
@@ -92,6 +114,10 @@ final class AuditChainTest extends TestCase
             $this->assertIsResource($process);
             $writers[$side] = [$process, $pipes];
         }
+        foreach ($writers as $side => [$process, $pipes]) {
+            $this->assertSame("ready\n", fgets($pipes[1]), "The {$side} writer did not get ready.");
+        }
+        $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
         foreach ($writers as $side => [$process, $pipes]) {
             $output = stream_get_contents($pipes[1]).stream_get_contents($pipes[2]);
             fclose($pipes[1]);
@@ -144,11 +170,25 @@ final class AuditChainTest extends TestCase
     }
 
     /**
+     * A connection of its own to the run's database, as another process would have.
+     */
+    private function otherConnection(): \PDO
+    {
+        return new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+    }
+
+    /**
      * Walk the chain after one tampering statement, then undo it.
      *
-     * @param  string  $statement  The tampering.
+     * @param  string  $statement  The tampering, one statement.
+     * @param  ?AuditChainVerifier  $verifier  The walk; the application's own unless given.
      */
-    private function tampered(string $statement): ChainVerdict
+    private function tampered(string $statement, ?AuditChainVerifier $verifier = null): ChainVerdict
     {
         $pdo = DB::connection()->getPdo();
         $pdo->beginTransaction();
@@ -157,7 +197,7 @@ final class AuditChainTest extends TestCase
             $pdo->exec('ALTER TABLE audit_sensitive_values DROP CONSTRAINT audit_sensitive_values_audit_entry_id_foreign');
             $pdo->exec($statement);
 
-            return $this->app->make(AuditChainVerifier::class)->verify();
+            return ($verifier ?? $this->app->make(AuditChainVerifier::class))->verify();
         } finally {
             $pdo->rollBack();
         }

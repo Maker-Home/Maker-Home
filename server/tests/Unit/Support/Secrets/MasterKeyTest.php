@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Secrets;
 
-use App\Contracts\RandomSource;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\MasterKey;
 use App\Support\Secrets\MasterKeyGenerator;
@@ -86,7 +85,26 @@ final class MasterKeyTest extends TestCase
         $key = (new MasterKeyGenerator($random))->generate(4);
 
         $this->assertSame('4:'.str_repeat('11', 32), $key->toText());
-        $this->assertInstanceOf(RandomSource::class, $random);
+    }
+
+    public function test_a_key_is_never_serialized(): void
+    {
+        $key = MasterKey::fromText('1:'.str_repeat('11', 32));
+
+        $this->expectException(\LogicException::class);
+        serialize($key);
+    }
+
+    public function test_an_exported_key_holds_no_key_bytes(): void
+    {
+        $key = MasterKey::fromText('5:'.str_repeat('a9', 32));
+
+        $exported = var_export($key, true);
+
+        $this->assertStringContainsString('5', $exported);
+        $this->assertStringNotContainsString(str_repeat("\xa9", 4), $exported);
+        $this->assertStringNotContainsString(str_repeat('a9', 4), $exported);
+        $this->assertSame('5:'.str_repeat('a9', 32), $key->toText());
     }
 
     public function test_the_generators_key_reads_back_from_its_text(): void

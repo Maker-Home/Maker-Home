@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Contract;
+
+use App\Enums\Catalogue\Permission;
+use App\Services\Contract\CatalogueBlock;
+use App\Services\Contract\ContractFiles;
+use App\Services\Contract\ContractGenerator;
+use App\Support\Contract\ContractError;
+use App\Support\Contract\ContractFrame;
+use Tests\TestCase;
+use Tests\Unit\Contract\Samples\SampleSketches;
+
+/**
+ * The generator writes each operation from what its route, form request and resource classes declare,
+ * in a fixed order (docs/design.md API-1, D153, D171).
+ */
+final class ContractGeneratorTest extends TestCase
+{
+    public function test_an_operation_carries_its_four_declarations_its_security_and_its_parameters(): void
+    {
+        $make = $this->contract()['paths']['/api/v1/sketches']['post'];
+
+        $this->assertSame(['sketches'], $make['tags']);
+        $this->assertSame('Make a sketch', $make['summary']);
+        $this->assertSame('makeSketch', $make['operationId']);
+        $this->assertSame('members.person.create', $make['x-permission']);
+        $this->assertSame('admin', $make['x-rateLimitClass']);
+        $this->assertSame('recent', $make['x-freshProof']);
+        $this->assertSame(['everything'], $make['x-scopes']);
+        $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []]], $make['security'], 'A key alone gives no fresh proof.');
+        $this->assertSame([['$ref' => '#/components/parameters/idempotencyKey'], ['$ref' => '#/components/parameters/callerAddress']], $make['parameters']);
+        $this->assertSame(['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/makeSketchRequest']]]], $make['requestBody']);
+
+        $read = $this->contract()['paths']['/api/v1/sketches/{sketchId}']['get'];
+        $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []], ['integrationKey' => []]], $read['security']);
+        $this->assertSame('Read one sketch', $read['summary'], 'A reference into the documents is not a caller\'s.');
+    }
+
+    public function test_the_answers_follow_the_declarations_and_the_refusals_each_go_under_the_status_of_their_kind(): void
+    {
+        $responses = $this->contract()['paths']['/api/v1/sketches']['post']['responses'];
+
+        $this->assertSame(['201', '400', '401', '403', '409', '422', '429'], array_map('strval', array_keys($responses)));
+        $this->assertSame(['$ref' => '#/components/schemas/sketchAnswer'], $responses['201']['content']['application/json']['schema']);
+        $this->assertSame(['Cache-Control', 'MH-Request-Id'], array_keys($responses['201']['headers']));
+        $this->assertSame(['$ref' => '#/components/responses/malformed'], $responses['400']);
+        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'freshProofNeeded', 'roleHolder'], $responses['403']['x-refusalCodes']);
+        $this->assertSame(['takenByAnother'], $responses['409']['x-refusalCodes']);
+        $this->assertSame(['unknownReference'], $responses['422']['x-refusalCodes']);
+        $this->assertSame(['$ref' => '#/components/schemas/refusal'], $responses['422']['content']['application/json']['schema']);
+
+        $remove = $this->contract()['paths']['/api/v1/sketches/{sketchId}']['delete']['responses'];
+        $this->assertSame(['204', '400', '401', '403', '404', '409', '429'], array_map('strval', array_keys($remove)), 'null|Refusal answers with no body, or a refusal.');
+        $this->assertArrayNotHasKey('content', $remove['204']);
+        $this->assertSame(['takenByAnother'], $remove['409']['x-refusalCodes']);
+    }
+
+    public function test_a_public_operation_with_an_opaque_body_takes_any_caller_and_no_key(): void
+    {
+        $receive = $this->contract()['paths']['/api/v1/sketchNotices']['post'];
+
+        $this->assertSame([[]], $receive['security']);
+        $this->assertSame([], $receive['x-scopes']);
+        $this->assertSame(['required' => true, 'content' => ['*/*' => ['x-opaqueBody' => true, 'schema' => ['type' => 'string', 'format' => 'binary']]]], $receive['requestBody']);
+        $this->assertSame(['204', '400', '401', '429'], array_map('strval', array_keys($receive['responses'])));
+        $this->assertSame(['MH-Request-Id'], array_keys($receive['responses']['204']['headers']), 'A public answer is not marked no-store.');
+
+        $kind = $this->contract()['paths']['/api/v1/sketchKinds/{sketchKind}']['get'];
+        $this->assertSame([[], ['integrationKey' => []]], $kind['security'], 'A public operation without an opaque body takes a key.');
+    }
+
+    public function test_a_permission_only_a_person_holds_takes_no_key_alone(): void
+    {
+        $catalogue = $this->app->make(CatalogueBlock::class);
+        $designed = ContractFiles::read(dirname(base_path()).'/api/openapi.json')['x-catalogues']['permissions'];
+        $personOnly = array_keys(array_filter($designed, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
+
+        $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), $catalogue->personOnly(...)))));
+        $this->assertCount(14, $personOnly);
+        $this->assertTrue($catalogue->personOnly(Permission::MembersSecondFactorReset));
+        $this->assertFalse($catalogue->personOnly(Permission::MembersPersonView));
+    }
+
+    public function test_the_body_is_the_form_requests_rules_translated_one_by_one(): void
+    {
+        $this->assertSame([
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['title', 'kind'],
+            'minProperties' => 3,
+            'properties' => [
+                'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 100],
+                'note' => ['type' => ['string', 'null'], 'maxLength' => 500],
+                'kind' => ['$ref' => '#/components/schemas/sketchKind'],
+                'labels' => ['type' => 'array', 'uniqueItems' => true, 'items' => ['type' => 'string'], 'maxItems' => 5],
+                'place' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['room'], 'properties' => [
+                    'room' => ['type' => 'string', 'maxLength' => 40],
+                    'row' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 99],
+                ]],
+                'dueOn' => ['type' => 'string', 'format' => 'date'],
+                'link' => ['type' => 'string', 'format' => 'uri'],
+                'contact' => ['type' => 'string', 'format' => 'email'],
+                'code' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                'weights' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
+                'shared' => ['type' => 'boolean'],
+                'ratio' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
+                'level' => ['type' => 'string', 'enum' => ['low', 'high']],
+            ],
+        ], $this->contract()['components']['schemas']['makeSketchRequest']);
+    }
+
+    public function test_a_query_is_parameters_and_the_page_fields_are_the_shared_ones(): void
+    {
+        $this->assertSame([
+            ['$ref' => '#/components/parameters/callerAddress'],
+            ['name' => 'kind', 'in' => 'query', 'required' => false, 'schema' => ['$ref' => '#/components/schemas/sketchKind']],
+            ['name' => 'search', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 100]],
+            ['name' => 'shared', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'boolean']],
+            ['$ref' => '#/components/parameters/cursor'],
+            ['$ref' => '#/components/parameters/limit'],
+        ], $this->contract()['paths']['/api/v1/sketches']['get']['parameters']);
+    }
+
+    public function test_a_resource_class_is_a_schema_of_its_typed_properties_and_a_page_a_list_of_it(): void
+    {
+        $schemas = $this->contract()['components']['schemas'];
+
+        $this->assertSame([
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['id', 'title', 'note', 'kind', 'createdAt', 'dueOn', 'tags', 'labels', 'owner', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
+            'properties' => [
+                'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The sketch\'s id.'],
+                'title' => ['type' => 'string', 'description' => 'Its title.'],
+                'note' => ['type' => ['string', 'null'], 'description' => 'What its drawer noted.'],
+                'kind' => ['$ref' => '#/components/schemas/sketchKind', 'description' => 'How far it is.'],
+                'createdAt' => ['type' => 'string', 'format' => 'date-time', 'description' => 'When it was started.'],
+                'dueOn' => ['type' => 'string', 'format' => 'date', 'description' => 'The day it is due.'],
+                'tags' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/sketchTag'], 'description' => 'Its tags.'],
+                'labels' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Its labels.'],
+                'owner' => ['oneOf' => [['$ref' => '#/components/schemas/sketchOwner'], ['type' => 'null']], 'description' => 'Who drew it.'],
+                'views' => ['type' => 'integer', 'description' => 'How often it was looked at.'],
+                'ratio' => ['type' => 'number', 'description' => 'Its width over its height.'],
+                'shared' => ['type' => 'boolean', 'description' => 'Whether others see it.'],
+                'parentId' => ['oneOf' => [['$ref' => '#/components/schemas/id'], ['type' => 'null']], 'description' => 'The sketch it was copied from.'],
+                'counts' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer'], 'description' => 'How often each room looked at it.'],
+                'extras' => ['type' => 'object', 'additionalProperties' => true, 'description' => 'What its drawer added, as they wrote it.'],
+                'setting' => ['type' => ['string', 'number', 'boolean', 'null'], 'description' => 'The value its drawer chose.'],
+                'source' => ['type' => 'string', 'description' => 'Where it was drawn from; left out when it was drawn from nothing.'],
+            ],
+        ], $schemas['sketchAnswer'], 'A map, a free-form object, a value of several plain types, and a field that may be left out.');
+        $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final']], $schemas['sketchKind']);
+        $this->assertSame([
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['items', 'nextCursor'],
+            'properties' => [
+                'items' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/sketchAnswer']],
+                'nextCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the next page. Null on the last page.'],
+            ],
+        ], $schemas['sketchAnswerList']);
+    }
+
+    public function test_a_persons_record_carries_each_fields_visibility_and_requires_only_what_is_always_there(): void
+    {
+        $this->assertSame([
+            'type' => 'object',
+            'additionalProperties' => false,
+            'x-personRecord' => true,
+            'required' => ['id', 'name'],
+            'properties' => [
+                'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The person\'s id.', 'x-visibility' => 'name'],
+                'name' => ['type' => 'string', 'description' => 'The person\'s name.', 'x-visibility' => 'name'],
+                'email' => ['type' => ['string', 'null'], 'format' => 'email', 'description' => 'Where the person is written to.', 'x-visibility' => 'profile'],
+            ],
+        ], $this->contract()['components']['schemas']['sketchOwner']);
+    }
+
+    public function test_path_parameters_are_shared_by_the_path_an_id_by_rule_and_any_other_by_declaration(): void
+    {
+        $contract = $this->contract();
+
+        $this->assertSame([['$ref' => '#/components/parameters/sketchId']], $contract['paths']['/api/v1/sketches/{sketchId}']['parameters']);
+        $this->assertSame(['name' => 'sketchId', 'in' => 'path', 'required' => true, 'description' => 'The sketch\'s id.', 'schema' => ['$ref' => '#/components/schemas/id']], $contract['components']['parameters']['sketchId']);
+        $this->assertSame(['name' => 'sketchKind', 'in' => 'path', 'required' => true, 'description' => 'How far the sketches are.', 'schema' => ['$ref' => '#/components/schemas/sketchKind']], $contract['components']['parameters']['sketchKind']);
+    }
+
+    public function test_the_same_code_gives_the_same_bytes_and_a_fixed_order(): void
+    {
+        $first = $this->bytes();
+        $this->refreshApplication();
+        $second = $this->bytes();
+
+        $this->assertSame($first, $second);
+        $contract = ContractFiles::decode($first);
+        $this->assertSame(['openapi', 'info', 'servers', 'x-catalogues', 'x-signInPages', 'tags', 'paths', 'components'], array_keys($contract));
+        $this->assertSame(['/api/v1/sketchKinds/{sketchKind}', '/api/v1/sketchNotices', '/api/v1/sketches', '/api/v1/sketches/{sketchId}'], array_keys($contract['paths']), 'Within a tag, paths in byte order.');
+        $this->assertSame(['parameters', 'get', 'delete'], array_keys($contract['paths']['/api/v1/sketches/{sketchId}']));
+        $this->assertSame([['name' => 'sketches', 'description' => 'Sample sketches.']], $contract['tags']);
+        $names = array_keys($contract['components']['schemas']);
+        $sorted = $names;
+        sort($sorted, SORT_STRING);
+        $this->assertSame($sorted, $names);
+    }
+
+    public function test_the_frame_and_the_sign_in_pages_are_the_designed_contracts(): void
+    {
+        $contract = $this->contract();
+        $designed = ContractFiles::read(dirname(base_path()).'/api/openapi.json');
+
+        $this->assertSame($designed['info'], $contract['info']);
+        $this->assertSame($designed['servers'], $contract['servers']);
+        $this->assertSame($designed['x-signInPages'], $contract['x-signInPages']);
+        $this->assertEquals($designed['components']['securitySchemes'], $contract['components']['securitySchemes']);
+        $this->assertEquals($designed['components']['headers'], $contract['components']['headers']);
+        $this->assertEquals($designed['components']['responses'], $contract['components']['responses']);
+        $this->assertSame(array_column($designed['tags'], 'description', 'name'), ContractFrame::TAGS);
+    }
+
+    public function test_the_catalogues_are_written_from_the_enums_as_the_designed_contract_has_them(): void
+    {
+        $designed = ContractFiles::read(dirname(base_path()).'/api/openapi.json')['x-catalogues'];
+
+        $this->assertEquals($designed, $this->app->make(CatalogueBlock::class)->block(), 'Every catalogue, value for value, meaning for meaning, personOnly among them.');
+    }
+
+    public function test_an_operation_whose_tag_the_frame_lacks_is_not_written(): void
+    {
+        $routes = SampleSketches::register($this->app);
+
+        $this->expectException(ContractError::class);
+        $this->expectExceptionMessage('listSketches (GET /api/v1/sketches): its tag sketches is not one of the contract frame\'s tags');
+        $this->app->make(ContractGenerator::class)->generate($routes, new ContractFrame);
+    }
+
+    /**
+     * The samples' contract, decoded.
+     *
+     * @return array<string, mixed>
+     */
+    private function contract(): array
+    {
+        static $decoded = [];
+        $key = spl_object_id($this->app);
+
+        return $decoded[$key] ??= ContractFiles::decode($this->bytes());
+    }
+
+    /**
+     * The samples' contract, as bytes, from this test's application.
+     */
+    private function bytes(): string
+    {
+        return ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame()));
+    }
+}

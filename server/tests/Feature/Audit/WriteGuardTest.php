@@ -71,6 +71,25 @@ final class WriteGuardTest extends TestCase
         $this->assertUntouched();
     }
 
+    public function test_a_schema_statement_or_a_transaction_statement_cannot_reach_a_record(): void
+    {
+        $id = $this->thing->id;
+        $attempts = [
+            'a table made from a deleting query' => fn (): bool => DB::statement('CREATE TABLE guard_smuggled AS WITH gone AS (DELETE FROM audit_test_things WHERE id = ? RETURNING *) SELECT * FROM gone', [$id]),
+            'a table made inside an explain' => fn (): bool => DB::statement('EXPLAIN ANALYZE CREATE TABLE guard_smuggled AS SELECT * FROM audit_test_things'),
+            'a column rewritten' => fn (): bool => DB::statement("ALTER TABLE audit_test_things ALTER COLUMN name TYPE text USING 'changed'"),
+            'a table dropped' => fn (): bool => DB::statement('DROP TABLE audit_test_links'),
+            'a truncate that cascades from a framework table' => fn (): bool => DB::statement('TRUNCATE jobs CASCADE'),
+            'a commit sent as text' => fn (): bool => DB::unprepared('COMMIT'),
+            'a savepoint sent as text' => fn (): bool => DB::unprepared('SAVEPOINT smuggled'),
+        ];
+        foreach ($attempts as $way => $attempt) {
+            $this->assertRefused(fn (): mixed => DB::transaction($attempt), $way);
+        }
+        $this->assertUntouched();
+        $this->assertFalse(DB::getSchemaBuilder()->hasTable('guard_smuggled'));
+    }
+
     public function test_a_mass_update_through_the_models_own_query_is_refused(): void
     {
         $attempts = [
@@ -96,6 +115,7 @@ final class WriteGuardTest extends TestCase
         $this->assertRefused(fn (): int => DB::table('audit_entries')->where('record_public_id', $this->thing->public_id)->update(['action' => 'deleted']), 'update');
         $this->assertRefused(fn (): int => DB::table('audit_entries')->where('record_public_id', $this->thing->public_id)->delete(), 'delete');
         $this->assertRefused(fn (): bool => DB::table('audit_entries')->insert(['public_id' => 'F0rged0000000000000001']), 'insert');
+        $this->assertRefused(fn (): int => DB::table('audit_sensitive_values')->where('record_public_id', $this->thing->public_id)->delete(), 'kept-apart delete');
 
         // Even past the application's guard, on the connection's own handle, the database refuses.
         $pdo = DB::connection()->getPdo();

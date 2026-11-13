@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Services\Audit\MigrationWindow;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
@@ -65,9 +66,16 @@ abstract class TestCase extends LaravelTestCase
             }
         });
 
+        /** @var ConsoleKernel $console The application's own kernel, which the contract names. */
+        $console = $this->app->make(Kernel::class);
+        // As artisan itself does, before anything makes artisan: a command a test runs, or registers and
+        // then runs, starts with the events a real run has.
+        $console->rerouteSymfonyCommandEvents();
+
         if ($this->usesDatabase() && TestRun::current()->claimMigration()) {
-            $console = $this->app->make(Kernel::class);
-            if ($console->call('migrate', ['--force' => true]) !== 0) {
+            // As the mh db commands run it: Laravel's own record of migrations is made before the migrator
+            // says it has started, so the write guard is told this is migration work from the first.
+            if ($this->app->make(MigrationWindow::class)->during(static fn (): int => $console->call('migrate', ['--force' => true])) !== 0) {
                 throw new \RuntimeException('The run database did not migrate: '.$console->output());
             }
         }

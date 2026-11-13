@@ -280,7 +280,8 @@ final readonly class OperationDeclarations
         if (preg_match('/^'.preg_quote(self::CONTROLLER_NAMESPACE, '/').'[A-Z][A-Za-z0-9]*\\\\[A-Z][A-Za-z0-9]*$/', $controller) !== 1) {
             return ["names the controller {$controller}, which is not App\\Http\\Controllers\\Api\\<Tag>\\<OperationId>"];
         }
-        if (! class_exists($controller) || ! method_exists($controller, '__invoke') || $route->getActionMethod() !== '__invoke') {
+        // A route written with the class alone (`Controller::class`) names the class as its action method.
+        if (! class_exists($controller) || ! method_exists($controller, '__invoke') || ! in_array($route->getActionMethod(), ['__invoke', $controller], true)) {
             return ["names the controller {$controller}, which is not a single-action controller"];
         }
 

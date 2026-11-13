@@ -39,7 +39,7 @@ final class RunDeferredCommand extends DatabaseCommand
         if (! $this->registerFolders($catalogue, $this->option('path'))) {
             return self::FAILURE;
         }
-        $migration = $this->chooseMigration($catalogue, $this->argument('name'), $store->migrations(), 'Run the deferred steps of which migration now?');
+        $migration = $this->chooseMigration($catalogue, self::text($this->argument('name')), $store->migrations(), 'Run the deferred steps of which migration now?');
         if ($migration === null) {
             return self::FAILURE;
         }
@@ -64,8 +64,7 @@ final class RunDeferredCommand extends DatabaseCommand
         $this->line($guard->describe());
         $this->line('The disk guard is waived: you chose this moment.');
 
-        $store->resetToWaiting($migration);
-        $run = $runner->run($migration, true, function (string $line): void {
+        $run = $runner->run($migration, true, true, function (string $line): void {
             $this->line('  '.$line);
         });
         $this->line("Done: {$run->outcome->value}.");

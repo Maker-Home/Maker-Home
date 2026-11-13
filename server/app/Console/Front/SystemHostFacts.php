@@ -41,6 +41,37 @@ final readonly class SystemHostFacts implements HostFacts
     }
 
     /**
+     * The machine's own name.
+     *
+     * @return ?string Null when it cannot be read.
+     */
+    #[\Override]
+    public function hostName(): ?string
+    {
+        $name = gethostname();
+
+        return is_string($name) && $name !== '' ? $name : null;
+    }
+
+    /**
+     * The running account's login name, or its numeric id when the account has no entry of its own.
+     *
+     * @return ?string Null without the posix extension.
+     */
+    #[\Override]
+    public function accountName(): ?string
+    {
+        if (! function_exists('posix_geteuid') || ! function_exists('posix_getpwuid')) {
+            return null;
+        }
+        $id = posix_geteuid();
+        $entry = posix_getpwuid($id);
+        $name = is_array($entry) ? $entry['name'] : null;
+
+        return is_string($name) && $name !== '' ? $name : (string) $id;
+    }
+
+    /**
      * The PHP program running the front.
      */
     #[\Override]

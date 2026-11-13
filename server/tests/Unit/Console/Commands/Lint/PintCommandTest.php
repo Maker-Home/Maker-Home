@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Console\Commands\Lint;
+
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Process;
+use Tests\TestCase;
+
+final class PintCommandTest extends TestCase
+{
+    public function test_pint_checks_the_code_and_then_the_entry_points_with_no_suffix_in_the_servers_folder(): void
+    {
+        Process::fake();
+
+        [$exitCode] = $this->runCommand('mh:lint:pint');
+
+        $this->assertSame(0, $exitCode);
+        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test'] && $process->path === base_path(), 1);
+        Process::assertRanTimes(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', '--test', 'artisan', '../mh'] && $process->path === base_path(), 1);
+    }
+
+    public function test_told_to_fix_pint_rewrites_and_does_not_only_report(): void
+    {
+        Process::fake();
+
+        $this->runCommand('mh:lint:pint', ['--fix' => true]);
+
+        Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint']);
+        Process::assertRan(fn (PendingProcess $process): bool => $process->command === [PHP_BINARY, 'vendor/bin/pint', 'artisan', '../mh']);
+        Process::assertDidntRun(fn (PendingProcess $process): bool => is_array($process->command) && in_array('--test', $process->command, true));
+    }
+
+    public function test_a_finding_in_either_pass_is_the_commands_exit_code(): void
+    {
+        Process::fake(['*artisan*' => Process::result(exitCode: 8), '*' => Process::result()]);
+
+        [$exitCode] = $this->runCommand('mh:lint:pint');
+
+        $this->assertSame(8, $exitCode);
+    }
+}

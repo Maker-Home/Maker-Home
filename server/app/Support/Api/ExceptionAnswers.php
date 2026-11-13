@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Enums\Catalogue\RefusalCode;
+use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
@@ -14,7 +15,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
  * Laravel's own exceptions as the API's one envelope, in one place (docs/design.md API-3): a failed
- * validation is malformed, an unknown path or method is not found, too many requests is over the limit
+ * validation is malformed, an unknown path or method is not found, a record another caller removed
+ * while the request was writing it ({@see RecordGone}) is not found, too many requests is over the limit
  * with the time to wait, a request too large is `requestTooLarge` (413), maintenance is `unavailable`
  * (503), and anything else unexpected is `unexpected` (500), a failure that says nothing of what went
  * wrong. Laravel has already logged an unexpected one, with the request id.
@@ -40,6 +42,9 @@ final readonly class ExceptionAnswers
         }
         if ($exception instanceof AuthenticationException) {
             return new RefusalResponse(StandardRefusals::noCredential());
+        }
+        if ($exception instanceof RecordGone) {
+            return new RefusalResponse(StandardRefusals::notFound());
         }
         if (! $exception instanceof HttpExceptionInterface) {
             return new FailureResponse;

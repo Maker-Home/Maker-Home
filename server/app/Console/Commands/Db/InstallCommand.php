@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Db;
 
 use App\Contracts\NamedLock;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Database\DeferredStepRunner;
 use App\Services\Database\MigrationCatalogue;
 use App\Services\Database\RecordedSteps;
@@ -18,7 +19,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * deferred step at once, in this process.
  *
  * A database that already has tables is refused, so an install never lands on data; that one is
- * upgraded instead. The disk guard does not apply here: an empty database has nothing to protect, and a
+ * upgraded instead. A migration that fails stops the install; the deferred steps of the ones that applied
+ * before it are still run, and the install fails with what went wrong. The disk guard does not apply here: an empty database has nothing to protect, and a
  * new server may not have the probe yet. `--load-samples` loads the sample data the fixtures build, and
  * is refused in production.
  */
@@ -37,6 +39,7 @@ final class InstallCommand extends DatabaseCommand
      * @param  DeferredStepRunner  $runner  Runs the steps.
      * @param  RuntimeEnvironment  $environment  Where this runs.
      * @param  ConnectionResolverInterface  $connections  The database.
+     * @param  MigrationWindow  $migrations  Lets the migrations' statements through.
      */
     public function handle(
         NamedLock $locks,
@@ -45,6 +48,7 @@ final class InstallCommand extends DatabaseCommand
         DeferredStepRunner $runner,
         RuntimeEnvironment $environment,
         ConnectionResolverInterface $connections,
+        MigrationWindow $migrations,
     ): int {
         $loadSamples = $this->option('load-samples') === true;
         if ($loadSamples && $environment->isProduction()) {
@@ -64,20 +68,25 @@ final class InstallCommand extends DatabaseCommand
             return self::FAILURE;
         }
 
-        return $this->holdingUpgradeLock($locks, function () use ($recorded, $runner, $loadSamples): int {
+        return $this->holdingUpgradeLock($locks, function () use ($catalogue, $recorded, $runner, $loadSamples, $migrations): int {
             $recorded->take();
             $this->line('Installing into an empty database.');
-            if ($this->call('migrate', ['--force' => true]) !== self::SUCCESS) {
-                $this->error('The install stopped at the last migration that applied.');
-
-                return self::FAILURE;
-            }
+            $failure = $this->migrate($migrations);
+            $applied = $catalogue->applied();
             $failed = false;
             foreach ($recorded->take() as $migration) {
+                if (! in_array($migration, $applied, true)) {
+                    continue;
+                }
                 $this->line("Running the deferred steps of {$migration} (a fresh install: the disk guard does not apply).");
                 $run = $runner->run($migration, true);
                 $this->printLines($run->lines);
                 $failed = $failed || ! $run->outcome->isSuccess();
+            }
+            if ($failure !== null) {
+                $this->error("The install stopped at the last migration that applied: {$failure}");
+
+                return self::FAILURE;
             }
             if ($failed) {
                 $this->error('A deferred step failed, so the install is not complete: mh db status shows which.');
@@ -85,7 +94,7 @@ final class InstallCommand extends DatabaseCommand
                 return self::FAILURE;
             }
             if ($loadSamples) {
-                $this->line('There are no samples to load yet: no part has a fixture that builds sample data.');
+                $this->line('No part has a fixture that builds sample data, so there are no samples to load.');
             }
             $this->info('Install complete.');
 

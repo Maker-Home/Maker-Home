@@ -44,7 +44,7 @@ final class PublicIdTest extends TestCase
         $first = $generator->next();
         $second = $generator->next();
 
-        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', $first->value);
+        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}\z/', $first->value);
         $this->assertFalse($first->equals($second));
     }
 
@@ -67,7 +67,7 @@ final class PublicIdTest extends TestCase
 
     public function test_a_malformed_id_is_refused_as_malformed(): void
     {
-        foreach (['', 'short', str_repeat('a', 23), str_repeat('-', 22), str_repeat('a', 21)."\n"] as $text) {
+        foreach (['', 'short', str_repeat('a', 23), str_repeat('-', 22), str_repeat('a', 21)."\n", str_repeat('a', 22)."\n"] as $text) {
             $answer = PublicId::fromText($text);
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::Malformed, $answer->code);

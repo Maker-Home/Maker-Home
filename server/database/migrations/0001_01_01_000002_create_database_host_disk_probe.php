@@ -10,9 +10,8 @@
 
 declare(strict_types=1);
 
-use App\Support\Database\DatabaseHostDiskProbe;
+use App\Services\Database\DiskProbeInstaller;
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
@@ -21,12 +20,6 @@ return new class extends Migration
      */
     public function up(): void
     {
-        $account = DB::selectOne('SELECT rolsuper FROM pg_roles WHERE rolname = current_user');
-        if (! is_object($account) || ($account->rolsuper ?? false) !== true) {
-            return;
-        }
-        foreach (DatabaseHostDiskProbe::installStatements() as $statement) {
-            DB::unprepared($statement);
-        }
+        app(DiskProbeInstaller::class)->install();
     }
 };

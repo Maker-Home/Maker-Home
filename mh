@@ -42,10 +42,13 @@ $front = new Front(
     $catalogue,
     $workplace,
     new Menu(new PromptsPrompter),
-    new UpdateCommand($workplace, $processes, $host, $catalogue, $terminal),
+    new UpdateCommand($workplace, $processes, $terminal),
     new TestCommand($workplace, $host, $terminal, $browserTests),
     $host,
     $terminal,
 );
 
-exit($front->run(array_values(array_slice($argv, 1))));
+/** @var list<string> $words The command line's words, as PHP gives them. */
+$words = $_SERVER['argv'] ?? [];
+
+exit($front->run(array_slice($words, 1)));

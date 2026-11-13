@@ -1,0 +1,142 @@
+{
+    "description": "The cases every caller-address function passes (docs/design.md SEC-54): the server's, and the reference frontend's own. Each case is one request as it reaches the function: the listener the web server named in MH_LISTENER (connector on the tunnel connector's own listener, direct everywhere else), the connection's own address, the headers sent, and who is calling: nobody, a person's token, a key without the permission to state an address, a key with it, or a person's token beside a key with it. The front's address header is the one named in frontAddressHeader, which a test sets the server's setting of the same name to: the server believes no header until that setting is set. expect is the three facts the audit trail and the log keep, and the caller's address that the rate limits count: or refused, with the refusal's code. A frontend's function works out the address it states from its own requests and has no key of its own to judge, so it runs the cases whose caller is nobody.",
+    "frontAddressHeader": "CF-Connecting-IP",
+    "cases": [
+        {
+            "name": "A direct connection speaks for itself",
+            "listener": "direct",
+            "connectionAddress": "198.51.100.7",
+            "headers": {},
+            "caller": "nobody",
+            "expect": {"connectionAddress": "198.51.100.7", "statedAddress": null, "vouchedBy": "none", "callerAddress": "198.51.100.7"}
+        },
+        {
+            "name": "The front's header on a connection that is not the connector's is ignored",
+            "listener": "direct",
+            "connectionAddress": "198.51.100.7",
+            "headers": {"CF-Connecting-IP": "203.0.113.9"},
+            "caller": "nobody",
+            "expect": {"connectionAddress": "198.51.100.7", "statedAddress": null, "vouchedBy": "none", "callerAddress": "198.51.100.7"}
+        },
+        {
+            "name": "A listener the web server did not name is not the connector's",
+            "listener": "",
+            "connectionAddress": "198.51.100.7",
+            "headers": {"CF-Connecting-IP": "203.0.113.9"},
+            "caller": "nobody",
+            "expect": {"connectionAddress": "198.51.100.7", "statedAddress": null, "vouchedBy": "none", "callerAddress": "198.51.100.7"}
+        },
+        {
+            "name": "The front's header on the connector's listener is believed",
+            "listener": "connector",
+            "connectionAddress": "unix:",
+            "headers": {"CF-Connecting-IP": "203.0.113.9"},
+            "caller": "nobody",
+            "expect": {"connectionAddress": "unix:", "statedAddress": "203.0.113.9", "vouchedBy": "front", "callerAddress": "203.0.113.9"}
+        },
+        {
+            "name": "Another front header on the connector's listener is not the front's",
+            "listener": "connector",
+            "connectionAddress": "unix:",
+            "headers": {"X-Forwarded-For": "203.0.113.9"},
+            "caller": "nobody",
+            "expect": {"connectionAddress": "unix:", "statedAddress": null, "vouchedBy": "none", "callerAddress": "unix:"}
+        },
+        {
+            "name": "The front's IPv6 address is written in its canonical form",
+            "listener": "connector",
+            "connectionAddress": "unix:",
+            "headers": {"CF-Connecting-IP": "2001:DB8:0:0:0:0:0:A"},
+            "caller": "nobody",
+            "expect": {"connectionAddress": "unix:", "statedAddress": "2001:db8::a", "vouchedBy": "front", "callerAddress": "2001:db8::a"}
+        },
+        {
+            "name": "A front header that is not an address is refused",
+            "listener": "connector",
+            "connectionAddress": "unix:",
+            "headers": {"CF-Connecting-IP": "203.0.113.9, 198.51.100.7"},
+            "caller": "nobody",
+            "expect": {"refused": "malformed"}
+        },
+        {
+            "name": "An address stated by a key that lacks the permission is ignored",
+            "listener": "direct",
+            "connectionAddress": "192.0.2.10",
+            "headers": {"MH-Caller-Address": "203.0.113.9"},
+            "caller": "keyWithoutPermission",
+            "expect": {"connectionAddress": "192.0.2.10", "statedAddress": null, "vouchedBy": "none", "callerAddress": "192.0.2.10"}
+        },
+        {
+            "name": "An address stated by a frontend's key is believed",
+            "listener": "direct",
+            "connectionAddress": "192.0.2.10",
+            "headers": {"MH-Caller-Address": "203.0.113.9"},
+            "caller": "keyWithPermission",
+            "expect": {"connectionAddress": "192.0.2.10", "statedAddress": "203.0.113.9", "vouchedBy": "frontendKey", "callerAddress": "203.0.113.9"}
+        },
+        {
+            "name": "An address stated beside a person's token by a frontend's key is believed",
+            "listener": "direct",
+            "connectionAddress": "192.0.2.10",
+            "headers": {"MH-Caller-Address": "203.0.113.9"},
+            "caller": "personTokenAndKeyWithPermission",
+            "expect": {"connectionAddress": "192.0.2.10", "statedAddress": "203.0.113.9", "vouchedBy": "frontendKey", "callerAddress": "203.0.113.9"}
+        },
+        {
+            "name": "An address stated with a person's token alone is ignored",
+            "listener": "direct",
+            "connectionAddress": "198.51.100.7",
+            "headers": {"MH-Caller-Address": "203.0.113.9"},
+            "caller": "personToken",
+            "expect": {"connectionAddress": "198.51.100.7", "statedAddress": null, "vouchedBy": "none", "callerAddress": "198.51.100.7"}
+        },
+        {
+            "name": "An address stated with no credential is ignored",
+            "listener": "direct",
+            "connectionAddress": "198.51.100.7",
+            "headers": {"MH-Caller-Address": "203.0.113.9"},
+            "caller": "nobody",
+            "expect": {"connectionAddress": "198.51.100.7", "statedAddress": null, "vouchedBy": "none", "callerAddress": "198.51.100.7"}
+        },
+        {
+            "name": "A frontend's key that states nothing leaves the connection's address",
+            "listener": "direct",
+            "connectionAddress": "192.0.2.10",
+            "headers": {},
+            "caller": "keyWithPermission",
+            "expect": {"connectionAddress": "192.0.2.10", "statedAddress": null, "vouchedBy": "none", "callerAddress": "192.0.2.10"}
+        },
+        {
+            "name": "A frontend's key on the connector's listener states the person's address over the front's",
+            "listener": "connector",
+            "connectionAddress": "unix:",
+            "headers": {"CF-Connecting-IP": "192.0.2.10", "MH-Caller-Address": "203.0.113.9"},
+            "caller": "keyWithPermission",
+            "expect": {"connectionAddress": "unix:", "statedAddress": "203.0.113.9", "vouchedBy": "frontendKey", "callerAddress": "203.0.113.9"}
+        },
+        {
+            "name": "An IPv4 address written inside IPv6 is the IPv4 address",
+            "listener": "direct",
+            "connectionAddress": "::ffff:198.51.100.7",
+            "headers": {"MH-Caller-Address": "::ffff:203.0.113.9"},
+            "caller": "keyWithPermission",
+            "expect": {"connectionAddress": "198.51.100.7", "statedAddress": "203.0.113.9", "vouchedBy": "frontendKey", "callerAddress": "203.0.113.9"}
+        },
+        {
+            "name": "Something that is not an address, stated by a frontend's key, is refused",
+            "listener": "direct",
+            "connectionAddress": "192.0.2.10",
+            "headers": {"MH-Caller-Address": "203.0.113.9:443"},
+            "caller": "keyWithPermission",
+            "expect": {"refused": "malformed"}
+        },
+        {
+            "name": "Something that is not an address, stated by a key that lacks the permission, is ignored",
+            "listener": "direct",
+            "connectionAddress": "192.0.2.10",
+            "headers": {"MH-Caller-Address": "not an address"},
+            "caller": "keyWithoutPermission",
+            "expect": {"connectionAddress": "192.0.2.10", "statedAddress": null, "vouchedBy": "none", "callerAddress": "192.0.2.10"}
+        }
+    ]
+}

@@ -6,8 +6,10 @@ namespace Tests\Unit\Console;
 
 use App\Console\OneOffCommand;
 use App\Console\OneOffRun;
+use App\Contracts\OperatorFacts;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Console\Kernel;
+use Tests\Support\FixedOperatorFacts;
 use Tests\Support\SampleOneOffCommand;
 use Tests\TestCase;
 
@@ -56,6 +58,21 @@ final class OneOffCommandTest extends TestCase
         $this->assertStringContainsString('Write these 1 changes?', $printed);
         $this->assertSame(self::PERSON, $this->onlyRun()->forPerson?->value);
         $this->assertTrue($this->script->runs[0]['wrote']);
+    }
+
+    public function test_on_a_terminal_an_empty_answer_for_the_person_writes_nothing(): void
+    {
+        [$exit, $printed] = $this->runCommand('mh:oneoff:sample-rename', ['label' => 'new', '--dry-run' => 'no'], "\nyes\n");
+
+        $this->assertSame(1, $exit, $printed);
+        $this->assertStringContainsString('A write names the person it is made for: give --for=<person id>. Nothing was done.', $printed);
+        $this->assertSame([], $this->script->runs);
+    }
+
+    public function test_a_write_run_that_names_nobody_cannot_be_made(): void
+    {
+        $this->expectException(\LogicException::class);
+        new OneOffRun(false, null);
     }
 
     public function test_on_a_terminal_not_confirming_writes_nothing(): void
@@ -120,12 +137,15 @@ final class OneOffCommandTest extends TestCase
     }
 
     /**
-     * Register the sample script with this test's application.
+     * Register the sample script with this test's application, run from a terminal the test names, so
+     * that a write's actor does not hang on where the suite itself runs.
      */
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
+
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('test-host', 'operator'));
 
         $this->script = new SampleOneOffCommand;
         $this->app->make(Kernel::class)->registerCommand($this->script);

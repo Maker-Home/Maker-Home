@@ -8,6 +8,8 @@ use App\Contracts\PermissionAnswer;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
+use App\Services\Contract\DeclaredTypes;
+use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +23,9 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * An operation returns a resource, null, or a {@see Refusal}. A resource is a `final readonly` class
  * whose public typed properties are the answer's fields, in their order: a string, number, boolean or
  * null as it is, a backed enum as its value, a {@see PublicId} as its text, a moment in UTC ISO 8601, a
- * list item by item, and another resource as an object. A resource that is one person's record
+ * list item by item, a map (`array<string, T>`) as an object of its values, empty or not, and another
+ * resource as an object, empty or not. A null field marked {@see MayBeLeftOut} is left out. A resource
+ * that is one person's record
  * ({@see PersonRecordAnswer}) carries a {@see Visibility} on every field, and a field leaves only when
  * the permission function says the caller may see its class for that person; a nested record is judged
  * for its own person. Null is an answer with no body, 204 unless the operation declares otherwise. A
@@ -35,8 +39,9 @@ final readonly class AnswerWriter
 
     /**
      * @param  PermissionAnswer  $permissions  Says which visibility classes the caller may see.
+     * @param  DeclaredTypes  $types  Reads a field's doc type, which says whether an array is a map.
      */
-    public function __construct(private PermissionAnswer $permissions) {}
+    public function __construct(private PermissionAnswer $permissions, private DeclaredTypes $types = new DeclaredTypes) {}
 
     /**
      * The answer to a request.
@@ -61,7 +66,7 @@ final readonly class AnswerWriter
             throw new \LogicException('An operation returns a resource, null or a refusal, and this one returned a '.get_debug_type($result).'.');
         }
 
-        return new JsonResponse(json_encode($this->fields($result, Caller::of($request)), self::JSON_FLAGS), 200, [], 0, true);
+        return new JsonResponse(json_encode((object) $this->fields($result, Caller::of($request)), self::JSON_FLAGS), 200, [], 0, true);
     }
 
     /**
@@ -92,7 +97,13 @@ final readonly class AnswerWriter
             if ($declared !== null && ! in_array($declared, $visible ?? [], true)) {
                 continue;
             }
-            $fields[$property->getName()] = $this->value($property->getValue($resource), $caller);
+            $value = $property->getValue($resource);
+            if ($value === null && $property->getAttributes(MayBeLeftOut::class) !== []) {
+                continue;
+            }
+            $fields[$property->getName()] = is_array($value) && $this->declaresMap($property)
+                ? (object) array_map(fn (mixed $item): mixed => $this->value($item, $caller), $value)
+                : $this->value($value, $caller);
         }
 
         return $fields;
@@ -114,11 +125,41 @@ final readonly class AnswerWriter
             $value instanceof PublicId => $value->value,
             $value instanceof \DateTimeInterface => \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
             is_array($value) && array_is_list($value) => array_map(fn (mixed $item): mixed => $this->value($item, $caller), $value),
-            is_array($value) => throw new \LogicException("An answer's array is a list; a set of named fields is a resource class."),
+            is_array($value) => (object) array_map(fn (mixed $item): mixed => $this->value($item, $caller), $value),
             $value instanceof \UnitEnum => throw new \LogicException('An answer carries a backed enum, never a pure one.'),
-            is_object($value) => $this->fields($value, $caller),
+            is_object($value) => (object) $this->fields($value, $caller),
             default => throw new \LogicException('An answer cannot carry a '.get_debug_type($value).'.'),
         };
+    }
+
+    /**
+     * Whether a property's doc type declares it a map, `array<string, T>`, which is an object even when
+     * it is empty; a nested array that is not a list is written as an object whatever it declares.
+     *
+     * @param  \ReflectionProperty  $property  The property.
+     */
+    private function declaresMap(\ReflectionProperty $property): bool
+    {
+        $doc = $this->types->property($property);
+        $constructor = $property->getDeclaringClass()->getConstructor();
+        if ($doc === null && $constructor !== null && $property->isPromoted()) {
+            $doc = $this->types->parameter($constructor, $property->getName());
+        }
+        if ($doc === null) {
+            return false;
+        }
+        try {
+            $union = $this->types->parse($doc['type'], $property->getDeclaringClass());
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
+        foreach ($union as $type) {
+            if ($type->name === 'array' && count($type->arguments) === 2) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

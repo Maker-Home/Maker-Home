@@ -6,6 +6,7 @@ namespace Tests;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\TraceRequest;
+use App\Services\Contract\AnswerSchemaCheck;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use Illuminate\Http\Request;
@@ -22,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  * operation declares (200 with a body, 204 without, unless it declares another) and a body that is a
  * JSON object. A refusal is exactly the one envelope, with a code from the catalogue that the operation
  * can answer and the status that code's kind gives. A failure is the same envelope with its own code.
- * The contract generator adds the check of each answer against the operation's schema.
+ * Each answer is also checked against the schema the contract gives its operation.
  */
 abstract class ApiTestCase extends TestCase
 {
@@ -64,6 +65,9 @@ abstract class ApiTestCase extends TestCase
         $declaration = $route instanceof Route && $operations->isOperation($route) ? $operations->read($route) : null;
         $status = $response->getStatusCode();
         $content = (string) $response->getContent();
+        if ($route instanceof Route && $declaration !== null) {
+            $this->assertSame([], $this->app->make(AnswerSchemaCheck::class)->problems($route, $status, $content), 'The answer is what its operation declares in the contract.');
+        }
 
         if ($status >= 200 && $status < 300) {
             $this->assertNotNull($declaration, 'Only an operation answers with a success.');

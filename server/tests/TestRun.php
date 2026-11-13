@@ -20,8 +20,9 @@ namespace Tests;
  *   that needs it starts ({@see TestCase}).
  *
  * Nothing a run makes outlives it. The run holds a lock for its whole life: an exclusive file lock on
- * `run.lock` in its temp directory, and, once it has a database, a PostgreSQL advisory lock of its name
- * on a connection of its own. The operating system and the database server drop both the moment the
+ * `run.lock` in its temp directory, taken before the directory has the run's name and let go only once
+ * the directory is gone, and, once it has a database, a PostgreSQL advisory lock of its name on a
+ * connection of its own. The operating system and the database server drop both the moment the
  * process dies, however it dies. So when a run ends, short of being killed, it drops its database and
  * removes its directory; and a run that was killed is cleared by the next run to start: a directory or a
  * database of the prefix whose lock can be taken has no living owner, and the reaper takes the lock
@@ -38,6 +39,9 @@ final class TestRun
 
     /** The prefix of a run kept with MH_TEST_KEEP. */
     public const string KEEP_PREFIX = 'mh_testkeep_';
+
+    /** The prefix a run's directory has while it is made and locked, which the reaper never looks at. */
+    private const string STARTING_PREFIX = 'mh_teststart_';
 
     /** The lock file inside each run's temp directory. */
     private const string LOCK_FILE = 'run.lock';
@@ -91,8 +95,11 @@ final class TestRun
 
         self::reapDirectories($base);
 
+        // Made and locked under a name the reaper never looks at, and only then given the run's name, so
+        // another run's reaper can never find the directory unlocked.
         $directory = $base.'/'.$name;
-        if (! mkdir($directory, 0700)) {
+        $starting = $base.'/'.self::STARTING_PREFIX.substr($name, strlen($keep ? self::KEEP_PREFIX : self::PREFIX));
+        if (! mkdir($starting, 0700)) {
             throw new \RuntimeException('The test run could not make its temp directory '.$directory.'.');
         }
         $database = [];
@@ -100,7 +107,10 @@ final class TestRun
             $database[$variableName] = (string) getenv($variableName);
         }
         $run = new self($name, $directory, $keep, $publishedLog, $database);
-        $run->directoryLock = $run->lockDirectory($directory);
+        $run->directoryLock = $run->lockDirectory($starting);
+        if (! rename($starting, $directory)) {
+            throw new \RuntimeException('The test run could not name its temp directory '.$directory.'.');
+        }
 
         putenv('TMPDIR='.$directory);
         if (rtrim(sys_get_temp_dir(), '/') !== $directory) {
@@ -258,9 +268,10 @@ final class TestRun
             }
             $this->databaseLock = null;
         }
+        // Removed while still locked, so another run's reaper never takes it for a dead run's half way.
+        self::removeTree($this->temporaryDirectory);
         $this->directoryLock?->flock(LOCK_UN);
         $this->directoryLock = null;
-        self::removeTree($this->temporaryDirectory);
     }
 
     /**
@@ -363,13 +374,17 @@ final class TestRun
         if (! is_dir($directory) || is_link($directory)) {
             return;
         }
-        $entries = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST,
-        );
-        foreach ($entries as $entry) {
-            /** @var \SplFileInfo $entry */
-            $entry->isDir() && ! $entry->isLink() ? @rmdir($entry->getPathname()) : @unlink($entry->getPathname());
+        try {
+            $entries = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST,
+            );
+            foreach ($entries as $entry) {
+                /** @var \SplFileInfo $entry */
+                $entry->isDir() && ! $entry->isLink() ? @rmdir($entry->getPathname()) : @unlink($entry->getPathname());
+            }
+        } catch (\UnexpectedValueException) {
+            // Another process removed part of the tree under the walk; what is left goes below or at the next run.
         }
         @rmdir($directory);
     }

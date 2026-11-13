@@ -28,7 +28,7 @@ final readonly class TestCommand
      * @param  Workplace  $workplace  Where PHPUnit runs.
      * @param  HostFacts  $host  Whether this PHP has a coverage driver.
      * @param  Terminal  $terminal  Where the front writes.
-     * @param  ?BrowserTestRunner  $browserTests  The browser stage, once it is built.
+     * @param  ?BrowserTestRunner  $browserTests  The browser stage, or null where there is none.
      */
     public function __construct(
         private Workplace $workplace,
@@ -151,7 +151,7 @@ final readonly class TestCommand
     private function browser(array $arguments): int
     {
         if ($this->browserTests === null) {
-            $this->terminal->error('mh test e2e: the browser tests are not built yet.');
+            $this->terminal->error('mh test e2e: this checkout has no browser stage.');
 
             return ExitCode::Error->value;
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Audit;
 
+use App\Services\Audit\MigrationWindow;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
@@ -14,9 +15,18 @@ use Illuminate\Support\Facades\Schema;
 final class AuditTestTables
 {
     /**
-     * Make the tables unless the run has them already.
+     * Make the tables unless the run has them already, as a migration's work, since the write guard lets
+     * a schema statement through nowhere else.
      */
     public static function ensure(): void
+    {
+        app(MigrationWindow::class)->during(self::make(...));
+    }
+
+    /**
+     * Make each table the run does not have yet.
+     */
+    private static function make(): void
     {
         if (! Schema::hasTable('audit_test_things')) {
             Schema::create('audit_test_things', function (Blueprint $table): void {

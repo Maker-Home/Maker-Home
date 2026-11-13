@@ -15,12 +15,12 @@ enum StatementKind: string
     /** Writes rows of the tables it names. */
     case Write = 'write';
 
-    /** Transaction control, settings, locks: changes no row. */
+    /** Settings and locks for the session: changes no row. */
     case Control = 'control';
 
-    /** Changes the schema: CREATE, ALTER, DROP and the like. */
+    /** Changes the schema: CREATE, ALTER, DROP and the like. Passes only in a migration. */
     case Schema = 'schema';
 
-    /** May write, but the text does not say what: DO, CALL, EXECUTE, or anything not recognised. */
+    /** May write, but the text does not say what: DO, CALL, EXECUTE, transaction control, or anything not recognised. */
     case Opaque = 'opaque';
 }

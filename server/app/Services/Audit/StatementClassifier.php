@@ -19,14 +19,31 @@ use App\Support\Audit\WriteTarget;
  * them is never read as SQL; the text is split into statements at each `;`; and each statement is
  * searched for every place a table is written: INSERT INTO, UPDATE (not FOR UPDATE, DO UPDATE SET or
  * THEN UPDATE SET), DELETE FROM, MERGE INTO, TRUNCATE with its list, COPY ... FROM, and SELECT ... INTO.
- * So a write inside a WITH, an EXPLAIN ANALYZE or a PREPARE is found too.
+ * So a write inside a WITH or a PREPARE is found too. An EXPLAIN is classed as the statement it
+ * explains, past its options, so an explained CREATE is schema and an explained EXECUTE opaque.
+ *
+ * A schema statement (CREATE, ALTER, DROP and the like) is schema, but one that creates something from
+ * a query (`CREATE TABLE ... AS`, `CREATE MATERIALIZED VIEW ... AS`) is also searched from its first AS,
+ * and is classed by what that query writes: a writing WITH there makes it a write of the tables it names.
+ * The rest of a schema statement is not searched, since `ON UPDATE CASCADE` or `BEFORE UPDATE ON` there
+ * are not writes.
  *
  * It fails closed. A statement it cannot read is opaque: DO, CALL and EXECUTE, whose writes the text
- * does not show; a first word it does not know; a write whose table it cannot name; an unterminated
- * literal or comment. A function called from a SELECT that writes is the one write it cannot see.
+ * does not show; a statement of transaction control (BEGIN, COMMIT, SAVEPOINT and the rest), since
+ * sent as text it would move the transaction under the audit path's feet, while Laravel's own
+ * transactions never come this way; a TRUNCATE ... CASCADE, which empties every table that refers to
+ * the ones it names; a first word it does not know; a write whose table it cannot name, or whose table
+ * is named in a schema other than `public`; an unterminated literal or comment; and a plain string
+ * (bare, or after any word but E, as in N'..' or a type name's text'..') holding a backslash before a
+ * quote, which ends elsewhere when a session turns
+ * `standard_conforming_strings` off.
  *
- * What it has read is kept by text, up to a thousand texts, since the query builder sends the same few
- * texts again and again.
+ * Two writes no text shows: a function called from a SELECT that writes, and the rows that a foreign
+ * key's action changes. The second is ruled out where it matters, since no record table has a foreign
+ * key that acts by itself (the tests' census fails one).
+ *
+ * What it has read is kept by text, up to a thousand texts unless told otherwise, since the query
+ * builder sends the same few texts again and again.
  */
 final class StatementClassifier
 {
@@ -43,7 +60,10 @@ final class StatementClassifier
     private const array WRITE_WORDS = ['insert', 'update', 'delete', 'merge', 'truncate'];
 
     /** The first words of a statement that changes no row. */
-    private const array CONTROL_WORDS = ['begin', 'start', 'commit', 'end', 'rollback', 'abort', 'savepoint', 'release', 'set', 'reset', 'show', 'lock', 'listen', 'unlisten', 'notify', 'discard', 'deallocate', 'checkpoint', 'load'];
+    private const array CONTROL_WORDS = ['set', 'reset', 'show', 'lock', 'listen', 'unlisten', 'notify', 'discard', 'deallocate', 'checkpoint', 'load'];
+
+    /** The first words of a statement of transaction control, which is opaque when sent as text. */
+    private const array TRANSACTION_WORDS = ['begin', 'start', 'commit', 'end', 'rollback', 'abort', 'savepoint', 'release'];
 
     /** The first words of a statement that changes the schema. */
     private const array SCHEMA_WORDS = ['create', 'alter', 'drop', 'comment', 'grant', 'revoke', 'reindex', 'vacuum', 'analyze', 'analyse', 'cluster', 'refresh', 'security', 'import', 'reassign'];
@@ -51,11 +71,16 @@ final class StatementClassifier
     /** The words before UPDATE that make it a row lock or an action of another statement, not a statement. */
     private const array NOT_AN_UPDATE_AFTER = ['for', 'key', 'do', 'then'];
 
-    /** How many texts are kept. */
+    /** How many texts are kept, unless told otherwise. */
     private const int KEPT = 1000;
 
     /** @var array<string, StatementTargets> What each text kept was found to do. */
     private array $known = [];
+
+    /**
+     * @param  int  $kept  How many texts are kept before the kept answers are forgotten.
+     */
+    public function __construct(private readonly int $kept = self::KEPT) {}
 
     /**
      * What a text does.
@@ -70,7 +95,7 @@ final class StatementClassifier
         if (isset($this->known[$sql])) {
             return $this->known[$sql];
         }
-        if (count($this->known) >= self::KEPT) {
+        if (count($this->known) >= $this->kept) {
             $this->known = [];
         }
 
@@ -135,13 +160,24 @@ final class StatementClassifier
         } elseif ($type !== 'word') {
             return new StatementTargets(StatementKind::Opaque);
         }
+        if (in_array($first, self::TRANSACTION_WORDS, true) || ($first === 'prepare' && ($tokens[1][1] ?? '') === 'transaction')) {
+            return new StatementTargets(StatementKind::Opaque);
+        }
+        if ($first === 'explain') {
+            $explained = $this->explained($tokens);
+
+            return $explained === [] ? new StatementTargets(StatementKind::Opaque) : $this->statement($explained);
+        }
         if (in_array($first, self::CONTROL_WORDS, true)) {
             return new StatementTargets(StatementKind::Control);
         }
         if (in_array($first, self::SCHEMA_WORDS, true)) {
-            return new StatementTargets(StatementKind::Schema);
+            return $first === 'create' ? $this->created($tokens) : new StatementTargets(StatementKind::Schema);
         }
         if (! in_array($first, self::DATA_WORDS, true)) {
+            return new StatementTargets(StatementKind::Opaque);
+        }
+        if ($first === 'truncate' && in_array(['word', 'cascade'], $tokens, true)) {
             return new StatementTargets(StatementKind::Opaque);
         }
         $targets = $this->writeTargets($tokens);
@@ -150,6 +186,56 @@ final class StatementClassifier
         }
 
         return $targets === [] ? new StatementTargets(StatementKind::Read) : new StatementTargets(StatementKind::Write, $targets);
+    }
+
+    /**
+     * The statement an EXPLAIN shows, past its options: a list in brackets, or the words ANALYZE and
+     * VERBOSE. With ANALYZE it is run, so it is classed by its own first word like any other.
+     *
+     * @param  non-empty-list<array{0: string, 1: string}>  $tokens  The EXPLAIN's tokens.
+     * @return list<array{0: string, 1: string}> The explained statement's tokens; none when there is none.
+     */
+    private function explained(array $tokens): array
+    {
+        $index = 1;
+        if (($tokens[1] ?? null) === ['punct', '(']) {
+            $depth = 0;
+            for ($count = count($tokens); $index < $count; $index++) {
+                $depth += match ($tokens[$index]) {
+                    ['punct', '('] => 1,
+                    ['punct', ')'] => -1,
+                    default => 0,
+                };
+                if ($depth === 0) {
+                    break;
+                }
+            }
+            $index++;
+        }
+        while (isset($tokens[$index]) && $tokens[$index][0] === 'word' && in_array($tokens[$index][1], ['analyze', 'analyse', 'verbose'], true)) {
+            $index++;
+        }
+
+        return array_slice($tokens, $index);
+    }
+
+    /**
+     * A CREATE statement: schema, unless what it creates from a query, read from its first AS, writes.
+     *
+     * @param  non-empty-list<array{0: string, 1: string}>  $tokens  Its tokens.
+     */
+    private function created(array $tokens): StatementTargets
+    {
+        $as = array_search(['word', 'as'], $tokens, true);
+        if ($as === false) {
+            return new StatementTargets(StatementKind::Schema);
+        }
+        $targets = $this->writeTargets(array_slice($tokens, $as + 1));
+        if ($targets === null) {
+            return new StatementTargets(StatementKind::Opaque);
+        }
+
+        return $targets === [] ? new StatementTargets(StatementKind::Schema) : new StatementTargets(StatementKind::Write, $targets);
     }
 
     /**
@@ -219,11 +305,12 @@ final class StatementClassifier
         while (isset($tokens[$index]) && $tokens[$index][0] === 'word' && in_array($tokens[$index][1], ['only', ...$skipped], true)) {
             $index++;
         }
-        $name = null;
+        $parts = [];
         while (isset($tokens[$index]) && in_array($tokens[$index][0], ['word', 'ident'], true)) {
-            $name = $tokens[$index][1];
+            $parts[] = $tokens[$index][1];
             if (($tokens[$index + 1] ?? null) !== ['punct', '.']) {
-                return [$name, $index + 1];
+                // A name qualified with any schema but public is not one the guard can match to a table.
+                return count($parts) === 1 || (count($parts) === 2 && strtolower($parts[0]) === 'public') ? [$parts[count($parts) - 1], $index + 1] : null;
             }
             $index += 2;
         }
@@ -304,18 +391,20 @@ final class StatementClassifier
             if (ctype_space($character)) {
                 $position++;
             } elseif ($pair === '--') {
-                $end = strpos($sql, "\n", $position);
-                $position = $end === false ? $length : $end + 1;
+                // PostgreSQL ends the comment at a carriage return as at a line feed.
+                $position += strcspn($sql, "\r\n", $position);
             } elseif ($pair === '/*') {
                 $position = $this->afterBlockComment($sql, $position);
                 if ($position === null) {
                     return null;
                 }
             } elseif ($character === "'") {
-                $position = $this->afterQuoted($sql, $position, "'", false);
-                if ($position === null) {
+                $end = $this->afterQuoted($sql, $position, "'", false);
+                // A backslash before a quote ends the string elsewhere once standard_conforming_strings is off.
+                if ($end === null || str_contains(substr($sql, $position, $end - $position), "\\'")) {
                     return null;
                 }
+                $position = $end;
                 $tokens[] = ['literal', "''"];
             } elseif ($character === '"') {
                 $end = $this->afterQuoted($sql, $position, '"', false);
@@ -325,7 +414,7 @@ final class StatementClassifier
                 $tokens[] = ['ident', str_replace('""', '"', substr($sql, $position + 1, $end - $position - 2))];
                 $position = $end;
             } elseif ($character === '$') {
-                if (preg_match('/\G\$([A-Za-z_][A-Za-z0-9_]*)?\$/', $sql, $match, 0, $position) === 1) {
+                if (preg_match('/\G\$([A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*)?\$/', $sql, $match, 0, $position) === 1) {
                     $end = strpos($sql, $match[0], $position + strlen($match[0]));
                     if ($end === false) {
                         return null;
@@ -339,10 +428,13 @@ final class StatementClassifier
             } elseif (preg_match('/\G[A-Za-z_\x80-\xff][A-Za-z0-9_$\x80-\xff]*/', $sql, $match, 0, $position) === 1) {
                 $position += strlen($match[0]);
                 if (($sql[$position] ?? '') === "'") {
-                    $position = $this->afterQuoted($sql, $position, "'", strtolower($match[0]) === 'e');
-                    if ($position === null) {
+                    $escaped = strtolower($match[0]) === 'e';
+                    $end = $this->afterQuoted($sql, $position, "'", $escaped);
+                    // A string after any other word (n'..', text'..') is a plain string, read as one.
+                    if ($end === null || (! $escaped && str_contains(substr($sql, $position, $end - $position), "\\'"))) {
                         return null;
                     }
+                    $position = $end;
                     $tokens[] = ['literal', "''"];
                 } else {
                     $tokens[] = ['word', strtolower($match[0])];

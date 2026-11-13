@@ -67,7 +67,7 @@ final readonly class PublicId
      */
     public static function fromText(string $text): self|Refusal
     {
-        if (preg_match('/^[0-9A-Za-z]{'.self::LENGTH.'}$/', $text) !== 1) {
+        if (preg_match('/^[0-9A-Za-z]{'.self::LENGTH.'}\z/', $text) !== 1) {
             return new Refusal(
                 RefusalCode::Malformed,
                 'That id is not one this system gives out.',

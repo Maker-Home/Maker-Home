@@ -47,16 +47,47 @@ final class StatementClassifierTest extends TestCase
             'a copy of a query' => ['COPY (SELECT * FROM people) TO STDOUT', StatementKind::Read, []],
             'a select into' => ['SELECT * INTO TEMP copied FROM people', StatementKind::Write, ['insert copied']],
             'explain analyze runs it' => ['EXPLAIN ANALYZE DELETE FROM people', StatementKind::Write, ['delete people']],
+            'explain with options in brackets' => ['EXPLAIN (ANALYZE, BUFFERS) UPDATE people SET a = 1', StatementKind::Write, ['update people']],
+            'explain of a read' => ['EXPLAIN SELECT * FROM people', StatementKind::Read, []],
+            'an explained table made' => ['EXPLAIN ANALYZE CREATE TABLE copy_of_people AS SELECT * FROM people', StatementKind::Schema, []],
+            'an explained prepared statement run' => ['EXPLAIN ANALYZE EXECUTE gone', StatementKind::Opaque, []],
+            'an explained cursor' => ['EXPLAIN DECLARE c CURSOR FOR SELECT 1', StatementKind::Opaque, []],
+            'an explain of nothing' => ['EXPLAIN ANALYZE', StatementKind::Opaque, []],
             'a prepared write' => ['PREPARE wipe AS DELETE FROM people', StatementKind::Write, ['delete people']],
             'a second statement' => ['SELECT 1; DELETE FROM people', StatementKind::Write, ['delete people']],
             'a dollar-quoted string' => ['SELECT $x$ delete from people $x$', StatementKind::Read, []],
             'an escape string' => ["SELECT E'it\\'s; delete from people'", StatementKind::Read, []],
-            'a transaction' => ['BEGIN', StatementKind::Control, []],
-            'a savepoint' => ['SAVEPOINT trans2', StatementKind::Control, []],
+            'a transaction begun as text' => ['BEGIN', StatementKind::Opaque, []],
+            'a savepoint made as text' => ['SAVEPOINT trans2', StatementKind::Opaque, []],
+            'a savepoint released as text' => ['RELEASE SAVEPOINT trans2', StatementKind::Opaque, []],
+            'a commit as text' => ['COMMIT', StatementKind::Opaque, []],
+            'a commit after a write' => ['DELETE FROM jobs; COMMIT', StatementKind::Opaque, []],
+            'a prepared transaction' => ["PREPARE TRANSACTION 'held'", StatementKind::Opaque, []],
             'a lock' => ['LOCK TABLE people IN SHARE MODE', StatementKind::Control, []],
             'a setting' => ["SET LOCAL lock_timeout = '1s'", StatementKind::Control, []],
             'a table made' => ['create table "people" ("id" bigserial primary key)', StatementKind::Schema, []],
             'a table dropped' => ['DROP TABLE people', StatementKind::Schema, []],
+            'a table made from a read' => ['CREATE TABLE copied AS SELECT * FROM people', StatementKind::Schema, []],
+            'a table made from a deleting query' => ['CREATE TABLE t AS WITH d AS (DELETE FROM people RETURNING *) SELECT * FROM d', StatementKind::Write, ['delete people']],
+            'a temporary table made from an updating query' => ['CREATE TEMP TABLE t AS WITH d AS (UPDATE people SET a = 1 RETURNING *) SELECT * FROM d', StatementKind::Write, ['update people']],
+            'a view made from a deleting query' => ['CREATE MATERIALIZED VIEW v AS WITH d AS (DELETE FROM people RETURNING *) SELECT * FROM d', StatementKind::Write, ['delete people']],
+            'a foreign key with actions is no write' => ['create table "links" ("p" bigint references "people" on update cascade on delete cascade)', StatementKind::Schema, []],
+            'a trigger is no write' => ['CREATE TRIGGER t BEFORE UPDATE ON people FOR EACH ROW EXECUTE FUNCTION f()', StatementKind::Schema, []],
+            'a function body is no write' => ['CREATE FUNCTION f() RETURNS void AS $$ DELETE FROM people $$ LANGUAGE sql', StatementKind::Schema, []],
+            'a column changed with an expression' => ["ALTER TABLE people ALTER COLUMN a TYPE text USING ''", StatementKind::Schema, []],
+            'a truncate that cascades' => ['TRUNCATE jobs CASCADE', StatementKind::Opaque, []],
+            'a truncate that restricts' => ['TRUNCATE jobs RESTRICT', StatementKind::Write, ['truncate jobs']],
+            'a comment ended by a carriage return in a with' => ["WITH a AS (SELECT 1) --\rDELETE FROM people", StatementKind::Write, ['delete people']],
+            'a comment ended by a carriage return' => ["--\rDELETE FROM people", StatementKind::Write, ['delete people']],
+            'a second statement after a carriage return' => ["SELECT 1 --\r; DELETE FROM people", StatementKind::Write, ['delete people']],
+            'a comment ended by a carriage return and a line feed' => ["SELECT 1 --\r\nDELETE FROM people", StatementKind::Write, ['delete people']],
+            'a name in another schema' => ['DELETE FROM other.people', StatementKind::Opaque, []],
+            'a name in the temporary schema' => ['INSERT INTO pg_temp.people VALUES (1)', StatementKind::Opaque, []],
+            'a backslash before a quote in a plain string' => ["SELECT 'a\\' AS b, ' ; DELETE FROM people; --'", StatementKind::Opaque, []],
+            'a backslash before a quote in a typed string' => ["SELECT text'a\\'' ; DELETE FROM people; --'", StatementKind::Opaque, []],
+            'a backslash before a quote in a national string' => ["SELECT n'a\\'' ; DELETE FROM people; --'", StatementKind::Opaque, []],
+            'a typed string' => ["SELECT text'a; delete from people'", StatementKind::Read, []],
+            'a dollar-quote tag with a letter beyond ASCII' => ['SELECT $é$ delete from people $é$', StatementKind::Read, []],
             'an anonymous block' => ['DO $$ BEGIN DELETE FROM people; END $$', StatementKind::Opaque, []],
             'a procedure' => ['CALL tidy()', StatementKind::Opaque, []],
             'a prepared statement run' => ['EXECUTE wipe', StatementKind::Opaque, []],
@@ -78,11 +109,23 @@ final class StatementClassifierTest extends TestCase
         $this->assertSame($targets, array_map(static fn (WriteTarget $target): string => $target->verb->value.' '.$target->table, $found->targets));
     }
 
-    public function test_the_same_text_is_answered_the_same_the_second_time(): void
+    public function test_the_same_text_is_answered_from_what_was_kept_the_second_time(): void
     {
         $classifier = new StatementClassifier;
         $sql = 'delete from "people" where "id" = ?';
 
-        $this->assertEquals($classifier->classify($sql), $classifier->classify($sql));
+        $this->assertSame($classifier->classify($sql), $classifier->classify($sql));
+    }
+
+    public function test_past_the_limit_the_kept_answers_are_forgotten_and_read_again(): void
+    {
+        $classifier = new StatementClassifier(1);
+        $first = $classifier->classify('delete from "people"');
+        $classifier->classify('delete from "cards"');
+
+        $again = $classifier->classify('delete from "people"');
+
+        $this->assertNotSame($first, $again);
+        $this->assertEquals($first, $again);
     }
 }

@@ -13,17 +13,22 @@ return [
     'connections' => [
         'pgsql' => [
             'driver' => 'pgsql',
-            'host' => env('MH_DB_HOSTNAME', '127.0.0.1'),
+            // No fallback: a host missing one is stopped at boot with its name (App\Providers\SupportServiceProvider).
+            'host' => env('MH_DB_HOSTNAME'),
             'port' => env('MH_DB_PORT', '5432'),
-            'database' => env('MH_DB', 'makerhome'),
-            'username' => env('MH_DB_USERNAME', 'makerhome'),
-            'password' => env('MH_DB_PASSWORD', ''),
+            'database' => env('MH_DB'),
+            'username' => env('MH_DB_USERNAME'),
+            'password' => env('MH_DB_PASSWORD'),
             'charset' => 'utf8',
             'prefix' => '',
             'prefix_indexes' => true,
-            // A query's bound values never reach an exception message, which may be logged (LOG-3).
+            // A query's bound values never reach an exception message. PostgreSQL's own message can still
+            // carry a row's values (its DETAIL line), so a failure is stored and logged as
+            // App\Support\Database\DatabaseFailure describes it (LOG-3).
             'mask_bindings_in_exception_messages' => true,
             'search_path' => 'public',
+            // Every session reads and writes moments in UTC, whatever the server's own zone is.
+            'timezone' => 'UTC',
             'sslmode' => 'prefer',
         ],
     ],

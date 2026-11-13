@@ -1,0 +1,213 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Contract;
+
+use App\Services\Contract\ClientGenerator;
+use App\Services\Contract\ContractFiles;
+use App\Services\Contract\ContractGenerator;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Process;
+use Tests\TestCase;
+use Tests\Unit\Contract\Samples\SampleSketches;
+
+/**
+ * The reference frontend's client is generated from the contract (docs/design.md API-1, R45): the
+ * committed files are what the generator writes, each obeys the standards' typing rules, and the client
+ * calls each operation through its transport and reads its answer as typed values.
+ */
+final class ClientGeneratorTest extends TestCase
+{
+    public function test_the_committed_client_is_what_the_contract_generates(): void
+    {
+        $files = $this->app->make(ContractFiles::class);
+        $folder = sys_get_temp_dir().'/client-'.bin2hex(random_bytes(6));
+
+        $this->app->make(ClientGenerator::class)->write(ContractFiles::read($files->contractPath()), $folder);
+
+        $generated = $this->texts($folder);
+        $committed = $this->texts($files->clientFolder());
+        $this->assertSame(array_keys($generated), array_keys($committed), 'mh api generate --client writes the client again.');
+        foreach ($generated as $name => $text) {
+            $this->assertSame($text, $committed[$name], "{$name} is as generated.");
+        }
+    }
+
+    public function test_every_generated_file_is_typed_and_parses(): void
+    {
+        $files = $this->app->make(ContractFiles::class);
+        $client = $this->app->make(ClientGenerator::class)->files(ContractFiles::read($files->contractPath()));
+
+        $this->assertArrayHasKey('ApiClient.php', $client);
+        $this->assertArrayHasKey('ApiTransport.php', $client);
+        foreach ($client as $name => $text) {
+            $this->assertStringStartsWith("<?php\n\ndeclare(strict_types=1);\n\nnamespace App\\ApiClient;\n", $text, $name);
+            $tokens = token_get_all($text, TOKEN_PARSE);
+            foreach ($tokens as $index => $token) {
+                if (is_array($token) && $token[0] === T_FUNCTION) {
+                    $this->assertTrue($this->hasDocComment($tokens, $index), "{$name}: the function on line {$token[2]} has a doc comment.");
+                }
+            }
+        }
+    }
+
+    public function test_a_client_is_written_from_a_contract_the_code_generates(): void
+    {
+        $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame())));
+
+        $client = $this->app->make(ClientGenerator::class)->files($contract);
+
+        foreach ($client as $name => $text) {
+            $this->assertNotSame([], token_get_all($text, TOKEN_PARSE), "{$name} parses.");
+        }
+        $this->assertStringContainsString('public function makeSketch(MakeSketchRequest $body, ?string $idempotencyKey = null): SketchAnswer|Refusal', $client['ApiClient.php']);
+        $this->assertStringContainsString('public function listSketches(?SketchKind $kind = null, ?string $search = null, ?bool $shared = null, ?string $cursor = null, ?int $limit = null): SketchAnswerList|Refusal', $client['ApiClient.php']);
+        $this->assertStringContainsString('public function receiveSketchNotice(string $body, string $contentType): true|Refusal', $client['ApiClient.php']);
+        $this->assertStringContainsString('public string|null|Omitted $note = Omitted::Field,', $client['MakeSketchRequest.php']);
+        $this->assertStringContainsString('public MakeSketchRequestPlace|Omitted $place = Omitted::Field,', $client['MakeSketchRequest.php']);
+        $this->assertStringContainsString('public ?SketchOwner $owner,', $client['SketchAnswer.php']);
+        $this->assertStringContainsString("case Draft = 'draft';", $client['SketchKind.php']);
+        $this->assertStringContainsString("\$query['shared'] = \$shared ? 'true' : 'false';", $client['ApiClient.php'], 'A query boolean as the contract writes it.');
+        $this->assertStringContainsString('public SketchKind|string $kind,', $client['SketchAnswer.php'], 'An answer keeps a value it does not know.');
+        $this->assertStringContainsString('kind: Decode::case(SketchKind::class, Decode::asString(Decode::field($data, \'kind\'))),', $client['MakeSketchRequest.php']);
+    }
+
+    public function test_the_client_calls_through_its_transport_and_reads_typed_answers(): void
+    {
+        $folder = $this->app->make(ContractFiles::class)->clientFolder();
+        $script = sys_get_temp_dir().'/clientRound-'.bin2hex(random_bytes(6)).'.php';
+        file_put_contents($script, $this->roundTrip($folder));
+
+        $result = Process::run([PHP_BINARY, $script]);
+
+        $this->assertSame('', $result->errorOutput());
+        $this->assertSame(0, $result->exitCode(), $result->output());
+        $this->assertSame([
+            'list' => ['GET', '/api/v1/blockedAddresses', ['limit' => '5'], null],
+            'listAnswer' => ['App\\ApiClient\\BlockedAddressList', 'App\\ApiClient\\BlockedAddress', '203.0.113.0/24', 'DateTimeImmutable', null, 'next'],
+            'block' => ['POST', '/api/v1/blockedAddresses', [], ['range' => '203.0.113.0/24', 'reason' => 'Too many tries.']],
+            'blockAnswer' => 'App\\ApiClient\\BlockedAddress',
+            'unblock' => ['DELETE', '/api/v1/blockedAddresses/Kq7mZx2NvR9tLb4WpY8sHd', [], null],
+            'unblockAnswer' => true,
+            'refusal' => ['App\\ApiClient\\Refusal', 'notFound', 'notFound'],
+            'knownValues' => ['App\\ApiClient\\Channel', 'App\\ApiClient\\MessageRecordState'],
+            'unknownValues' => ['carrierPigeon', 'lost'],
+            'unknownWrittenBack' => ['carrierPigeon', 'lost'],
+        ], json_decode($result->output(), true), 'A value an answer\'s enum does not know is kept as it came, and the rest is read as before.');
+    }
+
+    /**
+     * Whether the doc comment comes right before a function, across its modifiers.
+     *
+     * @param  list<array{0: int, 1: string, 2: int}|string>  $tokens  The file's tokens.
+     * @param  int  $index  Where the function's keyword is.
+     */
+    private function hasDocComment(array $tokens, int $index): bool
+    {
+        for ($before = $index - 1; $before >= 0; $before--) {
+            $token = $tokens[$before];
+            if (is_array($token) && in_array($token[0], [T_WHITESPACE, T_PUBLIC, T_PRIVATE, T_PROTECTED, T_STATIC, T_FINAL, T_ABSTRACT], true)) {
+                continue;
+            }
+
+            return is_array($token) && $token[0] === T_DOC_COMMENT;
+        }
+
+        return false;
+    }
+
+    /**
+     * Every PHP file of a folder, by name.
+     *
+     * @param  string  $folder  The folder.
+     * @return array<string, string>
+     */
+    private function texts(string $folder): array
+    {
+        $texts = [];
+        foreach (glob($folder.'/*.php') ?: [] as $file) {
+            $texts[basename($file)] = (string) file_get_contents($file);
+        }
+        ksort($texts, SORT_STRING);
+
+        return $texts;
+    }
+
+    /**
+     * A script, run on its own, that loads the client with a transport answering as the API would, makes
+     * calls and prints what was sent and what came back.
+     *
+     * @param  string  $folder  The client's folder.
+     */
+    private function roundTrip(string $folder): string
+    {
+        $autoload = var_export(base_path('vendor/autoload.php'), true);
+        $clientFolder = var_export($folder, true);
+        $moment = var_export(CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'), true);
+
+        return <<<PHP
+<?php
+
+declare(strict_types=1);
+
+require {$autoload};
+spl_autoload_register(static function (string \$class): void {
+    if (str_starts_with(\$class, 'App\\\\ApiClient\\\\')) {
+        require {$clientFolder}.'/'.substr(\$class, strlen('App\\\\ApiClient\\\\')).'.php';
+    }
+});
+
+use App\\ApiClient\\ApiClient;
+use App\\ApiClient\\ApiTransport;
+use App\\ApiClient\\BlockAddressRequest;
+use GuzzleHttp\\Psr7\\Response as Psr7Response;
+use Illuminate\\Http\\Client\\Response;
+
+\$transport = new class implements ApiTransport
+{
+    /** @var list<array<mixed>> */
+    public array \$sent = [];
+
+    /** @var list<Response> */
+    public array \$answers = [];
+
+    public function send(string \$method, string \$path, array \$query, array|string|null \$body, array \$headers): Response
+    {
+        \$this->sent[] = [\$method, \$path, \$query, \$body];
+
+        return array_shift(\$this->answers);
+    }
+};
+\$answer = static fn (int \$status, ?array \$body): Response => new Response(new Psr7Response(\$status, ['Content-Type' => 'application/json'], \$body === null ? '' : json_encode(\$body)));
+\$block = ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'range' => '203.0.113.0/24', 'reason' => 'Too many tries.', 'blockedByPersonId' => 'Kq7mZx2NvR9tLb4WpY8sHe', 'createdAt' => {$moment}, 'endsAt' => null];
+\$client = new ApiClient(\$transport);
+
+\$transport->answers[] = \$answer(200, ['items' => [\$block], 'nextCursor' => 'next']);
+\$list = \$client->listBlockedAddresses(limit: 5);
+\$transport->answers[] = \$answer(201, \$block);
+\$made = \$client->blockAddress(new BlockAddressRequest('203.0.113.0/24', 'Too many tries.'));
+\$transport->answers[] = \$answer(204, null);
+\$lifted = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
+\$transport->answers[] = \$answer(404, ['error' => ['code' => 'notFound', 'message' => 'Not found.', 'devMessage' => 'No such block.', 'fields' => []]]);
+\$refused = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
+\$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'notificationKey' => null, 'channel' => \$channel, 'sentAt' => null, 'state' => \$state];
+\$known = App\\ApiClient\\MessageRecord::fromArray(\$message('email', 'sent'));
+\$unknown = App\\ApiClient\\MessageRecord::fromArray(\$message('carrierPigeon', 'lost'));
+
+echo json_encode([
+    'list' => \$transport->sent[0],
+    'listAnswer' => [get_class(\$list), get_class(\$list->items[0]), \$list->items[0]->range, get_class(\$list->items[0]->createdAt), \$list->items[0]->endsAt, \$list->nextCursor],
+    'block' => \$transport->sent[1],
+    'blockAnswer' => get_class(\$made),
+    'unblock' => \$transport->sent[2],
+    'unblockAnswer' => \$lifted,
+    'refusal' => [get_class(\$refused), \$refused->error->code, App\\ApiClient\\RefusalCode::from(\$refused->error->code)->value],
+    'knownValues' => [get_class(\$known->channel), get_class(\$known->state)],
+    'unknownValues' => [\$unknown->channel, \$unknown->state],
+    'unknownWrittenBack' => [\$unknown->toArray()['channel'], \$unknown->toArray()['state']],
+]);
+
+PHP;
+    }
+}

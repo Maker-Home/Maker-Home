@@ -5,13 +5,22 @@ declare(strict_types=1);
 namespace Tests\Feature\Audit;
 
 use App\Contracts\ActorContext;
+use App\Contracts\NamedLock;
+use App\Services\Audit\AuditChainVerifier;
 use App\Services\Audit\AuditChainWriter;
+use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditPath;
 use App\Support\Audit\AuditPathViolation;
+use App\Support\Audit\RecordGone;
+use App\Support\Database\PostgresNamedLock;
 use App\Support\Secrets\Keyring;
+use Illuminate\Database\Events\TransactionCommitting;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
+use Tests\Support\Audit\ChainLockRefusedOnce;
 use Tests\Support\Audit\Things;
 use Tests\Support\Audit\UndeclaredThing;
 use Tests\Support\FakeActorContext;
@@ -215,6 +224,12 @@ final class AuditedWriteTest extends TestCase
         $entries = $this->entriesOf($thing);
         $this->assertSame(['created', 'sensitiveValuesRemoved'], array_column($entries, 'action'));
         $this->assertEquals([['field' => 'contactEmail', 'auditClass' => 'sensitive']], json_decode($entries[1]->changes, true));
+        $verdict = $this->app->make(AuditChainVerifier::class)->verify();
+        $this->assertTrue($verdict->isWhole(), (string) $verdict->reason);
+
+        $again = DB::transaction(fn (): int => $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', $thing->public_id));
+        $this->assertSame(0, $again);
+        $this->assertCount(2, $this->entriesOf($thing), 'Removing nothing is no entry.');
     }
 
     public function test_removing_sensitive_values_outside_a_transaction_is_refused(): void
@@ -239,6 +254,389 @@ final class AuditedWriteTest extends TestCase
         $entry = $this->entriesOf($thing)[0];
         $this->assertSame(['commandLine', 'commandLine', 'P3rsonFor000000000001a', 'server-host', 'operator'],
             [$entry->actor_origin, $entry->actor_kind, $entry->for_person_id, $entry->host, $entry->system_account]);
+    }
+
+    public function test_an_entry_that_cannot_be_written_at_a_manual_commit_leaves_nothing_and_the_next_save_is_recorded(): void
+    {
+        $this->refuseTheChainLockOnce();
+        $name = 'unwritten-'.bin2hex(random_bytes(4));
+
+        DB::beginTransaction();
+        Things::create(['name' => $name]);
+        try {
+            DB::commit();
+            $this->fail('The commit went ahead without its entry.');
+        } catch (\RuntimeException $failure) {
+            $this->assertStringContainsString('lock was not free', $failure->getMessage());
+        }
+
+        $this->assertNothingLeftOf($name);
+        $next = DB::transaction(fn (): AuditedThing => Things::create(['name' => $name.'-next']));
+        $this->assertCount(1, $this->entriesOf($next));
+    }
+
+    public function test_an_entry_that_cannot_be_written_in_a_transaction_closure_leaves_nothing_and_the_next_save_is_recorded(): void
+    {
+        $this->refuseTheChainLockOnce();
+        $name = 'unwritten-'.bin2hex(random_bytes(4));
+
+        try {
+            DB::transaction(fn (): AuditedThing => Things::create(['name' => $name]));
+            $this->fail('The commit went ahead without its entry.');
+        } catch (\RuntimeException $failure) {
+            $this->assertStringContainsString('lock was not free', $failure->getMessage());
+        }
+
+        $this->assertNothingLeftOf($name);
+        $next = DB::transaction(fn (): AuditedThing => Things::create(['name' => $name.'-next']));
+        $this->assertCount(1, $this->entriesOf($next));
+    }
+
+    public function test_a_save_committed_by_hand_leaves_its_row_and_one_entry(): void
+    {
+        DB::beginTransaction();
+        $thing = Things::create(['name' => 'by-hand']);
+        DB::commit();
+
+        $this->assertSame(1, DB::table('audit_test_things')->where('public_id', $thing->public_id)->count());
+        $this->assertSame(['created'], array_column($this->entriesOf($thing), 'action'));
+    }
+
+    public function test_saves_in_a_nested_transaction_committed_by_hand_are_each_recorded_once(): void
+    {
+        DB::beginTransaction();
+        $outer = Things::create(['name' => 'outer-by-hand']);
+        DB::beginTransaction();
+        $inner = Things::create(['name' => 'inner-by-hand']);
+        DB::commit();
+        DB::commit();
+
+        $this->assertSame(['created'], array_column($this->entriesOf($outer), 'action'));
+        $this->assertSame(['created'], array_column($this->entriesOf($inner), 'action'));
+    }
+
+    public function test_a_released_savepoints_entry_survives_a_later_siblings_rollback(): void
+    {
+        $name = 'sibling-'.bin2hex(random_bytes(4));
+        [$keptFirst, $thrown] = DB::transaction(function () use ($name): array {
+            $keptFirst = DB::transaction(fn (): AuditedThing => Things::create(['name' => $name.'-kept-first']));
+            $thrown = null;
+            try {
+                DB::transaction(function () use (&$thrown, $name): void {
+                    $thrown = Things::create(['name' => $name.'-thrown']);
+                    throw new \RuntimeException('The sibling failed.');
+                });
+            } catch (\RuntimeException) {
+            }
+
+            return [$keptFirst, $thrown];
+        });
+
+        $this->assertInstanceOf(AuditedThing::class, $thrown);
+        $this->assertSame(1, DB::table('audit_test_things')->where('public_id', $keptFirst->public_id)->count());
+        $this->assertCount(1, $this->entriesOf($keptFirst));
+        $this->assertCount(0, $this->entriesOf($thrown));
+    }
+
+    public function test_a_record_saved_by_a_listener_as_the_transaction_commits_is_recorded(): void
+    {
+        $name = 'committing-'.bin2hex(random_bytes(4));
+        $saved = null;
+        Event::listen(TransactionCommitting::class, function () use (&$saved, $name): void {
+            $saved ??= Things::create(['name' => $name]);
+        });
+
+        DB::transaction(fn (): AuditedThing => Things::create(['name' => $name.'-outer']));
+
+        $this->assertInstanceOf(AuditedThing::class, $saved);
+        $this->assertSame(1, DB::table('audit_test_things')->where('name', $name)->count());
+        $this->assertSame(['created'], array_column($this->entriesOf($saved), 'action'));
+    }
+
+    public function test_the_values_before_are_the_stored_ones_not_those_the_model_was_loaded_with(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'first']));
+        $stale = Things::find($thing->id);
+        $alsoStale = Things::find($thing->id);
+        $this->travel(5)->seconds();
+
+        DB::transaction(function () use ($thing): void {
+            $thing->name = 'second';
+            $thing->save();
+        });
+        $this->travel(5)->seconds();
+        DB::transaction(function () use ($stale): void {
+            $stale->name = 'third';
+            $stale->save();
+        });
+        $this->travel(5)->seconds();
+        DB::transaction(function () use ($alsoStale): void {
+            $alsoStale->name = 'third';
+            $alsoStale->save();
+        });
+
+        $entries = $this->entriesOf($thing);
+        $this->assertSame(['created', 'updated', 'updated', 'updated'], array_column($entries, 'action'));
+        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'second', 'after' => 'third'], $this->changesByField($entries[2])['name']);
+        $this->assertArrayNotHasKey('name', $this->changesByField($entries[3]), 'A value already stored is no change.');
+    }
+
+    public function test_an_update_or_a_delete_of_a_row_another_caller_removed_is_refused_and_leaves_no_entry(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'removed-under']));
+        $stale = Things::find($thing->id);
+        DB::transaction(fn (): ?bool => $thing->delete());
+
+        foreach (['update' => function () use ($stale): void {
+            $stale->name = 'too late';
+            $stale->save();
+        }, 'delete' => function () use ($stale): void {
+            $stale->delete();
+        }] as $way => $write) {
+            try {
+                DB::transaction($write);
+                $this->fail("The {$way} of a removed row went ahead.");
+            } catch (RecordGone $refusal) {
+                $this->assertStringContainsString('no longer stored', $refusal->getMessage());
+            }
+        }
+
+        $this->assertSame(['created', 'deleted'], array_column($this->entriesOf($thing), 'action'));
+    }
+
+    public function test_a_model_loaded_without_its_public_id_is_refused_and_a_delete_lists_every_stored_value(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'partly-loaded', 'contact_email' => 'partly@example.org']));
+        $nameless = Things::find($thing->id, ['id', 'name']);
+        foreach (['update' => function () use ($nameless): void {
+            $nameless->name = 'changed';
+            $nameless->save();
+        }, 'delete' => function () use ($nameless): void {
+            $nameless->delete();
+        }] as $way => $write) {
+            try {
+                DB::transaction($write);
+                $this->fail("The {$way} of a model with no public id went ahead.");
+            } catch (AuditPathViolation $refusal) {
+                $this->assertStringContainsString('without its public id', $refusal->getMessage());
+            }
+        }
+
+        $partial = Things::find($thing->id, ['id', 'public_id']);
+        DB::transaction(fn (): ?bool => $partial->delete());
+
+        $entries = $this->entriesOf($thing);
+        $this->assertSame(['created', 'deleted'], array_column($entries, 'action'));
+        $changes = $this->changesByField($entries[1]);
+        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'partly-loaded'], $changes['name']);
+        $this->assertArrayHasKey('valueId', $changes['contactEmail']);
+        $this->assertArrayHasKey('createdAt', $changes);
+    }
+
+    public function test_a_change_of_the_row_key_is_refused(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'keyed']));
+        $thing->id = $thing->id + 1000000;
+
+        $this->expectException(AuditPathViolation::class);
+        $this->expectExceptionMessage('row key');
+        DB::transaction(fn (): bool => $thing->save());
+    }
+
+    public function test_a_row_written_by_a_save_that_then_failed_cannot_commit_without_its_entry(): void
+    {
+        $name = 'failed-after-'.bin2hex(random_bytes(4));
+        Event::listen('eloquent.created: '.AuditedThing::class, static function () use ($name): void {
+            throw new \RuntimeException("The listener after {$name} failed.");
+        });
+
+        DB::beginTransaction();
+        try {
+            Things::create(['name' => $name]);
+        } catch (\RuntimeException) {
+        }
+        try {
+            DB::commit();
+            $this->fail('A row with no entry committed.');
+        } catch (AuditPathViolation $refusal) {
+            $this->assertStringContainsString('without its audit entry', $refusal->getMessage());
+        }
+
+        $this->assertNothingLeftOf($name);
+    }
+
+    public function test_a_save_cancelled_after_a_listener_used_its_opening_cannot_commit(): void
+    {
+        $name = 'cancelled-'.bin2hex(random_bytes(4));
+        Event::listen('eloquent.creating: '.AuditedThing::class, static function () use ($name): bool {
+            DB::insert('insert into "audit_test_things" ("public_id", "name") values (?, ?)', ['Sm4ggled'.substr(bin2hex(random_bytes(7)), 0, 14), $name]);
+
+            return false;
+        });
+
+        try {
+            DB::transaction(fn (): bool => (new AuditedThing(['name' => $name.'-cancelled']))->save());
+            $this->fail('A row with no entry committed.');
+        } catch (AuditPathViolation $refusal) {
+            $this->assertStringContainsString('without its audit entry', $refusal->getMessage());
+        }
+
+        $this->assertNothingLeftOf($name);
+    }
+
+    public function test_a_failure_marked_inside_a_savepoint_that_was_rolled_back_lets_the_rest_commit(): void
+    {
+        $name = 'marked-inner-'.bin2hex(random_bytes(4));
+        Event::listen('eloquent.created: '.AuditedThing::class, static function (AuditedThing $made) use ($name): void {
+            if ($made->name === $name) {
+                throw new \RuntimeException('The inner listener failed.');
+            }
+        });
+
+        $kept = DB::transaction(function () use ($name): AuditedThing {
+            try {
+                DB::transaction(fn (): AuditedThing => Things::create(['name' => $name]));
+            } catch (\RuntimeException) {
+            }
+
+            return Things::create(['name' => $name.'-kept']);
+        });
+
+        $this->assertSame(0, DB::table('audit_test_things')->where('name', $name)->count());
+        $this->assertCount(1, $this->entriesOf($kept));
+    }
+
+    public function test_an_update_does_not_wait_on_a_row_being_inserted_that_refers_to_the_record_and_a_delete_does(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'referred']));
+        $other = $this->otherConnection();
+        $other->beginTransaction();
+        $other->prepare('SELECT id FROM audit_test_things WHERE id = ? FOR KEY SHARE')->execute([$thing->id]);
+
+        try {
+            DB::transaction(function () use ($thing): void {
+                DB::statement("SET LOCAL lock_timeout = '200ms'");
+                $thing->name = 'updated while referred';
+                $thing->save();
+            });
+            try {
+                DB::transaction(function () use ($thing): void {
+                    DB::statement("SET LOCAL lock_timeout = '200ms'");
+                    $thing->delete();
+                });
+                $this->fail('The delete did not wait for the row that refers to the record.');
+            } catch (QueryException $waited) {
+                $this->assertSame('55P03', $waited->errorInfo[0] ?? null, $waited->getMessage());
+            }
+        } finally {
+            $other->rollBack();
+        }
+
+        $this->assertSame('updated while referred', DB::table('audit_test_things')->where('id', $thing->id)->value('name'));
+        $this->assertSame(['created', 'updated'], array_column($this->entriesOf($thing), 'action'));
+    }
+
+    public function test_a_value_with_no_stored_form_is_refused_before_any_statement(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'raw-before']));
+
+        DB::beginTransaction();
+        try {
+            $thing->setAttribute('name', DB::raw("name || '-raw'"));
+            $thing->save();
+            $this->fail('A raw expression was written.');
+        } catch (AuditPathViolation $refusal) {
+            $this->assertStringContainsString('cannot record name', $refusal->getMessage());
+        }
+        DB::commit();
+
+        $this->assertSame('raw-before', DB::table('audit_test_things')->where('id', $thing->id)->value('name'));
+        $this->assertSame(['created'], array_column($this->entriesOf($thing), 'action'));
+    }
+
+    public function test_a_row_whose_entry_could_not_be_made_after_its_statement_cannot_commit(): void
+    {
+        $name = 'unmade-entry-'.bin2hex(random_bytes(4));
+        Event::listen('eloquent.created: '.AuditedThing::class, static function (AuditedThing $made) use ($name): void {
+            if ($made->name === $name) {
+                $made->setAttribute('name', DB::raw("'changed after the statement'"));
+            }
+        });
+
+        DB::beginTransaction();
+        try {
+            Things::create(['name' => $name]);
+            $this->fail('An entry was made of a value with no stored form.');
+        } catch (\InvalidArgumentException $failure) {
+            $this->assertStringContainsString('no stored form', $failure->getMessage());
+        }
+        try {
+            DB::commit();
+            $this->fail('A row with no entry committed.');
+        } catch (AuditPathViolation $refusal) {
+            $this->assertStringContainsString('without its audit entry', $refusal->getMessage());
+        }
+
+        $this->assertNothingLeftOf($name);
+    }
+
+    public function test_a_committing_listener_that_fails_rolls_the_whole_transaction_back(): void
+    {
+        $name = 'listener-fails-'.bin2hex(random_bytes(4));
+        Event::listen(TransactionCommitting::class, static function (): never {
+            throw new \RuntimeException('The committing listener failed.');
+        });
+
+        try {
+            DB::transaction(fn (): AuditedThing => Things::create(['name' => $name]));
+            $this->fail('The commit went ahead past a failed listener.');
+        } catch (\RuntimeException $failure) {
+            $this->assertSame('The committing listener failed.', $failure->getMessage());
+        }
+
+        $this->assertNothingLeftOf($name);
+        Event::forget(TransactionCommitting::class);
+        $next = DB::transaction(fn (): AuditedThing => Things::create(['name' => $name.'-next']));
+        $this->assertCount(1, $this->entriesOf($next));
+    }
+
+    /**
+     * A second connection to the run's database, as another process would have.
+     */
+    private function otherConnection(): \PDO
+    {
+        return new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+    }
+
+    /**
+     * Make the next commit's entries fail to be written, as when another commit holds the chain's lock
+     * for the whole wait.
+     */
+    private function refuseTheChainLockOnce(): void
+    {
+        $this->app->instance(NamedLock::class, new ChainLockRefusedOnce($this->app->make(PostgresNamedLock::class)));
+        $this->app->forgetInstance(AuditChainWriter::class);
+    }
+
+    /**
+     * Assert that a failed commit left no row of that name, no entry and no transaction behind.
+     *
+     * @param  string  $name  The name the test's records were made with.
+     */
+    private function assertNothingLeftOf(string $name): void
+    {
+        $connection = DB::connection();
+        $this->assertInstanceOf(AuditedConnection::class, $connection);
+        $this->assertSame(0, $connection->transactionLevel());
+        $this->assertSame(0, $connection->heldAuditEntryCount());
+        $this->assertSame(0, DB::table('audit_test_things')->where('name', 'like', $name.'%')->count());
+        $this->assertSame(0, DB::table('audit_entries')->join('audit_test_things', 'audit_test_things.public_id', '=', 'audit_entries.record_public_id')
+            ->where('audit_test_things.name', 'like', $name.'%')->count());
     }
 
     /**

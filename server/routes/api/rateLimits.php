@@ -1,0 +1,49 @@
+<?php
+
+/*
+ * The operations of the rateLimits tag (docs/design.md SEC-7, SEC-28, SEC-29): what is being limited,
+ * and the blocked addresses. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\RateLimits\BlockAddress;
+use App\Http\Controllers\Api\RateLimits\ListBlockedAddresses;
+use App\Http\Controllers\Api\RateLimits\ListRateLimitHits;
+use App\Http\Controllers\Api\RateLimits\UnblockAddress;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/rateLimitHits', [ListRateLimitHits::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemRateLimitView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/blockedAddresses', [ListBlockedAddresses::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemRateLimitView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/blockedAddresses', [BlockAddress::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemAddressBlock),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    AnswerStatus::using(201),
+]);
+Route::delete('/blockedAddresses/{blockedAddressId}', [UnblockAddress::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemAddressBlock),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);

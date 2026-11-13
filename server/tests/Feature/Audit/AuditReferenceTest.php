@@ -61,11 +61,8 @@ final class AuditReferenceTest extends TestCase
                     }
                 }
             }
-            foreach (['record_key', 'id_of_record'] as $column) {
-                $this->assertArrayNotHasKey($column, $chained);
-            }
+            $this->assertSame(['id', ...AuditFingerprinter::CHAINED, 'fingerprint'], array_keys((array) $entry), 'An entry holds no column but its own key, the chained facts and its fingerprint.');
         }
-        $this->assertNotContains('record_key', AuditFingerprinter::CHAINED);
     }
 
     public function test_a_reference_to_a_working_tables_row_is_recorded_as_changed_with_no_value(): void

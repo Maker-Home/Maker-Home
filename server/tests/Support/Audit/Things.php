@@ -23,6 +23,17 @@ final class Things
     }
 
     /**
+     * Load a stored thing afresh, as another caller would, with only the columns asked for.
+     *
+     * @param  int  $id  Its row key.
+     * @param  list<string>  $columns  The columns loaded.
+     */
+    public static function find(int $id, array $columns = ['*']): AuditedThing
+    {
+        return (new AuditedThing)->newQuery()->select($columns)->findOrFail($id);
+    }
+
+    /**
      * Save a new thing whose model leaves a column undeclared.
      *
      * @param  array<string, mixed>  $attributes  Its columns.

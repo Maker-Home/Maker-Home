@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\RateLimits;
+
+use App\Contracts\CallerAddress;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\SettingsReader;
+use App\Enums\AddressVoucher;
+use App\Enums\Catalogue\Permission;
+use App\Enums\CredentialKind;
+use App\Enums\RateLimits\SecurityEventKind;
+use App\Support\Api\AddressFacts;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\RateLimits\IpAddress;
+use App\Support\RateLimits\RateLimitSettings;
+use App\Support\Refusal;
+use Illuminate\Http\Request;
+
+/**
+ * The one function that decides the address a request is counted and logged under (docs/design.md
+ * SEC-54, SEC-7, AUD-1).
+ *
+ * The connection speaks for itself: its address is the connection's own. The front's header (its name a
+ * setting) is believed only on the connector's own listener, which the web server names in
+ * `MH_LISTENER` and no caller can set; anywhere else it is ignored. Once the caller is known, an address
+ * stated in `MH-Caller-Address` is believed only from an integration key that holds
+ * `system.callerAddress.state`, which is a frontend's key (API-17), and is ignored from anyone else. A
+ * believed address that is not an address is refused as malformed: what vouched for it is broken. Every
+ * address is in its canonical text. A request whose caller's address, or whose connection's, is in a
+ * block that holds is refused as `addressBlocked`, and the refusal is counted. The test cases are
+ * `api/callerAddressCases.json`, which the reference frontend's own function passes too.
+ */
+final readonly class TrustedCallerAddress implements CallerAddress
+{
+    /** What the web server sets `MH_LISTENER` to on the connector's own listener. */
+    public const string CONNECTOR_LISTENER = 'connector';
+
+    /** The header a frontend's key states the caller's address in. */
+    public const string STATED_ADDRESS_HEADER = 'MH-Caller-Address';
+
+    /** What stands for a connection that gave no address. */
+    private const string UNKNOWN_CONNECTION = 'unknown';
+
+    /**
+     * @param  SettingsReader  $settings  The front's header name.
+     * @param  PermissionAnswer  $permissions  Whether a key may state an address.
+     * @param  BlockedAddresses  $blocks  The blocks that hold.
+     * @param  SecurityEvents  $events  Counts a blocked request.
+     */
+    public function __construct(
+        private SettingsReader $settings,
+        private PermissionAnswer $permissions,
+        private BlockedAddresses $blocks,
+        private SecurityEvents $events,
+    ) {}
+
+    /**
+     * The connection's facts: its own address, and the front's on the connector's listener.
+     *
+     * @param  Request  $request  The request, as it arrived.
+     * @return AddressFacts|Refusal A refusal with code `malformed` when the front's header is not an
+     *                              address, or `addressBlocked` when the address is blocked.
+     */
+    #[\Override]
+    public function ofConnection(Request $request): AddressFacts|Refusal
+    {
+        $connection = $this->connectionAddress($request);
+        if ($request->server->get('MH_LISTENER') !== self::CONNECTOR_LISTENER) {
+            return $this->unlessBlocked(new AddressFacts($connection));
+        }
+        $header = $this->settings->text(RateLimitSettings::FRONT_ADDRESS_HEADER);
+        $sent = $header === '' ? null : $request->headers->get($header);
+        if ($sent === null || $sent === '') {
+            return $this->unlessBlocked(new AddressFacts($connection));
+        }
+        $stated = IpAddress::parse($sent);
+        if ($stated === null) {
+            return StandardRefusals::malformed([$header => 'This is not a network address.'], "The front's address header does not hold a network address.");
+        }
+
+        return $this->unlessBlocked(new AddressFacts($connection, $stated->text(), AddressVoucher::Front));
+    }
+
+    /**
+     * The facts once the caller is known: a stated address is believed from a key that may state one.
+     *
+     * @param  Request  $request  The request, as it arrived.
+     * @param  AddressFacts  $connection  What {@see ofConnection()} gave.
+     * @param  Caller  $caller  Who is calling.
+     * @return AddressFacts|Refusal A refusal with code `malformed` when a key that may state an address
+     *                              states something else, or `addressBlocked` when the address is blocked.
+     */
+    #[\Override]
+    public function ofCaller(Request $request, AddressFacts $connection, Caller $caller): AddressFacts|Refusal
+    {
+        $sent = $request->headers->get(self::STATED_ADDRESS_HEADER);
+        if ($sent === null || $caller->integrationKeyId === null || ! $this->keyMayState($caller)) {
+            return $connection;
+        }
+        $stated = IpAddress::parse($sent);
+        if ($stated === null) {
+            return StandardRefusals::malformed([self::STATED_ADDRESS_HEADER => 'This is not a network address.'], 'The stated address is not a network address.');
+        }
+
+        return $this->unlessBlocked(new AddressFacts($connection->connectionAddress, $stated->text(), AddressVoucher::FrontendKey, $caller->integrationKeyId));
+    }
+
+    /**
+     * Whether the caller's key holds the permission to state an address. The key is asked alone: the
+     * permission is the key's, never the person's it calls for.
+     *
+     * @param  Caller  $caller  A caller with a key.
+     */
+    private function keyMayState(Caller $caller): bool
+    {
+        $key = new Caller(CredentialKind::IntegrationKey, integrationKeyId: $caller->integrationKeyId);
+
+        return $this->permissions->forOperation($key, Permission::SystemCallerAddressState) === true;
+    }
+
+    /**
+     * The facts, or the refusal of a blocked address, counted against the address the block holds: the
+     * caller's, or the connection's when only that one is blocked.
+     *
+     * @param  AddressFacts  $facts  The facts.
+     */
+    private function unlessBlocked(AddressFacts $facts): AddressFacts|Refusal
+    {
+        $addresses = [];
+        foreach (array_unique([$facts->callerAddress(), $facts->connectionAddress]) as $text) {
+            $address = IpAddress::parse($text);
+            if ($address !== null) {
+                $addresses[] = $address;
+            }
+        }
+        $blocked = $this->blocks->blocked($addresses);
+        if ($blocked === null) {
+            return $facts;
+        }
+        $this->events->countRefusal(SecurityEventKind::AddressBlocked, $blocked->countedAs());
+
+        return StandardRefusals::addressBlocked();
+    }
+
+    /**
+     * The connection's own address, canonical where it is a network address: on a unix socket it is the
+     * socket's word, such as `unix:`.
+     *
+     * @param  Request  $request  The request.
+     */
+    private function connectionAddress(Request $request): string
+    {
+        $address = $request->server->get('REMOTE_ADDR');
+        if (! is_string($address) || $address === '') {
+            return self::UNKNOWN_CONNECTION;
+        }
+
+        return IpAddress::parse($address)?->text() ?? $address;
+    }
+}

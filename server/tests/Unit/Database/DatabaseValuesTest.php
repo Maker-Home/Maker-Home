@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Database;
 
 use App\Enums\DeferredRunOutcome;
+use App\Enums\EnvironmentName;
 use App\Services\Database\RecordedSteps;
 use App\Support\Database\DatabaseHostDiskProbe;
 use App\Support\Database\DeferredStep;
@@ -51,10 +52,12 @@ final class DatabaseValuesTest extends TestCase
 
     public function test_only_local_and_testing_are_development(): void
     {
-        $this->assertTrue((new RuntimeEnvironment('local'))->isDevelopment());
-        $this->assertTrue((new RuntimeEnvironment('testing'))->isDevelopment());
-        $this->assertTrue((new RuntimeEnvironment('production'))->isProduction());
-        $this->assertTrue((new RuntimeEnvironment('staging'))->isProduction(), 'An unknown environment is treated as production.');
+        $this->assertTrue((new RuntimeEnvironment(EnvironmentName::fromVariable('local')))->isDevelopment());
+        $this->assertTrue((new RuntimeEnvironment(EnvironmentName::fromVariable('testing')))->isDevelopment());
+        $this->assertTrue((new RuntimeEnvironment(EnvironmentName::fromVariable('production')))->isProduction());
+        $this->assertTrue((new RuntimeEnvironment(EnvironmentName::fromVariable('staging')))->isProduction(), 'An unknown environment is treated as production.');
+        $this->assertTrue((new RuntimeEnvironment(EnvironmentName::fromVariable(null)))->isProduction(), 'An unset environment is treated as production.');
+        $this->assertTrue((new RuntimeEnvironment(EnvironmentName::fromVariable('')))->isProduction(), 'An empty environment is treated as production.');
     }
 
     public function test_only_a_finished_run_or_one_with_nothing_to_do_is_a_success(): void
@@ -79,7 +82,11 @@ final class DatabaseValuesTest extends TestCase
         $this->assertStringContainsString('SECURITY DEFINER', $create);
         $this->assertStringContainsString('SET search_path = pg_catalog, pg_temp', $create);
         $this->assertStringContainsString("'df -B1 --output=avail '", $create);
+        $this->assertStringContainsString('DROP TABLE IF EXISTS pg_temp.mh_disk_probe_output;', $create);
+        $this->assertStringContainsString('CREATE TEMPORARY TABLE mh_disk_probe_output (line text) ON COMMIT DROP;', $create);
+        $this->assertStringNotContainsString('IF NOT EXISTS', $create);
+        $this->assertStringNotContainsString('TRUNCATE', $create);
         $this->assertSame('REVOKE ALL ON FUNCTION '.DatabaseHostDiskProbe::FUNCTION_NAME.'() FROM PUBLIC', $revoke);
-        $this->assertFileExists(dirname(__DIR__, 3).'/database/migrations/'.DatabaseHostDiskProbe::MIGRATION.'.php');
+        $this->assertSame('DROP FUNCTION IF EXISTS '.DatabaseHostDiskProbe::FUNCTION_NAME.'()', DatabaseHostDiskProbe::removeStatement());
     }
 }

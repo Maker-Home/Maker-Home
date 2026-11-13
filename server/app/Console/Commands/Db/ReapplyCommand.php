@@ -6,6 +6,7 @@ namespace App\Console\Commands\Db;
 
 use App\Contracts\DeferredStepScheduler;
 use App\Contracts\NamedLock;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Database\MigrationCatalogue;
 use App\Services\Database\RecordedSteps;
 use App\Support\Database\RuntimeEnvironment;
@@ -35,6 +36,7 @@ final class ReapplyCommand extends DatabaseCommand
      * @param  Migrator  $migrator  Laravel's record of applied migrations.
      * @param  RecordedSteps  $recorded  What the run recorded.
      * @param  DeferredStepScheduler  $scheduler  Schedules the steps.
+     * @param  MigrationWindow  $migrations  Lets the migration's statements through.
      */
     public function handle(
         RuntimeEnvironment $environment,
@@ -43,33 +45,28 @@ final class ReapplyCommand extends DatabaseCommand
         Migrator $migrator,
         RecordedSteps $recorded,
         DeferredStepScheduler $scheduler,
+        MigrationWindow $migrations,
     ): int {
         if ($this->refusedInProduction($environment) || ! $this->registerFolders($catalogue, $this->option('path'))) {
             return self::FAILURE;
         }
         $files = $catalogue->files();
         $applied = array_values(array_filter($catalogue->applied(), static fn (string $name): bool => array_key_exists($name, $files)));
-        $migration = $this->chooseMigration($catalogue, $this->argument('name'), $applied, 'Run which migration again?');
+        $migration = $this->chooseMigration($catalogue, self::text($this->argument('name')), $applied, 'Run which migration again?');
         if ($migration === null) {
             return self::FAILURE;
         }
 
-        return $this->holdingUpgradeLock($locks, function () use ($migration, $files, $migrator, $recorded, $scheduler): int {
+        return $this->holdingUpgradeLock($locks, function () use ($migration, $files, $migrator, $recorded, $scheduler, $migrations): int {
             $repository = $migrator->getRepository();
             $batch = $repository->getMigrationBatches()[$migration] ?? 1;
             $repository->delete((object) ['migration' => $migration]);
             $recorded->take();
             $this->line("Running {$migration} again.");
-            $failure = null;
-            try {
-                $exitCode = $this->call('migrate', ['--force' => true, '--path' => [$files[$migration]], '--realpath' => true]);
-            } catch (\Throwable $thrown) {
-                $exitCode = self::FAILURE;
-                $failure = $thrown->getMessage();
-            }
-            if ($exitCode !== self::SUCCESS) {
+            $failure = $this->migrate($migrations, ['--path' => [$files[$migration]], '--realpath' => true]);
+            if ($failure !== null) {
                 $repository->log($migration, $batch);
-                $this->error("{$migration} failed again and is recorded as applied, as it was.".($failure === null ? '' : ' '.$failure));
+                $this->error("{$migration} failed again and is recorded as applied, as it was. {$failure}");
 
                 return self::FAILURE;
             }

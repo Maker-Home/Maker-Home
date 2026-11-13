@@ -113,6 +113,21 @@ final class FrontTest extends TestCase
         $this->assertSame([], $prompter->asked());
     }
 
+    public function test_update_is_the_fronts_own_and_never_asked_of_artisan_by_its_name(): void
+    {
+        $this->processes = new RecordingProcessRunner([], [new ProcessOutput(0, 'local')]);
+        $checkout = sys_get_temp_dir().'/frontCheckout'.bin2hex(random_bytes(4));
+
+        $this->assertSame(0, $this->front(null, null, $checkout)->run(['update']));
+        $this->assertSame([
+            'php -r echo (string) getenv("MH_ENVIRONMENT");',
+            'git pull --ff-only',
+            'php artisan mh:db:upgrade',
+            'docker compose restart mh-worker',
+        ], $this->processes->commandLines());
+        $this->assertStringContainsString('Update complete.', $this->terminal->output());
+    }
+
     public function test_on_a_terminal_a_group_without_its_command_asks_for_one(): void
     {
         $prompter = new ScriptedPrompter(['config generate-key']);
@@ -138,11 +153,12 @@ final class FrontTest extends TestCase
      *
      * @param  ?FixedHostFacts  $host  The host; one with the driver and no terminal when null.
      * @param  ?ScriptedPrompter  $prompter  The person's answers.
+     * @param  string  $checkout  The checkout's root.
      */
-    private function front(?FixedHostFacts $host = null, ?ScriptedPrompter $prompter = null): Front
+    private function front(?FixedHostFacts $host = null, ?ScriptedPrompter $prompter = null, string $checkout = '/checkout'): Front
     {
         $host ??= new FixedHostFacts(['pdo_pgsql']);
-        $workplace = new Workplace($host, $this->processes, '/checkout');
+        $workplace = new Workplace($host, $this->processes, $checkout);
         $catalogue = new CommandCatalogue($workplace);
         $terminal = $this->terminal->terminal;
 
@@ -150,7 +166,7 @@ final class FrontTest extends TestCase
             $catalogue,
             $workplace,
             new Menu($prompter ?? new ScriptedPrompter([])),
-            new UpdateCommand($workplace, $this->processes, $host, $catalogue, $terminal),
+            new UpdateCommand($workplace, $this->processes, $terminal),
             new TestCommand($workplace, $host, $terminal, null),
             $host,
             $terminal,

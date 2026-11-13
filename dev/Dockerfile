@@ -8,6 +8,8 @@
 # mh db release (schema:dump) uses, and psql, with which the scheduler and the worker wait for their
 # tables; it comes from this image's own Debian, the same major version as the database image, so the
 # dump and the server agree. The scheduler is artisan's own (schedule:work), so there is no cron.
+# PHP runs on php.ini-production with phpIni.ini on top: no call's arguments in a trace, errors logged
+# and never shown, and no version in an answer's headers (LOG-3).
 # Trips a newcomer: this stage has no Composer and no debugger. vendor/ is installed by the server
 # container's entrypoint in development and by mh update in production.
 FROM php:8.5.12-fpm-trixie AS base
@@ -15,22 +17,32 @@ FROM php:8.5.12-fpm-trixie AS base
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev postgresql-client \
     && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+
+COPY phpIni.ini /usr/local/etc/php/conf.d/zz-makerhome.ini
 
 # FPM's own access log carries the query string, which the request log must never hold (LOG-1);
 # nginx writes the request log instead. The environment reaches FPM's workers (the image sets that).
 COPY phpFpm.conf /usr/local/etc/php-fpm.d/zz-makerhome.conf
+
+# Marks a process as running in this image, so a command run here without mh is known to be in the
+# container and records no host or account the container made up (config/app.php, operator). A file
+# and not a variable: a caller's exec cannot supply it, and a host's shell cannot set it.
+RUN mkdir -p /etc/makerhome && echo 'MakerHome PHP image' > /etc/makerhome/serverContainer
 
 CMD ["php-fpm"]
 
 # ---------------- development ----------------
 # The base stage plus what a developer needs and production never carries: the debugger (Xdebug,
 # started only on request, on port 9103 of the host), Composer, and git and unzip for Composer.
+# PHP runs on php.ini-development here, so assertions run, with phpIni.ini still on top.
 # Trips a newcomer: Xdebug's mode is debug here, and the test runner switches it to coverage for a
 # run with XDEBUG_MODE, so coverage works without editing this file.
 FROM base AS development
 
-RUN apt-get update \
+RUN cp "$PHP_INI_DIR/php.ini-development" "$PHP_INI_DIR/php.ini" \
+    && apt-get update \
     && apt-get install -y --no-install-recommends git unzip \
     && rm -rf /var/lib/apt/lists/* \
     && pecl install xdebug-3.5.3 \

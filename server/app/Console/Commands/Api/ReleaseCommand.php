@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands\Api;
+
+use App\Services\Contract\ContractFiles;
+use App\Services\Contract\ContractGenerator;
+use App\Support\Contract\ContractError;
+use App\Support\Contract\ContractFrame;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
+use Illuminate\Routing\Router;
+
+/**
+ * `mh api release`: make the generated contract the released one, `api/openapi.released.json`, which the
+ * breaking-change test holds every later contract to (docs/design.md API-2, D171). Run only when the
+ * project lead asks, and so refused without `--confirm`. It releases only a contract that is committed:
+ * `api/openapi.json` must be what the code generates.
+ *
+ *     mh api release --confirm
+ */
+#[Signature('mh:api:release
+    {--confirm : Release the contract; run only when the project lead asks}')]
+#[Description('Make the generated API contract the released one')]
+final class ReleaseCommand extends Command
+{
+    /**
+     * Release the contract.
+     *
+     * @param  Router  $router  The application's routes.
+     * @param  ContractGenerator  $generator  Writes the contract.
+     * @param  ContractFiles  $files  Where the files are.
+     * @param  ContractFrame  $frame  What is not an operation.
+     */
+    public function handle(Router $router, ContractGenerator $generator, ContractFiles $files, ContractFrame $frame): int
+    {
+        if ($this->option('confirm') !== true) {
+            $this->error('mh api release makes the contract the one every later change is held to: give --confirm, and only when the project lead asks.');
+
+            return self::FAILURE;
+        }
+        try {
+            $contract = ContractFiles::encode($generator->generate($router->getRoutes()->getRoutes(), $frame));
+        } catch (ContractError $error) {
+            $this->error($error->getMessage());
+
+            return self::FAILURE;
+        }
+        $committed = is_file($files->contractPath()) ? file_get_contents($files->contractPath()) : false;
+        if ($committed !== $contract) {
+            $this->error('api/openapi.json is not what the code generates: write it with mh api generate --write, commit it, then release.');
+
+            return self::FAILURE;
+        }
+        file_put_contents($files->releasedPath(), $contract);
+        $this->info('Released the contract as api/openapi.released.json.');
+
+        return self::SUCCESS;
+    }
+}

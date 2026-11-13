@@ -44,6 +44,18 @@ final class WorkplaceTest extends TestCase
         $this->assertSame(['docker compose exec -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:lint'], $processes->commandLines());
     }
 
+    public function test_an_artisan_command_in_the_container_is_told_the_host_and_the_account_at_the_terminal(): void
+    {
+        $processes = new RecordingProcessRunner;
+        $host = new FixedHostFacts([], '1000:1000', false, [], 'server-host', 'operator');
+        (new Workplace($host, $processes, '/checkout'))->artisan(['mh:oneoff:sample']);
+
+        $this->assertSame(
+            ['docker compose exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=server-host -e MH_OPERATOR_ACCOUNT=operator -w /srv/makerhome/server mh-server php artisan mh:oneoff:sample'],
+            $processes->commandLines(),
+        );
+    }
+
     public function test_a_capture_never_takes_the_terminal(): void
     {
         $processes = new RecordingProcessRunner([], [new ProcessOutput(0, 'listed')]);

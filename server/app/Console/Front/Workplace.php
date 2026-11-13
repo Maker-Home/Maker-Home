@@ -12,7 +12,9 @@ namespace App\Console\Front;
  * container always has, so there the front hands each command to `docker compose exec mh-server`, as the
  * host's own account so that what it writes into the checkout stays theirs, and passes the exit code
  * back. Inside the container `MH_IN_CONTAINER` is set, so a container without the driver is an error
- * and not a loop.
+ * and not a loop. An artisan command handed to the container is told the host's name and the account at
+ * the terminal (`MH_OPERATOR_HOST`, `MH_OPERATOR_ACCOUNT`), so that the audit trail records a write from
+ * the command line as made there, and not on the container (OPS-31).
  */
 final readonly class Workplace
 {
@@ -90,7 +92,21 @@ final readonly class Workplace
      */
     public function artisan(array $arguments): int
     {
-        return $this->run(['php', 'artisan', ...$arguments]);
+        return $this->run(['php', 'artisan', ...$arguments], 'server', $this->usesContainer() ? $this->operator() : []);
+    }
+
+    /**
+     * The host and the account at the terminal, as the container is told them; only what the platform
+     * can say.
+     *
+     * @return array<string, string>
+     */
+    private function operator(): array
+    {
+        return array_filter(
+            ['MH_OPERATOR_HOST' => $this->host->hostName(), 'MH_OPERATOR_ACCOUNT' => $this->host->accountName()],
+            static fn (?string $fact): bool => $fact !== null,
+        );
     }
 
     /**

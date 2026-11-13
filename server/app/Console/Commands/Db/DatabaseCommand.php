@@ -5,14 +5,21 @@ declare(strict_types=1);
 namespace App\Console\Commands\Db;
 
 use App\Contracts\NamedLock;
+use App\Services\Audit\AuditedConnection;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Database\MigrationCatalogue;
+use App\Support\Database\DatabaseFailure;
 use App\Support\Database\DeferredRun;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Refusal;
 use Illuminate\Console\Command;
+use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\LostConnectionException;
 
 /**
  * What the `mh db` commands share: the refusals by environment, the lock that lets one upgrade run at a
- * time, the folders of migrations a command is told about, and choosing a migration by name.
+ * time, running Laravel's `migrate`, the folders of migrations a command is told about, and choosing a
+ * migration by name.
  */
 abstract class DatabaseCommand extends Command
 {
@@ -33,7 +40,7 @@ abstract class DatabaseCommand extends Command
         if (! $environment->isProduction()) {
             return false;
         }
-        $this->error("mh db {$this->words()} is for development and is refused in production ({$environment->name}).");
+        $this->error("mh db {$this->words()} is for development and is refused in production ({$environment->name->value}).");
 
         return true;
     }
@@ -47,11 +54,9 @@ abstract class DatabaseCommand extends Command
      */
     protected function registerFolders(MigrationCatalogue $catalogue, array $given): bool
     {
-        $folders = array_values(array_filter($given, 'is_string'));
-        try {
-            $catalogue->addFolders($folders);
-        } catch (\InvalidArgumentException $failure) {
-            $this->error($failure->getMessage());
+        $added = $catalogue->addFolders(array_values(array_filter($given, 'is_string')));
+        if ($added instanceof Refusal) {
+            $this->error($added->message);
 
             return false;
         }
@@ -62,9 +67,13 @@ abstract class DatabaseCommand extends Command
     /**
      * Hold the upgrade lock around some work, waiting for another upgrade to finish first.
      *
+     * The lock lives in the connection's session, so while it is held the connection does not
+     * reconnect: a session lost part way (between two migrations, say) stops the work, where a new
+     * session would carry on without the lock while a second upgrade took it.
+     *
      * @param  NamedLock  $locks  The lock.
      * @param  \Closure(): int  $work  The work, which gives the exit code.
-     * @return int The work's exit code, or failure when the lock was not taken.
+     * @return int The work's exit code, or failure when the lock was not taken or its session was lost.
      */
     protected function holdingUpgradeLock(NamedLock $locks, \Closure $work): int
     {
@@ -76,25 +85,58 @@ abstract class DatabaseCommand extends Command
                 return self::FAILURE;
             }
         }
+        $connection = $this->laravel->make(ConnectionResolverInterface::class)->connection();
         try {
-            return $work();
+            return $connection instanceof AuditedConnection ? $connection->withoutReconnecting($work) : $work();
+        } catch (LostConnectionException $lost) {
+            $this->error("The database session that held the upgrade lock was lost, so the work stopped: {$lost->getMessage()} mh db status shows what applied.");
+
+            return self::FAILURE;
         } finally {
-            $locks->releaseSession(self::UPGRADE_LOCK);
+            try {
+                $locks->releaseSession(self::UPGRADE_LOCK);
+            } catch (\Throwable) {
+                // A lost session took its lock with it, so there is nothing to release.
+            }
         }
+    }
+
+    /**
+     * Run Laravel's `migrate` as migration work, so the write guard lets its schema statements through
+     * from the first: `migrate` makes its own record of migrations before Laravel says that migrating has
+     * started. A migration that fails is caught here, so the caller still deals with what applied before
+     * it.
+     *
+     * @param  MigrationWindow  $migrations  Opened for the run.
+     * @param  array<string, mixed>  $parameters  More of `migrate`'s options.
+     * @return ?string Null when every pending migration applied; otherwise what failed.
+     */
+    protected function migrate(MigrationWindow $migrations, array $parameters = []): ?string
+    {
+        try {
+            $exitCode = $migrations->during(fn (): int => $this->call('migrate', ['--force' => true, ...$parameters]));
+        } catch (\Throwable $failure) {
+            return DatabaseFailure::describe($failure);
+        } finally {
+            // A migration that fails ends the migrator's run without its closing event.
+            $migrations->close();
+        }
+
+        return $exitCode === self::SUCCESS ? null : "migrate ended with exit code {$exitCode}.";
     }
 
     /**
      * The one migration a person means: by the words given, or by asking on a terminal.
      *
      * @param  MigrationCatalogue  $catalogue  Matches the words.
-     * @param  array<mixed>|string|bool|null  $given  The name argument as artisan gives it: a string, or null when it was left out.
+     * @param  ?string  $given  The words given, or null when they were left out.
      * @param  list<string>  $among  The migrations to choose from, oldest first.
      * @param  string  $question  The question asked on a terminal.
      * @return ?string The migration's name, or null when it could not be known; the reason is printed.
      */
-    protected function chooseMigration(MigrationCatalogue $catalogue, array|string|bool|null $given, array $among, string $question): ?string
+    protected function chooseMigration(MigrationCatalogue $catalogue, ?string $given, array $among, string $question): ?string
     {
-        if (is_string($given) && $given !== '') {
+        if ($given !== null && $given !== '') {
             $matches = $catalogue->matching($given, $among);
             if (count($matches) === 1) {
                 return $matches[0];
@@ -125,6 +167,16 @@ abstract class DatabaseCommand extends Command
         $chosen = $this->choice($question, $newest, 0);
 
         return is_string($chosen) ? $chosen : null;
+    }
+
+    /**
+     * An argument as text: null when it was left out.
+     *
+     * @param  array<mixed>|string|bool|null  $given  The argument as artisan gives it.
+     */
+    protected static function text(array|string|bool|null $given): ?string
+    {
+        return is_string($given) ? $given : null;
     }
 
     /**

@@ -8,7 +8,9 @@ use App\Contracts\NamedLock;
 use App\Enums\DeferredRunOutcome;
 use App\Enums\DeferredStepKind;
 use App\Enums\DeferredStepState;
+use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\MigrationWindow;
+use App\Support\Database\DatabaseFailure;
 use App\Support\Database\DeferredRun;
 use App\Support\Database\DeferredStep;
 use App\Support\Database\DeferredStepRow;
@@ -22,19 +24,24 @@ use Psr\Log\LoggerInterface;
  * fresh install all come here.
  *
  * - One process at a time per migration: the run holds the session lock `database.deferredSteps:<name>`
- *   for its whole length and does nothing when another process holds it.
+ *   for its whole length and does nothing when another process holds it. The lock lives in the
+ *   connection's session, so while it is held the connection does not reconnect: a lost session fails
+ *   the statement in flight and ends the run, leaving its step recorded as running, which status shows
+ *   as interrupted, rather than going on unlocked in a new session.
  * - Every step runs outside any transaction, so its chunks' locks are released as each finishes; a run
  *   started inside a transaction is a bug and throws, and a step that leaves a transaction open fails.
  * - The disk guard comes first ({@see DiskGuard}). A refusal runs nothing and shows every step not yet
  *   done as failed, with the reason; they run again once there is room. Only `mh db run-deferred` and a
  *   fresh install waive it.
  * - A step that succeeded is not run again by this run. A failure stops the run there; the steps after
- *   it stay as they were. `mh db redefer` and `mh db run-deferred` set every row back to waiting first,
- *   so every step runs again, which each is safe to.
+ *   it stay as they were. `mh db redefer` and `mh db run-deferred` ask for every step again: the rows are
+ *   set back to waiting under the lock, as the run's first act, so a run that finds the lock taken
+ *   changes nothing, and every step runs again, which each is safe to.
  * - The cleanup runs only once every step has succeeded. Its error is recorded and logged and halts
  *   nothing.
  *
- * Each step's state, attempts, error, start and end are kept in `migration_steps` ({@see DeferredStepStore}).
+ * Each step's state, attempts, error, start and end are kept in `migration_steps` ({@see DeferredStepStore});
+ * a failure is kept as {@see DatabaseFailure} describes it, so no row value reaches the record or the log.
  */
 final readonly class DeferredStepRunner
 {
@@ -76,11 +83,12 @@ final readonly class DeferredStepRunner
      * @param  string  $migration  The migration's name.
      * @param  bool  $waiveDiskGuard  Run whatever the disk guard says: for a person who has chosen the
      *                                moment, and for a fresh install, which has nothing to protect.
+     * @param  bool  $everyStepAgain  Run every step and the cleanup again, those that had succeeded too.
      * @param  ?\Closure(string): void  $onLine  Told each line as it happens, for a terminal.
      *
      * @throws \LogicException When called inside a transaction.
      */
-    public function run(string $migration, bool $waiveDiskGuard, ?\Closure $onLine = null): DeferredRun
+    public function run(string $migration, bool $waiveDiskGuard, bool $everyStepAgain = false, ?\Closure $onLine = null): DeferredRun
     {
         $lines = [];
         $say = static function (string $line) use (&$lines, $onLine): void {
@@ -104,13 +112,29 @@ final readonly class DeferredStepRunner
 
             return new DeferredRun($migration, DeferredRunOutcome::Busy, $lines);
         }
+        $held = fn (): DeferredRunOutcome => $this->runHeld($migration, $definition->deferredSteps(), $definition->cleanup(...), $waiveDiskGuard, $everyStepAgain, $say);
         try {
-            $outcome = $this->runHeld($migration, $definition->deferredSteps(), $definition->cleanup(...), $waiveDiskGuard, $say);
+            $outcome = $connection instanceof AuditedConnection ? $connection->withoutReconnecting($held) : $held();
         } finally {
-            $this->locks->releaseSession(self::lockName($migration));
+            $this->release($migration);
         }
 
         return new DeferredRun($migration, $outcome, $lines);
+    }
+
+    /**
+     * Release a migration's lock. When the session that held it was lost, the lock went with it and the
+     * release has nothing to do, so a failure here is not the run's failure.
+     *
+     * @param  string  $migration  The migration's name.
+     */
+    private function release(string $migration): void
+    {
+        try {
+            $this->locks->releaseSession(self::lockName($migration));
+        } catch (\Throwable $failure) {
+            $this->log->warning('The lock of a deferred run could not be released; its session is gone', ['migration' => $migration, 'error' => DatabaseFailure::describe($failure)]);
+        }
     }
 
     /**
@@ -120,10 +144,14 @@ final readonly class DeferredStepRunner
      * @param  list<DeferredStep>  $steps  Its steps, as its file lists them now.
      * @param  \Closure(): void  $cleanup  Its cleanup.
      * @param  bool  $waiveDiskGuard  Whether the disk guard is waived.
+     * @param  bool  $everyStepAgain  Whether every row is set back to waiting first.
      * @param  \Closure(string): void  $say  Where each line goes.
      */
-    private function runHeld(string $migration, array $steps, \Closure $cleanup, bool $waiveDiskGuard, \Closure $say): DeferredRunOutcome
+    private function runHeld(string $migration, array $steps, \Closure $cleanup, bool $waiveDiskGuard, bool $everyStepAgain, \Closure $say): DeferredRunOutcome
     {
+        if ($everyStepAgain) {
+            $this->store->resetToWaiting($migration);
+        }
         $rows = $this->store->rows($migration);
         if ($rows === []) {
             $this->store->record($migration, $steps);
@@ -210,7 +238,7 @@ final readonly class DeferredStepRunner
             // A step is its migration's own work, so the write guard lets it write what a migration may.
             $this->migrations->during(static fn (): mixed => $work($connection));
         } catch (\Throwable $thrown) {
-            $failure = $thrown->getMessage();
+            $failure = DatabaseFailure::describe($thrown);
         }
         if ($connection->transactionLevel() > 0) {
             while ($connection->transactionLevel() > 0) {

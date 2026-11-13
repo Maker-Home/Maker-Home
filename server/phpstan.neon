@@ -14,6 +14,12 @@ parameters:
         - providers
         - routes
         - tests
+        # The three entry points: the files with no suffix are named one by one.
+        - public/index.php
+        - artisan
+        - ../mh
+    fileExtensions:
+        - php
     excludePaths:
         - bootstrap/cache (?)
         - tests/coverage (?)

@@ -8,12 +8,17 @@ namespace App\Support\Secrets;
  * One version of the master encryption key, as `MH_ENCRYPTION_KEY` carries it: `<version>:<hex>`, a
  * whole number from 1 up, a colon, and 64 hexadecimal digits (32 bytes).
  *
- * The bytes never appear in a dump or a stack trace.
+ * The bytes never appear in a dump, a stack trace, `serialize()` or `var_export()`: they are held
+ * inside a closure, whose captured values `var_export()` does not write, and read only by the methods
+ * that use them.
  */
 final readonly class MasterKey
 {
     /** The length of the key, in bytes. */
     public const int BYTES = 32;
+
+    /** @var \Closure(): string Gives the 32 key bytes. */
+    private \Closure $bytes;
 
     /**
      * @param  int  $version  The key's version, from 1 up.
@@ -23,7 +28,7 @@ final readonly class MasterKey
      */
     public function __construct(
         public int $version,
-        #[\SensitiveParameter] private string $bytes,
+        #[\SensitiveParameter] string $bytes,
     ) {
         if ($version < 1) {
             throw new \InvalidArgumentException('A master key version is a whole number from 1 up.');
@@ -31,6 +36,7 @@ final readonly class MasterKey
         if (strlen($bytes) !== self::BYTES) {
             throw new \InvalidArgumentException('A master key is exactly 32 bytes.');
         }
+        $this->bytes = static fn (): string => $bytes;
     }
 
     /**
@@ -76,7 +82,7 @@ final readonly class MasterKey
      */
     public function toText(): string
     {
-        return $this->version.':'.bin2hex($this->bytes);
+        return $this->version.':'.bin2hex(($this->bytes)());
     }
 
     /**
@@ -87,7 +93,7 @@ final readonly class MasterKey
      */
     public function derive(string $context): string
     {
-        return sodium_crypto_generichash($context, $this->bytes, self::BYTES);
+        return sodium_crypto_generichash($context, ($this->bytes)(), self::BYTES);
     }
 
     /**
@@ -98,5 +104,18 @@ final readonly class MasterKey
     public function __debugInfo(): array
     {
         return ['version' => $this->version];
+    }
+
+    /**
+     * Never serialized: `serialize()` would carry the key bytes into a cache, a queue or a log. (A closure
+     * cannot be serialized either; this says so plainly.)
+     *
+     * @return array<string, mixed>
+     *
+     * @throws \LogicException Always.
+     */
+    public function __serialize(): array
+    {
+        throw new \LogicException('Key material is never serialized.');
     }
 }

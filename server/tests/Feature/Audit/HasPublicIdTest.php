@@ -44,14 +44,15 @@ final class HasPublicIdTest extends TestCase
 
     public function test_the_id_comes_from_the_bound_random_source(): void
     {
+        $bits = random_bytes(16);
         $random = new FixedRandomSource;
-        $random->queue(str_repeat("\x00", 15)."\x07");
+        $random->queue($bits);
         $this->app->instance(RandomSource::class, $random);
         $this->app->forgetInstance(PublicIdGenerator::class);
 
         $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'fixed']));
 
-        $this->assertSame(PublicId::fromBits(str_repeat("\x00", 15)."\x07")->value, $thing->public_id);
+        $this->assertSame(PublicId::fromBits($bits)->value, $thing->public_id);
     }
 
     public function test_a_record_keeps_the_public_id_it_was_made_with(): void

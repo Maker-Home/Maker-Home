@@ -12,6 +12,7 @@ use App\Enums\CredentialKind;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
+use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -47,7 +48,8 @@ final class AnswerWriterTest extends TestCase
 
         $fields = (new AnswerWriter($this->permissions))->fields($change, $this->caller);
 
-        $this->assertSame(['sample' => ['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], 'run' => 2, 'transactionLevel' => 1], $fields);
+        $this->assertEquals(['sample' => (object) ['id' => $this->subject->value, 'name' => 'Sample Person', 'note' => 'A note'], 'run' => 2, 'transactionLevel' => 1], $fields);
+        $this->assertInstanceOf(\stdClass::class, $fields['sample']);
     }
 
     public function test_nobody_sees_no_field_of_a_person(): void
@@ -98,18 +100,33 @@ final class AnswerWriterTest extends TestCase
         (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
     }
 
-    public function test_a_map_is_refused_since_named_fields_are_a_resource_class(): void
+    public function test_a_map_is_an_object_empty_or_not_and_a_null_left_out_field_is_absent(): void
     {
-        $answer = new readonly class(['a' => 1])
+        $answer = new readonly class(['a' => 1], [], null, null)
         {
             /**
              * @param  array<string, int>  $map  A map.
+             * @param  array<string, int>  $none  An empty map.
+             * @param  ?string  $gone  Left out when null.
+             * @param  ?string  $kept  Null as a value.
              */
-            public function __construct(public array $map) {}
+            public function __construct(public array $map, public array $none, #[MayBeLeftOut] public ?string $gone, public ?string $kept) {}
         };
 
-        $this->expectException(\LogicException::class);
-        (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
+        $request = Request::create('/');
+        $this->caller->keepOn($request);
+        $written = (new AnswerWriter($this->permissions))->write($answer, $request);
+
+        $this->assertSame('{"map":{"a":1},"none":{},"kept":null}', $written->getContent());
+    }
+
+    public function test_a_record_with_no_field_the_caller_sees_is_an_empty_object(): void
+    {
+        $request = Request::create('/');
+        $this->caller->keepOn($request);
+        $written = (new AnswerWriter($this->permissions))->write(new SampleAnswer($this->subject, 'Sample Person', 'a day', null), $request);
+
+        $this->assertSame('{}', $written->getContent());
     }
 
     public function test_a_refusal_is_the_one_envelope_and_null_is_no_content(): void

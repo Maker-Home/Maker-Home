@@ -8,7 +8,7 @@ use App\Console\Front\HostFacts;
 
 /**
  * Host facts a test chooses: which extensions PHP has, the account running the front, whether a person
- * is at the terminal, and the environment.
+ * is at the terminal, the environment, and the machine's and the account's names.
  */
 final readonly class FixedHostFacts implements HostFacts
 {
@@ -17,13 +17,35 @@ final readonly class FixedHostFacts implements HostFacts
      * @param  ?string  $account  The account as `<uid>:<gid>`, or null.
      * @param  bool  $interactive  Whether a person is at the terminal.
      * @param  array<string, string>  $environment  The pretend environment.
+     * @param  ?string  $hostName  The pretend machine's name, or null when it cannot say.
+     * @param  ?string  $accountName  The pretend account's name, or null when it cannot say.
      */
     public function __construct(
         private array $extensions = [],
         private ?string $account = '1000:1000',
         private bool $interactive = false,
         private array $environment = [],
+        private ?string $hostName = null,
+        private ?string $accountName = null,
     ) {}
+
+    /**
+     * The pretend machine's name.
+     */
+    #[\Override]
+    public function hostName(): ?string
+    {
+        return $this->hostName;
+    }
+
+    /**
+     * The pretend account's name.
+     */
+    #[\Override]
+    public function accountName(): ?string
+    {
+        return $this->accountName;
+    }
 
     /**
      * Whether the pretend PHP has the extension.

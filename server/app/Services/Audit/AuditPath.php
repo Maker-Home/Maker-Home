@@ -19,6 +19,7 @@ use App\Support\Audit\AuditReference;
 use App\Support\Audit\AuditValue;
 use App\Support\Audit\PendingChange;
 use App\Support\Audit\PendingEntry;
+use App\Support\Audit\RecordGone;
 use Closure;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -32,10 +33,19 @@ use Psr\Clock\ClockInterface;
  *
  * Before the write it refuses, by throwing, a write outside a transaction, a write with nobody acting,
  * a model whose table is a working table or the trail's own, a model without a public id, a column with
- * no declared audit class, and a change of the public id. It then opens the guard for the one statement
- * the save sends, and after it, holds an entry on the connection with each field's change: every column
- * for a record made or removed, only the columns written for one changed, never the row key. A save
- * that changes nothing holds no entry. Every field is named by the camelCase of its column, the name
+ * no declared audit class, an update or delete of a model loaded without its public id, and a change of
+ * the public id or the row key, and a value to be written or stored before that has no form in the trail
+ * (a raw expression, a stream). For an update or a delete it reads the stored row by its key, locked
+ * until the transaction ends (FOR NO KEY UPDATE for an update, which writes no key column and so does
+ * not wait on a row being inserted that refers to this one; FOR UPDATE for a delete), and takes every
+ * value before from it: what the database holds, never what
+ * the model held when it was loaded, which another caller may since have changed. A row no longer stored
+ * is {@see RecordGone}, and nothing is written. It then opens the guard for the one statement the save
+ * sends, and after it, holds an entry on the connection with each field's change: every column for a
+ * record made, every stored column for one removed, only the columns written that the write really
+ * changed for one updated, never the row key. A save that changes nothing holds no entry. When the
+ * statement was sent but the save then failed or was cancelled, or its entry could not be made, so no
+ * entry is held, the connection is told, and the transaction cannot commit at that level. Every field is named by the camelCase of its column, the name
  * the API gives it (`secret_hash` is `secretHash`). A column that refers to another row is kept as the
  * referred record's public id, never as a row key ({@see AuditReference}). The entries are written at commit by {@see AuditChainWriter}, so a
  * rolled-back change leaves none.
@@ -64,6 +74,7 @@ final readonly class AuditPath
      * @return bool What Eloquent's write returned: false when a model event cancelled it.
      *
      * @throws AuditPathViolation When the write cannot be recorded.
+     * @throws RecordGone When the row to update or delete is no longer stored.
      */
     public function write(Model $model, AuditAction $action, Closure $write): bool
     {
@@ -95,34 +106,103 @@ final readonly class AuditPath
                 throw new AuditPathViolation($model::class.' declares no reference for '.implode(', ', $unreferenced).': a row key never enters the trail (SEC-10).');
             }
         }
-        if ($action === AuditAction::Updated && $model->isDirty('public_id')) {
-            throw new AuditPathViolation('A record keeps the public id it was made with.');
+        $stored = null;
+        if ($action !== AuditAction::Created) {
+            $publicId = $original['public_id'] ?? null;
+            if (! is_string($publicId) || $publicId === '') {
+                throw new AuditPathViolation($model::class.' was loaded without its public id, so its entry could not name the record.');
+            }
+            if ($action === AuditAction::Updated && $model->isDirty('public_id')) {
+                throw new AuditPathViolation('A record keeps the public id it was made with.');
+            }
+            if ($action === AuditAction::Updated && $model->isDirty($keyName)) {
+                throw new AuditPathViolation('A record keeps the row key it was made with.');
+            }
+            $key = $original[$keyName] ?? null;
+            if (! is_int($key) && ! is_string($key)) {
+                throw new AuditPathViolation($model::class.' was loaded without its row key, so the stored row cannot be read.');
+            }
+            $stored = $this->lockedRow($connection, $table, $keyName, $key, $action);
         }
+        $this->refuseValuesWithNoStoredForm($model, $action, $stored);
 
         $verb = match ($action) {
             AuditAction::Created => WriteVerb::Insert,
             AuditAction::Updated => WriteVerb::Update,
             default => WriteVerb::Delete,
         };
-        if ($connection->writeGuard()->forRecordWrite($table, $verb, $write) === false) {
+        $spent = false;
+        try {
+            $wrote = $connection->writeGuard()->forRecordWrite($table, $verb, $write, $spent);
+        } catch (\Throwable $failure) {
+            if ($spent) {
+                $connection->markUnrecordedWrite();
+            }
+
+            throw $failure;
+        }
+        if ($wrote === false) {
+            if ($spent) {
+                $connection->markUnrecordedWrite();
+            }
+
             return false;
         }
 
+        try {
+            $entry = $this->entryOf($model, $record, $action, $actor, $connection, $table, $stored);
+        } catch (\Throwable $failure) {
+            // The statement was sent, so a change with no entry must not commit.
+            if ($spent) {
+                $connection->markUnrecordedWrite();
+            }
+
+            throw $failure;
+        }
+        if ($entry !== null) {
+            $connection->holdAuditEntry($entry);
+        }
+
+        return true;
+    }
+
+    /**
+     * The entry of a write whose statement was sent, with each field's change; null when it changed
+     * nothing.
+     *
+     * @param  Model  $model  The record.
+     * @param  AuditedRecord  $record  The same record, as a record.
+     * @param  AuditAction  $action  Created, Updated or Deleted.
+     * @param  Actor  $actor  Who acted.
+     * @param  AuditedConnection  $connection  The connection, inside the transaction.
+     * @param  string  $table  The record's table.
+     * @param  ?array<string, mixed>  $stored  The row as stored before an update or a delete.
+     *
+     * @throws \InvalidArgumentException When a value has no stored form.
+     */
+    private function entryOf(Model $model, AuditedRecord $record, AuditAction $action, Actor $actor, AuditedConnection $connection, string $table, ?array $stored): ?PendingEntry
+    {
+        $classes = $record::auditClasses();
+        $references = $record::auditReferences();
+        $keyName = $model->getKeyName();
         $attributes = $model->getAttributes();
-        $changes = [];
         $fields = match ($action) {
             AuditAction::Created => array_keys($attributes),
             AuditAction::Updated => array_keys($model->getDirty()),
-            default => array_keys($original),
+            default => array_keys($stored ?? []),
         };
+        $changes = [];
         foreach ($fields as $field) {
             if ($field === $keyName) {
                 continue;
             }
             // Every column was checked before the write; one a model event added after is kept as a secret.
             $class = $classes[$field] ?? AuditClass::Secret;
-            $before = $action === AuditAction::Created ? null : AuditValue::of($original[$field] ?? null);
+            $before = $stored === null ? null : AuditValue::of($stored[$field] ?? null);
             $after = $action === AuditAction::Deleted ? null : AuditValue::of($attributes[$field] ?? null);
+            if ($action === AuditAction::Updated && $before === $after) {
+                continue;
+            }
             if ($class === AuditClass::Secret && $action !== AuditAction::Updated && ($before ?? $after) === null) {
                 continue;
             }
@@ -136,22 +216,46 @@ final readonly class AuditPath
             $changes[] = new PendingChange(Str::camel($field), $class, $hasBefore, $before, $hasAfter, $after);
         }
         if ($changes === []) {
-            return true;
+            return null;
         }
 
-        $source = $action === AuditAction::Deleted ? $original : $attributes;
-        $connection->holdAuditEntry(new PendingEntry(
+        return new PendingEntry(
             AuditEntryKind::Change,
             $action,
             $actor,
             $this->now(),
             $record->auditRecordKind(),
-            (string) AuditValue::of($source['public_id'] ?? null),
+            (string) AuditValue::of(($stored ?? $attributes)['public_id'] ?? null),
             $table,
             $changes,
-        ));
+        );
+    }
 
-        return true;
+    /**
+     * Refuse, before any statement is sent, a write whose entry could not be made: a value to be
+     * written, or a value stored before, that has no form in the trail, such as a raw expression or a
+     * stream.
+     *
+     * @param  Model  $model  The record.
+     * @param  AuditAction  $action  Created, Updated or Deleted.
+     * @param  ?array<string, mixed>  $stored  The row as stored before an update or a delete.
+     *
+     * @throws AuditPathViolation When a value has no stored form.
+     */
+    private function refuseValuesWithNoStoredForm(Model $model, AuditAction $action, ?array $stored): void
+    {
+        $values = match ($action) {
+            AuditAction::Created => $model->getAttributes(),
+            AuditAction::Updated => [...array_intersect_key($stored ?? [], $model->getDirty()), ...$model->getDirty()],
+            default => $stored ?? [],
+        };
+        foreach ($values as $field => $value) {
+            try {
+                AuditValue::of($value);
+            } catch (\InvalidArgumentException $refused) {
+                throw new AuditPathViolation($model::class." cannot record {$field}: {$refused->getMessage()} Nothing was written.", previous: $refused);
+            }
+        }
     }
 
     /**
@@ -179,14 +283,22 @@ final readonly class AuditPath
         if (! is_string($recordTable)) {
             return 0;
         }
-        $values = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)
-            ->where('record_kind', $recordKind)->where('record_public_id', $recordPublicId);
-        /** @var list<string> $fields */
-        $fields = (clone $values)->distinct()->orderBy('field')->pluck('field')->all();
-        $removed = $connection->writeGuard()->asAuditTrail(static fn (): int => $values->delete());
-        if ($removed === 0) {
+        // The entry names exactly the fields of the rows the one statement removed.
+        $removedRows = $connection->writeGuard()->asAuditTrail(static fn (): array => $connection->select(
+            'DELETE FROM '.WriteGuard::AUDIT_SENSITIVE_VALUES.' WHERE record_kind = ? AND record_public_id = ? RETURNING field',
+            [$recordKind, $recordPublicId],
+            false,
+        ));
+        if ($removedRows === []) {
             return 0;
         }
+        $fields = [];
+        foreach ($removedRows as $row) {
+            /** @var object{field: string} $row */
+            $fields[$row->field] = true;
+        }
+        $fields = array_keys($fields);
+        sort($fields);
 
         $connection->holdAuditEntry(new PendingEntry(
             AuditEntryKind::Change,
@@ -199,7 +311,34 @@ final readonly class AuditPath
             array_map(static fn (string $field): PendingChange => new PendingChange($field, AuditClass::Sensitive, false, null, false, null), $fields),
         ));
 
-        return $removed;
+        return count($removedRows);
+    }
+
+    /**
+     * The row an update or a delete is about to write, as stored, locked until the transaction ends: so
+     * the values before are what the database holds, not what the model held when it was loaded, and no
+     * other caller changes them before the write.
+     *
+     * @param  AuditedConnection  $connection  The connection, inside the transaction.
+     * @param  string  $table  The record's table.
+     * @param  string  $keyName  Its row key's column.
+     * @param  int|string  $key  The row key, as the model was loaded with it.
+     * @param  AuditAction  $action  Updated, locked FOR NO KEY UPDATE; or Deleted, locked FOR UPDATE.
+     * @return array<string, mixed> Each column's stored value.
+     *
+     * @throws RecordGone When the row is no longer stored.
+     */
+    private function lockedRow(AuditedConnection $connection, string $table, string $keyName, int|string $key, AuditAction $action): array
+    {
+        // An update writes no key column (the row key and the public id are refused above), so it takes
+        // the lock a plain UPDATE takes, which does not wait on a row being inserted that refers to it.
+        $row = $connection->table($table)->where($keyName, $key)
+            ->lock($action === AuditAction::Deleted ? true : 'for no key update')->first();
+        if (! is_object($row)) {
+            throw new RecordGone("The {$table} row to write is no longer stored: another caller removed it.");
+        }
+
+        return get_object_vars($row);
     }
 
     /**

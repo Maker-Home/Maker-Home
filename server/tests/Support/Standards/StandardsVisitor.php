@@ -36,6 +36,15 @@ final class StandardsVisitor extends NodeVisitorAbstract
         'Illuminate\Database\Eloquent\Casts\AsEncryptedCollection',
     ];
 
+    /** The connection's methods that hand out or replace its database driver handle. */
+    private const array DRIVER_METHODS = ['getpdo', 'getrawpdo', 'getreadpdo', 'getrawreadpdo', 'setpdo', 'setreadpdo'];
+
+    /** The driver's own classes, which open a connection the write guard never sees. */
+    private const array DRIVER_CLASSES = ['pdo', 'pdo\\pgsql'];
+
+    /** The folder under the server whose code alone may reach the database driver: the audit path's own. */
+    private const string DRIVER_ALLOWED = 'server/app/Services/Audit/';
+
     /** PHPUnit's lifecycle methods, which need no doc comment. */
     private const array LIFECYCLE = ['setUp', 'tearDown', 'setUpBeforeClass', 'tearDownAfterClass'];
 
@@ -184,8 +193,19 @@ final class StandardsVisitor extends NodeVisitorAbstract
             $this->checkImport($node);
         } elseif ($node instanceof Node\Expr\StaticCall) {
             $this->checkStaticCall($node);
+            $this->checkDriverClass($node->class);
         } elseif ($node instanceof Node\Expr\FuncCall) {
             $this->checkFunctionCall($node);
+            if ($node->name instanceof Node\Name && str_starts_with(strtolower($node->name->getLast()), 'pg_') && $this->guardsTheDriver()) {
+                $this->report('databaseDriver', $node->name->getLast().'() reaches the database around the write guard; only the audit path may');
+            }
+        } elseif ($node instanceof Node\Expr\MethodCall || $node instanceof Node\Expr\NullsafeMethodCall) {
+            if ($node->name instanceof Node\Identifier && in_array($node->name->toLowerString(), self::DRIVER_METHODS, true) && $this->guardsTheDriver()) {
+                $this->report('databaseDriver', $node->name->toString().'() hands out the driver handle, which goes around the write guard; only the audit path may');
+            }
+        } elseif ($node instanceof Node\Expr\New_) {
+            $this->checkDriverClass($node->class);
+
         } elseif ($node instanceof Node\Expr\Variable && in_array($node->name, ['_ENV', '_SERVER'], true)) {
             if (! $this->mayReadTheProcessEnvironment()) {
                 $this->report('environment', '$'.$node->name.' is read in config/ only');
@@ -486,6 +506,29 @@ final class StandardsVisitor extends NodeVisitorAbstract
         if (class_exists($class) && is_subclass_of($class, Model::class)) {
             $this->report('modelQuery', $class.'::'.$method.'() is called under app/Services/ only');
         }
+    }
+
+    /**
+     * A connection made with the driver's own classes (`new PDO`, `PDO::connect()`, `Pdo\Pgsql`), outside
+     * the audit path.
+     *
+     * @param  Node\Expr|Node\Name|Node\Stmt\Class_  $class  What is made or called.
+     */
+    private function checkDriverClass(Node\Expr|Node\Name|Node\Stmt\Class_ $class): void
+    {
+        if ($class instanceof Node\Name && in_array(strtolower($this->resolvedName($class)), self::DRIVER_CLASSES, true) && $this->guardsTheDriver()) {
+            $this->report('databaseDriver', $this->resolvedName($class).' opens the database around the write guard; only the audit path may');
+        }
+    }
+
+    /**
+     * Whether this file is code that must not reach the database driver: under the server's `app/` or
+     * `providers/`, but for the audit path's own services. The tests are free to.
+     */
+    private function guardsTheDriver(): bool
+    {
+        return (str_starts_with($this->relative, 'server/app/') || str_starts_with($this->relative, 'server/providers/'))
+            && ! str_starts_with($this->relative, self::DRIVER_ALLOWED);
     }
 
     /**

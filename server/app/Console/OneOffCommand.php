@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console;
 
+use App\Contracts\ActorContext;
+use App\Services\Audit\CommandLineActors;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Console\Command;
@@ -21,8 +23,10 @@ use Illuminate\Contracts\Console\PromptsForMissingInput;
  *   so a script that is merely given its parameters still writes nothing. Any other value is refused,
  *   never guessed.
  * - A write names the person it is made for: `--for=<person id>`. Without it a write is asked for on a
- *   terminal and refused off one. The audit trail records the entry as the command line's, for that
- *   person.
+ *   terminal and refused off one, and an empty answer is refused too: no path reaches a write run with
+ *   nobody named. A write run is made as the command line acting for that person, on the host and as the
+ *   account it was run from ({@see CommandLineActors}), so the audit trail records each entry as the
+ *   command line's, for that person. A dry run acts as nobody, so it cannot write a record at all.
  *
  * The script's work is {@see perform()}. Before it writes, it shows what would change with
  * {@see confirmChanges()}, which in a dry run stops there.
@@ -56,9 +60,13 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
     }
 
     /**
-     * Read the run's dry-run and person, then do the script's work.
+     * Read the run's dry-run and person, then do the script's work: a write run as the command line
+     * acting for that person.
+     *
+     * @param  ActorContext  $actors  Who is acting, set for a write run.
+     * @param  CommandLineActors  $commandLine  Makes the command line's actor.
      */
-    final public function handle(): int
+    final public function handle(ActorContext $actors, CommandLineActors $commandLine): int
     {
         $dryRunOption = $this->option('dry-run');
         $dryRunText = strtolower(trim(is_string($dryRunOption) ? $dryRunOption : 'yes'));
@@ -91,7 +99,17 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
             $forPerson = $read;
         }
 
-        return $this->perform(new OneOffRun($dryRun, $forPerson));
+        if (! $dryRun && $forPerson === null) {
+            $this->error('A write names the person it is made for: give --for=<person id>. Nothing was done.');
+
+            return self::FAILURE;
+        }
+        $run = new OneOffRun($dryRun, $forPerson);
+        if ($forPerson === null || $dryRun) {
+            return $this->perform($run);
+        }
+
+        return $actors->actingAs($commandLine->forPerson($forPerson), fn (): int => $this->perform($run));
     }
 
     /**

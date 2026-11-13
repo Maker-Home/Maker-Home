@@ -14,7 +14,11 @@ use Illuminate\Database\ConnectionInterface;
  * a few seconds each, so each chunk's locks are released as it finishes: a chunked statement changes a
  * bounded set of rows that still need it (`... WHERE id IN (SELECT id ... LIMIT 5000)`) and is run until
  * it changes none; a closure does its own chunking. A statement PostgreSQL will not run inside a
- * transaction, such as `CREATE INDEX CONCURRENTLY`, is a step.
+ * transaction, such as `CREATE INDEX CONCURRENTLY`, is a step. An SQL step is one statement: it is sent
+ * as a prepared statement, which PostgreSQL refuses to hold two of, since several sent at once would run
+ * as one transaction and hold every lock to the last. A step that builds an index again checks first
+ * that no invalid one of that name was left by an interrupted build, since `IF NOT EXISTS` passes over
+ * an invalid index.
  *
  * `needsFreeBytes` is the free disk the step needs beyond the standing margin, as a whole number of
  * bytes or as text such as `3GB` (units `B K KB M MB G GB T TB`, a bare number being bytes). None means
@@ -48,7 +52,7 @@ final readonly class DeferredStep
      * A step that runs one SQL text once.
      *
      * @param  string  $description  What it does.
-     * @param  literal-string  $statement  The SQL, which may hold several statements.
+     * @param  literal-string  $statement  The SQL, one statement.
      * @param  string|int|null  $needsFreeBytes  The free disk it needs beyond the margin.
      */
     public static function sql(string $description, string $statement, string|int|null $needsFreeBytes = null): self
@@ -96,7 +100,7 @@ final readonly class DeferredStep
         }
         $statement = $this->statement ?? '';
         if (! $this->chunked) {
-            $connection->unprepared($statement);
+            $connection->statement($statement);
 
             return 1;
         }

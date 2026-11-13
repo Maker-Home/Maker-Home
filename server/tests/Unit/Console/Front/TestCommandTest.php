@@ -83,7 +83,7 @@ final class TestCommandTest extends TestCase
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->command(new RecordingProcessRunner, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['e2e']));
-        $this->assertStringContainsString('not built yet', $terminal->errors());
+        $this->assertStringContainsString('has no browser stage', $terminal->errors());
     }
 
     public function test_all_runs_phpunit_then_the_browser_tests(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Db;
 
+use App\Services\Audit\MigrationWindow;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Config\Repository;
@@ -27,11 +28,12 @@ final class CreateCommand extends DatabaseCommand
      *
      * @param  Repository  $config  The connection's settings, pointed at the new database.
      * @param  DatabaseManager  $databases  The connections, made again after the change.
+     * @param  MigrationWindow  $migrations  Lets the one schema statement through.
      */
-    public function handle(Repository $config, DatabaseManager $databases): int
+    public function handle(Repository $config, DatabaseManager $databases, MigrationWindow $migrations): int
     {
         $name = (string) $this->argument('name');
-        if (preg_match('/^[a-z_][a-z0-9_]{0,62}$/', $name) !== 1) {
+        if (preg_match('/^[a-z_][a-z0-9_]{0,62}\z/', $name) !== 1) {
             $this->error("'{$name}' is not a database name here: lower-case letters, digits and _, starting with a letter or _.");
 
             return self::FAILURE;
@@ -51,7 +53,7 @@ final class CreateCommand extends DatabaseCommand
 
             return self::FAILURE;
         }
-        $server->statement('CREATE DATABASE "'.$name.'"');
+        $migrations->during(static fn (): bool => $server->statement('CREATE DATABASE "'.$name.'"'));
         $this->line("Created the database {$name}.");
 
         $config->set($setting, $name);

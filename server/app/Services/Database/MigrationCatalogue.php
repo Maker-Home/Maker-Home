@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Database;
 
 use App\Contracts\HasDeferredSteps;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Refusal;
 use Illuminate\Database\Migrations\Migrator;
 use Illuminate\Filesystem\Filesystem;
 
@@ -33,19 +35,25 @@ final readonly class MigrationCatalogue
      * Register more folders of migrations for this process, as `migrate --path` reads them.
      *
      * @param  list<string>  $folders  Absolute paths of folders.
-     *
-     * @throws \InvalidArgumentException When one is not an absolute path to a folder.
+     * @return true|Refusal A refusal (`malformed`) when one is not an absolute path to a folder; then none
+     *                      is registered.
      */
-    public function addFolders(array $folders): void
+    public function addFolders(array $folders): true|Refusal
     {
         foreach ($folders as $folder) {
             if (! str_starts_with($folder, '/') || ! is_dir($folder)) {
-                throw new \InvalidArgumentException("A folder of migrations is given as an absolute path to a folder; '{$folder}' is not one.");
+                return new Refusal(
+                    RefusalCode::Malformed,
+                    "A folder of migrations is given as an absolute path to a folder; '{$folder}' is not one.",
+                    'Each --path is an absolute path to an existing folder.',
+                );
             }
         }
         foreach ($folders as $folder) {
             $this->migrator->path($folder);
         }
+
+        return true;
     }
 
     /**

@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Support\Database;
 
+use App\Enums\EnvironmentName;
+
 /**
- * Which environment this process runs in, as `MH_ENVIRONMENT` names it with Laravel's words, for the
- * database commands that refuse in production or run only in development.
+ * Which environment this process runs in ({@see EnvironmentName}), for the database commands that refuse
+ * in production or run only in development.
  */
 final readonly class RuntimeEnvironment
 {
     /**
-     * @param  string  $name  `local`, `testing` or `production`; anything else is treated as production.
+     * @param  EnvironmentName  $name  The environment.
      */
-    public function __construct(public string $name) {}
+    public function __construct(public EnvironmentName $name) {}
 
     /**
      * Whether this is production, or an environment the system does not know, which is treated alike.
@@ -28,6 +30,6 @@ final readonly class RuntimeEnvironment
      */
     public function isDevelopment(): bool
     {
-        return in_array($this->name, ['local', 'testing'], true);
+        return $this->name->isDevelopment();
     }
 }

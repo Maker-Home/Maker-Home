@@ -2,7 +2,9 @@
 #
 # It adds what only development has: the shared environment block with development values, the image's
 # development stage (the debugger and Composer), the repository mounted so an edit shows at once, and the
-# published ports (web 8190 HTTP and 8191 HTTPS, PostgreSQL 8432; the debugger calls the host on 9103).
+# published ports, on the host's loopback address only (web 8190 HTTP and 8191 HTTPS, PostgreSQL 8432;
+# the debugger calls the host on 9103): the database account is the cluster's superuser with a committed
+# password, so no other machine may reach it.
 # Every value here is a development value and none is a secret.
 
 # The one block of environment for the server's services: the server, the scheduler and the worker get
@@ -45,8 +47,8 @@ services:
                     - server.localhost
                     - frontend.localhost
         ports:
-            - "8190:80"
-            - "8191:443"
+            - "127.0.0.1:8190:80"
+            - "127.0.0.1:8191:443"
 
     mh-server:
         build:
@@ -99,7 +101,7 @@ services:
             POSTGRES_PASSWORD: development
             POSTGRES_DB: makerhome
         ports:
-            - "8432:5432"
+            - "127.0.0.1:8432:5432"
 
     mh-playwright:
         working_dir: /srv/makerhome/tests/e2e

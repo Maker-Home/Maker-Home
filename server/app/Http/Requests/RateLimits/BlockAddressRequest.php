@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\RateLimits;
+
+use App\Http\Requests\ApiRequest;
+use App\Support\Api\AddressFacts;
+use App\Support\RateLimits\IpAddress;
+use App\Support\RateLimits\IpRange;
+use Carbon\CarbonImmutable;
+use Illuminate\Validation\Validator;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The input of blocking an address or a range (docs/design.md SEC-7, SEC-63): the range, the reason, and
+ * when it lifts by itself, if it should.
+ *
+ * Beyond the rules, the range must be an address or a CIDR range, and an end must be still to come. A
+ * range that holds the caller's own address now, or the address of the connection the call came over,
+ * is refused, so that nobody shuts themselves out by a slip: the contract's body has no field to say it
+ * is meant, so such a block is made from another address.
+ */
+final class BlockAddressRequest extends ApiRequest
+{
+    /**
+     * The formats an end is accepted in: ISO 8601 with an offset or `Z`, with no fraction of a second, with
+     * milliseconds or with microseconds. Laravel's rule passes a value only when it formats back to the same
+     * text, so each form is named: `p` writes `Z` for UTC, where `P` writes `+00:00`.
+     */
+    private const string MOMENT_FORMATS = 'Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.vP,Y-m-d\TH:i:s.vp,Y-m-d\TH:i:s.uP,Y-m-d\TH:i:s.up';
+
+    /**
+     * The fields.
+     *
+     * @return array<string, list<string>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'range' => ['required', 'string', 'min:2', 'max:49'],
+            'reason' => ['required', 'string', 'min:1', 'max:500'],
+            'endsAt' => ['sometimes', 'nullable', 'string', 'date_format:'.self::MOMENT_FORMATS],
+        ];
+    }
+
+    /**
+     * The checks the rules cannot state.
+     *
+     * @param  ClockInterface  $clock  The time now.
+     * @return list<\Closure(Validator): void>
+     */
+    public function after(ClockInterface $clock): array
+    {
+        return [function (Validator $validator) use ($clock): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+            $range = IpRange::parse((string) $this->input('range'));
+            if ($range === null) {
+                $validator->errors()->add('range', 'This is not an address or a range in CIDR form.');
+
+                return;
+            }
+            $endsAt = $this->input('endsAt');
+            if (is_string($endsAt) && CarbonImmutable::parse($endsAt)->lessThanOrEqualTo($clock->now())) {
+                $validator->errors()->add('endsAt', 'A block ends later than now.');
+            }
+            if ($this->holdsOwnAddress($range)) {
+                $validator->errors()->add('range', 'This blocks the address you are calling from. Block it from another address.');
+            }
+        }];
+    }
+
+    /**
+     * The range to block.
+     *
+     * @throws \LogicException When it is asked for before the input was checked.
+     */
+    public function range(): IpRange
+    {
+        $range = IpRange::parse((string) $this->validated('range'));
+        if ($range === null) {
+            throw new \LogicException('The range is read once the input has been checked.');
+        }
+
+        return $range;
+    }
+
+    /**
+     * Why, as the person wrote it.
+     */
+    public function reason(): string
+    {
+        return (string) $this->validated('reason');
+    }
+
+    /**
+     * When the block lifts by itself; null to hold until it is lifted.
+     */
+    public function endsAt(): ?\DateTimeImmutable
+    {
+        $endsAt = $this->validated('endsAt');
+
+        return is_string($endsAt) ? CarbonImmutable::parse($endsAt)->utc()->toDateTimeImmutable() : null;
+    }
+
+    /**
+     * Whether the range holds the caller's address now, or the connection's.
+     *
+     * @param  IpRange  $range  The range.
+     */
+    private function holdsOwnAddress(IpRange $range): bool
+    {
+        $facts = AddressFacts::of($this);
+        foreach ([$facts->callerAddress(), $facts->connectionAddress] as $text) {
+            $address = IpAddress::parse($text);
+            if ($address !== null && $range->contains($address)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

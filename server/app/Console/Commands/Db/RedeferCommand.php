@@ -33,13 +33,12 @@ final class RedeferCommand extends DatabaseCommand
         if (! $this->registerFolders($catalogue, $this->option('path'))) {
             return self::FAILURE;
         }
-        $migration = $this->chooseMigration($catalogue, $this->argument('name'), $store->migrations(), 'Schedule the deferred steps of which migration again?');
+        $migration = $this->chooseMigration($catalogue, self::text($this->argument('name')), $store->migrations(), 'Schedule the deferred steps of which migration again?');
         if ($migration === null) {
             return self::FAILURE;
         }
-        $store->resetToWaiting($migration);
         $this->line("Scheduling the deferred steps of {$migration} again.");
-        $this->printLines($scheduler->schedule($migration));
+        $this->printLines($scheduler->schedule($migration, true));
 
         return self::SUCCESS;
     }

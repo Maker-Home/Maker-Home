@@ -25,6 +25,21 @@ interface HostFacts
     public function userAndGroup(): ?string;
 
     /**
+     * The machine's own name, which the audit trail records for a write from the command line.
+     *
+     * @return ?string Null when the platform cannot say.
+     */
+    public function hostName(): ?string;
+
+    /**
+     * The name of the operating-system account running the front, which the audit trail records for a
+     * write from the command line: its login name, or its numeric id when it has none.
+     *
+     * @return ?string Null when the platform cannot say.
+     */
+    public function accountName(): ?string;
+
+    /**
      * The PHP program running the front, for running PHP again with the same version and settings.
      */
     public function phpBinary(): string;

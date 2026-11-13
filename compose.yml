@@ -42,6 +42,8 @@ services:
             - mh-frontend
         volumes:
             - tunnelSockets:/run/mhTunnel
+            # Removes the sockets an unclean stop left behind, so nginx can bind them again.
+            - ./dev/clearTunnelSockets.sh:/docker-entrypoint.d/04-clearTunnelSockets.sh:ro
         restart: unless-stopped
 
     # The API server: server/, a Laravel app, under PHP-FPM, from this repository's image (dev/Dockerfile).
@@ -70,10 +72,9 @@ services:
     # image. One service serves every face: the public pages, the portal and the admin screens.
     # Depends on: nothing at start; it reaches the API through mh-web, as any client does.
     # Trips a newcomer: its environment holds the API's address, its own key and its session store's key,
-    # and nothing of the server's: no database credentials and no master key (OPS-21, SEC-19). Until the
-    # frontend app is written (referenceFrontend/public/index.php), PHP-FPM is all that runs: it needs
-    # no file of the app to stay up, so every request answers "File not found." and the container does
-    # not restart.
+    # and nothing of the server's: no database credentials and no master key (OPS-21, SEC-19). PHP-FPM
+    # needs no file of the app to stay up: with no referenceFrontend/public/index.php every request
+    # answers "File not found." and the container does not restart.
     # Production: the same, on the frontend's own host name.
     mh-frontend:
         image: makerhome/php:base

@@ -23,7 +23,7 @@ use Tests\TestCase;
 use Tests\TestRun;
 
 /**
- * The server application boots as the ground package says: from MH_* variables alone, started by the
+ * The server application boots from MH_* variables alone (docs/design.md SEC-4), started by the
  * keyring, logging where the environment says.
  */
 final class ApplicationTest extends TestCase
@@ -68,6 +68,11 @@ final class ApplicationTest extends TestCase
             'MH_ENVIRONMENT=testing',
             'MH_LOG_WRITE=stdout',
             'MH_ENCRYPTION_KEY='.getenv('MH_ENCRYPTION_KEY'),
+            'MH_DB_HOSTNAME='.getenv('MH_DB_HOSTNAME'),
+            'MH_DB_PORT='.getenv('MH_DB_PORT'),
+            'MH_DB='.getenv('MH_DB'),
+            'MH_DB_USERNAME='.getenv('MH_DB_USERNAME'),
+            'MH_DB_PASSWORD='.getenv('MH_DB_PASSWORD'),
             'LARAVEL_STORAGE_PATH='.$storage,
             'APP_SERVICES_CACHE='.$storage.'/bootstrapCache/services.php',
             'APP_PACKAGES_CACHE='.$storage.'/bootstrapCache/packages.php',
@@ -76,6 +81,34 @@ final class ApplicationTest extends TestCase
 
         $this->assertSame(0, $booted->exitCode(), $booted->errorOutput());
         $this->assertStringContainsString('"environment":"testing"', $booted->output());
+    }
+
+    public function test_without_a_database_setting_the_server_refuses_to_start_and_names_the_variable(): void
+    {
+        foreach (['MH_DB_HOSTNAME', 'MH_DB', 'MH_DB_USERNAME', 'MH_DB_PASSWORD'] as $variableName) {
+            $refused = Process::path(base_path())->env([$variableName => false])->run([PHP_BINARY, 'artisan', 'about']);
+
+            $this->assertNotSame(0, $refused->exitCode(), $variableName);
+            $this->assertStringContainsString("{$variableName} is not set", $refused->output().$refused->errorOutput());
+        }
+    }
+
+    public function test_outside_development_the_committed_development_key_is_refused(): void
+    {
+        $developmentKey = '1:'.str_repeat('0123456789abcdef', 4);
+        $refused = Process::path(base_path())->env(['MH_ENVIRONMENT' => 'production', 'MH_ENCRYPTION_KEY' => $developmentKey])->run([PHP_BINARY, 'artisan', 'about']);
+        $local = Process::path(base_path())->env(['MH_ENVIRONMENT' => 'local', 'MH_ENCRYPTION_KEY' => $developmentKey])->run([PHP_BINARY, 'artisan', 'about', '--only=environment', '--json']);
+
+        $this->assertNotSame(0, $refused->exitCode());
+        $this->assertStringContainsString('MH_ENCRYPTION_KEY is the development key', $refused->output().$refused->errorOutput());
+        $this->assertSame(0, $local->exitCode(), $local->errorOutput());
+    }
+
+    public function test_an_empty_database_password_is_a_setting(): void
+    {
+        $booted = Process::path(base_path())->env(['MH_DB_PASSWORD' => ''])->run([PHP_BINARY, 'artisan', 'about', '--only=environment', '--json']);
+
+        $this->assertSame(0, $booted->exitCode(), $booted->errorOutput());
     }
 
     public function test_a_log_destination_that_is_not_one_of_the_three_stops_the_process(): void

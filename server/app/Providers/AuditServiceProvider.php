@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Console\Front\SystemHostFacts;
 use App\Contracts\ActorContext;
+use App\Contracts\OperatorFacts;
 use App\Services\Audit\AuditChainWriter;
 use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditFingerprinter;
@@ -12,6 +14,7 @@ use App\Services\Audit\AuditPath;
 use App\Services\Audit\CurrentActorContext;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\StatementClassifier;
+use App\Services\Audit\SystemOperatorFacts;
 use App\Services\Audit\WriteGuard;
 use App\Support\Audit\RecordServices;
 use App\Support\PublicIdGenerator;
@@ -25,8 +28,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The audit part: the one path a record is written by, the guard that makes it the only one, the actor
- * context, the working store and the trail's reader and verifier (docs/design.md AUD-1, AUD-6, AUD-9,
- * D154).
+ * context and the command line's actors, the working store and the trail's reader and verifier
+ * (docs/design.md AUD-1, AUD-6, AUD-9, D154, OPS-31).
  *
  * Every PostgreSQL connection the application makes is an {@see AuditedConnection}, each with its own
  * {@see WriteGuard}; the record services it hands to models are made at their first use. The migration
@@ -46,6 +49,17 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->singleton(AuditFingerprinter::class);
         $this->app->singleton(AuditPath::class);
         $this->app->singleton(AuditChainWriter::class);
+        $this->app->singleton(OperatorFacts::class, function (): SystemOperatorFacts {
+            $host = config('app.operator.host');
+            $account = config('app.operator.account');
+
+            return new SystemOperatorFacts(
+                config('app.operator.in_server_container') === true,
+                is_string($host) ? $host : null,
+                is_string($account) ? $account : null,
+                new SystemHostFacts([]),
+            );
+        });
 
         Connection::resolverFor('pgsql', function (\PDO|\Closure $pdo, string $database, string $prefix, array $config): AuditedConnection {
             /** @var array<string, mixed> $config */

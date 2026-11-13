@@ -468,7 +468,65 @@ final class StandardsCheckerTest extends TestCase
             static fn (Finding $finding): string => $finding->rule,
             $listed->checkText('ProbeWord probe_word PROBE', 'dev/sample.md'),
         ));
-        $this->assertSame([], $listed->checkText('probes', 'dev/sample.md'));
+        $this->assertSame(['organizationWord', 'organizationWord'], array_map(
+            static fn (Finding $finding): string => $finding->rule,
+            $listed->checkText('probes and probees', 'dev/sample.md'),
+        ));
+        $this->assertSame([], $listed->checkText('probing a prober', 'dev/sample.md'));
+    }
+
+    public function test_a_listed_word_is_found_however_it_is_written_and_only_when_listed(): void
+    {
+        $listed = new StandardsChecker('/nowhere', [hash('sha256', 'probeword')]);
+        $default = new StandardsChecker('/nowhere');
+        $spellings = ['probeword', 'Probeword', 'PROBEWORD', 'someProbewordList', 'probeword_list', 'ProbeWord', 'probeWord', 'probe_word', 'probeWordName', 'probewords', 'ProbeWords'];
+
+        foreach ($spellings as $spelling) {
+            $text = "A first line.\nThe {$spelling} here.";
+            $this->assertSame(
+                ['dev/sample.md  line 2  organizationWord'],
+                array_map(static fn (Finding $finding): string => $finding->file.'  '.$finding->function.'  '.$finding->rule, $listed->checkText($text, 'dev/sample.md')),
+                $spelling,
+            );
+            $this->assertSame([], $default->checkText($text, 'dev/sample.md'), $spelling);
+        }
+        $this->assertSame([], $listed->checkText('a probe or a word, a word or a probe', 'dev/sample.md'));
+    }
+
+    public function test_the_database_driver_is_reached_only_by_the_audit_path(): void
+    {
+        $code = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Services\People;
+            use Illuminate\Database\Connection;
+            final class Sample
+            {
+                /**
+                 * Reach the database around the guard.
+                 *
+                 * @param  Connection  $connection  The connection.
+                 */
+                public function reach(Connection $connection): void
+                {
+                    $connection->getPdo()->exec('DELETE FROM people');
+                    $connection?->getReadPdo();
+                    $connection->getRawPdo();
+                    $connection->setPdo(null);
+                    new \PDO('pgsql:');
+                    \PDO::connect('pgsql:');
+                    new \Pdo\Pgsql('pgsql:');
+                    pg_query('DELETE FROM people');
+                }
+            }
+            PHP;
+        $found = array_fill(0, 8, 'databaseDriver');
+
+        $this->assertSame($found, $this->rules('server/app/Services/People/Sample.php', $code));
+        $this->assertSame($found, $this->rules('server/app/Support/Sample.php', $code));
+        $this->assertSame($found, $this->rules('server/providers/Sample/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/app/Services/Audit/Sample.php', $code));
+        $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
     }
 
     public function test_every_php_file_in_the_repository_is_parsed_the_frontend_and_the_proofs_included(): void

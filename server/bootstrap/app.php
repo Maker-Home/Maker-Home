@@ -56,6 +56,8 @@ use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 $app = Application::configure(basePath: dirname(__DIR__))
+    // Each part registers its listeners in its own service provider; discovery would register them twice.
+    ->withEvents(discover: false)
     ->withRouting(
         commands: __DIR__.'/../routes/console.php',
         then: function (): void {

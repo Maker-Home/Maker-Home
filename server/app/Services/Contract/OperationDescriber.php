@@ -1,0 +1,407 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Contract;
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\RefusalKind;
+use App\Http\Requests\ApiRequest;
+use App\Support\Api\OperationDeclaration;
+use App\Support\Api\OperationDeclarations;
+use App\Support\Api\RefusalResponse;
+use App\Support\Contract\ContractError;
+use App\Support\Contract\ContractFrame;
+use App\Support\Contract\PathParameterSchemas;
+use App\Support\Contract\SchemaRegistry;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Routing\Route;
+
+/**
+ * One operation as the contract writes it, from what its route, controller, form request and resource
+ * classes declare (docs/design.md API-1, API-10).
+ *
+ * The route gives the method, the path and the declarations; the controller's folder gives the tag and
+ * its name the id; its class header's first sentence is the summary. The form request gives the query
+ * or the body, the return type of `__invoke` the answer. The rest follows from those by the API's own
+ * rules:
+ *
+ * - Security. A public operation takes no credential or a key; another takes a person's token, with or
+ *   without a frontend's key, and a key alone where the permission is not a person's alone
+ *   ({@see CatalogueBlock::personOnly()}) and no fresh proof is asked, since a key can give none. A
+ *   public operation with an opaque body is a provider's outside system calling in, and has no key.
+ * - Refusals. 400 where there is input, 401 and 403 where the operation is not public, 404 where the path
+ *   names a record, 429 always, and each refusal the operation declares under the status of its kind.
+ *   The refusals the API layer can give any operation (an unexpected failure, the service unavailable,
+ *   a request too large, a blocked address, a reused or in-flight idempotency key) are written under no
+ *   operation: they are entries of `x-catalogues.refusalCodes`, each with its status, and nothing more.
+ * - Headers. Every answer carries its request id; every answer that is not public carries no-store.
+ */
+final readonly class OperationDescriber
+{
+    /** The refusals of the shared answers, by status. */
+    private const array SHARED_RESPONSES = [
+        400 => ContractFrame::MALFORMED,
+        401 => ContractFrame::NO_CREDENTIAL,
+        403 => ContractFrame::NOT_PERMITTED,
+        404 => ContractFrame::NOT_FOUND,
+        429 => ContractFrame::OVER_LIMIT,
+    ];
+
+    /** What a success says, by status. */
+    private const array SUCCESS = [200 => 'The answer.', 201 => 'Made.', 202 => 'Taken.', 204 => 'Done. No content.'];
+
+    /**
+     * @param  OperationDeclarations  $declarations  Reads the route's declarations.
+     * @param  TypeSchemas  $types  Writes the answer's schema.
+     * @param  RuleSchemas  $rules  Writes the input's schema.
+     * @param  DeclaredTypes  $docs  Reads the summary.
+     * @param  CatalogueBlock  $catalogues  Says which permissions are a person's alone.
+     * @param  PathParameterSchemas  $pathParameters  What path parameters that are not ids hold.
+     */
+    public function __construct(
+        private OperationDeclarations $declarations,
+        private TypeSchemas $types,
+        private RuleSchemas $rules,
+        private DeclaredTypes $docs,
+        private CatalogueBlock $catalogues,
+        private PathParameterSchemas $pathParameters,
+    ) {}
+
+    /**
+     * How a route names its operation in a message: `<operationId> (<METHOD> <path>)`.
+     *
+     * @param  Route  $route  The route.
+     */
+    public function label(Route $route): string
+    {
+        return ($this->declarations->operationId($route) ?? '(no controller)').' ('.$route->methods()[0].' /'.$route->uri().')';
+    }
+
+    /**
+     * The operation, and the schemas of its path's parameters.
+     *
+     * @param  Route  $route  An operation's route.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}
+     *
+     * @throws ContractError Naming the operation and each thing it does not declare.
+     */
+    public function describe(Route $route, SchemaRegistry $registry): array
+    {
+        $label = $this->label($route);
+        try {
+            return $this->describeDeclared($route, $this->declarations->read($route), $registry);
+        } catch (\LogicException|ContractError $exception) {
+            $problems = $exception instanceof ContractError ? $exception->problems : [$exception->getMessage()];
+
+            throw new ContractError(array_map(static fn (string $problem): string => "{$label}: {$problem}", $problems));
+        }
+    }
+
+    /**
+     * The operation, once its declarations are read.
+     *
+     * @param  Route  $route  The route.
+     * @param  OperationDeclaration  $declared  What it declares.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}
+     *
+     * @throws ContractError For what it does not declare.
+     */
+    private function describeDeclared(Route $route, OperationDeclaration $declared, SchemaRegistry $registry): array
+    {
+        if (str_contains($route->uri(), '?}')) {
+            throw new ContractError(['a path parameter is optional, and every one is required']);
+        }
+        if (! class_exists($declared->controller)) {
+            throw new ContractError(["its controller {$declared->controller} is not a class"]);
+        }
+        $controller = new \ReflectionClass($declared->controller);
+        if (! $controller->hasMethod('__invoke')) {
+            throw new ContractError(["its controller {$declared->controller} has no __invoke"]);
+        }
+        $invoke = $controller->getMethod('__invoke');
+        $problems = [];
+        $pathParameters = [];
+        foreach ($route->parameterNames() as $name) {
+            try {
+                $pathParameters[$name] = $this->pathParameter($name, $registry);
+            } catch (ContractError $error) {
+                $problems = [...$problems, ...$error->problems];
+            }
+        }
+        $input = ['query' => [], 'body' => null, 'opaque' => false];
+        $answer = ['schema' => null];
+        try {
+            $input = $this->rules->input($this->requestOf($invoke), $declared->method, $registry);
+        } catch (ContractError $error) {
+            $problems = [...$problems, ...$error->problems];
+        }
+        try {
+            $answer = $this->types->answerOf($invoke, $registry);
+        } catch (ContractError $error) {
+            $problems = [...$problems, ...$error->problems];
+        }
+        if ($problems !== []) {
+            throw new ContractError($problems);
+        }
+
+        $operation = ['tags' => [$this->tagOf($declared->controller)]];
+        $summary = $this->docs->summary($controller);
+        if ($summary !== null) {
+            $operation['summary'] = $summary;
+        }
+        $operation += [
+            'operationId' => $declared->operationId,
+            'x-permission' => $declared->permission->value ?? 'public',
+            'x-rateLimitClass' => $declared->rateLimitClass->value,
+            'x-freshProof' => $declared->freshProof->value,
+            'x-scopes' => array_map(static fn (TokenScope $scope): string => $scope->value, $declared->scopes),
+            'security' => $this->security($declared, $input['opaque']),
+            'parameters' => $this->parameters($declared, $input['query']),
+        ];
+        if ($input['opaque']) {
+            $operation['requestBody'] = ['required' => true, 'content' => ['*/*' => ['x-opaqueBody' => true, 'schema' => ['type' => 'string', 'format' => 'binary']]]];
+        } elseif ($input['body'] !== null) {
+            $body = $input['body'];
+            $reference = $registry->reference($declared->operationId.'Request', 'the input of '.$declared->operationId, static function () use ($body): array {
+                $schema = ['type' => 'object', 'additionalProperties' => false];
+                if ($body['names'] !== []) {
+                    $schema['required'] = $body['names'];
+                }
+                if (isset($body['minProperties'])) {
+                    $schema['minProperties'] = $body['minProperties'];
+                }
+
+                return [...$schema, 'properties' => $body['properties']];
+            });
+            $operation['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => $reference]]];
+        }
+        $hasInput = $pathParameters !== [] || $input['query'] !== [] || $input['body'] !== null || $input['opaque'];
+        $operation['responses'] = $this->responses($declared, $answer['schema'], $hasInput, $pathParameters !== []);
+
+        return [
+            'method' => strtolower($declared->method),
+            'path' => '/'.$route->uri(),
+            'tag' => $operation['tags'][0],
+            'operationId' => $declared->operationId,
+            'operation' => $operation,
+            'pathParameters' => $pathParameters,
+        ];
+    }
+
+    /**
+     * The operation's tag: the folder its controller is in, in lowerCamelCase.
+     *
+     * @param  string  $controller  The controller's class.
+     */
+    public function tagOf(string $controller): string
+    {
+        $segments = explode('\\', $controller);
+
+        return lcfirst($segments[count($segments) - 2] ?? '');
+    }
+
+    /**
+     * The form request `__invoke` takes, if any.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
+     * @return ?class-string<ApiRequest>
+     *
+     * @throws ContractError When it takes a form request that is not an operation's, or two.
+     */
+    private function requestOf(\ReflectionMethod $invoke): ?string
+    {
+        $found = null;
+        foreach ($invoke->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            $name = $type instanceof \ReflectionNamedType && ! $type->isBuiltin() ? $type->getName() : null;
+            if ($name === null || ! is_a($name, FormRequest::class, true)) {
+                continue;
+            }
+            if (! is_a($name, ApiRequest::class, true)) {
+                throw new ContractError(["{$name} is a form request that is not an ApiRequest"]);
+            }
+            if ($found !== null) {
+                throw new ContractError(['__invoke takes two form requests']);
+            }
+            $found = $name;
+        }
+
+        return $found;
+    }
+
+    /**
+     * The schema of a path parameter, as a parameter of the contract.
+     *
+     * @param  string  $name  The parameter's name.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array<string, mixed>
+     *
+     * @throws ContractError When it is not an id and nothing declares it.
+     */
+    private function pathParameter(string $name, SchemaRegistry $registry): array
+    {
+        $declared = $this->pathParameters->declared($name);
+        if ($declared !== null) {
+            if ($declared['enum'] !== null) {
+                $schema = $this->types->enum($declared['enum'], $registry);
+            } else {
+                $schema = ['type' => 'string', 'pattern' => $declared['pattern']];
+                if ($declared['maxLength'] !== null) {
+                    $schema['maxLength'] = $declared['maxLength'];
+                }
+            }
+
+            return ['name' => $name, 'in' => 'path', 'required' => true, 'description' => $declared['description'], 'schema' => $schema];
+        }
+        if (preg_match('/^([a-z][A-Za-z0-9]*)Id$/', $name, $match) === 1) {
+            $words = strtolower((string) preg_replace('/(?<=[a-z0-9])([A-Z])/', ' $1', $match[1]));
+
+            return ['name' => $name, 'in' => 'path', 'required' => true, 'description' => "The {$words}'s id.", 'schema' => SchemaRegistry::refTo(ContractFrame::ID_SCHEMA)];
+        }
+        throw new ContractError(["the path parameter {$name} is not an id, and nothing declares what it holds"]);
+    }
+
+    /**
+     * Who may call, as the contract's security requirements.
+     *
+     * @param  OperationDeclaration  $declared  What the operation declares.
+     * @param  bool  $opaque  Whether its body is opaque: an outside system's notice, which comes with no key.
+     * @return list<array<string, list<string>>|\stdClass>
+     */
+    private function security(OperationDeclaration $declared, bool $opaque): array
+    {
+        if ($declared->permission === null) {
+            return $opaque ? [new \stdClass] : [new \stdClass, ['integrationKey' => []]];
+        }
+        $security = [['personToken' => []], ['personToken' => [], 'integrationKey' => []]];
+        if (! $this->catalogues->personOnly($declared->permission) && $declared->freshProof === FreshProof::None) {
+            $security[] = ['integrationKey' => []];
+        }
+
+        return $security;
+    }
+
+    /**
+     * The operation's parameters: the idempotency key, the stated address, then its query.
+     *
+     * @param  OperationDeclaration  $declared  What the operation declares.
+     * @param  list<array{name: string, required: bool, schema: array<string, mixed>}>  $query  Its query's fields.
+     * @return list<array<string, mixed>>
+     */
+    private function parameters(OperationDeclaration $declared, array $query): array
+    {
+        $parameters = [];
+        if ($declared->takesIdempotencyKey) {
+            $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::IDEMPOTENCY_KEY];
+        }
+        $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::CALLER_ADDRESS];
+        foreach ($query as $field) {
+            $shared = ContractFrame::PARAMETERS[$field['name']] ?? null;
+            if ($shared !== null && in_array($field['name'], ContractFrame::PAGE_PARAMETERS, true)
+                && ! $field['required'] && array_diff_key($shared['schema'], ['default' => true]) === $field['schema']) {
+                $parameters[] = ['$ref' => '#/components/parameters/'.$field['name']];
+
+                continue;
+            }
+            $parameters[] = ['name' => $field['name'], 'in' => 'query', 'required' => $field['required'], 'schema' => $field['schema']];
+        }
+
+        return $parameters;
+    }
+
+    /**
+     * The operation's answers, by status.
+     *
+     * @param  OperationDeclaration  $declared  What the operation declares.
+     * @param  ?array<string, mixed>  $body  The schema of a success's body; null for none.
+     * @param  bool  $hasInput  Whether it takes any input, so can be malformed.
+     * @param  bool  $namesRecords  Whether its path names a record, so can be not found.
+     * @return array<int, array<string, mixed>> By status.
+     */
+    private function responses(OperationDeclaration $declared, ?array $body, bool $hasInput, bool $namesRecords): array
+    {
+        $public = $declared->isPublic();
+        $status = $declared->answerStatus ?? ($body === null ? 204 : 200);
+        $headers = $public ? [] : ['Cache-Control' => ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE]];
+        $headers['MH-Request-Id'] = ['$ref' => '#/components/headers/'.ContractFrame::REQUEST_ID];
+        $success = ['description' => self::SUCCESS[$status] ?? 'The answer.', 'headers' => $headers];
+        if ($body !== null) {
+            $success['content'] = ['application/json' => ['schema' => $body]];
+        }
+        $responses = [$status => $success];
+
+        $groups = [];
+        if ($hasInput) {
+            $groups[400] = $this->sharedCodes(400);
+        }
+        if (! $public) {
+            $groups[401] = $this->sharedCodes(401);
+            $groups[403] = $this->sharedCodes(403);
+        }
+        if ($namesRecords) {
+            $groups[404] = $this->sharedCodes(404);
+        }
+        $groups[429] = $this->sharedCodes(429);
+        foreach ($declared->refusals as $code) {
+            $codeStatus = RefusalResponse::statusOf($code->kind());
+            $groups[$codeStatus] ??= [];
+            if (! in_array($code->value, $groups[$codeStatus], true)) {
+                $groups[$codeStatus][] = $code->value;
+            }
+        }
+        ksort($groups);
+        foreach ($groups as $codeStatus => $codes) {
+            $responses[$codeStatus] = $this->refusalResponse($codeStatus, $codes);
+        }
+        ksort($responses);
+
+        return $responses;
+    }
+
+    /**
+     * The codes a shared answer carries.
+     *
+     * @param  int  $status  Its status.
+     * @return list<string>
+     */
+    private function sharedCodes(int $status): array
+    {
+        return ContractFrame::RESPONSES[self::SHARED_RESPONSES[$status]]['x-refusalCodes'];
+    }
+
+    /**
+     * The answer for one refusal status: the shared one when the codes are its, else its own.
+     *
+     * @param  int  $status  The status.
+     * @param  list<string>  $codes  The codes it carries.
+     * @return array<string, mixed>
+     */
+    private function refusalResponse(int $status, array $codes): array
+    {
+        $shared = self::SHARED_RESPONSES[$status] ?? null;
+        if ($shared !== null && $codes === $this->sharedCodes($status)) {
+            return ['$ref' => '#/components/responses/'.$shared];
+        }
+        $kind = RefusalCode::from($codes[0])->kind();
+        $description = $shared !== null ? (string) ContractFrame::RESPONSES[$shared]['description'] : match ($kind) {
+            RefusalKind::Conflict => 'Conflict.',
+            RefusalKind::Rule => 'Refused by a rule.',
+            default => 'Refused.',
+        };
+
+        return [
+            'description' => $description,
+            'x-refusalCodes' => $codes,
+            'headers' => [
+                'Cache-Control' => ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE],
+                'MH-Request-Id' => ['$ref' => '#/components/headers/'.ContractFrame::REQUEST_ID],
+            ],
+            'content' => ['application/json' => ['schema' => SchemaRegistry::refTo(ContractFrame::REFUSAL_SCHEMA)]],
+        ];
+    }
+}

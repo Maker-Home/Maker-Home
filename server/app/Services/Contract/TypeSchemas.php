@@ -1,0 +1,459 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Contract;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Support\Api\AnswerWriter;
+use App\Support\Api\Page;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\ContractError;
+use App\Support\Contract\ContractFrame;
+use App\Support\Contract\DocType;
+use App\Support\Contract\Format;
+use App\Support\Contract\MayBeLeftOut;
+use App\Support\Contract\SchemaRegistry;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * The schemas of answers, from the PHP types that declare them (docs/design.md API-1, SEC-10).
+ *
+ * An answer is a resource class: `final readonly`, its public properties its fields in their order, as
+ * {@see AnswerWriter} writes them. A property's type is its schema: `string`, `int`,
+ * `float` and `bool` as they are, a {@see PublicId} as an id, a `DateTimeInterface` as a UTC date and time,
+ * a backed enum as its values, another resource class as an object, and `array` as the list or the map
+ * its doc comment declares (`@param list<Plan> $plans`, `array<string, PublicId> $ids`, and
+ * `array<string, mixed>` for an object whose values the contract leaves open). A union of plain types
+ * (`string|float|bool|null`) is a value of any of them. A nullable type may also be null, or, where the
+ * property says {@see MayBeLeftOut}, is left out when null. A text field says what it holds with
+ * {@see Format}; a field of a person carries its {@see Visibility}, and {@see AlwaysPresent} where every
+ * caller of every operation that answers it sees it. Each class is one named schema, named for the
+ * class; a {@see Page} of a class is the schema `<name>List`.
+ *
+ * Nothing is guessed: a property with no type, an array with no declared items, or a type an answer
+ * cannot carry stops the generator with the class and the property.
+ */
+final readonly class TypeSchemas
+{
+    /**
+     * @param  DeclaredTypes  $types  Reads doc comment types.
+     * @param  CatalogueBlock  $catalogues  How an enum's field is written.
+     */
+    public function __construct(
+        private DeclaredTypes $types,
+        private CatalogueBlock $catalogues,
+    ) {}
+
+    /**
+     * What an operation answers when it succeeds: the schema of its body, or null for none.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array{schema: ?array<string, mixed>} The body's schema; null when it answers with no body.
+     *
+     * @throws ContractError When the return type is not one an operation may declare.
+     */
+    public function answerOf(\ReflectionMethod $invoke, SchemaRegistry $registry): array
+    {
+        $where = 'the return type of '.$invoke->getDeclaringClass()->getName().'::__invoke';
+        $returned = $invoke->getReturnType();
+        $names = [];
+        if ($returned instanceof \ReflectionNamedType) {
+            if ($returned->allowsNull() && $returned->getName() === Refusal::class) {
+                // null|Refusal: no body, or a refusal.
+                return ['schema' => null];
+            }
+            if ($returned->allowsNull() && $returned->getName() !== 'null') {
+                throw new ContractError(["{$where} is nullable, so it would answer with a body or with none"]);
+            }
+            $names = [$returned->getName()];
+        } elseif ($returned instanceof \ReflectionUnionType) {
+            foreach ($returned->getTypes() as $type) {
+                $names[] = $type instanceof \ReflectionNamedType ? $type->getName() : '';
+            }
+        } else {
+            throw new ContractError(["{$where} is not declared"]);
+        }
+        $names = array_values(array_filter($names, static fn (string $name): bool => $name !== Refusal::class));
+        if (count($names) !== 1) {
+            throw new ContractError(["{$where} names more than one answer besides a refusal"]);
+        }
+        $name = $names[0];
+        if ($name === 'null') {
+            return ['schema' => null];
+        }
+        if ($name === Page::class) {
+            return ['schema' => $this->pageOf($invoke, $registry, $where)];
+        }
+        if (! class_exists($name)) {
+            throw new ContractError(["{$where} is {$name}, which an operation cannot answer"]);
+        }
+
+        return ['schema' => $this->resource($name, $registry)];
+    }
+
+    /**
+     * A reference to the named schema of a resource class, written the first time.
+     *
+     * @param  class-string  $class  The resource class.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array<string, mixed>
+     *
+     * @throws ContractError When the class is not a resource class, or a property declares too little.
+     */
+    public function resource(string $class, SchemaRegistry $registry): array
+    {
+        $reflection = new \ReflectionClass($class);
+        if (! $reflection->isFinal() || ! $reflection->isReadOnly() || $reflection->isEnum() || $reflection->isAbstract()) {
+            throw new ContractError(["{$class} is not a final readonly resource class"]);
+        }
+
+        return $registry->reference(lcfirst($reflection->getShortName()), $class, fn (): array => $this->resourceSchema($reflection, $registry));
+    }
+
+    /**
+     * A reference to the named schema of an enum's values.
+     *
+     * @param  class-string<\BackedEnum>  $enum  The enum.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array<string, mixed>
+     */
+    public function enum(string $enum, SchemaRegistry $registry): array
+    {
+        return $registry->reference($this->catalogues->schemaName($enum), $enum, fn (): array => $this->catalogues->schemaOf($enum));
+    }
+
+    /**
+     * A schema that may also be null.
+     *
+     * @param  array<string, mixed>  $schema  The schema.
+     * @return array<string, mixed>
+     */
+    public static function nullable(array $schema): array
+    {
+        if (isset($schema['$ref'])) {
+            return ['oneOf' => [$schema, ['type' => 'null']]];
+        }
+        $type = $schema['type'] ?? null;
+        $schema['type'] = is_array($type) ? [...$type, 'null'] : [$type, 'null'];
+
+        return $schema;
+    }
+
+    /**
+     * The schema of a page of a list, named `<item>List`.
+     *
+     * @param  \ReflectionMethod  $invoke  The controller's `__invoke`, whose doc comment names the item.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @param  string  $where  The return type, for an error.
+     * @return array<string, mixed>
+     *
+     * @throws ContractError When the doc comment does not say what the page holds.
+     */
+    private function pageOf(\ReflectionMethod $invoke, SchemaRegistry $registry, string $where): array
+    {
+        $doc = $this->types->returned($invoke);
+        $item = null;
+        if ($doc !== null) {
+            foreach ($this->parse($doc, $invoke->getDeclaringClass(), $where) as $alternative) {
+                if ($alternative->name === Page::class && count($alternative->arguments) === 1 && count($alternative->arguments[0]) === 1) {
+                    $item = $alternative->arguments[0][0];
+                }
+            }
+        }
+        if ($item === null || $item->isKeyword() || ! class_exists($item->name)) {
+            throw new ContractError(["{$where} is a Page, and no @return line says Page<ResourceClass>"]);
+        }
+        $itemReference = $this->resource($item->name, $registry);
+        $itemName = substr((string) $itemReference['$ref'], strlen('#/components/schemas/'));
+
+        return $registry->reference($itemName.'List', Page::class.'<'.$item->name.'>', static fn (): array => [
+            'type' => 'object',
+            'additionalProperties' => false,
+            'required' => ['items', 'nextCursor'],
+            'properties' => [
+                'items' => ['type' => 'array', 'items' => $itemReference],
+                'nextCursor' => ['type' => ['string', 'null'], 'description' => 'The cursor for the next page. Null on the last page.'],
+            ],
+        ]);
+    }
+
+    /**
+     * The schema of a resource class's fields.
+     *
+     * Every field of a resource that is not a person's is always there, and so required, but for one
+     * that says {@see MayBeLeftOut}. A field of a person's record is there when the caller may see its
+     * visibility class, so it is required only where it says {@see AlwaysPresent}.
+     *
+     * @param  \ReflectionClass<covariant object>  $class  The class.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @return array<string, mixed>
+     *
+     * @throws ContractError When a property declares too little.
+     */
+    private function resourceSchema(\ReflectionClass $class, SchemaRegistry $registry): array
+    {
+        $isPerson = $class->implementsInterface(PersonRecordAnswer::class);
+        $properties = [];
+        $required = [];
+        $problems = [];
+        $constructor = $class->getConstructor();
+        foreach ($class->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+            if ($property->isStatic()) {
+                continue;
+            }
+            $where = $class->getName().'::$'.$property->getName();
+            $visibility = $property->getAttributes(Visibility::class);
+            $alwaysPresent = $property->getAttributes(AlwaysPresent::class) !== [];
+            $mayBeLeftOut = $property->getAttributes(MayBeLeftOut::class) !== [];
+            if (($visibility !== []) !== $isPerson) {
+                $problems[] = "{$where}: every field of a person carries a visibility class, and no other field does";
+
+                continue;
+            }
+            if ($alwaysPresent && ! $isPerson) {
+                $problems[] = "{$where}: AlwaysPresent is said of a field of a person's record; every other field is there unless it may be left out";
+
+                continue;
+            }
+            if ($mayBeLeftOut && ($isPerson || ! (bool) $property->getType()?->allowsNull())) {
+                $problems[] = "{$where}: MayBeLeftOut is said of a nullable field of a record that is not a person's, which is left out when it is null";
+
+                continue;
+            }
+            try {
+                $schema = $this->propertySchema($property, $constructor, $registry, $where, $mayBeLeftOut);
+            } catch (ContractError $error) {
+                $problems = [...$problems, ...$error->problems];
+
+                continue;
+            }
+            if ($visibility !== []) {
+                $schema['x-visibility'] = $visibility[0]->newInstance()->class->value;
+            }
+            if ($isPerson ? $alwaysPresent : ! $mayBeLeftOut) {
+                $required[] = $property->getName();
+            }
+            $properties[$property->getName()] = $schema;
+        }
+        if ($problems !== []) {
+            throw new ContractError($problems);
+        }
+        $schema = ['type' => 'object', 'additionalProperties' => false];
+        if ($isPerson) {
+            $schema['x-personRecord'] = true;
+        }
+        if ($required !== []) {
+            $schema['required'] = $required;
+        }
+        $schema['properties'] = $properties === [] ? new \stdClass : $properties;
+
+        return $schema;
+    }
+
+    /**
+     * The schema of one field.
+     *
+     * @param  \ReflectionProperty  $property  The property.
+     * @param  ?\ReflectionMethod  $constructor  The class's constructor, whose doc comment may describe it.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @param  string  $where  The property, for an error.
+     * @param  bool  $mayBeLeftOut  Whether null is written by leaving the field out, so is not a value.
+     * @return array<string, mixed>
+     *
+     * @throws ContractError When the property declares too little.
+     */
+    private function propertySchema(\ReflectionProperty $property, ?\ReflectionMethod $constructor, SchemaRegistry $registry, string $where, bool $mayBeLeftOut): array
+    {
+        $type = $property->getType();
+        $doc = $this->types->property($property);
+        if ($doc === null && $constructor !== null && $property->isPromoted()) {
+            $doc = $this->types->parameter($constructor, $property->getName());
+        }
+        $scalars = $type instanceof \ReflectionUnionType ? $this->scalarUnion($type) : null;
+        if ($scalars !== null) {
+            [$name, $nullable] = ['scalars', $scalars['nullable']];
+            $schema = ['type' => count($scalars['types']) === 1 ? $scalars['types'][0] : $scalars['types']];
+        } else {
+            [$name, $nullable] = $this->nativeType($type, $where);
+            $context = $property->getDeclaringClass();
+            if ($name === 'array') {
+                $union = $doc === null ? [] : $this->parse($doc['type'], $context, $where);
+                $schema = $this->docSchema(array_values(array_filter($union, static fn (DocType $alternative): bool => $alternative->name !== 'null')), $context, $registry, $where);
+            } else {
+                $schema = $this->namedSchema($name, $registry, $where);
+            }
+        }
+        $format = $property->getAttributes(Format::class);
+        if ($format !== []) {
+            if ($name !== 'string') {
+                throw new ContractError(["{$where}: a format is declared on text alone"]);
+            }
+            $schema['format'] = $format[0]->newInstance()->format->value;
+        }
+        if ($nullable && ! $mayBeLeftOut) {
+            $schema = self::nullable($schema);
+        }
+        $description = $doc['description'] ?? '';
+        if ($description !== '') {
+            $schema['description'] = $description;
+        }
+
+        return $schema;
+    }
+
+    /**
+     * The contract's types of a union of two or more of `string`, `int`, `float` and `bool`, perhaps with
+     * null: a value of several plain types. `int` beside `float` is a number.
+     *
+     * @param  \ReflectionUnionType  $type  The union.
+     * @return ?array{types: non-empty-list<string>, nullable: bool} Null when it is not such a union.
+     */
+    private function scalarUnion(\ReflectionUnionType $type): ?array
+    {
+        $names = array_map(static fn (\ReflectionType $part): string => $part instanceof \ReflectionNamedType ? $part->getName() : '', $type->getTypes());
+        $others = array_values(array_filter($names, static fn (string $name): bool => $name !== 'null'));
+        if (count($others) < 2 || array_diff($others, ['string', 'int', 'float', 'bool']) !== []) {
+            return null;
+        }
+        $types = [];
+        if (in_array('string', $others, true)) {
+            $types[] = 'string';
+        }
+        if (in_array('float', $others, true)) {
+            $types[] = 'number';
+        } elseif (in_array('int', $others, true)) {
+            $types[] = 'integer';
+        }
+        if (in_array('bool', $others, true)) {
+            $types[] = 'boolean';
+        }
+        if ($types === []) {
+            return null;
+        }
+
+        return ['types' => $types, 'nullable' => count($others) !== count($names)];
+    }
+
+    /**
+     * A property's native type, as a name and whether it may be null.
+     *
+     * @param  ?\ReflectionType  $type  The type.
+     * @param  string  $where  The property, for an error.
+     * @return array{0: string, 1: bool}
+     *
+     * @throws ContractError For no type, or a union other than one with null.
+     */
+    private function nativeType(?\ReflectionType $type, string $where): array
+    {
+        if ($type instanceof \ReflectionNamedType) {
+            return [$type->getName(), $type->allowsNull() && $type->getName() !== 'null' && $type->getName() !== 'mixed'];
+        }
+        if ($type instanceof \ReflectionUnionType) {
+            $names = array_map(static fn (\ReflectionType $part): string => $part instanceof \ReflectionNamedType ? $part->getName() : '', $type->getTypes());
+            $others = array_values(array_filter($names, static fn (string $name): bool => $name !== 'null'));
+            if (count($others) === 1 && count($names) === 2) {
+                return [$others[0], true];
+            }
+        }
+        throw new ContractError(["{$where}: declares no type an answer can carry; a value of several plain types is a union of string, int, float and bool"]);
+    }
+
+    /**
+     * The schema of a type named by PHP: a scalar, an id, a moment, an enum or a resource class.
+     *
+     * @param  string  $name  The type's name.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @param  string  $where  The property, for an error.
+     * @return array<string, mixed>
+     *
+     * @throws ContractError For a type an answer cannot carry.
+     */
+    private function namedSchema(string $name, SchemaRegistry $registry, string $where): array
+    {
+        $scalar = ['string' => 'string', 'int' => 'integer', 'float' => 'number', 'bool' => 'boolean'][$name] ?? null;
+        if ($scalar !== null) {
+            return ['type' => $scalar];
+        }
+        if ($name === PublicId::class) {
+            return SchemaRegistry::refTo(ContractFrame::ID_SCHEMA);
+        }
+        if (! class_exists($name) && ! interface_exists($name)) {
+            throw new ContractError(["{$where}: {$name} is not a type an answer can carry"]);
+        }
+        if (is_a($name, \DateTimeInterface::class, true)) {
+            return ['type' => 'string', 'format' => 'date-time'];
+        }
+        if (is_a($name, \BackedEnum::class, true)) {
+            return $this->enum($name, $registry);
+        }
+        if ($name === Page::class || is_a($name, \UnitEnum::class, true) || interface_exists($name)) {
+            throw new ContractError(["{$where}: {$name} is not a type a field can carry"]);
+        }
+
+        return $this->resource($name, $registry);
+    }
+
+    /**
+     * The schema of a type a doc comment declares: a list of something, or what PHP could name.
+     *
+     * @param  list<DocType>  $union  The alternatives, null taken out.
+     * @param  \ReflectionClass<covariant object>  $context  The class it is written in.
+     * @param  SchemaRegistry  $registry  Where named schemas go.
+     * @param  string  $where  The property, for an error.
+     * @return array<string, mixed>
+     *
+     * @throws ContractError When it is not one type, or is an array that is not a list.
+     */
+    private function docSchema(array $union, \ReflectionClass $context, SchemaRegistry $registry, string $where): array
+    {
+        if (count($union) !== 1) {
+            throw new ContractError(["{$where}: an array declares its items with a doc comment, such as @param list<Plan> \$plans"]);
+        }
+        $type = $union[0];
+        if ($type->name === 'list' && count($type->arguments) === 1) {
+            $items = array_values(array_filter($type->arguments[0], static fn (DocType $alternative): bool => $alternative->name !== 'null'));
+            $itemSchema = $this->docSchema($items, $context, $registry, $where);
+
+            return ['type' => 'array', 'items' => count($items) === count($type->arguments[0]) ? $itemSchema : self::nullable($itemSchema)];
+        }
+        if ($type->name === 'array' && count($type->arguments) === 2 && DocType::unionText($type->arguments[0]) === 'string') {
+            $values = $type->arguments[1];
+            if (DocType::unionText($values) === 'mixed') {
+                // array<string, mixed>: a free-form object, whose values the contract does not name.
+                return ['type' => 'object', 'additionalProperties' => true];
+            }
+            $kept = array_values(array_filter($values, static fn (DocType $alternative): bool => $alternative->name !== 'null'));
+            $valueSchema = $this->docSchema($kept, $context, $registry, $where);
+
+            return ['type' => 'object', 'additionalProperties' => count($kept) === count($values) ? $valueSchema : self::nullable($valueSchema)];
+        }
+        if (in_array($type->name, ['array', 'list', 'mixed', 'object', 'true', 'false', 'null'], true) || $type->arguments !== []) {
+            throw new ContractError(["{$where}: {$type->text()} is not a type an answer can carry; a list is list<Type>, a map array<string, Type>"]);
+        }
+
+        return $this->namedSchema($type->name, $registry, $where);
+    }
+
+    /**
+     * Parse a doc type, as an error when it is not one.
+     *
+     * @param  string  $text  The type.
+     * @param  \ReflectionClass<covariant object>  $context  The class it is written in.
+     * @param  string  $where  What declares it, for an error.
+     * @return list<DocType>
+     *
+     * @throws ContractError When the text is not a type the contract reads.
+     */
+    private function parse(string $text, \ReflectionClass $context, string $where): array
+    {
+        try {
+            return $this->types->parse($text, $context);
+        } catch (\InvalidArgumentException $exception) {
+            throw new ContractError(["{$where}: ".$exception->getMessage()]);
+        }
+    }
+}

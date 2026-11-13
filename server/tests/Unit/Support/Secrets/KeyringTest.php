@@ -153,4 +153,25 @@ final class KeyringTest extends TestCase
     {
         return new Keyring(MasterKey::fromText('1:'.str_repeat('ab', 32)), [], new FixedRandomSource);
     }
+
+    public function test_a_keyring_is_never_serialized(): void
+    {
+        $keyring = Keyring::fromText('1:'.str_repeat('11', 32), null, new FixedRandomSource);
+
+        $this->expectException(\LogicException::class);
+        serialize($keyring);
+    }
+
+    public function test_an_exported_keyring_holds_no_key_bytes(): void
+    {
+        $keyring = Keyring::fromText('1:'.str_repeat('1d', 32), '2:'.str_repeat('c7', 32), new FixedRandomSource);
+
+        $exported = var_export($keyring, true);
+
+        $this->assertStringContainsString('MasterKey', $exported, 'The export did not reach the keys; this test proves nothing.');
+        foreach (["\x1d", "\xc7"] as $byte) {
+            $this->assertStringNotContainsString(str_repeat($byte, 4), $exported);
+            $this->assertStringNotContainsString(str_repeat(bin2hex($byte), 4), $exported);
+        }
+    }
 }

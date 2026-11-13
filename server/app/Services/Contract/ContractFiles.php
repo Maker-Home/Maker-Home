@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Contract;
+
+/**
+ * Where the contract's files are, and how a contract is written as bytes: the same document always gives
+ * the same bytes, so a committed file can be compared with what the code would write.
+ *
+ * `api/openapi.json` is the contract: until the phase gate it is the designed file, and nobody writes it
+ * but `mh api generate --write`. `api/openapi.released.json` is the last released contract, written only
+ * by `mh api release`. The reference frontend's client is generated into `referenceFrontend/app/ApiClient`.
+ */
+final readonly class ContractFiles
+{
+    /** How a contract is encoded. */
+    public const int JSON_FLAGS = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
+
+    /**
+     * @param  string  $repositoryRoot  The repository's root, which holds `api/`, `server/` and `referenceFrontend/`.
+     */
+    public function __construct(private string $repositoryRoot) {}
+
+    /**
+     * The contract's path.
+     */
+    public function contractPath(): string
+    {
+        return $this->repositoryRoot.'/api/openapi.json';
+    }
+
+    /**
+     * The released contract's path.
+     */
+    public function releasedPath(): string
+    {
+        return $this->repositoryRoot.'/api/openapi.released.json';
+    }
+
+    /**
+     * The folder of the reference frontend's generated client.
+     */
+    public function clientFolder(): string
+    {
+        return $this->repositoryRoot.'/referenceFrontend/app/ApiClient';
+    }
+
+    /**
+     * A contract as bytes.
+     *
+     * @param  array<string, mixed>  $contract  The document; an empty JSON object is a `\stdClass`.
+     */
+    public static function encode(array $contract): string
+    {
+        return json_encode($contract, self::JSON_FLAGS)."\n";
+    }
+
+    /**
+     * A contract file, decoded.
+     *
+     * @param  string  $path  The file.
+     * @return array<string, mixed>
+     *
+     * @throws \RuntimeException When it cannot be read or is not a JSON object.
+     */
+    public static function read(string $path): array
+    {
+        $text = is_file($path) ? file_get_contents($path) : false;
+        if ($text === false) {
+            throw new \RuntimeException("The contract {$path} cannot be read.");
+        }
+
+        return self::decode($text);
+    }
+
+    /**
+     * Contract bytes, decoded.
+     *
+     * @param  string  $text  The bytes.
+     * @return array<string, mixed>
+     *
+     * @throws \RuntimeException When they are not a JSON object.
+     */
+    public static function decode(string $text): array
+    {
+        try {
+            $decoded = json_decode($text, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $exception) {
+            throw new \RuntimeException('A contract is not JSON: '.$exception->getMessage(), 0, $exception);
+        }
+        if (! is_array($decoded) || array_is_list($decoded)) {
+            throw new \RuntimeException('A contract is a JSON object.');
+        }
+
+        /** @var array<string, mixed> $decoded */
+        return $decoded;
+    }
+}

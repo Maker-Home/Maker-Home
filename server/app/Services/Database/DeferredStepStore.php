@@ -21,7 +21,8 @@ use Psr\Clock\ClockInterface;
  * It is working state, kept so the steps can be run and shown, not a record: it is written here and
  * nowhere else, through the query builder on the default connection. Recording happens inside the
  * migration's own transaction, so a migration and its steps' rows are made together; every other write
- * is one statement in autocommit, since the steps themselves run outside any transaction.
+ * is one statement in autocommit, since the steps themselves run outside any transaction. A database not
+ * yet installed has no table, and is read as having no steps.
  */
 final readonly class DeferredStepStore
 {
@@ -68,6 +69,9 @@ final readonly class DeferredStepStore
      */
     public function rows(string $migration): array
     {
+        if (! $this->recordExists()) {
+            return [];
+        }
         $found = $this->connection()->table(self::TABLE)->where('migration', $migration)
             ->orderByRaw('CASE WHEN kind = ? THEN 1 ELSE 0 END', [DeferredStepKind::Cleanup->value])
             ->orderBy('position')
@@ -98,6 +102,9 @@ final readonly class DeferredStepStore
      */
     public function migrations(): array
     {
+        if (! $this->recordExists()) {
+            return [];
+        }
         /** @var list<string> $names */
         $names = $this->connection()->table(self::TABLE)->distinct()->orderBy('migration')->pluck('migration')->all();
 
@@ -227,6 +234,16 @@ final readonly class DeferredStepStore
         $this->workingStore->write(WorkingTable::MigrationSteps, static function () use ($work): void {
             $work();
         });
+    }
+
+    /**
+     * Whether the table is there: a database not yet installed has none, and is read as having no steps.
+     */
+    private function recordExists(): bool
+    {
+        $found = $this->connection()->selectOne('SELECT to_regclass(?) IS NOT NULL AS present', [self::TABLE]);
+
+        return is_object($found) && ($found->present ?? false) === true;
     }
 
     /**

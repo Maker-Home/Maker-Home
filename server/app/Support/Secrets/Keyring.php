@@ -214,4 +214,18 @@ final class Keyring
     {
         return ['masterVersions' => array_keys($this->masterKeys)];
     }
+
+    /**
+     * Never serialized: `serialize()` would carry the key bytes into a cache, a queue or a log.
+     * `var_export()` writes the master keys, which hold their bytes where it does not reach
+     * ({@see MasterKey}).
+     *
+     * @return array<string, mixed>
+     *
+     * @throws \LogicException Always.
+     */
+    public function __serialize(): array
+    {
+        throw new \LogicException('Key material is never serialized.');
+    }
 }

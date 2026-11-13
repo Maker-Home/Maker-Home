@@ -3,8 +3,8 @@
 /*
  * The server's service providers: every app/Providers/*ServiceProvider.php, in name order.
  *
- * A part adds its provider by adding the file; nobody edits this list (the plan's rule that no file is
- * shared by parallel packages).
+ * A part adds its provider by adding the file; nobody edits this list (docs/codingStandards.md,
+ * Repository layout).
  */
 
 declare(strict_types=1);

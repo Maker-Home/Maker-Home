@@ -49,10 +49,17 @@ use PhpParser\ParserFactory;
  * - `policy`: no policy class and no `Gate::define`, `Gate::policy` or `Gate::resource`: one permission
  *   function answers every question.
  * - `organizationWord`: none of the words held as hashes in {@see WORD_HASHES}: the organization's own
- *   words, its name and address. The list names nothing; a word is added by adding the SHA-256 of its
- *   lower-case spelling. Words are split at every character that is not a letter or a digit, and at
- *   each capital, so a camelCase or PascalCase spelling is found too.
+ *   words, its name and address. A word is added by adding the SHA-256 of its lower-case spelling. Words are split at every character that is not a letter or a digit, and at
+ *   each capital, so a camelCase or PascalCase spelling is found too; and each two neighbouring words are
+ *   also tried joined, so a listed word written with a capital or a mark inside it (`ProbeWord`,
+ *   `probe_word`) is found as well; each is tried with a plural ending (`-s`, `-es`) taken off too.
+ *   The hashes are plain SHA-256, so the list does not spell the words out but a reader who guesses a
+ *   word can confirm it: it keeps them out of sight, not secret.
  * - `frontendReachesServer`: nothing under `referenceFrontend/` reaches into `server/`.
+ * - `databaseDriver`: nothing under the server's `app/` or `providers/` but the audit path's own services
+ *   (`app/Services/Audit/`) reaches the database driver: no `getPdo()`, `getRawPdo()`, `getReadPdo()`,
+ *   `getRawReadPdo()`, `setPdo()` or `setReadPdo()`, no `new PDO`, `PDO::connect()` or `Pdo\Pgsql`, and no
+ *   `pg_*()` function, since a statement sent that way never meets the write guard. The tests are exempt.
  */
 final class StandardsChecker
 {
@@ -70,7 +77,7 @@ final class StandardsChecker
     private const array APPS = ['server/', 'referenceFrontend/'];
 
     /** Folders and files whose text is read for the words. */
-    private const array TEXT_PLACES = ['server', 'referenceFrontend', 'dev', 'reader', 'tests', 'compose.yml', 'compose.override.yml', 'mh', '.gitignore'];
+    private const array TEXT_PLACES = ['server', 'referenceFrontend', 'dev', 'reader', 'tests', 'api', 'compose.yml', 'compose.override.yml', 'mh', '.gitignore'];
 
     /** Paths, from the repository's root, that are never read: installed packages and what runs leave. */
     private const array SKIPPED = ['server/vendor', 'referenceFrontend/vendor', 'server/storage', 'server/bootstrap/cache', 'server/tests/coverage', 'server/tests/testLog', 'referenceFrontend/storage', 'referenceFrontend/bootstrap/cache', 'dev/certificates', 'tests/e2e/node_modules'];
@@ -248,9 +255,13 @@ final class StandardsChecker
         $lineNumber = 0;
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
             $lineNumber++;
-            foreach (self::words($line) as $word) {
-                if (in_array(hash('sha256', $word), $this->wordHashes, true)) {
-                    $findings[] = new Finding($relative, 'line '.$lineNumber, 'organizationWord', 'a word on the list');
+            $words = self::words($line);
+            foreach ($words as $index => $word) {
+                $candidates = isset($words[$index + 1]) ? [$word, $word.$words[$index + 1]] : [$word];
+                foreach (array_unique(array_merge(...array_map(self::spellings(...), $candidates))) as $candidate) {
+                    if (in_array(hash('sha256', $candidate), $this->wordHashes, true)) {
+                        $findings[] = new Finding($relative, 'line '.$lineNumber, 'organizationWord', 'a word on the list');
+                    }
                 }
             }
             if (str_starts_with($relative, 'referenceFrontend/') && preg_match('#(\.\./)+server\b|/makerhome/server\b#', $line) === 1) {
@@ -259,6 +270,26 @@ final class StandardsChecker
         }
 
         return $findings;
+    }
+
+    /**
+     * A word as written and with each plural ending it has taken off, `-s` and `-es`, so the plural of a
+     * listed word is found. A word of three letters or fewer is only itself.
+     *
+     * @param  string  $word  The word, lower-case.
+     * @return list<string>
+     */
+    private static function spellings(string $word): array
+    {
+        $spellings = [$word];
+        if (strlen($word) > 3 && str_ends_with($word, 's')) {
+            $spellings[] = substr($word, 0, -1);
+            if (str_ends_with($word, 'es')) {
+                $spellings[] = substr($word, 0, -2);
+            }
+        }
+
+        return $spellings;
     }
 
     /**

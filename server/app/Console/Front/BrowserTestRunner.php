@@ -10,7 +10,7 @@ namespace App\Console\Front;
  *
  * The browser stage's part supplies the class `App\Console\Front\E2e\BrowserStage`, implementing this,
  * with the constructor `(Workplace $workplace, ProcessRunner $processes, Terminal $terminal)`; `mh` makes
- * it when the class exists. Until then `mh test e2e` says the browser tests are not built and fails.
+ * it when the class exists. Without it `mh test e2e` says the browser tests are not built and fails.
  */
 interface BrowserTestRunner
 {

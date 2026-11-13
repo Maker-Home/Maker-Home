@@ -26,10 +26,12 @@ final readonly class AuditChainVerifier
     /**
      * @param  ConnectionResolverInterface  $connections  The database.
      * @param  AuditFingerprinter  $fingerprinter  Remakes each fingerprint.
+     * @param  int  $chunk  How many entries are read at a time.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private AuditFingerprinter $fingerprinter,
+        private int $chunk = self::CHUNK,
     ) {}
 
     /**
@@ -45,7 +47,7 @@ final readonly class AuditChainVerifier
         $connection = $this->connections->connection();
         do {
             $rows = $connection->table(WriteGuard::AUDIT_ENTRIES)
-                ->where('sequence', '>=', $expected)->orderBy('sequence')->limit(self::CHUNK)->get();
+                ->where('sequence', '>=', $expected)->orderBy('sequence')->limit($this->chunk)->get();
             foreach ($rows as $row) {
                 /** @var object{sequence: int|string, previous_fingerprint: string, fingerprint: string} $row */
                 $checked++;
@@ -67,7 +69,7 @@ final readonly class AuditChainVerifier
                 $previous = $row->fingerprint;
                 $expected++;
             }
-        } while ($rows->count() === self::CHUNK);
+        } while ($rows->count() === $this->chunk);
 
         return new ChainVerdict($checked);
     }

@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Audit;
+
+use App\Contracts\OperatorFacts;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Audit\AuditTestTables;
+use Tests\Support\Audit\HeedlessRecordOneOff;
+use Tests\Support\Audit\SampleRecordOneOff;
+use Tests\Support\FixedOperatorFacts;
+use Tests\TestCase;
+
+/**
+ * A one-off script's write is recorded as the command line's, for the person named, with the host and
+ * the account it was run from, and a dry run writes nothing (docs/design.md OPS-31, AUD-1).
+ */
+final class CommandLineActorTest extends TestCase
+{
+    private const string PERSON = 'P3rsonFor000000000002b';
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        AuditTestTables::ensure();
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->app->make(Kernel::class)->registerCommand($this->app->make(SampleRecordOneOff::class));
+        $this->app->make(Kernel::class)->registerCommand($this->app->make(HeedlessRecordOneOff::class));
+    }
+
+    public function test_a_write_run_is_recorded_as_the_command_line_for_the_person_on_the_host_as_the_account(): void
+    {
+        $name = 'from-a-script-'.bin2hex(random_bytes(4));
+
+        [$exit, $printed] = $this->runCommand('mh:oneoff:sample-record', ['name' => $name, '--dry-run' => 'no', '--for' => self::PERSON]);
+
+        $this->assertSame(0, $exit, $printed);
+        $entry = DB::table('audit_entries')->join('audit_test_things', 'audit_test_things.public_id', '=', 'audit_entries.record_public_id')
+            ->where('audit_test_things.name', $name)->first(['audit_entries.*']);
+        $this->assertIsObject($entry);
+        $this->assertSame(
+            ['commandLine', 'commandLine', 'commandLine', self::PERSON, 'server-host', 'operator'],
+            [$entry->actor_origin, $entry->actor_kind, $entry->credential_kind, $entry->for_person_id, $entry->host, $entry->system_account],
+        );
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{22}$/', (string) $entry->request_id);
+    }
+
+    public function test_a_dry_run_acts_as_nobody_and_writes_nothing(): void
+    {
+        $name = 'dry-'.bin2hex(random_bytes(4));
+
+        [$exit, $printed] = $this->runCommand('mh:oneoff:heedless-record', ['name' => $name, '--for' => self::PERSON]);
+
+        $this->assertSame(0, $exit, $printed);
+        $this->assertStringContainsString('Acting: nobody', $printed);
+        $this->assertStringContainsString('Refused: ', $printed);
+        $this->assertStringContainsString('somebody known to be acting', $printed);
+        $this->assertSame(0, DB::table('audit_test_things')->where('name', $name)->count());
+    }
+
+    public function test_the_script_that_ignores_the_dry_run_acts_as_the_command_line_on_a_write_run(): void
+    {
+        $name = 'heedless-'.bin2hex(random_bytes(4));
+
+        [$exit, $printed] = $this->runCommand('mh:oneoff:heedless-record', ['name' => $name, '--dry-run' => 'no', '--for' => self::PERSON]);
+
+        $this->assertSame(0, $exit, $printed);
+        $this->assertStringContainsString('Acting: commandLine', $printed);
+        $this->assertStringContainsString('Saved.', $printed);
+        $this->assertSame(1, DB::table('audit_test_things')->where('name', $name)->count());
+    }
+}

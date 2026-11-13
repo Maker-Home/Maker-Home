@@ -8,6 +8,7 @@ use App\Enums\StatementKind;
 use App\Enums\WorkingTable;
 use App\Enums\WorkingTableWriter;
 use App\Enums\WriteVerb;
+use App\Services\Database\DiskProbeInstaller;
 use App\Support\Audit\RecordWriteRefused;
 use App\Support\Audit\WriteTarget;
 use Closure;
@@ -17,8 +18,10 @@ use Closure;
  *
  * One guard belongs to each database connection, and the connection hands it the text of every
  * statement before the statement is sent, whichever way it was made: the query builder, an Eloquent
- * builder's mass update, `DB::statement()`, `DB::unprepared()`. A statement that only reads, controls a
- * transaction or changes the schema passes. A statement that writes passes only when every table it
+ * builder's mass update, `DB::statement()`, `DB::unprepared()`. A statement that only reads, or only
+ * sets something for the session (SET, SHOW, LOCK and the like), passes. A statement that changes the
+ * schema passes only while a migration runs, so no `ALTER ... USING`, `DROP` or `CREATE ... AS` changes
+ * a record or the trail around the audit path. A statement that writes passes only when every table it
  * writes may be written that way:
  *
  * - a record table (every table that is neither a working table nor the trail's own) only by the one
@@ -30,8 +33,16 @@ use Closure;
  *   kept-apart value (AUD-8);
  * - anything at all while a migration runs ({@see MigrationWindow}).
  *
- * A statement whose writes cannot be read from its text is refused outside a migration. A refusal is a
+ * A statement whose writes cannot be read from its text is refused outside a migration, and so is a
+ * transaction statement sent as text (Laravel's own go to the driver and never come here). A refusal is a
  * {@see RecordWriteRefused} thrown before the statement reaches the database.
+ *
+ * The few places that must change the schema outside the migrator run as a migration's work, inside
+ * {@see MigrationWindow::during()}, and are these: making a database (`mh db create`); the `mh db`
+ * commands' own runs of Laravel's `migrate`, whose record of migrations is made before Laravel says
+ * migrating has started; a deferred step and a cleanup; the disk probe's install and removal
+ * ({@see DiskProbeInstaller}); and, in the tests, the run's own migration and the
+ * tables of the tests' own records.
  */
 final class WriteGuard
 {
@@ -71,14 +82,17 @@ final class WriteGuard
     public function check(string $sql): void
     {
         $found = $this->classifier->classify($sql);
-        if ($found->kind !== StatementKind::Write && $found->kind !== StatementKind::Opaque) {
+        if ($found->kind === StatementKind::Read || $found->kind === StatementKind::Control) {
             return;
         }
         if ($this->migrations->isOpen()) {
             return;
         }
+        if ($found->kind === StatementKind::Schema) {
+            throw new RecordWriteRefused('A statement that changes the schema (CREATE, ALTER, DROP and the like) runs only in a migration.');
+        }
         if ($found->kind === StatementKind::Opaque) {
-            throw new RecordWriteRefused('A statement whose writes cannot be read from its text (DO, CALL, EXECUTE, or one not recognised) runs only in a migration.');
+            throw new RecordWriteRefused('A statement whose writes cannot be read from its text (DO, CALL, EXECUTE, transaction control, TRUNCATE ... CASCADE, or one not recognised) runs only in a migration.');
         }
 
         $recordTargets = [];
@@ -121,15 +135,18 @@ final class WriteGuard
      * @param  string  $table  The model's table, unqualified.
      * @param  WriteVerb  $verb  How the save writes it.
      * @param  Closure(): TResult  $write  The save, which sends the one statement.
+     * @param  bool  $spent  Set to whether a statement used the opening, however the save ended: so the
+     *                       caller knows a row may have been written even when the save threw.
      * @return TResult What the save returned.
      */
-    public function forRecordWrite(string $table, WriteVerb $verb, Closure $write): mixed
+    public function forRecordWrite(string $table, WriteVerb $verb, Closure $write, bool &$spent = false): mixed
     {
         $number = $this->nextOpening++;
         $this->openings[$number] = ['table' => $table, 'verb' => $verb, 'used' => false];
         try {
             return $write();
         } finally {
+            $spent = $this->openings[$number]['used'];
             unset($this->openings[$number]);
         }
     }

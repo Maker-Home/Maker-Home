@@ -1,0 +1,319 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Contract;
+
+/**
+ * A contract's operations as a caller depends on them, with wording, examples and order taken out, so two
+ * contracts can be compared on what matters: method, path, id, tag, the four declarations, the
+ * security, the parameters, the body, and each answer's status, shape and refusal codes (docs/design.md
+ * API-1, API-2).
+ *
+ * A schema is resolved through its references and written as its types (null among them where it may be
+ * null), enum values, format, fields, required fields, extra fields, items and visibility. An input also
+ * keeps its bounds and pattern, which decide what the server accepts. A person's record keeps its
+ * required fields like any other: the fields every caller who reaches it sees. The security is each
+ * alternative as its schemes' names joined by `+`, the empty name for no credential.
+ */
+final readonly class CallerView
+{
+    /** The schema words kept on every schema. */
+    private const array KEPT = ['format', 'const', 'x-visibility', 'x-personRecord'];
+
+    /** The schema words kept on an input as well: what the server checks. */
+    private const array INPUT_KEPT = ['pattern', 'minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems', 'uniqueItems', 'minProperties', 'maxProperties'];
+
+    /** The HTTP methods of operations. */
+    private const array METHODS = ['get', 'put', 'post', 'patch', 'delete'];
+
+    /**
+     * Every operation of a contract, by `METHOD /path`.
+     *
+     * @param  array<string, mixed>  $contract  The decoded contract.
+     * @return array<string, array<string, mixed>>
+     */
+    public function operations(array $contract): array
+    {
+        $operations = [];
+        $paths = is_array($contract['paths'] ?? null) ? $contract['paths'] : [];
+        foreach ($paths as $path => $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            foreach (self::METHODS as $method) {
+                if (is_array($item[$method] ?? null)) {
+                    /** @var array<string, mixed> $operation */
+                    $operation = $item[$method];
+                    /** @var list<mixed> $shared */
+                    $shared = is_array($item['parameters'] ?? null) ? $item['parameters'] : [];
+                    $operations[strtoupper($method).' '.$path] = $this->operation($contract, $operation, $shared);
+                }
+            }
+        }
+        ksort($operations, SORT_STRING);
+
+        return $operations;
+    }
+
+    /**
+     * How an operation is named in a difference.
+     *
+     * @param  string  $key  Its `METHOD /path`.
+     * @param  array<string, mixed>  $view  Its view.
+     */
+    public static function label(string $key, array $view): string
+    {
+        return ((string) ($view['operationId'] ?? '?'))." ({$key})";
+    }
+
+    /**
+     * One operation.
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @param  array<string, mixed>  $operation  The operation.
+     * @param  list<mixed>  $shared  The path's own parameters.
+     * @return array<string, mixed>
+     */
+    private function operation(array $contract, array $operation, array $shared): array
+    {
+        $scopes = is_array($operation['x-scopes'] ?? null) ? array_values($operation['x-scopes']) : null;
+        if ($scopes !== null) {
+            sort($scopes);
+        }
+        $parameters = [];
+        foreach ([...$shared, ...(is_array($operation['parameters'] ?? null) ? $operation['parameters'] : [])] as $parameter) {
+            $parameter = $this->resolve($contract, $parameter);
+            $in = (string) ($parameter['in'] ?? '');
+            $name = (string) ($parameter['name'] ?? '');
+            /** @var array<string, mixed> $schema */
+            $schema = is_array($parameter['schema'] ?? null) ? $parameter['schema'] : [];
+            $parameters[$in.':'.($in === 'header' ? strtolower($name) : $name)] = [
+                'required' => ($parameter['required'] ?? false) === true,
+                'schema' => $this->schema($contract, $schema, true),
+            ];
+        }
+        ksort($parameters, SORT_STRING);
+
+        return [
+            'operationId' => $operation['operationId'] ?? null,
+            'tag' => is_array($operation['tags'] ?? null) ? ($operation['tags'][0] ?? null) : null,
+            'x-permission' => $operation['x-permission'] ?? null,
+            'x-rateLimitClass' => $operation['x-rateLimitClass'] ?? null,
+            'x-freshProof' => $operation['x-freshProof'] ?? null,
+            'x-scopes' => $scopes,
+            'security' => $this->security($operation['security'] ?? null),
+            'parameters' => $parameters,
+            'body' => $this->body($contract, $operation['requestBody'] ?? null),
+            'responses' => $this->responses($contract, is_array($operation['responses'] ?? null) ? $operation['responses'] : []),
+        ];
+    }
+
+    /**
+     * The body an operation takes, if any.
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @param  array<mixed>|scalar|null  $body  The request body.
+     * @return ?array<string, mixed>
+     */
+    private function body(array $contract, mixed $body): ?array
+    {
+        if (! is_array($body)) {
+            return null;
+        }
+        $body = $this->resolve($contract, $body);
+        $content = is_array($body['content'] ?? null) ? $body['content'] : [];
+        $types = array_map('strval', array_keys($content));
+        sort($types);
+        $first = $content[$types[0] ?? ''] ?? [];
+
+        return [
+            'required' => ($body['required'] ?? false) === true,
+            'content' => $types,
+            'opaque' => is_array($first) && ($first['x-opaqueBody'] ?? false) === true,
+            'schema' => is_array($first) && is_array($first['schema'] ?? null) ? $this->schema($contract, $first['schema'], true) : null,
+        ];
+    }
+
+    /**
+     * An operation's answers, by status.
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @param  array<mixed>  $responses  The responses.
+     * @return array<string, array<string, mixed>>
+     */
+    private function responses(array $contract, array $responses): array
+    {
+        $views = [];
+        foreach ($responses as $status => $response) {
+            $response = $this->resolve($contract, $response);
+            $content = is_array($response['content'] ?? null) ? $response['content'] : [];
+            $types = array_map('strval', array_keys($content));
+            sort($types);
+            $first = $content['application/json'] ?? ($content[$types[0] ?? ''] ?? []);
+            $view = ['content' => $types];
+            $view['schema'] = is_array($first) && is_array($first['schema'] ?? null) ? $this->schema($contract, $first['schema'], false) : null;
+            if (is_array($response['x-refusalCodes'] ?? null)) {
+                $codes = array_map('strval', $response['x-refusalCodes']);
+                sort($codes);
+                $view['refusalCodes'] = $codes;
+            }
+            $views[(string) $status] = $view;
+        }
+        ksort($views, SORT_STRING);
+
+        return $views;
+    }
+
+    /**
+     * A schema as a caller depends on it.
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @param  array<mixed>  $schema  The schema.
+     * @param  bool  $input  Whether it describes what a caller sends.
+     * @param  list<string>  $seen  The named schemas being resolved, which stop a cycle.
+     * @return array<string, mixed>
+     */
+    public function schema(array $contract, array $schema, bool $input, array $seen = []): array
+    {
+        if (isset($schema['$ref']) && is_string($schema['$ref'])) {
+            $name = substr($schema['$ref'], strrpos($schema['$ref'], '/') + 1);
+            if (in_array($name, $seen, true)) {
+                return ['ref' => $name];
+            }
+            $named = $contract['components']['schemas'][$name] ?? null;
+            $resolved = is_array($named) ? $named : ['missing' => $name];
+
+            return $this->schema($contract, [...$resolved, ...array_diff_key($schema, ['$ref' => true])], $input, [...$seen, $name]);
+        }
+        if (is_array($schema['oneOf'] ?? null)) {
+            $alternatives = array_values($schema['oneOf']);
+            $nullable = in_array(['type' => 'null'], $alternatives, true);
+            $others = array_values(array_filter($alternatives, static fn (mixed $alternative): bool => $alternative !== ['type' => 'null']));
+            $rest = array_diff_key($schema, ['oneOf' => true]);
+            if (count($others) === 1 && is_array($others[0])) {
+                $view = $this->schema($contract, [...$others[0], ...$rest], $input, $seen);
+                if ($nullable) {
+                    $view['type'] = $this->withNull(is_array($view['type'] ?? null) ? $view['type'] : ['any']);
+                }
+
+                return $view;
+            }
+
+            return ['oneOf' => array_map(fn (mixed $alternative): array => $this->schema($contract, is_array($alternative) ? $alternative : [], $input, $seen), $alternatives)];
+        }
+        $view = [];
+        $types = isset($schema['type']) ? (is_array($schema['type']) ? array_map('strval', $schema['type']) : [(string) $schema['type']]) : [];
+        if ($types === []) {
+            $types = isset($schema['properties']) || isset($schema['additionalProperties']) ? ['object'] : (isset($schema['items']) ? ['array'] : ['any']);
+        }
+        sort($types);
+        $view['type'] = $types;
+        if (is_array($schema['enum'] ?? null)) {
+            $values = array_values($schema['enum']);
+            usort($values, static fn (mixed $one, mixed $other): int => json_encode($one) <=> json_encode($other));
+            $view['enum'] = $values;
+        }
+        foreach ($input ? [...self::KEPT, ...self::INPUT_KEPT] : self::KEPT as $word) {
+            if (array_key_exists($word, $schema)) {
+                $view[$word] = $schema[$word];
+            }
+        }
+        if (is_array($schema['items'] ?? null)) {
+            $view['items'] = $this->schema($contract, $schema['items'], $input, $seen);
+        }
+        if (in_array('object', $types, true)) {
+            $view += $this->objectView($contract, $schema, $input, $seen);
+        }
+        if (isset($schema['missing'])) {
+            $view['missing'] = $schema['missing'];
+        }
+
+        return $view;
+    }
+
+    /**
+     * The fields of an object schema.
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @param  array<mixed>  $schema  The schema.
+     * @param  bool  $input  Whether it describes what a caller sends.
+     * @param  list<string>  $seen  The named schemas being resolved.
+     * @return array<string, mixed>
+     */
+    private function objectView(array $contract, array $schema, bool $input, array $seen): array
+    {
+        $view = [];
+        $properties = [];
+        foreach (is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $name => $property) {
+            $properties[(string) $name] = $this->schema($contract, is_array($property) ? $property : [], $input, $seen);
+        }
+        ksort($properties, SORT_STRING);
+        $view['properties'] = $properties;
+        $required = is_array($schema['required'] ?? null) ? array_map('strval', $schema['required']) : [];
+        sort($required);
+        $view['required'] = $required;
+        $additional = $schema['additionalProperties'] ?? true;
+        $view['additionalProperties'] = is_array($additional) ? $this->schema($contract, $additional, $input, $seen) : $additional;
+
+        return $view;
+    }
+
+    /**
+     * An operation's security, each alternative as its schemes' names joined by `+`, in order.
+     *
+     * @param  array<mixed>|scalar|null  $security  The operation's `security`.
+     * @return ?list<string> Null when it states none.
+     */
+    private function security(mixed $security): ?array
+    {
+        if (! is_array($security)) {
+            return null;
+        }
+        $alternatives = [];
+        foreach ($security as $alternative) {
+            $names = is_array($alternative) ? array_map('strval', array_keys($alternative)) : [];
+            sort($names);
+            $alternatives[] = implode('+', $names);
+        }
+        $alternatives = array_values(array_unique($alternatives));
+        sort($alternatives);
+
+        return $alternatives;
+    }
+
+    /**
+     * A list of types with null among them.
+     *
+     * @param  array<mixed>  $types  The types.
+     * @return list<string>
+     */
+    private function withNull(array $types): array
+    {
+        $types = array_values(array_unique([...array_map('strval', $types), 'null']));
+        sort($types);
+
+        return $types;
+    }
+
+    /**
+     * A parameter, body or response, through its reference.
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @param  array<mixed>|scalar|null  $item  It, or a reference to it.
+     * @return array<mixed>
+     */
+    private function resolve(array $contract, mixed $item): array
+    {
+        if (! is_array($item)) {
+            return [];
+        }
+        if (isset($item['$ref']) && is_string($item['$ref']) && preg_match('#^\#/components/(\w+)/(.+)$#', $item['$ref'], $match) === 1) {
+            $named = $contract['components'][$match[1]][$match[2]] ?? null;
+
+            return is_array($named) ? $named : [];
+        }
+
+        return $item;
+    }
+}
