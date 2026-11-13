@@ -10,6 +10,7 @@ use App\Contracts\NamedLock;
 use App\Enums\EnvironmentName;
 use App\Support\Database\DatabaseHostDiskProbe;
 use App\Support\Database\RuntimeEnvironment;
+use Database\Fixtures\FrontendFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -81,7 +82,7 @@ final class DatabaseCommandsTest extends TestCase
             [$exitCode, $output] = $this->runCommand('mh:db:create', ['name' => $name, '--load-samples' => true]);
             $this->assertSame(0, $exitCode, $output);
             $this->assertStringContainsString('Install complete.', $output);
-            $this->assertStringContainsString('there are no samples to load', $output);
+            $this->assertStringContainsString('Loaded the sample data.', $output);
             $this->assertSame($name, DB::connection()->getDatabaseName());
             $this->assertTrue(Schema::hasTable('jobs'));
 
@@ -123,6 +124,7 @@ final class DatabaseCommandsTest extends TestCase
         [$reapplyExitCode, $reapplyOutput] = $this->runCommand('mh:db:reapply', ['name' => 'create_framework_tables']);
         [$releaseExitCode, $releaseOutput] = $this->runCommand('mh:db:release', ['--force' => true]);
         [$installExitCode, $installOutput] = $this->runCommand('mh:db:install', ['--load-samples' => true]);
+        [$samplesExitCode, $samplesOutput] = $this->runCommand('mh:db:load-samples');
 
         $this->assertSame(1, $reapplyExitCode);
         $this->assertStringContainsString('refused in production', $reapplyOutput);
@@ -130,6 +132,20 @@ final class DatabaseCommandsTest extends TestCase
         $this->assertStringContainsString('refused in production', $releaseOutput);
         $this->assertSame(1, $installExitCode);
         $this->assertStringContainsString('refused in production', $installOutput);
+        $this->assertSame(1, $samplesExitCode);
+        $this->assertStringContainsString('refused in production', $samplesOutput);
+    }
+
+    public function test_the_samples_register_the_development_frontend_once_however_often_they_are_loaded(): void
+    {
+        [$firstExitCode, $firstOutput] = $this->runCommand('mh:db:load-samples');
+        $clients = DB::table('oauth_clients')->count();
+        [$secondExitCode, $secondOutput] = $this->runCommand('mh:db:load-samples');
+
+        $this->assertSame([0, 0], [$firstExitCode, $secondExitCode], $firstOutput.$secondOutput);
+        $this->assertStringContainsString(FrontendFixture::DEVELOPMENT_CLIENT_ID, $secondOutput);
+        $this->assertSame($clients, DB::table('oauth_clients')->count());
+        $this->assertSame(1, DB::table('oauth_clients')->where('public_id', FrontendFixture::DEVELOPMENT_CLIENT_ID)->count());
     }
 
     public function test_release_off_a_terminal_needs_force(): void

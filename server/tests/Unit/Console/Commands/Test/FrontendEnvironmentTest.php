@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Console\Commands\Test;
 
+use App\Console\Commands\Test\FrontendCredentials;
 use App\Console\Commands\Test\FrontendEnvironment;
 use App\Console\Commands\Test\StageCommand;
 use App\Console\Front\E2e\CheckoutStorage;
+use App\Support\IntegrationKeys\KeyText;
+use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\E2e\ServedApp;
 
@@ -23,7 +26,7 @@ final class FrontendEnvironmentTest extends TestCase
             mkdir($storage.'/'.$inside, 0700, true);
         }
         $before = CheckoutStorage::look($checkout);
-        $variables = FrontendEnvironment::variables($stage, $storage, 'http://127.0.0.1:9', 'http://server.localhost:9', str_repeat('ab', 32));
+        $variables = FrontendEnvironment::variables($stage, $storage, 'http://127.0.0.1:9', 'http://server.localhost:9', str_repeat('ab', 32), FrontendCredentials::fresh());
         $this->served = ServedApp::start(
             static fn (string $listenOn): array => FrontendEnvironment::command($variables, $listenOn, $checkout.'/referenceFrontend'),
             $checkout.'/referenceFrontend/public',
@@ -73,14 +76,33 @@ final class FrontendEnvironmentTest extends TestCase
         $this->assertSame('/stage/storage/bootstrapCache/config.php', $variables['APP_CONFIG_CACHE']);
     }
 
-    public function test_each_stage_gets_a_frontend_key_and_a_client_secret_of_its_own(): void
+    public function test_each_stage_gets_a_client_and_a_frontend_key_of_its_own_in_the_shapes_the_server_gives(): void
     {
         $first = $this->variables();
         $second = $this->variables();
 
-        $this->assertMatchesRegularExpression('/^mhk_stageFront_[0-9a-f]{32}$/', $first['MH_FRONTEND_KEY']);
+        $this->assertInstanceOf(PublicId::class, PublicId::fromText($first['MH_CLIENT_ID']));
+        $this->assertNotNull(KeyText::parse($first['MH_FRONTEND_KEY']));
+        $this->assertNotSame($first['MH_CLIENT_ID'], $second['MH_CLIENT_ID']);
         $this->assertNotSame($first['MH_FRONTEND_KEY'], $second['MH_FRONTEND_KEY']);
         $this->assertNotSame($first['MH_CLIENT_SECRET'], $second['MH_CLIENT_SECRET']);
+    }
+
+    public function test_the_stage_registers_on_its_server_exactly_what_its_frontend_was_given(): void
+    {
+        $credentials = FrontendCredentials::fresh();
+        $variables = [];
+        foreach (FrontendEnvironment::variables('/stage/temp', '/stage/storage', 'http://127.0.0.1:41002', 'http://server.localhost:41002', str_repeat('ab', 32), $credentials) as $variable) {
+            [$variableName, $value] = explode('=', $variable, 2);
+            $variables[$variableName] = $value;
+        }
+
+        $this->assertSame(['arguments' => [
+            'clientId' => $variables['MH_CLIENT_ID'],
+            'clientSecret' => $variables['MH_CLIENT_SECRET'],
+            'frontendKey' => $variables['MH_FRONTEND_KEY'],
+            'returnAddress' => 'http://frontend.localhost:41003/signIn/return',
+        ]], $credentials->fixtureBody('http://frontend.localhost:41003/signIn/return'));
     }
 
     #[\Override]
@@ -97,7 +119,7 @@ final class FrontendEnvironmentTest extends TestCase
     private function variables(): array
     {
         $variables = [];
-        foreach (FrontendEnvironment::variables('/stage/temp', '/stage/storage', 'http://127.0.0.1:41002', 'http://server.localhost:41002', str_repeat('ab', 32)) as $variable) {
+        foreach (FrontendEnvironment::variables('/stage/temp', '/stage/storage', 'http://127.0.0.1:41002', 'http://server.localhost:41002', str_repeat('ab', 32), FrontendCredentials::fresh()) as $variable) {
             [$variableName, $value] = explode('=', $variable, 2);
             $variables[$variableName] = $value;
         }

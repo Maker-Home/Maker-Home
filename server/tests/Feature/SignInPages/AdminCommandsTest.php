@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\OperatorFacts;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
@@ -20,6 +21,7 @@ use App\Services\SignInPages\SystemAdminsOnFile;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Tests\Support\FixedOperatorFacts;
 
 /**
  * The two commands of `mh admin` (docs/design.md OPS-31, D144, SEC-29, SEC-61, D160, D177): adding a
@@ -30,6 +32,15 @@ use Illuminate\Support\Str;
  */
 final class AdminCommandsTest extends SignInPagesTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The command line's actor names the host and the account, which a run in the server's container
+        // is told only by mh: the test states them, so it passes wherever it runs.
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+    }
+
     public function test_the_first_admin_is_made_with_a_set_up_link_and_written_for_themselves(): void
     {
         $this->app->instance(SystemAdminsOnFile::class, new readonly class($this->app->make(RoleHoldings::class)) extends SystemAdminsOnFile

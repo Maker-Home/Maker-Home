@@ -1,17 +1,56 @@
 /*
- * The frontend's own stylesheet, over the Tabler kit's (docs/design.md D168, section 5.4).
+ * The frontend's own stylesheet, over the Tabler kit's (docs/design.md D168, D190, section 5.4).
  *
  * Every page runs under a content security policy with no style attribute and no <style> element, so
  * whatever a page needs that the kit's classes do not give is a class here.
  *
- * The kit's success, warning and info colors fail the contrast WCAG 2.1 AA asks for, against white
- * and with light text on them, and its danger color is on the line. Each is set darker here, with the
- * matching -rgb value the kit's utilities read: as text on white, and white text on each, they give
- * success 5.9, warning 6.8, info 6.3 and danger 6.5 to 1. The kit derives its hover, tint and border
- * shades from these, so those follow. The organization's own colors come from settings, later.
+ * A page shows the kit's dark theme, which the layout chooses on the root element; a page or a part of
+ * one may ask for the light theme with data-bs-theme="light". The kit's success, warning, info and danger
+ * colors fail the contrast WCAG 2.1 AA asks for in either theme, and in the dark theme its primary does
+ * too, as text: so each is set here for the theme it fails in, with the matching -rgb value the kit's
+ * utilities read and the -fg color of text on it. The kit derives its hover,
+ * tint and border shades from these, so those follow.
+ *
+ * Dark: each color is light, with the page's own near-black (#171717) as the text on it, since no color
+ * can be read as text on a dark surface and also carry white text. As text on the page (#171717) and on
+ * a card (#262626), and with #171717 text on each, they give success 8.3 and 7.0, warning 8.8 and 7.4,
+ * info 7.4 and 6.3, danger 6.5 and 5.5, and primary 7.7 and 6.5 to 1, the text on each being the first
+ * figure. A link is the kit's mix of white and primary, lighter still.
+ *
+ * Light: each color is dark, with white text on it. As text on white, and white text on each, they give
+ * success 5.9, warning 6.8, info 6.3 and danger 6.5 to 1.
+ *
+ * The organization's own colors come from settings, later.
  */
 
-:root,
+[data-bs-theme="dark"] {
+    --tblr-primary: #73adf3;
+    --tblr-primary-rgb: 115, 173, 243;
+    --tblr-primary-fg: #171717;
+    --tblr-blue: #73adf3;
+    --tblr-blue-fg: #171717;
+    --tblr-success: #4cc764;
+    --tblr-success-rgb: 76, 199, 100;
+    --tblr-warning: #f5a524;
+    --tblr-warning-rgb: 245, 165, 36;
+    --tblr-info: #5eadf0;
+    --tblr-info-rgb: 94, 173, 240;
+    --tblr-danger: #f87171;
+    --tblr-danger-rgb: 248, 113, 113;
+    --tblr-green: #4cc764;
+    --tblr-yellow: #f5a524;
+    --tblr-azure: #5eadf0;
+    --tblr-red: #f87171;
+    --tblr-success-fg: #171717;
+    --tblr-warning-fg: #171717;
+    --tblr-info-fg: #171717;
+    --tblr-danger-fg: #171717;
+    --tblr-green-fg: #171717;
+    --tblr-yellow-fg: #171717;
+    --tblr-azure-fg: #171717;
+    --tblr-red-fg: #171717;
+}
+
 [data-bs-theme="light"] {
     --tblr-success: #1a7431;
     --tblr-success-rgb: 26, 116, 49;
@@ -25,6 +64,14 @@
     --tblr-yellow: #8a4b00;
     --tblr-azure: #05659e;
     --tblr-red: #b3261e;
+    --tblr-success-fg: #fff;
+    --tblr-warning-fg: #fff;
+    --tblr-info-fg: #fff;
+    --tblr-danger-fg: #fff;
+    --tblr-green-fg: #fff;
+    --tblr-yellow-fg: #fff;
+    --tblr-azure-fg: #fff;
+    --tblr-red-fg: #fff;
 }
 
 /* The skip link: the first thing a keyboard reaches, shown only when it has the focus. */
@@ -54,7 +101,14 @@ main:focus {
     min-height: 2.75rem;
 }
 
-/* A pagination link that cannot be followed is still read: the kit's grey on grey is too faint. */
-.pagination {
+/*
+ * A pagination link that cannot be followed is still read: the kit's grey on grey is too faint. On a
+ * card it gives 6.0 to 1 in the dark theme and 6.1 to 1 in the light.
+ */
+[data-bs-theme="dark"] .pagination {
+    --tblr-pagination-disabled-color: #a3a3a3;
+}
+
+[data-bs-theme="light"] .pagination {
     --tblr-pagination-disabled-color: #5b6270;
 }

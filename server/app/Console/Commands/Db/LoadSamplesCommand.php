@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Console\Commands\Db;
+
+use App\Contracts\ActorContext;
+use App\Enums\ActorKind;
+use App\Enums\ActorOrigin;
+use App\Enums\CredentialKind;
+use App\Support\Audit\Actor;
+use App\Support\Database\RuntimeEnvironment;
+use Database\Fixtures\FrontendFixture;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Contracts\Container\Container;
+
+/**
+ * `mh db load-samples`: loads the sample data the fixtures build into the database as it stands, for
+ * development (docs/codingStandards.md, Containers). `mh db install --load-samples` runs it after a fresh
+ * install, and a development database that already exists takes it on its own.
+ *
+ * The samples are the development frontend's registered client and its integration key, with the values
+ * `compose.override.yml` gives the frontend's container ({@see FrontendFixture::development()}), so a
+ * person can sign in through the development frontend. Loading them again leaves what is there as it
+ * is. They are written as the system's doing at a developer's request, under the cause `sampleData`,
+ * because a fresh install has nobody yet to make them for. Refused in production.
+ *
+ *     mh db load-samples
+ */
+#[Signature('mh:db:load-samples')]
+#[Description('Load the sample data into the database, for development')]
+final class LoadSamplesCommand extends DatabaseCommand
+{
+    /** What the trail names as the cause of the samples. */
+    public const string CAUSE = 'sampleData';
+
+    /**
+     * Load the samples.
+     *
+     * @param  RuntimeEnvironment  $environment  Where this runs.
+     * @param  ActorContext  $actors  Sets the system as acting.
+     * @param  Container  $container  Makes the fixtures, as the browser stage's fixture address does.
+     */
+    public function handle(RuntimeEnvironment $environment, ActorContext $actors, Container $container): int
+    {
+        if ($this->refusedInProduction($environment)) {
+            return self::FAILURE;
+        }
+        $system = new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::CAUSE);
+        $frontend = $actors->actingAs($system, static fn (): array => $container->make(FrontendFixture::class)->development());
+
+        $this->info('Loaded the sample data.');
+        $this->line("The development frontend is registered as the client {$frontend['client']->public_id}, returning to ".FrontendFixture::DEVELOPMENT_RETURN_ADDRESS.', with its integration key.');
+
+        return self::SUCCESS;
+    }
+}

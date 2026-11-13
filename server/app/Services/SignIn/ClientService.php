@@ -10,6 +10,8 @@ use App\Models\SignIn\Client;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Database\RuntimeEnvironment;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SignIn\RegisteredClientSecret;
 use Illuminate\Database\ConnectionInterface;
@@ -24,6 +26,10 @@ use Illuminate\Database\Eloquent\Model;
  * as Laravel's hash of it, which Passport checks at the token address. Its return addresses are kept
  * exactly as given, and Passport compares them exactly. A removed client is revoked and kept, so the
  * tokens that name it keep a client to name, and Passport refuses it everywhere from then on.
+ *
+ * A development environment or a browser stage registers its frontend with an id and a secret it already
+ * names ({@see registerKnown()}); that is refused in production, where an id and a secret come only from
+ * the random source.
  */
 final readonly class ClientService
 {
@@ -41,12 +47,14 @@ final readonly class ClientService
      * @param  RandomSource  $random  Makes each secret.
      * @param  CursorPager  $pager  Pages the list.
      * @param  NamedLock  $locks  The lock on the personal tokens' client.
+     * @param  RuntimeEnvironment  $environment  Where this runs, for the one registration production refuses.
      */
     public function __construct(
         private ConnectionInterface $database,
         private RandomSource $random,
         private CursorPager $pager,
         private NamedLock $locks,
+        private RuntimeEnvironment $environment,
     ) {}
 
     /**
@@ -59,19 +67,32 @@ final readonly class ClientService
     {
         return $this->database->transaction(function () use ($name, $returnAddresses): RegisteredClientSecret {
             $secret = $this->newSecret();
-            $client = new Client;
-            $client->forceFill([
-                'name' => $name,
-                'secret' => $secret,
-                'provider' => null,
-                'redirect_uris' => $returnAddresses,
-                'grant_types' => Client::REGISTERED_GRANTS,
-                'revoked' => false,
-            ]);
-            $client->save();
 
-            return new RegisteredClientSecret($client, $secret);
+            return new RegisteredClientSecret($this->saveRegistered(null, $secret, $name, $returnAddresses), $secret);
         });
+    }
+
+    /**
+     * Register a client with an id and a secret that are given, as a development environment and a
+     * browser stage register the frontend they start with those already in its environment.
+     *
+     * @param  PublicId  $id  The client's id.
+     * @param  string  $secret  Its secret, kept as a hash.
+     * @param  string  $name  Its name.
+     * @param  list<string>  $returnAddresses  The exact addresses it may send people back to.
+     *
+     * @throws \LogicException In production, where every id and secret comes from the random source.
+     */
+    public function registerKnown(PublicId $id, #[\SensitiveParameter] string $secret, string $name, array $returnAddresses): RegisteredClientSecret
+    {
+        if ($this->environment->isProduction()) {
+            throw new \LogicException('A client with a given id and secret is registered only in development and in a test run.');
+        }
+
+        return $this->database->transaction(fn (): RegisteredClientSecret => new RegisteredClientSecret(
+            $this->saveRegistered($id, $secret, $name, $returnAddresses),
+            $secret,
+        ));
     }
 
     /**
@@ -171,6 +192,33 @@ final readonly class ClientService
 
             return $client;
         });
+    }
+
+    /**
+     * Save a new registered client, inside the caller's transaction.
+     *
+     * @param  ?PublicId  $id  Its id; null for one from the random source.
+     * @param  string  $secret  Its secret, which Passport keeps as a hash.
+     * @param  string  $name  Its name.
+     * @param  list<string>  $returnAddresses  Its exact return addresses.
+     */
+    private function saveRegistered(?PublicId $id, #[\SensitiveParameter] string $secret, string $name, array $returnAddresses): Client
+    {
+        $client = new Client;
+        if ($id !== null) {
+            $client->forceFill(['public_id' => $id->value]);
+        }
+        $client->forceFill([
+            'name' => $name,
+            'secret' => $secret,
+            'provider' => null,
+            'redirect_uris' => $returnAddresses,
+            'grant_types' => Client::REGISTERED_GRANTS,
+            'revoked' => false,
+        ]);
+        $client->save();
+
+        return $client;
     }
 
     /**

@@ -1,0 +1,141 @@
+/*
+ * The sign-in pages' own stylesheet, over the Tabler kit's (docs/design.md API-13, D168, D190, section 5.4).
+ *
+ * The pages show the kit's dark theme, as the reference frontend does, so a person passing between the
+ * two sees one system. The layout chooses the theme on the root element and gives the page the kit's
+ * centred card. The pages' forms are plain HTML, with no kit classes, so a sign-in page written later
+ * looks the same without asking for any: this stylesheet draws their labels, fields, buttons and the
+ * words above a form from the kit's own variables. The pages run no script and carry no style attribute
+ * and no <style> element (SEC-18).
+ *
+ * The kit's primary, success, warning, info and danger colors fail the contrast WCAG 2.1 AA asks for as
+ * text on its dark surfaces, so each is set here as the frontend's stylesheet sets it, light, with the
+ * page's own near-black (#171717) as the text on it. As text on the page (#171717) and on a card
+ * (#262626), and with #171717 text on each, they give primary 7.7 and 6.5, success 8.3 and 7.0,
+ * warning 8.8 and 7.4, info 7.4 and 6.3, and danger 6.5 and 5.5 to 1, the text on each being the first
+ * figure. The kit derives its hover, tint and border shades from these, so those follow.
+ */
+
+[data-bs-theme="dark"] {
+    --tblr-primary: #73adf3;
+    --tblr-primary-rgb: 115, 173, 243;
+    --tblr-primary-fg: #171717;
+    --tblr-blue: #73adf3;
+    --tblr-blue-fg: #171717;
+    --tblr-success: #4cc764;
+    --tblr-success-rgb: 76, 199, 100;
+    --tblr-warning: #f5a524;
+    --tblr-warning-rgb: 245, 165, 36;
+    --tblr-info: #5eadf0;
+    --tblr-info-rgb: 94, 173, 240;
+    --tblr-danger: #f87171;
+    --tblr-danger-rgb: 248, 113, 113;
+    --tblr-green: #4cc764;
+    --tblr-yellow: #f5a524;
+    --tblr-azure: #5eadf0;
+    --tblr-red: #f87171;
+    --tblr-success-fg: #171717;
+    --tblr-warning-fg: #171717;
+    --tblr-info-fg: #171717;
+    --tblr-danger-fg: #171717;
+    --tblr-green-fg: #171717;
+    --tblr-yellow-fg: #171717;
+    --tblr-azure-fg: #171717;
+    --tblr-red-fg: #171717;
+}
+
+/* The system's name above the card, as the frontend's top bar shows it. */
+.mh-sign-in-name {
+    font-size: 1.25rem;
+    font-weight: var(--tblr-font-weight-bold);
+    color: var(--tblr-emphasis-color);
+}
+
+/* A form's parts: a label above its field, as the kit's form-label and form-control draw them. */
+.mh-sign-in label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: var(--tblr-font-weight-medium);
+}
+
+.mh-sign-in input:not([type="hidden"], [type="checkbox"], [type="radio"]) {
+    display: block;
+    width: 100%;
+    padding: var(--tblr-btn-input-padding-y) 0.75rem;
+    font-family: inherit;
+    font-size: var(--tblr-btn-input-font-size);
+    line-height: var(--tblr-btn-input-line-height);
+    color: var(--tblr-btn-input-fg);
+    background-color: var(--tblr-btn-input-bg);
+    border: var(--tblr-border-width) solid var(--tblr-border-color);
+    border-radius: var(--tblr-border-radius);
+}
+
+.mh-sign-in input:focus {
+    border-color: var(--tblr-primary);
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: -1px;
+}
+
+/* Every button is the form's one action, the kit's primary button, as wide as the card. */
+.mh-sign-in button {
+    display: block;
+    width: 100%;
+    padding: var(--tblr-btn-input-padding-y) var(--tblr-btn-input-padding-x);
+    font-family: inherit;
+    font-size: var(--tblr-btn-input-font-size);
+    font-weight: var(--tblr-font-weight-medium);
+    line-height: var(--tblr-btn-input-line-height);
+    color: var(--tblr-primary-fg);
+    background-color: var(--tblr-primary);
+    border: var(--tblr-border-width) solid transparent;
+    border-radius: var(--tblr-border-radius);
+    cursor: pointer;
+}
+
+.mh-sign-in button:hover {
+    background-color: color-mix(in oklab, var(--tblr-primary) 85%, var(--tblr-white));
+}
+
+.mh-sign-in button:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 2px;
+}
+
+/* Each way of doing a thing is set apart from the one before it. */
+.mh-sign-in main section + section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: var(--tblr-border-width) solid var(--tblr-border-color);
+}
+
+/* What went wrong with a form, and a word the page before left, as the kit's alerts draw them. */
+.mh-sign-in [role="alert"],
+.mh-sign-in [role="status"] {
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+    border-radius: var(--tblr-border-radius);
+}
+
+.mh-sign-in [role="alert"] {
+    color: var(--tblr-danger);
+    background-color: color-mix(in oklab, var(--tblr-danger) 8%, var(--tblr-bg-surface));
+    border: var(--tblr-border-width) solid color-mix(in oklab, var(--tblr-danger) 20%, var(--tblr-bg-surface));
+}
+
+.mh-sign-in [role="status"] {
+    color: var(--tblr-info);
+    background-color: color-mix(in oklab, var(--tblr-info) 8%, var(--tblr-bg-surface));
+    border: var(--tblr-border-width) solid color-mix(in oklab, var(--tblr-info) 20%, var(--tblr-bg-surface));
+}
+
+.mh-sign-in [role="alert"] ul {
+    margin: 0;
+    padding-inline-start: 1.25rem;
+}
+
+/* A word never pushes a page wider than a phone at 360 pixels. */
+.mh-sign-in main {
+    overflow-wrap: anywhere;
+}

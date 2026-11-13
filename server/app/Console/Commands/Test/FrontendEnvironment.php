@@ -7,8 +7,8 @@ namespace App\Console\Commands\Test;
 /**
  * The reference frontend's whole environment on a browser stage ({@see StageCommand}), as `env -i` gives
  * it: its own short block (docs/design.md OPS-20, OPS-21) and nothing of the server's, so the frontend
- * holds no database credential and no master key. Its key and its client are placeholders, since the
- * stage's database registers neither; its session store's key is the stage's own. Its storage folder is
+ * holds no database credential and no master key. Its key and its client are the stage's own ({@see
+ * FrontendCredentials}), which the stage registers on its server; so is its session store's key. Its storage folder is
  * the stage's, which the frontend reads only because the built-in server is started to put the
  * environment where Laravel looks for it ({@see BuiltInServer}).
  */
@@ -25,9 +25,10 @@ final readonly class FrontendEnvironment
      * @param  string  $apiUrl  Where the frontend calls the server: the loopback, by number.
      * @param  string  $signInUrl  The server's address for the browser, where sign-in is sent.
      * @param  string  $sessionStoreKey  The key of its session store, 64 hex digits.
+     * @param  FrontendCredentials  $credentials  Its client id and secret and its key.
      * @return list<string>
      */
-    public static function variables(string $temporaryDirectory, string $storage, string $apiUrl, string $signInUrl, string $sessionStoreKey): array
+    public static function variables(string $temporaryDirectory, string $storage, string $apiUrl, string $signInUrl, string $sessionStoreKey, FrontendCredentials $credentials): array
     {
         $variables = [
             'PATH' => self::SEARCH_PATH,
@@ -36,9 +37,9 @@ final readonly class FrontendEnvironment
             'MH_ENVIRONMENT' => 'testing',
             'MH_API_URL' => $apiUrl,
             'MH_SIGN_IN_URL' => $signInUrl,
-            'MH_FRONTEND_KEY' => 'mhk_stageFront_'.bin2hex(random_bytes(16)),
-            'MH_CLIENT_ID' => 'stageFrontendClient',
-            'MH_CLIENT_SECRET' => bin2hex(random_bytes(16)),
+            'MH_FRONTEND_KEY' => $credentials->frontendKey,
+            'MH_CLIENT_ID' => $credentials->clientId,
+            'MH_CLIENT_SECRET' => $credentials->clientSecret,
             'MH_SESSION_STORE_KEY' => $sessionStoreKey,
             'MH_SOURCE_URL' => 'https://example.org/source',
             'MH_FRONT_ADDRESS_HEADER' => '',

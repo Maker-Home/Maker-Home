@@ -28,7 +28,8 @@ use Tests\TestRun;
  * `artisan serve` runs it, but with the environment where Laravel reads its storage path ({@see
  * BuiltInServer}), so neither app writes into the checkout; the reference frontend the same way, with a
  * short environment of its own and nothing of the server's ({@see FrontendEnvironment}), calling the
- * server on the loopback; and a queue worker. Each is tied to this process ({@see StageProcess}), so none outlives it. It reports in the
+ * server on the loopback, and registered on the server as a client with its key, through the stage's
+ * fixture address, so a person can sign in through it ({@see FrontendCredentials}); and a queue worker. Each is tied to this process ({@see StageProcess}), so none outlives it. It reports in the
  * run's folder ({@see StageStatus}): starting, then ready with both addresses as the browser names them
  * (`server.localhost` and `frontend.localhost`, each with its port), or failed with why. Ready means
  * answered: the server's health address and the frontend's home page have each answered 200, and the
@@ -66,6 +67,9 @@ final class StageCommand extends Command
 
     /** Where the frontend is asked whether it is up. */
     private const string FRONTEND_ANSWERS_AT = '/';
+
+    /** The frontend's return address, the path its sign-in comes back to. */
+    private const string FRONTEND_RETURNS_TO = '/signIn/return';
 
     /** How many free ports a server is tried on before the stage gives up: another process can take one first. */
     private const int PORT_TRIES = 3;
@@ -220,18 +224,24 @@ final class StageCommand extends Command
         }
         $frontendStorage = $this->frontendStorage($run);
         $sessionStoreKey = bin2hex(random_bytes(32));
+        $credentials = FrontendCredentials::fresh();
         $environment = FrontendEnvironment::variables(
             $run->temporaryDirectory,
             $frontendStorage,
             $this->address(self::LISTEN_ON, $server),
             $this->address(self::SERVER_HOST, $server),
             $sessionStoreKey,
+            $credentials,
         );
         $frontendPort = $this->serve('the frontend', fn (int $port): array => FrontendEnvironment::command(
             $environment, self::LISTEN_ON.':'.$port, $frontend,
         ), $frontend.'/public', $run->temporaryDirectory.'/frontend.out', self::FRONTEND_HOST, self::FRONTEND_ANSWERS_AT);
         if (is_string($frontendPort)) {
             return $frontendPort;
+        }
+        $registered = $this->registerFrontend($server, $credentials, $this->address(self::FRONTEND_HOST, $frontendPort).self::FRONTEND_RETURNS_TO);
+        if ($registered !== null) {
+            return $registered;
         }
 
         foreach ($this->running as $process) {
@@ -279,6 +289,33 @@ final class StageCommand extends Command
         }
 
         return "{$name} never answered:\n".$lastTried->lastLines();
+    }
+
+    /**
+     * Register the frontend's client and key on the stage's server, through its fixture address.
+     *
+     * @param  int  $serverPort  The server's port.
+     * @param  FrontendCredentials  $credentials  What the frontend was given.
+     * @param  string  $returnAddress  The frontend's return address, as the browser reaches it.
+     * @return ?string Null when they are registered; otherwise why not.
+     */
+    private function registerFrontend(int $serverPort, FrontendCredentials $credentials, string $returnAddress): ?string
+    {
+        $context = stream_context_create(['http' => [
+            'method' => 'POST',
+            'header' => 'Host: '.self::SERVER_HOST.':'.$serverPort."\r\nContent-Type: application/json\r\nAccept: application/json",
+            'content' => json_encode($credentials->fixtureBody($returnAddress), JSON_THROW_ON_ERROR),
+            'ignore_errors' => true,
+            'follow_location' => 0,
+            'timeout' => self::REQUEST_SECONDS,
+        ]]);
+        $body = @file_get_contents('http://'.self::LISTEN_ON.':'.$serverPort.FrontendCredentials::FIXTURE_PATH, false, $context);
+        $headers = http_get_last_response_headers();
+        if ($body !== false && $headers !== null && preg_match('#^HTTP/\S+\s+200\b#', $headers[0] ?? '') === 1) {
+            return null;
+        }
+
+        return 'the frontend was not registered on the server: '.($headers[0] ?? 'no answer').' '.substr((string) $body, 0, 500);
     }
 
     /**

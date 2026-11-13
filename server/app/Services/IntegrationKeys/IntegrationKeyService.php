@@ -13,6 +13,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Database\RuntimeEnvironment;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PublicId;
@@ -35,6 +36,10 @@ use Psr\Clock\ClockInterface;
  * Making a key announces `integrationKey.created`, revoking it `integrationKey.revoked`, each in the
  * transaction of the change. What a maker may give a key is {@see KeyGrantRules}' answer, asked before
  * these write.
+ *
+ * A development environment or a browser stage makes its frontend's key with a text it already names
+ * ({@see makeKnown()}); that is refused in production, where a key's text comes only from the random
+ * source.
  */
 final readonly class IntegrationKeyService
 {
@@ -48,6 +53,7 @@ final readonly class IntegrationKeyService
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
      * @param  KeyHealth  $health  Filters the list by quiet.
+     * @param  RuntimeEnvironment  $environment  Where this runs, for the one key production refuses.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -56,6 +62,7 @@ final readonly class IntegrationKeyService
         private ClockInterface $clock,
         private CursorPager $pager,
         private KeyHealth $health,
+        private RuntimeEnvironment $environment,
     ) {}
 
     /**
@@ -70,8 +77,47 @@ final readonly class IntegrationKeyService
      */
     public function make(string $name, IntegrationKeyKind $kind, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy): MadeKey
     {
-        return $this->database->transaction(function () use ($name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy): MadeKey {
-            $text = new KeyText($this->randomText(KeyText::SHORT_ID_LENGTH), $this->randomText(KeyText::SECRET_LENGTH));
+        $text = new KeyText($this->randomText(KeyText::SHORT_ID_LENGTH), $this->randomText(KeyText::SECRET_LENGTH));
+
+        return $this->saveNew($text, $name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy);
+    }
+
+    /**
+     * Make a key whose text is given, as a development environment and a browser stage make the key of
+     * the frontend they start with that text already in its environment. Its permissions have passed
+     * {@see KeyGrantRules}; the caller has its actor set.
+     *
+     * @param  KeyText  $text  The key's text.
+     * @param  string  $name  What it is called.
+     * @param  IntegrationKeyKind  $kind  What it is for, as the rules found.
+     * @param  list<Permission>  $permissions  What it is given, each once.
+     * @param  PublicId  $madeBy  The person making it.
+     *
+     * @throws \LogicException In production, where every key's text comes from the random source.
+     */
+    public function makeKnown(KeyText $text, string $name, IntegrationKeyKind $kind, array $permissions, PublicId $madeBy): MadeKey
+    {
+        if ($this->environment->isProduction()) {
+            throw new \LogicException('A key with a given text is made only in development and in a test run.');
+        }
+
+        return $this->saveNew($text, $name, $kind, $permissions, null, null, $madeBy);
+    }
+
+    /**
+     * Save a new key with its text and announce it, in one transaction.
+     *
+     * @param  KeyText  $text  The key's text.
+     * @param  string  $name  What it is called.
+     * @param  IntegrationKeyKind  $kind  What it is for.
+     * @param  list<Permission>  $permissions  What it is given, each once.
+     * @param  ?\DateTimeImmutable  $endsAt  When it stops working; null for no end.
+     * @param  ?int  $expectedEverySeconds  How often it is expected to call at least; null for no expectation.
+     * @param  PublicId  $madeBy  The person making it.
+     */
+    private function saveNew(KeyText $text, string $name, IntegrationKeyKind $kind, array $permissions, ?\DateTimeImmutable $endsAt, ?int $expectedEverySeconds, PublicId $madeBy): MadeKey
+    {
+        return $this->database->transaction(function () use ($text, $name, $kind, $permissions, $endsAt, $expectedEverySeconds, $madeBy): MadeKey {
             $key = new IntegrationKey([
                 'short_code' => $text->shortId,
                 'name' => $name,

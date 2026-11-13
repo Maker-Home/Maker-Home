@@ -44,6 +44,7 @@ test('a wrong password and an address nobody signs in with are told the same, an
 
     await signInWithPassword(page, made.address, 'not the password at all');
     const wrong = await page.getByTestId('errors').innerText();
+    await checkSignInPage(page, null);
     await signInWithPassword(page, `nobody-${Date.now()}@example.org`, 'not the password at all');
     const unknown = await page.getByTestId('errors').innerText();
 

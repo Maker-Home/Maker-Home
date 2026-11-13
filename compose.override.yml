@@ -70,14 +70,16 @@ services:
         # address as the frontend reaches it and the server's as a browser does, its own key, its id and
         # secret as a registered client, the key that encrypts its session store, the address its pages
         # link to for the source (POR-17), the front's address header (none in development, which has no
-        # connector), and where its log goes. The client id is the development client the server's
-        # sample data registers with the return address https://frontend.localhost:8191/signIn/return.
+        # connector), and where its log goes. The key, the client id and the secret are the development
+        # frontend's, which the server's sample data registers (mh db load-samples, which mh db install
+        # --load-samples runs), the client with the return address https://frontend.localhost:8191/signIn/return;
+        # a test holds them to the values the server's fixture registers.
         environment:
             MH_ENVIRONMENT: local
             MH_API_URL: http://server.localhost
             MH_SIGN_IN_URL: https://server.localhost:8191
-            MH_FRONTEND_KEY: mhk_devFront_frontendKeyForDevelopmentOnly
-            MH_CLIENT_ID: developmentFrontendClient
+            MH_FRONTEND_KEY: mhk_developFront_keyForTheDevelopmentFrontendOnly
+            MH_CLIENT_ID: developmentFrontClient
             MH_CLIENT_SECRET: developmentFrontendClientSecretForDevelopmentOnly
             MH_SESSION_STORE_KEY: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
             MH_SOURCE_URL: https://example.org/makerhome

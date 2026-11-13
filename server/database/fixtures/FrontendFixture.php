@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\SignIn\Client;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\SignIn\ClientService;
+use App\Support\IntegrationKeys\KeyText;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * The reference frontend as the server knows it, for a development environment and for the browser stage
+ * (docs/design.md API-14, API-17): its registered client, with the id and the secret the frontend's own
+ * environment names, and its integration key, with the text that environment names. Without both, a
+ * person cannot sign in through the frontend, and the frontend's calls to the API are refused.
+ *
+ * Built through the client service and the key service, each in the one way they take an id, a secret or
+ * a text that is given, which production refuses. Asked again for a client or a key that is already
+ * there, it leaves that one as it is, so loading the samples twice changes nothing.
+ *
+ * The development values are the ones `compose.override.yml` gives the frontend's container, and a test
+ * holds the two to each other. The caller sets who is acting, as with {@see PersonFixture}.
+ */
+final readonly class FrontendFixture
+{
+    /** The development frontend's client id, as `compose.override.yml` gives it. */
+    public const string DEVELOPMENT_CLIENT_ID = 'developmentFrontClient';
+
+    /** Its client secret: a development value, and no secret. */
+    public const string DEVELOPMENT_CLIENT_SECRET = 'developmentFrontendClientSecretForDevelopmentOnly';
+
+    /** Its integration key: a development value, and no secret. */
+    public const string DEVELOPMENT_KEY = 'mhk_developFront_keyForTheDevelopmentFrontendOnly';
+
+    /** The address the development frontend's sign-in comes back to, through the development web server. */
+    public const string DEVELOPMENT_RETURN_ADDRESS = 'https://frontend.localhost:8191/signIn/return';
+
+    /** The name the frontend's client and key are given. */
+    private const string NAME = 'Reference frontend';
+
+    /**
+     * @param  ClientService  $clients  Registers the client.
+     * @param  IntegrationKeyService  $keys  Makes the key.
+     * @param  PersonFixture  $people  Makes the person the key is recorded as made by.
+     */
+    public function __construct(
+        private ClientService $clients,
+        private IntegrationKeyService $keys,
+        private PersonFixture $people,
+    ) {}
+
+    /**
+     * The development frontend, with the values its container is given.
+     *
+     * @return array{client: Client, integrationKey: IntegrationKey}
+     */
+    public function development(): array
+    {
+        return $this->registered(self::DEVELOPMENT_CLIENT_ID, self::DEVELOPMENT_CLIENT_SECRET, self::DEVELOPMENT_KEY, self::DEVELOPMENT_RETURN_ADDRESS);
+    }
+
+    /**
+     * A frontend's client and key, with the values its environment names; each one already there is
+     * left as it is.
+     *
+     * @param  string  $clientId  Its client id, a public id.
+     * @param  string  $clientSecret  Its client secret.
+     * @param  string  $frontendKey  Its integration key's text.
+     * @param  string  $returnAddress  The exact address its sign-in comes back to.
+     * @return array{client: Client, integrationKey: IntegrationKey}
+     *
+     * @throws \InvalidArgumentException When the id or the key's text is not of the shape the system gives.
+     */
+    public function registered(string $clientId, string $clientSecret, string $frontendKey, string $returnAddress): array
+    {
+        $id = PublicId::fromText($clientId);
+        $text = KeyText::parse($frontendKey);
+        if ($id instanceof Refusal || $text === null) {
+            throw new \InvalidArgumentException('A frontend is registered with a client id the shape of a public id and a key the shape of a key.');
+        }
+        $client = $this->clients->find($id->value)
+            ?? $this->clients->registerKnown($id, $clientSecret, self::NAME, [$returnAddress])->client;
+        $key = $this->keys->liveKeyOf($frontendKey);
+        if ($key === null) {
+            $maker = $this->people->person(40, 'Sample Frontend Keeper');
+            $key = $this->keys->makeKnown($text, self::NAME, IntegrationKeyKind::Frontend, [Permission::SystemCallerAddressState], $maker->publicId())->key;
+        }
+
+        return ['client' => $client, 'integrationKey' => $key];
+    }
+}

@@ -213,6 +213,7 @@ A database change is a Laravel migration. Deferred steps, a free-disk guard and 
   ```
   mh db create <name> [--load-samples]   Create a database from scratch
   mh db install [--load-samples]         Fresh install into an existing database
+  mh db load-samples                     Add the sample data to a development database: the development frontend's client and key. Refused in production
   mh db upgrade                          Apply pending migrations, then record and schedule their deferred steps
   mh db status                           Show the migrations applied and pending, and the state of every deferred step
   mh db reapply [name]                   Run one migration again. For development only

@@ -22,8 +22,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * upgraded instead. A migration that fails stops the install; the deferred steps of the ones that applied
  * before it are still run, and the install fails with what went wrong. The disk guard does not apply here: an empty database has nothing to protect, and a
  * new server may not have the probe yet. Then the pair that signs people's tokens is made, where none is
- * in place. `--load-samples` loads the sample data the fixtures build, and
- * is refused in production.
+ * in place. `--load-samples` then loads the sample data the fixtures build ({@see LoadSamplesCommand}),
+ * and is refused in production.
  */
 #[Signature('mh:db:install
     {--load-samples : Also load the sample data, for development}
@@ -100,8 +100,10 @@ final class InstallCommand extends DatabaseCommand
 
                 return self::FAILURE;
             }
-            if ($loadSamples) {
-                $this->line('No part has a fixture that builds sample data, so there are no samples to load.');
+            if ($loadSamples && $this->call('mh:db:load-samples') !== self::SUCCESS) {
+                $this->error('The sample data was not loaded, so the install is not complete.');
+
+                return self::FAILURE;
             }
             $this->info('Install complete.');
 

@@ -1,6 +1,8 @@
 {{--
     The page shell every face shares: the kit's stylesheet and script, the frontend's own stylesheet,
     a skip link, the face's navigation, the page, and the footer with the link to the source (POR-17).
+    Every page shows the kit's dark theme (D190), chosen here on the root element; there is no switcher,
+    and no choice is kept in the browser.
     Each file's address carries its modification time, so a changed file is fetched again. No inline
     script and no style attribute (SEC-18).
 --}}
@@ -13,7 +15,7 @@
     }
 @endphp
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

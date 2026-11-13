@@ -1,33 +1,54 @@
 {{--
-    The frame of every sign-in page (docs/design.md API-13, SEC-18): a plain server page with no script
-    and no style of its own, which loads nothing from another host. Every value is written with {{ }},
+    The frame of every sign-in page (docs/design.md API-13, SEC-18, D190): a plain server page with no
+    script, no style attribute and no <style> element, which loads nothing from another host. It shows the
+    kit's dark theme in the kit's centred card, as the reference frontend shows it; its two stylesheets,
+    the kit's and public/assets/signIn.css, are the server's own copies, each address carrying the file's
+    modification time so a changed file is fetched again. Every value is written with {{ }},
     which escapes it. A page gives its title and its content; what went wrong with a form, and a word
     the page it came from left, are shown above the content.
 --}}
+@php
+    $stylesheets = [];
+    foreach (['assets/vendor/tabler/tabler.min.css', 'assets/signIn.css'] as $stylesheet) {
+        $stylesheets[] = '/'.$stylesheet.'?v='.(int) filemtime(public_path($stylesheet));
+    }
+@endphp
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <title>@yield('title')</title>
+    @foreach ($stylesheets as $stylesheet)
+        <link rel="stylesheet" href="{{ $stylesheet }}">
+    @endforeach
 </head>
-<body>
-<main>
-    <h1>@yield('title')</h1>
-    @if (session('status'))
-        <p role="status" data-testid="status">{{ session('status') }}</p>
-    @endif
-    @if ($errors->any())
-        <div role="alert" data-testid="errors">
-            <ul>
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-    @yield('content')
-</main>
+<body class="mh-sign-in d-flex flex-column">
+<div class="page page-center">
+    <div class="container container-tight py-4">
+        <header class="text-center mb-4">
+            <p class="mh-sign-in-name mb-0">MakerHome</p>
+        </header>
+        <main class="card card-md">
+            <div class="card-body">
+                <h1 class="h2 mb-4">@yield('title')</h1>
+                @if (session('status'))
+                    <p role="status" data-testid="status">{{ session('status') }}</p>
+                @endif
+                @if ($errors->any())
+                    <div role="alert" data-testid="errors">
+                        <ul>
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+                @yield('content')
+            </div>
+        </main>
+    </div>
+</div>
 </body>
 </html>

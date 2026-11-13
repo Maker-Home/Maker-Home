@@ -18,3 +18,18 @@ Entrypoints and service configuration for the development containers. How the se
 | `webCertificate.sh`, `certificate.conf` | Make the development certificate in `certificates/` when there is none. It is never committed |
 
 Start everything with `docker compose up -d`. The web server answers on <https://server.localhost:8191> (the API and the sign-in pages) and <https://frontend.localhost:8191> (the reference frontend), and on 8190 over HTTP. PostgreSQL is on port 8432 of the host. These ports are published on the host's loopback address only.
+
+## Signing in on the development site
+
+The development frontend signs people in as a registered client with its own integration key. The values are the ones `compose.override.yml` gives the `mh-frontend` container, and the sample data registers them on the server.
+
+```
+docker compose up -d
+./mh db install --load-samples        A new, empty database: every migration, the token signing pair and the samples
+./mh db load-samples                  A database that is already installed: the samples alone; loading them again changes nothing
+./mh signIn make-signing-key          A database installed before the signing pair was made at install; it makes none where one is in place
+docker compose restart mh-server      After either of the two above that made the signing pair, so PHP-FPM can read it
+./mh admin add <email> --name="<name>"   A system admin, with a one-time link that sets their password
+```
+
+`mh` runs as your own account and PHP-FPM as the web server's, and the signing pair is sealed in a folder only its maker can read; the server's entrypoint opens Laravel's storage folder to both when the container starts, which is why the restart is needed. Then open the link `mh admin add` printed and choose a password, open <https://frontend.localhost:8191/>, press Sign in, sign in on <https://server.localhost:8191/signIn> with that address and password, and you are sent back to the frontend signed in. The browser warns about the development certificate on each of the two host names the first time.

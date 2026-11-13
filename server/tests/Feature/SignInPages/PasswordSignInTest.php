@@ -193,7 +193,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $this->assertSame('/signIn/security', $this->pathOf($passed));
     }
 
-    public function test_every_page_carries_the_policy_no_store_no_referrer_and_one_cookie_and_no_script_or_style(): void
+    public function test_every_page_carries_the_policy_no_store_no_referrer_and_one_cookie_and_no_script_or_inline_style(): void
     {
         foreach (['/signIn', '/signIn/reset', '/signIn/linkSent', '/signIn/linkNotWorking', '/signIn/signOut', '/signIn/secondFactorUnavailable'] as $page) {
             $this->cookie = null;
@@ -201,7 +201,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
 
             $answer->assertStatus(200);
             $policy = (string) $answer->headers->get('Content-Security-Policy');
-            $this->assertStringStartsWith("default-src 'none'", $policy, $page);
+            $this->assertStringStartsWith("default-src 'none'; style-src 'self'; img-src 'self';", $policy, $page);
             $this->assertStringContainsString("frame-ancestors 'none'", $policy, $page);
             $this->assertStringContainsString("form-action 'self'", $policy, $page);
             $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'), $page);
@@ -213,6 +213,9 @@ final class PasswordSignInTest extends SignInPagesTestCase
             $body = (string) $answer->getContent();
             $this->assertStringNotContainsStringIgnoringCase('<script', $body, $page);
             $this->assertStringNotContainsStringIgnoringCase('style=', $body, $page);
+            $this->assertStringNotContainsStringIgnoringCase('<style', $body, $page);
+            $this->assertStringContainsString('<html lang="en" data-bs-theme="dark">', $body, $page.' shows the kit\'s dark theme.');
+            $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/vendor/tabler/tabler\.min\.css\?v=\d+">#', $body, $page);
         }
     }
 

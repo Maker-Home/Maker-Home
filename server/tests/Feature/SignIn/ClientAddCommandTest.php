@@ -19,11 +19,19 @@ use Tests\Support\FixedOperatorFacts;
  */
 final class ClientAddCommandTest extends SignInTestCase
 {
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The command line's actor names the host and the account, which a run in the server's container
+        // is told only by mh: the test states them, so it passes wherever it runs.
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+    }
+
     public function test_a_client_is_registered_for_a_system_admin_and_its_id_and_secret_are_printed_once(): void
     {
         $admin = $this->people->withSignIn();
         $this->app->make(SystemAdmins::class)->make($admin);
-        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
 
         [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Development frontend', '--return-address' => [$returnAddress]]);
