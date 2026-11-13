@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
+use App\Support\Contract\OpaqueBodyRequest;
 use Closure;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Foundation\Http\FormRequest;
@@ -21,7 +22,9 @@ use Symfony\Component\HttpFoundation\Response;
  * The form request is the one parameter of the controller's `__invoke` that is a form request. It is made
  * and validated here, in its place in the layer, and handed to the controller as it is, so it is never
  * validated twice. A field it does not declare is refused (`App\Http\Requests\ApiRequest`). An operation
- * with no form request takes no input, so any query field or body is refused. A body is JSON.
+ * with no form request takes no input, so any query field or body is refused. A body is JSON, but for an
+ * operation whose form request takes an opaque body, a provider's outside system calling in, whose body is
+ * taken as it arrived.
  */
 final readonly class CheckInput
 {
@@ -40,12 +43,13 @@ final readonly class CheckInput
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $body = trim($request->getContent());
-        if ($body !== '' && (! $request->isJson() || ! is_array(json_decode($body, true)))) {
-            return new RefusalResponse(StandardRefusals::malformed([], 'A body is a JSON object, sent as application/json.'));
-        }
         $route = $request->route();
         $formRequest = $this->formRequestOf($route instanceof Route ? $route : null);
+        $body = trim($request->getContent());
+        $opaque = $formRequest !== null && is_subclass_of($formRequest, OpaqueBodyRequest::class);
+        if ($body !== '' && ! $opaque && (! $request->isJson() || ! is_array(json_decode($body, true)))) {
+            return new RefusalResponse(StandardRefusals::malformed([], 'A body is a JSON object, sent as application/json.'));
+        }
         if ($formRequest === null) {
             $sent = array_keys($request->query->all());
             if ($body !== '') {

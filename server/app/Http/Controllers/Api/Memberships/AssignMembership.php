@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Memberships;
+
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\RefusalCode;
+use App\Http\Requests\Memberships\AssignMembershipRequest;
+use App\Http\Resources\Memberships\Membership;
+use App\Services\Memberships\MembershipService;
+use App\Services\Memberships\PlanService;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Assign a membership without charge (docs/design.md MEM-11, MEM-5, D146): a sponsored, scholarship or
+ * volunteer membership with a recorded reason and an optional end, started today with no invoice. On a
+ * plan that needs approval the admin's assignment is the approval. Who may, and the fresh proof it asks
+ * for, are the API layer's.
+ *
+ * A person or a plan that does not exist, or a person merged into another, is `unknownReference`. The
+ * operation is for a person only, so the caller always names the admin who assigns.
+ */
+final readonly class AssignMembership
+{
+    /**
+     * @param  Memberships  $memberships  Writes the membership.
+     * @param  MembershipService  $views  Reads it back for the answer.
+     * @param  PersonRecords  $people  The person given it, and the admin.
+     * @param  PlanService  $plans  The plan.
+     */
+    public function __construct(
+        private Memberships $memberships,
+        private MembershipService $views,
+        private PersonRecords $people,
+        private PlanService $plans,
+    ) {}
+
+    /**
+     * Assign it.
+     *
+     * @param  AssignMembershipRequest  $request  The person, the plan, the kind, the reason and the end.
+     * @return Membership|Refusal A refusal with code `unknownReference` for a person or plan not on file,
+     *                            or `malformed` naming `endsOn` for an end before today.
+     *
+     * @throws \LogicException When the caller names no person on file, which a call for a person only
+     *                         that passed the fresh proof never does.
+     */
+    public function __invoke(AssignMembershipRequest $request): Membership|Refusal
+    {
+        $callerId = Caller::of($request)->personId;
+        $by = $callerId === null ? null : $this->people->find($callerId->value);
+        if ($by === null) {
+            throw new \LogicException('assignMembership is for a person only, and the caller is a person on file.');
+        }
+        $holder = $this->people->find($request->personId());
+        $plan = $this->plans->find($request->planId());
+        if ($holder === null || $plan === null) {
+            $fields = array_filter(['personId' => $holder === null ? 'No such person.' : null, 'planId' => $plan === null ? 'No such plan.' : null]);
+
+            return new Refusal(RefusalCode::UnknownReference, 'That person or plan is not on file.', 'personId or planId names no record; fields says which.', $fields);
+        }
+        $membership = $this->memberships->assign($holder, $plan, $request->kind(), $request->reason(), $request->endsOn(), $by);
+        if ($membership instanceof Refusal) {
+            return $membership;
+        }
+
+        return Membership::of($this->views->views([$membership])[0]);
+    }
+}

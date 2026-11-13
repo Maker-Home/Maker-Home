@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SignIn;
+
+use App\Enums\SignIn\SignInSessionEnd;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The operations listPersonalTokens, makePersonalToken and revokePersonalToken (docs/design.md API-18,
+ * D128, R52, PRM-14): a member makes a token for their own scripts, sees it once, lists and revokes it.
+ * It carries the personal token's scope alone, so it reaches no operation outside that scope and none of
+ * the member's roles, and it ends when the setting says. Another person's are answered as not found.
+ */
+final class PersonalTokenOperationsTest extends SignInTestCase
+{
+    public function test_a_member_makes_a_token_shown_once_that_works_with_its_own_scope_and_end(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $this->settings->set('personalTokenSeconds', 86_400);
+
+        $response = $this->callOperation('POST', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens', ['name' => 'Calendar script'], $signedIn['headers']);
+
+        $response->assertStatus(201)->assertJsonPath('personalToken.name', 'Calendar script')->assertJsonPath('personalToken.lastUsedAt', null);
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $token = (string) $response->json('token');
+        $this->assertSame(now()->utc()->addDay()->format('Y-m-d\TH:i'), substr((string) $response->json('personalToken.expiresAt'), 0, 16));
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$token])
+            ->assertStatus(200)->assertJsonPath('scope', 'personalToken')->assertJsonPath('personalTokenId', $response->json('personalToken.id'));
+        $this->assertSame(0, DB::table('oauth_access_tokens')->where('id', $token)->count());
+        $this->assertSame(0, DB::table('audit_entries')->where('changes', 'like', '%'.substr($token, -40).'%')->count(), 'The token is in no audit entry.');
+    }
+
+    public function test_a_personal_token_reaches_no_operation_outside_its_scope(): void
+    {
+        $personal = $this->callers->withPersonalToken();
+        $person = $personal['person']->public_id;
+
+        $this->callOperation('POST', '/api/v1/people/'.$person.'/personalTokens', ['name' => 'Another'], $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('GET', '/api/v1/people/'.$person.'/personalTokens', headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('DELETE', '/api/v1/people/'.$person.'/personalTokens/'.$personal['session']->public_id, headers: $personal['headers'])->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
+    }
+
+    public function test_a_member_lists_their_live_tokens_with_when_each_was_last_used(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $used = $this->callers->withPersonalToken($signedIn['person']);
+        $unused = $this->callers->withPersonalToken($signedIn['person']);
+        $revoked = $this->callers->withPersonalToken($signedIn['person']);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $used['headers'])->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens/'.$revoked['session']->public_id, headers: $signedIn['headers'])->assertStatus(204);
+
+        $response = $this->callOperation('GET', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens', headers: $signedIn['headers']);
+
+        $response->assertStatus(200)->assertJsonCount(2, 'items')->assertJsonPath('nextCursor', null);
+        $this->assertSame([$unused['session']->public_id, $used['session']->public_id], array_column((array) $response->json('items'), 'id'));
+        $this->assertNull($response->json('items.0.lastUsedAt'));
+        $this->assertIsString($response->json('items.1.lastUsedAt'));
+        $this->assertStringNotContainsString($used['token'], (string) $response->getContent());
+    }
+
+    public function test_revoking_a_token_stops_it_at_once(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $personal = $this->callers->withPersonalToken($signedIn['person']);
+
+        $response = $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens/'.$personal['session']->public_id, headers: $signedIn['headers']);
+
+        $response->assertStatus(204);
+        $this->assertSame(SignInSessionEnd::Revoked, $this->stored($personal['session'])->end_reason);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
+        $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens/'.$personal['session']->public_id, headers: $signedIn['headers'])->assertStatus(404);
+    }
+
+    public function test_another_persons_tokens_are_answered_as_not_found(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $other = $this->callers->withPersonalToken();
+        $theirs = '/api/v1/people/'.$other['person']->public_id.'/personalTokens';
+
+        $this->callOperation('GET', $theirs, headers: $signedIn['headers'])->assertStatus(404);
+        $this->callOperation('POST', $theirs, ['name' => 'Mine now'], $signedIn['headers'])->assertStatus(404);
+        $this->callOperation('DELETE', $theirs.'/'.$other['session']->public_id, headers: $signedIn['headers'])->assertStatus(404);
+        $notTheirs = $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens/'.$other['session']->public_id, headers: $signedIn['headers']);
+        $missing = $this->callOperation('DELETE', '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens/'.$signedIn['session']->public_id, headers: $signedIn['headers']);
+
+        $notTheirs->assertStatus(404);
+        $this->assertSame($missing->getContent(), $notTheirs->getContent(), 'A browser session is not a personal token, and another person\'s token is not found the same way.');
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $other['headers'])->assertStatus(200);
+    }
+
+    public function test_each_refuses_an_undeclared_field(): void
+    {
+        $signedIn = $this->callers->signedIn();
+        $personal = $this->callers->withPersonalToken($signedIn['person']);
+        $base = '/api/v1/people/'.$signedIn['person']->public_id.'/personalTokens';
+
+        $this->callOperation('POST', $base, ['name' => 'Script', 'scope' => 'everything'], $signedIn['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['scope']]]);
+        $this->callOperation('POST', $base, ['name' => ''], $signedIn['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->callOperation('GET', $base.'?name=Script', headers: $signedIn['headers'])->assertStatus(400);
+        $this->callOperation('DELETE', $base.'/'.$personal['session']->public_id.'?soon=1', headers: $signedIn['headers'])->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(200);
+    }
+}

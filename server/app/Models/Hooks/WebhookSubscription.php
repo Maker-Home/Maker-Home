@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Hooks;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Services\Hooks\WebhookSubscriptions;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * An outgoing webhook subscription (docs/design.md INT-8): an outside address and the hooks it chose,
+ * whether its deliveries carry personal data, and the secret each delivery is signed with. Made, changed,
+ * listed and removed only through {@see WebhookSubscriptions}.
+ *
+ * The signing secret is kept encrypted through the keyring and is a secret to the audit trail, which
+ * says only that it changed. Removing a subscription ends it now; the row stays, beside its deliveries.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $address The outside address, an HTTPS URL as it was given.
+ * @property list<string> $hooks The names of the hooks it chose.
+ * @property bool $carries_personal_data Whether a delivery carries the hook's facts, and not only its ids.
+ * @property string $encrypted_signing_secret The signing secret, encrypted for the purpose `webhookSigning`.
+ * @property ?CarbonImmutable $removed_at When it was removed; null while it holds.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('webhook_subscriptions')]
+#[Fillable(['address', 'hooks', 'carries_personal_data', 'encrypted_signing_secret', 'removed_at'])]
+final class WebhookSubscription extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+
+    /**
+     * How a moment is given to the database: with its microseconds and its offset, so the session's own
+     * time zone cannot shift it and the columns' precision is kept.
+     */
+    public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /**
+     * The format the model writes its moments in.
+     */
+    #[\Override]
+    public function getDateFormat(): string
+    {
+        return self::MOMENT_FORMAT;
+    }
+
+    /**
+     * Each column's audit class: the encrypted secret is a secret, so the trail never holds it (AUD-9).
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'address' => AuditClass::Ordinary,
+            'hooks' => AuditClass::Ordinary,
+            'carries_personal_data' => AuditClass::Ordinary,
+            'encrypted_signing_secret' => AuditClass::Secret,
+            'removed_at' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'hooks' => 'array',
+            'carries_personal_data' => 'boolean',
+            'removed_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

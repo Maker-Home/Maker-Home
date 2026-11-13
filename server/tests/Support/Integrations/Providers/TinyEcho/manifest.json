@@ -1,0 +1,14 @@
+{
+  "name": "TinyEcho",
+  "version": "1.0.0",
+  "capability": "messageTransport",
+  "contractVersion": "1",
+  "class": "Tests\\Support\\Integrations\\Providers\\TinyEcho\\TinyEchoTransport",
+  "abilities": ["carriesEmail"],
+  "settings": [
+    {"key": "greeting", "type": "text", "secret": false, "description": "Put in front of each message it echoes."},
+    {"key": "apiKey", "type": "text", "secret": true, "description": "The key it would send with."}
+  ],
+  "leastAuthority": "A key that can only send.",
+  "listensTo": []
+}

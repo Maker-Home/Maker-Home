@@ -1,0 +1,82 @@
+<?php
+
+/*
+ * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-11, PRM-15, D175): plans,
+ * memberships with their standing derived when read, and an admin's assignment without charge. Loaded
+ * under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Memberships\AssignMembership;
+use App\Http\Controllers\Api\Memberships\ChangePlan;
+use App\Http\Controllers\Api\Memberships\CreatePlan;
+use App\Http\Controllers\Api\Memberships\ListMemberships;
+use App\Http\Controllers\Api\Memberships\ListPersonMemberships;
+use App\Http\Controllers\Api\Memberships\ListPlans;
+use App\Http\Controllers\Api\Memberships\ReadMembership;
+use App\Http\Controllers\Api\Memberships\ReadPlan;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/plans', [ListPlans::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersPlanView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPlanManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    AnswerStatus::using(201),
+]);
+Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersPlanView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MoneyPlanManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/memberships', [ListMemberships::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipList),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipAssign),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+    AnswerStatus::using(201),
+]);
+Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);

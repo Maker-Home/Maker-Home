@@ -57,6 +57,31 @@ final readonly class CallerView
     }
 
     /**
+     * Every call the server makes to an outside address that a contract describes in its `webhooks`
+     * block, by `WEBHOOK <name> METHOD`, viewed as an operation is, but for its body: the server writes
+     * it and checks nothing of it, so it is viewed as an answer is, without the bounds of an input.
+     *
+     * @param  array<string, mixed>  $contract  The decoded contract.
+     * @return array<string, array<string, mixed>>
+     */
+    public function webhooks(array $contract): array
+    {
+        $webhooks = [];
+        foreach (is_array($contract['webhooks'] ?? null) ? $contract['webhooks'] : [] as $name => $item) {
+            foreach (self::METHODS as $method) {
+                if (is_array($item) && is_array($item[$method] ?? null)) {
+                    /** @var array<string, mixed> $operation */
+                    $operation = $item[$method];
+                    $webhooks['WEBHOOK '.$name.' '.strtoupper($method)] = $this->operation($contract, $operation, [], true);
+                }
+            }
+        }
+        ksort($webhooks, SORT_STRING);
+
+        return $webhooks;
+    }
+
+    /**
      * How an operation is named in a difference.
      *
      * @param  string  $key  Its `METHOD /path`.
@@ -73,9 +98,10 @@ final readonly class CallerView
      * @param  array<string, mixed>  $contract  The contract.
      * @param  array<string, mixed>  $operation  The operation.
      * @param  list<mixed>  $shared  The path's own parameters.
+     * @param  bool  $sent  Whether the server sends it to an outside address, so its body is not an input.
      * @return array<string, mixed>
      */
-    private function operation(array $contract, array $operation, array $shared): array
+    private function operation(array $contract, array $operation, array $shared, bool $sent = false): array
     {
         $scopes = is_array($operation['x-scopes'] ?? null) ? array_values($operation['x-scopes']) : null;
         if ($scopes !== null) {
@@ -104,7 +130,7 @@ final readonly class CallerView
             'x-scopes' => $scopes,
             'security' => $this->security($operation['security'] ?? null),
             'parameters' => $parameters,
-            'body' => $this->body($contract, $operation['requestBody'] ?? null),
+            'body' => $this->body($contract, $operation['requestBody'] ?? null, ! $sent),
             'responses' => $this->responses($contract, is_array($operation['responses'] ?? null) ? $operation['responses'] : []),
         ];
     }
@@ -114,9 +140,10 @@ final readonly class CallerView
      *
      * @param  array<string, mixed>  $contract  The contract.
      * @param  array<mixed>|scalar|null  $body  The request body.
+     * @param  bool  $input  Whether a caller sends it to the server, which checks its bounds.
      * @return ?array<string, mixed>
      */
-    private function body(array $contract, mixed $body): ?array
+    private function body(array $contract, mixed $body, bool $input = true): ?array
     {
         if (! is_array($body)) {
             return null;
@@ -131,7 +158,7 @@ final readonly class CallerView
             'required' => ($body['required'] ?? false) === true,
             'content' => $types,
             'opaque' => is_array($first) && ($first['x-opaqueBody'] ?? false) === true,
-            'schema' => is_array($first) && is_array($first['schema'] ?? null) ? $this->schema($contract, $first['schema'], true) : null,
+            'schema' => is_array($first) && is_array($first['schema'] ?? null) ? $this->schema($contract, $first['schema'], $input) : null,
         ];
     }
 

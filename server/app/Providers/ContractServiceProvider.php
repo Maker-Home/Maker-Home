@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Services\Contract\AnswerSchemaCheck;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\DeclaredTypes;
+use App\Support\Contract\OutgoingWebhooks;
 use App\Support\Contract\PathParameterSchemas;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -17,7 +18,8 @@ use Illuminate\Support\ServiceProvider;
  * released one, and the check of an answer against what its operation declares.
  *
  * A part whose path has a parameter that is not an id declares what it holds in its own service
- * provider, through {@see PathParameterSchemas}.
+ * provider, through {@see PathParameterSchemas}, and a part that calls outside addresses declares each
+ * call there, through {@see OutgoingWebhooks}.
  */
 final class ContractServiceProvider extends ServiceProvider
 {
@@ -28,6 +30,7 @@ final class ContractServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PathParameterSchemas::class);
+        $this->app->singleton(OutgoingWebhooks::class);
         $this->app->singleton(DeclaredTypes::class);
         $this->app->singleton(AnswerSchemaCheck::class);
         $this->app->singleton(ContractFiles::class, static fn (Application $app): ContractFiles => new ContractFiles(dirname($app->basePath())));

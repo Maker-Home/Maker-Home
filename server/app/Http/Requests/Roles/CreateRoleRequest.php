@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Roles;
+
+use App\Enums\Catalogue\Permission;
+use App\Http\Requests\ApiRequest;
+use App\Support\Permissions\RoleDefinition;
+use Illuminate\Validation\Rule;
+
+/**
+ * The input of creating a role (docs/design.md PRM-3): its name, its level in every area, and the
+ * permissions apart it carries.
+ */
+final class CreateRoleRequest extends ApiRequest
+{
+    use ReadsRole;
+
+    /**
+     * The fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'min:1', 'max:100'],
+            'levels' => ['required', 'array'],
+            ...self::levelRules('required'),
+            'permissionsApart' => ['present', 'list', 'max:100'],
+            'permissionsApart.*' => [Rule::enum(Permission::class)],
+        ];
+    }
+
+    /**
+     * The role as sent.
+     *
+     * @throws \LogicException When it is asked for before the input was checked.
+     */
+    public function definition(): RoleDefinition
+    {
+        $name = $this->name();
+        $levels = $this->levels();
+        $apart = $this->permissionsApart();
+        if ($name === null || $levels === null || $apart === null) {
+            throw new \LogicException('A role is read once the input has been checked.');
+        }
+
+        return new RoleDefinition($name, $levels, $apart);
+    }
+}

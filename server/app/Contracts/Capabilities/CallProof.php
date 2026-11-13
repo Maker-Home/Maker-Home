@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Capabilities;
+
+use App\Enums\Integrations\CallProofVerdict;
+
+/**
+ * What a receiver found when it proved a call (docs/design.md SEC-26, PAY-54), and the record the call
+ * is about: the key its calls are ordered and held by. The key is the provider's own, such as the id of
+ * a subscription at the outside system; a call that is about no one record names itself.
+ */
+final readonly class CallProof
+{
+    /** The most characters a record's key has. */
+    public const int RECORD_KEY_MAX_LENGTH = 200;
+
+    /**
+     * @param  CallProofVerdict  $verdict  What it found.
+     * @param  ?string  $recordKey  The record the call is about; given unless the call is refused.
+     * @param  ?string  $reason  Why it was refused, in words that carry nothing of the call.
+     *
+     * @throws ProviderNonsense When a key is missing, empty or too long, or a refusal gives no reason.
+     */
+    private function __construct(
+        public CallProofVerdict $verdict,
+        public ?string $recordKey,
+        public ?string $reason,
+    ) {
+        if ($verdict === CallProofVerdict::Refused) {
+            if ($reason === null || trim($reason) === '') {
+                throw new ProviderNonsense('A refused call says why.');
+            }
+
+            return;
+        }
+        if ($recordKey === null || trim($recordKey) === '' || mb_strlen($recordKey) > self::RECORD_KEY_MAX_LENGTH) {
+            throw new ProviderNonsense('A call that is not refused names its record in 1 to '.self::RECORD_KEY_MAX_LENGTH.' characters.');
+        }
+    }
+
+    /**
+     * The call is genuine.
+     *
+     * @param  string  $recordKey  The record it is about.
+     */
+    public static function proven(string $recordKey): self
+    {
+        return new self(CallProofVerdict::Proven, $recordKey, null);
+    }
+
+    /**
+     * The call can be proven only by asking its sender back.
+     *
+     * @param  string  $recordKey  The record it says it is about, read from the unproven call.
+     */
+    public static function askBack(string $recordKey): self
+    {
+        return new self(CallProofVerdict::AskBack, $recordKey, null);
+    }
+
+    /**
+     * The call is not genuine.
+     *
+     * @param  string  $reason  Why, in words that carry nothing of the call.
+     */
+    public static function refused(string $reason): self
+    {
+        return new self(CallProofVerdict::Refused, null, $reason);
+    }
+}

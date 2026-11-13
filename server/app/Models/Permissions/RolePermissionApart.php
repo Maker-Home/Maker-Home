@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Permissions;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Enums\Catalogue\Permission;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Services\Permissions\RoleService;
+use App\Support\Audit\AuditReference;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * One permission that stands apart from the levels, carried by one role (docs/design.md PRM-2, PRM-3).
+ * Made and removed only through {@see RoleService}, as the role is changed; a role carries each at most
+ * once.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property int $role_id The role.
+ * @property Permission $permission The permission, one that stands apart.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('role_permissions_apart')]
+#[Fillable(['role_id', 'permission'])]
+final class RolePermissionApart extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+
+    /**
+     * The format the model writes its moments in.
+     */
+    #[\Override]
+    public function getDateFormat(): string
+    {
+        return Role::MOMENT_FORMAT;
+    }
+
+    /**
+     * Each column's audit class.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'role_id' => AuditClass::Ordinary,
+            'permission' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return ['role_id' => AuditReference::toRecord(Role::class)];
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'role_id' => 'integer',
+            'permission' => Permission::class,
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

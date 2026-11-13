@@ -162,7 +162,7 @@ final readonly class OperationDescriber
             'x-freshProof' => $declared->freshProof->value,
             'x-scopes' => array_map(static fn (TokenScope $scope): string => $scope->value, $declared->scopes),
             'security' => $this->security($declared, $input['opaque']),
-            'parameters' => $this->parameters($declared, $input['query']),
+            'parameters' => $this->parameters($declared, $input['query'], $input['opaque']),
         ];
         if ($input['opaque']) {
             $operation['requestBody'] = ['required' => true, 'content' => ['*/*' => ['x-opaqueBody' => true, 'schema' => ['type' => 'string', 'format' => 'binary']]]];
@@ -287,19 +287,23 @@ final readonly class OperationDescriber
     }
 
     /**
-     * The operation's parameters: the idempotency key, the stated address, then its query.
+     * The operation's parameters: the idempotency key, the stated address, then its query. An outside
+     * system calling in with an opaque body comes with no key, so it states no address.
      *
      * @param  OperationDeclaration  $declared  What the operation declares.
      * @param  list<array{name: string, required: bool, schema: array<string, mixed>}>  $query  Its query's fields.
+     * @param  bool  $opaque  Whether its body is opaque.
      * @return list<array<string, mixed>>
      */
-    private function parameters(OperationDeclaration $declared, array $query): array
+    private function parameters(OperationDeclaration $declared, array $query, bool $opaque): array
     {
         $parameters = [];
         if ($declared->takesIdempotencyKey) {
             $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::IDEMPOTENCY_KEY];
         }
-        $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::CALLER_ADDRESS];
+        if (! $opaque) {
+            $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::CALLER_ADDRESS];
+        }
         foreach ($query as $field) {
             $shared = ContractFrame::PARAMETERS[$field['name']] ?? null;
             if ($shared !== null && in_array($field['name'], ContractFrame::PAGE_PARAMETERS, true)

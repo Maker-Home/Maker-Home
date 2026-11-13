@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hooks;
+
+use App\Contracts\RandomSource;
+use App\Enums\Catalogue\HookName;
+use App\Models\Hooks\WebhookSubscription;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Hooks\AddedSubscription;
+use App\Support\Refusal;
+use App\Support\Secrets\KeyPurpose;
+use App\Support\Secrets\Keyring;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The outgoing webhook subscriptions (docs/design.md INT-8, SEC-4): the one place they are made, found,
+ * listed, changed and removed, and where a subscription's signing secret is made and read.
+ *
+ * A secret is 32 bytes from the system's random source, written as hexadecimal, shown once when the
+ * subscription is made and kept only encrypted through the keyring, for its own purpose. Only a
+ * subscription that holds is found, listed or changed: one that was removed is history, read in the audit
+ * trail and its delivery log. Whether a caller may mark a subscription as carrying personal data, and
+ * whether its address may be called, are asked before these are; they only write.
+ */
+final readonly class WebhookSubscriptions
+{
+    /** The bytes of a signing secret. */
+    private const int SECRET_BYTES = 32;
+
+    /**
+     * @param  Keyring  $keyring  Encrypts and decrypts each signing secret.
+     * @param  RandomSource  $random  Makes each signing secret.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  CursorPager  $pager  Pages the list.
+     */
+    public function __construct(
+        private Keyring $keyring,
+        private RandomSource $random,
+        private ClockInterface $clock,
+        private CursorPager $pager,
+    ) {}
+
+    /**
+     * The purpose signing secrets are encrypted for (SEC-64).
+     */
+    public static function purpose(): KeyPurpose
+    {
+        return new KeyPurpose('webhookSigning', 1);
+    }
+
+    /**
+     * Subscribe an address. The caller is inside the operation's transaction, with its actor set.
+     *
+     * @param  string  $address  The outside address, already checked.
+     * @param  list<HookName>  $hooks  The hooks it chose, at least one.
+     * @param  bool  $carriesPersonalData  Whether its deliveries carry the hooks' facts.
+     */
+    public function add(string $address, array $hooks, bool $carriesPersonalData): AddedSubscription
+    {
+        $secret = bin2hex($this->random->bytes(self::SECRET_BYTES));
+        $subscription = new WebhookSubscription([
+            'address' => $address,
+            'hooks' => self::names($hooks),
+            'carries_personal_data' => $carriesPersonalData,
+            'encrypted_signing_secret' => $this->keyring->encrypt(self::purpose(), $secret),
+            'removed_at' => null,
+        ]);
+        $subscription->save();
+
+        return new AddedSubscription($subscription, $secret);
+    }
+
+    /**
+     * Change what was sent of a subscription. The caller is inside the operation's transaction, with its
+     * actor set.
+     *
+     * @param  WebhookSubscription  $subscription  A subscription that holds.
+     * @param  ?string  $address  The new address, already checked; null to keep it.
+     * @param  ?list<HookName>  $hooks  The new hooks; null to keep them.
+     * @param  ?bool  $carriesPersonalData  Whether it carries personal data from now; null to keep it.
+     */
+    public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks, ?bool $carriesPersonalData): WebhookSubscription
+    {
+        if ($address !== null) {
+            $subscription->address = $address;
+        }
+        if ($hooks !== null) {
+            $subscription->hooks = self::names($hooks);
+        }
+        if ($carriesPersonalData !== null) {
+            $subscription->carries_personal_data = $carriesPersonalData;
+        }
+        if ($subscription->isDirty()) {
+            $subscription->save();
+        }
+
+        return $subscription;
+    }
+
+    /**
+     * Remove a subscription now: nothing more is delivered to its address. The caller is inside the
+     * operation's transaction, with its actor set.
+     *
+     * @param  WebhookSubscription  $subscription  A subscription that holds.
+     */
+    public function remove(WebhookSubscription $subscription): void
+    {
+        $subscription->removed_at = CarbonImmutable::instance($this->clock->now())->utc();
+        $subscription->save();
+    }
+
+    /**
+     * A subscription that holds, by its public id.
+     *
+     * @param  string  $publicId  The id as a path gave it.
+     */
+    public function find(string $publicId): ?WebhookSubscription
+    {
+        return $this->holding()->where('public_id', $publicId)->first();
+    }
+
+    /**
+     * A subscription by its row key, whether it holds or was removed: what a delivery names.
+     *
+     * @param  int  $rowId  The row key.
+     */
+    public function byRowId(int $rowId): ?WebhookSubscription
+    {
+        return WebhookSubscription::query()->whereKey($rowId)->first();
+    }
+
+    /**
+     * The subscriptions that hold and chose a hook, in the order they were made.
+     *
+     * @param  HookName  $hook  The hook.
+     * @return list<WebhookSubscription>
+     */
+    public function listeningTo(HookName $hook): array
+    {
+        return array_values($this->holding()->whereJsonContains('hooks', $hook->value)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * One page of the subscriptions that hold, the newest first.
+     *
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<WebhookSubscription>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(PageRequest $page): Page|Refusal
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->holding()->orderByDesc('id');
+
+        /** @var Page<WebhookSubscription>|Refusal */
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * A subscription's signing secret, in plain text, for signing a delivery and nothing else.
+     *
+     * @param  WebhookSubscription  $subscription  The subscription.
+     *
+     * @throws \RuntimeException When it does not decrypt with the keys this process holds.
+     */
+    public function signingSecret(WebhookSubscription $subscription): string
+    {
+        return $this->keyring->decrypt(self::purpose(), $subscription->encrypted_signing_secret);
+    }
+
+    /**
+     * The subscriptions that hold.
+     *
+     * @return Builder<WebhookSubscription>
+     */
+    private function holding(): Builder
+    {
+        return WebhookSubscription::query()->whereNull('removed_at');
+    }
+
+    /**
+     * The hooks' names, each once, in the order given.
+     *
+     * @param  list<HookName>  $hooks  The hooks.
+     * @return list<string>
+     */
+    private static function names(array $hooks): array
+    {
+        return array_values(array_unique(array_map(static fn (HookName $hook): string => $hook->value, $hooks)));
+    }
+}

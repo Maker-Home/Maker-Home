@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SignIn;
+
+use App\Contracts\SettingsReader;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\SignIn\SignInSessionEnd;
+use App\Enums\SignIn\SignInSessionKind;
+use App\Models\People\Person;
+use App\Models\SignIn\SignInSession;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use App\Support\SignIn\MadePersonalToken;
+use App\Support\SignIn\SignInSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Personal tokens (docs/design.md API-18, D128, R52, D177): the one place a member's token for their
+ * own scripts is made, found, listed and revoked.
+ *
+ * Each is Passport's personal access token, issued on a sign-in session of its own kind, whose public id
+ * is the token's id. It carries the personal token's scope alone, so none of the member's roles and no
+ * fresh proof, and an end read from the setting when it is made; the token's own end and its session's
+ * are the same moment. It works while its session is live, so not while the person is suspended. The
+ * member's signing out everywhere, or a change of password, leaves it; revoking it, a suspension and the
+ * command that signs everyone out end it.
+ */
+final readonly class PersonalTokenService
+{
+    /**
+     * @param  ConnectionInterface  $database  The transaction every change runs in.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  SettingsReader  $settings  How long a token lasts.
+     * @param  ClientService  $clients  The client personal tokens are issued through.
+     * @param  SignInSessions  $sessions  Ends a token's session.
+     * @param  CursorPager  $pager  Pages the list.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private ClockInterface $clock,
+        private SettingsReader $settings,
+        private ClientService $clients,
+        private SignInSessions $sessions,
+        private CursorPager $pager,
+    ) {}
+
+    /**
+     * Make a personal token for a person, inside the caller's transaction when one is open.
+     *
+     * @param  Person  $person  The member, who stands.
+     * @param  string  $name  What the member calls it.
+     * @param  string  $address  The caller's address.
+     */
+    public function make(Person $person, string $name, string $address): MadePersonalToken
+    {
+        return $this->database->transaction(function () use ($person, $name, $address): MadePersonalToken {
+            $this->clients->personalAccessClient();
+            $session = new SignInSession([
+                'person_id' => $person->id,
+                'kind' => SignInSessionKind::PersonalToken,
+                'name' => $name,
+                'device' => SignInSessionService::PERSONAL_TOKEN_DEVICE,
+                'made_from_address' => $address,
+                'password_proven_at' => null,
+                'emailed_link_proven_at' => null,
+                'authenticator_code_proven_at' => null,
+                'passkey_proven_at' => null,
+                'expires_at' => $this->now()->addSeconds($this->settings->integer(SignInSettings::PERSONAL_TOKEN_SECONDS)),
+                'ended_at' => null,
+                'end_reason' => null,
+            ]);
+            $session->save();
+            $session->setRelation('person', $person);
+
+            return new MadePersonalToken($session, $session->createToken($name, [TokenScope::PersonalToken->value])->accessToken);
+        });
+    }
+
+    /**
+     * A person's personal token that is live, by its id.
+     *
+     * @param  Person  $person  The person whose token it must be.
+     * @param  string  $publicId  The token's id as it arrived.
+     */
+    public function find(Person $person, string $publicId): ?SignInSession
+    {
+        if (! PublicId::fromText($publicId) instanceof PublicId) {
+            return null;
+        }
+        $session = $this->ofPerson($person)->where('public_id', $publicId)->first();
+
+        return $session !== null && $this->sessions->isLive($session) ? $session : null;
+    }
+
+    /**
+     * One page of a person's personal tokens that have not ended, the newest first.
+     *
+     * @param  Person  $person  The person.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<SignInSession>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(Person $person, PageRequest $page): Page|Refusal
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = $this->ofPerson($person)->where('expires_at', '>', $this->now()->format(SignInSessionService::MOMENT_FORMAT))
+            ->orderByDesc('id');
+
+        /** @var Page<SignInSession>|Refusal */
+        return $this->pager->page($query, $page);
+    }
+
+    /**
+     * Revoke a personal token: it stops working at once.
+     *
+     * @param  SignInSession  $token  The token's session.
+     */
+    public function revoke(SignInSession $token): void
+    {
+        $this->sessions->end($token, SignInSessionEnd::Revoked);
+    }
+
+    /**
+     * A person's personal tokens that have not ended.
+     *
+     * @param  Person  $person  The person.
+     * @return Builder<SignInSession>
+     */
+    private function ofPerson(Person $person): Builder
+    {
+        return SignInSession::query()->where('person_id', $person->id)
+            ->where('kind', SignInSessionKind::PersonalToken->value)->whereNull('ended_at');
+    }
+
+    /**
+     * The time now, in UTC.
+     */
+    private function now(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc();
+    }
+}

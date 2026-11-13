@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hooks;
+
+use App\Contracts\Hooks\HostResolver;
+use App\Contracts\Hooks\OutboundHttp;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Hooks\OutboundAnswer;
+use App\Support\Hooks\OutboundHttpSettings;
+use App\Support\Refusal;
+use GuzzleHttp\Exception\TransferException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
+use Psr\Http\Message\ResponseInterface;
+
+/**
+ * Calls out over Laravel's HTTP client, with the checks of SEC-65 at every call (docs/design.md SEC-65).
+ *
+ * The address must be HTTPS and carry no user or password. Its host is resolved now (an address in the
+ * URL is taken as it is), and every address it resolves to must be global: not private, loopback,
+ * link-local, reserved, unspecified or multicast, unless the host is one the setting of private hosts
+ * names. The call then goes to the first address checked and no other, pinned in the client, so a name
+ * that resolves elsewhere between the check and the call is not followed; the certificate is verified for
+ * the host, and no option of this class turns that off; no redirect is followed, so one is answered as
+ * the status it is; and a call that takes longer than the time limit, or a body or an answer larger than
+ * the size limit, is given up.
+ */
+final readonly class CheckedOutboundHttp implements OutboundHttp
+{
+    /**
+     * @param  Factory  $http  Laravel's HTTP client.
+     * @param  HostResolver  $resolver  Resolves a host name now.
+     * @param  SettingsReader  $settings  The time limit, the size limit and the private hosts.
+     */
+    public function __construct(
+        private Factory $http,
+        private HostResolver $resolver,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * Whether an address may be called now.
+     *
+     * @param  string  $address  The address.
+     * @return true|Refusal A refusal with code `addressRefused`.
+     */
+    #[\Override]
+    public function check(string $address): true|Refusal
+    {
+        $target = $this->target($address);
+
+        return $target instanceof Refusal ? $target : true;
+    }
+
+    /**
+     * Send a body by POST to an address that passes the checks.
+     *
+     * @param  string  $address  The address.
+     * @param  string  $body  The body.
+     * @param  array<string, string>  $headers  The headers.
+     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     */
+    #[\Override]
+    public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal
+    {
+        $target = $this->target($address);
+        if ($target instanceof Refusal) {
+            return $target;
+        }
+        $maxBytes = $this->settings->integer(OutboundHttpSettings::MAX_BYTES);
+        if (strlen($body) > $maxBytes) {
+            return new OutboundAnswer(null, 'bodyTooLarge');
+        }
+        $tooLarge = new \ArrayObject;
+        try {
+            $response = $this->http->withOptions($this->options($target['host'], $target['port'], $target['address'], $this->settings->integer(OutboundHttpSettings::TIMEOUT_SECONDS), $maxBytes, $tooLarge))
+                ->withHeaders($headers)->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address);
+        } catch (ConnectionException|TransferException) {
+            return new OutboundAnswer(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
+        }
+
+        return count($tooLarge) > 0 ? new OutboundAnswer($response->status(), 'tooLarge') : new OutboundAnswer($response->status());
+    }
+
+    /**
+     * The client's options for one call to a checked address: the certificate verified, no redirect, the
+     * address pinned to the one checked, HTTPS only, and the two limits.
+     *
+     * @param  string  $host  The host, as the URL names it.
+     * @param  int  $port  The port.
+     * @param  string  $address  The address the host was checked to resolve to.
+     * @param  int  $timeoutSeconds  The time limit.
+     * @param  int  $maxBytes  The size limit of the answer.
+     * @param  \ArrayObject<int, true>  $tooLarge  Gains an entry when the answer passes the size limit.
+     * @return array<string, mixed>
+     */
+    public function options(string $host, int $port, string $address, int $timeoutSeconds, int $maxBytes, \ArrayObject $tooLarge): array
+    {
+        $guard = static function (int|float $expected, int|float $received) use ($maxBytes, $tooLarge): void {
+            if ($expected > $maxBytes || $received > $maxBytes) {
+                $tooLarge->append(true);
+
+                throw new \RuntimeException('The answer is larger than the size limit.');
+            }
+        };
+        $curl = [CURLOPT_PROTOCOLS => CURLPROTO_HTTPS];
+        if (filter_var($host, FILTER_VALIDATE_IP) === false) {
+            $curl[CURLOPT_RESOLVE] = [$host.':'.$port.':'.(str_contains($address, ':') ? '['.$address.']' : $address)];
+        }
+
+        return [
+            'verify' => true,
+            'allow_redirects' => false,
+            'timeout' => $timeoutSeconds,
+            'connect_timeout' => $timeoutSeconds,
+            'curl' => $curl,
+            'on_headers' => static function (ResponseInterface $response) use ($guard): void {
+                $length = $response->getHeaderLine('Content-Length');
+                $guard(is_numeric($length) ? (int) $length : 0, 0);
+            },
+            'progress' => static function (int|float $downloadTotal, int|float $downloaded) use ($guard): void {
+                $guard($downloadTotal, $downloaded);
+            },
+        ];
+    }
+
+    /**
+     * Whether an address is one a call may reach without a named exception: global, and not multicast.
+     *
+     * @param  string  $address  An IPv4 or IPv6 address.
+     */
+    public static function isGlobal(string $address): bool
+    {
+        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) === false) {
+            return false;
+        }
+        $packed = inet_pton($address);
+        if ($packed === false) {
+            return false;
+        }
+        $first = ord($packed[0]);
+
+        return strlen($packed) === 4 ? ($first < 224 || $first > 239) : $first !== 0xFF;
+    }
+
+    /**
+     * Where a call to an address goes: its host, its port and the address checked; or why it may not.
+     *
+     * @param  string  $address  The address.
+     * @return array{host: string, port: int, address: string}|Refusal A refusal with code `addressRefused`.
+     */
+    private function target(string $address): array|Refusal
+    {
+        $parts = parse_url($address);
+        if ($parts === false || strtolower($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') === '') {
+            return self::refused('The address is not an HTTPS address.');
+        }
+        if (isset($parts['user']) || isset($parts['pass'])) {
+            return self::refused('The address carries a user or a password.');
+        }
+        $host = strtolower(trim($parts['host'], '[]'));
+        $port = $parts['port'] ?? 443;
+        $isAddress = filter_var($host, FILTER_VALIDATE_IP) !== false;
+        $resolved = $isAddress ? [$host] : $this->resolver->addresses($host);
+        if ($resolved === []) {
+            return self::refused('The address\'s host does not resolve.');
+        }
+        if (! $isAddress && in_array($host, $this->privateHosts(), true)) {
+            return ['host' => $host, 'port' => $port, 'address' => $resolved[0]];
+        }
+        foreach ($resolved as $one) {
+            if (! self::isGlobal($one)) {
+                return self::refused('The address resolves to a private, loopback, link-local or reserved address.');
+            }
+        }
+
+        return ['host' => $host, 'port' => $port, 'address' => $resolved[0]];
+    }
+
+    /**
+     * The host names a person named as allowed to resolve to a private address.
+     *
+     * @return list<string>
+     */
+    private function privateHosts(): array
+    {
+        $hosts = [];
+        foreach ($this->settings->structured(OutboundHttpSettings::PRIVATE_HOSTS) as $host) {
+            if (is_string($host)) {
+                $hosts[] = strtolower($host);
+            }
+        }
+
+        return $hosts;
+    }
+
+    /**
+     * The refusal of an address.
+     *
+     * @param  string  $why  Why, for the developer.
+     */
+    private static function refused(string $why): Refusal
+    {
+        return new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', $why.' (SEC-65)', ['address' => $why]);
+    }
+}

@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Memberships;
+
+use App\Enums\Memberships\PlanTerm;
+
+/**
+ * The facts of a plan to be made (docs/design.md MEM-3).
+ */
+final readonly class NewPlan
+{
+    /**
+     * @param  string  $name  Its name, as the organization calls it.
+     * @param  Money  $price  The price for one term.
+     * @param  PlanTerm  $term  The term.
+     * @param  int  $peopleCovered  How many people one membership on it covers, 1 or more.
+     * @param  int  $gracePeriodSeconds  How long past the last paid day a membership is in grace.
+     * @param  bool  $needsApproval  Whether an admin approves a membership before it starts (MEM-5).
+     * @param  bool  $publicCanBuy  Whether the public can buy it; otherwise only admins assign it.
+     */
+    public function __construct(
+        public string $name,
+        public Money $price,
+        public PlanTerm $term,
+        public int $peopleCovered,
+        public int $gracePeriodSeconds,
+        public bool $needsApproval,
+        public bool $publicCanBuy,
+    ) {}
+}

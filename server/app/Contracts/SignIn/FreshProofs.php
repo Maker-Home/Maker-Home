@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\SignIn;
+
+use App\Contracts\FreshProofVerifier;
+use App\Enums\SignIn\SignInFactor;
+use App\Models\SignIn\FreshProof;
+use App\Support\Refusal;
+use App\Support\SignIn\CurrentAccessToken;
+
+/**
+ * Fresh proofs (docs/design.md SEC-59, API-13, API-14): asked for through the API, given on the sign-in
+ * pages, and read and used up by the API layer through {@see FreshProofVerifier}.
+ *
+ * A proof is asked for one operation and the records its path names, on the sign-in session of the
+ * token the call is made with. A token whose scope cannot give a proof, a personal token among them,
+ * never has one.
+ */
+interface FreshProofs
+{
+    /**
+     * Ask for a proof, inside the asking operation's transaction.
+     *
+     * @param  CurrentAccessToken  $token  The token the call is made with.
+     * @param  string  $operationId  The operation the proof is for.
+     * @param  array<string, string>  $pathParameters  That operation's path parameters, by name.
+     * @param  string  $returnAddress  Where the sign-in pages send the browser back.
+     * @param  string  $state  The client's value, sent back with the browser.
+     * @return FreshProof|Refusal A refusal with code `noProofAsked` when the operation asks none,
+     *                            `returnAddressRefused` when the token's client did not register the
+     *                            address exactly, or `malformed` naming `pathParameters` when they are
+     *                            not exactly that operation's.
+     */
+    public function request(CurrentAccessToken $token, string $operationId, array $pathParameters, string $returnAddress, string $state): FreshProof|Refusal;
+
+    /**
+     * A proof asked for and not yet given, still within its time, on a live session: what the sign-in
+     * page that gives it opens. Null otherwise.
+     *
+     * @param  string  $publicId  The proof's id, as the page's address carries it.
+     */
+    public function awaiting(string $publicId): ?FreshProof;
+
+    /**
+     * Record that the person has proven again, now, for a proof asked for.
+     *
+     * @param  FreshProof  $proof  A proof {@see awaiting()} answered.
+     * @param  SignInFactor  $factor  What they proved with.
+     */
+    public function give(FreshProof $proof, SignInFactor $factor): FreshProof;
+
+    /**
+     * The address on the sign-in pages where a proof is given.
+     *
+     * @param  FreshProof  $proof  The proof asked for.
+     */
+    public function proofAddress(FreshProof $proof): string;
+}

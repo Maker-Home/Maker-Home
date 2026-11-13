@@ -1,0 +1,258 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Permissions;
+
+use App\Contracts\People\Households;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRelationships;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\KeyPermissions;
+use App\Contracts\Permissions\RecordOfPerson;
+use App\Contracts\Permissions\RolePowers;
+use App\Contracts\Permissions\RoleReachedRecord;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Models\People\Household;
+use App\Models\People\Person;
+use App\Services\Contract\CatalogueBlock;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Permissions\PersonHoldings;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * The one permission function (docs/design.md PRM-11, PRM-14, PRM-15, SEC-10, SEC-11, API-24): "may this
+ * caller do this, to this record?", answered from the person's roles, their relationship to the record,
+ * and the credential they came with. Laravel's gate hands every question to it (see the permissions
+ * part's service provider); nothing else answers one.
+ *
+ * - A person's roles give what {@see RoleHoldings} says: a level in each area and the permissions apart,
+ *   the most of all their roles (PRM-4). They count only for a token whose scope carries roles: a
+ *   personal token carries none (API-18, API-24), so the same person may do less with one. They count
+ *   only while the role's powers are live ({@see RolePowers}, SEC-21); where only a role would have
+ *   given a permission and its powers are not live, the answer is `secondFactorNeeded`.
+ * - A relationship to the record gives what the permission's catalogue row names (PRM-15), read from
+ *   the people part's records when asked ({@see PersonRelationships}): own, payer, another adult of the
+ *   household, and a guardian of a person under 18, which ends on the eighteenth birthday by itself. A
+ *   household is reached through the caller's relationship to any of its people; a record of one
+ *   person ({@see RecordOfPerson}) through the relationship to that person; a record given to roles
+ *   ({@see RoleReachedRecord}) through holding one of them (`queueRole`).
+ * - A key that calls alone holds what it was given ({@see KeyPermissions}), never a permission the
+ *   catalogue marks for a person only (PRM-14). A key that comes beside a person's token calls for that
+ *   person, who is asked about.
+ * - Age, in this phase, takes away through the relationships alone: a guardian's reach and another
+ *   adult's view of a household's account follow from recorded dates of birth (AGE-7, PRM-15). It gives
+ *   and takes nothing at the level of the account (AGE-3, PRM-9). The age lines of devices, areas and
+ *   courses, and an exception to one for one person (PRM-10, PRM-13), come with those records in a
+ *   later phase, and are answered here then.
+ *
+ * Nothing is allowed by default (PRM-1): a permission no role, relationship or key gives is refused.
+ */
+final readonly class PermissionFunction implements PermissionAnswer
+{
+    /**
+     * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
+     * @param  PersonRelationships  $relationships  The relationships of PRM-15 between two people.
+     * @param  Households  $households  A household's people.
+     * @param  RoleHoldings  $holdings  What a person's roles give now.
+     * @param  HoldingsMemo  $memo  Keeps a caller's holdings for that caller's life.
+     * @param  KeyPermissions  $keys  What a key was given.
+     * @param  RolePowers  $powers  Whether a role's powers are live for a caller.
+     * @param  CatalogueBlock  $catalogue  Which permissions are for a person only.
+     */
+    public function __construct(
+        private PersonRecords $people,
+        private PersonRelationships $relationships,
+        private Households $households,
+        private RoleHoldings $holdings,
+        private HoldingsMemo $memo,
+        private KeyPermissions $keys,
+        private RolePowers $powers,
+        private CatalogueBlock $catalogue,
+    ) {}
+
+    /**
+     * Whether the caller may use an operation that requires the permission, before any record is named.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     */
+    #[\Override]
+    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    {
+        if ($caller->personId === null) {
+            return $this->keyHolds($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+        }
+        $held = $this->held($caller);
+        $byRole = $held->gives($permission);
+        if ($byRole && $this->powers->areLive($caller)) {
+            return true;
+        }
+        $relationships = $permission->relationships();
+        if (array_diff(array_map(static fn (Relationship $relationship): string => $relationship->value, $relationships), [Relationship::QueueRole->value]) !== []) {
+            return true;
+        }
+        if (in_array(Relationship::QueueRole, $relationships, true) && $held->roles !== [] && $this->powers->areLive($caller)) {
+            return true;
+        }
+        if ($byRole) {
+            return new Refusal(RefusalCode::SecondFactorNeeded, 'Prove your second factor again to use this role.', "Only a role gives {$permission->value}, and the role's powers are not live in this session.");
+        }
+
+        return StandardRefusals::permissionMissing($permission);
+    }
+
+    /**
+     * Whether the caller holds the permission for one record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     * @param  object  $record  The record a path id was resolved to.
+     */
+    #[\Override]
+    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    {
+        if ($this->holdsForEveryRecord($caller, $permission)) {
+            return true;
+        }
+        $through = $permission->relationships();
+        if ($caller->personId === null || $through === []) {
+            return false;
+        }
+
+        return array_intersect(self::values($this->relationshipsTo($caller, $caller->personId, $record)), self::values($through)) !== [];
+    }
+
+    /**
+     * The visibility classes of one person's fields that the caller may see: those whose permission the
+     * caller holds for everyone, and those a relationship to the person shows.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  The person the fields belong to.
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function visibleClasses(Caller $caller, PublicId $personId): array
+    {
+        $visible = [];
+        $toPerson = null;
+        foreach (VisibilityClass::cases() as $class) {
+            if ($this->holdsForEveryRecord($caller, $class->seenWith())) {
+                $visible[] = $class;
+
+                continue;
+            }
+            if ($caller->personId === null) {
+                continue;
+            }
+            if ($toPerson === null) {
+                $subject = $this->people->find($personId->value);
+                $toPerson = $subject === null ? [] : self::values($this->relationships->between($caller->personId, $subject));
+            }
+            if (array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
+                $visible[] = $class;
+            }
+        }
+
+        return $visible;
+    }
+
+    /**
+     * Whether the caller holds the permission for every record, by a live role or a key's grant, and not
+     * only through a relationship: the question of a list that names no record in its path, such as
+     * every role or every holding.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    {
+        if ($caller->personId === null) {
+            return $this->keyHolds($caller, $permission);
+        }
+
+        return $this->held($caller)->gives($permission) && $this->powers->areLive($caller);
+    }
+
+    /**
+     * What the caller's roles give, live or not: nothing for a token whose scope carries no roles.
+     *
+     * @param  Caller  $caller  A caller with a person's token.
+     */
+    private function held(Caller $caller): PersonHoldings
+    {
+        $carriesRoles = array_filter($caller->scopes, static fn (TokenScope $scope): bool => $scope->carriesRoles()) !== [];
+        $personId = $caller->personId;
+        if (! $carriesRoles || $personId === null) {
+            return PersonHoldings::none();
+        }
+
+        return $this->memo->remember($caller, function () use ($personId): PersonHoldings {
+            $person = $this->people->find($personId->value);
+
+            return $person === null ? PersonHoldings::none() : $this->holdings->of($person->id);
+        });
+    }
+
+    /**
+     * Whether a key calling alone holds the permission: given to it, and not for a person only.
+     *
+     * @param  Caller  $caller  A caller with no person.
+     * @param  Permission  $permission  The permission.
+     */
+    private function keyHolds(Caller $caller, Permission $permission): bool
+    {
+        if ($caller->integrationKeyId === null || $this->catalogue->personOnly($permission)) {
+            return false;
+        }
+
+        return in_array($permission, $this->keys->heldBy($caller->integrationKeyId), true);
+    }
+
+    /**
+     * The relationships between the caller's person and a record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  The caller's person.
+     * @param  object  $record  The record.
+     * @return list<Relationship>
+     */
+    private function relationshipsTo(Caller $caller, PublicId $personId, object $record): array
+    {
+        $found = [];
+        if ($record instanceof Person) {
+            $found = $this->relationships->between($personId, $record);
+        } elseif ($record instanceof Household) {
+            foreach ($this->households->people($record) as $member) {
+                $found = [...$found, ...$this->relationships->between($personId, $member)];
+            }
+        } elseif ($record instanceof RecordOfPerson) {
+            $subject = Person::query()->whereKey($record->personKey())->first();
+            $found = $subject === null ? [] : $this->relationships->between($personId, $subject);
+        }
+        if ($record instanceof RoleReachedRecord
+            && array_intersect($this->held($caller)->roleKeys(), $record->roleKeys()) !== []
+            && $this->powers->areLive($caller)) {
+            $found[] = Relationship::QueueRole;
+        }
+
+        return $found;
+    }
+
+    /**
+     * The values of some relationships or classes, for comparing.
+     *
+     * @param  list<\BackedEnum>  $cases  The cases.
+     * @return list<string>
+     */
+    private static function values(array $cases): array
+    {
+        return array_values(array_unique(array_map(static fn (\BackedEnum $case): string => (string) $case->value, $cases)));
+    }
+}

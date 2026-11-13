@@ -21,7 +21,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * A database that already has tables is refused, so an install never lands on data; that one is
  * upgraded instead. A migration that fails stops the install; the deferred steps of the ones that applied
  * before it are still run, and the install fails with what went wrong. The disk guard does not apply here: an empty database has nothing to protect, and a
- * new server may not have the probe yet. `--load-samples` loads the sample data the fixtures build, and
+ * new server may not have the probe yet. Then the pair that signs people's tokens is made, where none is
+ * in place. `--load-samples` loads the sample data the fixtures build, and
  * is refused in production.
  */
 #[Signature('mh:db:install
@@ -90,6 +91,12 @@ final class InstallCommand extends DatabaseCommand
             }
             if ($failed) {
                 $this->error('A deferred step failed, so the install is not complete: mh db status shows which.');
+
+                return self::FAILURE;
+            }
+            // The pair that signs people's tokens (API-15): made where none is in place, never printed.
+            if ($this->call('mh:signIn:make-signing-key') !== self::SUCCESS) {
+                $this->error('The token signing key pair was not made, so the install is not complete.');
 
                 return self::FAILURE;
             }

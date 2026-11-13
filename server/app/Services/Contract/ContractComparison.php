@@ -10,7 +10,8 @@ use App\Support\Contract\ContractDifference;
  * Compares the operations the code declares with their entries in the designed contract, until the
  * phase gate makes the generated file the contract (docs/design.md D153, D171).
  *
- * Only operations that have a route are compared, each on what a caller depends on ({@see CallerView}):
+ * Only operations that have a route are compared, and the calls to outside addresses the code declares
+ * (the `webhooks` block), each on what a caller depends on ({@see CallerView}):
  * wording, examples and order are not compared. Each difference is reported as operation, where,
  * designed and built; an operation the designed file lacks is one difference.
  */
@@ -39,7 +40,8 @@ final readonly class ContractComparison
         }
         $compared = 0;
         $differences = [];
-        foreach ($this->view->operations($built) as $key => $operation) {
+        $designedOperations = [...$designedOperations, ...$this->view->webhooks($designed)];
+        foreach ([...$this->view->operations($built), ...$this->view->webhooks($built)] as $key => $operation) {
             if (($tags !== [] && ! in_array($operation['tag'], $tags, true)) || ($operationIds !== [] && ! in_array($operation['operationId'], $operationIds, true))) {
                 continue;
             }

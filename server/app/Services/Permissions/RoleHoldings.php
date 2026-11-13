@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Permissions;
+
+use App\Enums\Catalogue\Permission;
+use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Models\Permissions\RoleGrant;
+use App\Models\Permissions\RolePermissionApart;
+use App\Support\Permissions\LevelPermissions;
+use App\Support\Permissions\PermissionHolding;
+use App\Support\Permissions\PersonHoldings;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Psr\Clock\ClockInterface;
+
+/**
+ * Who holds which roles now, and what those roles give (docs/design.md PRM-4, PRM-6, PRM-8), read from
+ * the rows when asked: a holding counts from when it was given until its end, and a retired role gives
+ * nothing. What a role gives is {@see LevelPermissions}'s answer for its levels and its permissions
+ * apart, so nothing here decides what a level means. It reads and never writes.
+ */
+final readonly class RoleHoldings
+{
+    /**
+     * @param  ClockInterface  $clock  The time now, which decides which holdings have ended.
+     */
+    public function __construct(private ClockInterface $clock) {}
+
+    /**
+     * What a person's roles give them now.
+     *
+     * @param  int  $personKey  The person's row key.
+     */
+    public function of(int $personKey): PersonHoldings
+    {
+        $roles = array_values($this->inUse()->whereIn('id', $this->current()->where('person_id', $personKey)->select('role_id'))
+            ->orderBy('id')->get()->all());
+        $given = [];
+        $apart = $this->apartOf($roles);
+        foreach ($roles as $role) {
+            foreach (LevelPermissions::givenBy($role->levels(), $apart[$role->id] ?? []) as $permission) {
+                $given[$permission->value][] = $role;
+            }
+        }
+        $ordered = [];
+        foreach (Permission::cases() as $permission) {
+            if (isset($given[$permission->value])) {
+                $ordered[$permission->value] = $given[$permission->value];
+            }
+        }
+
+        return new PersonHoldings($ordered, $roles);
+    }
+
+    /**
+     * The permissions a role gives, in the catalogue's order.
+     *
+     * @param  Role  $role  The role.
+     * @return list<Permission>
+     */
+    public function gives(Role $role): array
+    {
+        return LevelPermissions::givenBy($role->levels(), $this->apartOf([$role])[$role->id] ?? []);
+    }
+
+    /**
+     * The permissions apart each role carries, in the catalogue's order.
+     *
+     * @param  list<Role>  $roles  The roles.
+     * @return array<int, list<Permission>> Role row key to its permissions apart.
+     */
+    public function apartOf(array $roles): array
+    {
+        $carried = [];
+        $rows = RolePermissionApart::query()->whereIn('role_id', array_map(static fn (Role $role): int => $role->id, $roles))->get();
+        foreach ($rows as $row) {
+            $carried[$row->role_id][] = $row->permission;
+        }
+        $ordered = [];
+        foreach ($carried as $roleKey => $permissions) {
+            $ordered[$roleKey] = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission, $permissions, true)));
+        }
+
+        return $ordered;
+    }
+
+    /**
+     * Everyone who holds a permission through their roles now, with the roles that give it, in the order
+     * the people were first recorded.
+     *
+     * @param  Permission  $permission  The permission.
+     * @return list<PermissionHolding>
+     */
+    public function holders(Permission $permission): array
+    {
+        $roles = array_values($this->inUse()->orderBy('id')->get()->all());
+        $apart = $this->apartOf($roles);
+        $giving = [];
+        foreach ($roles as $role) {
+            if (in_array($permission, LevelPermissions::givenBy($role->levels(), $apart[$role->id] ?? []), true)) {
+                $giving[$role->id] = $role;
+            }
+        }
+        if ($giving === []) {
+            return [];
+        }
+        $byPerson = [];
+        foreach ($this->current()->whereIn('role_id', array_keys($giving))->orderBy('person_id')->orderBy('role_id')->get() as $grant) {
+            $already = $byPerson[$grant->person_id] ?? [];
+            if (! in_array($giving[$grant->role_id], $already, true)) {
+                $byPerson[$grant->person_id] = [...$already, $giving[$grant->role_id]];
+            }
+        }
+        $people = Person::query()->whereIn('id', array_keys($byPerson))->get()->keyBy('id');
+        $holdings = [];
+        foreach ($byPerson as $personKey => $personRoles) {
+            $person = $people->get($personKey);
+            if ($person instanceof Person) {
+                $holdings[] = new PermissionHolding($person, $personRoles);
+            }
+        }
+
+        return $holdings;
+    }
+
+    /**
+     * The people who hold the global admin permission through a holding with no end, leaving out one
+     * holding or one role: whoever is left to keep the system run (PRM-7).
+     *
+     * @param  ?int  $exceptGrantKey  A holding to leave out, as though it had ended.
+     * @param  ?int  $exceptRoleKey  A role to leave out, as though it no longer carried the permission.
+     * @return list<int> The people's row keys.
+     */
+    public function lastingSystemAdmins(?int $exceptGrantKey = null, ?int $exceptRoleKey = null): array
+    {
+        $roleKeys = RolePermissionApart::query()->where('permission', Permission::SystemGlobalAdmin->value)
+            ->whereIn('role_id', $this->inUse()->select('id'))->pluck('role_id')->all();
+        $roleKeys = array_values(array_filter($roleKeys, static fn (int $roleKey): bool => $roleKey !== $exceptRoleKey));
+        if ($roleKeys === []) {
+            return [];
+        }
+        $query = $this->current()->whereNull('ends_at')->whereIn('role_id', $roleKeys);
+        if ($exceptGrantKey !== null) {
+            $query->where('id', '!=', $exceptGrantKey);
+        }
+
+        return array_values(array_unique(array_map('intval', $query->pluck('person_id')->all())));
+    }
+
+    /**
+     * The holdings that count now: given, not yet at their end, of a role still in use.
+     *
+     * @return Builder<RoleGrant>
+     */
+    public function current(): Builder
+    {
+        $now = CarbonImmutable::instance($this->clock->now())->utc()->format(Role::MOMENT_FORMAT);
+
+        return RoleGrant::query()
+            ->where(static function (Builder $query) use ($now): void {
+                $query->whereNull('ends_at')->orWhere('ends_at', '>', $now);
+            })
+            ->whereIn('role_id', $this->inUse()->select('id'));
+    }
+
+    /**
+     * The roles still in use.
+     *
+     * @return Builder<Role>
+     */
+    public function inUse(): Builder
+    {
+        return Role::query()->whereNull('retired_at');
+    }
+}

@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\SignIn;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Models\SignIn\SignInSession;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\PublicId;
+
+/**
+ * A token a member made for their own scripts (docs/design.md API-18), named by its id, never by the
+ * token, which is shown once when it is made.
+ */
+final readonly class PersonalToken implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $id  The personal token's id. It is not the token.
+     * @param  string  $name  What the member called it.
+     * @param  \DateTimeInterface  $createdAt  When it was made.
+     * @param  ?\DateTimeInterface  $lastUsedAt  When it was last used; null if never.
+     * @param  \DateTimeInterface  $expiresAt  When it ends.
+     * @param  PublicId  $personId  The member it belongs to, who names whose fields these are; not a field.
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public string $name,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public ?\DateTimeInterface $lastUsedAt,
+        #[Visibility(VisibilityClass::SignIn)] #[AlwaysPresent] public \DateTimeInterface $expiresAt,
+        private PublicId $personId,
+    ) {}
+
+    /**
+     * The answer for a personal token's session.
+     *
+     * @param  SignInSession  $token  The token's session, with its person loaded.
+     * @param  ?\DateTimeInterface  $lastUsedAt  When it was last used; null if never.
+     *
+     * @throws \LogicException When the session is not a personal token's, which has an end.
+     */
+    public static function of(SignInSession $token, ?\DateTimeInterface $lastUsedAt): self
+    {
+        if (! $token->isPersonalToken() || $token->expires_at === null) {
+            throw new \LogicException('A personal token is a session of the personal token kind, with an end.');
+        }
+
+        return new self($token->publicId(), (string) $token->name, $token->created_at, $lastUsedAt, $token->expires_at, $token->person->publicId());
+    }
+
+    /**
+     * The member it belongs to.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->personId;
+    }
+}

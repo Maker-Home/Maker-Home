@@ -14,7 +14,9 @@ proofOfConceptsToTestFirst/**/*.log
 /tests/e2e/node_modules/
 
 # What a Laravel app writes when run directly on a host (the services keep theirs on volumes) is kept
-# out by the .gitignore files inside storage/ and bootstrap/cache/.
+# out by the .gitignore files inside storage/ and bootstrap/cache/. The token signing pair is kept out
+# here, so that its folder is still made with its own narrow permissions when the pair is first made.
+/server/storage/signIn/
 
 # What test runs leave: the last run's log, the coverage report, PHPUnit's cache.
 /server/tests/testLog

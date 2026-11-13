@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Roles;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\Permissions\GivenRoleView;
+use App\Support\PublicId;
+
+/**
+ * One person's holding of a role, as the API gives it (docs/design.md PRM-4, PRM-6, PRM-8). Every field
+ * is of the visibility class `roles`: the holder sees their own, and a holder of `system.role.view`
+ * sees everyone's.
+ */
+final readonly class GivenRole implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $id  The holding's id.
+     * @param  PersonSummary  $person  Who holds it.
+     * @param  RoleSummary  $role  The role.
+     * @param  ?PublicId  $givenByPersonId  Who gave it. Null where the command line tool gave it (OPS-31).
+     * @param  \DateTimeInterface  $givenAt  When it was given.
+     * @param  ?\DateTimeInterface  $endsAt  When the role ends by itself, where it was given for a time.
+     * @param  ?\DateTimeInterface  $lastUsedAt  When the person last did something this role allowed (PRM-8).
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public PersonSummary $person,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public RoleSummary $role,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?PublicId $givenByPersonId,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public \DateTimeInterface $givenAt,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $endsAt,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] public ?\DateTimeInterface $lastUsedAt,
+    ) {}
+
+    /**
+     * The answer for a holding. When a role was last used is not yet recorded, so it is null.
+     *
+     * @param  GivenRoleView  $view  The holding with its role, its holder and who gave it.
+     */
+    public static function of(GivenRoleView $view): self
+    {
+        return new self(
+            $view->grant->publicId(),
+            PersonSummary::of($view->person),
+            RoleSummary::of($view->role),
+            $view->givenBy?->publicId(),
+            $view->grant->created_at,
+            $view->grant->ends_at,
+            null,
+        );
+    }
+
+    /**
+     * The person who holds it.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->person->id;
+    }
+}

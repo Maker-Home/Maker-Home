@@ -96,6 +96,35 @@ final class RuleSchemasTest extends TestCase
         $this->assertSame(['room'], $input['body']['properties']['place']['required'] ?? null);
     }
 
+    public function test_present_is_a_field_that_must_be_sent_and_may_be_empty(): void
+    {
+        $contracts = [
+            'a text that may be empty' => [
+                ['note' => ['present', 'string']],
+                ['left out' => ['{}', false], 'empty' => ['{"note": ""}', true], 'written' => ['{"note": "A note"}', true], 'null' => ['{"note": null}', false]],
+            ],
+            'a list that may be empty' => [
+                ['labels' => ['present', 'list'], 'labels.*' => ['string']],
+                ['left out' => ['{}', false], 'empty' => ['{"labels": []}', true], 'written' => ['{"labels": ["a"]}', true], 'null' => ['{"labels": null}', false]],
+            ],
+        ];
+
+        foreach ($contracts as $contract => [$rules, $bodies]) {
+            $input = $this->input($rules);
+            $this->assertSame([array_key_first($rules)], $input['body']['names'] ?? null, "{$contract}: the field is required");
+            $schema = ['type' => 'object', 'properties' => $input['body']['properties'] ?? [], 'required' => $input['body']['names'] ?? []];
+            foreach ($bodies as $case => [$json, $accepted]) {
+                /** @var array<string, mixed> $body */
+                $body = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+                $this->assertSame($accepted, Validator::make($body, $rules)->passes(), "{$contract}, {$case}: the validator");
+                /** @var \stdClass $sent */
+                $sent = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
+                $problems = $this->app->make(SchemaValidator::class)->problems($sent, $schema, []);
+                $this->assertSame($accepted, $problems === [], "{$contract}, {$case}: the contract (".implode('; ', $problems).')');
+            }
+        }
+    }
+
     public function test_rules_that_need_a_request_behind_them_stop_it_by_name(): void
     {
         $request = new class extends ApiRequest

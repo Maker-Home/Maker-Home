@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Jobs\Memberships\AnnounceStandingChanges;
+use App\Services\Memberships\MembershipAnnouncements;
+use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\MembershipPathResolver;
+use App\Services\Memberships\MembershipReferenceHolder;
+use App\Services\Memberships\MembershipService;
+use App\Services\Memberships\PlanPathResolver;
+use App\Services\Memberships\PlanService;
+use App\Services\Memberships\StandingService;
+use App\Support\Api\PathRecords;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\Scheduling\SchedulableJobs;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The memberships part (docs/design.md MEM-3, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25): plans, memberships
+ * and their paid spans and pauses, standing derived for any moment, and the daily announcement of what
+ * the dates make true.
+ *
+ * It binds the writer and the standing by the contracts later parts call, resolves the path parameters
+ * `planId` and `membershipId`, registers its holder of references to people for a merge, and registers
+ * and schedules its announcing job.
+ */
+final class MembershipsServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the part's contracts and services.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(MembershipDays::class);
+        $this->app->singleton(PlanService::class);
+        $this->app->singleton(StandingService::class);
+        $this->app->singleton(MembershipStandings::class, StandingService::class);
+        $this->app->singleton(MembershipAnnouncements::class);
+        $this->app->singleton(MembershipService::class);
+        $this->app->singleton(Memberships::class, MembershipService::class);
+    }
+
+    /**
+     * Resolve the part's path parameters, register its holder and its job, and schedule the job.
+     */
+    public function boot(): void
+    {
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('planId', fn (): PathRecordResolver => $this->app->make(PlanPathResolver::class));
+        $paths->register('membershipId', fn (): PathRecordResolver => $this->app->make(MembershipPathResolver::class));
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(MembershipReferenceHolder::class));
+
+        $this->app->make(SchedulableJobs::class)->register(AnnounceStandingChanges::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(AnnounceStandingChanges::class)->name(AnnounceStandingChanges::key())->daily();
+        });
+    }
+}

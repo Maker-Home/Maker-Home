@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Listeners\SignIn;
+
+use App\Contracts\Hooks\HookListener;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\HookName;
+use App\Enums\SignIn\SignInSessionEnd;
+use App\Support\Hooks\HookAnnouncement;
+
+/**
+ * Ends every sign-in session of a person who is suspended, their personal tokens included (docs/design.md
+ * MEM-10, SEC-21, API-18): the sign-in part's listener on `membership.suspended`.
+ *
+ * A suspended person's tokens are refused from the moment of the suspension whether or not this has
+ * run, because a session is live only while its person is not suspended; this records the end on each
+ * session, so a reinstatement does not bring an old session back. It runs in a worker, as the system,
+ * and running it twice ends nothing the first did not.
+ */
+final readonly class EndSessionsOnSuspension implements HookListener
+{
+    /** The hook it listens on. */
+    public const HookName HOOK = HookName::MembershipSuspended;
+
+    /**
+     * @param  PersonRecords  $people  Finds the person.
+     * @param  SignInSessions  $sessions  Ends the sessions.
+     */
+    public function __construct(
+        private PersonRecords $people,
+        private SignInSessions $sessions,
+    ) {}
+
+    /**
+     * End the suspended person's sessions.
+     *
+     * @param  HookAnnouncement  $hook  The hook; its `personId` is the person's public id.
+     */
+    #[\Override]
+    public function handle(HookAnnouncement $hook): void
+    {
+        $personId = $hook->ids['personId'] ?? null;
+        $person = $personId === null ? null : $this->people->find($personId);
+        if ($person !== null) {
+            $this->sessions->endEverySessionOf($person, SignInSessionEnd::Suspended);
+        }
+    }
+}

@@ -298,10 +298,14 @@ final readonly class TypeSchemas
         }
         $format = $property->getAttributes(Format::class);
         if ($format !== []) {
-            if ($name !== 'string') {
-                throw new ContractError(["{$where}: a format is declared on text alone"]);
+            $value = $format[0]->newInstance()->format->value;
+            if ($name === 'string') {
+                $schema['format'] = $value;
+            } elseif ($name === 'array' && ($schema['type'] ?? null) === 'array' && is_array($schema['items'] ?? null) && ($schema['items']['type'] ?? null) === 'string') {
+                $schema['items']['format'] = $value;
+            } else {
+                throw new ContractError(["{$where}: a format is declared on text alone, or on a list of text, where it is each item's"]);
             }
-            $schema['format'] = $format[0]->newInstance()->format->value;
         }
         if ($nullable && ! $mayBeLeftOut) {
             $schema = self::nullable($schema);

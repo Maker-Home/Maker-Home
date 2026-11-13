@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Integrations;
+
+use App\Contracts\Capabilities\MessageTransport;
+use App\Enums\Integrations\MessageChannel;
+use App\Enums\Integrations\MessageTransportAbility;
+use Tests\Support\Integrations\Conformance\MessageTransportConformance;
+use Tests\Support\Integrations\FakeMessageTransport;
+use Tests\Support\Integrations\StoppedClock;
+
+/**
+ * The fake message transport passes its contract's conformance suite (docs/design.md INT-5).
+ */
+final class FakeMessageTransportTest extends MessageTransportConformance
+{
+    /**
+     * A fresh fake transport.
+     */
+    #[\Override]
+    protected function transport(): MessageTransport
+    {
+        return new FakeMessageTransport(new StoppedClock(new \DateTimeImmutable('@1800000000')));
+    }
+
+    /**
+     * The abilities the fake declares: all of them.
+     *
+     * @return list<MessageTransportAbility>
+     */
+    #[\Override]
+    protected function abilities(): array
+    {
+        return MessageTransportAbility::cases();
+    }
+
+    /**
+     * An address on each channel.
+     *
+     * @param  MessageChannel  $channel  The channel.
+     */
+    #[\Override]
+    protected function addressOn(MessageChannel $channel): string
+    {
+        return match ($channel) {
+            MessageChannel::Email => 'someone@example.org',
+            MessageChannel::Text => '+15555550100',
+            MessageChannel::Chat => 'U0000000001',
+        };
+    }
+
+    /**
+     * A shared place.
+     */
+    #[\Override]
+    protected function sharedPlace(): string
+    {
+        return 'announcements';
+    }
+}

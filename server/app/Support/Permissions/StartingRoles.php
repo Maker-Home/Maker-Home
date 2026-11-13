@@ -1,0 +1,98 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Permissions;
+
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+
+/**
+ * The roles the system starts with (docs/design.md PRM-3, question 52's recommendation): ordinary roles,
+ * made once at install, which a system admin then changes or retires like any other (PRM-3).
+ *
+ * The levels are PRM-3's table. Of the permissions that stand apart, the ones the catalogue holds go
+ * where PRM-3 puts them: changing roles (the global admin permission) and a provider's keys to the
+ * system admin; suspending a person to the board; exporting personal data to the system admin and the
+ * board; resetting a second factor, and merging two records where either has a sign-in, to the system
+ * admin; changing another person's sign-in address to membership and the front desk, and to the system
+ * admin for a person who holds a role (MEM-21). Only the treasurer's role reaches money at manage, so
+ * only it creates and changes a plan (D175). The instructor's and the shop steward's roles are not yet
+ * limited to their own classes and shop: a role's limit comes with a later phase (PRM-5).
+ */
+final class StartingRoles
+{
+    /** The name of the starting role that holds every power over the system. */
+    public const string SYSTEM_ADMIN = 'System admin';
+
+    /**
+     * Every starting role, in the order of PRM-3's table.
+     *
+     * @return list<RoleDefinition>
+     */
+    public static function all(): array
+    {
+        return [
+            self::role(self::SYSTEM_ADMIN, 'manage', 'view', 'manage', 'manage', 'manage', 'manage', 'manage', 'manage', [
+                Permission::SystemGlobalAdmin,
+                Permission::SystemProviderChangeKeys,
+                Permission::ReportsPersonalDataExport,
+                Permission::MembersSecondFactorReset,
+                Permission::MembersPersonMergeWithSignIn,
+                Permission::MembersSignInAddressChangeForAnother,
+            ]),
+            self::role('Board member', 'manage', 'view', 'view', 'view', 'view', 'work', 'manage', 'none', [
+                Permission::MembersPersonSuspend,
+                Permission::ReportsPersonalDataExport,
+            ]),
+            self::role('Membership', 'manage', 'work', 'view', 'view', 'view', 'work', 'view', 'none', [
+                Permission::MembersSignInAddressChangeForAnother,
+            ]),
+            self::role('Treasurer', 'view', 'manage', 'view', 'none', 'none', 'none', 'view', 'none', []),
+            self::role('Events', 'view', 'work', 'manage', 'view', 'none', 'work', 'view', 'none', []),
+            self::role('Instructor', 'view', 'none', 'work', 'work', 'none', 'work', 'none', 'none', []),
+            self::role('Shop steward', 'view', 'none', 'view', 'manage', 'manage', 'work', 'view', 'none', []),
+            self::role('Communications', 'view', 'none', 'view', 'none', 'none', 'manage', 'view', 'none', []),
+            self::role('Front desk', 'work', 'view', 'work', 'none', 'none', 'none', 'none', 'none', [
+                Permission::MembersSignInAddressChangeForAnother,
+            ]),
+        ];
+    }
+
+    /**
+     * The starting role that holds every power over the system.
+     *
+     * @throws \LogicException When the table has lost it, which a test fails.
+     */
+    public static function systemAdmin(): RoleDefinition
+    {
+        foreach (self::all() as $role) {
+            if ($role->name === self::SYSTEM_ADMIN) {
+                return $role;
+            }
+        }
+
+        throw new \LogicException('The starting roles hold the system admin.');
+    }
+
+    /**
+     * One role, its levels in the order of the table's columns.
+     *
+     * @param  string  $name  The role's name.
+     * @param  string  $members  Its level in members.
+     * @param  string  $money  In money.
+     * @param  string  $events  In events.
+     * @param  string  $certifications  In certifications.
+     * @param  string  $access  In access.
+     * @param  string  $messages  In messages.
+     * @param  string  $reports  In reports.
+     * @param  string  $system  In system.
+     * @param  list<Permission>  $apart  The permissions apart it carries.
+     */
+    private static function role(string $name, string $members, string $money, string $events, string $certifications, string $access, string $messages, string $reports, string $system, array $apart): RoleDefinition
+    {
+        $levels = compact('members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system');
+
+        return new RoleDefinition($name, new AreaLevels(array_map(Level::from(...), $levels)), $apart);
+    }
+}

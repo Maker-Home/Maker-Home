@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Memberships;
+
+use App\Contracts\SettingsReader;
+use App\Support\System\SystemSettings;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The days memberships are counted in (docs/design.md MEM-6): the organization's, the setting
+ * `organizationTimeZone` the system part declares. A membership's spans, pauses and end are whole days
+ * there, and a moment's day is the day it falls on there. A reader without the setting fails rather
+ * than count in another zone.
+ */
+final readonly class MembershipDays
+{
+    /**
+     * @param  ClockInterface  $clock  The time now.
+     * @param  SettingsReader  $settings  The organization's time zone.
+     */
+    public function __construct(
+        private ClockInterface $clock,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * The moment now.
+     */
+    public function now(): \DateTimeImmutable
+    {
+        return $this->clock->now();
+    }
+
+    /**
+     * Today, `Y-m-d`.
+     */
+    public function today(): string
+    {
+        return $this->dayOf($this->clock->now());
+    }
+
+    /**
+     * The day a moment falls on, `Y-m-d`.
+     *
+     * @param  \DateTimeInterface  $moment  The moment.
+     */
+    public function dayOf(\DateTimeInterface $moment): string
+    {
+        return \DateTimeImmutable::createFromInterface($moment)->setTimezone($this->zone())->format('Y-m-d');
+    }
+
+    /**
+     * The moment a day is asked about at: now for today, the day's last microsecond otherwise.
+     *
+     * @param  string  $day  The day, `Y-m-d`.
+     *
+     * @throws \LogicException When the day is not `Y-m-d`.
+     */
+    public function momentOf(string $day): \DateTimeImmutable
+    {
+        if ($day === $this->today()) {
+            return $this->clock->now();
+        }
+        $start = \DateTimeImmutable::createFromFormat('!Y-m-d', $day, $this->zone());
+        if ($start === false) {
+            throw new \LogicException("{$day} is not a day written Y-m-d.");
+        }
+
+        return $start->modify('+1 day')->modify('-1 microsecond');
+    }
+
+    /**
+     * The organization's time zone.
+     *
+     * @throws \LogicException When the setting's value is not a zone name.
+     */
+    private function zone(): \DateTimeZone
+    {
+        try {
+            return new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE));
+        } catch (\Exception $exception) {
+            throw new \LogicException('The organization\'s time zone is not a zone name.', 0, $exception);
+        }
+    }
+}

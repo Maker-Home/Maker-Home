@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Hooks;
+
+use App\Contracts\Hooks\OutboundHttp;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Hooks\OutboundAnswer;
+use App\Support\Refusal;
+
+/**
+ * The call out for tests: it keeps every call, refuses the addresses the test names, and answers each
+ * call to an address with the next answer the test gave for it, or 204 once they run out. Nothing leaves
+ * the process.
+ */
+final class FakeOutboundHttp implements OutboundHttp
+{
+    /** @var list<array{address: string, body: string, headers: array<string, string>}> Every call, in order. */
+    public array $calls = [];
+
+    /** @var array<string, list<OutboundAnswer>> The answers still to give, by address, in order. */
+    private array $answers = [];
+
+    /** @var list<string> The addresses refused. */
+    private array $refused = [];
+
+    /**
+     * Answer the next calls to an address with these, in order.
+     *
+     * @param  string  $address  The address.
+     * @param  OutboundAnswer  ...$answers  The answers.
+     */
+    public function answer(string $address, OutboundAnswer ...$answers): void
+    {
+        $this->answers[$address] = [...$this->answers[$address] ?? [], ...array_values($answers)];
+    }
+
+    /**
+     * The calls made to one address, in order.
+     *
+     * @param  string  $address  The address.
+     * @return list<array{address: string, body: string, headers: array<string, string>}>
+     */
+    public function callsTo(string $address): array
+    {
+        return array_values(array_filter($this->calls, static fn (array $call): bool => $call['address'] === $address));
+    }
+
+    /**
+     * Refuse an address from now on.
+     *
+     * @param  string  $address  The address.
+     */
+    public function refuse(string $address): void
+    {
+        $this->refused[] = $address;
+    }
+
+    /**
+     * Whether the address may be called.
+     *
+     * @param  string  $address  The address.
+     */
+    #[\Override]
+    public function check(string $address): true|Refusal
+    {
+        return in_array($address, $this->refused, true)
+            ? new Refusal(RefusalCode::AddressRefused, 'The server may not call this address.', 'Refused by the test.', ['address' => 'Refused by the test.'])
+            : true;
+    }
+
+    /**
+     * Keep the call and give the next answer.
+     *
+     * @param  string  $address  The address.
+     * @param  string  $body  The body.
+     * @param  array<string, string>  $headers  The headers.
+     */
+    #[\Override]
+    public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal
+    {
+        $checked = $this->check($address);
+        if ($checked instanceof Refusal) {
+            return $checked;
+        }
+        $this->calls[] = ['address' => $address, 'body' => $body, 'headers' => $headers];
+
+        $answers = $this->answers[$address] ?? [];
+        $answer = array_shift($answers);
+        $this->answers[$address] = $answers;
+
+        return $answer ?? new OutboundAnswer(204);
+    }
+}

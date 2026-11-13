@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Integrations;
+
+use App\Contracts\Capabilities\CallProof;
+use App\Contracts\Capabilities\MessageRecipient;
+use App\Contracts\Capabilities\ProviderNonsense;
+use App\Contracts\Capabilities\ProviderSettings;
+use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Enums\IncomingWebhooks\IncomingWebhookListedState;
+use App\Enums\IncomingWebhooks\IncomingWebhookState;
+use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\ListedCapability;
+use App\Enums\Integrations\ProviderSettingType;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The contracts' value objects refuse an answer that breaks their rules, as nonsense the guard records
+ * (docs/design.md INT-11), and the enums of the part say what they mean.
+ */
+final class ContractValuesTest extends TestCase
+{
+    public function test_a_proof_names_its_record_unless_it_is_refused_with_a_reason(): void
+    {
+        $this->assertSame('r', CallProof::proven('r')->recordKey);
+        $this->assertSame('why', CallProof::refused('why')->reason);
+        foreach ([static fn (): CallProof => CallProof::proven(''), static fn (): CallProof => CallProof::askBack(str_repeat('k', CallProof::RECORD_KEY_MAX_LENGTH + 1)), static fn (): CallProof => CallProof::refused(' ')] as $make) {
+            try {
+                $make();
+                $this->fail('A proof that breaks its rules is nonsense.');
+            } catch (ProviderNonsense) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_a_recipient_is_one_person_or_one_place_and_a_test_says_what_it_found(): void
+    {
+        $this->assertFalse(MessageRecipient::person('a@example.org')->isPlace());
+        $this->assertTrue(MessageRecipient::place('announcements')->isPlace());
+        $this->expectException(ProviderNonsense::class);
+
+        new SelfTestOutcome(true, '');
+    }
+
+    public function test_settings_answer_each_value_by_its_type_and_a_dump_shows_no_value(): void
+    {
+        $settings = new ProviderSettings(['key' => 'secret-value', 'count' => 3, 'rate' => 1.5, 'on' => true]);
+
+        $this->assertSame(['secret-value', null, 3, 1.5, true, null], [$settings->text('key'), $settings->text('count'), $settings->integer('count'), $settings->number('rate'), $settings->boolean('on'), $settings->boolean('missing')]);
+        $this->assertStringNotContainsString('secret-value', print_r($settings, true));
+    }
+
+    public function test_a_setting_type_accepts_only_its_own_values(): void
+    {
+        $this->assertTrue(ProviderSettingType::Number->accepts(2));
+        $this->assertTrue(ProviderSettingType::Number->accepts(2.5));
+        $this->assertFalse(ProviderSettingType::Integer->accepts(2.5));
+        $this->assertFalse(ProviderSettingType::Boolean->accepts('true'));
+        $this->assertTrue(ProviderSettingType::Address->accepts('https://example.com'));
+    }
+
+    public function test_a_refused_call_is_listed_as_failed_and_every_listed_capability_is_a_capability(): void
+    {
+        $this->assertSame(IncomingWebhookListedState::Failed, IncomingWebhookState::Refused->listed());
+        $this->assertSame([IncomingWebhookState::Failed, IncomingWebhookState::Refused], IncomingWebhookListedState::Failed->states());
+        foreach (ListedCapability::cases() as $listed) {
+            $this->assertSame($listed->value, $listed->capability()->value);
+        }
+        $this->assertNull(Capability::BackupDestination->listed());
+        $this->assertSame('1', Capability::BackupDestination->contractVersion());
+        $this->assertNull(Capability::PaymentProvider->contract());
+    }
+}

@@ -1,0 +1,53 @@
+<?php
+
+/*
+ * The incoming-webhook operations of the hooks tag (docs/design.md INT-9, OPS-13, D164): the one address a
+ * provider's outside system calls, and the log of what it called with, with replay. Loaded under /api/v1
+ * in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\Hooks\ListIncomingWebhooks;
+use App\Http\Controllers\Api\Hooks\ReadIncomingWebhook;
+use App\Http\Controllers\Api\Hooks\ReceiveIncomingWebhook;
+use App\Http\Controllers\Api\Hooks\ReplayIncomingWebhook;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/providers/{providerId}/incomingWebhooks', [ReceiveIncomingWebhook::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::IncomingNotification),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::NoCredential),
+]);
+Route::get('/incomingWebhooks', [ListIncomingWebhooks::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemIncomingWebhookView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/incomingWebhooks/{incomingWebhookId}', [ReadIncomingWebhook::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemIncomingWebhookView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::post('/incomingWebhooks/{incomingWebhookId}/replays', [ReplayIncomingWebhook::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemIncomingWebhookReplay),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+    AnswerStatus::using(202),
+]);

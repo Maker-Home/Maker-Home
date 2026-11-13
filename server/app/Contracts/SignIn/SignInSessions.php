@@ -1,0 +1,125 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\SignIn;
+
+use App\Enums\SignIn\SignInFactor;
+use App\Enums\SignIn\SignInSessionEnd;
+use App\Models\People\Person;
+use App\Models\SignIn\SignInSession;
+use Carbon\CarbonImmutable;
+
+/**
+ * Sign-in sessions (docs/design.md SEC-21, API-15, SSO-13, D177): the one place a session is made,
+ * proven, used, ended and judged live. The sign-in pages call it once they have proven the person; the
+ * caller identifier and Passport's guards call it to find a live session; the command that signs
+ * everyone out calls it once.
+ *
+ * Every write runs in one transaction, joined to the caller's when one is open, and needs somebody known
+ * to be acting (AUD-1). Ending a session ends every token, renewal value and one-time code issued under
+ * it at once: Passport's guard refuses them at the next call, though a token's signature is still good.
+ */
+interface SignInSessions
+{
+    /**
+     * Make a browser's sign-in session for a person who has just proven a factor on the sign-in pages.
+     *
+     * @param  Person  $person  The person, who stands.
+     * @param  SignInFactor  $factor  The factor proven.
+     * @param  string  $device  A few words naming the device and browser.
+     * @param  string  $address  The caller's address, as the caller-address function gave it.
+     */
+    public function start(Person $person, SignInFactor $factor, string $device, string $address): SignInSession;
+
+    /**
+     * Record that a factor was proven again in a session, now.
+     *
+     * @param  SignInSession  $session  A browser's live session.
+     * @param  SignInFactor  $factor  The factor.
+     *
+     * @throws \LogicException For a personal token's session, where no factor is ever proven.
+     */
+    public function prove(SignInSession $session, SignInFactor $factor): SignInSession;
+
+    /**
+     * A live session by its public id, with its person loaded; null for an id of the wrong shape, one
+     * never given, or a session that is not live.
+     *
+     * @param  string  $publicId  The id as it arrived: a token's subject, or what the session guard kept.
+     */
+    public function live(string $publicId): ?SignInSession;
+
+    /**
+     * A session by its public id, live or not; null for an id of the wrong shape or one never given.
+     *
+     * @param  string  $publicId  The id as it arrived.
+     */
+    public function find(string $publicId): ?SignInSession;
+
+    /**
+     * Whether a session is live now: not ended, not idle past the setting, not past its greatest age or
+     * a personal token's end, and its person neither suspended nor merged into another.
+     *
+     * @param  SignInSession  $session  The session.
+     */
+    public function isLive(SignInSession $session): bool;
+
+    /**
+     * Stamp the session as used now. A working stamp: it writes no audit entry.
+     *
+     * @param  SignInSession  $session  The session.
+     */
+    public function touch(SignInSession $session): void;
+
+    /**
+     * When the session was last used; when it was made, if it has not been used since.
+     *
+     * @param  SignInSession  $session  The session.
+     */
+    public function lastUsedAt(SignInSession $session): CarbonImmutable;
+
+    /**
+     * Until when the person's roles count in this session (SEC-21): a set time after the second factor
+     * was last proven, and a shorter set time idle; null when they do not count now.
+     *
+     * @param  SignInSession  $session  The session.
+     */
+    public function rolePowersUntil(SignInSession $session): ?CarbonImmutable;
+
+    /**
+     * End one session and every token under it. A session already ended is left as it is.
+     *
+     * @param  SignInSession  $session  The session.
+     * @param  SignInSessionEnd  $reason  Why.
+     */
+    public function end(SignInSession $session, SignInSessionEnd $reason): void;
+
+    /**
+     * End every browser's session of a person, but for one kept, and none of their personal tokens
+     * (SEC-21, D177).
+     *
+     * @param  Person  $person  The person.
+     * @param  SignInSessionEnd  $reason  Why.
+     * @param  ?SignInSession  $except  A session to keep, such as the one a change of password was made in.
+     * @return int How many ended.
+     */
+    public function endBrowserSessionsOf(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null): int;
+
+    /**
+     * End every session of a person, their personal tokens included, as a suspension does (MEM-10).
+     *
+     * @param  Person  $person  The person.
+     * @param  SignInSessionEnd  $reason  Why.
+     * @return int How many ended.
+     */
+    public function endEverySessionOf(Person $person, SignInSessionEnd $reason): int;
+
+    /**
+     * End every session of everyone and every personal token, and revoke every token, renewal value and
+     * code (SEC-29, D177): what the command that signs everyone out does.
+     *
+     * @return int How many sessions ended.
+     */
+    public function endEveryone(): int;
+}

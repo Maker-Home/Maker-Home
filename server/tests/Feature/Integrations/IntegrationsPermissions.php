@@ -1,0 +1,95 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Integrations;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\IncomingWebhooks\IncomingWebhookRow;
+use App\Support\Integrations\InstalledProvider;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * The permission function for the integrations and incoming webhooks tests: the test says which
+ * permissions a person holds, and which providers and stored calls they reach. Anything not said is
+ * refused, and no field of a person is shown.
+ */
+final class IntegrationsPermissions implements PermissionAnswer
+{
+    /** @var array<string, list<Permission>> A person's public id to what they hold. */
+    private array $held = [];
+
+    /** @var array<string, list<string>> A person's public id to the ids of the records they reach. */
+    private array $reached = [];
+
+    /**
+     * Give a person a permission.
+     *
+     * @param  PublicId  $personId  The person.
+     * @param  Permission  $permission  The permission.
+     */
+    public function hold(PublicId $personId, Permission $permission): void
+    {
+        $this->held[$personId->value][] = $permission;
+    }
+
+    /**
+     * Let a person reach a provider or a stored call.
+     *
+     * @param  PublicId  $personId  The person.
+     * @param  PublicId  $recordId  The record's id.
+     */
+    public function reach(PublicId $personId, PublicId $recordId): void
+    {
+        $this->reached[$personId->value][] = $recordId->value;
+    }
+
+    /**
+     * Whether the caller holds the permission.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is required.
+     */
+    #[\Override]
+    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    {
+        return in_array($permission, $this->held[$caller->personId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+    }
+
+    /**
+     * Whether the caller reaches the record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is required.
+     * @param  object  $record  The record the path named.
+     */
+    #[\Override]
+    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    {
+        $id = match (true) {
+            $record instanceof InstalledProvider => $record->id->value,
+            $record instanceof IncomingWebhookRow => $record->publicId->value,
+            default => null,
+        };
+
+        return $id !== null && in_array($id, $this->reached[$caller->personId->value ?? ''] ?? [], true);
+    }
+
+    /**
+     * No field of a person is shown.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  Whose fields.
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function visibleClasses(Caller $caller, PublicId $personId): array
+    {
+        return [];
+    }
+}

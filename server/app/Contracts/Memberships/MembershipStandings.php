@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Memberships;
+
+use App\Enums\Memberships\Standing;
+use App\Models\Memberships\Membership;
+use App\Models\People\Person;
+use App\Support\Memberships\PersonStanding;
+
+/**
+ * Standing, derived and never stored (docs/design.md MEM-6, P6): the one answer to where a membership,
+ * or a person, stands at a moment, from the membership's paid spans, its pauses, its plan's grace period
+ * and the people part's suspensions. The same function answers for now, for a moment past and for one
+ * to come, and nothing records or caches what it answered. The day of a moment is the organization's.
+ */
+interface MembershipStandings
+{
+    /**
+     * Where a membership stands at a moment: suspended while its holder is.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    public function membershipAt(Membership $membership, \DateTimeImmutable $at): Standing;
+
+    /**
+     * Where a person stands at a moment: the best standing of the memberships that cover them, as
+     * holder or through the household a family membership covers, and suspended while they are.
+     *
+     * @param  Person  $person  The person.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    public function personAt(Person $person, \DateTimeImmutable $at): PersonStanding;
+
+    /**
+     * Where a person stands on a day: at this moment for today, otherwise at the last moment of the day.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $day  The day, `Y-m-d`, in the organization's time zone.
+     */
+    public function personOn(Person $person, string $day): PersonStanding;
+
+    /**
+     * Where a person stands now.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function personNow(Person $person): PersonStanding;
+}

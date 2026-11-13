@@ -1,0 +1,269 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hooks;
+
+use App\Enums\Catalogue\HookName;
+use App\Enums\Hooks\WebhookDeliveryState;
+use App\Enums\WorkingTable;
+use App\Http\Resources\Hooks\HookDelivery;
+use App\Models\Hooks\WebhookSubscription;
+use App\Services\Audit\WorkingStore;
+use App\Support\Api\AnswerWriter;
+use App\Support\Api\Caller;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
+use App\Support\Api\StandardRefusals;
+use App\Support\Hooks\HookAnnouncement;
+use App\Support\Hooks\WebhookDeliveryFilter;
+use App\Support\Hooks\WebhookDeliveryRecord;
+use App\Support\PublicIdGenerator;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
+use Psr\Clock\ClockInterface;
+
+/**
+ * The delivery log of outgoing webhooks (docs/design.md INT-8, ADM-5, D154): each delivery of one hook to
+ * one subscription, in its working table, with the body exactly as it is sent, where it stands, its tries
+ * and the status the address last answered. The one place the table is written and read.
+ *
+ * The body is written once, when the hook is fanned out, from {@see HookDelivery} by the answer writer,
+ * so it is what the contract declares; every try and every replay sends the same bytes. When a
+ * subscription last had a delivery taken is read from here, never stored on the subscription.
+ */
+final readonly class WebhookDeliveries
+{
+    /** How a moment is given to the database. */
+    private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /** The columns a delivery is read with. */
+    private const array COLUMNS = ['id', 'public_id', 'webhook_subscription_id', 'hook_name', 'state', 'attempts', 'last_attempt_at', 'next_attempt_at', 'last_status', 'body'];
+
+    /**
+     * @param  WorkingStore  $store  Writes and reads the table.
+     * @param  PublicIdGenerator  $ids  Makes each delivery's id.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  CursorPager  $pager  Pages the log.
+     * @param  AnswerWriter  $writer  Writes each body from its declaration.
+     */
+    public function __construct(
+        private WorkingStore $store,
+        private PublicIdGenerator $ids,
+        private ClockInterface $clock,
+        private CursorPager $pager,
+        private AnswerWriter $writer,
+    ) {}
+
+    /**
+     * Make the delivery of one hook to one subscription, waiting to be sent, in the caller's transaction.
+     *
+     * @param  WebhookSubscription  $subscription  The subscription.
+     * @param  int  $hookRowId  The hook's row key in the outbox.
+     * @param  HookAnnouncement  $hook  The hook.
+     * @return string The delivery's public id.
+     *
+     * @throws \JsonException When the body cannot be written as JSON.
+     */
+    public function create(WebhookSubscription $subscription, int $hookRowId, HookAnnouncement $hook): string
+    {
+        $publicId = $this->ids->next()->value;
+        $now = $this->now();
+        $body = json_encode((object) $this->writer->fields(HookDelivery::of($hook, $subscription->carries_personal_data), Caller::nobody()), AnswerWriter::JSON_FLAGS);
+        $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): bool => $deliveries->insert([
+            'public_id' => $publicId,
+            'webhook_subscription_id' => $subscription->id,
+            'hook_outbox_id' => $hookRowId,
+            'hook_name' => $hook->name->value,
+            'body' => $body,
+            'state' => WebhookDeliveryState::Waiting->value,
+            'attempts' => 0,
+            'last_attempt_at' => null,
+            'next_attempt_at' => $now,
+            'last_status' => null,
+            'delivered_at' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]));
+
+        return $publicId;
+    }
+
+    /**
+     * A delivery by its public id, whatever it stands at.
+     *
+     * @param  string  $publicId  The id as a path gave it.
+     */
+    public function find(string $publicId): ?WebhookDeliveryRecord
+    {
+        $row = $this->read()->where('public_id', $publicId)->first();
+
+        return $row === null ? null : self::record($row);
+    }
+
+    /**
+     * One page of the deliveries a filter asks for, the newest first.
+     *
+     * @param  WebhookDeliveryFilter  $filter  Which deliveries.
+     * @param  PageRequest  $page  The page asked for.
+     * @return Page<WebhookDeliveryRecord>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function page(WebhookDeliveryFilter $filter, PageRequest $page): Page|Refusal
+    {
+        if ($page->cursor !== null && ! is_int($this->pager->open($page->cursor)?->toArray()['id'] ?? null)) {
+            return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
+        }
+        $query = $this->read();
+        if ($filter->subscriptionId !== null) {
+            $subscriptionId = $filter->subscriptionId;
+            $query->whereIn('webhook_subscription_id', static fn (Builder $subscriptions): Builder => $subscriptions->from('webhook_subscriptions')->select('id')->where('public_id', $subscriptionId));
+        }
+        if ($filter->state !== null) {
+            $query->where('state', $filter->state->value);
+        }
+        if ($filter->hookName !== null) {
+            $query->where('hook_name', $filter->hookName->value);
+        }
+        $rows = $this->pager->page($query->orderByDesc('id'), $page);
+        if ($rows instanceof Refusal) {
+            return $rows;
+        }
+
+        return new Page(array_map(self::record(...), $rows->items), $rows->nextCursor);
+    }
+
+    /**
+     * Record one try.
+     *
+     * @param  WebhookDeliveryRecord  $delivery  The delivery.
+     * @param  ?int  $status  The HTTP status the address answered; null for no answer.
+     * @param  WebhookDeliveryState  $state  Where it stands after the try.
+     * @param  ?\DateTimeImmutable  $nextAttemptAt  When it is tried next; null when it is not.
+     */
+    public function recordAttempt(WebhookDeliveryRecord $delivery, ?int $status, WebhookDeliveryState $state, ?\DateTimeImmutable $nextAttemptAt): void
+    {
+        $now = $this->now();
+        $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $delivery->rowId)->update([
+            'state' => $state->value,
+            'attempts' => $delivery->attempts + 1,
+            'last_attempt_at' => $now,
+            'next_attempt_at' => $nextAttemptAt?->format(self::MOMENT_FORMAT),
+            'last_status' => $status,
+            'delivered_at' => $state === WebhookDeliveryState::Delivered ? $now : null,
+            'updated_at' => $now,
+        ]));
+    }
+
+    /**
+     * Mark a delivery failed without sending it: its subscription was removed.
+     *
+     * @param  WebhookDeliveryRecord  $delivery  The delivery.
+     */
+    public function failUnsent(WebhookDeliveryRecord $delivery): void
+    {
+        $now = $this->now();
+        $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $delivery->rowId)->update([
+            'state' => WebhookDeliveryState::Failed->value,
+            'next_attempt_at' => null,
+            'updated_at' => $now,
+        ]));
+    }
+
+    /**
+     * Put a delivery back to be sent again from now, as it was, with its tries kept.
+     *
+     * @param  WebhookDeliveryRecord  $delivery  The delivery.
+     * @return WebhookDeliveryRecord The delivery as it stands now.
+     *
+     * @throws \LogicException When it is gone, which nothing does.
+     */
+    public function replay(WebhookDeliveryRecord $delivery): WebhookDeliveryRecord
+    {
+        $now = $this->now();
+        $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $delivery->rowId)->update([
+            'state' => WebhookDeliveryState::Waiting->value,
+            'next_attempt_at' => $now,
+            'updated_at' => $now,
+        ]));
+
+        return $this->find($delivery->publicId) ?? throw new \LogicException('A delivery is never removed.');
+    }
+
+    /**
+     * When each subscription last had a delivery taken.
+     *
+     * @param  list<int>  $subscriptionRowIds  The subscriptions' row keys.
+     * @return array<int, \DateTimeImmutable> By row key; a subscription with none taken is left out.
+     */
+    public function lastDeliveredAt(array $subscriptionRowIds): array
+    {
+        if ($subscriptionRowIds === []) {
+            return [];
+        }
+        $rows = $this->store->table(WorkingTable::HookDeliveries)
+            ->whereIn('webhook_subscription_id', $subscriptionRowIds)->whereNotNull('delivered_at')
+            ->groupBy('webhook_subscription_id')->selectRaw('webhook_subscription_id, max(delivered_at) as last')->get();
+        $last = [];
+        foreach ($rows as $row) {
+            $last[(int) $row->webhook_subscription_id] = CarbonImmutable::parse((string) $row->last)->utc()->toDateTimeImmutable();
+        }
+
+        return $last;
+    }
+
+    /**
+     * The table, read with each delivery's public ids beside it.
+     */
+    private function read(): Builder
+    {
+        return $this->store->table(WorkingTable::HookDeliveries)->select(self::COLUMNS)
+            ->selectSub(static fn (Builder $subscriptions): Builder => $subscriptions->from('webhook_subscriptions')->select('public_id')->whereColumn('webhook_subscriptions.id', 'hook_deliveries.webhook_subscription_id'), 'subscription_public_id')
+            ->selectSub(static fn (Builder $outbox): Builder => $outbox->from('hook_outbox')->select('public_id')->whereColumn('hook_outbox.id', 'hook_deliveries.hook_outbox_id'), 'hook_public_id');
+    }
+
+    /**
+     * A delivery from its row.
+     *
+     * @param  object  $row  The row, as {@see read()} reads it.
+     */
+    private static function record(object $row): WebhookDeliveryRecord
+    {
+        return new WebhookDeliveryRecord(
+            (int) ($row->id ?? 0),
+            (string) ($row->public_id ?? ''),
+            (int) ($row->webhook_subscription_id ?? 0),
+            (string) ($row->subscription_public_id ?? ''),
+            (string) ($row->hook_public_id ?? ''),
+            HookName::from((string) ($row->hook_name ?? '')),
+            WebhookDeliveryState::from((string) ($row->state ?? '')),
+            (int) ($row->attempts ?? 0),
+            self::moment($row, 'last_attempt_at'),
+            self::moment($row, 'next_attempt_at'),
+            isset($row->last_status) ? (int) $row->last_status : null,
+            (string) ($row->body ?? ''),
+        );
+    }
+
+    /**
+     * A nullable moment column's value.
+     *
+     * @param  object  $row  The row, as the query builder reads it.
+     * @param  string  $column  The column.
+     */
+    private static function moment(object $row, string $column): ?\DateTimeImmutable
+    {
+        $value = $row->{$column} ?? null;
+
+        return is_string($value) ? CarbonImmutable::parse($value)->utc()->toDateTimeImmutable() : null;
+    }
+
+    /**
+     * The time now, as the database is given it.
+     */
+    private function now(): string
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc()->format(self::MOMENT_FORMAT);
+    }
+}

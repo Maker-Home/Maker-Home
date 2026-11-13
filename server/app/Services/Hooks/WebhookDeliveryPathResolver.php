@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Hooks;
+
+use App\Contracts\PathRecordResolver;
+use App\Support\Hooks\WebhookDeliveryRecord;
+
+/**
+ * Resolves `webhookDeliveryId` in a path (docs/design.md SEC-10): a delivery of the log, whatever it
+ * stands at, by its public id.
+ */
+final readonly class WebhookDeliveryPathResolver implements PathRecordResolver
+{
+    /**
+     * @param  WebhookDeliveries  $deliveries  The delivery log.
+     */
+    public function __construct(private WebhookDeliveries $deliveries) {}
+
+    /**
+     * The delivery an id names.
+     *
+     * @param  string  $value  The path segment.
+     * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
+     */
+    #[\Override]
+    public function resolve(string $value, array $resolvedBefore): ?WebhookDeliveryRecord
+    {
+        if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+            return null;
+        }
+
+        return $this->deliveries->find($value);
+    }
+}

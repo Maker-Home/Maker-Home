@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Memberships;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Enums\Memberships\PlanTerm;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\People\WritesMoments;
+use App\Services\Memberships\PlanService;
+use App\Support\Memberships\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A kind of membership (docs/design.md MEM-3): its name, its price for one term in minor units of a
+ * currency, its term, how many people it covers, its grace period, whether a membership on it needs an
+ * admin's approval before it starts, and whether the public can buy it. A plan's name is data, never
+ * code. What a plan grants in another part is added with that part. Made and changed only through
+ * {@see PlanService}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $name
+ * @property int $price_amount The price for one term, in minor units.
+ * @property string $price_currency The ISO 4217 code.
+ * @property PlanTerm $term
+ * @property int $people_covered How many people one membership on it covers; more than one is a family plan.
+ * @property int $grace_period_seconds How long past the last paid day a membership is in grace.
+ * @property bool $needs_approval
+ * @property bool $public_can_buy
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('plans')]
+#[Fillable(['name', 'price_amount', 'price_currency', 'term', 'people_covered', 'grace_period_seconds', 'needs_approval', 'public_can_buy'])]
+final class Plan extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /** The length of the day the grace period is counted in. */
+    public const int SECONDS_A_DAY = 86400;
+
+    /**
+     * Each column's audit class.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'name' => AuditClass::Ordinary,
+            'price_amount' => AuditClass::Ordinary,
+            'price_currency' => AuditClass::Ordinary,
+            'term' => AuditClass::Ordinary,
+            'people_covered' => AuditClass::Ordinary,
+            'grace_period_seconds' => AuditClass::Ordinary,
+            'needs_approval' => AuditClass::Ordinary,
+            'public_can_buy' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * The price for one term.
+     */
+    public function price(): Money
+    {
+        return new Money($this->price_amount, $this->price_currency);
+    }
+
+    /**
+     * The grace period in whole days, a part of a day counting as a day: a membership is in grace on
+     * each day that begins before the period ends.
+     */
+    public function graceDays(): int
+    {
+        return intdiv($this->grace_period_seconds + self::SECONDS_A_DAY - 1, self::SECONDS_A_DAY);
+    }
+
+    /**
+     * Whether one membership on it covers a household, not one person alone.
+     */
+    public function isFamilyPlan(): bool
+    {
+        return $this->people_covered > 1;
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'price_amount' => 'integer',
+            'term' => PlanTerm::class,
+            'people_covered' => 'integer',
+            'grace_period_seconds' => 'integer',
+            'needs_approval' => 'boolean',
+            'public_can_buy' => 'boolean',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}
