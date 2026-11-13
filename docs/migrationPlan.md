@@ -92,8 +92,22 @@ The two tests are small and run before any payment work.
 | 2.4 | Run the account inventory, reading only: what is in the Wild Apricot account, and what cannot be got out of it at all. | System admin | MIG-21, W-85 |
 | 2.5 | Choose the path for the cards from the proof's result, one of the three the design sets out. If members must re-enter their cards, this plan is revised. | Treasurer and a second board member | MIG-12, MIG-20 |
 | 2.6 | Write both results into the design and delete the two tests. | Project lead, developer | MIG-10, MIG-21 |
-| 2.7 | Legacy PayPal subscribers. From the account inventory, name the Wild Apricot field that holds each one's PayPal subscription value, and check it against the PayPal payments on record. Read the legacy program that passes PayPal's notifications to Wild Apricot. Count the live subscriptions in the PayPal account and compare them with the field. Write the result into the design with the others. | System admin, treasurer | MIG-33 to MIG-35, W-104 |
+| 2.7 | Legacy PayPal subscribers. The fields that hold each one's PayPal subscription id and PayPal address are named (step 2.9). From the account inventory, confirm them, and check the subscription id against the PayPal payments on record. Read the legacy program that passes PayPal's notifications to Wild Apricot. Count the live subscriptions in the PayPal account and compare them with the field. Write the result into the design with the others. | System admin, treasurer | MIG-33 to MIG-35, W-104 |
 | 2.8 | Sales tax. From the account inventory, find whether tax is charged in Wild Apricot today, on which kinds of invoice and at what rates. The treasurer's accountant confirms what should be taxed in the member system. | Treasurer | MIG-40, PAY-72; question 56 |
+| 2.9 | The fields the hackerspace keeps on each contact for its other systems (D193, MIG-2). The table below names them. From the account inventory, confirm each name, how many contacts fill it and the shape of its values, and write them into the import's field map. | System admin, project lead | MIG-2, MIG-21 |
+
+The fields of step 2.9, as the project lead named them. Each is to confirm with the account inventory.
+
+| Field in Wild Apricot | What it holds | Where it goes in the member system |
+|---|---|---|
+| `primary_hidcardno` | The member's access card number, as the card system knows it | The person's access card, when the doors move (stage 7) |
+| `primary_memberid` | The member's id. What uses it today is to confirm | To confirm |
+| `secondary_hidcardno` | The access card number of a second cardholder on the same membership | That person's access card (stage 7). How the second cardholder is on record is to confirm |
+| `secondary_memberid` | The second cardholder's member id | To confirm |
+| `meetupid` | The member's id at Meetup | Kept with the person, to match who came to an event that was listed there (stage 5) |
+| `slackid` | The id of the member's Slack account | The person's chat account, tied by the import. Matching by email address serves a member with none (step 6.6) |
+| `Paypal Email` | The address of the PayPal account a legacy subscriber pays from | Matches a legacy PayPal payment to its member where the subscription id does not (step 2.7) |
+| `Paypal Subscription ID` | The id of a legacy subscriber's PayPal subscription | The tie between a PayPal payment and its member (step 2.7) |
 
 ### Stage 3. The mirror
 
@@ -254,7 +268,7 @@ The middle column says how far the design itself is sure.
 | Revoking Wild Apricot's authorization breaks the saved cards | Unknown. The documents say only that it can be revoked | AffiniPay's written answer first; revoked last, after a clean cycle (MIG-11, MIG-18) |
 | Wild Apricot's authorization stays on the AffiniPay account long after billing has moved | It cannot be revoked while Wild Apricot takes class fees through it (MIG-18; to confirm; gap 33) | One biller for each membership (MIG-14); month end reconciled across both systems (step 4.18); the way back stays open for as long (MIG-16) |
 | Cards cannot be matched to members | By its documentation Wild Apricot holds no link to the saved card, which the account inventory confirms for this account (MIG-13, MIG-21) | Cards are matched from the payment side, and no switch starts with a row unexplained (MIG-13); gap 9 |
-| A legacy PayPal payment is recorded against nobody, or against the wrong member | The field that ties a subscription to its member is not yet identified, and some members are matched by email today | The inventory names and checks the field (MIG-33). The email fallback acts only when exactly one person has the payer's address, and a payment that matches nobody, or more than one person, is held for the treasurer's role to assign (PAY-55). Matches made by email are listed in a report (PAY-60) |
+| A legacy PayPal payment is recorded against nobody, or against the wrong member | The field that ties a subscription to its member is named and not yet checked against the account (step 2.9), and some members are matched by email today | The inventory names and checks the field (MIG-33). The email fallback acts only when exactly one person has the payer's address, and a payment that matches nobody, or more than one person, is held for the treasurer's role to assign (PAY-55). Matches made by email are listed in a report (PAY-60) |
 | PayPal goes on sending to the legacy program's old address | Not documented whether the address an existing subscription notifies can be changed | The old address keeps answering for as long as any subscription calls it (MIG-38) |
 | A yearly member's card fails long after the way back has closed | Accepted. It cannot be proven sooner by a charge | Told ahead and asked to check their card (MIG-17, PAY-20); gap 8 |
 | The import announces itself to members: notifications, Slack posts, duplicate listings | An import writes no hook, so nothing follows from it (MIG-22; gap 1) | Step 3.6 keeps the member system silent while it mirrors |
