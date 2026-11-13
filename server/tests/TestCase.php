@@ -78,6 +78,10 @@ abstract class TestCase extends LaravelTestCase
             if ($this->app->make(MigrationWindow::class)->during(static fn (): int => $console->call('migrate', ['--force' => true])) !== 0) {
                 throw new \RuntimeException('The run database did not migrate: '.$console->output());
             }
+            // Migrating made services with the real collaborators, which a test then puts fakes in place
+            // of; the test is given an application that has made none yet, as every later test is.
+            $this->refreshApplication();
+            $this->app->make(Kernel::class)->rerouteSymfonyCommandEvents();
         }
     }
 

@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Imports;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Imports\ImportRunState;
+use App\Jobs\Imports\RunImport;
+use App\Models\Imports\ImportLink;
+use App\Models\Imports\ImportRun;
+use App\Models\People\Person;
+use App\Services\Imports\ImportEngine;
+use App\Support\Imports\ImportFields;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The five operations of the imports tag (docs/design.md MIG-2, MIG-3, MIG-29), each through the whole
+ * API layer: answered as declared and never stored along the way; an undeclared field refused; an id
+ * that names nothing, or a person the caller does not reach, answered as not found alike; and what each
+ * declares refused.
+ */
+final class ImportOperationsTest extends ImportsTestCase
+{
+    /** The fields of a run, in order. */
+    private const array RUN_FIELDS = ['id', 'providerId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount'];
+
+    public function test_a_run_is_started_as_a_dry_run_by_default_handed_to_a_worker_and_answered_as_declared(): void
+    {
+        $source = $this->source();
+        [$adminId, $as] = $this->signedIn([Permission::SystemImportRun, Permission::SystemImportView]);
+        $this->held->hold($source->name(), self::personRecord('o1', 'Kelp Sample'), self::personRecord('o2', ''));
+        $jobs = $this->rows('jobs');
+
+        $response = $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value], $as);
+
+        $response->assertStatus(202);
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $this->assertSame(self::RUN_FIELDS, array_keys((array) $response->json()));
+        $response->assertJsonPath('providerId', $source->id->value)->assertJsonPath('dryRun', true)->assertJsonPath('state', 'waiting')
+            ->assertJsonPath('startedByPersonId', $adminId->value)->assertJsonPath('personId', null)->assertJsonPath('startedAt', null)->assertJsonPath('comparison', []);
+        $this->assertSame($jobs + 1, $this->rows('jobs'), 'The run is pushed to the job queue with it.');
+        $runId = (string) $response->json('id');
+        $job = unserialize((string) json_decode((string) DB::table('jobs')->orderByDesc('id')->value('payload'), true)['data']['command']);
+        $this->assertInstanceOf(RunImport::class, $job);
+        $this->assertSame($runId, $job->importRunId);
+
+        $this->app->call([$job, 'handle']);
+        $read = $this->callOperation('GET', '/api/v1/importRuns/'.$runId, headers: $as);
+
+        $read->assertStatus(200)->assertJsonPath('state', 'finished')->assertJsonPath('unplacedCount', 1)->assertJsonPath('possibleDuplicateCount', 0)
+            ->assertJsonPath('comparison.0', ['measure' => 'people', 'source' => 2, 'here' => 1]);
+        $this->assertSame('no-store', $read->headers->get('Cache-Control'));
+        $this->assertSame(0, $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->count(), 'A dry run writes nothing.');
+
+        $real = $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value, 'dryRun' => false], $as);
+        $real->assertStatus(202)->assertJsonPath('dryRun', false);
+    }
+
+    public function test_starting_refuses_an_undeclared_field_a_source_not_in_use_and_a_second_run_at_once(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemImportRun]);
+        $runs = $this->rows('import_runs');
+
+        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value, 'personId' => $this->ids->next()->value], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['personId']]]);
+        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value, 'dryRun' => 'no'], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dryRun']]]);
+        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $this->ids->next()->value], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['providerId']]]);
+        $this->assertSame($runs, $this->rows('import_runs'));
+
+        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value], $as)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
+        $this->assertSame($runs + 1, $this->rows('import_runs'));
+    }
+
+    public function test_the_runs_are_listed_newest_first_by_source_and_by_state_and_paged(): void
+    {
+        $source = $this->source();
+        $other = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemImportView]);
+        $first = $this->importFrom($source, true);
+        $second = $this->importFrom($source, true);
+        $this->importFrom($other, true);
+        $waiting = $this->runs()->start($source, true, null, null, false);
+        $this->assertInstanceOf(ImportRun::class, $waiting);
+
+        $page = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value.'&state=finished&limit=1', headers: $as);
+
+        $page->assertStatus(200);
+        $this->assertSame('no-store', $page->headers->get('Cache-Control'));
+        $this->assertSame(['items', 'nextCursor'], array_keys((array) $page->json()));
+        $page->assertJsonPath('items.0.id', $second->public_id);
+        $this->assertSame(self::RUN_FIELDS, array_keys((array) $page->json('items.0')));
+        $next = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value.'&state=finished&limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $as);
+        $next->assertStatus(200)->assertJsonPath('items.0.id', $first->public_id)->assertJsonCount(1, 'items');
+        $waitingOnly = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value.'&state=waiting', headers: $as);
+        $waitingOnly->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.state', ImportRunState::Waiting->value);
+
+        $this->callOperation('GET', '/api/v1/importRuns?state=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
+        $this->callOperation('GET', '/api/v1/importRuns?kind=people', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['kind']]]);
+        $this->callOperation('GET', '/api/v1/importRuns?cursor=not-one', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+    }
+
+    public function test_a_run_and_what_it_could_not_place_are_read_and_an_unknown_run_is_not_found(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemImportView]);
+        $this->held->hold($source->name(), self::personRecord('u1', ''), self::personRecord('u2', 'Lark Sample', [ImportFields::DATE_OF_BIRTH => 'the thirty-first']), self::personRecord('u3', 'Moss Sample'));
+        $run = $this->importFrom($source, true);
+
+        $read = $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id, headers: $as);
+        $first = $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id.'/unplacedRecords?limit=1', headers: $as);
+
+        $read->assertStatus(200)->assertJsonPath('id', $run->public_id)->assertJsonPath('unplacedCount', 2)->assertJsonPath('dryRun', true);
+        $first->assertStatus(200)->assertJsonPath('items.0', ['kind' => 'people', 'sourceReference' => 'u1', 'reason' => 'It has no name.']);
+        $this->assertSame('no-store', $first->headers->get('Cache-Control'));
+        $second = $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id.'/unplacedRecords?cursor='.urlencode((string) $first->json('nextCursor')), headers: $as);
+        $second->assertStatus(200)->assertJsonPath('items.0.reason', 'Its day of birth is not a day.')->assertJsonPath('nextCursor', null);
+
+        $unknown = $this->ids->next()->value;
+        $this->callOperation('GET', '/api/v1/importRuns/'.$unknown, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/importRuns/'.$unknown.'/unplacedRecords', headers: $as)->assertStatus(404);
+        $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id.'?fields=all', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['fields']]]);
+        $this->callOperation('GET', '/api/v1/importRuns/'.$run->public_id.'/unplacedRecords?kind=people', headers: $as)->assertStatus(400);
+    }
+
+    public function test_one_person_is_refreshed_and_another_persons_id_is_answered_as_not_found(): void
+    {
+        $source = $this->source();
+        [$adminId, $as] = $this->signedIn([Permission::MembersPersonRefresh]);
+        $this->held->hold($source->name(), self::personRecord('w1', 'Nova Sample'));
+        $this->importFrom($source);
+        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('source_reference', 'w1')->sole();
+        $nova = $this->stored(Person::class)->whereKey($link->localId())->sole();
+        $fromNowhere = $this->people->person();
+        $this->permissions->reach($adminId, $nova->public_id, $fromNowhere->public_id);
+        [, $otherAdmin] = $this->signedIn([Permission::MembersPersonRefresh]);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('w1', 'Nova Renamed'));
+
+        $response = $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', null, $as);
+
+        $response->assertStatus(202)->assertJsonPath('personId', $nova->public_id)->assertJsonPath('dryRun', false)->assertJsonPath('state', 'waiting');
+        $this->assertSame('no-store', $response->headers->get('Cache-Control'));
+        $this->app->make(ImportEngine::class)->run((string) $response->json('id'));
+        $this->assertSame('Nova Renamed', $this->stored(Person::class)->whereKey($nova->id)->sole()->name);
+        $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', null, $as)->assertStatus(202);
+        $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', null, $as)->assertStatus(409)->assertJsonPath('error.code', 'runInProgress');
+
+        $notTheirs = $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', null, $otherAdmin);
+        $missing = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/importRefreshes', null, $otherAdmin);
+        $notTheirs->assertStatus(404);
+        $missing->assertStatus(404);
+        $this->assertSame($missing->getContent(), $notTheirs->getContent(), 'Another person\'s id is answered as one that names nothing.');
+        $this->callOperation('POST', '/api/v1/people/'.$fromNowhere->public_id.'/importRefreshes', null, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('POST', '/api/v1/people/'.$nova->public_id.'/importRefreshes', ['dryRun' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dryRun']]]);
+    }
+
+    public function test_each_operation_refuses_what_its_declarations_refuse(): void
+    {
+        $source = $this->source();
+        $run = $this->importFrom($source, true);
+        $person = $this->people->person();
+        [, $without] = $this->signedIn();
+        [$memberId, $personal] = $this->signedIn([Permission::SystemImportView, Permission::SystemImportRun, Permission::MembersPersonRefresh], TokenScope::PersonalToken);
+        $this->permissions->reach($memberId, $person->public_id);
+        $calls = [
+            ['GET', '/api/v1/importRuns', null],
+            ['POST', '/api/v1/importRuns', ['providerId' => $source->id->value]],
+            ['GET', '/api/v1/importRuns/'.$run->public_id, null],
+            ['GET', '/api/v1/importRuns/'.$run->public_id.'/unplacedRecords', null],
+            ['POST', '/api/v1/people/'.$person->public_id.'/importRefreshes', null],
+        ];
+
+        foreach ($calls as [$method, $uri, $body]) {
+            $this->callOperation($method, $uri, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+            $this->callOperation($method, $uri, $body, $without)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+            $this->callOperation($method, $uri, $body, $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        }
+    }
+}

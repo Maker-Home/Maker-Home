@@ -42,8 +42,8 @@ final class HouseholdServiceTest extends PeopleTestCase
         $other = $this->households->create($this->fixture->person());
         $this->assertInstanceOf(Household::class, $other);
 
-        $this->assertRefused(RefusalCode::StillDependedOn, $this->households->add($other, $adult));
-        $this->assertRefused(RefusalCode::StillDependedOn, $this->households->create($adult));
+        $this->assertRefused(RefusalCode::HouseholdConflict, $this->households->add($other, $adult));
+        $this->assertRefused(RefusalCode::HouseholdConflict, $this->households->create($adult));
         $this->assertTrue($this->households->add($household, $adult));
         $this->assertSame($household->id, $this->households->of($adult)?->id);
     }

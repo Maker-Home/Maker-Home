@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\People;
+
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
+use App\Http\Requests\People\MergePeopleRequest;
+use App\Http\Resources\People\Person;
+use App\Models\People\Person as PersonRecord;
+use App\Services\People\PersonViews;
+use App\Support\Api\Caller;
+use App\Support\People\MergeReference;
+use App\Support\Refusal;
+
+/**
+ * Merge two records where neither has a sign-in (docs/design.md MEM-14): the record named in the body
+ * goes into the one in the path, and both histories stay. Where either has a sign-in the merge is
+ * refused with `signInOnRecord`, since it belongs to mergePeopleWithSignIn, a system admin's, with a
+ * fresh proof.
+ */
+final readonly class MergePeople
+{
+    /**
+     * @param  PersonRecords  $people  Finds the record merged.
+     * @param  PersonMerger  $merger  Merges.
+     * @param  PersonViews  $views  Reads what the answer says.
+     */
+    public function __construct(
+        private PersonRecords $people,
+        private PersonMerger $merger,
+        private PersonViews $views,
+    ) {}
+
+    /**
+     * Merge them.
+     *
+     * @param  MergePeopleRequest  $request  The record merged.
+     * @param  PersonRecord  $personId  The record kept.
+     * @return Person|Refusal The record kept, or a refusal: `unknownReference` for a record merged that
+     *                        cannot be found, `sameRecord`, `signInOnRecord`, or `householdConflict` when
+     *                        the two are in different households.
+     */
+    public function __invoke(MergePeopleRequest $request, PersonRecord $personId): Person|Refusal
+    {
+        $merged = $this->people->find($request->mergedPersonId());
+        if ($merged === null) {
+            return MergeReference::unknown('mergedPersonId');
+        }
+        $kept = $this->merger->merge($personId, $merged);
+        if ($kept instanceof Refusal) {
+            return $kept;
+        }
+
+        return Person::of($this->views->of($kept, Caller::of($request)));
+    }
+}

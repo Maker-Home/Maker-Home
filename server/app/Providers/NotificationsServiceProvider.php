@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Capabilities\DeliveryReports;
+use App\Contracts\Notifications\ChatAccounts;
+use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\NotificationPreferences;
+use App\Contracts\Notifications\Notifier;
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\ChatAccounts as PeopleChatAccounts;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Listeners\Notifications\SendHookNotifications;
+use App\Services\Notifications\CatalogueNotifier;
+use App\Services\Notifications\ChatAccountPoints;
+use App\Services\Notifications\ChatAccountService;
+use App\Services\Notifications\DefaultNotificationPreferences;
+use App\Services\Notifications\DeliveryReportService;
+use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\NotificationPathResolver;
+use App\Services\Notifications\NotificationReferenceHolder;
+use App\Support\Api\PathRecords;
+use App\Support\Contract\PathParameterSchemas;
+use App\Support\Hooks\HookListeners;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationSettings;
+use App\Support\Notifications\SecurityNotices;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The notifications part (docs/design.md section 14, NTF-1 to NTF-9, MSG-1, MSG-2, MSG-6, MSG-8, SLK-2,
+ * SLK-9): the catalogue of notifications, sending them on Laravel's notification system, the record of
+ * every message, the do-not-send list and the taker of delivery reports, and people's chat accounts.
+ *
+ * A part declares its notifications in its own service provider's `boot()`:
+ *
+ *     $this->app->make(NotificationCatalogue::class)->declare(new NotificationEntry(...));
+ *
+ * Here the security notices and the merge notice are declared, the part's contracts bound (the taker of
+ * delivery reports in place of the stand-in the integrations part leaves, and the people part's reader of
+ * chat accounts in place of its stand-in), the cap declared,
+ * `notificationKey` resolved and described, the part's references to people moved by a merge, and,
+ * once every part has booted, the part's listener registered for every hook a notification names.
+ */
+final class NotificationsServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the catalogue and the part's contracts.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(NotificationCatalogue::class);
+        $this->app->singleton(NotificationPreferences::class, DefaultNotificationPreferences::class);
+        $this->app->singleton(Notifier::class, CatalogueNotifier::class);
+        $this->app->singleton(DoNotSend::class, DoNotSendList::class);
+        $this->app->singleton(ChatAccounts::class, ChatAccountService::class);
+        $this->app->singleton(PeopleChatAccounts::class, ChatAccountPoints::class);
+        $this->app->singleton(DeliveryReports::class, DeliveryReportService::class);
+    }
+
+    /**
+     * Declare the setting, the path parameter and the notices; register the holder of references and,
+     * once every part has booted, the listener.
+     */
+    public function boot(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (NotificationSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $this->app->make(SettingChecks::class)->add(NotificationSettings::OPTIONAL_PER_DAY, SettingChecks::atLeast(1));
+
+        $this->app->make(PathRecords::class)->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
+        $this->app->make(PathParameterSchemas::class)->declare(
+            'notificationKey',
+            'The notification\'s key in the catalogue of notifications.',
+            pattern: trim(NotificationEntry::KEY_PATTERN, '/'),
+            maxLength: NotificationEntry::KEY_MAX_LENGTH,
+        );
+
+        $catalogue = $this->app->make(NotificationCatalogue::class);
+        foreach (SecurityNotices::entries() as $entry) {
+            $catalogue->declare($entry);
+        }
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NotificationReferenceHolder::class));
+
+        $this->app->booted(function (): void {
+            $listeners = $this->app->make(HookListeners::class);
+            foreach ($this->app->make(NotificationCatalogue::class)->hooks() as $hook) {
+                $listeners->listen($hook, SendHookNotifications::class);
+            }
+        });
+    }
+}

@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Notifications;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Models\People\Person;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Integrations\InstalledProvider;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * The permission function for the notifications part's tests: the test says which permissions a person
+ * holds and which people they reach beyond themselves. A notification of the catalogue and a provider are
+ * anyone's who passed the operation's permission; a person is their own and the test's named ones. A
+ * person sees every field of themselves and of the people they reach, and nothing of anyone else.
+ */
+final class NotificationsPermissions implements PermissionAnswer
+{
+    /** @var array<string, list<Permission>> A person's id to what they hold. */
+    private array $held = [];
+
+    /** @var array<string, list<string>> A person's id to the public ids of the people they reach. */
+    private array $reached = [];
+
+    /**
+     * Give a person permissions.
+     *
+     * @param  PublicId  $personId  The person.
+     * @param  Permission  ...$permissions  The permissions.
+     */
+    public function hold(PublicId $personId, Permission ...$permissions): void
+    {
+        foreach ($permissions as $permission) {
+            $this->held[$personId->value][] = $permission;
+        }
+    }
+
+    /**
+     * Let a person reach other people.
+     *
+     * @param  PublicId  $personId  The person.
+     * @param  string  ...$personIds  The public ids of the people.
+     */
+    public function reach(PublicId $personId, string ...$personIds): void
+    {
+        foreach ($personIds as $reached) {
+            $this->reached[$personId->value][] = $reached;
+        }
+    }
+
+    /**
+     * Whether the caller's person holds the permission.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is required.
+     */
+    #[\Override]
+    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    {
+        return in_array($permission, $this->held[$caller->personId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+    }
+
+    /**
+     * Whether the caller reaches the record.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is required.
+     * @param  object  $record  The record the path named.
+     */
+    #[\Override]
+    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    {
+        if ($record instanceof NotificationEntry || $record instanceof InstalledProvider) {
+            return true;
+        }
+        $callerId = $caller->personId->value ?? '';
+
+        return $record instanceof Person && ($record->public_id === $callerId || in_array($record->public_id, $this->reached[$callerId] ?? [], true));
+    }
+
+    /**
+     * Whether the caller was given the permission, as this fake gives every permission it holds.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    {
+        return $this->forOperation($caller, $permission) === true;
+    }
+
+    /**
+     * Every field of themselves and of the people they reach.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  Whose fields.
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function visibleClasses(Caller $caller, PublicId $personId): array
+    {
+        $callerId = $caller->personId->value ?? '';
+
+        return $callerId === $personId->value || in_array($personId->value, $this->reached[$callerId] ?? [], true) ? VisibilityClass::cases() : [];
+    }
+}

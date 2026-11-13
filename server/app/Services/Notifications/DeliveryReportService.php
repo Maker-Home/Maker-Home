@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Notifications;
+
+use App\Contracts\Capabilities\DeliveryReport;
+use App\Contracts\Capabilities\DeliveryReports;
+use App\Contracts\HookAnnouncer;
+use App\Enums\Catalogue\HookName;
+use App\Enums\Integrations\DeliveryReportKind;
+use App\Enums\Notifications\MessageState;
+use App\Enums\People\NotWorkingReason;
+use App\Models\People\Person;
+use Illuminate\Database\ConnectionInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * What a bounce or a complaint means (docs/design.md MSG-6, NTF-6): the core's taker of the delivery
+ * reports a transport hears of, in one transaction.
+ *
+ * The message the report names is marked bounced or complained, and `message.bounced` or
+ * `message.complained` is announced about it. A complaint, and a bounce the transport says is for good,
+ * put the address on the do-not-send list, which every later send obeys, so the next channel is tried;
+ * a passing bounce marks the message and lists nothing. A report of a message unknown here still lists
+ * the address it names. Taking the same report again changes nothing and announces nothing.
+ */
+final readonly class DeliveryReportService implements DeliveryReports
+{
+    /**
+     * @param  ConnectionInterface  $database  The report's transaction.
+     * @param  MessageRecords  $records  The messages.
+     * @param  DoNotSendList  $doNotSend  The do-not-send list.
+     * @param  HookAnnouncer  $hooks  Announces what happened to the message.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private MessageRecords $records,
+        private DoNotSendList $doNotSend,
+        private HookAnnouncer $hooks,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Take one report.
+     *
+     * @param  DeliveryReport  $report  The report.
+     */
+    #[\Override]
+    public function record(DeliveryReport $report): true
+    {
+        return $this->database->transaction(function () use ($report): true {
+            $complained = $report->kind === DeliveryReportKind::Complained;
+            $state = $complained ? MessageState::Complained : MessageState::Bounced;
+            $message = $this->records->lockByProviderMessageId($report->providerMessageId);
+            if ($message !== null && ! in_array($message->state, [MessageState::Bounced, MessageState::Complained], true)) {
+                $this->records->markReported($message, $state);
+                $personId = $message->person_id === null ? null : Person::query()->whereKey($message->person_id)->value('public_id');
+                $this->hooks->announce($complained ? HookName::MessageComplained : HookName::MessageBounced, [
+                    'messageId' => $message->public_id,
+                    'personId' => is_string($personId) ? $personId : null,
+                    'notificationKey' => $message->notification_key,
+                    'channel' => $message->channel->value,
+                    'permanent' => $complained || $report->permanent,
+                ]);
+            }
+            if ($complained || $report->permanent) {
+                $listed = $this->doNotSend->add($report->address, $complained ? NotWorkingReason::Complained : NotWorkingReason::Bounced, $message);
+                if ($listed) {
+                    $this->log->info('Address put on the do-not-send list', ['messageId' => $message?->public_id, 'kind' => $report->kind->value]);
+                }
+            }
+
+            return true;
+        });
+    }
+}

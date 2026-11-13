@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Messages;
+
+use App\Http\Requests\Messages\ChangeNotificationRequest;
+use App\Http\Resources\Messages\Notification;
+use App\Services\Notifications\NotificationWordings;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Refusal;
+
+/**
+ * Change a notification's wording on one or more channels, and the shared places it is posted to
+ * (docs/design.md NTF-1, SLK-5, SLK-9), with a recent fresh proof. Nothing personal is addressed to a
+ * shared place: a notification that tells people takes none.
+ */
+final readonly class ChangeNotification
+{
+    /**
+     * @param  NotificationWordings  $wordings  The wording and the shared places.
+     */
+    public function __construct(private NotificationWordings $wordings) {}
+
+    /**
+     * Change it.
+     *
+     * @param  ChangeNotificationRequest  $request  The wording and the places.
+     * @param  NotificationEntry  $notificationKey  The notification the path named.
+     * @return Notification|Refusal A refusal with code `malformed` for wording the notification cannot
+     *                              take or a shared place for one that tells people; `unknownReference`
+     *                              for a place at no transport that posts to one.
+     */
+    public function __invoke(ChangeNotificationRequest $request, NotificationEntry $notificationKey): Notification|Refusal
+    {
+        $changed = $this->wordings->change($notificationKey, $request->wordings(), $request->sharedPlaces());
+        if ($changed instanceof Refusal) {
+            return $changed;
+        }
+
+        return Notification::of($notificationKey, $this->wordings->wordingsOf($notificationKey), $this->wordings->sharedPlacesOf($notificationKey));
+    }
+}

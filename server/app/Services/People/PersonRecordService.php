@@ -30,9 +30,16 @@ use Illuminate\Database\ConnectionInterface;
  * and its reason for not working, which belonged to the old address. Every change first reads the
  * person's row under a lock: a person merged into another is not written to ({@see RecordGone}), and
  * two changes of one person's points take turns, so neither breaks the one-point-for-messages index.
+ * Each change is announced once, naming the person's fields that changed as the API names them.
  */
 final readonly class PersonRecordService implements PersonRecords
 {
+    /** @var list<string> The person's columns that hold the postal address, the API's `postalAddress`. */
+    private const array POSTAL_COLUMNS = ['postal_line_1', 'postal_line_2', 'postal_line_3', 'postal_city', 'postal_region', 'postal_code', 'postal_country'];
+
+    /** @var list<string> The person's columns that hold the emergency contact, the API's `emergencyContact`. */
+    private const array EMERGENCY_CONTACT_COLUMNS = ['emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship'];
+
     /**
      * @param  ConnectionInterface  $database  The transaction every write runs in.
      * @param  HookAnnouncer  $hooks  Announces each change.
@@ -97,21 +104,30 @@ final readonly class PersonRecordService implements PersonRecords
     {
         return $this->database->transaction(function () use ($person, $change): Person {
             $this->standing->hold($person);
-            $emailChanged = $change->changesEmail && $this->setMessagePoint($person, ContactPointKind::Email, $change->email);
-            $phoneChanged = $change->changesPhone && $this->setMessagePoint($person, ContactPointKind::Phone, $change->phone);
-            $changed = $emailChanged || $phoneChanged;
+            $changed = [];
+            if ($change->changesEmail && $this->setMessagePoint($person, ContactPointKind::Email, $change->email)) {
+                $changed[] = 'email';
+            }
+            if ($change->changesPhone && $this->setMessagePoint($person, ContactPointKind::Phone, $change->phone)) {
+                $changed[] = 'phone';
+            }
             if ($change->changesPostalAddress) {
                 $this->fillPostalAddress($person, $change->postalAddress);
+                if ($person->isDirty(self::POSTAL_COLUMNS)) {
+                    $changed[] = 'postalAddress';
+                }
             }
             if ($change->changesEmergencyContact) {
                 $this->fillEmergencyContact($person, $change->emergencyContact);
+                if ($person->isDirty(self::EMERGENCY_CONTACT_COLUMNS)) {
+                    $changed[] = 'emergencyContact';
+                }
             }
             if ($person->isDirty()) {
                 $person->save();
-                $changed = true;
             }
-            if ($changed) {
-                $this->hooks->announce(HookName::PersonUpdated, ['personId' => $person->publicId()->value]);
+            if ($changed !== []) {
+                $this->hooks->announce(HookName::PersonUpdated, ['personId' => $person->publicId()->value], $changed);
             }
 
             return $person;
@@ -129,7 +145,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function correctName(Person $person, string $name): Person
     {
-        return $this->correct($person, 'name', $name);
+        return $this->correct($person, 'name', 'name', $name);
     }
 
     /**
@@ -143,7 +159,7 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function correctDateOfBirth(Person $person, ?\DateTimeImmutable $dateOfBirth): Person
     {
-        return $this->correct($person, 'date_of_birth', $dateOfBirth?->format('Y-m-d'));
+        return $this->correct($person, 'date_of_birth', 'dateOfBirth', $dateOfBirth?->format('Y-m-d'));
     }
 
     /**
@@ -185,16 +201,17 @@ final readonly class PersonRecordService implements PersonRecords
      *
      * @param  Person  $person  The person.
      * @param  string  $column  `name` or `date_of_birth`.
+     * @param  string  $field  The API's name of that column, which the hook names as changed.
      * @param  ?string  $value  Its new value.
      */
-    private function correct(Person $person, string $column, ?string $value): Person
+    private function correct(Person $person, string $column, string $field, ?string $value): Person
     {
-        return $this->database->transaction(function () use ($person, $column, $value): Person {
+        return $this->database->transaction(function () use ($person, $column, $field, $value): Person {
             $this->standing->hold($person);
             $person->setAttribute($column, $value);
             if ($person->isDirty()) {
                 $person->save();
-                $this->hooks->announce(HookName::PersonUpdated, ['personId' => $person->publicId()->value]);
+                $this->hooks->announce(HookName::PersonUpdated, ['personId' => $person->publicId()->value], [$field]);
             }
 
             return $person;

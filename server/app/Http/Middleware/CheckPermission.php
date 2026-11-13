@@ -22,11 +22,21 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Declared on a route as `CheckPermission::using(Permission::MembersPersonView)`, or
  * `CheckPermission::public()`.
+ *
+ * An operation whose path names no record, and whose permission a relationship could give (the
+ * permission's catalogue row names one), is asked once more after the path is resolved
+ * ({@see CheckRecordPermission}): whether the caller holds the permission for every record, which a
+ * relationship never gives. An operation that acts only on the caller's own records, such as the token
+ * in use, says so instead, in the one way there is: `CheckPermission::ownRecords(Permission::MembersSignInOwn)`.
+ * Only a permission that the relationship `own` gives may be declared so.
  */
 final readonly class CheckPermission
 {
     /** The declaration's value for a public operation. */
     public const string PUBLIC = 'public';
+
+    /** The declaration's second value for an operation that acts only on the caller's own records. */
+    public const string OWN_RECORDS = 'ownRecords';
 
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
@@ -44,6 +54,17 @@ final readonly class CheckPermission
     }
 
     /**
+     * The declaration of the permission a route requires, for an operation whose path names no record
+     * because it acts only on the caller's own: the token in use, the caller's own sign-in session.
+     *
+     * @param  Permission  $permission  The permission, one the relationship `own` gives.
+     */
+    public static function ownRecords(Permission $permission): string
+    {
+        return self::class.':'.$permission->value.','.self::OWN_RECORDS;
+    }
+
+    /**
      * The declaration of a public operation.
      */
     public static function public(): string
@@ -57,8 +78,10 @@ final readonly class CheckPermission
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      * @param  string  $permission  The permission's key, or `public`.
+     * @param  string  $reach  `ownRecords` for an operation on the caller's own records alone; read by
+     *                         the step for records, not here.
      */
-    public function handle(Request $request, Closure $next, string $permission): Response
+    public function handle(Request $request, Closure $next, string $permission, string $reach = ''): Response
     {
         if ($permission === self::PUBLIC) {
             return $next($request);

@@ -19,6 +19,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Models\Permissions\Role;
 use App\Services\Contract\CatalogueBlock;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -53,6 +54,9 @@ use App\Support\Refusal;
  *   later phase, and are answered here then.
  *
  * Nothing is allowed by default (PRM-1): a permission no role, relationship or key gives is refused.
+ *
+ * Each yes that a role gives stamps when that holding was last used ({@see RoleUses}, PRM-8), at most
+ * once an hour for a holding; the stamp is written beside the answer and never read by it.
  */
 final readonly class PermissionFunction implements PermissionAnswer
 {
@@ -65,6 +69,7 @@ final readonly class PermissionFunction implements PermissionAnswer
      * @param  KeyPermissions  $keys  What a key was given.
      * @param  RolePowers  $powers  Whether a role's powers are live for a caller.
      * @param  CatalogueBlock  $catalogue  Which permissions are for a person only.
+     * @param  RoleUses  $uses  Stamps a holding each time its role allows something.
      */
     public function __construct(
         private PersonRecords $people,
@@ -75,6 +80,7 @@ final readonly class PermissionFunction implements PermissionAnswer
         private KeyPermissions $keys,
         private RolePowers $powers,
         private CatalogueBlock $catalogue,
+        private RoleUses $uses,
     ) {}
 
     /**
@@ -92,6 +98,8 @@ final readonly class PermissionFunction implements PermissionAnswer
         $held = $this->held($caller);
         $byRole = $held->gives($permission);
         if ($byRole && $this->powers->areLive($caller)) {
+            $this->uses->stamp($caller->personId, $held->rolesGiving($permission));
+
             return true;
         }
         $relationships = $permission->relationships();
@@ -126,7 +134,12 @@ final readonly class PermissionFunction implements PermissionAnswer
             return false;
         }
 
-        return array_intersect(self::values($this->relationshipsTo($caller, $caller->personId, $record)), self::values($through)) !== [];
+        $reached = array_intersect(self::values($this->relationshipsTo($caller, $caller->personId, $record)), self::values($through));
+        if (in_array(Relationship::QueueRole->value, $reached, true)) {
+            $this->uses->stamp($caller->personId, $this->sharedRoles($caller, $record));
+        }
+
+        return $reached !== [];
     }
 
     /**
@@ -171,13 +184,19 @@ final readonly class PermissionFunction implements PermissionAnswer
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.
      */
+    #[\Override]
     public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
     {
         if ($caller->personId === null) {
             return $this->keyHolds($caller, $permission);
         }
+        $held = $this->held($caller);
+        if (! $held->gives($permission) || ! $this->powers->areLive($caller)) {
+            return false;
+        }
+        $this->uses->stamp($caller->personId, $held->rolesGiving($permission));
 
-        return $this->held($caller)->gives($permission) && $this->powers->areLive($caller);
+        return true;
     }
 
     /**
@@ -236,13 +255,27 @@ final readonly class PermissionFunction implements PermissionAnswer
             $subject = Person::query()->whereKey($record->personKey())->first();
             $found = $subject === null ? [] : $this->relationships->between($personId, $subject);
         }
-        if ($record instanceof RoleReachedRecord
-            && array_intersect($this->held($caller)->roleKeys(), $record->roleKeys()) !== []
-            && $this->powers->areLive($caller)) {
+        if ($this->sharedRoles($caller, $record) !== [] && $this->powers->areLive($caller)) {
             $found[] = Relationship::QueueRole;
         }
 
         return $found;
+    }
+
+    /**
+     * The caller's roles that a record given to roles names.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  object  $record  The record.
+     * @return list<Role>
+     */
+    private function sharedRoles(Caller $caller, object $record): array
+    {
+        if (! $record instanceof RoleReachedRecord) {
+            return [];
+        }
+
+        return array_values(array_filter($this->held($caller)->roles, static fn (Role $role): bool => in_array($role->id, $record->roleKeys(), true)));
     }
 
     /**

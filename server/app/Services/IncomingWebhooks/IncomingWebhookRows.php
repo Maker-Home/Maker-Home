@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\IncomingWebhooks;
 
 use App\Contracts\Capabilities\IncomingCall;
-use App\Enums\IncomingWebhooks\IncomingWebhookListedState;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -117,15 +116,15 @@ final readonly class IncomingWebhookRows
      * One page of the log, the newest first.
      *
      * @param  ?int  $providerRecordId  Only this provider's calls; null for every provider's.
-     * @param  ?IncomingWebhookListedState  $state  Only calls in this state.
+     * @param  ?IncomingWebhookState  $state  Only calls in this state.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<IncomingWebhookRow>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(?int $providerRecordId, ?IncomingWebhookListedState $state, PageRequest $page): Page|Refusal
+    public function page(?int $providerRecordId, ?IncomingWebhookState $state, PageRequest $page): Page|Refusal
     {
         $query = $this->store->table(WorkingTable::IncomingWebhooks)->select(self::COLUMNS)
             ->when($providerRecordId !== null, static fn (Builder $query): Builder => $query->where('provider_id', $providerRecordId))
-            ->when($state !== null, static fn (Builder $query): Builder => $query->whereIn('state', array_map(static fn (IncomingWebhookState $one): string => $one->value, $state?->states() ?? [])))
+            ->when($state !== null, static fn (Builder $query): Builder => $query->where('state', $state?->value))
             ->orderByDesc('id');
         $rows = $this->pager->page($query, $page);
         if ($rows instanceof Refusal) {

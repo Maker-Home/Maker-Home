@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Middleware\SignIn;
+
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Api\RefusalResponse;
+use Closure;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The token address answers every refusal in OAuth's own terms (docs/design.md API-14, RFC 6749 section
+ * 5.2), as Passport does for its own: `error` and `error_description`, and never this API's envelope,
+ * which a client of OAuth does not read. A refusal made by the project's own steps in front of Passport,
+ * the rate limit of the class `signIn` above all, is written again in those terms with its status and its
+ * headers kept, so a caller over the limit is answered 429 with `Retry-After` and the error `slow_down`.
+ */
+final readonly class AnswerInOAuthTerms
+{
+    /**
+     * Write a refusal of the steps behind it as OAuth's.
+     *
+     * @param  Request  $request  The request to the token address.
+     * @param  Closure(Request): Response  $next  The rate limit, and Passport's token address.
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = $next($request);
+        if (! $response instanceof RefusalResponse) {
+            return $response;
+        }
+        $answer = new JsonResponse(
+            ['error' => self::errorOf($response->refusal->code), 'error_description' => $response->refusal->devMessage],
+            $response->getStatusCode(),
+        );
+        foreach (['Retry-After', 'Cache-Control'] as $header) {
+            if ($response->headers->has($header)) {
+                $answer->headers->set($header, (string) $response->headers->get($header));
+            }
+        }
+
+        return $answer;
+    }
+
+    /**
+     * OAuth's error code for one of this API's refusals.
+     *
+     * @param  RefusalCode  $code  The refusal's code.
+     */
+    private static function errorOf(RefusalCode $code): string
+    {
+        return match ($code) {
+            RefusalCode::OverLimit => 'slow_down',
+            RefusalCode::Unavailable => 'temporarily_unavailable',
+            RefusalCode::Unexpected => 'server_error',
+            default => 'invalid_request',
+        };
+    }
+}

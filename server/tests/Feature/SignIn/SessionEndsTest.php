@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\People\PersonMerger;
+use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
+use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
@@ -74,6 +76,23 @@ final class SessionEndsTest extends SignInTestCase
 
         $this->assertSame(SignInSessionEnd::SignInAddressChanged, $this->stored($kept['session'])->end_reason, 'A change made for the person ends them all.');
         $this->assertNull($this->stored($personal['session'])->ended_at);
+    }
+
+    public function test_a_person_s_own_change_of_address_names_the_session_it_was_made_in_and_that_one_is_kept(): void
+    {
+        $other = $this->callers->signedIn();
+        $changing = $this->callers->signedIn($other['person']);
+        $signIns = $this->app->make(SignInAddresses::class);
+        $address = 'own-change-'.bin2hex(random_bytes(4)).'@example.org';
+
+        $this->assertSame(SignInAddressOutcome::Changed, $signIns->changeOwn($other['person'], $address, $changing['session']->publicId()));
+        $about = end($this->hooks->announced);
+        $this->assertIsArray($about);
+        $this->assertSame([HookName::SignInAddressChanged, $changing['session']->public_id], [$about[0], $about[1]['signInSessionId'] ?? null]);
+        $this->app->make(EndSessionsOnSignInAddressChange::class)->handle($this->hook(HookName::SignInAddressChanged, $about[1]));
+
+        $this->assertNull($this->stored($changing['session'])->ended_at, 'The session the change was made in is kept.');
+        $this->assertSame(SignInSessionEnd::SignInAddressChanged, $this->stored($other['session'])->end_reason);
     }
 
     public function test_the_address_listener_keeps_no_session_of_another_person(): void

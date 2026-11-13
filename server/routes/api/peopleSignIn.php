@@ -1,0 +1,34 @@
+<?php
+
+/*
+ * The one operation of the signIn tag that the people part answers (docs/design.md MEM-21, D119): a
+ * volunteer changing another person's sign-in address after checking a photo ID. Loaded under /api/v1 in
+ * the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\SignIn\ChangeSignInAddressForPerson;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPerson::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersSignInAddressChangeForAnother),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::RoleHolder),
+    KeepIdempotency::class,
+    AnswerStatus::using(202),
+]);

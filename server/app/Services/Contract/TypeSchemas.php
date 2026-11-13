@@ -7,6 +7,7 @@ namespace App\Services\Contract;
 use App\Contracts\PersonRecordAnswer;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Page;
+use App\Support\Api\RefusalResponse;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\ContractError;
@@ -78,7 +79,8 @@ final readonly class TypeSchemas
         } else {
             throw new ContractError(["{$where} is not declared"]);
         }
-        $names = array_values(array_filter($names, static fn (string $name): bool => $name !== Refusal::class));
+        // A refusal, or a refusal answered with headers of its own (`Retry-After`), is not the answer's body.
+        $names = array_values(array_filter($names, static fn (string $name): bool => $name !== Refusal::class && $name !== RefusalResponse::class));
         if (count($names) !== 1) {
             throw new ContractError(["{$where} names more than one answer besides a refusal"]);
         }

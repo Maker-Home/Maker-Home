@@ -22,6 +22,17 @@ abstract class IncomingWebhooksTestCase extends IntegrationsTestCase
     protected const string SECRET = 'webhook-signing-secret';
 
     /**
+     * Send every call of the test from an address of its own, so the unproven calls one test makes, each
+     * counted against its address as a refused credential, never reach another test's limit.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:2:'.bin2hex(random_bytes(2)).'::'.bin2hex(random_bytes(2))]);
+    }
+
+    /**
      * A provider of the test's own that receives calls, in a state, with its signing secret set.
      *
      * @param  array<string, mixed>  $changes  What differs from the scripted provider's manifest.

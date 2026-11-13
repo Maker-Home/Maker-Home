@@ -192,7 +192,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $this->assertRefused(RefusalCode::UnknownReference, $this->merger->merge($signedIn, $plain, $plain));
         $this->assertRefused(RefusalCode::UnknownReference, $this->merger->merge($plain, $gone));
         $this->assertRefused(RefusalCode::UnknownReference, $this->merger->merge($plain, $other, $stranger));
-        $this->assertRefused(RefusalCode::StillDependedOn, $this->merger->merge($inOne, $inAnother));
+        $this->assertRefused(RefusalCode::HouseholdConflict, $this->merger->merge($inOne, $inAnother));
 
         $this->assertSame([], $this->hooks->announced);
         $this->assertNull($this->fresh($signedIn)->merged_into_person_id);

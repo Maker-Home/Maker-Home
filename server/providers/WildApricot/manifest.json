@@ -1,0 +1,15 @@
+{
+  "name": "WildApricot",
+  "version": "1.0.0",
+  "capability": "importSource",
+  "contractVersion": "1",
+  "class": "Providers\\WildApricot\\WildApricotImportSource",
+  "abilities": ["readsPeople", "readsMemberships"],
+  "settings": [
+    {"key": "apiKey", "type": "text", "secret": true, "description": "The API key of a server application authorized on the account with the read-only access setting."},
+    {"key": "accountId", "type": "integer", "secret": false, "description": "The account's number. Left empty, the account the key's token names is read."},
+    {"key": "fieldMap", "type": "text", "secret": false, "description": "Which of the account's fields give each of the import's, as JSON. Nothing is read until it is set."}
+  ],
+  "leastAuthority": "An authorized server application with the read-only access setting: it reads contacts and membership levels and changes nothing.",
+  "listensTo": []
+}

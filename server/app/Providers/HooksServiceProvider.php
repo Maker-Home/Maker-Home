@@ -9,6 +9,7 @@ use App\Contracts\Hooks\HookListener;
 use App\Contracts\Hooks\HostResolver;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\PathRecordResolver;
+use App\Jobs\Hooks\PurgeHookLog;
 use App\Services\Hooks\CheckedOutboundHttp;
 use App\Services\Hooks\HookFanOut;
 use App\Services\Hooks\HookOutbox;
@@ -17,20 +18,20 @@ use App\Services\Hooks\SystemHostResolver;
 use App\Services\Hooks\WebhookDeliveries;
 use App\Services\Hooks\WebhookDeliveryPathResolver;
 use App\Services\Hooks\WebhookSender;
+use App\Services\Hooks\WebhookSigningSecrets;
 use App\Services\Hooks\WebhookSubscriptionPathResolver;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\OutgoingWebhooks;
 use App\Support\Hooks\HookDeliveryWebhook;
 use App\Support\Hooks\HookListeners;
+use App\Support\Hooks\HookLogSettings;
 use App\Support\Hooks\HookQueue;
 use App\Support\Hooks\OutboundHttpSettings;
-use App\Support\Secrets\Keyring;
 use App\Support\SettingDeclarations;
-use App\Support\Settings\EncryptedColumnCensus;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
-use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -43,8 +44,9 @@ use Illuminate\Support\ServiceProvider;
  *     $this->app->make(HookListeners::class)->listen(HookName::PersonCreated, WelcomeNewPerson::class);
  *
  * Here the announcer, the call out and its resolver are bound, the settings of calls out declared with
- * their checks, `webhookSubscriptionId` and `webhookDeliveryId` resolved, the signing secrets counted for
- * re-encryption, and the delivery to a receiver declared for the contract.
+ * their checks, `webhookSubscriptionId` and `webhookDeliveryId` resolved, the signing secrets registered for
+ * re-encryption, the delivery to a receiver declared for the contract, and the daily purge of the outbox
+ * and the delivery log scheduled, the log kept for the days a setting gives.
  */
 final class HooksServiceProvider extends ServiceProvider
 {
@@ -69,8 +71,8 @@ final class HooksServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings of calls out, resolve the two path ids, count the signing secrets, and declare
-     * the delivery for the contract.
+     * Declare the settings of calls out and of the delivery log, resolve the two path ids, register the
+     * signing secrets, declare the delivery for the contract, and schedule the purge.
      */
     public function boot(): void
     {
@@ -82,6 +84,8 @@ final class HooksServiceProvider extends ServiceProvider
         $checks->add(OutboundHttpSettings::TIMEOUT_SECONDS, SettingChecks::atLeast(1));
         $checks->add(OutboundHttpSettings::MAX_BYTES, SettingChecks::atLeast(1024));
         $checks->add(OutboundHttpSettings::PRIVATE_HOSTS, OutboundHttpSettings::privateHostsCheck());
+        $settings->declare(HookLogSettings::declaration());
+        $checks->add(HookLogSettings::DELIVERY_KEEP_DAYS, SettingChecks::atLeast(1));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('webhookSubscriptionId', fn (): PathRecordResolver => $this->app->make(WebhookSubscriptionPathResolver::class));
@@ -89,12 +93,13 @@ final class HooksServiceProvider extends ServiceProvider
 
         // Once every part has booted, so the settings' own store stays the first the command walks.
         $this->app->booted(function (): void {
-            $this->app->make(ReencryptableStores::class)->add('webhookSigningSecrets', fn (): EncryptedColumnCensus => new EncryptedColumnCensus(
-                'Outgoing webhook signing secrets', 'webhook_subscriptions', 'public_id', 'encrypted_signing_secret',
-                WebhookSubscriptions::purpose(), $this->app->make(Keyring::class), $this->app->make(ConnectionResolverInterface::class),
-            ));
+            $this->app->make(ReencryptableStores::class)->add('webhookSigningSecrets', fn (): WebhookSigningSecrets => $this->app->make(WebhookSigningSecrets::class));
         });
 
         $this->app->make(OutgoingWebhooks::class)->declare(HookDeliveryWebhook::declaration());
+
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(PurgeHookLog::class)->daily();
+        });
     }
 }

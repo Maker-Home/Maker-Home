@@ -10,7 +10,7 @@ use Tests\Support\Integrations\ScriptedProvider;
 
 /**
  * The operation listIncomingWebhooks (docs/design.md INT-9, OPS-13): every stored call, the newest first,
- * by provider and by state, without the bodies; a refused call is listed as failed; it asks for a recent
+ * by provider and by state, without the bodies; a call that was not proven is listed as refused, with why; it asks for a recent
  * fresh proof.
  */
 final class ListIncomingWebhooksTest extends IncomingWebhooksTestCase
@@ -23,16 +23,18 @@ final class ListIncomingWebhooksTest extends IncomingWebhooksTestCase
         [, $as] = $this->person([Permission::SystemIncomingWebhookView]);
 
         $all = $this->callOperation('GET', '/api/v1/incomingWebhooks?providerId='.$provider->id->value, headers: $as);
+        $refused = $this->callOperation('GET', '/api/v1/incomingWebhooks?state=refused&providerId='.$provider->id->value, headers: $as);
         $failed = $this->callOperation('GET', '/api/v1/incomingWebhooks?state=failed&providerId='.$provider->id->value, headers: $as);
         $waiting = $this->callOperation('GET', '/api/v1/incomingWebhooks?state=waiting&providerId='.$provider->id->value, headers: $as);
         $nobody = $this->callOperation('GET', '/api/v1/incomingWebhooks?providerId='.$this->ids->next()->value, headers: $as);
 
-        $all->assertStatus(200)->assertJsonCount(2, 'items')->assertJsonPath('items.0.state', 'failed')->assertJsonPath('items.1.state', 'waiting')
+        $all->assertStatus(200)->assertJsonCount(2, 'items')->assertJsonPath('items.0.state', 'refused')->assertJsonPath('items.1.state', 'waiting')
             ->assertJsonPath('items.1.providerId', $provider->id->value)->assertJsonPath('items.0.lastError', 'Not proven: The signature is not valid.');
         $this->assertArrayNotHasKey('body', (array) $all->json('items.0'));
         $this->assertStringNotContainsString('kept', (string) $all->getContent());
         $this->assertSame('no-store', $all->headers->get('Cache-Control'));
-        $failed->assertJsonCount(1, 'items');
+        $refused->assertJsonCount(1, 'items');
+        $failed->assertJsonCount(0, 'items');
         $waiting->assertJsonCount(1, 'items');
         $nobody->assertStatus(200)->assertJsonCount(0, 'items');
     }
@@ -49,7 +51,7 @@ final class ListIncomingWebhooksTest extends IncomingWebhooksTestCase
         $this->callOperation('GET', '/api/v1/incomingWebhooks')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/incomingWebhooks', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/incomingWebhooks', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/incomingWebhooks?state=refused', headers: $as)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/incomingWebhooks?state=rejected', headers: $as)->assertStatus(400);
         $this->callOperation('GET', '/api/v1/incomingWebhooks?body=1', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['body']]]);
         $this->assertSame('recent', $this->proofs->asked[0][0]->value);
     }

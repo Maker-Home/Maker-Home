@@ -16,7 +16,8 @@ use App\Support\Refusal;
  * It answers from the person's roles, their age band, any exception, their relationship to the record
  * (PRM-15) and the scope of the credential they came with (API-24). The API layer asks it twice for an
  * operation: once for the operation, before any record is looked at, and once for each record named in
- * the path. Laravel's gate hands every `can` to it. Nothing else checks a role, an age, a level, a
+ * the path, or, where the path names none and a relationship could give the permission, once for every
+ * record. Laravel's gate hands every `can` to it. Nothing else checks a role, an age, a level, a
  * relationship or a scope by itself.
  */
 interface PermissionAnswer
@@ -41,6 +42,16 @@ interface PermissionAnswer
      * @param  object  $record  The record a path id was resolved to.
      */
     public function forRecord(Caller $caller, Permission $permission, object $record): bool;
+
+    /**
+     * Whether the caller holds the permission for every record, by a live role or a key's grant, and not
+     * only through a relationship: the question the layer asks of an operation whose path names no
+     * record, such as a list of every role.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What the operation requires.
+     */
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool;
 
     /**
      * The visibility classes of one person's fields that the caller may see (SEC-10).

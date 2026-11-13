@@ -13,8 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Makes the answer for installed providers (docs/design.md INT-2, INT-6, INT-9): each with its settings
- * as an admin may see them, its address for incoming calls and its recent faults. A provider of a
- * capability the API does not name yet is not answered, as one that does not exist.
+ * as an admin may see them, its address for incoming calls and its recent faults.
  */
 final readonly class ProviderAnswers
 {
@@ -30,20 +29,10 @@ final readonly class ProviderAnswers
     ) {}
 
     /**
-     * Whether the API names the provider's capability, and so answers for it.
-     *
-     * @param  InstalledProvider  $provider  The provider.
-     */
-    public static function isListed(InstalledProvider $provider): bool
-    {
-        return $provider->manifest->capability->listed() !== null;
-    }
-
-    /**
      * The answer for one provider.
      *
      * @param  InstalledProvider  $provider  The provider.
-     * @return Provider|Refusal A refusal with code `notFound` for a capability the API does not name yet.
+     * @return Provider|Refusal A refusal with code `notFound` should no answer be made for it.
      */
     public function one(InstalledProvider $provider): Provider|Refusal
     {
@@ -51,7 +40,7 @@ final readonly class ProviderAnswers
     }
 
     /**
-     * The answers for some providers, leaving out any of a capability the API does not name yet.
+     * The answers for some providers.
      *
      * @param  list<InstalledProvider>  $providers  The providers.
      * @return list<Provider>
@@ -61,10 +50,7 @@ final readonly class ProviderAnswers
         $counts = $this->faults->recentCounts();
         $answers = [];
         foreach ($providers as $provider) {
-            $capability = $provider->manifest->capability->listed();
-            if ($capability !== null) {
-                $answers[] = Provider::of($provider, $capability, $this->settings->views($provider), $this->addresses->of($provider), $counts[$provider->recordId ?? 0] ?? 0);
-            }
+            $answers[] = Provider::of($provider, $provider->manifest->capability->listed(), $this->settings->views($provider), $this->addresses->of($provider), $counts[$provider->recordId ?? 0] ?? 0);
         }
 
         return $answers;

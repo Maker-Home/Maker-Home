@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Hooks;
 
-use App\Enums\IncomingWebhooks\IncomingWebhookListedState;
+use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use Illuminate\Validation\Rule;
@@ -27,7 +27,7 @@ final class ListIncomingWebhooksRequest extends ApiRequest
     {
         return [
             'providerId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
-            'state' => ['sometimes', Rule::enum(IncomingWebhookListedState::class)],
+            'state' => ['sometimes', Rule::enum(IncomingWebhookState::class)],
             ...$this->pageRules(),
         ];
     }
@@ -45,10 +45,10 @@ final class ListIncomingWebhooksRequest extends ApiRequest
     /**
      * Only calls in this state; null for every state.
      */
-    public function state(): ?IncomingWebhookListedState
+    public function state(): ?IncomingWebhookState
     {
         $state = $this->validated('state');
 
-        return is_string($state) ? IncomingWebhookListedState::from($state) : null;
+        return is_string($state) ? IncomingWebhookState::from($state) : null;
     }
 }

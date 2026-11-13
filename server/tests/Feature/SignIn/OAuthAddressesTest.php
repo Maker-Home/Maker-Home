@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\ClientService;
+use App\Support\RateLimits\RateLimitSettings;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -100,6 +102,23 @@ final class OAuthAddressesTest extends SignInTestCase
         $response = $this->signedInBrowser($session)->get($this->authorizeAddress($client, $challenge, 'state-'.Str::random(16), ['redirect_uri' => $client['returnAddress'].'/elsewhere']));
 
         $response->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+    }
+
+    public function test_a_caller_over_the_limit_at_the_token_address_is_answered_in_oauth_terms_with_the_time_to_wait(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 2);
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:4:'.bin2hex(random_bytes(2)).'::1']);
+        $form = ['grant_type' => 'refresh_token', 'refresh_token' => Str::random(40), 'client_id' => Str::random(22), 'client_secret' => Str::random(40)];
+
+        $this->tokenAddress($form)->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $this->tokenAddress($form)->assertStatus(401);
+        $limited = $this->tokenAddress($form);
+
+        $limited->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $this->assertIsString($limited->json('error_description'));
+        $this->assertSame(['error', 'error_description'], array_keys((array) $limited->json()));
+        $this->assertGreaterThan(0, (int) $limited->headers->get('Retry-After'));
+        $this->assertStringContainsString('no-store', (string) $limited->headers->get('Cache-Control'));
     }
 
     public function test_a_wrong_verifier_is_refused_and_gives_no_token(): void

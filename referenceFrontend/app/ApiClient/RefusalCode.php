@@ -52,4 +52,5 @@ enum RefusalCode: string
     case NoWorkingChannel = 'noWorkingChannel';
     case NotStructured = 'notStructured';
     case OwnAddress = 'ownAddress';
+    case HouseholdConflict = 'householdConflict';
 }

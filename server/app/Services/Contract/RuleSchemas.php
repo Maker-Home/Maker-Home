@@ -25,7 +25,8 @@ use Illuminate\Validation\Rules\Enum;
  *   `required` on a named child as required whatever its parent, so it is taken only where the parent
  *   is surely there; under a parent that may be left out or null, a field that must be there whenever
  *   its parent is says `required_with:<its parent>`, and the parent says `min:1`, since an empty parent
- *   would pass it.
+ *   would pass it. `present_with:<its parent>` is the same for a field that must be there and may be
+ *   null.
  * - Type: exactly one of `string`, `integer`, `numeric`, `boolean` (in a body; a query's is
  *   {@see QueryBoolean}, since the rule refuses the text `true`), `list` (items under `field.*`), or
  *   `array` (named fields under `field.name`, or values under `field.*`, which make a map), or an enum
@@ -255,7 +256,7 @@ final readonly class RuleSchemas
             [$name, $parameters] = array_pad(explode(':', $rule, 2), 2, '');
             match (true) {
                 in_array($name, ['required', 'present'], true) => $required = true,
-                $name === 'required_with' => $requiredWith = $parameters,
+                in_array($name, ['required_with', 'present_with'], true) => $requiredWith = $parameters,
                 $name === 'nullable' => $nullable = true,
                 in_array($name, ['sometimes', 'bail'], true) => null,
                 isset(self::TYPES[$name]) => [$type, $plainBoolean] = [$this->onlyType($type, self::TYPES[$name], $where), $plainBoolean || $name === 'boolean'],

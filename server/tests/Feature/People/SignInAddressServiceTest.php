@@ -53,6 +53,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
             'contactPointId' => $point->public_id,
             'signInAddressChangeId' => $change->public_id,
             'idCheckId' => null,
+            'signInSessionId' => null,
         ]], $hooks);
         $this->assertSame($person->id, $change->person_id);
         $this->assertNull($change->previous_address);
@@ -176,6 +177,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
             'contactPointId' => $this->signIns->of($person)?->public_id,
             'signInAddressChangeId' => $change->public_id,
             'idCheckId' => $check->public_id,
+            'signInSessionId' => null,
         ]], $this->announced(HookName::SignInAddressChanged));
         $this->assertSame($old?->value, $change->previous_address);
         $this->assertSame($check->id, $change->sign_in_address_check_id);

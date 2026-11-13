@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\SignIn\ActAtTokenAddress;
+use App\Http\Middleware\SignIn\AnswerInOAuthTerms;
 use App\Http\Middleware\SignIn\RequireS256Challenge;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
@@ -231,7 +232,7 @@ final class SignInServiceProvider extends ServiceProvider
             ->middleware([StartSession::class, RequireS256Challenge::class])
             ->name('passport.authorizations.authorize');
         Route::post('oauth/token', [AccessTokenController::class, 'issueToken'])
-            ->middleware([RateLimit::using(RateLimitClass::SignIn), ActAtTokenAddress::class])
+            ->middleware([AnswerInOAuthTerms::class, RateLimit::using(RateLimitClass::SignIn), ActAtTokenAddress::class])
             ->name('passport.token');
     }
 }

@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IncomingWebhooks;
 
+use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Integrations\ProviderState;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
+use App\Services\RateLimits\SourceLimiter;
+use App\Support\RateLimits\IpAddress;
+use App\Support\RateLimits\RateLimitSettings;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
 use Tests\Support\Integrations\ScriptedProvider;
 
 /**
  * The operation receiveIncomingWebhook (docs/design.md INT-9, SEC-26, OPS-13, D164, LOG-3): a call is
  * proven by its provider, stored as it arrived, answered at once, and a job that names its record is
- * pushed; an unproven call is refused and stored as refused; a provider that is off, receives no calls or
+ * pushed; an unproven call is refused, stored as refused and counted as a refused credential is; a provider that is off, receives no calls or
  * does not fit has no address at all; the body never reaches the log.
  */
 final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
@@ -48,6 +55,26 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertCount(2, $rows, 'A refused call is kept through the rollback of the refusal.');
         $this->assertSame(['refused', false, null, 'Not proven: The signature is not valid.'], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->record_key, $rows[0]->last_error]);
         $this->assertSame([], $this->jobsOf($provider->id->value));
+    }
+
+    public function test_an_unproven_call_is_counted_as_a_refused_credential_against_the_address_and_limited_past_the_setting(): void
+    {
+        $this->travelTo(now()->startOfHour()->addMinutes(10));
+        $this->countInTheDatabaseStore();
+        $provider = $this->receiver();
+        $address = '2001:db8:2:'.bin2hex(random_bytes(2)).'::7';
+        $this->withServerVariables(['REMOTE_ADDR' => $address]);
+
+        for ($call = 1; $call <= RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE; $call++) {
+            $this->sendCall($provider->id, '{"record":"counted"}')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        }
+        $limited = $this->sendCall($provider->id, '{"record":"counted"}');
+
+        $limited->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertGreaterThan(0, (int) $limited->headers->get('Retry-After'));
+        $subject = IpAddress::parse($address)?->countedAs();
+        $this->assertSame(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE + 1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', $subject)->sum('count'), 'Each is a security event, kept through the refusal\'s rollback.');
+        $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE + 1, $this->rows($provider));
     }
 
     public function test_a_provider_that_is_off_receives_no_calls_or_does_not_fit_has_no_address(): void
@@ -143,5 +170,27 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         }
 
         return $jobs;
+    }
+
+    /**
+     * Count limits in the database store, as the server does, where the count made inside the refused
+     * operation's transaction is undone with it and kept once after it (the test runs count in the array
+     * store, which no rollback reaches).
+     */
+    private function countInTheDatabaseStore(): void
+    {
+        config(['cache.default' => 'database', 'cache.limiter' => 'database']);
+        $before = $this->app->make(RateLimiter::class);
+        $limiter = new RateLimiter($this->app->make('cache')->store('database'));
+        foreach (RateLimitClass::cases() as $class) {
+            $named = $before->limiter($class->value);
+            if ($named !== null) {
+                $limiter->for($class->value, $named);
+            }
+        }
+        $this->app->instance(RateLimiter::class, $limiter);
+        RateLimiterFacade::clearResolvedInstance(RateLimiter::class);
+        $this->app->forgetInstance(SourceLimiter::class);
+        $this->app->forgetInstance(RefusedCredentialLimit::class);
     }
 }

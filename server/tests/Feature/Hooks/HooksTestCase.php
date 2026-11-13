@@ -78,6 +78,8 @@ abstract class HooksTestCase extends ApiTestCase
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->queue = 'test-'.$this->ids->next()->value;
         $this->app->instance(HookQueue::class, new HookQueue($this->queue));
+        // The first test of a run migrates its database, and a commit there can build the announcer on the default queue.
+        $this->app->forgetInstance(HookAnnouncer::class);
         $this->listener = 'https://listener.example.org/hooks/'.$this->ids->next()->value;
         $this->otherListener = 'https://other.example.org/receive/'.$this->ids->next()->value;
         Http::fake();
@@ -158,14 +160,15 @@ abstract class HooksTestCase extends ApiTestCase
      * @param  HookName  $hook  The hook.
      * @param  array<string, string|int|bool|null>  $about  What it is about.
      * @param  ?string  $personId  Who acts; a new person when null.
+     * @param  list<string>  $changedFields  The fields the hook says changed.
      * @return string The hook's public id.
      */
-    protected function announce(HookName $hook, array $about, ?string $personId = null): string
+    protected function announce(HookName $hook, array $about, ?string $personId = null, array $changedFields = []): string
     {
         $requestId = $this->ids->next()->value;
         $actor = FakeActorContext::person($personId ?? $this->ids->next()->value, $requestId);
-        $this->app->make(ActorContext::class)->actingAs($actor, fn (): bool => DB::transaction(function () use ($hook, $about): bool {
-            $this->app->make(HookAnnouncer::class)->announce($hook, $about);
+        $this->app->make(ActorContext::class)->actingAs($actor, fn (): bool => DB::transaction(function () use ($hook, $about, $changedFields): bool {
+            $this->app->make(HookAnnouncer::class)->announce($hook, $about, $changedFields);
 
             return true;
         }));

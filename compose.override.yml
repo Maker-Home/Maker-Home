@@ -23,6 +23,8 @@ x-serverEnvironment: &serverEnvironment
     MH_LOG_LEVEL: debug
     # A development key only, in the form `mh config generate-key` prints.
     MH_ENCRYPTION_KEY: "1:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    # The backups' own key, a development key only, in the same form; never the master key (OPS-30).
+    MH_BACKUP_KEY: "1:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
 
 # The development stage of the one PHP image, built once by mh-server and run by every PHP service.
 x-developmentImage: &developmentImage makerhome/php:development

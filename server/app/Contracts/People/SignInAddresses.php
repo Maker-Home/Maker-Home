@@ -10,6 +10,7 @@ use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Support\Audit\RecordGone;
+use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
@@ -50,10 +51,14 @@ interface SignInAddresses
      *
      * @param  Person  $person  The person, who stands.
      * @param  string  $address  The new address, confirmed.
+     * @param  ?PublicId  $signInSessionId  The sign-in session the person made the change in, which the
+     *                                      hook names, so that one session is kept when every other of
+     *                                      theirs is ended (SEC-21); null where none made it, such as a
+     *                                      fixture.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    public function changeOwn(Person $person, string $address): SignInAddressOutcome;
+    public function changeOwn(Person $person, string $address, ?PublicId $signInSessionId = null): SignInAddressOutcome;
 
     /**
      * Record that a volunteer checked a photo ID against the person in front of them (MEM-21, D119).

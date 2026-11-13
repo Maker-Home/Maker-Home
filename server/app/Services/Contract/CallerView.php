@@ -222,6 +222,12 @@ final readonly class CallerView
                 $view = $this->schema($contract, [...$others[0], ...$rest], $input, $seen);
                 if ($nullable) {
                     $view['type'] = $this->withNull(is_array($view['type'] ?? null) ? $view['type'] : ['any']);
+                    if (is_array($view['enum'] ?? null) && ! in_array(null, $view['enum'], true)) {
+                        // A value that may be null takes null as one of its values, as an inline enum writes it.
+                        $values = [...$view['enum'], null];
+                        usort($values, static fn (mixed $one, mixed $other): int => json_encode($one) <=> json_encode($other));
+                        $view['enum'] = $values;
+                    }
                 }
 
                 return $view;

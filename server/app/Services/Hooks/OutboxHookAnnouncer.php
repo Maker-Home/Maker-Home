@@ -27,7 +27,8 @@ use Psr\Log\LoggerInterface;
  * that fans it out, both in the caller's transaction: the queue is the database's, never held back for
  * the commit, so a change rolled back leaves neither and a change committed has both. Who caused the hook
  * and the request it came from are taken from the actor acting and Laravel's Context. Work whose actor
- * is an import announces nothing, so a record brought in is never announced.
+ * is an import announces nothing, so a record brought in is never announced. The fields the part says
+ * changed travel on the row to every delivery.
  */
 final readonly class OutboxHookAnnouncer implements HookAnnouncer
 {
@@ -59,12 +60,14 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
      *
      * @param  HookName  $hook  What happened.
      * @param  array<string, string|int|bool|null>  $about  The public ids and plain facts it is about.
+     * @param  list<string>  $changedFields  The API's names of the fields that changed.
      *
-     * @throws \LogicException When no transaction is open, or a key ending in `Id` holds no public id.
+     * @throws \LogicException When no transaction is open, a key ending in `Id` holds no public id, or a
+     *                         changed field is not a lowerCamelCase name or is given twice.
      * @throws \JsonException When the payload cannot be written as JSON.
      */
     #[\Override]
-    public function announce(HookName $hook, array $about): void
+    public function announce(HookName $hook, array $about, array $changedFields = []): void
     {
         if ($this->database->transactionLevel() === 0) {
             throw new \LogicException("The hook {$hook->value} is announced outside a transaction: a hook is written with its change.");
@@ -74,6 +77,7 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
             return;
         }
         $parts = HookAnnouncement::split($about);
+        HookAnnouncement::checkChangedFields($changedFields);
         $requestId = $actor->requestId ?? $this->context->get(LogContextKey::RequestId->value);
         $announcement = new HookAnnouncement(
             $this->ids->next(),
@@ -81,7 +85,7 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
             HookAnnouncement::VERSION,
             CarbonImmutable::instance($this->clock->now())->utc()->toDateTimeImmutable(),
             $parts['ids'],
-            [],
+            $changedFields,
             $parts['facts'],
             is_string($requestId) ? $requestId : null,
             $actor->personId ?? $actor?->forPersonId,

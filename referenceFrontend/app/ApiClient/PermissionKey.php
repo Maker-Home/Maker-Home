@@ -55,6 +55,7 @@ enum PermissionKey: string
     case SystemJobRetry = 'system.job.retry';
     case SystemAuditView = 'system.audit.view';
     case SystemLogView = 'system.log.view';
+    case SystemBackupView = 'system.backup.view';
     case SystemRateLimitView = 'system.rateLimit.view';
     case SystemAddressBlock = 'system.address.block';
     case SystemSettingView = 'system.setting.view';

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Hooks;
 
-use App\Enums\IncomingWebhooks\IncomingWebhookListedState;
+use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\PublicId;
@@ -20,7 +20,7 @@ final readonly class IncomingWebhook
      * @param  PublicId  $id  The call's id.
      * @param  PublicId  $providerId  The provider it was made to.
      * @param  \DateTimeInterface  $receivedAt  When it arrived.
-     * @param  IncomingWebhookListedState  $state  Where its processing stands; a refused call is a failed one.
+     * @param  IncomingWebhookState  $state  Where its processing stands; a call that was not proven is refused.
      * @param  int  $attempts  How many times it was tried.
      * @param  ?string  $lastError  What its last try failed with, or why it was refused.
      * @param  ?string  $body  The stored message, as it arrived; left out in a list.
@@ -29,7 +29,7 @@ final readonly class IncomingWebhook
         public PublicId $id,
         public PublicId $providerId,
         public \DateTimeInterface $receivedAt,
-        public IncomingWebhookListedState $state,
+        public IncomingWebhookState $state,
         public int $attempts,
         public ?string $lastError,
         #[MayBeLeftOut] public ?string $body = null,
@@ -48,7 +48,7 @@ final readonly class IncomingWebhook
             $row->publicId,
             $providerId,
             $row->receivedAt,
-            $row->state->listed(),
+            $row->state,
             $row->attempts,
             $row->lastError,
             $withBody ? mb_scrub($row->body, 'UTF-8') : null,

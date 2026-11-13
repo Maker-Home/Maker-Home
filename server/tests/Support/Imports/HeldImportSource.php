@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Imports;
+
+use App\Contracts\Capabilities\ImportPage;
+use App\Contracts\Capabilities\ImportRequest;
+use App\Contracts\Capabilities\ImportSource;
+use App\Contracts\Capabilities\ProviderContext;
+use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Support\Refusal;
+
+/**
+ * An import source a test places as a provider folder of its own (docs/design.md INT-2), so the import
+ * reaches it through the registry and its guard as it reaches a real one: it reads what the test holds
+ * for it by its name in {@see HeldRecords}.
+ */
+final readonly class HeldImportSource implements ImportSource
+{
+    /**
+     * @param  ProviderContext  $context  Its name.
+     * @param  HeldRecords  $held  What each test's source holds.
+     */
+    public function __construct(
+        private ProviderContext $context,
+        private HeldRecords $held,
+    ) {}
+
+    /**
+     * It always passes.
+     */
+    #[\Override]
+    public function selfTest(): SelfTestOutcome
+    {
+        return new SelfTestOutcome(true, 'The held source is ready.');
+    }
+
+    /**
+     * Read a page of what the test holds, or refuse as the test said.
+     *
+     * @param  ImportRequest  $request  What to read.
+     */
+    #[\Override]
+    public function read(ImportRequest $request): ImportPage|Refusal
+    {
+        return $this->held->refusalOf($this->context->name) ?? $this->held->sourceOf($this->context->name)->read($request);
+    }
+}

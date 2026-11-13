@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Notifications;
+
+use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\ProviderContext;
+use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SentMessage;
+use App\Enums\Catalogue\RefusalCode;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Psr\Clock\ClockInterface;
+
+/**
+ * A message transport for the notifications part's tests (docs/design.md INT-5): placed as a provider
+ * folder of the test's own, so it is found, guarded and handed out by the real registry, and keeping
+ * what it carried in the test's {@see TransportOutbox}. It carries each idempotency key once and refuses
+ * the addresses the test names, as an outside system refuses a recipient.
+ */
+final readonly class RecordingTransport implements MessageTransport
+{
+    /**
+     * @param  ProviderContext  $context  Its name and its settings.
+     * @param  TransportOutbox  $outbox  Where it keeps what it carried.
+     * @param  ClockInterface  $clock  When it took a message.
+     */
+    public function __construct(
+        private ProviderContext $context,
+        private TransportOutbox $outbox,
+        private ClockInterface $clock,
+    ) {}
+
+    /**
+     * It always passes.
+     */
+    #[\Override]
+    public function selfTest(): SelfTestOutcome
+    {
+        return new SelfTestOutcome(true, 'The recording transport is ready.');
+    }
+
+    /**
+     * Carry one message, once for each idempotency key.
+     *
+     * @param  OutgoingMessage  $message  The message.
+     */
+    #[\Override]
+    public function send(OutgoingMessage $message): SentMessage|Refusal
+    {
+        $this->outbox->attempts++;
+        $to = $message->to->address ?? $message->to->place;
+        if (in_array($to, $this->outbox->refused, true)) {
+            return new Refusal(RefusalCode::NoWorkingChannel, 'That address does not take messages.', 'The recording transport refuses this address.');
+        }
+        foreach ($this->outbox->carried as $index => $carried) {
+            if ($carried['message']->idempotencyKey === $message->idempotencyKey) {
+                return new SentMessage($this->context->name.'-'.$index, CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
+            }
+        }
+        $this->outbox->carried[] = ['provider' => $this->context->name, 'message' => $message];
+
+        return new SentMessage($this->context->name.'-'.(count($this->outbox->carried) - 1), CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
+    }
+}

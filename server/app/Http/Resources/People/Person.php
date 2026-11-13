@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\People;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Contract\StringFormat;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Format;
+use App\Support\People\PersonView;
+use App\Support\People\ReachablePoint;
+use App\Support\PublicId;
+
+/**
+ * A person, as the API gives it (docs/design.md MEM-1, SEC-10, PRM-15): one operation's answer for every
+ * caller, carrying only the fields whose visibility class the caller may see for this person, so every
+ * field but the id and the name can be absent. The age, the standing and whether the person works at a
+ * channel are derived when read.
+ */
+final readonly class Person implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $id  The person's one stable id (SSO-12).
+     * @param  string  $name  Their name.
+     * @param  ?string  $email  The address messages are sent to. It need not be the sign-in address.
+     * @param  ?string  $phone  Their phone number.
+     * @param  ?PostalAddress  $postalAddress  Where they live.
+     * @param  ?EmergencyContact  $emergencyContact  Who to call in an emergency.
+     * @param  list<ContactPoint>  $contactPoints  Each way the person can be reached and whether it works. Derived.
+     * @param  list<PersonSummary>  $guardians  The guardians on record for this person (AGE-8).
+     * @param  list<PersonSummary>  $guardianOf  The people under 18 this person is a guardian of.
+     * @param  bool  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
+     * @param  ?string  $dateOfBirth  The day of birth.
+     * @param  ?string  $signInAddress  The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20).
+     * @param  bool  $secondFactorSetUp  Whether the person has a second factor set up.
+     * @param  ?PublicId  $householdId  The household the person is in.
+     * @param  bool  $suspended  Whether the person is suspended now.
+     * @param  ?Suspension  $suspension  The suspension that holds now.
+     * @param  \DateTimeInterface  $createdAt  When the record was made.
+     * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     */
+    public function __construct(
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $name,
+        #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)] public ?string $email,
+        #[Visibility(VisibilityClass::Profile)] public ?string $phone,
+        #[Visibility(VisibilityClass::Profile)] public ?PostalAddress $postalAddress,
+        #[Visibility(VisibilityClass::Profile)] public ?EmergencyContact $emergencyContact,
+        #[Visibility(VisibilityClass::Profile)] public array $contactPoints,
+        #[Visibility(VisibilityClass::Profile)] public array $guardians,
+        #[Visibility(VisibilityClass::Profile)] public array $guardianOf,
+        #[Visibility(VisibilityClass::Profile)] public bool $inChargeElsewhere,
+        #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)] public ?string $dateOfBirth,
+        #[Visibility(VisibilityClass::SignIn)] #[Format(StringFormat::Email)] public ?string $signInAddress,
+        #[Visibility(VisibilityClass::SignIn)] public bool $secondFactorSetUp,
+        #[Visibility(VisibilityClass::Account)] public ?PublicId $householdId,
+        #[Visibility(VisibilityClass::Account)] public bool $suspended,
+        #[Visibility(VisibilityClass::Admin)] public ?Suspension $suspension,
+        #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $createdAt,
+        #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $updatedAt,
+    ) {}
+
+    /**
+     * The answer for a person as read.
+     *
+     * @param  PersonView  $view  The person with what is read about them.
+     */
+    public static function of(PersonView $view): self
+    {
+        $person = $view->person;
+
+        return new self(
+            $person->publicId(),
+            $person->name,
+            $view->email,
+            $view->phone,
+            PostalAddress::of($person->postalAddress()),
+            EmergencyContact::of($person->emergencyContact()),
+            array_map(static fn (ReachablePoint $point): ContactPoint => ContactPoint::of($point), $view->reachablePoints),
+            array_map(PersonSummary::of(...), $view->guardians),
+            array_map(PersonSummary::of(...), $view->guardianOf),
+            $view->inChargeElsewhere,
+            $person->date_of_birth,
+            $view->signInAddress,
+            $view->secondFactorSetUp,
+            $view->householdId,
+            $view->suspension !== null,
+            Suspension::of($view->suspension, $view->suspendedById),
+            $person->created_at,
+            $person->updated_at,
+        );
+    }
+
+    /**
+     * The person.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->id;
+    }
+}

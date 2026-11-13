@@ -19,11 +19,13 @@ final readonly class GivenRoleView
      * @param  Role  $role  Its role.
      * @param  Person  $person  Who holds it.
      * @param  ?Person  $givenBy  Who gave it; null where the command line or the system did.
+     * @param  ?\DateTimeImmutable  $lastUsedAt  When the role last allowed the holder something; null when never.
      */
     public function __construct(
         public RoleGrant $grant,
         public Role $role,
         public Person $person,
         public ?Person $givenBy,
+        public ?\DateTimeImmutable $lastUsedAt = null,
     ) {}
 }

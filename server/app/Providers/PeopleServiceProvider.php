@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
+use App\Contracts\People\ChatAccounts;
+use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonAges;
@@ -13,11 +15,16 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\PersonRelationships;
 use App\Contracts\People\PossibleDuplicates;
+use App\Contracts\People\SecondFactorStates;
+use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Services\People\GuardianshipService;
 use App\Services\People\HouseholdPathResolver;
 use App\Services\People\HouseholdService;
+use App\Services\People\NoChatAccounts;
+use App\Services\People\NoContactDetailsCharge;
+use App\Services\People\NoSecondFactors;
 use App\Services\People\PeopleReferenceHolder;
 use App\Services\People\PersonAgeService;
 use App\Services\People\PersonMergeService;
@@ -27,6 +34,7 @@ use App\Services\People\PersonRelationshipReader;
 use App\Services\People\PossibleDuplicateFinder;
 use App\Services\People\SignInAddressService;
 use App\Services\People\SuspensionService;
+use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Support\Api\PathRecords;
 use App\Support\People\PeopleSettings;
 use App\Support\People\PersonReferenceHolders;
@@ -39,7 +47,9 @@ use Illuminate\Support\ServiceProvider;
  * reach them, the sign-in address rule, households, guardians, suspensions, likely duplicates, merging,
  * ages, and the relationships the permission function asks about.
  *
- * Each service is bound by the contract later parts call. The part resolves the path parameters
+ * Each service is bound by the contract later parts call. What the part reads from parts that come later
+ * (chat accounts, second factors, the import source's charge, and the confirmation of a new sign-in
+ * address) is a contract here with a stand-in, bound only if that part has not bound its own. The part resolves the path parameters
  * `personId`, `guardianPersonId` and `householdId`, holds the registry every part with a reference to
  * a person adds its holder to, adds its own holder first, and declares the age bands with their check.
  */
@@ -61,6 +71,11 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->singleton(PersonAges::class, PersonAgeService::class);
         $this->app->singleton(PersonRelationships::class, PersonRelationshipReader::class);
         $this->app->singleton(PersonReferenceHolders::class);
+        // Stand-ins for what other parts keep, each replaced by that part's own binding.
+        $this->app->singletonIf(ChatAccounts::class, NoChatAccounts::class);
+        $this->app->singletonIf(SecondFactorStates::class, NoSecondFactors::class);
+        $this->app->singletonIf(ContactDetailsCharge::class, NoContactDetailsCharge::class);
+        $this->app->singletonIf(SignInAddressConfirmations::class, UnavailableSignInAddressConfirmations::class);
     }
 
     /**

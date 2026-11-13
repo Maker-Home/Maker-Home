@@ -8,6 +8,7 @@ use App\Enums\StatementKind;
 use App\Enums\WorkingTable;
 use App\Enums\WorkingTableWriter;
 use App\Enums\WriteVerb;
+use App\Services\Backups\RestoreTester;
 use App\Services\Database\DiskProbeInstaller;
 use App\Support\Audit\RecordWriteRefused;
 use App\Support\Audit\WriteTarget;
@@ -41,7 +42,8 @@ use Closure;
  * {@see MigrationWindow::during()}, and are these: making a database (`mh db create`); the `mh db`
  * commands' own runs of Laravel's `migrate`, whose record of migrations is made before Laravel says
  * migrating has started; a deferred step and a cleanup; the disk probe's install and removal
- * ({@see DiskProbeInstaller}); and, in the tests, the run's own migration and the
+ * ({@see DiskProbeInstaller}); making and dropping the restore test's scratch database
+ * (`mh backup restore-test`, {@see RestoreTester}); and, in the tests, the run's own migration and the
  * tables of the tests' own records.
  */
 final class WriteGuard

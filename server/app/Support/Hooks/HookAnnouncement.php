@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * The payload is what the announcer was told ({@see HookAnnouncer}), split by one rule: a key ending in
  * `Id` is an id of a record the hook is about and holds a public id, or null for none, which is left out;
  * every other key is a plain fact. The names of the fields that changed are given by the part that
- * announces, where it knows them.
+ * announces, where it knows them, as the API names them; each is a lowerCamelCase name, given once.
  */
 final readonly class HookAnnouncement
 {
@@ -48,6 +48,29 @@ final readonly class HookAnnouncement
         public ?string $causedByPersonId,
         public ?string $causedByIntegrationKeyId,
     ) {}
+
+    /** What a changed field's name looks like: the API's lowerCamelCase (D64). */
+    private const string FIELD_NAME = '/^[a-z][A-Za-z0-9]*$/';
+
+    /**
+     * Check the names an announcer gave as the fields that changed.
+     *
+     * @param  array<int, string>  $changedFields  The names, as announced.
+     *
+     * @throws \LogicException When a name is not a lowerCamelCase name, or is given twice: a bug in the
+     *                         part that announced.
+     */
+    public static function checkChangedFields(array $changedFields): void
+    {
+        foreach ($changedFields as $field) {
+            if (preg_match(self::FIELD_NAME, $field) !== 1) {
+                throw new \LogicException("A hook's changed field {$field} is not a field's name in the API.");
+            }
+        }
+        if (count(array_unique($changedFields)) !== count($changedFields)) {
+            throw new \LogicException("A hook's changed fields name one field twice.");
+        }
+    }
 
     /**
      * The ids and the facts of what an announcer was told.

@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\People;
+
+use App\Http\Requests\PagedListRequest;
+use App\Http\Resources\Roles\PersonSummary;
+use App\Models\People\Person;
+use App\Services\People\PersonListing;
+use App\Services\People\PersonViews;
+use App\Support\Api\Caller;
+use App\Support\Api\Page;
+use App\Support\People\PossibleDuplicate;
+use App\Support\Refusal;
+
+/**
+ * List the people a person looks like (docs/design.md MEM-14): people already on record who share their
+ * name and date of birth, an email address, a phone number or a postal address, for an admin to review
+ * and merge. It decides nothing. A person the caller may not name is left off the page.
+ */
+final readonly class ListPossibleDuplicates
+{
+    /**
+     * @param  PersonListing  $listing  Pages the candidates.
+     * @param  PersonViews  $views  Whose names the caller may see.
+     */
+    public function __construct(
+        private PersonListing $listing,
+        private PersonViews $views,
+    ) {}
+
+    /**
+     * One page of the candidates.
+     *
+     * @param  PagedListRequest  $request  The page.
+     * @param  Person  $personId  The person the path named.
+     * @return Page<PersonSummary>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
+    {
+        $page = $this->listing->duplicates($personId, $request->page());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+        $people = array_map(static fn (PossibleDuplicate $duplicate): Person => $duplicate->person, $page->items);
+
+        return new Page(array_map(PersonSummary::of(...), $this->views->nameable($people, Caller::of($request))), $page->nextCursor);
+    }
+}

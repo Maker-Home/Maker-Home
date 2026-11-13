@@ -9,7 +9,6 @@ use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\ProviderNonsense;
 use App\Contracts\Capabilities\ProviderSettings;
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Enums\IncomingWebhooks\IncomingWebhookListedState;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ListedCapability;
@@ -62,14 +61,13 @@ final class ContractValuesTest extends TestCase
         $this->assertTrue(ProviderSettingType::Address->accepts('https://example.com'));
     }
 
-    public function test_a_refused_call_is_listed_as_failed_and_every_listed_capability_is_a_capability(): void
+    public function test_every_state_of_a_call_is_a_state_of_the_contract_and_every_listed_capability_is_a_capability(): void
     {
-        $this->assertSame(IncomingWebhookListedState::Failed, IncomingWebhookState::Refused->listed());
-        $this->assertSame([IncomingWebhookState::Failed, IncomingWebhookState::Refused], IncomingWebhookListedState::Failed->states());
+        $this->assertSame(['waiting', 'processed', 'failed', 'refused'], array_map(static fn (IncomingWebhookState $state): string => $state->value, IncomingWebhookState::cases()));
         foreach (ListedCapability::cases() as $listed) {
             $this->assertSame($listed->value, $listed->capability()->value);
         }
-        $this->assertNull(Capability::BackupDestination->listed());
+        $this->assertSame(ListedCapability::BackupDestination, Capability::BackupDestination->listed());
         $this->assertSame('1', Capability::BackupDestination->contractVersion());
         $this->assertNull(Capability::PaymentProvider->contract());
     }

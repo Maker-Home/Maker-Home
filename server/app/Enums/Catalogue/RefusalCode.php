@@ -151,6 +151,9 @@ enum RefusalCode: string
     /** The range holds the caller's own address. Send confirmOwnAddress to block it anyway. */
     case OwnAddress = 'ownAddress';
 
+    /** The person is already in another household. */
+    case HouseholdConflict = 'householdConflict';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -197,7 +200,8 @@ enum RefusalCode: string
             self::StillDependedOn,
             self::TakenByAnother,
             self::NotFailed,
-            self::RunInProgress => RefusalKind::Conflict,
+            self::RunInProgress,
+            self::HouseholdConflict => RefusalKind::Conflict,
         };
     }
 }

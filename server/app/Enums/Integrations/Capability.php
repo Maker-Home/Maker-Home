@@ -81,10 +81,10 @@ enum Capability: string
     }
 
     /**
-     * How the API names it; null for a capability the designed contract's list does not hold yet.
+     * How the API names it.
      */
-    public function listed(): ?ListedCapability
+    public function listed(): ListedCapability
     {
-        return ListedCapability::tryFrom($this->value);
+        return ListedCapability::from($this->value);
     }
 }

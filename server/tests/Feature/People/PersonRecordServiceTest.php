@@ -92,6 +92,23 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $this->assertNotNull($stored->postalAddress());
         $this->assertNotNull($stored->emergencyContact());
         $this->assertSame([['personId' => $person->public_id]], $this->announced(HookName::PersonUpdated));
+        $this->assertSame([['phone']], array_column($this->hooks->announced, 2), 'The hook names the one field that changed.');
+    }
+
+    public function test_a_change_names_each_field_that_changed_by_its_name_in_the_api_and_no_other(): void
+    {
+        $person = $this->fixture->personWithEveryDetail();
+        $this->hooks->announced = [];
+
+        $this->people->changeDetails($person, new DetailsChange(
+            changesEmail: true, email: 'named-'.bin2hex(random_bytes(4)).'@example.org',
+            changesPhone: true, phone: $this->people->phone($person)?->value,
+            changesPostalAddress: true, postalAddress: $this->fresh($person)->postalAddress(),
+            changesEmergencyContact: true, emergencyContact: new EmergencyContact('Other Contact', '+1 555 010 3001', 'Friend'),
+        ));
+        $this->people->changeDetails($person, new DetailsChange(changesPostalAddress: true));
+
+        $this->assertSame([['email', 'emergencyContact'], ['postalAddress']], array_column($this->hooks->announced, 2));
     }
 
     public function test_a_detail_sent_as_null_is_removed(): void
@@ -189,6 +206,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $this->assertSame('Corrected Name', $stored->name);
         $this->assertNull($stored->date_of_birth);
         $this->assertCount(3, $this->announced(HookName::PersonUpdated));
+        $this->assertSame([['name'], ['dateOfBirth'], ['dateOfBirth']], array_column($this->hooks->announced, 2));
         $this->assertSame(3, $this->entries('person', $person->public_id, 'updated'));
     }
 }

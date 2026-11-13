@@ -63,6 +63,23 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertNull($declaration->answerStatus);
     }
 
+    public function test_a_path_that_names_no_record_asks_for_every_record_unless_the_operation_acts_on_own_records_alone(): void
+    {
+        $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];
+        $operations = new OperationDeclarations;
+
+        $byRelationship = $operations->read($this->route([CheckPermission::using(Permission::SystemRoleView), ...$rest]));
+        $own = $operations->read($this->route([CheckPermission::ownRecords(Permission::MembersSignInOwn), ...$rest]));
+        $byRoleAlone = $operations->read($this->route([CheckPermission::using(Permission::SystemJobView), ...$rest]));
+
+        $this->assertTrue($byRelationship->asksForEveryRecord(), 'The relationship own could give system.role.view.');
+        $this->assertSame([Permission::MembersSignInOwn, true, false], [$own->permission, $own->ownRecordsOnly, $own->asksForEveryRecord()]);
+        $this->assertFalse($byRoleAlone->asksForEveryRecord(), 'No relationship gives it, so the step for the operation has asked already.');
+        $this->assertSame([], array_values(array_filter($this->problems([CheckPermission::ownRecords(Permission::MembersSignInOwn), ...$rest]), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'own'))));
+        $this->assertContains('declares system.job.view for own records alone, which the relationship own does not give', $this->problems([CheckPermission::ownRecords(Permission::SystemJobView), ...$rest]));
+        $this->assertContains('declares permission with 2 values, where it takes one', $this->problems([CheckPermission::class.':system.job.view,everyone', ...$rest]));
+    }
+
     public function test_each_of_the_four_left_out_is_a_problem(): void
     {
         $four = [CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)];

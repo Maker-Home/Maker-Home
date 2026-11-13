@@ -105,6 +105,18 @@ final class MembershipsPermissions implements PermissionAnswer
     }
 
     /**
+     * Whether the caller was given the permission, as this fake gives every permission it holds.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    {
+        return $this->forOperation($caller, $permission) === true;
+    }
+
+    /**
      * The name and account fields of themselves, of the people named and of everyone once said.
      *
      * @param  Caller  $caller  Who is calling.

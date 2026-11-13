@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Messages;
+
+use App\Http\Requests\PagedListRequest;
+use App\Http\Resources\Messages\Notification;
+use App\Services\Notifications\NotificationListing;
+use App\Services\Notifications\NotificationWordings;
+use App\Support\Api\Page;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Refusal;
+
+/**
+ * List the catalogue of notifications (docs/design.md NTF-1, MSG-2): each with the hook that triggers
+ * it, who is told, its channels, whether it can be turned off, when it goes and its wording, in key order.
+ */
+final readonly class ListNotifications
+{
+    /**
+     * @param  NotificationListing  $listing  The catalogue, paged.
+     * @param  NotificationWordings  $wordings  Each one's wording and shared places.
+     */
+    public function __construct(
+        private NotificationListing $listing,
+        private NotificationWordings $wordings,
+    ) {}
+
+    /**
+     * One page of the catalogue.
+     *
+     * @param  PagedListRequest  $request  The page.
+     * @return Page<Notification>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(PagedListRequest $request): Page|Refusal
+    {
+        $page = $this->listing->page($request->page());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+
+        return new Page(
+            array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->wordings->wordingsOf($entry), $this->wordings->sharedPlacesOf($entry)), $page->items),
+            $page->nextCursor,
+        );
+    }
+}

@@ -38,7 +38,7 @@ final readonly class GivenRole implements PersonRecordAnswer
     ) {}
 
     /**
-     * The answer for a holding. When a role was last used is not yet recorded, so it is null.
+     * The answer for a holding, with when its role last allowed the holder something; null when never.
      *
      * @param  GivenRoleView  $view  The holding with its role, its holder and who gave it.
      */
@@ -51,7 +51,7 @@ final readonly class GivenRole implements PersonRecordAnswer
             $view->givenBy?->publicId(),
             $view->grant->created_at,
             $view->grant->ends_at,
-            null,
+            $view->lastUsedAt,
         );
     }
 

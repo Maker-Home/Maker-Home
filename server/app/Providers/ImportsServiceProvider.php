@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\PathRecordResolver;
+use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\PersonReferenceHolder;
+use App\Jobs\Imports\MirrorImport;
+use App\Services\Imports\ImportedDetailsCharge;
+use App\Services\Imports\ImportRunPathResolver;
+use App\Services\Imports\ImportsReferenceHolder;
+use App\Support\Api\PathRecords;
+use App\Support\Imports\ImportSettings;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\Scheduling\SchedulableJobs;
+use App\Support\SettingDeclarations;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The imports part (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22, MIG-29): runs of an import from any
+ * import source, their links, their comparison, and the mirror as a job a person schedules.
+ *
+ * It binds the people part's answer to whether an import source is in charge of a person's details, in
+ * place of its stand-in. It declares the plan map, resolves the path parameter `importRunId`, registers its holder of
+ * references to people for a merge, and registers the mirror as a schedulable job. It schedules nothing
+ * itself: which source is mirrored, and how often, is a person's choice (OPS-12).
+ */
+final class ImportsServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind whether an import source is in charge of a person's details.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(ContactDetailsCharge::class, ImportedDetailsCharge::class);
+    }
+
+    /**
+     * Declare the settings, resolve `importRunId`, and register the holder and the job.
+     */
+    public function boot(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (ImportSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+
+        $this->app->make(PathRecords::class)->register('importRunId', fn (): PathRecordResolver => $this->app->make(ImportRunPathResolver::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ImportsReferenceHolder::class));
+        $this->app->make(SchedulableJobs::class)->register(MirrorImport::class);
+    }
+}

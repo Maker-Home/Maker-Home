@@ -42,6 +42,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after a change.
      * @param  CursorPager  $pager  Pages the lists.
      * @param  ClockInterface  $clock  The time a holding is ended at.
+     * @param  RoleUses  $uses  When each holding was last used.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -50,6 +51,7 @@ final readonly class RoleGrantService implements SystemAdmins
         private HoldingsMemo $memo,
         private CursorPager $pager,
         private ClockInterface $clock,
+        private RoleUses $uses,
     ) {}
 
     /**
@@ -207,7 +209,7 @@ final readonly class RoleGrantService implements SystemAdmins
     }
 
     /**
-     * Holdings with what their answers name.
+     * Holdings with what their answers name, and when each was last used.
      *
      * @param  list<RoleGrant>  $grants  The holdings.
      * @return list<GivenRoleView>
@@ -226,6 +228,7 @@ final readonly class RoleGrantService implements SystemAdmins
             }
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personKeys)))->get()->keyBy('id');
+        $lastUsed = $this->uses->lastUsedAt(array_map(static fn (RoleGrant $grant): int => $grant->id, $grants));
         $views = [];
         foreach ($grants as $grant) {
             $role = $roles->get($grant->role_id);
@@ -234,7 +237,7 @@ final readonly class RoleGrantService implements SystemAdmins
             if (! $role instanceof Role || ! $person instanceof Person) {
                 throw new \LogicException('A holding names its role and its person.');
             }
-            $views[] = new GivenRoleView($grant, $role, $person, $givenBy instanceof Person ? $givenBy : null);
+            $views[] = new GivenRoleView($grant, $role, $person, $givenBy instanceof Person ? $givenBy : null, ($lastUsed[$grant->id] ?? null)?->toDateTimeImmutable());
         }
 
         return $views;

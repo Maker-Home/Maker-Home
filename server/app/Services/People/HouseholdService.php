@@ -219,7 +219,7 @@ final readonly class HouseholdService implements Households
      */
     private function inAnother(): Refusal
     {
-        return new Refusal(RefusalCode::StillDependedOn, 'That person is already paid for in another household.', 'A person is in at most one household; they leave the other first.');
+        return new Refusal(RefusalCode::HouseholdConflict, 'That person is already paid for in another household.', 'A person is in at most one household; they leave the other first.');
     }
 
     /**

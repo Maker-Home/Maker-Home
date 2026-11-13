@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Imports;
+
+use App\Http\Requests\Imports\StartImportRunRequest;
+use App\Http\Resources\Imports\ImportRun;
+use App\Services\Imports\ImportRuns;
+use App\Services\Integrations\ProviderRegistry;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Start an import run (docs/design.md MIG-2, MIG-3, MIG-22, MIG-23, MIG-25): taken, written as waiting
+ * and handed to a worker, which reads the source and ends the run with its comparison. A dry run, the
+ * default, writes nothing. Who may start one is the API layer's question.
+ */
+final readonly class StartImportRun
+{
+    /**
+     * @param  ProviderRegistry  $registry  The import sources.
+     * @param  ImportRuns  $runs  Starts the run.
+     */
+    public function __construct(
+        private ProviderRegistry $registry,
+        private ImportRuns $runs,
+    ) {}
+
+    /**
+     * Start it.
+     *
+     * @param  StartImportRunRequest  $request  The source and whether it is a dry run.
+     * @return ImportRun|Refusal A refusal with code `unknownReference` for a provider that is not an import
+     *                           source in use, or `runInProgress` while a run of the source waits or runs.
+     */
+    public function __invoke(StartImportRunRequest $request): ImportRun|Refusal
+    {
+        $provider = $this->registry->find($request->providerId());
+        if ($provider === null) {
+            return ImportRuns::notASource();
+        }
+        $run = $this->runs->start($provider, $request->dryRun(), null, Caller::of($request)->personId);
+        if ($run instanceof Refusal) {
+            return $run;
+        }
+
+        return ImportRun::of($this->runs->views([$run])[0]);
+    }
+}

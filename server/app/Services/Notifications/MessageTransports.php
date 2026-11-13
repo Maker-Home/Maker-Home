@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Notifications;
+
+use App\Contracts\Capabilities\MessageTransport;
+use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\MessageTransportAbility;
+use App\Enums\Notifications\Channel;
+use App\Services\Integrations\ProviderRegistry;
+use App\Support\Integrations\InstalledProvider;
+use App\Support\Notifications\Destination;
+use App\Support\Notifications\HandedTransport;
+use App\Support\PublicId;
+
+/**
+ * The message transports a notification can be handed to (docs/design.md MSG-1, INT-4, INT-11): asked of
+ * the provider registry, by what each declares it carries, never by its name. Email goes by the first
+ * transport, in name order, that carries email; a direct message or a post goes by the transport the
+ * account or the place is at. A transport is handed only inside its guard, and only while it is on.
+ */
+final readonly class MessageTransports
+{
+    /**
+     * @param  ProviderRegistry  $registry  The providers.
+     */
+    public function __construct(private ProviderRegistry $registry) {}
+
+    /**
+     * The transport for one message, guarded; null when none is on that carries it.
+     *
+     * @param  Channel  $channel  The channel.
+     * @param  Destination  $destination  Where it goes.
+     */
+    public function for(Channel $channel, Destination $destination): ?HandedTransport
+    {
+        foreach ($this->registry->ofCapability(Capability::MessageTransport) as $provider) {
+            if ($destination->providerRecordId !== null && $provider->recordId !== $destination->providerRecordId) {
+                continue;
+            }
+            if (! self::carries($provider, $channel)) {
+                continue;
+            }
+            $transport = $this->registry->messageTransport($provider);
+            if ($transport instanceof MessageTransport) {
+                return new HandedTransport($provider, $transport);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A transport that is on and carries a channel, by the row key of its record.
+     *
+     * @param  int  $recordId  The row key.
+     * @param  Channel  $channel  The channel it must carry.
+     */
+    public function onByRecord(int $recordId, Channel $channel): ?InstalledProvider
+    {
+        foreach ($this->registry->ofCapability(Capability::MessageTransport) as $provider) {
+            if ($provider->recordId === $recordId && self::carries($provider, $channel)) {
+                return $provider;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * An installed message transport by its public id, on or not; null for any other provider.
+     *
+     * @param  PublicId  $providerId  The id.
+     */
+    public function installed(PublicId $providerId): ?InstalledProvider
+    {
+        $provider = $this->registry->find($providerId->value);
+
+        return $provider !== null && $provider->manifest->capability === Capability::MessageTransport ? $provider : null;
+    }
+
+    /**
+     * Whether a provider is a message transport that declares it carries a channel, a shared place too
+     * for a post.
+     *
+     * @param  InstalledProvider  $provider  The provider.
+     * @param  Channel  $channel  The channel.
+     */
+    public static function carries(InstalledProvider $provider, Channel $channel): bool
+    {
+        return $provider->manifest->capability === Capability::MessageTransport
+            && $provider->can($channel->carriedAs()->ability())
+            && (! $channel->isShared() || $provider->can(MessageTransportAbility::ToSharedPlace));
+    }
+}

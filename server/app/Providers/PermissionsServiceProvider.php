@@ -20,6 +20,7 @@ use App\Services\Permissions\RoleHoldings;
 use App\Services\Permissions\RolePathResolver;
 use App\Services\Permissions\RoleService;
 use App\Services\Permissions\RolesReferenceHolder;
+use App\Services\Permissions\RoleUses;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
@@ -53,6 +54,7 @@ final class PermissionsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(HoldingsMemo::class);
+        $this->app->singleton(RoleUses::class);
         $this->app->singleton(RoleHoldings::class);
         $this->app->singleton(RoleService::class);
         $this->app->singleton(RoleGrantService::class);

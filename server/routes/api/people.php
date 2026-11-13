@@ -1,0 +1,82 @@
+<?php
+
+/*
+ * The operations of the people tag (docs/design.md MEM-1, MEM-2, MEM-10, MEM-13, MEM-14, AGE-8, PRM-15,
+ * SEC-10, API-5): the roll, one person's record, corrections under a role, likely duplicates and merges,
+ * suspension, guardians and the household. Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Controllers\Api\People\AddGuardian;
+use App\Http\Controllers\Api\People\ChangePersonDateOfBirth;
+use App\Http\Controllers\Api\People\ChangePersonName;
+use App\Http\Controllers\Api\People\CreatePerson;
+use App\Http\Controllers\Api\People\ListPeople;
+use App\Http\Controllers\Api\People\ListPossibleDuplicates;
+use App\Http\Controllers\Api\People\MergePeople;
+use App\Http\Controllers\Api\People\MergePeopleWithSignIn;
+use App\Http\Controllers\Api\People\ReadHousehold;
+use App\Http\Controllers\Api\People\ReadPerson;
+use App\Http\Controllers\Api\People\ReinstatePerson;
+use App\Http\Controllers\Api\People\RemoveGuardian;
+use App\Http\Controllers\Api\People\SuspendPerson;
+use App\Http\Controllers\Api\People\UpdatePersonDetails;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckFreshProof;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\RateLimit;
+use Illuminate\Support\Facades\Route;
+
+$admin = static fn (Permission $permission, FreshProof $proof = FreshProof::None): array => [
+    CheckPermission::using($permission),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using($proof),
+    CheckScope::using(TokenScope::Everything),
+];
+$member = static fn (Permission $permission): array => [
+    CheckPermission::using($permission),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+];
+
+Route::get('/people', [ListPeople::class, '__invoke'])->middleware($admin(Permission::MembersPersonList));
+Route::post('/people', [CreatePerson::class, '__invoke'])->middleware([...$admin(Permission::MembersPersonCreate), AnswerStatus::using(201)]);
+Route::get('/people/{personId}', [ReadPerson::class, '__invoke'])->middleware($member(Permission::MembersPersonView));
+Route::patch('/people/{personId}', [UpdatePersonDetails::class, '__invoke'])->middleware([
+    ...$member(Permission::MembersPersonUpdate),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+]);
+Route::put('/people/{personId}/name', [ChangePersonName::class, '__invoke'])->middleware([
+    ...$admin(Permission::MembersPersonCorrect),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+]);
+Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '__invoke'])->middleware([
+    ...$admin(Permission::MembersPersonCorrect),
+    DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+]);
+Route::get('/people/{personId}/possibleDuplicates', [ListPossibleDuplicates::class, '__invoke'])->middleware($admin(Permission::MembersPersonList));
+Route::post('/people/{personId}/merges', [MergePeople::class, '__invoke'])->middleware([
+    ...$admin(Permission::MembersPersonMerge),
+    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::SignInOnRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict),
+]);
+Route::post('/people/{personId}/signInMerges', [MergePeopleWithSignIn::class, '__invoke'])->middleware([
+    ...$admin(Permission::MembersPersonMergeWithSignIn, FreshProof::Each),
+    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::UnknownReference, RefusalCode::HouseholdConflict),
+]);
+Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])->middleware($admin(Permission::MembersPersonSuspend, FreshProof::Each));
+Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware($admin(Permission::MembersPersonSuspend, FreshProof::Each));
+Route::put('/people/{personId}/guardians/{guardianPersonId}', [AddGuardian::class, '__invoke'])->middleware([
+    ...$admin(Permission::MembersGuardianManage),
+    DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),
+]);
+Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware($admin(Permission::MembersGuardianManage));
+Route::get('/households/{householdId}', [ReadHousehold::class, '__invoke'])->middleware($member(Permission::MembersMembershipView));

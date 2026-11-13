@@ -1,0 +1,301 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Imports;
+
+use App\Contracts\ActorContext;
+use App\Contracts\CallerIdentifier;
+use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\FreshProofVerifier;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
+use App\Enums\Integrations\ImportKind;
+use App\Enums\Integrations\ProviderState;
+use App\Http\Requests\Imports\ListImportRunsRequest;
+use App\Http\Requests\Imports\StartImportRunRequest;
+use App\Http\Requests\PagedListRequest;
+use App\Models\Imports\ImportRun;
+use App\Models\Memberships\Plan;
+use App\Models\People\Person;
+use App\Services\Imports\ImportEngine;
+use App\Services\Imports\ImportRuns;
+use App\Services\Integrations\ProviderAdministration;
+use App\Services\Integrations\ProviderFolders;
+use App\Services\Integrations\ProviderRegistry;
+use App\Support\Api\Caller;
+use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportSettings;
+use App\Support\Integrations\InstalledProvider;
+use App\Support\PublicId;
+use App\Support\PublicIdGenerator;
+use App\Support\Refusal;
+use App\Support\SettingDeclarations;
+use Database\Fixtures\MembershipFixture;
+use Database\Fixtures\PersonFixture;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
+use Tests\Support\Api\ScriptedCallerIdentifier;
+use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\FakeActorContext;
+use Tests\Support\Imports\HeldImportSource;
+use Tests\Support\Imports\HeldRecords;
+use Tests\Support\Imports\ImportsPermissions;
+use Tests\Support\Integrations\TestProviderFolders;
+use Tests\Support\StaticSettings;
+
+/**
+ * The base of the imports part's integration and operation tests: a person acting, every setting at its
+ * default as values a test can change, callers named by bearer token, the part's own permission fake, and
+ * the real actor context with a person acting, and an import source of each test's own, placed as a provider folder and reached through the registry, that
+ * reads what the test holds for it. The hook announcer is the real one, so a test sees what an import
+ * would announce. Sources and people are named for each test, since the run's tables keep what every
+ * earlier test made.
+ */
+abstract class ImportsTestCase extends ApiTestCase
+{
+    #[\Override]
+    protected function tearDown(): void
+    {
+        $this->actors->forget();
+        parent::tearDown();
+    }
+
+    protected ActorContext $actors;
+
+    protected StaticSettings $settings;
+
+    protected ScriptedCallerIdentifier $callers;
+
+    protected ImportsPermissions $permissions;
+
+    protected HeldRecords $held;
+
+    protected TestProviderFolders $folders;
+
+    protected PublicIdGenerator $ids;
+
+    protected PersonFixture $people;
+
+    protected MembershipFixture $memberships;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actors = $this->app->make(ActorContext::class);
+        $this->actors->actAs(FakeActorContext::person());
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $this->settings = new StaticSettings($values);
+        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->callers = new ScriptedCallerIdentifier;
+        $this->permissions = new ImportsPermissions;
+        $proofs = new ScriptedFreshProofs;
+        $proofs->given = true;
+        $this->app->instance(CallerIdentifier::class, $this->callers);
+        $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->app->instance(FreshProofVerifier::class, $proofs);
+        $this->held = new HeldRecords;
+        $this->app->instance(HeldRecords::class, $this->held);
+        $this->folders = new TestProviderFolders;
+        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(ProviderRegistry::class);
+        $this->ids = $this->app->make(PublicIdGenerator::class);
+        $this->people = $this->app->make(PersonFixture::class);
+        $this->memberships = $this->app->make(MembershipFixture::class);
+    }
+
+    /**
+     * Call an operation, as the base class does, then forget the form request the call bound and put
+     * back the person acting.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        foreach ([PagedListRequest::class, ListImportRunsRequest::class, StartImportRunRequest::class] as $formRequest) {
+            $this->app->forgetInstance($formRequest);
+        }
+        $this->actors->actAs(FakeActorContext::person());
+
+        return $response;
+    }
+
+    /**
+     * An import source of the test's own, in use, that reads people and memberships.
+     */
+    protected function source(): InstalledProvider
+    {
+        $name = $this->folders->place([
+            'capability' => 'importSource',
+            'contractVersion' => '1',
+            'class' => HeldImportSource::class,
+            'abilities' => ['readsPeople', 'readsMemberships'],
+            'settings' => [],
+            'leastAuthority' => null,
+            'webhook' => null,
+            'listensTo' => [],
+        ]);
+        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(ProviderRegistry::class);
+        $registry = $this->app->make(ProviderRegistry::class);
+        $installed = null;
+        foreach ($registry->installed() as $provider) {
+            if ($provider->name() === $name) {
+                $installed = $provider;
+            }
+        }
+        $this->assertNotNull($installed);
+        $administration = $this->app->make(ProviderAdministration::class);
+        $enabled = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($installed, ProviderState::InUse)));
+        $this->assertInstanceOf(InstalledProvider::class, $enabled);
+
+        return $enabled;
+    }
+
+    /**
+     * Map a source's plans to plans here.
+     *
+     * @param  InstalledProvider  $source  The source.
+     * @param  array<string, Plan>  $plans  The plans here, by the source's id for each.
+     */
+    protected function mapPlans(InstalledProvider $source, array $plans): void
+    {
+        $map = $this->settings->structured(ImportSettings::PLAN_MAP);
+        $map[$source->name()] = array_map(static fn (Plan $plan): string => $plan->public_id, $plans);
+        $this->settings->set(ImportSettings::PLAN_MAP, $map);
+    }
+
+    /**
+     * A person as a source holds them.
+     *
+     * @param  string  $outsideId  The source's id.
+     * @param  string  $name  The name.
+     * @param  array<string, string|int|float|bool|null>  $more  Other fields, by the import's names.
+     */
+    protected static function personRecord(string $outsideId, string $name, array $more = []): ImportedRecord
+    {
+        return new ImportedRecord(ImportKind::People, $outsideId, [ImportFields::NAME => $name, ...$more]);
+    }
+
+    /**
+     * A membership as a source holds it.
+     *
+     * @param  string  $outsideId  The source's id.
+     * @param  string  $personRef  The source's id for its person.
+     * @param  string  $planRef  The source's id for its plan.
+     * @param  ?string  $startsOn  The first day of its span.
+     * @param  ?string  $paidThrough  Its last paid day.
+     * @param  ?string  $standing  The standing the source gives it.
+     */
+    protected static function membershipRecord(string $outsideId, string $personRef, string $planRef, ?string $startsOn, ?string $paidThrough, ?string $standing = null): ImportedRecord
+    {
+        return new ImportedRecord(ImportKind::Memberships, $outsideId, [
+            ImportFields::PERSON_REFERENCE => $personRef,
+            ImportFields::PLAN_REFERENCE => $planRef,
+            ImportFields::STARTS_ON => $startsOn,
+            ImportFields::PAID_THROUGH => $paidThrough,
+            ImportFields::STANDING => $standing,
+        ]);
+    }
+
+    /**
+     * Start a run as a person would and work it as a worker would.
+     *
+     * @param  InstalledProvider  $source  The source.
+     * @param  bool  $dryRun  Whether it writes nothing.
+     * @param  ?Person  $person  The one person it brings up to date.
+     */
+    protected function importFrom(InstalledProvider $source, bool $dryRun = false, ?Person $person = null): ImportRun
+    {
+        $run = $this->runs()->start($source, $dryRun, $person, $this->ids->next(), false);
+        $this->assertInstanceOf(ImportRun::class, $run);
+        $ended = $this->app->make(ImportEngine::class)->run($run->public_id);
+        $this->assertInstanceOf(ImportRun::class, $ended);
+
+        return $ended;
+    }
+
+    /**
+     * The runs.
+     */
+    protected function runs(): ImportRuns
+    {
+        return $this->app->make(ImportRuns::class);
+    }
+
+    /**
+     * A day some days from today, `Y-m-d`.
+     *
+     * @param  int  $days  How many days on; negative goes back.
+     */
+    protected function day(int $days): string
+    {
+        return $this->memberships->day($days);
+    }
+
+    /**
+     * A person signed in with a token of the given scope, holding some permissions.
+     *
+     * @param  list<Permission>  $permissions  What they hold.
+     * @param  TokenScope  $scope  The token's scope.
+     * @return array{0: PublicId, 1: array<string, string>} The person, and the header that names them.
+     */
+    protected function signedIn(array $permissions = [], TokenScope $scope = TokenScope::Everything): array
+    {
+        $personId = $this->people->person()->publicId();
+        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+        $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
+        $this->permissions->hold($personId, ...$permissions);
+
+        return [$personId, ['Authorization' => 'Bearer '.$personId->value]];
+    }
+
+    /**
+     * How many rows a table holds.
+     *
+     * @param  string  $table  The table.
+     */
+    protected function rows(string $table): int
+    {
+        return DB::table($table)->count();
+    }
+
+    /**
+     * A query over one of the records, for reading back what a service stored.
+     *
+     * @template TModel of Model
+     *
+     * @param  class-string<TModel>  $model  The record's model.
+     * @return Builder<TModel>
+     */
+    protected function stored(string $model): Builder
+    {
+        return (new $model)->newQuery();
+    }
+
+    /**
+     * A tail for names, so a test's people are its own.
+     */
+    protected function tail(): string
+    {
+        return bin2hex(random_bytes(5));
+    }
+}

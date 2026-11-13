@@ -42,7 +42,7 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
         $fromPlace = HouseholdMember::query()->where('person_id', $from->id)->first();
         $toPlace = HouseholdMember::query()->where('person_id', $to->id)->first();
         if ($fromPlace !== null && $toPlace !== null && $fromPlace->household_id !== $toPlace->household_id) {
-            return new Refusal(RefusalCode::StillDependedOn, 'The two are paid for in different households. Take one out of their household first.', 'A merged person keeps one place in a household, so two in different households are not merged.');
+            return new Refusal(RefusalCode::HouseholdConflict, 'The two are paid for in different households. Take one out of their household first.', 'A merged person keeps one place in a household, so two in different households are not merged.');
         }
 
         return null;

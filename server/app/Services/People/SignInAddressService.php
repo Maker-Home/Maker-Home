@@ -34,7 +34,9 @@ use Psr\Clock\ClockInterface;
  * messages go to as well when they have none. The point it replaces loses its sign-in mark and is an
  * ordinary point from then on, which the next edit of the person's details may rewrite or remove; so
  * the change is written as a {@see SignInAddressChange} holding the old address, which the notice to
- * it (MSG-2) and the undo (MEM-21) read, and which ties an ID check to the one change it allowed.
+ * it (MSG-2) and the undo (MEM-21) read, and which ties an ID check to the one change it allowed. The
+ * hook of a person's own change names the sign-in session they made it in, which the sign-in part keeps
+ * when it ends their others (SEC-21); a change made for them names none.
  */
 final readonly class SignInAddressService implements SignInAddresses
 {
@@ -92,13 +94,14 @@ final readonly class SignInAddressService implements SignInAddresses
      *
      * @param  Person  $person  The person.
      * @param  string  $address  The new address.
+     * @param  ?PublicId  $signInSessionId  The sign-in session the person made the change in; null for none.
      *
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function changeOwn(Person $person, string $address): SignInAddressOutcome
+    public function changeOwn(Person $person, string $address, ?PublicId $signInSessionId = null): SignInAddressOutcome
     {
-        return $this->database->transaction(fn (): SignInAddressOutcome => $this->change($person, $address, null));
+        return $this->database->transaction(fn (): SignInAddressOutcome => $this->change($person, $address, null, $signInSessionId));
     }
 
     /**
@@ -181,11 +184,13 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  Person  $person  The person.
      * @param  string  $address  The new address.
      * @param  ?SignInAddressCheck  $check  The ID check, for a change made for them; null for their own.
+     * @param  ?PublicId  $signInSessionId  The sign-in session the person made their own change in; null
+     *                                      for a change made for them, or one made in no session.
      *
      * @throws RecordGone When the person was merged into another.
      * @throws \RuntimeException When another change holds the address for longer than the wait.
      */
-    private function change(Person $person, string $address, ?SignInAddressCheck $check): SignInAddressOutcome
+    private function change(Person $person, string $address, ?SignInAddressCheck $check, ?PublicId $signInSessionId = null): SignInAddressOutcome
     {
         $this->standing->hold($person);
         if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.mb_strtolower($address), self::LOCK_WAIT_SECONDS, $this->database)) {
@@ -223,6 +228,7 @@ final readonly class SignInAddressService implements SignInAddresses
             'contactPointId' => $point->publicId()->value,
             'signInAddressChangeId' => $change->publicId()->value,
             'idCheckId' => $check?->publicId()->value,
+            'signInSessionId' => $check === null ? $signInSessionId?->value : null,
         ]);
 
         return SignInAddressOutcome::Changed;

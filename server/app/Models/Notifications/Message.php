@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Notifications;
+
+use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\RecordOfPerson;
+use App\Enums\AuditClass;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\MessageState;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\Integrations\ProviderRecord;
+use App\Models\People\Person;
+use App\Models\People\WritesMoments;
+use App\Services\Notifications\MessageRecords;
+use App\Support\Audit\AuditReference;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * One message the system sent, or tried to (docs/design.md MSG-8, NTF-8, R42): who it was for, the
+ * notification it was, the channel, the address or the shared place, the transport that took it and its
+ * own id for it, its state and when that last changed, when it was sent, and the plain parameters its
+ * wording was filled with. Never its body, which can carry a link's secret or a code (LOG-3, SEC-32):
+ * the body is made again from the wording and the parameters when it is needed, and a secret parameter
+ * is never kept. Made and changed only through {@see MessageRecords}.
+ *
+ * Its public id is the idempotency key the transport is given, so a retry never sends it twice. Its
+ * `dedupe_key` is a fingerprint of what caused it, the notification, the recipient and the channel, so
+ * a hook delivered twice records, and sends, one message.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property ?int $person_id Who it was for; null for a post to a shared place.
+ * @property ?string $notification_key The notification it was.
+ * @property Channel $channel
+ * @property ?string $address The address it went to, for a person.
+ * @property ?string $place The shared place it went to.
+ * @property ?int $provider_id The transport that took it, or was tried.
+ * @property ?string $provider_message_ref The transport's own id for it, once taken.
+ * @property MessageState $state
+ * @property CarbonImmutable $state_changed_at When its state last changed.
+ * @property ?CarbonImmutable $sent_at When a transport took it.
+ * @property string $parameters The plain parameters, as a JSON object.
+ * @property string $dedupe_key
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('messages')]
+#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'provider_id', 'provider_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key'])]
+final class Message extends Model implements AuditedRecord, RecordOfPerson
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class: the address and the parameters are a person's details (AUD-9).
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'person_id' => AuditClass::Ordinary,
+            'notification_key' => AuditClass::Ordinary,
+            'channel' => AuditClass::Ordinary,
+            'address' => AuditClass::Sensitive,
+            'place' => AuditClass::Ordinary,
+            'provider_id' => AuditClass::Ordinary,
+            'provider_message_ref' => AuditClass::Ordinary,
+            'state' => AuditClass::Ordinary,
+            'state_changed_at' => AuditClass::Ordinary,
+            'sent_at' => AuditClass::Ordinary,
+            'parameters' => AuditClass::Sensitive,
+            'dedupe_key' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'person_id' => AuditReference::toRecord(Person::class),
+            'provider_id' => AuditReference::toRecord(ProviderRecord::class),
+        ];
+    }
+
+    /**
+     * The row key of the person it was for.
+     *
+     * @throws \LogicException For a post to a shared place, which belongs to nobody and no path names.
+     */
+    #[\Override]
+    public function personKey(): int
+    {
+        return $this->person_id ?? throw new \LogicException('A post to a shared place belongs to no person.');
+    }
+
+    /**
+     * The plain parameters.
+     *
+     * @return array<string, string>
+     *
+     * @throws \JsonException When the stored text is not JSON, which only a broken row can be.
+     */
+    public function parameterValues(): array
+    {
+        $values = json_decode($this->parameters, true, 4, JSON_THROW_ON_ERROR);
+
+        return is_array($values) ? array_map(strval(...), array_filter($values, is_scalar(...))) : [];
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'person_id' => 'integer',
+            'provider_id' => 'integer',
+            'channel' => Channel::class,
+            'state' => MessageState::class,
+            'state_changed_at' => 'immutable_datetime',
+            'sent_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

@@ -43,6 +43,18 @@ final readonly class RefusingPermissionAnswer implements PermissionAnswer
     }
 
     /**
+     * Never.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    {
+        return false;
+    }
+
+    /**
      * None.
      *
      * @param  Caller  $caller  Who is calling.

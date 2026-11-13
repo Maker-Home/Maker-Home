@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\IntegrationKeys;
+
+use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
+use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyGrantRules;
+use App\Services\IntegrationKeys\KeyHealth;
+use App\Support\Api\Caller;
+use App\Support\Refusal;
+
+/**
+ * Make an integration key (docs/design.md API-22, API-17, PRM-12, PRM-14, D127), behind a fresh proof
+ * each time. The answer carries the key, this once and never again; making it announces
+ * `integrationKey.created`, which says whether it reads personal data, so the board can be told.
+ *
+ * What the maker may give it is {@see KeyGrantRules}' answer: never a permission for a person only, never
+ * one the maker does not hold, and a key that reads personal data only from a holder of the permission
+ * to export it, with an end. A frontend's key is made here, given `system.callerAddress.state` alone.
+ * Making a key is for a person only, so the permission function refuses it to a key alone.
+ */
+final readonly class MakeIntegrationKey
+{
+    /**
+     * @param  IntegrationKeyService  $keys  Makes the key.
+     * @param  KeyGrantRules  $rules  What the maker may give it.
+     * @param  KeyHealth  $health  Its health, for the answer.
+     */
+    public function __construct(
+        private IntegrationKeyService $keys,
+        private KeyGrantRules $rules,
+        private KeyHealth $health,
+    ) {}
+
+    /**
+     * Make it.
+     *
+     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end and expectation.
+     * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `personOnlyPermission`,
+     *                                    `permissionNotHeld`, `exportPermissionNeeded` or `endDateNeeded`.
+     *
+     * @throws \LogicException When the permission function let a caller with no person through, which a
+     *                         permission for a person only never does.
+     */
+    public function __invoke(MakeIntegrationKeyRequest $request): MadeIntegrationKey|Refusal
+    {
+        $maker = Caller::of($request);
+        if ($maker->personId === null) {
+            throw new \LogicException('system.integrationKey.manage is for a person only: the permission step refuses it to a key alone.');
+        }
+        $permissions = $request->permissions();
+        $endsAt = $request->endsAt();
+        $kind = $this->rules->kindOf($maker, $permissions, $endsAt);
+        if ($kind instanceof Refusal) {
+            return $kind;
+        }
+        $made = $this->keys->make($request->name(), $kind, $permissions, $endsAt, $request->expectedEverySeconds(), $maker->personId);
+
+        return MadeIntegrationKey::of($made, $this->health->ofOne($made->key));
+    }
+}

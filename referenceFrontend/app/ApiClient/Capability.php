@@ -17,6 +17,7 @@ enum Capability: string
     case ImportSource = 'importSource';
     case StorageProvider = 'storageProvider';
     case ChallengeProvider = 'challengeProvider';
+    case BackupDestination = 'backupDestination';
     case LearningProvider = 'learningProvider';
     case AccessController = 'accessController';
     case AccountingExporter = 'accountingExporter';

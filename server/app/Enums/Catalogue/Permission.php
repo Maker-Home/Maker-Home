@@ -161,6 +161,9 @@ enum Permission: string
     /** Search the logs (LOG-4). */
     case SystemLogView = 'system.log.view';
 
+    /** See the last good backup and the last tested restore, and whether the backup is stale (OPS-36). */
+    case SystemBackupView = 'system.backup.view';
+
     /** See what is being limited, and the blocked addresses (SEC-7). */
     case SystemRateLimitView = 'system.rateLimit.view';
 
@@ -241,6 +244,7 @@ enum Permission: string
             self::SystemJobRetry,
             self::SystemAuditView,
             self::SystemLogView,
+            self::SystemBackupView,
             self::SystemRateLimitView,
             self::SystemAddressBlock,
             self::SystemSettingView,
@@ -276,6 +280,7 @@ enum Permission: string
             self::SystemJobView,
             self::SystemAuditView,
             self::SystemLogView,
+            self::SystemBackupView,
             self::SystemRateLimitView,
             self::SystemSettingView,
             self::SystemImportView => Level::View,

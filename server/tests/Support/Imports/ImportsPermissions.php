@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Imports;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Models\Imports\ImportRun;
+use App\Models\People\Person;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * The permission function for the imports part's tests: the test says which permissions a person holds,
+ * and which people they reach. Every run is reached by whoever passed the operation's permission, as a
+ * role over the whole system gives it; a person only when the test says so. Anything not said is
+ * refused.
+ */
+final class ImportsPermissions implements PermissionAnswer
+{
+    /** @var array<string, list<Permission>> A person's id to what they hold. */
+    private array $held = [];
+
+    /** @var array<string, list<string>> A person's id to the public ids of the people they reach. */
+    private array $reached = [];
+
+    /**
+     * Give a person permissions.
+     *
+     * @param  PublicId  $personId  The person.
+     * @param  Permission  ...$permissions  The permissions.
+     */
+    public function hold(PublicId $personId, Permission ...$permissions): void
+    {
+        foreach ($permissions as $permission) {
+            $this->held[$personId->value][] = $permission;
+        }
+    }
+
+    /**
+     * Let a person reach other people.
+     *
+     * @param  PublicId  $personId  The person.
+     * @param  string  ...$peopleIds  The public ids of the people they reach.
+     */
+    public function reach(PublicId $personId, string ...$peopleIds): void
+    {
+        foreach ($peopleIds as $id) {
+            $this->reached[$personId->value][] = $id;
+        }
+    }
+
+    /**
+     * Whether the caller's person holds the permission.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is required.
+     */
+    #[\Override]
+    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    {
+        return in_array($permission, $this->held[$caller->personId->value ?? ''] ?? [], true) ? true : StandardRefusals::permissionMissing($permission);
+    }
+
+    /**
+     * Whether the caller reaches the record: any run, and the people the test named.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is required.
+     * @param  object  $record  The record the path named.
+     */
+    #[\Override]
+    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    {
+        return $record instanceof ImportRun
+            || ($record instanceof Person && in_array($record->public_id, $this->reached[$caller->personId->value ?? ''] ?? [], true));
+    }
+
+    /**
+     * Whether the caller was given the permission, as this fake gives every permission it holds.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    {
+        return $this->forOperation($caller, $permission) === true;
+    }
+
+    /**
+     * The name and account fields of everyone.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  Whose fields.
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function visibleClasses(Caller $caller, PublicId $personId): array
+    {
+        return [VisibilityClass::Name, VisibilityClass::Account];
+    }
+}

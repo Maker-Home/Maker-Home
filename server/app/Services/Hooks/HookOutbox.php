@@ -17,6 +17,9 @@ use Psr\Clock\ClockInterface;
 /**
  * The hook outbox (docs/design.md INT-7, D154): one row for each hook announced, written in the
  * transaction of the change behind it, and read back, locked, by the job that fans it out once.
+ *
+ * Once a hook is fanned out its row is needed only by the deliveries made from it, which name it, so a
+ * row fanned out that no delivery names any more is purged. A row not yet fanned out never is.
  */
 final readonly class HookOutbox
 {
@@ -90,6 +93,18 @@ final readonly class HookOutbox
     {
         $now = CarbonImmutable::instance($this->clock->now())->utc()->format(self::MOMENT_FORMAT);
         $this->store->write(WorkingTable::HookOutbox, static fn (Builder $outbox): int => $outbox->where('id', $rowId)->update(['fanned_out_at' => $now]));
+    }
+
+    /**
+     * Remove the hooks that have been fanned out and that no delivery names.
+     *
+     * @return int How many went.
+     */
+    public function purgeFannedOut(): int
+    {
+        return $this->store->write(WorkingTable::HookOutbox, static fn (Builder $outbox): int => $outbox->whereNotNull('fanned_out_at')
+            ->whereNotExists(static fn (Builder $deliveries): Builder => $deliveries->from(WorkingTable::HookDeliveries->value)->select('id')->whereColumn('hook_deliveries.hook_outbox_id', 'hook_outbox.id'))
+            ->delete());
     }
 
     /**

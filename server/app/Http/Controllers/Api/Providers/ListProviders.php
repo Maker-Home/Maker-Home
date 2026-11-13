@@ -52,8 +52,7 @@ final readonly class ListProviders
         $state = $request->state();
         $matching = array_values(array_filter(
             $this->registry->installed(),
-            static fn (InstalledProvider $provider): bool => ProviderAnswers::isListed($provider)
-                && ($capability === null || $provider->manifest->capability === $capability)
+            static fn (InstalledProvider $provider): bool => ($capability === null || $provider->manifest->capability === $capability)
                 && ($state === null || $provider->state === $state)
                 && ($after === null || strcmp($provider->name(), $after) > 0),
         ));

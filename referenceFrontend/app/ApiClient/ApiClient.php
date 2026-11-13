@@ -2719,6 +2719,23 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the state of the backups.
+     *
+     * `GET /api/v1/backups/status`, permission system.backup.view.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readBackupStatus(): BackupStatus|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/backups/status', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return BackupStatus::fromArray(Decode::asObject($response->json()));
+    }
+
+    /**
      * The refusal an answer that is not a success carries.
      *
      * @param  Response  $response  The answer.

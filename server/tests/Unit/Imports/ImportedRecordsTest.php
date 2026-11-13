@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Imports;
+
+use App\Contracts\Capabilities\ImportedRecord;
+use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportRunState;
+use App\Enums\Integrations\ImportKind;
+use App\Enums\Memberships\Standing;
+use App\Support\Imports\ImportedMembership;
+use App\Support\Imports\ImportedPerson;
+use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportTally;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * How the import reads a source's records by its own field names (docs/design.md MIG-2, MIG-3): what makes
+ * a record a person or a membership, and why one is not; and what a run keeps of what it did.
+ */
+final class ImportedRecordsTest extends TestCase
+{
+    public function test_a_person_is_read_with_what_the_source_gives_and_numbers_taken_as_their_digits(): void
+    {
+        $born = self::day(-12000);
+        $person = ImportedPerson::from(new ImportedRecord(ImportKind::People, '17', [
+            ImportFields::NAME => '  Slate Sample ',
+            ImportFields::EMAIL => 'sam@example.org',
+            ImportFields::PHONE => '',
+            ImportFields::DATE_OF_BIRTH => $born,
+            ImportFields::HOUSEHOLD_REFERENCE => 8,
+            ImportFields::HOUSEHOLD_PAYER => true,
+        ]));
+
+        $this->assertInstanceOf(ImportedPerson::class, $person);
+        $this->assertSame(['17', 'Slate Sample', 'sam@example.org', null, $born, '8', true], [$person->outsideId, $person->name, $person->email, $person->phone, $person->dateOfBirth, $person->householdReference, $person->paysForHousehold]);
+        $this->assertFalse(ImportedPerson::from(new ImportedRecord(ImportKind::People, '18', [ImportFields::NAME => 'Teal', ImportFields::HOUSEHOLD_PAYER => 'yes']))->paysForHousehold ?? true, 'Only a yes pays.');
+    }
+
+    public function test_a_record_that_cannot_be_a_person_says_why(): void
+    {
+        $this->assertSame('It has no name.', ImportedPerson::from(new ImportedRecord(ImportKind::People, '1', [ImportFields::NAME => ' '])));
+        $this->assertSame('Its day of birth is not a day.', ImportedPerson::from(new ImportedRecord(ImportKind::People, '1', [ImportFields::NAME => 'Ash', ImportFields::DATE_OF_BIRTH => 'the thirtieth'])));
+        $this->assertSame('Its email address is not one.', ImportedPerson::from(new ImportedRecord(ImportKind::People, '1', [ImportFields::NAME => 'Ash', ImportFields::EMAIL => 'not an address'])));
+    }
+
+    public function test_a_membership_is_read_and_a_standing_it_does_not_know_is_none(): void
+    {
+        $starts = self::day(-30);
+        $membership = ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'm', [
+            ImportFields::PERSON_REFERENCE => 17,
+            ImportFields::PLAN_REFERENCE => 'gold',
+            ImportFields::STARTS_ON => $starts,
+            ImportFields::PAID_THROUGH => null,
+            ImportFields::STANDING => 'grace',
+        ]));
+        $unknown = ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'n', [ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STANDING => 'Active']));
+
+        $this->assertInstanceOf(ImportedMembership::class, $membership);
+        $this->assertSame(['17', 'gold', $starts, null, Standing::Grace], [$membership->personReference, $membership->planReference, $membership->startsOn, $membership->paidThrough, $membership->standing]);
+        $this->assertInstanceOf(ImportedMembership::class, $unknown);
+        $this->assertNull($unknown->standing);
+    }
+
+    public function test_a_record_that_cannot_be_a_membership_says_why(): void
+    {
+        $cases = [
+            [[ImportFields::PLAN_REFERENCE => 'p'], 'It does not name its person and its plan.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STARTS_ON => 'soon'], 'One of its days is not a day.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::PAID_THROUGH => self::day(0)], 'It has a last paid day and no first day.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STARTS_ON => self::day(1), ImportFields::PAID_THROUGH => self::day(0)], 'Its last paid day is before its first.'],
+        ];
+
+        foreach ($cases as [$fields, $why]) {
+            $this->assertSame($why, ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'm', $fields)));
+        }
+    }
+
+    public function test_a_tally_counts_each_outcome_lists_what_was_not_placed_and_keeps_households_in_order(): void
+    {
+        $tally = new ImportTally;
+        $tally->count(ImportOutcome::Made);
+        $tally->count(ImportOutcome::Made);
+        $tally->count(ImportOutcome::Refused);
+        $tally->unplaced('people', 'x', 'Why.');
+        $tally->household('h', 'a', 1, true);
+        $tally->household('h', 'b', 2, false);
+        $tally->read(ImportKind::People, 'a');
+
+        $this->assertSame([2, 0, 0, 1, 1], array_map($tally->counted(...), [ImportOutcome::Made, ImportOutcome::Changed, ImportOutcome::Unchanged, ImportOutcome::Unplaced, ImportOutcome::Refused]));
+        $this->assertSame([['kind' => 'people', 'reference' => 'x', 'reason' => 'Why.']], $tally->unplacedRecords());
+        $this->assertSame(['h' => [['outsideId' => 'a', 'personId' => 1, 'payer' => true], ['outsideId' => 'b', 'personId' => 2, 'payer' => false]]], $tally->households());
+        $this->assertSame(['a'], $tally->readOf(ImportKind::People));
+        $this->assertSame([], $tally->readOf(ImportKind::Memberships));
+    }
+
+    public function test_a_run_in_progress_holds_up_another_and_each_link_kind_has_its_column(): void
+    {
+        $this->assertSame([true, true, false, false], array_map(static fn (ImportRunState $state): bool => $state->isInProgress(), ImportRunState::cases()));
+        $this->assertSame(['person_id', 'household_id', 'membership_id'], array_map(static fn (ImportLinkKind $kind): string => $kind->column(), ImportLinkKind::cases()));
+    }
+
+    /**
+     * A day some days from today, `Y-m-d`.
+     *
+     * @param  int  $days  How many days on; negative goes back.
+     */
+    private static function day(int $days): string
+    {
+        return (new \DateTimeImmutable('today', new \DateTimeZone('UTC')))->modify(sprintf('%+d days', $days))->format('Y-m-d');
+    }
+}

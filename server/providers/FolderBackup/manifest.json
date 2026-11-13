@@ -1,0 +1,14 @@
+{
+  "name": "FolderBackup",
+  "version": "1.0.0",
+  "description": "Writes each backup, already encrypted, to a folder on another disk or a network drive, and gives it back for a restore test. Getting a copy off the premises is left to how that folder is set up: a drive that is taken away, or a share kept in another building. A folder inside the application's own folders is refused.",
+  "capability": "backupDestination",
+  "contractVersion": "1",
+  "class": "Providers\\FolderBackup\\FolderBackupDestination",
+  "abilities": ["givesBack", "lists", "removes"],
+  "settings": [
+    {"key": "folder", "type": "text", "secret": false, "description": "The absolute path of the folder backups are written to, on another disk or a network drive, outside the application's own folders. The server's account must be able to write it."}
+  ],
+  "leastAuthority": "Write, read and remove files in the one folder, as the server's own account.",
+  "listensTo": []
+}

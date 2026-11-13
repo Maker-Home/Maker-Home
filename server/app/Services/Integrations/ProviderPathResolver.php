@@ -9,8 +9,7 @@ use App\Support\Integrations\InstalledProvider;
 
 /**
  * Resolves `providerId` in a path (docs/design.md SEC-10): an installed provider, by its id. A provider
- * whose folder is gone, like one that never was, is not found, and so is one of a capability the API does
- * not name yet.
+ * whose folder is gone, like one that never was, is not found.
  */
 final readonly class ProviderPathResolver implements PathRecordResolver
 {
@@ -34,6 +33,6 @@ final readonly class ProviderPathResolver implements PathRecordResolver
 
         $provider = $this->registry->find($value);
 
-        return $provider !== null && $provider->manifest->capability->listed() !== null ? $provider : null;
+        return $provider;
     }
 }

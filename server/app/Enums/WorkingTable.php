@@ -44,6 +44,7 @@ enum WorkingTable: string
     case SignInSessionUses = 'sign_in_session_uses';
     case FreshProofUses = 'fresh_proof_uses';
     case MembershipAnnouncements = 'membership_announcements';
+    case RoleGrantUses = 'role_grant_uses';
 
     /**
      * Why the table holds working state and not a record: one line, for the review.
@@ -74,6 +75,7 @@ enum WorkingTable: string
             self::SignInSessionUses => 'When each sign-in session was last used, stamped on every call (SEC-21).',
             self::FreshProofUses => 'The claim that a fresh proof given for one call has been used by it (SEC-59).',
             self::MembershipAnnouncements => 'Which change of standing was announced for which membership on which day, so each is announced once (MEM-6).',
+            self::RoleGrantUses => 'When each given role last allowed something, stamped at most once an hour (PRM-8).',
         };
     }
 

@@ -52,11 +52,8 @@ use Tests\TestCase;
  */
 final class ScheduledJobsTest extends TestCase
 {
-    /** How long a background run is waited for, in seconds. */
-    private const float BACKGROUND_DEADLINE_SECONDS = 60.0;
-
-    /** How often the table is read while waiting, in microseconds. */
-    private const int POLL_MICROSECONDS = 50_000;
+    /** How long the processes a tick starts in the background are waited for, in seconds. */
+    private const int BACKGROUND_DEADLINE_SECONDS = 60;
 
     #[\Override]
     protected function setUp(): void
@@ -269,8 +266,7 @@ final class ScheduledJobsTest extends TestCase
         $row = $this->scheduleRow(PurgeSchedulerRuns::key(), ScheduleName::Once, now()->subMinute()->toDateTimeImmutable());
         $this->app->make(ActorContext::class)->forget();
 
-        [$first, $firstOutput] = $this->runCommand('schedule:run');
-        [$second, $secondOutput] = $this->runCommand('schedule:run');
+        [[$first, $firstOutput], [$second, $secondOutput]] = $this->untilTheBackgroundEnds(fn (): array => [$this->runCommand('schedule:run'), $this->runCommand('schedule:run')]);
         $run = $this->endedRun($row->public_id);
 
         $this->assertSame([0, 0], [$first, $second], $firstOutput.$secondOutput);
@@ -303,7 +299,7 @@ final class ScheduledJobsTest extends TestCase
         $this->app->make(ActorContext::class)->forget();
         $this->travelTo(now()->utc()->addYear()->addDays(4)->setTime(5, 0));
 
-        [$exitCode, $output] = $this->runCommand('schedule:run');
+        [$exitCode, $output] = $this->untilTheBackgroundEnds(fn (): array => $this->runCommand('schedule:run'));
         $run = $this->endedRun($row->public_id);
         $this->removeRows([$row]);
 
@@ -347,22 +343,47 @@ final class ScheduledJobsTest extends TestCase
     }
 
     /**
-     * The ended run of a row that a tick started in the background, waited for until the process that
-     * runs it has ended it: another process, so its end is read from the table, with a deadline.
+     * Run ticks, and wait until every process they started in the background has ended. Each such
+     * process inherits one end of a socket this test holds, so once the test closes its own copy the
+     * other end reads its end of file when the last of them exits: a wait on the processes themselves,
+     * with a deadline, and never a reading of the table in a loop.
+     *
+     * @template TResult
+     *
+     * @param  \Closure(): TResult  $ticks  The ticks.
+     * @return TResult What the ticks gave.
+     */
+    private function untilTheBackgroundEnds(\Closure $ticks): mixed
+    {
+        $pair = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        $this->assertIsArray($pair);
+        [$held, $watched] = $pair;
+        try {
+            $result = $ticks();
+        } finally {
+            fclose($held);
+        }
+        $read = [$watched];
+        $write = null;
+        $except = null;
+        $ended = stream_select($read, $write, $except, self::BACKGROUND_DEADLINE_SECONDS) === 1 && fread($watched, 1) === '';
+        fclose($watched);
+        $this->assertTrue($ended, 'Every process the tick started in the background ended within the deadline.');
+
+        return $result;
+    }
+
+    /**
+     * The ended run of a row whose background process has ended.
      *
      * @param  string  $publicId  The row's public id.
      */
     private function endedRun(string $publicId): \stdClass
     {
-        $deadline = microtime(true) + self::BACKGROUND_DEADLINE_SECONDS;
-        do {
-            $run = DB::table('scheduler_runs')->where('scheduled_job_id', $publicId)->whereNotNull('ended_at')->first();
-            if ($run instanceof \stdClass) {
-                return $run;
-            }
-            usleep(self::POLL_MICROSECONDS);
-        } while (microtime(true) < $deadline);
-        $this->fail("The background run of {$publicId} did not end within the deadline.");
+        $run = DB::table('scheduler_runs')->where('scheduled_job_id', $publicId)->whereNotNull('ended_at')->first();
+        $this->assertInstanceOf(\stdClass::class, $run, "The background run of {$publicId} has ended.");
+
+        return $run;
     }
 
     /**

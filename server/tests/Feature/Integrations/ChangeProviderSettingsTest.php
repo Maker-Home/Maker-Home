@@ -5,12 +5,24 @@ declare(strict_types=1);
 namespace Tests\Feature\Integrations;
 
 use App\Contracts\ActorContext;
+use App\Contracts\OperatorFacts;
+use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Enums\Catalogue\Permission;
+use App\Services\Integrations\ProviderDependents;
+use App\Services\Integrations\ProviderRegistry;
+use App\Services\Integrations\ProviderSecrets;
+use App\Services\Integrations\ProviderSettingValues;
+use App\Support\Secrets\Keyring;
+use App\Support\Secrets\MasterKey;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\StoredSecret;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FixedOperatorFacts;
+use Tests\Support\OneValueStore;
 
 /**
  * The operation changeProviderSettings (docs/design.md INT-6, SEC-4, SEC-25, SEC-65, AUD-9): only the
@@ -60,6 +72,37 @@ final class ChangeProviderSettingsTest extends IntegrationsTestCase
         $this->assertTrue($secrets->canReencrypt());
         $this->assertNotContains($rowId, array_map(static fn (StoredSecret $secret): string => $secret->id, $secrets->underOldKeys()), 'A secret under the current keys needs nothing.');
         $this->assertFalse($this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => $secrets->reencrypt(new StoredSecret($rowId, '')))));
+    }
+
+    public function test_a_secret_set_under_a_retired_key_is_counted_and_encrypted_again_by_the_one_off(): void
+    {
+        $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $random = $this->app->make(RandomSource::class);
+        $name = $this->placeProvider();
+        $this->useKeyring(new Keyring($retired, [], $random));
+        $provider = $this->enable($name, settings: ['signingSecret' => 'kept-across-keys']);
+        $row = DB::table('provider_settings')->where('provider_id', $provider->recordId)->where('key', 'signingSecret')->first();
+        $this->assertNotNull($row);
+        $this->assertStringStartsWith('{enc:7.', (string) $row->encrypted_value);
+        $this->useKeyring(new Keyring($current, [$retired], $random));
+        $stores = new ReencryptableStores;
+        $stores->add('providerSecrets', fn (): ReencryptableStore => new OneValueStore($this->app->make(ProviderSecrets::class), [(string) $row->public_id]));
+        $this->app->instance(ReencryptableStores::class, $stores);
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $this->resetArtisan();
+        $forPerson = $this->ids->next();
+
+        [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets');
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['--dry-run' => 'no', '--for' => $forPerson->value]);
+
+        $this->assertSame(0, $dryExit, $dryOutput);
+        $this->assertStringContainsString('Provider secrets', $dryOutput);
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString('Encrypted again: 1.', $output);
+        $this->assertStringStartsWith('{enc:8.', (string) DB::table('provider_settings')->where('public_id', $row->public_id)->value('encrypted_value'));
+        $this->assertSame('kept-across-keys', $this->app->make(ProviderSettingValues::class)->settingsOf($this->provider($name))->text('signingSecret'));
+        $this->assertSame($forPerson->value, DB::table('audit_entries')->where('record_public_id', $row->public_id)->orderByDesc('sequence')->value('for_person_id'));
     }
 
     public function test_a_null_takes_a_value_away(): void
@@ -114,5 +157,28 @@ final class ChangeProviderSettingsTest extends IntegrationsTestCase
         $this->proofs->given = true;
         $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/settings', ['settings' => ['fromName' => 'x']], $other)->assertStatus(404);
         $this->assertSame('each', $this->proofs->asked[0][0]->value);
+    }
+
+    /**
+     * Run on a keyring of the test's own from here on: what holds the keyring is made again.
+     *
+     * @param  Keyring  $keyring  The keyring.
+     */
+    private function useKeyring(Keyring $keyring): void
+    {
+        $this->app->instance(Keyring::class, $keyring);
+        $this->app->forgetInstance(ProviderRegistry::class);
+        $this->app->forgetInstance(ProviderDependents::class);
+        $this->resetArtisan();
+    }
+
+    /**
+     * Make the commands again, with what the container holds now.
+     */
+    private function resetArtisan(): void
+    {
+        /** @var ConsoleKernel $console The application's own kernel, which the contract names. */
+        $console = $this->app->make(Kernel::class);
+        $console->setArtisan(null);
     }
 }

@@ -14,6 +14,7 @@ final readonly class IncomingWebhook
     /**
      * The fields, as the contract names them.
      *
+     * @param  IncomingWebhookState|string  $state  Where its processing stands. A call that could not be proven is refused, and its last error says why; it holds no later call.
      * @param  string|null  $body  The stored message, as it arrived. Present where one is read, absent in a list. It can hold a payer's address or a reference to a payment method.
      */
     public function __construct(

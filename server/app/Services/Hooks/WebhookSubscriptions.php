@@ -175,6 +175,47 @@ final readonly class WebhookSubscriptions
     }
 
     /**
+     * Every subscription, held or removed, whose signing secret is under keys other than the current
+     * ones, in the order they were made (SEC-64).
+     *
+     * @return list<WebhookSubscription>
+     *
+     * @throws \RuntimeException When a stored secret is not in the encrypted form.
+     */
+    public function secretsUnderOldKeys(): array
+    {
+        $found = [];
+        foreach (WebhookSubscription::query()->orderBy('id')->get() as $subscription) {
+            if ($this->keyring->needsReencryption(self::purpose(), $subscription->encrypted_signing_secret)) {
+                $found[] = $subscription;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Encrypt one subscription's signing secret again under the current keys, read under its row's lock.
+     * The caller is inside a transaction, with its actor set; the secret itself does not change.
+     *
+     * @param  string  $publicId  The subscription's public id.
+     * @return bool Whether it was under old keys and is now under the current ones.
+     *
+     * @throws \RuntimeException When it does not decrypt with the keys this process holds.
+     */
+    public function reencryptSecret(string $publicId): bool
+    {
+        $subscription = WebhookSubscription::query()->where('public_id', $publicId)->lockForUpdate()->first();
+        if ($subscription === null || ! $this->keyring->needsReencryption(self::purpose(), $subscription->encrypted_signing_secret)) {
+            return false;
+        }
+        $subscription->encrypted_signing_secret = $this->keyring->encrypt(self::purpose(), $this->signingSecret($subscription));
+        $subscription->save();
+
+        return true;
+    }
+
+    /**
      * The subscriptions that hold.
      *
      * @return Builder<WebhookSubscription>

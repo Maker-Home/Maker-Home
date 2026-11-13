@@ -33,6 +33,10 @@ use Psr\Clock\ClockInterface;
  * The body is written once, when the hook is fanned out, from {@see HookDelivery} by the answer writer,
  * so it is what the contract declares; every try and every replay sends the same bytes. When a
  * subscription last had a delivery taken is read from here, never stored on the subscription.
+ *
+ * The log is kept for the days a setting gives: a delivery that is not waiting and has not changed for
+ * longer is purged, so a subscription's last delivery is the last one kept. A waiting one is never
+ * purged, since its job will still send it.
  */
 final readonly class WebhookDeliveries
 {
@@ -188,7 +192,21 @@ final readonly class WebhookDeliveries
             'updated_at' => $now,
         ]));
 
-        return $this->find($delivery->publicId) ?? throw new \LogicException('A delivery is never removed.');
+        return $this->find($delivery->publicId) ?? throw new \LogicException('The delivery was purged while it was replayed.');
+    }
+
+    /**
+     * Remove the deliveries that are not waiting and last changed before a moment.
+     *
+     * @param  \DateTimeImmutable  $before  The moment; a delivery changed at it or later stays.
+     * @return int How many went.
+     */
+    public function purge(\DateTimeImmutable $before): int
+    {
+        $cutoff = CarbonImmutable::instance($before)->utc()->format(self::MOMENT_FORMAT);
+
+        return $this->store->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries
+            ->where('state', '!=', WebhookDeliveryState::Waiting->value)->where('updated_at', '<', $cutoff)->delete());
     }
 
     /**

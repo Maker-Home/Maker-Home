@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Api;
+
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Caller;
+use App\Support\PublicId;
+use App\Support\Refusal;
+
+/**
+ * A permission function for the API layer's question for every record: it lets any caller use any
+ * operation and reach any record, as a relationship might, answers the question for every record as it
+ * was told, and keeps each time it was asked.
+ */
+final class EveryRecordPermissionAnswer implements PermissionAnswer
+{
+    /** @var list<Permission> What it was asked for every record, in order. */
+    public array $askedForEveryRecord = [];
+
+    /**
+     * @param  bool  $forEveryRecord  What it answers for every record.
+     */
+    public function __construct(private readonly bool $forEveryRecord) {}
+
+    /**
+     * Yes: the caller could hold it through a relationship.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function forOperation(Caller $caller, Permission $permission): true|Refusal
+    {
+        return true;
+    }
+
+    /**
+     * Yes.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  object  $record  The record.
+     */
+    #[\Override]
+    public function forRecord(Caller $caller, Permission $permission, object $record): bool
+    {
+        return true;
+    }
+
+    /**
+     * As told, keeping what was asked.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    {
+        $this->askedForEveryRecord[] = $permission;
+
+        return $this->forEveryRecord;
+    }
+
+    /**
+     * None.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  PublicId  $personId  The person.
+     * @return list<VisibilityClass>
+     */
+    #[\Override]
+    public function visibleClasses(Caller $caller, PublicId $personId): array
+    {
+        return [];
+    }
+}

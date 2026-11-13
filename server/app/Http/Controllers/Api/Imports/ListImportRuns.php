@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Imports;
+
+use App\Http\Requests\Imports\ListImportRunsRequest;
+use App\Http\Resources\Imports\ImportRun;
+use App\Services\Imports\ImportRuns;
+use App\Support\Api\Page;
+use App\Support\Refusal;
+
+/**
+ * List the import runs (docs/design.md MIG-3, MIG-6): every run, the newest first, kept to one source or
+ * one state where asked, each with its comparison.
+ */
+final readonly class ListImportRuns
+{
+    /**
+     * @param  ImportRuns  $runs  The runs.
+     */
+    public function __construct(private ImportRuns $runs) {}
+
+    /**
+     * One page of the runs.
+     *
+     * @param  ListImportRunsRequest  $request  The filters and the page.
+     * @return Page<ImportRun>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(ListImportRunsRequest $request): Page|Refusal
+    {
+        $page = $this->runs->page($request->filter(), $request->page());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+
+        return new Page(array_map(ImportRun::of(...), $page->items), $page->nextCursor);
+    }
+}

@@ -36,8 +36,16 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
+// A person's own sessions and tokens, named in the path and checked against it.
 $own = static fn (TokenScope ...$scopes): array => [
     CheckPermission::using(Permission::MembersSignInOwn),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(...($scopes === [] ? [TokenScope::Everything] : $scopes)),
+];
+// The token and the session in use: the caller's own, so the path names no record.
+$current = static fn (TokenScope ...$scopes): array => [
+    CheckPermission::ownRecords(Permission::MembersSignInOwn),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(...($scopes === [] ? [TokenScope::Everything] : $scopes)),
@@ -49,10 +57,10 @@ $clients = static fn (Permission $permission, FreshProof $proof): array => [
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::get('/tokens/current', [ReadCurrentToken::class, '__invoke'])->middleware($own(TokenScope::Everything, TokenScope::PersonalToken));
-Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware($own());
+Route::get('/tokens/current', [ReadCurrentToken::class, '__invoke'])->middleware($current(TokenScope::Everything, TokenScope::PersonalToken));
+Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware($current());
 Route::post('/freshProofRequests', [RequestFreshProof::class, '__invoke'])->middleware([
-    ...$own(),
+    ...$current(),
     DeclareRefusals::using(RefusalCode::NoProofAsked, RefusalCode::ReturnAddressRefused),
     AnswerStatus::using(201),
 ]);

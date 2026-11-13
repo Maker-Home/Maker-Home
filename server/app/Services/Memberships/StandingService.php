@@ -28,6 +28,11 @@ use Illuminate\Database\Eloquent\Builder;
  * every row's standing at once. Suspensions are read from their rows for the moment asked, past or now,
  * as the people part writes them: a suspension holds from its start until its end or its lifting. A
  * family membership covers the people of its household as the household stands now.
+ *
+ * A pause makes a day it covers paused, and in this phase does nothing else: it does not move the
+ * paid-through day, so the days paid for that fall inside a pause are not given back after it. What
+ * resuming after a pause costs, and so how far the paid days then reach, is the billing phase's to work
+ * out, with the one proration every change of a term uses (PAY-43); it is never worked out here.
  */
 final readonly class StandingService implements MembershipStandings
 {

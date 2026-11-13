@@ -8,6 +8,7 @@ use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
@@ -25,8 +26,10 @@ use Illuminate\Routing\Route;
  * itself with route middleware, and the middleware that declares is the middleware that enforces: four
  * that every operation carries ({@see CheckPermission}, {@see RateLimit}, {@see CheckFreshProof},
  * {@see CheckScope}) and three it carries when they apply ({@see KeepIdempotency},
- * {@see DeclareRefusals}, {@see AnswerStatus}). This class is the one reader of those declarations: the
- * steps of the layer, the route walk and the contract generator all read a route through it.
+ * {@see DeclareRefusals}, {@see AnswerStatus}), and the permission's mark that the operation acts only on
+ * the caller's own records ({@see CheckPermission::ownRecords()}). This class is the one reader of those
+ * declarations: the steps of the layer, the route walk and the contract generator all read a route
+ * through it.
  */
 final readonly class OperationDeclarations
 {
@@ -90,6 +93,7 @@ final readonly class OperationDeclarations
             $found['takesIdempotencyKey'],
             $found['refusals'],
             $found['answerStatus'],
+            $found['ownRecordsOnly'],
         );
     }
 
@@ -118,11 +122,11 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, rateLimitClass: ?RateLimitClass, freshProof: ?FreshProof, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int}
      */
     private function parse(Route $route): array
     {
-        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'rateLimitClass' => null, 'freshProof' => null,
+        $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'rateLimitClass' => null, 'freshProof' => null,
             'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
@@ -139,7 +143,7 @@ final readonly class OperationDeclarations
             }
             $seen[$name] = true;
             match ($name) {
-                CheckPermission::class => [$found['permissionDeclared'], $found['permission']] = $this->readPermission($values, $found['problems']),
+                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly']] = $this->readPermission($values, $found['problems']),
                 RateLimit::class => $found['rateLimitClass'] = $this->one(RateLimitClass::class, $values, 'rate limit class', $found['problems']),
                 CheckFreshProof::class => $found['freshProof'] = $this->one(FreshProof::class, $values, 'fresh proof', $found['problems']),
                 CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
@@ -156,22 +160,28 @@ final readonly class OperationDeclarations
     }
 
     /**
-     * The permission declaration: one key, or `public`.
+     * The permission declaration: one key, or `public`, and for an operation on the caller's own records
+     * alone `ownRecords` after the key.
      *
      * @param  list<string>  $values  The middleware's parameters.
      * @param  list<string>  $problems  The problems met so far.
-     * @return array{0: bool, 1: ?Permission} Whether it is declared, and the permission; null for public.
+     * @return array{0: bool, 1: ?Permission, 2: bool} Whether it is declared, the permission (null for
+     *                                                 public), and whether it is for own records alone.
      *
      * @param-out list<string> $problems
      */
     private function readPermission(array $values, array &$problems): array
     {
         if ($values === [CheckPermission::PUBLIC]) {
-            return [true, null];
+            return [true, null, false];
         }
-        $permission = $this->one(Permission::class, $values, 'permission', $problems);
+        $ownRecords = count($values) === 2 && $values[1] === CheckPermission::OWN_RECORDS;
+        $permission = $this->one(Permission::class, $ownRecords ? [$values[0]] : $values, 'permission', $problems);
+        if ($ownRecords && $permission !== null && ! in_array(Relationship::Own, $permission->relationships(), true)) {
+            $problems[] = "declares {$permission->value} for own records alone, which the relationship own does not give";
+        }
 
-        return [$permission !== null, $permission];
+        return [$permission !== null, $permission, $ownRecords];
     }
 
     /**

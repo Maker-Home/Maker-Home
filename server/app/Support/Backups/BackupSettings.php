@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Backups;
+
+use App\Enums\SettingType;
+use App\Support\SettingDeclaration;
+
+/**
+ * The settings of the backups (docs/design.md OPS-3, OPS-34, OPS-36): which destination they go to, how
+ * many of each kind the destination keeps, and when the last good one is stale.
+ */
+final readonly class BackupSettings
+{
+    /**
+     * The name of the backup destination provider backups go to. Empty means the one destination that is
+     * not off, when there is exactly one.
+     */
+    public const string DESTINATION = 'backupDestinationProvider';
+
+    /** How many backups of each kind the destination keeps; older ones are removed after a good backup. */
+    public const string KEEP_COUNT = 'backupKeepCount';
+
+    /** The hours after which the last good backup is stale, which is a system fault. */
+    public const string STALE_AFTER_HOURS = 'backupStaleAfterHours';
+
+    /** The default number kept: two weeks of nightly backups. */
+    public const int DEFAULT_KEEP_COUNT = 14;
+
+    /** The default hours: a nightly backup missed once, with room for a slow one. */
+    public const int DEFAULT_STALE_AFTER_HOURS = 36;
+
+    /**
+     * The declarations.
+     *
+     * @return list<SettingDeclaration>
+     */
+    public static function declarations(): array
+    {
+        return [
+            new SettingDeclaration(self::DESTINATION, SettingType::Text, ''),
+            new SettingDeclaration(self::KEEP_COUNT, SettingType::Integer, self::DEFAULT_KEEP_COUNT),
+            new SettingDeclaration(self::STALE_AFTER_HOURS, SettingType::Integer, self::DEFAULT_STALE_AFTER_HOURS),
+        ];
+    }
+}

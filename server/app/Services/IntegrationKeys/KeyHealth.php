@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\IntegrationKeys;
+
+use App\Enums\WorkingTable;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Services\Audit\WorkingStore;
+use App\Support\IntegrationKeys\KeyHealthFacts;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Psr\Clock\ClockInterface;
+
+/**
+ * When each integration key last called, and whether it has gone quiet (docs/design.md INT-14): the one
+ * place both are stamped and told.
+ *
+ * A call is stamped in the working table `key_activity`, never on the key's record, and at most once a
+ * minute for a key, so a busy key writes one small row a minute and a call writes no audit entry. A key
+ * has gone quiet when it is expected to call at least every so often, is live, and has not called (or,
+ * never having called, was made) longer ago than that. Quiet is derived when asked, from the stamp, and
+ * {@see quietCondition()} is the one statement of it: the list's filter, each answer and the daily
+ * announcement all read it, so they cannot disagree.
+ */
+final readonly class KeyHealth
+{
+    /** The fewest seconds between two stamps of one key. */
+    public const int STAMP_EVERY_SECONDS = 60;
+
+    /** When a key last called, read beside the key's row. */
+    private const string LAST_CALLED_SQL = '(SELECT key_activity.last_called_at FROM key_activity WHERE key_activity.integration_key_id = integration_keys.id)';
+
+    /**
+     * @param  WorkingStore  $store  Writes and reads the stamps.
+     * @param  ClockInterface  $clock  The time now.
+     */
+    public function __construct(
+        private WorkingStore $store,
+        private ClockInterface $clock,
+    ) {}
+
+    /**
+     * Stamp a call of a key now, unless it was stamped in the last minute.
+     *
+     * @param  IntegrationKey  $key  The key that called.
+     */
+    public function stamp(IntegrationKey $key): void
+    {
+        $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
+        $this->store->statement(
+            WorkingTable::KeyActivity,
+            'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at) VALUES (?, ?, NULL) '
+            .'ON CONFLICT (integration_key_id) DO UPDATE SET last_called_at = excluded.last_called_at '
+            .'WHERE key_activity.last_called_at IS NULL OR key_activity.last_called_at <= excluded.last_called_at - make_interval(secs => ?)',
+            [$key->id, $now, self::STAMP_EVERY_SECONDS],
+        );
+    }
+
+    /**
+     * When each key last called and whether it is quiet now.
+     *
+     * @param  list<IntegrationKey>  $keys  The keys.
+     * @return array<int, KeyHealthFacts> By the key's row key.
+     */
+    public function of(array $keys): array
+    {
+        if ($keys === []) {
+            return [];
+        }
+        [$quietSql, $bindings] = $this->quietCondition();
+        $rows = IntegrationKey::query()->whereIn('id', array_map(static fn (IntegrationKey $key): int => $key->id, $keys))
+            ->select('id')
+            ->selectRaw(self::LAST_CALLED_SQL.' AS last_called_at')
+            ->selectRaw("({$quietSql}) AS quiet", $bindings)
+            ->toBase()->get();
+        $facts = [];
+        foreach ($rows as $row) {
+            /** @var object{id: int|string, last_called_at: ?string, quiet: bool|string|null} $row */
+            $facts[(int) $row->id] = new KeyHealthFacts(
+                $row->last_called_at === null ? null : CarbonImmutable::parse($row->last_called_at)->utc(),
+                $row->quiet === true || $row->quiet === 't',
+            );
+        }
+
+        return $facts;
+    }
+
+    /**
+     * The facts of one key.
+     *
+     * @param  IntegrationKey  $key  The key.
+     */
+    public function ofOne(IntegrationKey $key): KeyHealthFacts
+    {
+        return $this->of([$key])[$key->id] ?? new KeyHealthFacts(null, false);
+    }
+
+    /**
+     * Limit a query over the keys to those that are, or are not, quiet now.
+     *
+     * @param  Builder<IntegrationKey>  $query  The query.
+     * @param  bool  $quiet  Which.
+     * @return Builder<IntegrationKey>
+     */
+    public function whereQuiet(Builder $query, bool $quiet): Builder
+    {
+        [$sql, $bindings] = $this->quietCondition();
+
+        return $quiet ? $query->whereRaw("({$sql})", $bindings) : $query->whereRaw("NOT ({$sql})", $bindings);
+    }
+
+    /**
+     * When a key's going quiet was announced and not yet answered by a heard, if it was.
+     *
+     * @param  IntegrationKey  $key  The key.
+     */
+    public function quietAnnouncedAt(IntegrationKey $key): ?CarbonImmutable
+    {
+        $at = $this->store->table(WorkingTable::KeyActivity)->where('integration_key_id', $key->id)->value('quiet_announced_at');
+
+        return is_string($at) ? CarbonImmutable::parse($at)->utc() : null;
+    }
+
+    /**
+     * Claim the announcement that a key has gone quiet, at a moment: true only for the one caller that
+     * finds it not claimed.
+     *
+     * @param  IntegrationKey  $key  The key.
+     * @param  CarbonImmutable  $at  The moment of the claim.
+     */
+    public function claimQuiet(IntegrationKey $key, CarbonImmutable $at): bool
+    {
+        return $this->store->statement(
+            WorkingTable::KeyActivity,
+            'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at) VALUES (?, NULL, ?) '
+            .'ON CONFLICT (integration_key_id) DO UPDATE SET quiet_announced_at = excluded.quiet_announced_at '
+            .'WHERE key_activity.quiet_announced_at IS NULL',
+            [$key->id, $at->format(IntegrationKey::MOMENT_FORMAT)],
+        ) === 1;
+    }
+
+    /**
+     * Release the claim of a quiet key, made at a moment: true only for the one caller that finds that
+     * claim still there.
+     *
+     * @param  IntegrationKey  $key  The key.
+     * @param  CarbonImmutable  $claimedAt  When the claim was made.
+     */
+    public function releaseQuiet(IntegrationKey $key, CarbonImmutable $claimedAt): bool
+    {
+        return $this->store->write(WorkingTable::KeyActivity, static fn (QueryBuilder $table): int => $table
+            ->where('integration_key_id', $key->id)
+            ->where('quiet_announced_at', $claimedAt->format(IntegrationKey::MOMENT_FORMAT))
+            ->update(['quiet_announced_at' => null])) === 1;
+    }
+
+    /**
+     * The keys whose going quiet was announced and not yet answered.
+     *
+     * @return list<int> Their row keys.
+     */
+    public function announcedQuiet(): array
+    {
+        return array_values(array_map(intval(...), $this->store->table(WorkingTable::KeyActivity)->whereNotNull('quiet_announced_at')->orderBy('integration_key_id')->pluck('integration_key_id')->all()));
+    }
+
+    /**
+     * Whether a key is quiet, as SQL over a row of `integration_keys`, and its values.
+     *
+     * @return array{0: literal-string, 1: list<string>}
+     */
+    private function quietCondition(): array
+    {
+        $now = $this->now()->format(IntegrationKey::MOMENT_FORMAT);
+
+        return [
+            'integration_keys.expected_every_seconds IS NOT NULL AND integration_keys.revoked_at IS NULL '
+            .'AND (integration_keys.ends_at IS NULL OR integration_keys.ends_at > ?::timestamptz) '
+            .'AND COALESCE('.self::LAST_CALLED_SQL.', integration_keys.created_at) '
+            .'+ make_interval(secs => integration_keys.expected_every_seconds) < ?::timestamptz',
+            [$now, $now],
+        ];
+    }
+
+    /**
+     * The time now, in UTC.
+     */
+    private function now(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc();
+    }
+}

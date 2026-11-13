@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Notifications;
+
+use App\Contracts\People\PersonRecords;
+use App\Enums\Notifications\Channel;
+use App\Support\Notifications\Destination;
+use App\Support\Notifications\Recipient;
+
+/**
+ * Where a message to a recipient goes on one channel (docs/design.md MSG-1, SLK-2): by email, the
+ * address the recipient names or else the one the person's messages go to; by direct message, the
+ * person's account at the first transport in use that carries chat; to a shared place, the place at its
+ * transport. Whether the address is on the do-not-send list is not asked here.
+ */
+final readonly class Destinations
+{
+    /**
+     * @param  PersonRecords  $people  A person's email address.
+     * @param  ChatAccountService  $chatAccounts  A person's chat accounts.
+     * @param  MessageTransports  $transports  Which transports are in use.
+     */
+    public function __construct(
+        private PersonRecords $people,
+        private ChatAccountService $chatAccounts,
+        private MessageTransports $transports,
+    ) {}
+
+    /**
+     * Where it goes; null when the recipient has no address on the channel.
+     *
+     * @param  Channel  $channel  The channel.
+     * @param  Recipient  $recipient  The recipient.
+     */
+    public function for(Channel $channel, Recipient $recipient): ?Destination
+    {
+        $person = $recipient->person;
+        if ($channel === Channel::ChatChannel) {
+            $place = $recipient->place;
+            $provider = $place === null ? null : $this->transports->installed($place->providerId);
+
+            return $place === null || $provider?->recordId === null ? null : new Destination(null, $place->place, $provider->recordId);
+        }
+        if ($person === null) {
+            return null;
+        }
+        if ($channel === Channel::Email) {
+            $address = $recipient->email ?? $this->people->email($person)?->value;
+
+            return $address === null ? null : new Destination($address, null, null);
+        }
+        if ($recipient->email !== null) {
+            // A notice to one address of the person's goes to that address alone.
+            return null;
+        }
+        foreach ($this->chatAccounts->of($person) as $account) {
+            if ($this->transports->onByRecord($account->provider_id, $channel) !== null) {
+                return new Destination($account->account, null, $account->provider_id);
+            }
+        }
+
+        return null;
+    }
+}

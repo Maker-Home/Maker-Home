@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\People;
+
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
+use App\Http\Requests\People\MergePeopleWithSignInRequest;
+use App\Http\Resources\People\Person;
+use App\Models\People\Person as PersonRecord;
+use App\Services\People\PersonViews;
+use App\Support\Api\Caller;
+use App\Support\People\MergeReference;
+use App\Support\Refusal;
+
+/**
+ * Merge two records where either has a sign-in (docs/design.md MEM-14, PRM-2): the record named in the
+ * body goes into the one in the path, both histories stay, and exactly one sign-in survives, the one
+ * chosen. It belongs to a system admin and asks for a fresh proof each time, which the API layer
+ * checks. The `person.merged` hook tells both addresses.
+ */
+final readonly class MergePeopleWithSignIn
+{
+    /**
+     * @param  PersonRecords  $people  Finds the records named in the body.
+     * @param  PersonMerger  $merger  Merges.
+     * @param  PersonViews  $views  Reads what the answer says.
+     */
+    public function __construct(
+        private PersonRecords $people,
+        private PersonMerger $merger,
+        private PersonViews $views,
+    ) {}
+
+    /**
+     * Merge them.
+     *
+     * @param  MergePeopleWithSignInRequest  $request  The record merged and whose sign-in is kept.
+     * @param  PersonRecord  $personId  The record kept.
+     * @return Person|Refusal The record kept, or a refusal: `unknownReference` for a record named that
+     *                        cannot be found or a sign-in kept that is neither's, `sameRecord`, or
+     *                        `householdConflict` when the two are in different households.
+     */
+    public function __invoke(MergePeopleWithSignInRequest $request, PersonRecord $personId): Person|Refusal
+    {
+        $merged = $this->people->find($request->mergedPersonId());
+        if ($merged === null) {
+            return MergeReference::unknown('mergedPersonId');
+        }
+        $keepSignInOf = $this->people->find($request->keepSignInOfPersonId());
+        if ($keepSignInOf === null) {
+            return MergeReference::unknown('keepSignInOfPersonId');
+        }
+        $kept = $this->merger->merge($personId, $merged, $keepSignInOf);
+        if ($kept instanceof Refusal) {
+            return $kept;
+        }
+
+        return Person::of($this->views->of($kept, Caller::of($request)));
+    }
+}

@@ -21,7 +21,7 @@ interface Households
      * Make a household of one, its payer.
      *
      * @param  Person  $payer  Who pays.
-     * @return Household|Refusal A refusal with code `stillDependedOn` when the payer is in a household.
+     * @return Household|Refusal A refusal with code `householdConflict` when the payer is in a household.
      */
     public function create(Person $payer): Household|Refusal;
 
@@ -30,7 +30,7 @@ interface Households
      *
      * @param  Household  $household  The household.
      * @param  Person  $person  The person.
-     * @return true|Refusal A refusal with code `stillDependedOn` when the person is in another one.
+     * @return true|Refusal A refusal with code `householdConflict` when the person is in another one.
      */
     public function add(Household $household, Person $person): true|Refusal;
 

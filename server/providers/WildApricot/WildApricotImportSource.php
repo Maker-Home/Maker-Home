@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Providers\WildApricot;
+
+use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\Capabilities\ImportPage;
+use App\Contracts\Capabilities\ImportRequest;
+use App\Contracts\Capabilities\ImportSource;
+use App\Contracts\Capabilities\ProviderContext;
+use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\ImportKind;
+use App\Support\Api\StandardRefusals;
+use App\Support\Imports\ImportFields;
+use App\Support\Refusal;
+
+/**
+ * The mirror's source (docs/design.md MIG-2, MIG-6): the account's people and memberships, read through
+ * its API ({@see AccountApi}), a page of contacts at a time, and given to the import by the import's own
+ * field names through the account's field map ({@see FieldMap}).
+ *
+ * A person is a contact, by the contact's id. A membership is the membership a contact holds, by the
+ * same id, with the contact as its person; a contact the map finds no plan for holds none, so a page of
+ * memberships may hold fewer records than it read. The cursor is the number of contacts read before the
+ * next page, and a page shorter than asked for is the last, as the vendor documents its paging. It only
+ * reads, and keeps nothing: what a record becomes is the import's decision.
+ *
+ * Nothing is read while the field map is not set or cannot be read, whatever the run, since without it
+ * nothing can be said of what a field holds: the refusal says so. Nor is anything read without a key.
+ */
+final readonly class WildApricotImportSource implements ImportSource
+{
+    /** The front of every cursor it gives. */
+    private const string CURSOR = 'contacts:';
+
+    /**
+     * @param  ProviderContext  $context  Its settings: the key, the account, the field map.
+     * @param  AccountApi  $api  The account's API.
+     */
+    public function __construct(
+        private ProviderContext $context,
+        private AccountApi $api,
+    ) {}
+
+    /**
+     * Ask for a token with the key, which proves the key and names the account, and changes nothing.
+     */
+    #[\Override]
+    public function selfTest(): SelfTestOutcome
+    {
+        $key = $this->context->settings->text('apiKey');
+        if ($key === null) {
+            return new SelfTestOutcome(false, 'No API key is set.');
+        }
+        $account = $this->api->account($key);
+        if ($account instanceof Refusal) {
+            return new SelfTestOutcome(false, $account->message);
+        }
+        $map = FieldMap::read($this->context->settings->text('fieldMap'));
+
+        return new SelfTestOutcome(true, "The key was taken for account {$account}.".(is_string($map) ? ' '.$map : ' The field map reads.'));
+    }
+
+    /**
+     * Read one page of people or of memberships.
+     *
+     * @param  ImportRequest  $request  What to read.
+     * @return ImportPage|Refusal A refusal with code `malformed` for a kind it does not read or a cursor it
+     *                            did not give; `unavailable` while the field map or the key is not set, or
+     *                            when the account does not answer as documented.
+     */
+    #[\Override]
+    public function read(ImportRequest $request): ImportPage|Refusal
+    {
+        if ($request->kind !== ImportKind::People && $request->kind !== ImportKind::Memberships) {
+            return StandardRefusals::malformed(['kind' => "This source does not read {$request->kind->value}."]);
+        }
+        $skip = 0;
+        if ($request->cursor !== null) {
+            if (preg_match('/^'.self::CURSOR.'(\d{1,9})$/', $request->cursor, $match) !== 1) {
+                return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
+            }
+            $skip = (int) $match[1];
+        }
+        $map = FieldMap::read($this->context->settings->text('fieldMap'));
+        if (is_string($map)) {
+            return new Refusal(RefusalCode::Unavailable, $map, 'The provider reads nothing until its fieldMap setting is set.');
+        }
+        $key = $this->context->settings->text('apiKey');
+        if ($key === null) {
+            return new Refusal(RefusalCode::Unavailable, 'No API key is set, so nothing is read.', 'The provider reads nothing until its apiKey setting is set.');
+        }
+        $top = min($request->limit, AccountApi::PAGE_MAXIMUM);
+        $contacts = $this->api->contacts($key, $this->context->settings->integer('accountId'), $skip, $top);
+        if ($contacts instanceof Refusal) {
+            return $contacts;
+        }
+
+        $records = [];
+        foreach ($contacts as $contact) {
+            $id = $contact['Id'] ?? null;
+            if (! is_int($id) && ! (is_string($id) && $id !== '')) {
+                continue;
+            }
+            $changedAt = self::moment($contact['ProfileLastUpdated'] ?? null);
+            if ($request->kind === ImportKind::People) {
+                $records[] = new ImportedRecord(ImportKind::People, (string) $id, $map->person($contact), $changedAt);
+
+                continue;
+            }
+            $membership = $map->membership($contact);
+            if ($membership !== null) {
+                $records[] = new ImportedRecord(ImportKind::Memberships, (string) $id, [...$membership, ImportFields::PERSON_REFERENCE => (string) $id], $changedAt);
+            }
+        }
+
+        return new ImportPage($records, count($contacts) < $top ? null : self::CURSOR.($skip + count($contacts)));
+    }
+
+    /**
+     * A moment as the account writes one, or null.
+     *
+     * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The value as the API gives it.
+     */
+    private static function moment(string|int|float|bool|array|null $value): ?\DateTimeImmutable
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+        try {
+            return new \DateTimeImmutable($value);
+        } catch (\Exception) {
+            return null;
+        }
+    }
+}

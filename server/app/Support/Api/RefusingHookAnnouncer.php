@@ -18,11 +18,12 @@ final readonly class RefusingHookAnnouncer implements HookAnnouncer
      *
      * @param  HookName  $hook  What happened.
      * @param  array<string, string|int|bool|null>  $about  What it is about.
+     * @param  list<string>  $changedFields  The fields that changed.
      *
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function announce(HookName $hook, array $about): void
+    public function announce(HookName $hook, array $about, array $changedFields = []): void
     {
         throw new \LogicException("The hook {$hook->value} cannot be announced: no hook announcer is installed.");
     }

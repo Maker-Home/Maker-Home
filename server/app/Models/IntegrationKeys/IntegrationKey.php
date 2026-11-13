@@ -1,0 +1,126 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\IntegrationKeys;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Enums\Catalogue\Permission;
+use App\Enums\IntegrationKeys\IntegrationKeyKind;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * An integration key (docs/design.md API-22, API-17, PRM-12): a named credential for something that is
+ * not a person. Made, changed, replaced, revoked, found and listed only through
+ * {@see IntegrationKeyService}.
+ *
+ * The key's text is `mhk_<short id>_<secret>`. The record keeps the short id, by which a presented key is
+ * found, and the secret's SHA-256 hash, a secret to the audit trail, which says only that it changed. It
+ * is live while it is not revoked and its end, if it has one, is still to come.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $short_code The short id in the key's text.
+ * @property string $name What the admin called it.
+ * @property IntegrationKeyKind $kind What it is for.
+ * @property list<string> $permissions The catalogue keys of what it was given.
+ * @property string $secret_hash The SHA-256 of the secret, in hexadecimal.
+ * @property ?CarbonImmutable $ends_at When it stops working; null for no end.
+ * @property ?int $expected_every_seconds How often it is expected to call at least; null for no expectation.
+ * @property string $made_by_person The public id of the person who made it.
+ * @property ?CarbonImmutable $revoked_at When it was revoked; null while it is not.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('integration_keys')]
+#[Fillable(['short_code', 'name', 'kind', 'permissions', 'secret_hash', 'ends_at', 'expected_every_seconds', 'made_by_person', 'revoked_at'])]
+final class IntegrationKey extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+
+    /**
+     * How a moment is given to the database: with its microseconds and its offset, so the session's own
+     * time zone cannot shift it and the columns' precision is kept.
+     */
+    public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
+
+    /**
+     * The format the model writes its moments in.
+     */
+    #[\Override]
+    public function getDateFormat(): string
+    {
+        return self::MOMENT_FORMAT;
+    }
+
+    /**
+     * Each column's audit class: the secret's hash is a secret, so the trail never holds it (AUD-9).
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'short_code' => AuditClass::Ordinary,
+            'name' => AuditClass::Ordinary,
+            'kind' => AuditClass::Ordinary,
+            'permissions' => AuditClass::Ordinary,
+            'secret_hash' => AuditClass::Secret,
+            'ends_at' => AuditClass::Ordinary,
+            'expected_every_seconds' => AuditClass::Ordinary,
+            'made_by_person' => AuditClass::Ordinary,
+            'revoked_at' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What it was given, as the catalogue's cases, in the order given.
+     *
+     * @return list<Permission>
+     */
+    public function givenPermissions(): array
+    {
+        return array_map(Permission::from(...), $this->permissions);
+    }
+
+    /**
+     * Whether it works at a moment: not revoked, and not past its end.
+     *
+     * @param  CarbonImmutable  $now  The moment.
+     */
+    public function isLiveAt(CarbonImmutable $now): bool
+    {
+        return $this->revoked_at === null && ($this->ends_at === null || $this->ends_at->greaterThan($now));
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'kind' => IntegrationKeyKind::class,
+            'permissions' => 'array',
+            'expected_every_seconds' => 'integer',
+            'ends_at' => 'immutable_datetime',
+            'revoked_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

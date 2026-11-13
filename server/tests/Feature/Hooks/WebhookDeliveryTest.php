@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Hooks;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Hooks\OutboundHttp;
+use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\WebhookSignature;
+use App\Support\People\DetailsChange;
+use App\Support\People\EmergencyContact;
 use App\Support\PublicId;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
@@ -66,6 +72,24 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertNotNull($delivery);
         $this->assertSame(['delivered', 1, 204], [$delivery->state, (int) $delivery->attempts, (int) $delivery->last_status]);
         $this->assertSame([], $this->calls->callsTo($this->otherListener));
+    }
+
+    public function test_a_change_of_a_person_is_delivered_naming_the_fields_that_changed(): void
+    {
+        $this->subscribe($this->adminId, $this->admin, [HookName::PersonUpdated]);
+        $acting = FakeActorContext::person($this->adminId->value, $this->ids->next()->value);
+        $this->app->make(ActorContext::class)->actingAs($acting, function (): bool {
+            $people = $this->app->make(PersonRecords::class);
+            $person = $this->app->make(PersonFixture::class)->person();
+            $people->changeDetails($person, new DetailsChange(changesPhone: true, phone: '+1 555 010 4000', changesEmergencyContact: true, emergencyContact: new EmergencyContact('Contact Name', '+1 555 010 3000', 'Sibling')));
+            $people->correctName($person, 'Corrected Name');
+
+            return true;
+        });
+        $this->workAll();
+
+        $changed = array_map(static fn (array $call): mixed => (json_decode($call['body'], true) ?? [])['changedFields'] ?? null, $this->calls->callsTo($this->listener));
+        $this->assertSame([['phone', 'emergencyContact'], ['name']], $changed);
     }
 
     public function test_a_subscription_marked_as_carrying_personal_data_is_sent_the_facts_and_another_is_not(): void

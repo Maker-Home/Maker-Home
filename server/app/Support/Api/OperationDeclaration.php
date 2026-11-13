@@ -29,6 +29,8 @@ final readonly class OperationDeclaration
      * @param  bool  $takesIdempotencyKey  Whether it answers a repeated `Idempotency-Key` with the first answer.
      * @param  list<RefusalCode>  $refusals  The refusals its own code can answer, beyond the layer's.
      * @param  ?int  $answerStatus  The status of its answer, when it is not 200 with a body or 204 without.
+     * @param  bool  $ownRecordsOnly  Whether it acts only on the caller's own records, so a path that names
+     *                                no record is not asked about every record.
      */
     public function __construct(
         public string $operationId,
@@ -42,6 +44,7 @@ final readonly class OperationDeclaration
         public bool $takesIdempotencyKey,
         public array $refusals,
         public ?int $answerStatus,
+        public bool $ownRecordsOnly = false,
     ) {}
 
     /**
@@ -50,6 +53,16 @@ final readonly class OperationDeclaration
     public function isPublic(): bool
     {
         return $this->permission === null;
+    }
+
+    /**
+     * Whether a caller who holds the permission only through a relationship must be refused when the
+     * path names no record: the permission's catalogue row names a relationship, and the operation does
+     * not act on the caller's own records alone.
+     */
+    public function asksForEveryRecord(): bool
+    {
+        return $this->permission !== null && $this->permission->relationships() !== [] && ! $this->ownRecordsOnly;
     }
 
     /**

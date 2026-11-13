@@ -94,6 +94,23 @@ final class HookAnnouncerTest extends HooksTestCase
         $this->assertSame(0, DB::table('jobs')->where('queue', $this->queue)->count());
     }
 
+    public function test_the_fields_a_change_names_travel_on_the_outbox_row_and_a_name_not_the_apis_is_refused(): void
+    {
+        $personId = $this->ids->next()->value;
+
+        $hookId = $this->announce(HookName::PersonUpdated, ['personId' => $personId], $personId, ['name', 'dateOfBirth']);
+
+        $this->assertSame(['name', 'dateOfBirth'], json_decode((string) DB::table('hook_outbox')->where('public_id', $hookId)->value('changed_fields'), true));
+        foreach ([['date_of_birth'], ['name', 'name']] as $wrong) {
+            try {
+                $this->announce(HookName::PersonUpdated, ['personId' => $personId], $personId, $wrong);
+                $this->fail('A changed field is named once, as the API names it.');
+            } catch (\LogicException) {
+            }
+        }
+        $this->assertSame(1, DB::table('hook_outbox')->whereJsonContains('ids->personId', $personId)->count(), 'A refused announcement writes nothing.');
+    }
+
     public function test_an_import_announces_nothing(): void
     {
         $import = new Actor(origin: ActorOrigin::Import, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: 'import');
@@ -148,7 +165,8 @@ final class HookAnnouncerTest extends HooksTestCase
         (new FanOutHook($hookId))->handle($this->app->make(HookFanOut::class));
         $this->work();
 
-        $this->assertCount(1, $this->jobsOf(RunHookListener::class), 'One listener job, though it was fanned out twice.');
+        // Other parts listen for the hook too, each with a job of its own; this listener has one.
+        $this->assertCount(1, array_filter($this->jobsOf(RunHookListener::class), static fn (object $job): bool => str_contains($job->payload, 'RecordingHookListener')), 'One listener job, though it was fanned out twice.');
         $this->assertSame(1, DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $subscriptionId))->count());
         $delivery = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($delivery);

@@ -27,7 +27,7 @@ interface PersonMerger
      * @return Person|Refusal The person kept, or a refusal: `sameRecord` when the two are one,
      *                        `unknownReference` when either was merged already or the sign-in kept is
      *                        neither's, `signInOnRecord` when either has a sign-in and none was chosen,
-     *                        or a part's own refusal, such as `stillDependedOn` from the households
+     *                        or a part's own refusal, such as `householdConflict` from the households
      *                        when the two are in different households.
      */
     public function merge(Person $kept, Person $merged, ?Person $keepSignInOf = null): Person|Refusal;

@@ -79,6 +79,18 @@ final class SignInPermissions implements PermissionAnswer
     }
 
     /**
+     * Whether the caller was given the permission: signing in as oneself is a relationship, held for one's own records alone.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     */
+    #[\Override]
+    public function holdsForEveryRecord(Caller $caller, Permission $permission): bool
+    {
+        return $caller->personId !== null && in_array($permission, $this->held[$caller->personId->value] ?? [], true);
+    }
+
+    /**
      * A person sees their own sign-in fields, and nobody else's.
      *
      * @param  Caller  $caller  Who is calling.

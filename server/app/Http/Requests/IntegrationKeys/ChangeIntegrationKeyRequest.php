@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\IntegrationKeys;
+
+use App\Http\Requests\ApiRequest;
+use App\Support\Contract\MinimumFields;
+use App\Support\IntegrationKeys\IntegrationKeyFields;
+use Illuminate\Validation\Validator;
+
+/**
+ * The input of changing an integration key (docs/design.md INT-14): its name, or how often it is expected
+ * to call, null for no expectation. Only the fields sent are changed, and at least one is sent. A key's
+ * permissions are not changed: a key with other permissions is a new key.
+ *
+ * Laravel's rules other than `required` pass an empty string by, so a name sent empty is refused by a
+ * check of its own after them.
+ */
+#[MinimumFields(1)]
+final class ChangeIntegrationKeyRequest extends ApiRequest
+{
+    /**
+     * The fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'name' => ['sometimes', 'string', 'min:1', 'max:'.IntegrationKeyFields::NAME_LENGTH],
+            'expectedEverySeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS],
+        ];
+    }
+
+    /**
+     * The checks the rules cannot state: a name sent is not empty.
+     *
+     * @return list<\Closure(Validator): void>
+     */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            if ($this->input('name') === '') {
+                $validator->errors()->add('name', 'A key has a name.');
+            }
+        }];
+    }
+
+    /**
+     * The new name; null when not sent.
+     */
+    public function name(): ?string
+    {
+        $name = $this->validated('name');
+
+        return is_string($name) ? $name : null;
+    }
+
+    /**
+     * Whether the expectation was sent, a null included.
+     */
+    public function changesExpectation(): bool
+    {
+        return array_key_exists('expectedEverySeconds', $this->validated());
+    }
+
+    /**
+     * The new expectation, when sent; null for none.
+     */
+    public function expectedEverySeconds(): ?int
+    {
+        $seconds = $this->validated('expectedEverySeconds');
+
+        return is_int($seconds) ? $seconds : null;
+    }
+}
