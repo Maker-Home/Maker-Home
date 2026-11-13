@@ -984,10 +984,10 @@ An app that other people use is W-100.
 1. They sign in with their second factor (W-107) and see their role's queues with a count on each.
 2. They open a queue, take an item so nobody else duplicates the work, and act on it. A take holds for a set time and is then free again, so an item is never stuck with someone who forgot it.
 3. The item leaves the queue when the fact behind it changes.
-4. The role's powers stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using the role again asks for the second factor.
+4. The role's powers stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using the role again asks for the second factor. The screen sends them to the sign-in pages to give it, and brings them back to the page or the form they were on.
 5. The most sensitive actions ask for it every time, and some everyday ones when it was last given more than a few minutes ago (W-108).
 
-**Needs:** QUE-1 to QUE-4, SEC-2, SEC-21, SEC-59.
+**Needs:** QUE-1 to QUE-4, API-13, SEC-2, SEC-21, SEC-59.
 
 ### W-63 The monthly board summary
 1. On its schedule the summary is built and sent to the board role and posted to the board's channel.
