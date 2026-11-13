@@ -2,7 +2,7 @@
 
 MakerHome is a member management system for Tampa Hackerspace, meant to replace Wild Apricot: the member roll, dues and payments, tool sign-offs, access to doors and machines, classes and events, and messages.
 
-This repository holds its specification. The stage the project is at is stated at the top of `docs/design.md`.
+This repository holds its specification and, as it is built, its code. The stage the project is at is stated at the top of `docs/design.md`.
 
 ## Start here
 
@@ -23,5 +23,5 @@ All of them are in the [`docs/`](docs/) folder.
 ## The rest of the repository
 
 - [`proofOfConceptsToTestFirst/`](proofOfConceptsToTestFirst/) holds small tests to run before anything is built on their answers. Its README says what each one is for.
-- `api/`, `server/`, `referenceFrontend/`, `reader/`, `tests/` and `dev/` are where the code will live. Each has a short README, and the layout is described in `docs/codingStandards.md`.
+- `api/`, `server/`, `referenceFrontend/`, `reader/`, `tests/` and `dev/` are where the code lives. The server and the reference frontend are each built on Laravel. Each folder has a short README, and the layout is described in `docs/codingStandards.md`.
 - `CLAUDE.md` is the set of instructions for coding assistants working in this repository.

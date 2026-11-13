@@ -10,9 +10,9 @@ Project map for MakerHome, the Tampa Hackerspace member system: where things are
 MakerHome is a member management system for Tampa Hackerspace that replaces Wild Apricot: the member roll, payments, certifications, access to doors and machines, classes and events, and messages. `docs/overview.md` is the plan in brief. Read it first.
 
 ## Stage
-The status line at the top of `docs/design.md` says what stage the project is at. Until it says the specification is approved, the deliverables are the documents under `docs/`: write no application code, database schema or OpenAPI file. A short illustrative snippet inside a document is fine, and it follows the coding standards.
+The status line at the top of `docs/design.md` says what stage the project is at and which phase is being built (`docs/design.md` section 18). Code is written for that phase and for no later one. The documents stay the authority: a change of mind is written in the documents before it is written in code. An operation declares itself in its code, and the API contract, `api/openapi.json`, is generated from the code and never written by hand (`docs/design.md` API-1).
 
-The one exception is `proofOfConceptsToTestFirst/`: small throwaway tests that answer a question before the design relies on the answer. Its `README.md` says what each is for and the rules they keep. Nothing there is a starting point for the member system's code, and a new test needs a decision in `docs/design.md` section 19.
+`proofOfConceptsToTestFirst/` is apart from the build: small throwaway tests that answer a question before the design relies on the answer. Its `README.md` says what each is for and the rules they keep. Nothing there is a starting point for the member system's code, and a new test needs a decision in `docs/design.md` section 19.
 
 ## Where things are
 | Path | What it holds | Open it |
@@ -24,14 +24,29 @@ The one exception is `proofOfConceptsToTestFirst/`: small throwaway tests that a
 | `docs/migrationPlan.md` | The move off Wild Apricot: stages, steps, owners, risks, gaps | Before planning or reviewing any step of the move |
 | `docs/codingStandards.md` | The one coding standards document: how code is written, named, logged, tested, run and reviewed | Before writing any code, test or code sample |
 | `proofOfConceptsToTestFirst/` | The tests to run first, each with a `README.md` | To run one, or to write its result into the design |
-| `api/`, `server/`, `referenceFrontend/`, `reader/`, `tests/e2e/`, `dev/` | The code folders, each with a `README.md`. The layout is `docs/codingStandards.md`, Repository layout | Before adding a file to one |
+| `api/`, `server/`, `referenceFrontend/`, `reader/`, `tests/e2e/`, `dev/` | The code folders, each with a `README.md`. `server/` and `referenceFrontend/` are two Laravel apps that share no code (`docs/design.md` D161). The layout is `docs/codingStandards.md`, Repository layout | Before adding a file to one |
+| `compose.yml`, `compose.override.yml`, `mh` | The containers, and the command line tool that fronts artisan (`docs/codingStandards.md`, Containers and The command line tool) | Before changing a service or adding a command |
 | `.claude/rules/code-standards.md` | A pointer to the coding standards that loads when code is touched. It holds no rules | It loads by itself |
 
 ## Commands and connections
-Nothing runs yet, so there are none. When there are, the commands and ports a session needs every time are listed here, and only those. Everything else about running and testing is `docs/codingStandards.md`.
+The system runs in containers. These are the commands and ports a session needs every time, and only those. Everything else about running and testing is `docs/codingStandards.md`.
+
+```
+docker compose up -d                Start the containers
+./mh lint                           The formatter, the code checker and the standards test
+./mh test phpunit unit              The unit tests
+./mh test phpunit integration       The integration tests
+```
+
+| What | Port on the host |
+|---|---|
+| The web server | 8190 for HTTP and 8191 for HTTPS, as `server.localhost` (the API and the sign-in pages) and `frontend.localhost` (the reference frontend) |
+| PostgreSQL | 8432 |
+| The debugger | 9103 |
 
 ## Rules a session breaks unless told
 - **Coding conventions are in `docs/codingStandards.md` and nowhere else.** This file never restates one.
+- **Laravel's habits are not all allowed.** MakerHome is built on Laravel (`docs/design.md` D161). The naming, layout and formatting are Laravel's and the rules of substance are the project's (D166). `docs/codingStandards.md` says where the two part, and there the standards stand.
 - **The principles and the decisions bind every change:** `docs/design.md` section 3 (P1 to P14) and section 19. Only the project lead changes a decision. The principles most often at stake: no card data (P4), one decider for access (P5), derived and never stored (P6), an append-only ledger (P7), the core never names a provider (P3), the hackerspace owns its business (P14), and every operation declares who may call it and how often (P12).
 - **The words are the vocabulary** in `docs/design.md` section 4. Check it before using or coining a term.
 - **No dates** in any document, comment or example: no calendar dates, no "as of", no "recently". The order of the decision log is the record.
@@ -47,6 +62,6 @@ Nothing runs yet, so there are none. When there are, the commands and ports a se
 - **The documents move together.** A changed requirement updates the workflows that name it, its row in the overview's feature table, and the migration plan step that relies on it. The overview leads with that table (its section 1), since it is what the people deciding want to see first, and a row there says "Asked" only where a decision stands behind it. Its other sections stay short and plain. The reasons behind the plan are in its last appendix, not at the top.
 - **No special cases for one product** (D38, D41). Before adding an interface or a kind of client for one thing, show why the general one cannot carry it.
 - **Facts are checked, not remembered.** How the hackerspace runs today comes from its own site and wiki. How an outside system behaves comes from the vendor's own documentation. Cite the source in section 21 and mark anything unverified "to confirm".
-- **Some parts are copied, not designed** (`docs/design.md` section 17.1). They are supplied when building starts. Copy them as they are, adapt only what PostgreSQL forces, and do not redesign them.
+- **Some parts keep the project lead's own ideas on top of Laravel's** (`docs/design.md` section 17.1, D162 to D165): database changes, scheduled jobs, incoming webhooks and the command line. Build each as `docs/codingStandards.md` describes it, and do not redesign what it keeps.
 - **No survey of other products** in the documents, and no notes about legacy code or arguments against other conventions in the coding standards.
 - **Voice.** Plain, short, declarative sentences in everyday words. Say what a term means the first time a document uses it. A rule is stated once, as it now stands, never as a history of amendments.

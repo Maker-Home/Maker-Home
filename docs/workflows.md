@@ -111,6 +111,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-63 | The monthly board summary | Board |
 | W-64 | The voting roll | Board |
 | W-113 | The first system admin, and restoring access | System admin |
+| W-114 | The nightly backup, and testing a restore | System, system admin |
 | W-65 | Giving a volunteer a role | System admin |
 | W-88 | Changing what a role or an age band may do | System admin |
 | W-66 | Adding a provider | Volunteer developer, system admin |
@@ -363,8 +364,8 @@ A card entered from a failed-payment link is W-6.
 
 ### W-101 A legacy PayPal payment arrives
 **Who:** the system; the treasurer when something does not match. **Starts when:** PayPal takes a legacy subscriber's payment and sends its notification.
-1. The listener answers PayPal at once and puts the message on the webhook queue, as any incoming webhook is handled.
-2. A worker proves the message by sending it back to PayPal, checks that it was meant for the hackerspace's account, and sets aside one already handled (PAY-54). A subscription's messages are applied in the order of PayPal's own times, and an older one never undoes a newer.
+1. The listener stores the message on the webhook queue and answers PayPal at once, as any incoming webhook is handled.
+2. A job that a worker runs proves the message by sending it back to PayPal, checks that it was meant for the hackerspace's account, and sets aside one already handled (PAY-54). A subscription's messages are applied in the order of PayPal's own times, and an older one never undoes a newer.
 3. It finds the member by the subscription's id. Failing that, it finds them by the payer's email address when exactly one person has it: nothing else is asked and nobody confirms the match. The id is then kept so the next notification matches directly, and the audit trail says the match was made by email (PAY-55).
 4. The payment is recorded against the member's dues and their paid-through date moves forward.
 
@@ -867,18 +868,18 @@ A course's own channel is named in W-34 and filled in W-95.
 
 ### W-107 Signing in
 **Who:** a member or an admin. **Starts when:** they choose Sign in on the public pages, or open the portal or an admin screen while signed out.
-1. The page they are on shows no sign-in form. It sends their browser to the server's own sign-in pages, which are at the server's address and not the frontend's.
+1. The page they are on shows no sign-in form. It sends their browser to the server, which shows its own sign-in pages. They are at the server's address and not the frontend's.
 2. They give their email address, and either type their password or ask for a one-time link by email.
 3. For a link, they open it within minutes. The page it opens says what is about to happen, and they press the button there. The browser that opened the link is the one signed in.
 4. An admin then gives their second factor, and so does a member who has turned one on (W-109).
-5. The sign-in pages send the browser back to the frontend with a one-time code, which the frontend exchanges for the person's token. They land signed in, where they were going.
+5. The server sends the browser back to the frontend with a one-time code, which the frontend exchanges for the person's token. They land signed in, where they were going. The round trip is the standard one of OAuth 2, so any other registered client makes it the same way.
 6. The person is told when the sign-in is from a device not seen before.
 7. The browser stays signed in while it is used: a member's phone for weeks. A role's powers lapse sooner, and return with the second factor (W-62).
 8. In the portal the person sees where they are signed in, and can end any one of them or all of them. Signing out on a phone also discards that phone's badge key (W-25).
 
 **Ends with:** a sign-in session in that browser, with what the person's own roles allow.
 **Goes wrong:** the address is not on file, or the password is wrong (the answer is the same, takes the same time, and never says which part was wrong); wrong guesses are repeated (the answers slow down, and the real member is never locked out); the link has run out or was already used (they ask for another); someone else keeps asking for links to the person's address (a link that has not expired still works, and a browser that has signed in before as that person is not held to the limit); the password is forgotten (a reset link, which works once and for minutes, leads to the sign-in pages; the new password ends every other sign-in session, and the person is told); the browser is already signed in at the sign-in pages (it is not asked again).
-**Needs:** API-13 to API-16, SEC-2, SEC-16, SEC-20, SEC-21, POR-16, ACC-28, MSG-2.
+**Needs:** API-13 to API-17, SEC-2, SEC-16, SEC-20, SEC-21, POR-16, ACC-28, MSG-2.
 
 ### W-108 An action that asks for proof again
 **Who:** a member or an admin, signed in. **Starts when:** they start one of the actions that ask for a fresh proof. The two tables in SEC-59 are the list.
@@ -927,16 +928,16 @@ This is also how a person who cannot claim their record by email is given a sign
 ### W-111 A member makes a personal token for a script
 **Who:** a member who writes their own scripts. **Starts when:** they want a script to act for them.
 1. Signed in, they open the sign-in and security page of the portal and make a personal token.
-2. The token is shown once. They keep it wherever their script runs.
+2. The token is shown once, with the date it ends. They keep it wherever their script runs.
 3. The script calls the published API with it. It reads the member's own records and the public calendar, and acts for the member: registering for an event, canceling a registration, updating their own details.
 4. Everything it does is recorded as done with that token, and it is rate-limited as a source of its own.
-5. The token is listed with the member's sign-in sessions. It lasts until the member revokes it, which they can do at any time.
+5. The token is listed with the member's sign-in sessions. It lasts until its end date or until the member revokes it, which they can do at any time. When it has ended they make a new one.
 
 An app that other people use is W-100.
 
 **Ends with:** a script that acts for its author inside a fixed, narrow scope.
-**Goes wrong:** the script tries something that asks for a fresh proof, such as changing the payment method or the sign-in address (refused: a token cannot give one, W-108); it tries to use one of the member's roles, to enroll a badge or to make the access check (refused: the token carries none of these); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it).
-**Needs:** API-9, API-18, API-24, APP-6, POR-16, PRM-14, SEC-7, SEC-21, AUD-1.
+**Goes wrong:** the script tries something that asks for a fresh proof, such as changing the payment method or the sign-in address (refused: a token cannot give one, W-108); it tries to use one of the member's roles, to enroll a badge or to make the access check (refused: the token carries none of these); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it); the token has reached its end date (the script is refused, and the member makes a new one); the server's signing keys were replaced after a breach (every personal token stops, and the member makes a new one).
+**Needs:** API-9, API-15, API-18, API-24, APP-6, POR-16, PRM-14, SEC-7, SEC-21, SEC-29, AUD-1.
 
 ### W-79 Signing in to another tool through the member system (*Future*)
 **Who:** a member. **Starts when:** they open the wiki, the course site, a Google account the hackerspace gave them or another connected tool, and choose to sign in.
@@ -1005,6 +1006,18 @@ An app that other people use is W-100.
 **Ends with:** a system admin who can sign in, and a record of how that came about.
 **Goes wrong:** the last system admin is about to be removed (refused); a person who has left the role still has a shell (the list of who has one is reviewed with the report of roles and their last use).
 **Needs:** OPS-9, OPS-14, OPS-31, API-13, SEC-2, SEC-61, AUD-1, PRM-7, PRM-8.
+
+### W-114 The nightly backup, and testing a restore
+**Who:** the system; a system admin who has a shell on the server. **Starts when:** each night, by itself; and when a restore is to be tested.
+1. Every night a scheduled job backs up the database, encrypts the backup and sends it to the destination set in settings. The copy of the audit trail leaves the server the same way.
+2. An admin screen shows the last good backup and the last tested restore.
+3. To test a restore, a system admin runs the command for it on the server. It restores a backup into a scratch database and checks it.
+
+Who watches the backups and who holds the keys is the hackerspace's own procedure (D139).
+
+**Ends with:** a backup off the server every night, and a restore that is known to work.
+**Goes wrong:** a backup fails, or the last good one is older than the set time (a fault in the system faults queue, W-62).
+**Needs:** OPS-3, OPS-12, OPS-14, OPS-30, OPS-31, OPS-34 to OPS-36, AUD-6, QUE-3.
 
 ### W-65 Giving a volunteer a role
 1. A system admin opens the person and adds a role. The system admin role carries the global admin permission, and only its holder gives, changes or ends a role. They can give any role.
@@ -1128,7 +1141,7 @@ A reader's key works only from the building's own network, so one carried away o
 4. For other members to use it, a system admin approves the app first.
 5. Everything the app does is recorded as done by that app for that member. If it misbehaves it is slowed or cut off alone. A member can take their agreement back at any time.
 
-Two parts of this exist from launch and are not Later. A member's own script has a personal token (W-111). And the way an app would get a token is already how the frontend gets one: the person is sent to the sign-in pages, a one-time code is exchanged, and the token carries a scope. What is Later is the person's consent, scopes of the member's choosing, and members registering apps themselves.
+Two parts of this exist from launch and are not Later. A member's own script has a personal token (W-111). And the way an app would get a token is already how the frontend gets one, which is the OAuth 2 standard's way: the person is sent to the sign-in pages, a one-time code is exchanged, and the token carries a scope. What is Later is the person's consent, scopes of the member's choosing, and members registering apps themselves.
 
 **Ends with:** members building on the system without being handed anything they could not already do themselves.
 **Goes wrong:** the app asks for something no app may have, such as an identity document (it cannot be granted); the app floods the API (its own limit stops it, and nobody else's).

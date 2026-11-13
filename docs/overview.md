@@ -284,7 +284,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 
 ### Sign-in for other tools
 
-Not built now. At launch people sign in to the member system only, and the wiki and other tools keep their own sign-ins. The three ways this could be built are listed in `design.md` section 5.6, and none is chosen.
+Not built now. At launch people sign in to the member system only, and the wiki and other tools keep their own sign-ins. The three ways this could be built are listed in `design.md` section 5.6. The base for the first is in place, because MakerHome's own sign-in already uses the standard protocol and the library that way would build on (D167). Nothing is connected, and the rest is not chosen.
 
 | Feature | When | Why | Requirement |
 |---|---|---|---|
@@ -297,7 +297,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Built on an established library and run against the public conformance tests | Future | Safe | SSO-10 |
 | Signing in to the member system with a Google or other outside account | Out | | D37 |
 | Other sign-on standards | Future | Useful | SSO-8 |
-| Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token | Launch | Asked | SSO-12 to SSO-20 |
+| Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token, and a sign-in that already follows the standard protocol | Launch | Asked | SSO-12 to SSO-20, D167 |
 
 ### Security
 | Feature | When | Why | Requirement |
@@ -308,6 +308,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Two domain names: one for the whole frontend (the public pages, the portal and the admin screens), and one for the back end (the API and the server's own sign-in pages) | Launch | Asked | SEC-19, D138 |
 | Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside. The one limit by place: a reader's key and the card system's key work only from the building's own network | Launch | Asked | SEC-44, SEC-60 |
 | Signing in with an email address and a password or an emailed link, only on the server's own sign-in pages; a website or an app sends the person there and never sees the password | Launch | Asked | API-13, API-14, SEC-20 |
+| A website or an app receives a person's sign-in by OAuth 2, the standard protocol for it, from an established library and not home-made | Launch | Asked | API-14, API-15, D167 |
 | The API safe on the internet: it protects itself, with limits on size and cost | Launch | Asked | APP-1 to APP-3, SEC-47, SEC-48 |
 | A personal token a member makes for their own scripts: it reads their own records and the public calendar, acts for them, and can be revoked at any time | Launch | Asked | APP-6, API-18 |
 | Members' apps for other people: consent, scopes, registering an app, a sandbox, limits for each app | Later | Asked | APP-4, APP-5, APP-7 to APP-10 |
@@ -325,6 +326,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | One-step emergency actions | Launch | Safe | SEC-29 |
 | Independent security test before taking money | Launch | Safe | SEC-30 |
 | The server protected where it stands: a locked enclosure, an encrypted disk, and copies of its keys held off the premises by roles, never by one person | Launch | Safe | OPS-29, OPS-30 |
+| MakerHome makes its own backups: every night, encrypted, and sent off the server to a place set in settings. A command tests that a backup can be restored, and a screen shows the last good backup and the last tested restore | Launch | Asked | OPS-3, OPS-34 to OPS-36, D156 |
 | The first system admin is made from the command line on the server, which is also the way back in when no system admin can sign in | Launch | Safe | OPS-31 |
 | Each outside account the system stands on is owned by a role, has a second factor, and can be entered by at least two people | Launch | Safe | OPS-32 |
 | Signing in with a passkey in place of a password | Next | Safe | question 32 |
@@ -340,6 +342,8 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Signed outgoing webhooks with a delivery log | Launch | Asked | INT-8 |
 | Rules: extra say in access, price and tax decisions | Launch | Asked | INT-10 |
 | Published API documentation | Launch | Asked | API-9 |
+| Many different clients can connect, and the website is only the first-party example. The description of the API that they build against is written from what the code declares, with nothing guessed | Launch | Asked | API-1, D169, D171 |
+| A check stops any change that would break a client already built on that description | Launch | Asked | API-2, D171 |
 | Every integration key, a reader's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 |
 
 ### Leaving Wild Apricot
@@ -377,7 +381,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Signing in with a Google account | Not wanted. People sign in to MakerHome itself |
 | Selling goods | The store stays in Square |
 | Running board elections | A future feature. Until then the system produces the voting roll and the vote is run another way |
-| Signing in to the wiki and other tools through MakerHome | A future feature. Those tools keep their own sign-ins |
+| Signing in to the wiki and other tools through MakerHome | A future feature. Those tools keep their own sign-ins. The base for it is in place, and nothing is connected |
 | Apps that members write for other members | A future feature. A member's key for their own scripts is there from the first day |
 | Booking time on a machine | A future feature |
 | Charging by use, such as laser time or printer filament | A future feature. Time on each machine is recorded from the start |
@@ -386,9 +390,9 @@ A future feature is not scheduled. The design leaves room for it.
 
 ## 3. The order of work
 
-Nothing is built yet. The work so far is these documents, and building waits until they are agreed.
+Building has started, with the foundation.
 
-Two small tests come first, because the rest of the plan leans on their answers:
+Two small tests are still to be run, because the plan leans on their answers. The foundation does not wait for them, and moving the billing does:
 
 1. **Can the saved cards be used?** Members' cards are saved with AffiniPay, in an account the hackerspace owns. The test shows whether MakerHome can see and charge them, so that nobody has to enter a card again.
 2. **What is in Wild Apricot?** A test that changes nothing counts what is there. It also finds the field that ties a member to their PayPal subscription, and whether sales tax is charged there today.
@@ -397,7 +401,7 @@ Then, in this proposed order:
 
 | Phase | What is built | Wild Apricot meanwhile |
 |---|---|---|
-| 1. Foundation | Sign-in, roles, messages, the to-do lists, and a copy of Wild Apricot's data kept up to date | In use |
+| 1. Foundation | Sign-in, roles, messages, the to-do lists, backups, and a copy of Wild Apricot's data kept up to date | In use |
 | 2. Membership and billing | Joining, dues, storage, failed payments, the member page, mailing lists, money reports | Billing moves, in groups |
 | 3. Events | The calendar, registration, check-in, waivers, sign-offs, no-shows | Events move |
 | 4. Access | Doors, machines, the phone badge | Until now the access cards work as they do today |
@@ -518,7 +522,7 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | Billing by use: laser time, printer filament | Written up in `design.md` section 22.3. Session length is recorded from launch. |
 | Selling consumables and merchandise | Stays on Square for now. |
 | Running board elections | Written up in `design.md` section 22.1, with what the architecture keeps open for it. |
-| Signing in to the wiki and other tools through the member system | Written up in `design.md` section 5.6, with three ways to build it and what the architecture keeps open for it. |
+| Signing in to the wiki and other tools through the member system | Written up in `design.md` section 5.6, with three ways to build it and what the architecture keeps open for it. The base for the first way is in place, and nothing is connected. |
 | Volunteer hours and workday attendance | A workday is already an event with check-in. |
 | Incident and safety reports | Would join the access record and sessions. |
 | Maintenance schedules per device | Device hours are recorded from launch. |
@@ -543,11 +547,12 @@ For whoever builds it. The reasons behind the plan, and the ideas the design hol
 
 **How it is put together:**
 
-- **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key.
+- **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key. Many different programs are meant to connect, and the website is only the first example of one. So the description of the API that they all build against is written from what the code declares, with nothing guessed, and a check stops any change that would break a program already using it.
+- **Built on Laravel.** The server and the website are each built on Laravel, a widely used framework for PHP. It supplies the everyday plumbing, so that is not written by hand: handling requests, the database and changes to it, background work, scheduled jobs and the command line. The project lead's own ways of working are kept on top of it: a database change can carry slow steps that run afterwards, every scheduled run leaves a record, and every notice that arrives from an outside system is kept in a log and can be played again. What MakerHome builds itself is what is its own: the audit trail, the one place that decides who may do what, the plug-in parts and the rules of signing in.
 - **Plug-in parts for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Meetup, Google Calendar, Slack, social media). Each is a separate part, called a provider, that can be added or swapped without changing the rest.
 - **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing are decided by MakerHome. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and MakerHome only records.
 - **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and its backups are kept somewhere else. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows.
-- **One address for the website, and one place to sign in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its sign-in page. A password is typed only on that sign-in page: the website, or any other program, sends the person there and never sees it.
+- **One address for the website, and one place to sign in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its sign-in page. A password is typed only on that sign-in page: the website, or any other program, sends the person there and never sees it. That hand-off is OAuth 2, the standard protocol for it, and it comes from a widely used library. Nothing about it is home-made, and another program can use ordinary tools for it.
 - **A key for each scanner.** Each scanner at a door or machine, and the card system, has a key of its own that it presents with every question. The key works only from inside the building and only for what it guards.
 - **No card numbers, ever.** Cards are typed into the payment company's own fields. The system keeps only a reference.
 - **Secure from the first line.** Class registration and payment are open to the internet, so nothing can be added to the server without first stating who may use it and how often.
