@@ -927,7 +927,7 @@ This is also how a person who cannot claim their record by email is given a sign
 
 ### W-111 A member makes a personal token for a script
 **Who:** a member who writes their own scripts. **Starts when:** they want a script to act for them.
-1. Signed in, they open the sign-in and security page of the portal and make a personal token.
+1. Signed in, they open the sign-in and security page of the portal and make a personal token. They give a fresh proof (W-108).
 2. The token is shown once, with the date it ends. They keep it wherever their script runs.
 3. The script calls the published API with it. It reads the member's own records and the public calendar, and acts for the member: registering for an event, canceling a registration, updating their own details.
 4. Everything it does is recorded as done with that token, and it is rate-limited as a source of its own.
@@ -936,8 +936,8 @@ This is also how a person who cannot claim their record by email is given a sign
 An app that other people use is W-100.
 
 **Ends with:** a script that acts for its author inside a fixed, narrow scope.
-**Goes wrong:** the script tries something that asks for a fresh proof, such as changing the payment method or the sign-in address (refused: a token cannot give one, W-108); it tries to use one of the member's roles, to enroll a badge or to make the access check (refused: the token carries none of these); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it); the token has reached its end date (the script is refused, and the member makes a new one); a system admin signed everyone out after a breach, or the server's signing keys were replaced (every personal token stops, and the member makes a new one).
-**Needs:** API-9, API-15, API-18, API-24, APP-6, POR-16, PRM-14, SEC-7, SEC-21, SEC-29, AUD-1.
+**Goes wrong:** the member cannot give the proof (no token is made); the script tries something that asks for a fresh proof, such as changing the payment method, changing the sign-in address or making another token (refused: a token cannot give one, W-108); it tries to use one of the member's roles, to enroll a badge or to make the access check (refused: the token carries none of these); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it); the token has reached its end date (the script is refused, and the member makes a new one); a system admin signed everyone out after a breach, or the server's signing keys were replaced (every personal token stops, and the member makes a new one).
+**Needs:** API-9, API-15, API-18, API-24, APP-6, POR-16, PRM-14, SEC-7, SEC-21, SEC-29, SEC-59, AUD-1.
 
 ### W-79 Signing in to another tool through the member system (*Future*)
 **Who:** a member. **Starts when:** they open the wiki, the course site, a Google account the hackerspace gave them or another connected tool, and choose to sign in.
@@ -997,7 +997,7 @@ An app that other people use is W-100.
 ### W-113 The first system admin, and restoring access
 **Who:** whoever installs the system; afterwards, a system admin who has a shell on the server. **Starts when:** the system is freshly installed, or no system admin can sign in.
 1. A fresh install has no admin, and no set-up page is open to the web.
-2. On the server, the command line tool adds the system admin, naming the person, and prints a one-time link for them. A first system admin is made in no other way, and a later one can be added the same way.
+2. On the server, the command line tool adds the system admin, naming the person, and prints a one-time link for them. A first system admin is made in no other way, and a later one can be added the same way. The same tool registers the first client, the frontend, for that person, and prints the client's id and its secret once.
 3. The audit trail records it as done from the command line: the host, the operating-system account, and the person it was done for.
 4. That person opens the link, sets their password and a second factor on the sign-in pages, and is signed in (W-107, W-109). The role's powers wait for the second factor.
 5. Signed in, they are asked for what makes the install the hackerspace's own: its name, its logo and the rest. They give the other roles (W-65). The plans are entered by the treasurer's role, which alone creates and changes them.
@@ -1005,7 +1005,7 @@ An app that other people use is W-100.
 
 **Ends with:** a system admin who can sign in, and a record of how that came about.
 **Goes wrong:** the last system admin is about to be removed (refused); a person who has left the role still has a shell (the list of who has one is reviewed with the report of roles and their last use).
-**Needs:** OPS-9, OPS-14, OPS-31, API-13, SEC-2, SEC-61, AUD-1, PRM-3, PRM-7, PRM-8.
+**Needs:** OPS-9, OPS-14, OPS-31, API-13, API-14, SEC-2, SEC-61, AUD-1, PRM-3, PRM-7, PRM-8.
 
 ### W-114 The nightly backup, and testing a restore
 **Who:** the system; a system admin who has a shell on the server. **Starts when:** each night, by itself; and when a restore is to be tested.
@@ -1038,6 +1038,7 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 5. The change applies at once, everywhere: screens, the API and the readers.
 
 **Ends with:** one place that says who may do what, and a record of who changed it.
+**Goes wrong:** the system admin raises what a role they hold themselves gives (refused: another system admin makes that change); a change would leave no system admin (refused).
 **Needs:** PRM-1 to PRM-3, PRM-7 to PRM-11, AGE-2, AGE-3, SEC-59. **Open:** question 52.
 
 ### W-76 Someone shows up on the night and fills in their own details
