@@ -19,6 +19,7 @@ All of them are in the [`docs/`](docs/) folder.
 | [`workflows.md`](docs/workflows.md) | Every task step by step, as a person would do it | You want to check that the design covers how something is really done |
 | [`migrationPlan.md`](docs/migrationPlan.md) | The move off Wild Apricot, stage by stage | You are planning or reviewing the move |
 | [`codingStandards.md`](docs/codingStandards.md) | How the code is to be written, tested and run | Before writing any code |
+| [`threatReview.md`](docs/threatReview.md) | The written threat review: what is protected, from whom, how, and what is left | You answer for the members' data, or you are testing the system's security |
 
 ## The rest of the repository
 

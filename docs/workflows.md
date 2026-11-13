@@ -120,6 +120,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-69 | Someone is testing stolen cards on the checkout | System, system admin |
 | W-70 | A reader is stolen or a key leaks | System admin |
 | W-112 | Someone tries codes at a reader | System, admins |
+| W-115 | Something has gone wrong: the one-step responses | System admin |
 | W-99 | A request from outside the building | Member, admin |
 | W-100 | A member writes an app against the API (*Later*) | Member, system admin |
 | W-106 | The treasurer sets what is taxed | Treasurer |
@@ -300,6 +301,7 @@ A renewal that has already failed is W-6: the card entered from its link is save
 **Who:** admins with the permission. **Starts when:** the board grants a sponsored or volunteer membership.
 1. Admins pick the person and the plan, give the reason and an end date if there is one.
 2. The membership starts without an invoice. The other start conditions still apply.
+3. To end one before its end date, or one assigned by mistake, an admin who may assign ends it and gives the reason. A wrong one is ended and assigned again (proposed, MEM-11).
 
 **Needs:** MEM-11, MEM-5.
 
@@ -1003,7 +1005,7 @@ An app that other people use is W-100.
 ### W-113 The first system admin, and restoring access
 **Who:** whoever installs the system; afterwards, a system admin who has a shell on the server. **Starts when:** the system is freshly installed, or no system admin can sign in.
 1. A fresh install has no admin, and no set-up page is open to the web.
-2. On the server, the command line tool adds the system admin, naming the person, and prints a one-time link for them. A first system admin is made in no other way, and a later one can be added the same way. The same tool registers the first client, the frontend, for that person, and prints the client's id and its secret once.
+2. On the server, the command line tool adds the system admin, naming the person, and prints a one-time link for them. A first system admin is made in no other way, and a later one can be added the same way. The same tool registers the first client, the frontend, for that person, and prints the client's id and its secret once. Asked to, it makes the frontend's own key in the same step and prints that once too (proposed, API-17).
 3. The audit trail records it as done from the command line: the host, the operating-system account, and the person it was done for.
 4. That person opens the link, sets their password and a second factor on the sign-in pages, and is signed in (W-107, W-109). The role's powers wait for the second factor.
 5. Signed in, they are asked for what makes the install the hackerspace's own: its name, its logo and the rest. They give the other roles (W-65). The plans are entered by the treasurer's role, which alone creates and changes them.
@@ -1137,6 +1139,38 @@ A key that has not been taken, and whose secret is to change, is replaced and no
 **Goes wrong:** the code is of a kind that reader's key was not made for, as a card's number sent with the key of a reader that reads only badges (answered as a code that belongs to nobody); the codes being guessed are class passes (capped like any other unknown code).
 **Needs:** ACC-24, ACC-25, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
 
+### W-115 Something has gone wrong: the one-step responses
+**Who:** a system admin. Four of the responses are made on the server, by a system admin who has a shell there. **Starts when:** there is a sign that a credential, a key, a provider or the server is in the wrong hands, or that the system is under attack.
+1. The system admin reads the sign and picks the response that fits it:
+
+   | The sign | The response |
+   |---|---|
+   | One integration key has leaked, is used from an address not seen for it before, or the program that holds it was taken (W-70) | Revoke the key |
+   | Tokens or sign-in sessions may have been copied: a frontend's host or its session store was read, or a fault let one person act as another | Sign everyone out |
+   | The key pair that signs tokens may have been read, or a token is accepted that the server never issued | Replace the key pair that signs tokens |
+   | The master key may have been read: the server's environment was seen by someone who should not have, or a sealed copy is missing | Replace the master key, then the key pair that signs tokens |
+   | A provider's account at the outside system was taken, the provider sends what it should not, or it faults without end | Disable the provider |
+   | Requests flood in, or guesses are made, from one address or one range | Block the address range |
+   | Stolen cards are tested on the checkout (W-69) | Pause public checkout |
+   | An attack from the internet that none of these stops, or the server itself is not trusted | Take the system off the internet |
+
+   One person's sign-in in the wrong hands is not one of these. That person is suspended, which ends every sign-in session they have, or their second factor is reset (W-14, W-109).
+2. They make the response, the narrowest one first. Each is one action, and none waits for a second person. What each is, as it is built:
+   - **Revoke a key.** *Who:* a system admin, with a fresh proof given in the last few minutes (W-108). *Action:* on the admin screens, Integration keys, the key's page, "Revoke the key". *Ends:* that key, at once and for good. It stays on the list as revoked. *Does not end:* any other key, any token or any sign-in session. *Undone:* it is not. A new key is made and put where the program keeps it. A frontend whose own key is revoked stops working until that is done.
+   - **Sign everyone out.** *Who:* a system admin with a shell on the server. No screen, no operation and no permission does it. *Action:* `mh admin sign-everyone-out --for=<person id>`, naming the system admin it is run for. On a terminal it asks to confirm. *Ends:* every sign-in session and every personal token, with every token, renewal value and one-time code issued under them. *Does not end:* any integration key, a frontend's included, any client's secret or any provider's keys. As built it does not yet use up the unused links of the sign-in pages, which SEC-20 asks of it. *Undone:* it is not. Everyone signs in again, admins with their second factor, and a member makes their personal tokens again.
+   - **Replace the key pair that signs tokens.** *Who:* a system admin with a shell on the server. *Action:* `mh signIn make-signing-key --replace`. *Ends:* every token and every personal token, at once, because the server checks a token against the one public key. *Does not end:* sign-in sessions, renewal values or keys. A client renews and carries on, and nobody signs in again. *Undone:* it is not. A member makes their personal tokens again.
+   - **Replace the master key.** *Who:* a system admin with a shell on the server, and the roles that hold its sealed copies (OPS-30). *Action:* four steps and not yet one. `mh config generate-key` prints a new key of the next version. The new key is put in the server's environment as `MH_ENCRYPTION_KEY`, the old one is moved to `MH_ENCRYPTION_KEY_PREVIOUS`, and every server process is restarted. `mh oneoff reencrypt-secrets` lists what is still kept under the old key, and `mh oneoff reencrypt-secrets --dry-run=no --for=<person id>` encrypts it again. When that run ends in success the old key is taken out of the environment, and the sealed copies are replaced. *Not built in full:* the run cannot yet encrypt again the values the audit trail keeps apart (AUD-9), so wherever a sensitive field has ever changed it ends in failure and the old key has to stay in the environment. *Ends:* every renewal value, so each client gets its tokens again through the sign-in pages (SEC-64). *Does not end:* anything the old key already opened in a copy that was taken with it. So each secret it protected is replaced where it came from as well: a provider's keys at the outside system, a webhook's signing secret, and the key pair that signs tokens. *Undone:* it is not, and the old key is kept beside the new one until the run succeeds. The backups' key is a key of its own and is replaced the same way, through its own two variables (OPS-30).
+   - **Disable a provider.** *Who:* a system admin, with a fresh proof each time. *Action:* on the admin screens, Providers, the provider's page, "Change the state", Off. *Ends:* everything the provider does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue. Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. *Does not end:* the keys the provider holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
+   - **Block an address range.** *Who:* a system admin, signed in as themselves. A key cannot do it, and no fresh proof is asked. *Action:* on the admin screens, Rate limits, Blocked addresses, "Block an address": one address or a range, a reason, and an end if it is to lift by itself. *Ends:* every request from that range, from then on. A range that holds the admin's own address is refused unless the box that says to block it anyway is ticked. *Does not end:* a sign-in session or a key already in the attacker's hands, which work from any other address. *Undone:* "Lift the block" on the same screen, or the block's own end.
+   - **Pause public checkout.** *Not built.* There is no public checkout until payments are built in phase 2, and the pause, its alert and the step that resumes it are built with it (W-69, SEC-12).
+   - **Take the system off the internet.** *Who:* a system admin with a shell on the server. *Action:* stopping the tunnel's connector (SEC-51). In the containers as they are built the connector is the service `mh-tunnel`, and it is stopped on the host with `docker compose --profile tunnel stop mh-tunnel`. *Not built for a real host:* there is no production arrangement yet (OPS-19, question 69), so the step has not been written or tried for one. *Ends:* every request from outside the building, calls from providers included. *Does not end:* anything inside the building: requests on the building's own network go straight to the server, so the admin screens, doors, readers and check-in carry on. It ends no sign-in session and no key. *Undone:* the connector is started again, `docker compose --profile tunnel up -d mh-tunnel`.
+3. They read what was done with the credential while it was in the wrong hands, in the audit trail and the logs, and tell the board.
+4. They put back what the response took away: a new key in its program's settings, a frontend given its new key, people told to sign in again.
+
+**Ends with:** the credential, the key or the route that was in the wrong hands no longer works, and the record says who closed it and when.
+**Goes wrong:** the only system admin cannot sign in (the command line restores access, W-113, though as built it does not yet reset a lost second factor); the admin blocks a range that holds their own address (refused unless they say to, and a block made by mistake is lifted from another address); a provider cannot be switched off yet (History only meanwhile); a response made on the server is needed and nobody who has a shell can be reached (the list of who has one is kept short on purpose, and is reviewed with the report of roles, OPS-31).
+**Needs:** SEC-29, SEC-4, SEC-7, SEC-12, SEC-20, SEC-21, SEC-51, SEC-59, SEC-63, SEC-64, API-15, API-17, API-22, INT-15, OPS-14, OPS-19, OPS-28, OPS-30, OPS-31, AUD-1, AUD-9, PRM-12, PRM-14.
+
 ### W-99 A request from outside the building
 **Who:** a member or an admin who is not at the hackerspace. **Starts when:** they do something from home or from their phone.
 1. Their request goes through the filtering front, which turns away bad traffic and bots. The front is a Cloudflare tunnel that the server opens outward, and it is the only route in: the building accepts nothing from the internet.
@@ -1181,7 +1215,7 @@ Two parts of this exist from launch and are not Later. A member's own script has
 4. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23).
 5. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9).
 
-**Goes wrong:** a source record's email address is held here only as an address nobody confirmed, or by two people (the record is listed as not placed, for an admin to link by hand); a run is cut short (it is failed, and the next run brings what it missed).
+**Goes wrong:** a source record's email address is held here only as an address nobody confirmed, or by two people (the record is listed as not placed, for an admin to link by hand); a run is cut short (it is failed, and the next run brings what it missed); a person or a membership here is no longer given by the source (the run lists it by name and ends nothing, and an admin settles it; a read that failed lists nothing); the source shortens a paid period it gave before (the period stays as written, and a correction says when it now ends).
 **Needs:** MIG-2, MIG-3, MIG-6, MIG-9, MIG-22, MIG-23, MIG-25, MIG-29, MIG-30, MSG-11, DIR-5, CNT-6, CERT-12.
 
 ### W-72 Members claim their records

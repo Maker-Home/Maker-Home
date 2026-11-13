@@ -330,7 +330,8 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Detailed logs, tied together by one id for each request | Launch | Asked | LOG-1 to LOG-6 |
 | All secrets from environment variables; none in code or the repository | Launch | Asked | SEC-4 |
 | Data export and deletion on request. Deleting a person's data never deletes a liability waiver they signed | Launch | Safe | SEC-5, AGR-2 |
-| One-step emergency actions | Launch | Safe | SEC-29 |
+| One-step emergency actions, written down in one place for the admin who has to act | Launch | Safe | SEC-29 |
+| A written threat review, signed off before real people's data is imported and brought up to date before each later phase | Launch | Safe | MIG-30, SEC-30 |
 | Independent security test before taking money | Launch | Safe | SEC-30 |
 | The server protected where it stands: a locked enclosure, an encrypted disk, and copies of its keys held off the premises by roles, never by one person | Launch | Safe | OPS-29, OPS-30 |
 | MakerHome makes its own backups: every night, encrypted, and sent to a folder set in settings. Getting a copy off the premises is left to how that folder is set up. A command tests that a backup can be restored, and a screen shows the last good backup and the last tested restore | Launch | Asked | OPS-3, OPS-34 to OPS-36, D156, D180 |
@@ -460,6 +461,7 @@ The files below are in the `docs/` folder, next to this one.
 | Each task step by step, as a person would do it | `workflows.md` |
 | The move off Wild Apricot, stage by stage | `migrationPlan.md` |
 | How the code is to be written and tested | `codingStandards.md` |
+| What is protected, from whom, how, and what is left | `threatReview.md` |
 | The two tests to run first | The `proofOfConceptsToTestFirst/` folder |
 
 ---
