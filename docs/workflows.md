@@ -882,7 +882,7 @@ A course's own channel is named in W-34 and filled in W-95.
 8. In the portal the person sees where they are signed in, and can end any one of them or all of them. Signing out on a phone also discards that phone's badge key (W-25).
 
 **Ends with:** a sign-in session in that browser, with what the person's own roles allow.
-**Goes wrong:** the address is not on file, or the password is wrong (the answer is the same, takes the same time, and never says which part was wrong); wrong guesses are repeated (the answers slow down, and the real member is never locked out); the link has run out or was already used (they ask for another); someone else keeps asking for links to the person's address (a link that has not expired still works, and a browser that has signed in before as that person is not held to the limit); the password is forgotten (a reset link, which works once and for minutes, leads to the sign-in pages; the new password ends every other sign-in session, and the person is told); the browser is already signed in at the sign-in pages (it is not asked again).
+**Goes wrong:** the address is not on file, or the password is wrong (the answer is the same, takes the same time, and never says which part was wrong); wrong guesses are repeated (the answers slow down, and the real member is never locked out); the password is right but shorter than the least length that applies to the person now (the page says so, and they come in by an emailed link and choose a longer one); wrong second-factor codes are repeated (after the first few, the next answer waits, a minute at first and an hour at most, and a browser where the second factor was already given is not held to it); the link has run out or was already used (they ask for another); the button on the link's page is pressed twice (it counts as one press); someone else keeps asking for links to the person's address (a link that has not expired still works, and a browser that has signed in before as that person is not held to the limit); the password is forgotten (a reset link, which works once and for minutes, leads to the sign-in pages; the new password ends every other sign-in session, and the person is told); the browser is already signed in at the sign-in pages (it is not asked again).
 **Needs:** API-13 to API-17, SEC-2, SEC-16, SEC-20, SEC-21, POR-16, ACC-28, MSG-2.
 
 ### W-108 An action that asks for proof again
@@ -895,7 +895,7 @@ A course's own channel is named in W-34 and filled in W-95.
 6. The proof, and what it was for, are recorded. For the few actions of highest impact, the board's role is also told afterwards.
 
 **Ends with:** the action done by a person who was there to prove it, and a record that says so.
-**Goes wrong:** the person cannot give the proof (nothing is done); the action is tried with a personal token, from a link in a message, in a hand-over or at a check-in tablet (refused: none of those can give a proof); an admin has lost their second factor (W-109).
+**Goes wrong:** the person cannot give the proof (nothing is done); the browser is not the one signed in to the session that asked (it gives no proof and is sent back, and the frontend signs the person in again and asks anew); the action is tried with a personal token, from a link in a message, in a hand-over or at a check-in tablet (refused: none of those can give a proof); an admin has lost their second factor (W-109).
 **Needs:** SEC-59, SEC-2, API-10, API-13, API-15, API-24, AUD-3, NTF-5.
 
 ### W-109 Setting up, losing and resetting a second factor
@@ -912,7 +912,7 @@ A course's own channel is named in W-34 and filled in W-95.
 A member who no longer wants theirs turns it off from the same page, with a fresh proof.
 
 **Ends with:** a second factor that only its holder has, and a record of each time one was set up, removed or reset.
-**Goes wrong:** the person who lost theirs is a system admin (another system admin resets it; where no system admin can sign in, it is the command line tool on the server, W-113); the person did not ask for the reset (the notices on every channel are how they hear of it, and every system admin hears too).
+**Goes wrong:** the person who lost theirs is a system admin (another system admin resets it; where no system admin can sign in, it is the command line tool on the server, W-113); the person has no second factor set up (the reset is refused, and nobody is signed out or told); the person did not ask for the reset (the notices on every channel are how they hear of it, and every system admin hears too).
 **Needs:** SEC-2, SEC-61, SEC-59, SEC-21, API-13, POR-16, NTF-9, MSG-2, AUD-3, OPS-31.
 
 ### W-110 Changing a sign-in address
@@ -920,8 +920,8 @@ A member who no longer wants theirs turns it off from the same page, with a fres
 1. By the member: signed in, they choose to change the address they sign in with. The portal sends them to the sign-in pages, where they give a fresh proof (W-108) and enter the new address.
 2. At the door, for a person who cannot do that: the volunteer checks a photo ID against the person in front of them, records the kind of ID seen, and enters the new address with a fresh proof of their own.
 3. Either way a message goes to the new address, and nothing changes until the change is confirmed from there.
-4. The new address then replaces the old. A notice goes to the old address, and the person is told on every channel they have. Every other sign-in session of the person ends.
-5. Where the member made the change, the notice to the old address carries a way to undo it for a set time.
+4. The new address then replaces the old. A notice goes to the old address, and the person is told on every channel they have. Every other sign-in session of the person ends, and every link sent to them before stops working.
+5. Where the member made the change, a message to the old address carries a link that undoes it, for a set time. The page it opens says what it does. A press there puts the old address back and ends every sign-in session of the person.
 
 This is also how a person who cannot claim their record by email is given a sign-in (W-72), and how a volunteer is given a first sign-in before claiming is built.
 
@@ -978,7 +978,7 @@ An app that other people use is W-100.
 
 ### W-62 A volunteer sits down to work
 1. They sign in with their second factor (W-107) and see their role's queues with a count on each.
-2. They open a queue, take an item so nobody else duplicates the work, and act on it.
+2. They open a queue, take an item so nobody else duplicates the work, and act on it. A take holds for a set time and is then free again, so an item is never stuck with someone who forgot it.
 3. The item leaves the queue when the fact behind it changes.
 4. The role's powers stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using the role again asks for the second factor.
 5. The most sensitive actions ask for it every time, and some everyday ones when it was last given more than a few minutes ago (W-108).
@@ -1005,7 +1005,7 @@ An app that other people use is W-100.
 3. The audit trail records it as done from the command line: the host, the operating-system account, and the person it was done for.
 4. That person opens the link, sets their password and a second factor on the sign-in pages, and is signed in (W-107, W-109). The role's powers wait for the second factor.
 5. Signed in, they are asked for what makes the install the hackerspace's own: its name, its logo and the rest. They give the other roles (W-65). The plans are entered by the treasurer's role, which alone creates and changes them.
-6. Later, when no system admin can sign in, as when the only one has lost their second factor, the same tool restores access. Only the named holders of a shell on the server can run it, and it is recorded the same way.
+6. Later, when no system admin can sign in, as when the only one has lost their second factor, the same tool restores access. Run for that person, it asks to confirm, resets their second factor and prints a new one-time link. Only the named holders of a shell on the server can run it, and it is recorded the same way.
 
 **Ends with:** a system admin who can sign in, and a record of how that came about.
 **Goes wrong:** the last system admin is about to be removed (refused); a person who has left the role still has a shell (the list of who has one is reviewed with the report of roles and their last use).
