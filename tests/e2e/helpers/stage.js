@@ -4,9 +4,12 @@
 // server container, and passes three variables into the Playwright container: the frontend's address,
 // the server's address, and the run's own folder under tests/e2e/runs/, where the report, the evidence of
 // failed tests and testData.json go. Both addresses are names ending in .localhost, which the browser
-// treats as a secure context, so the __Host- cookies are kept. Nothing here has a default: a run started
-// any other way stops at once and says why.
+// treats as a secure context, so the __Host- cookies are kept, and which loopback.js makes mean the
+// loopback for a call from Node too: a spec uses the same two addresses whether a page or Node calls,
+// and a relative address on the request fixture goes to the frontend like a page's. Nothing here has a
+// default: a run started any other way stops at once and says why.
 
+import './loopback.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -25,27 +28,10 @@ function required(variableName) {
 }
 
 const runFolder = required('MH_E2E_RUN_FOLDER');
-const serverUrl = required('MH_E2E_SERVER_URL');
-
-/**
- * The server's address for a call made from the test itself rather than from a page. Chromium sends
- * every name ending in .localhost to the loopback by itself, but Node asks the network's DNS, where the
- * development stack gives those names to the web server, so a call from Node goes to the loopback by
- * its number.
- *
- * @param {string} address An address on a .localhost name.
- * @returns {string} The same address on 127.0.0.1.
- */
-function onLoopback(address) {
-    const url = new URL(address);
-    url.hostname = '127.0.0.1';
-    return url.origin;
-}
 
 export const stage = Object.freeze({
     frontendUrl: required('MH_E2E_FRONTEND_URL'),
-    serverUrl,
-    serverCallUrl: onLoopback(serverUrl),
+    serverUrl: required('MH_E2E_SERVER_URL'),
     runFolder,
     reportFolder: path.join(runFolder, 'report'),
     resultsFolder: path.join(runFolder, 'results'),

@@ -10,6 +10,7 @@ use App\Console\Front\E2e\StageState;
 use App\Console\Front\E2e\StageStatus;
 use App\Support\Database\RuntimeEnvironment;
 use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Hidden;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Foundation\Application;
@@ -24,18 +25,21 @@ use Tests\TestRun;
  * database of the run's name, which `mh:db:install` fills with every migration. On that database, on
  * free ports of the container's loopback, it starts the server under PHP's built-in web server, as
  * `artisan serve` runs it; the reference frontend the same way, with a short environment of its own and
- * nothing of the server's (docs/design.md OPS-21), calling the server on the loopback; and a queue
- * worker. It reports in the run's folder ({@see StageStatus}): starting, then ready with both addresses
- * as the browser names them (`server.localhost` and `frontend.localhost`, each with its port), or failed
- * with why.
+ * nothing of the server's ({@see FrontendEnvironment}), calling the server on the loopback; and a queue
+ * worker. Each is tied to this process ({@see StageProcess}), so none outlives it. It reports in the
+ * run's folder ({@see StageStatus}): starting, then ready with both addresses as the browser names them
+ * (`server.localhost` and `frontend.localhost`, each with its port), or failed with why. Ready means
+ * answered: the server's health address and the frontend's home page have each answered 200, and the
+ * worker is still running.
  *
- * Then it watches. The front holds the folder's lock for as long as the run lasts ({@see
- * StageRunFolder}), so once the lock can be taken the run has ended or its front is gone; and a process
+ * Then it watches. The front holds the folder's run lock for as long as the run lasts ({@see
+ * StageRunFolder}), so once that lock can be taken the run has ended or its front is gone; and a process
  * of the stage that stops ends the stage too. Either way it stops its three processes, publishes both
  * logs (`tests/e2e/serverLog` and `tests/e2e/frontendLog`), drops the database, removes the temp
- * directory and reports that it stopped. A signal ends it the same way, through the test run's own
- * handlers. Refused in production.
+ * directory and reports that it stopped. A signal ends it the same way, and so does a failure no step
+ * caught, each named as the reason. Refused in production, and hidden from the command list.
  */
+#[Hidden]
 #[Signature('mh:test:stage {folder : The run\'s folder under tests/e2e/runs/, made and locked by mh test e2e}')]
 #[Description('Hold a browser stage until its run ends; started by mh test e2e, never by hand')]
 final class StageCommand extends Command
@@ -52,6 +56,15 @@ final class StageCommand extends Command
     /** How long a server may take to answer once started, in seconds. */
     private const float ANSWER_SECONDS = 30.0;
 
+    /** How long one request to a server starting may take, in seconds. */
+    private const float REQUEST_SECONDS = 5.0;
+
+    /** Where the server is asked whether it is up. */
+    private const string SERVER_ANSWERS_AT = '/api/v1/health';
+
+    /** Where the frontend is asked whether it is up. */
+    private const string FRONTEND_ANSWERS_AT = '/';
+
     /** How many free ports a server is tried on before the stage gives up: another process can take one first. */
     private const int PORT_TRIES = 3;
 
@@ -61,14 +74,14 @@ final class StageCommand extends Command
     /** How long a process is given to end after SIGTERM, in seconds. */
     private const float STOP_GRACE_SECONDS = 5.0;
 
-    /** The path every program the frontend runs is looked for in. */
-    private const string SEARCH_PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
-
     /** Laravel's router for PHP's built-in web server, as `artisan serve` uses it, from an app's root. */
     private const string ROUTER = 'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php';
 
     /** PHP's options for every program of the stage: the debugger off, since nothing listens for it. */
     private const array PHP_OPTIONS = ['-d', 'xdebug.mode=off'];
+
+    /** The signals that end the holder. */
+    private const array SIGNALS = [SIGINT, SIGTERM, SIGHUP];
 
     /** @var list<StageProcess> The stage's running programs. */
     private array $running = [];
@@ -78,6 +91,9 @@ final class StageCommand extends Command
 
     /** Whether the stage has been taken down. */
     private bool $takenDown = false;
+
+    /** The signal that ended the holder; null while none has. */
+    private ?int $endedBySignal = null;
 
     /**
      * Build the stage, hold it until the run ends, and take it down.
@@ -104,25 +120,66 @@ final class StageCommand extends Command
 
         try {
             $run = TestRun::start($repository.'/'.BrowserStage::FOLDER.'/serverLog');
-        } catch (\RuntimeException $failure) {
+        } catch (\Throwable $failure) {
             $this->report($folder, $this->status->becoming(StageState::Stopped, 'its world could not be made: '.$failure->getMessage()));
 
             return self::FAILURE;
         }
+        $this->line("The stage's run is {$run->name}.");
+        $this->catchSignals();
         register_shutdown_function(function () use ($run, $folder, $repository): void {
-            $this->takeDown($run, $folder, $repository, $this->status->reason ?? 'it was stopped by a signal');
+            $this->takeDown($run, $folder, $repository, $this->unexpectedEnd());
         });
 
-        $reason = $this->build($run, $app, $repository);
-        if ($reason === null) {
-            $this->report($folder, $this->status);
-            $reason = $this->watch($folder);
-        } else {
+        try {
+            $reason = $this->build($run, $app, $repository);
+            if ($reason === null) {
+                $this->report($folder, $this->status);
+                $reason = $this->watch($folder);
+            } else {
+                $this->report($folder, $this->status->becoming(StageState::Failed, $reason));
+            }
+        } catch (\Throwable $failure) {
+            $reason = 'it failed: '.$failure->getMessage().' ('.$failure::class.' at '.$failure->getFile().':'.$failure->getLine().')';
             $this->report($folder, $this->status->becoming(StageState::Failed, $reason));
         }
         $this->takeDown($run, $folder, $repository, $reason);
 
         return $reason === null ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Record the signal that ends the holder, so the stage it takes down names it, and end through the
+     * shutdown functions as the test run's own handlers do.
+     */
+    private function catchSignals(): void
+    {
+        if (! function_exists('pcntl_signal')) {
+            return;
+        }
+        pcntl_async_signals(true);
+        foreach (self::SIGNALS as $signal) {
+            pcntl_signal($signal, function (int $received): never {
+                $this->endedBySignal = $received;
+                exit(128 + $received);
+            });
+        }
+    }
+
+    /**
+     * Why the holder is ending when it did not reach its own take-down: a signal, or a failure of PHP.
+     */
+    private function unexpectedEnd(): string
+    {
+        if ($this->endedBySignal !== null) {
+            return "it was stopped by signal {$this->endedBySignal}";
+        }
+        $error = error_get_last();
+        if ($error !== null && in_array($error['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_RECOVERABLE_ERROR], true)) {
+            return "PHP stopped it: {$error['message']} at {$error['file']}:{$error['line']}";
+        }
+
+        return 'it ended before it took the stage down';
     }
 
     /**
@@ -149,10 +206,17 @@ final class StageCommand extends Command
         $server = $this->serve('the server', fn (int $port): array => [
             'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $port),
             PHP_BINARY, ...self::PHP_OPTIONS, '-S', self::LISTEN_ON.':'.$port, $app->basePath().'/'.self::ROUTER,
-        ], $app->publicPath(), $run->temporaryDirectory.'/server.out');
+        ], $app->publicPath(), $run->temporaryDirectory.'/server.out', self::SERVER_HOST, self::SERVER_ANSWERS_AT);
         if (is_string($server)) {
             return $server;
         }
+
+        // Started before the frontend, so one that fails as it boots has had that long to show it.
+        $worker = StageProcess::start('the worker', [
+            'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server),
+            PHP_BINARY, ...self::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1',
+        ], $app->basePath(), $run->temporaryDirectory.'/worker.out');
+        $this->running[] = $worker;
 
         $frontend = $repository.'/referenceFrontend';
         if (! is_file($frontend.'/'.self::ROUTER)) {
@@ -160,39 +224,44 @@ final class StageCommand extends Command
         }
         $frontendStorage = $this->frontendStorage($run);
         $sessionStoreKey = bin2hex(random_bytes(32));
+        $environment = FrontendEnvironment::variables(
+            $run->temporaryDirectory,
+            $frontendStorage,
+            $this->address(self::LISTEN_ON, $server),
+            $this->address(self::SERVER_HOST, $server),
+            $sessionStoreKey,
+        );
         $frontendPort = $this->serve('the frontend', fn (int $port): array => [
-            'env', '-i', ...$this->frontendEnvironment($run, $frontendStorage, $server, $sessionStoreKey),
+            'env', '-i', ...$environment,
             PHP_BINARY, ...self::PHP_OPTIONS, '-S', self::LISTEN_ON.':'.$port, $frontend.'/'.self::ROUTER,
-        ], $frontend.'/public', $run->temporaryDirectory.'/frontend.out');
+        ], $frontend.'/public', $run->temporaryDirectory.'/frontend.out', self::FRONTEND_HOST, self::FRONTEND_ANSWERS_AT);
         if (is_string($frontendPort)) {
             return $frontendPort;
         }
 
-        try {
-            $this->running[] = StageProcess::start('the worker', [
-                'env', 'MH_SERVER_URL='.$this->address(self::SERVER_HOST, $server),
-                PHP_BINARY, ...self::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1',
-            ], $app->basePath(), $run->temporaryDirectory.'/worker.out');
-        } catch (\RuntimeException $failure) {
-            return $failure->getMessage();
+        foreach ($this->running as $process) {
+            if (! $process->isRunning()) {
+                return "{$process->name} stopped as the stage started:\n".$process->lastLines();
+            }
         }
-
         $this->status = new StageStatus(StageState::Ready, $this->address(self::SERVER_HOST, $server), $this->address(self::FRONTEND_HOST, $frontendPort));
 
         return null;
     }
 
     /**
-     * Start a server on a free port and wait for it to answer, trying another port when one was taken
-     * between choosing it and binding it.
+     * Start a server on a free port and wait for it to answer 200, trying another port when one was
+     * taken between choosing it and binding it.
      *
      * @param  string  $name  What it is, for a person.
      * @param  \Closure(int): list<string>  $command  The command for a port.
      * @param  string  $directory  Where it runs: the app's public folder.
      * @param  string  $outputFile  Where what it writes is kept.
-     * @return int|string The port it answers on, or why it never did.
+     * @param  string  $host  Its name, sent as the Host of the request that asks it.
+     * @param  string  $path  The address it is asked at.
+     * @return int|string The port it answers on, or why it does not.
      */
-    private function serve(string $name, \Closure $command, string $directory, string $outputFile): int|string
+    private function serve(string $name, \Closure $command, string $directory, string $outputFile, string $host, string $path): int|string
     {
         $lastTried = null;
         for ($try = 1; $try <= self::PORT_TRIES; $try++) {
@@ -200,14 +269,14 @@ final class StageCommand extends Command
             if ($port === null) {
                 return 'no free port could be found';
             }
-            try {
-                $process = StageProcess::start($name, $command($port), $directory, $outputFile);
-            } catch (\RuntimeException $failure) {
-                return $failure->getMessage();
-            }
+            $process = StageProcess::start($name, $command($port), $directory, $outputFile);
             $this->running[] = $process;
-            if ($this->answers($process, $port)) {
+            $answer = $this->answer($process, $host, $port, $path);
+            if ($answer === 200) {
                 return $port;
+            }
+            if ($answer !== null) {
+                return "{$name} answered {$path} with {$answer}, not 200:\n".$process->lastLines();
             }
             $process->stop(self::STOP_GRACE_SECONDS);
             array_pop($this->running);
@@ -225,7 +294,7 @@ final class StageCommand extends Command
      */
     private function watch(string $folder): ?string
     {
-        while (! StageRunFolder::frontIsGone($folder)) {
+        while (! StageRunFolder::runHasEnded($folder)) {
             foreach ($this->running as $process) {
                 if (! $process->isRunning()) {
                     return "{$process->name} stopped:\n".$process->lastLines();
@@ -292,7 +361,9 @@ final class StageCommand extends Command
         $folder = realpath($this->argument('folder'));
         $runs = realpath($repository.'/'.BrowserStage::FOLDER.'/'.BrowserStage::RUNS);
         if ($folder === false || $runs === false || dirname($folder) !== $runs
-            || preg_match(StageRunFolder::NAME_PATTERN, basename($folder)) !== 1 || ! is_file($folder.'/'.StageRunFolder::LOCK_FILE)) {
+            || preg_match(StageRunFolder::NAME_PATTERN, basename($folder)) !== 1
+            || ! is_file($folder.'/'.StageRunFolder::LOCK_FILE) || ! is_file($folder.'/'.StageRunFolder::RUN_LOCK_FILE)
+            || StageRunFolder::runHasEnded($folder)) {
             return null;
         }
 
@@ -300,25 +371,34 @@ final class StageCommand extends Command
     }
 
     /**
-     * Whether a server started answers on its port before it stops or the time runs out.
+     * How a server started answers a GET, asked again until it answers, stops, or the time runs out.
      *
      * @param  StageProcess  $process  The server.
+     * @param  string  $host  Its name, sent as the request's Host.
      * @param  int  $port  Its port.
+     * @param  string  $path  The address asked.
+     * @return ?int The status it answered with; null when it never answered.
      */
-    private function answers(StageProcess $process, int $port): bool
+    private function answer(StageProcess $process, string $host, int $port, string $path): ?int
     {
+        $context = stream_context_create(['http' => [
+            'method' => 'GET',
+            'header' => 'Host: '.$host.':'.$port,
+            'ignore_errors' => true,
+            'follow_location' => 0,
+            'timeout' => self::REQUEST_SECONDS,
+        ]]);
         $deadline = microtime(true) + self::ANSWER_SECONDS;
         while ($process->isRunning() && microtime(true) < $deadline) {
-            $connection = @stream_socket_client('tcp://'.self::LISTEN_ON.':'.$port, $errorCode, $errorText, 0.2);
-            if ($connection !== false) {
-                fclose($connection);
-
-                return true;
+            $body = @file_get_contents('http://'.self::LISTEN_ON.':'.$port.$path, false, $context);
+            $headers = http_get_last_response_headers();
+            if ($body !== false && $headers !== null && preg_match('#^HTTP/\S+\s+(\d{3})#', $headers[0] ?? '', $statusLine) === 1) {
+                return (int) $statusLine[1];
             }
             usleep(self::WATCH_EVERY / 4);
         }
 
-        return false;
+        return null;
     }
 
     /**
@@ -361,45 +441,5 @@ final class StageCommand extends Command
         }
 
         return $storage;
-    }
-
-    /**
-     * The frontend's whole environment, as `env -i` gives it: its own short block (docs/design.md
-     * OPS-20, OPS-21) and nothing of the server's. Its key and its client are placeholders, since the
-     * stage's database registers neither; its session store's key is the stage's own.
-     *
-     * @param  TestRun  $run  The stage's world.
-     * @param  string  $storage  Its storage folder.
-     * @param  int  $serverPort  The server's port.
-     * @param  string  $sessionStoreKey  The key of its session store, 64 hex digits.
-     * @return list<string> Each variable as `NAME=value`.
-     */
-    private function frontendEnvironment(TestRun $run, string $storage, int $serverPort, string $sessionStoreKey): array
-    {
-        $variables = [
-            'PATH' => self::SEARCH_PATH,
-            'HOME' => '/tmp',
-            'TMPDIR' => $run->temporaryDirectory,
-            'MH_ENVIRONMENT' => 'testing',
-            'MH_API_URL' => $this->address(self::LISTEN_ON, $serverPort),
-            'MH_SIGN_IN_URL' => $this->address(self::SERVER_HOST, $serverPort),
-            'MH_FRONTEND_KEY' => 'mhk_stageFront_'.bin2hex(random_bytes(16)),
-            'MH_CLIENT_ID' => 'stageFrontendClient',
-            'MH_CLIENT_SECRET' => bin2hex(random_bytes(16)),
-            'MH_SESSION_STORE_KEY' => $sessionStoreKey,
-            'MH_SOURCE_URL' => 'https://example.org/source',
-            'MH_FRONT_ADDRESS_HEADER' => '',
-            'MH_LOG_WRITE' => 'file',
-            'MH_LOG_FILE' => $run->temporaryDirectory.'/frontendLog',
-            'MH_LOG_LEVEL' => 'debug',
-            'LARAVEL_STORAGE_PATH' => $storage,
-            'APP_SERVICES_CACHE' => $storage.'/bootstrapCache/services.php',
-            'APP_PACKAGES_CACHE' => $storage.'/bootstrapCache/packages.php',
-            'APP_CONFIG_CACHE' => $storage.'/bootstrapCache/config.php',
-            'APP_ROUTES_CACHE' => $storage.'/bootstrapCache/routes.php',
-            'APP_EVENTS_CACHE' => $storage.'/bootstrapCache/events.php',
-        ];
-
-        return array_map(static fn (string $variableName, string $value): string => $variableName.'='.$value, array_keys($variables), array_values($variables));
     }
 }

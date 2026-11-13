@@ -69,6 +69,20 @@ final class FixtureCallerTest extends TestCase
         $this->caller()->call('sample', 'brokenInside', []);
     }
 
+    public function test_a_wrong_return_type_in_the_fixtures_own_body_is_not_taken_for_a_wrong_argument(): void
+    {
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('Return value must be of type int');
+        $this->caller()->call('sample', 'wrongReturn', []);
+    }
+
+    public function test_an_operator_on_the_wrong_types_in_the_fixtures_own_body_is_not_taken_for_a_wrong_argument(): void
+    {
+        $this->expectException(\TypeError::class);
+        $this->expectExceptionMessage('Unsupported operand types');
+        $this->caller()->call('sample', 'wrongOperand', []);
+    }
+
     public function test_a_record_with_no_public_id_is_never_answered_with_its_row_key(): void
     {
         $this->expectException(\UnexpectedValueException::class);

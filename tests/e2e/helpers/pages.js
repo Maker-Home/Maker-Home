@@ -1,8 +1,8 @@
-// What every page the frontend serves must do (docs/codingStandards.md, Pages and JavaScript): carry a
-// content security policy that allows no inline script or style and nothing from another host, and work
-// at 360 pixels wide with no sideways scrolling. openPage() is the helper a spec opens a page with: it
-// checks the policy header, runs axe, and repeats the width check and axe at 360 pixels wide, all under
-// the console watch of the test that calls it.
+// What every page the frontend serves must do (docs/codingStandards.md, Pages and JavaScript; docs/design.md
+// SEC-18): carry a content security policy that allows no inline script or style and nothing from another
+// host, and work at 360 pixels wide with no sideways scrolling. openPage() is the helper a spec opens a
+// page with: it checks the policy header, runs axe, and repeats the width check and axe at 360 pixels
+// wide, all under the console watch of the test that calls it.
 
 import { checkAccessibility } from './accessibility.js';
 import { expect } from './watch.js';
@@ -10,8 +10,20 @@ import { expect } from './watch.js';
 /** The narrowest screen a page must work on, in CSS pixels. */
 export const NARROWEST = 360;
 
-/** Sources that would let in an inline script or style, evaluated code, or any host at all. */
-const UNSAFE_SOURCES = ["'unsafe-inline'", "'unsafe-eval'", "'unsafe-hashes'", "'wasm-unsafe-eval'", '*', 'data:', 'http:', 'https:'];
+/** The fetch directives: each falls back to default-src when it is not given. */
+const FETCH_DIRECTIVES = [
+    'default-src', 'script-src', 'style-src', 'img-src', 'connect-src', 'font-src', 'media-src', 'object-src',
+    'frame-src', 'child-src', 'worker-src', 'manifest-src', 'script-src-elem', 'script-src-attr', 'style-src-elem',
+    'style-src-attr',
+];
+
+/** What the directives that do not fall back to default-src must be, exactly. */
+const FIXED_DIRECTIVES = {
+    'object-src': ["'none'"],
+    'base-uri': ["'none'"],
+    'form-action': ["'self'"],
+    'frame-ancestors': ["'none'"],
+};
 
 /**
  * A content security policy, parsed into its directives.
@@ -32,19 +44,33 @@ function directives(header) {
 
 /**
  * Assert that an answer carries a content security policy that keeps the page to its own host and
- * allows no inline script or style.
+ * allows no inline script or style: an allow-list, so a nonce, a hash, 'strict-dynamic', blob: or any
+ * named host fails it as surely as 'unsafe-inline' does. Every fetch directive given holds 'self' and
+ * nothing else (img-src may add data:); script-src and style-src, after their fall-back to default-src,
+ * are exactly 'self', script-src with the extra hosts a page names; and object-src, base-uri,
+ * form-action and frame-ancestors are what the frontend sends (ContentSecurityHeaders::POLICY).
  *
  * @param {import('@playwright/test').Response} response The page's answer.
+ * @param {{ scriptHosts?: string[] }} [allowed] Hosts a page may load script from besides its own, such
+ *     as a payment provider's on the checkout page, each as the policy names it.
  */
-export function checkPolicyHeader(response) {
+export function checkPolicyHeader(response, { scriptHosts = [] } = {}) {
     const header = response.headers()['content-security-policy'];
     expect(header, `${response.url()} carries a content security policy`).toBeTruthy();
     const policy = directives(header);
     expect(policy.get('default-src'), 'default-src is the page\'s own host').toEqual(["'self'"]);
-    for (const name of ['script-src', 'style-src']) {
-        const sources = policy.get(name) ?? policy.get('default-src');
-        const unsafe = sources.filter((source) => UNSAFE_SOURCES.includes(source));
-        expect(unsafe, `${name} allows no inline code and no other host`).toEqual([]);
+    expect(policy.get('script-src') ?? policy.get('default-src'), 'script-src is the page\'s own host and the hosts it names').toEqual(["'self'", ...scriptHosts]);
+    expect(policy.get('style-src') ?? policy.get('default-src'), 'style-src is the page\'s own host').toEqual(["'self'"]);
+    for (const name of FETCH_DIRECTIVES) {
+        if (!policy.has(name) || name === 'script-src' || name === 'object-src') {
+            continue;
+        }
+        const allowed = name === 'img-src' ? ["'self'", 'data:'] : ["'self'"];
+        const other = policy.get(name).filter((source) => !allowed.includes(source));
+        expect(other, `${name} allows nothing but ${allowed.join(' ')}`).toEqual([]);
+    }
+    for (const [name, sources] of Object.entries(FIXED_DIRECTIVES)) {
+        expect(policy.get(name), `${name} is ${sources.join(' ')}`).toEqual(sources);
     }
 }
 
@@ -70,13 +96,15 @@ export async function checkNoSidewaysScroll(page) {
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {string} address The page's path on the frontend.
+ * @param {{ scriptHosts?: string[] }} [allowed] What the page's policy may allow besides its own host
+ *     ({@link checkPolicyHeader}).
  * @returns {Promise<import('@playwright/test').Response>} The page's answer.
  */
-export async function openPage(page, address) {
+export async function openPage(page, address, allowed = {}) {
     const response = await page.goto(address);
     expect(response, `${address} answered`).not.toBeNull();
     expect(response.status(), `${address} answered with a page`).toBe(200);
-    checkPolicyHeader(response);
+    checkPolicyHeader(response, allowed);
     await checkAccessibility(page);
     await checkNoSidewaysScroll(page);
 

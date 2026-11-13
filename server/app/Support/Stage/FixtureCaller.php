@@ -89,16 +89,25 @@ final readonly class FixtureCaller
     }
 
     /**
-     * Whether a type error was raised in passing the arguments to the method, and not further in.
+     * Whether a type error was raised in passing the arguments to the method, and not further in: told
+     * by the error itself, since one raised in the method's own body (a return value of the wrong type,
+     * an operator on the wrong types) has the same place in the trace as a wrong argument. PHP words a
+     * wrong argument `Class::method(): Argument #1 ...` and a missing one `Too few arguments to function
+     * Class::method(), ...`, with the class that declares the method.
      *
      * @param  \TypeError  $failure  The error.
      * @param  \ReflectionMethod  $callable  The method called.
      */
     private function raisedByTheCall(\TypeError $failure, \ReflectionMethod $callable): bool
     {
+        $called = $callable->getDeclaringClass()->getName().'::'.$callable->getName().'()';
         $frame = $failure->getTrace()[0] ?? [];
+        $atTheCall = ($frame['function'] ?? null) === $callable->getName() && ($frame['class'] ?? null) === $callable->getDeclaringClass()->getName();
+        $message = $failure->getMessage();
 
-        return ($frame['function'] ?? null) === $callable->getName() && ($frame['class'] ?? null) === $callable->getDeclaringClass()->getName();
+        return $atTheCall && ($failure instanceof \ArgumentCountError
+            ? str_starts_with($message, 'Too few arguments to function '.$called.',')
+            : str_starts_with($message, $called.': Argument #'));
     }
 
     /**

@@ -17,7 +17,7 @@ import { stage } from './stage.js';
  * @returns {Promise<unknown>} What it made.
  */
 export async function runFixture(request, fixture, method, args = {}) {
-    const response = await request.post(`${stage.serverCallUrl}/stage/fixtures/${fixture}/${method}`, {
+    const response = await request.post(`${stage.serverUrl}/stage/fixtures/${fixture}/${method}`, {
         data: { arguments: args },
     });
     const body = await response.json();

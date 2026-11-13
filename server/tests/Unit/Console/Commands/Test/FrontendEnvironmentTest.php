@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Console\Commands\Test;
+
+use App\Console\Commands\Test\FrontendEnvironment;
+use PHPUnit\Framework\TestCase;
+
+final class FrontendEnvironmentTest extends TestCase
+{
+    public function test_the_frontend_gets_exactly_its_own_short_block(): void
+    {
+        $variables = $this->variables();
+
+        $this->assertSame([
+            'PATH', 'HOME', 'TMPDIR', 'MH_ENVIRONMENT', 'MH_API_URL', 'MH_SIGN_IN_URL', 'MH_FRONTEND_KEY', 'MH_CLIENT_ID',
+            'MH_CLIENT_SECRET', 'MH_SESSION_STORE_KEY', 'MH_SOURCE_URL', 'MH_FRONT_ADDRESS_HEADER', 'MH_LOG_WRITE', 'MH_LOG_FILE',
+            'MH_LOG_LEVEL', 'LARAVEL_STORAGE_PATH', 'APP_SERVICES_CACHE', 'APP_PACKAGES_CACHE', 'APP_CONFIG_CACHE',
+            'APP_ROUTES_CACHE', 'APP_EVENTS_CACHE',
+        ], array_keys($variables));
+    }
+
+    public function test_the_frontend_gets_no_database_credential_and_no_master_key(): void
+    {
+        foreach (array_keys($this->variables()) as $variableName) {
+            $this->assertStringStartsNotWith('MH_DB', $variableName);
+            $this->assertStringStartsNotWith('MH_ENCRYPTION_KEY', $variableName);
+        }
+    }
+
+    public function test_the_frontend_calls_the_server_on_the_loopback_and_sends_sign_in_to_its_browser_address(): void
+    {
+        $variables = $this->variables();
+
+        $this->assertSame('testing', $variables['MH_ENVIRONMENT']);
+        $this->assertSame('http://127.0.0.1:41002', $variables['MH_API_URL']);
+        $this->assertSame('http://server.localhost:41002', $variables['MH_SIGN_IN_URL']);
+        $this->assertSame(str_repeat('ab', 32), $variables['MH_SESSION_STORE_KEY']);
+        $this->assertSame('/stage/temp', $variables['TMPDIR']);
+        $this->assertSame('/stage/temp/frontendLog', $variables['MH_LOG_FILE']);
+        $this->assertSame('/stage/storage', $variables['LARAVEL_STORAGE_PATH']);
+        $this->assertSame('/stage/storage/bootstrapCache/config.php', $variables['APP_CONFIG_CACHE']);
+    }
+
+    public function test_each_stage_gets_a_frontend_key_and_a_client_secret_of_its_own(): void
+    {
+        $first = $this->variables();
+        $second = $this->variables();
+
+        $this->assertMatchesRegularExpression('/^mhk_stageFront_[0-9a-f]{32}$/', $first['MH_FRONTEND_KEY']);
+        $this->assertNotSame($first['MH_FRONTEND_KEY'], $second['MH_FRONTEND_KEY']);
+        $this->assertNotSame($first['MH_CLIENT_SECRET'], $second['MH_CLIENT_SECRET']);
+    }
+
+    /**
+     * The frontend's environment for a sample stage, by name.
+     *
+     * @return array<string, string>
+     */
+    private function variables(): array
+    {
+        $variables = [];
+        foreach (FrontendEnvironment::variables('/stage/temp', '/stage/storage', 'http://127.0.0.1:41002', 'http://server.localhost:41002', str_repeat('ab', 32)) as $variable) {
+            [$variableName, $value] = explode('=', $variable, 2);
+            $variables[$variableName] = $value;
+        }
+
+        return $variables;
+    }
+}

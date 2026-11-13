@@ -14,27 +14,34 @@ use App\Console\Front\Workplace;
  * `mh test e2e [project]`: the browser tests, on a stage of their own that is built for the run and
  * taken down after it (docs/codingStandards.md, Browser tests; docs/design.md OPS-27, R41).
  *
- * A run takes a folder of its own under `tests/e2e/runs/` and holds its lock ({@see StageRunFolder}).
- * The server container then starts the stage's holder, `artisan mh:test:stage`, detached: it makes a
- * database of its own with every migration applied, starts the server, the reference frontend and a
- * queue worker on free ports against it, and reports in the folder ({@see StageStatus}). Both servers
- * run in the server container because the browser shares that container's network and reaches them on
- * its loopback by names ending in `.localhost`, which a browser counts as a secure context, as the
- * `__Host-` cookies need; the frontend's server gets its own short environment and nothing of the
- * server's. Playwright runs in a container of its own for each run (`docker compose run --rm
- * mh-playwright`), told the two addresses and the folder.
+ * A run takes a folder of its own under `tests/e2e/runs/` and holds its two locks ({@see StageRunFolder}).
+ * The server container then starts the stage's holder, `artisan mh:test:stage`, detached, under a
+ * one-line shell that keeps what it writes in the folder (`holder.out`) and writes its exit code there
+ * when it ends (`holder.exit`), so a holder that ends before it has said anything is noticed at once and
+ * its own words are shown. The holder makes a database of its own with every migration applied, starts
+ * the server, the reference frontend and a queue worker on free ports against it, and reports in the
+ * folder ({@see StageStatus}). Both servers run in the server container because the browser shares that
+ * container's network and reaches them on its loopback by names ending in `.localhost`, which a browser
+ * counts as a secure context, as the `__Host-` cookies need; the frontend's server gets its own short
+ * environment and nothing of the server's. Playwright runs in a container of its own for each run
+ * (`docker compose run --rm mh-playwright`), told the two addresses and the folder. The front does not
+ * block on it but looks at it every tenth of a second, so a signal sent to the front alone, as a
+ * harness's timeout sends one, is handled at once.
  *
- * When Playwright ends, passing or failing, or the front is interrupted, the front lets the lock go. The
- * holder sees that, stops what it started, drops its database and reports that it stopped; the front
- * waits for that, moves the run's HTML report to `tests/e2e/report/`, the one thing a run leaves, and
- * removes the folder. A front that dies without a word lets the lock go too, so its stage still comes
- * down, and the next run removes its folder. Two runs at once share nothing: each has its own folder,
- * database, ports and Playwright container.
+ * When Playwright ends, passing or failing, or the front is interrupted, the front lets the run lock go.
+ * The holder sees that, stops what it started, drops its database and reports that it stopped; the front
+ * waits for that, says why when the stage had stopped by itself during the run, moves the run's HTML
+ * report to `tests/e2e/report/`, the one thing a run leaves, removes the folder and only then lets the
+ * folder lock go. A front that dies without a word lets both go, so its stage still comes down, and the
+ * next run removes its folder. Two runs at once share nothing: each has its own folder, database, ports
+ * and Playwright container.
  *
  * The packages under `tests/e2e/node_modules/` are installed in the Playwright container whenever the
- * lock file is newer than what is installed. Everything runs in the containers, whatever this machine's
- * PHP can do, since the browser must share the server container's network. What the containers write
- * into the checkout belongs to whoever owns the checkout.
+ * lock file is newer than what is installed. Every run holds a shared lock on `node_modules.lock` beside
+ * them for its whole life, and an install takes it exclusively, so packages are never replaced under a
+ * run that is using them, and two runs never install at once. Everything runs in the containers, whatever
+ * this machine's PHP can do, since the browser must share the server container's network. What the
+ * containers write into the checkout belongs to whoever owns the checkout.
  */
 final readonly class BrowserStage implements BrowserTestRunner
 {
@@ -50,6 +57,15 @@ final readonly class BrowserStage implements BrowserTestRunner
     /** The Playwright service, as the compose files name it. */
     public const string SERVICE = 'mh-playwright';
 
+    /** What the holder writes, kept in the run's folder. */
+    public const string HOLDER_OUTPUT = 'holder.out';
+
+    /** The holder's exit code, written in the run's folder once it has ended. */
+    public const string HOLDER_EXIT = 'holder.exit';
+
+    /** The lock every run shares and an install of the packages takes alone, inside the browser tests' folder. */
+    public const string PACKAGES_LOCK = 'node_modules.lock';
+
     /** Each project word of `mh test e2e`, to the Playwright projects it runs. */
     public const array PROJECTS = [
         'public' => ['public', 'publicPhone'],
@@ -59,21 +75,32 @@ final readonly class BrowserStage implements BrowserTestRunner
         'stage' => ['stage'],
     ];
 
+    /**
+     * The shell line the holder runs under in the server container: `$1` is the run's folder. Its output
+     * goes to a file there, and its exit code to another once it ends, written whole by a rename.
+     */
+    private const string HOLDER_SHELL = 'php artisan mh:test:stage "$1" >"$1/'.self::HOLDER_OUTPUT.'" 2>&1; '
+        .'echo $? >"$1/.'.self::HOLDER_EXIT.'"; mv "$1/.'.self::HOLDER_EXIT.'" "$1/'.self::HOLDER_EXIT.'"';
+
     /** What every run in the Playwright container is given: a home it can write, and no word from npm about itself. */
     private const array NODE_ENVIRONMENT = ['-e', 'HOME=/tmp', '-e', 'NPM_CONFIG_UPDATE_NOTIFIER=false'];
 
-    /** How often the front looks at the stage's status, in microseconds. */
+    /** How often the front looks at the stage's status and at Playwright, in microseconds. */
     private const int LOOK_EVERY = 100_000;
+
+    /** How many of the holder's last lines are shown when it ended before its time. */
+    private const int HOLDER_LINES = 20;
 
     /** The signals that interrupt a run. */
     private const array INTERRUPTS = [SIGINT, SIGTERM, SIGHUP];
 
     /**
      * @param  Workplace  $workplace  The checkout's root, and the server container's name and mount.
-     * @param  ProcessRunner  $processes  How docker compose is run.
+     * @param  ProcessRunner  $processes  How docker compose is run to its end.
      * @param  Terminal  $terminal  Where the front writes.
      * @param  float  $startSeconds  How long the stage may take to come up.
      * @param  float  $stopSeconds  How long the stage may take to come down once the run has ended.
+     * @param  ProcessStarter  $starter  How Playwright's container is started without waiting for it.
      */
     public function __construct(
         private Workplace $workplace,
@@ -81,6 +108,7 @@ final readonly class BrowserStage implements BrowserTestRunner
         private Terminal $terminal,
         private float $startSeconds = 300.0,
         private float $stopSeconds = 60.0,
+        private ProcessStarter $starter = new SystemProcessStarter,
     ) {}
 
     /**
@@ -105,53 +133,131 @@ final readonly class BrowserStage implements BrowserTestRunner
 
             return ExitCode::Error->value;
         }
-        if (! $this->packagesInstalled($folder)) {
+        // Held, shared, for the whole run, so no other run replaces the packages under this one.
+        $packages = $this->packagesInstalled($folder);
+        if ($packages === null) {
             return ExitCode::Error->value;
         }
 
         $run = StageRunFolder::open($folder.'/'.self::RUNS);
         $previous = $this->catchInterrupts($run);
+        $stage = null;
         try {
             $stage = $this->startStage($run);
             if ($stage === null) {
                 return ExitCode::Error->value;
             }
-            $exit = $this->processes->run($this->playwrightCommand($run, $stage, $projects, $passThrough), $this->workplace->root);
+            $playwright = $this->starter->start($this->playwrightCommand($run, $stage, $projects, $passThrough), $this->workplace->root);
+            while (($exit = $playwright()) === null) {
+                usleep(self::LOOK_EVERY);
+            }
             if ($exit !== 0) {
                 $this->terminal->error("The browser tests failed (Playwright exited {$exit}).");
             }
 
             return $exit;
         } finally {
-            $this->takeDown($run);
+            $this->takeDown($run, $stage !== null);
             $this->restoreInterrupts($previous);
+            $packages->flock(LOCK_UN);
         }
     }
 
     /**
-     * Install the packages when the lock file is newer than what is installed.
+     * Take the stage down when the front is interrupted: remove the run's Playwright container if it has
+     * one, and end the run as {@see run()} does. What the signal handler does before the front exits.
+     *
+     * @param  StageRunFolder  $run  The run.
+     * @param  int  $signal  The signal received.
+     * @return int The exit code the front ends with: 128 plus the signal.
+     */
+    public function interrupt(StageRunFolder $run, int $signal): int
+    {
+        $this->terminal->error('Interrupted: taking the browser stage down.');
+        $container = $this->playwrightContainer($run);
+        $found = $this->processes->capture(['docker', 'ps', '--all', '--quiet', '--filter', 'name=^'.$container.'$'], $this->workplace->root);
+        if (trim($found->output) !== '') {
+            $this->processes->capture(['docker', 'rm', '--force', $container], $this->workplace->root);
+        }
+        $this->takeDown($run, true);
+
+        return 128 + $signal;
+    }
+
+    /**
+     * Make sure the packages are installed, and hold the packages' lock, shared, for the run.
+     *
+     * A run takes the lock shared, waiting only while another installs. When the packages are older than
+     * the lock file it takes the lock alone to install them: at once when no other run is going, and not
+     * at all while one is, since an install deletes the packages that run is using.
      *
      * @param  string  $folder  The browser tests' folder.
-     * @return bool Whether the packages are in place.
+     * @return ?\SplFileObject The lock, held shared; null when the packages are not in place, which has been said.
      */
-    private function packagesInstalled(string $folder): bool
+    private function packagesInstalled(string $folder): ?\SplFileObject
+    {
+        $lock = new \SplFileObject($folder.'/'.self::PACKAGES_LOCK, 'c');
+        $lock->flock(LOCK_SH);
+        if ($this->packagesAreCurrent($folder)) {
+            return $lock;
+        }
+        $lock->flock(LOCK_UN);
+        if (! $lock->flock(LOCK_EX | LOCK_NB)) {
+            if ($this->anotherRunIsGoing($folder.'/'.self::RUNS)) {
+                $this->terminal->error('mh test e2e: the browser tests\' packages have changed and another run is using the ones installed; they are installed when no run is going. Run again once it has ended.');
+
+                return null;
+            }
+            $lock->flock(LOCK_EX);
+        }
+        // Another run may have installed them while this one waited.
+        if (! $this->packagesAreCurrent($folder)) {
+            $this->terminal->line('Installing the browser tests\' packages in the Playwright container.');
+            $exit = $this->processes->run(
+                ['docker', 'compose', 'run', '--rm', '--no-deps', '-T', ...$this->account(), ...self::NODE_ENVIRONMENT, self::SERVICE, 'npm', 'ci', '--no-audit', '--no-fund'],
+                $this->workplace->root,
+            );
+            if ($exit !== 0) {
+                $lock->flock(LOCK_UN);
+                $this->terminal->error("npm ci failed in the Playwright container (exit {$exit}); the browser tests were not run.");
+
+                return null;
+            }
+        }
+        $lock->flock(LOCK_SH);
+
+        return $lock;
+    }
+
+    /**
+     * Whether what is installed is as new as the lock file: asked of the disk each time.
+     *
+     * @param  string  $folder  The browser tests' folder.
+     *
+     * @phpstan-impure
+     */
+    private function packagesAreCurrent(string $folder): bool
     {
         $installed = $folder.'/node_modules/.package-lock.json';
-        if (is_file($installed) && filemtime($installed) >= filemtime($folder.'/package-lock.json')) {
-            return true;
-        }
-        $this->terminal->line('Installing the browser tests\' packages in the Playwright container.');
-        $exit = $this->processes->run(
-            ['docker', 'compose', 'run', '--rm', '--no-deps', '-T', ...$this->account(), ...self::NODE_ENVIRONMENT, self::SERVICE, 'npm', 'ci', '--no-audit', '--no-fund'],
-            $this->workplace->root,
-        );
-        if ($exit !== 0) {
-            $this->terminal->error("npm ci failed in the Playwright container (exit {$exit}); the browser tests were not run.");
+        clearstatcache();
 
-            return false;
+        return is_file($installed) && filemtime($installed) >= filemtime($folder.'/package-lock.json');
+    }
+
+    /**
+     * Whether a run's front still holds its folder.
+     *
+     * @param  string  $runs  The runs' folders.
+     */
+    private function anotherRunIsGoing(string $runs): bool
+    {
+        foreach (glob($runs.'/*', GLOB_ONLYDIR) ?: [] as $folder) {
+            if (preg_match(StageRunFolder::NAME_PATTERN, basename($folder)) === 1 && ! StageRunFolder::frontIsGone($folder)) {
+                return true;
+            }
         }
 
-        return true;
+        return false;
     }
 
     /**
@@ -166,7 +272,7 @@ final readonly class BrowserStage implements BrowserTestRunner
         $exit = $this->processes->run([
             'docker', 'compose', 'exec', '-d', '-T', ...$this->account(),
             '-e', 'HOME=/tmp', '-e', 'MH_IN_CONTAINER=1', '-w', Workplace::CONTAINER_ROOT.'/server', Workplace::SERVICE,
-            'php', 'artisan', 'mh:test:stage', $this->inContainer($run),
+            'sh', '-c', self::HOLDER_SHELL, 'holder', $this->inContainer($run),
         ], $this->workplace->root);
         if ($exit !== 0) {
             $this->terminal->error("The server container could not start the stage (exit {$exit}); is it running? docker compose up -d");
@@ -175,7 +281,8 @@ final readonly class BrowserStage implements BrowserTestRunner
         }
         $status = $this->awaitStatus($run, [StageState::Ready, StageState::Failed, StageState::Stopped], $this->startSeconds);
         if ($status === null) {
-            $this->terminal->error("The stage did not come up within {$this->startSeconds} seconds.");
+            $ended = $this->holderEnding($run);
+            $this->terminal->error($ended ?? "The stage did not come up within {$this->startSeconds} seconds.");
 
             return null;
         }
@@ -216,17 +323,25 @@ final readonly class BrowserStage implements BrowserTestRunner
     }
 
     /**
-     * End the run: let the lock go, wait for the stage to say it has stopped, keep the report and remove
-     * the run's folder. A stage that never reported is not waited for.
+     * End the run: let the run lock go, wait for the stage to say it has stopped and say why when it had
+     * stopped by itself, keep the report, and remove the run's folder. A stage that never reported is not
+     * waited for, nor one whose holder has ended.
      *
      * @param  StageRunFolder  $run  The run.
+     * @param  bool  $wasUp  Whether the stage had said it was up, so a reason it gives now is news.
      */
-    private function takeDown(StageRunFolder $run): void
+    private function takeDown(StageRunFolder $run, bool $wasUp): void
     {
         $reported = $this->statusOf($run) !== null;
-        $run->release();
-        if ($reported && $this->awaitStatus($run, [StageState::Stopped], $this->stopSeconds) === null) {
-            $this->terminal->error("The stage did not say it had stopped within {$this->stopSeconds} seconds; it stops by itself once it sees the run has ended.");
+        $run->endRun();
+        if ($reported) {
+            $status = $this->awaitStatus($run, [StageState::Stopped], $this->stopSeconds);
+            if ($status === null) {
+                $this->terminal->error($this->holderEnding($run)
+                    ?? "The stage did not say it had stopped within {$this->stopSeconds} seconds; it stops by itself once it sees the run has ended.");
+            } elseif ($wasUp && $status->reason !== null) {
+                $this->terminal->error('The stage stopped by itself: '.$status->reason);
+            }
         }
         $report = $run->path.'/'.self::REPORT;
         if (is_dir($report)) {
@@ -237,31 +352,50 @@ final readonly class BrowserStage implements BrowserTestRunner
             }
         }
         $run->remove();
-        // The runs' folder goes too once no run is left in it; another run's folder keeps it.
-        @rmdir(dirname($run->path));
     }
 
     /**
-     * Wait for the stage to reach one of some states.
+     * Wait for the stage to reach one of some states, or for its holder to end.
      *
      * @param  StageRunFolder  $run  The run.
      * @param  list<StageState>  $states  The states waited for.
      * @param  float  $seconds  How long to wait at most.
-     * @return ?StageStatus The status in one of them; null when none came in time.
+     * @return ?StageStatus The status in one of them; null when none came in time or the holder ended
+     *                      without one ({@see holderEnding()} says which).
      */
     private function awaitStatus(StageRunFolder $run, array $states, float $seconds): ?StageStatus
     {
         $deadline = microtime(true) + $seconds;
         while (true) {
+            $ended = is_file($run->path.'/'.self::HOLDER_EXIT);
             $status = $this->statusOf($run);
             if ($status !== null && in_array($status->state, $states, true)) {
                 return $status;
             }
-            if (microtime(true) >= $deadline) {
+            if ($ended || microtime(true) >= $deadline) {
                 return null;
             }
             usleep(self::LOOK_EVERY);
         }
+    }
+
+    /**
+     * What to tell a person when the holder has ended: its exit code and its last lines.
+     *
+     * @param  StageRunFolder  $run  The run.
+     * @return ?string Null while the holder runs.
+     */
+    private function holderEnding(StageRunFolder $run): ?string
+    {
+        $exit = @file_get_contents($run->path.'/'.self::HOLDER_EXIT);
+        if ($exit === false) {
+            return null;
+        }
+        $written = (string) @file_get_contents($run->path.'/'.self::HOLDER_OUTPUT);
+        $lines = array_slice(array_values(array_filter(explode("\n", $written), static fn (string $line): bool => trim($line) !== '')), -self::HOLDER_LINES);
+
+        return 'The stage\'s holder ended (exit '.trim($exit).") without saying the stage was up or had stopped; it wrote:\n"
+            .($lines === [] ? '(nothing)' : implode("\n", $lines));
     }
 
     /**
@@ -294,14 +428,7 @@ final readonly class BrowserStage implements BrowserTestRunner
         foreach (self::INTERRUPTS as $signal) {
             $previous[$signal] = pcntl_signal_get_handler($signal);
             pcntl_signal($signal, function (int $received) use ($run): never {
-                $this->terminal->error('Interrupted: taking the browser stage down.');
-                $container = $this->playwrightContainer($run);
-                $found = $this->processes->capture(['docker', 'ps', '--all', '--quiet', '--filter', 'name=^'.$container.'$'], $this->workplace->root);
-                if (trim($found->output) !== '') {
-                    $this->processes->capture(['docker', 'rm', '--force', $container], $this->workplace->root);
-                }
-                $this->takeDown($run);
-                exit(128 + $received);
+                exit($this->interrupt($run, $received));
             });
         }
 

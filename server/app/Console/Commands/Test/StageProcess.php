@@ -9,11 +9,18 @@ namespace App\Console\Commands\Test;
  * holder's own environment, unless the command sets its own with `env -i`; what it writes, output and
  * errors both, kept in a file of the stage's temp directory; stopped with SIGTERM and, if it lingers,
  * killed. A command is a list of words, never a shell line.
+ *
+ * Its life is tied to the holder's: it is started under `setpriv --pdeathsig`, which asks the kernel to
+ * send it SIGTERM the moment the process that started it ends, however that ends, so a holder killed
+ * outright or out of memory leaves no server or worker running behind it.
  */
 final class StageProcess
 {
     /** How often a wait looks again, in microseconds. */
     private const int LOOK_EVERY = 50_000;
+
+    /** What every program is started under: SIGTERM to it when its starter ends. */
+    private const array TIED_TO_STARTER = ['setpriv', '--pdeathsig', 'TERM', '--'];
 
     /** The exit code, once the program has ended. */
     private ?int $exitCode = null;
@@ -41,7 +48,7 @@ final class StageProcess
      */
     public static function start(string $name, array $command, string $directory, string $outputFile): self
     {
-        $process = @proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => ['file', $outputFile, 'a'], 2 => ['file', $outputFile, 'a']], $pipes, $directory);
+        $process = @proc_open([...self::TIED_TO_STARTER, ...$command], [0 => ['file', '/dev/null', 'r'], 1 => ['file', $outputFile, 'a'], 2 => ['file', $outputFile, 'a']], $pipes, $directory);
         if ($process === false) {
             throw new \RuntimeException("The stage could not start {$name}.");
         }

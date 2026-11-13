@@ -5,22 +5,31 @@ declare(strict_types=1);
 namespace App\Console\Front\E2e;
 
 /**
- * One browser-test run's folder under `tests/e2e/runs/`, and the lock its front holds for the run's
- * whole life.
+ * One browser-test run's folder under `tests/e2e/runs/`, and the two locks its front holds.
  *
  * The folder is the run's own, so two runs never share a file: the stage's holder reports in it
- * ({@see StageStatus}), and Playwright writes the run's report, the evidence of failed tests and
- * `testData.json` there. Its name is twelve hex digits. The lock is an exclusive `flock` on
- * `front.lock`, taken while the folder still has a name that nothing else looks at, and let go when the
- * run ends; the operating system lets it go the moment the front dies, however it dies. So whoever can
- * take the lock knows the front has finished or is gone: the holder then takes the stage down, and a
- * later front removes the folder ({@see open()}). The lock works across the container's mount of the
- * checkout, since both sides lock the same file.
+ * ({@see StageStatus}) and keeps its own output there, and Playwright writes the run's report, the
+ * evidence of failed tests and `testData.json` there. Its name is twelve hex digits.
+ *
+ * Each lock is an exclusive `flock`, taken while the folder still has a name that nothing else looks at;
+ * the operating system lets both go the moment the front dies, however it dies. Each means one thing:
+ *
+ * - `run.lock` is held while the run lasts and let go when Playwright has ended ({@see endRun()}). Whoever
+ *   can take it knows the run is over or its front is gone: the holder then takes the stage down.
+ * - `front.lock` is held until the front has kept the report and removed the folder ({@see remove()}).
+ *   Whoever can take it knows nobody will look at the folder again: a later front then removes it
+ *   ({@see open()}).
+ *
+ * The locks work across the container's mount of the checkout, since both sides lock the same file. The
+ * runs' folder itself is left in place (git ignores it), so a run starting never races one ending for it.
  */
 final class StageRunFolder
 {
-    /** The lock file in the folder. */
+    /** The lock file held until the folder is removed: the folder is still the front's. */
     public const string LOCK_FILE = 'front.lock';
+
+    /** The lock file held until Playwright has ended: the run is still going. */
+    public const string RUN_LOCK_FILE = 'run.lock';
 
     /** The pattern of a run's name. */
     public const string NAME_PATTERN = '/^[0-9a-f]{12}$/';
@@ -28,20 +37,26 @@ final class StageRunFolder
     /** The prefix a folder has while it is made and locked, which {@see open()} never removes. */
     private const string STARTING_PREFIX = '.starting-';
 
-    /** The held lock; null once let go. */
+    /** The held folder lock; null once let go. */
     private ?\SplFileObject $lock;
+
+    /** The held run lock; null once let go. */
+    private ?\SplFileObject $runLock;
 
     /**
      * @param  string  $name  The run's name.
      * @param  string  $path  The folder.
-     * @param  \SplFileObject  $lock  The held lock file.
+     * @param  \SplFileObject  $lock  The held folder lock.
+     * @param  \SplFileObject  $runLock  The held run lock.
      */
     private function __construct(
         public readonly string $name,
         public readonly string $path,
         \SplFileObject $lock,
+        \SplFileObject $runLock,
     ) {
         $this->lock = $lock;
+        $this->runLock = $runLock;
     }
 
     /**
@@ -67,26 +82,48 @@ final class StageRunFolder
             throw new \RuntimeException('The browser tests could not make the run folder '.$starting.'.');
         }
         $lock = new \SplFileObject($starting.'/'.self::LOCK_FILE, 'c');
-        if (! $lock->flock(LOCK_EX | LOCK_NB) || ! @rename($starting, $runs.'/'.$name)) {
+        $runLock = new \SplFileObject($starting.'/'.self::RUN_LOCK_FILE, 'c');
+        if (! $lock->flock(LOCK_EX | LOCK_NB) || ! $runLock->flock(LOCK_EX | LOCK_NB) || ! @rename($starting, $runs.'/'.$name)) {
             throw new \RuntimeException('The browser tests could not lock the run folder '.$starting.'.');
         }
 
-        return new self($name, $runs.'/'.$name, $lock);
+        return new self($name, $runs.'/'.$name, $lock, $runLock);
     }
 
     /**
-     * Whether the front of a run has finished or is gone: its lock can be taken, or its folder is gone.
-     * A lock taken here is let go at once.
+     * Whether the front of a run is done with its folder or is gone: its folder lock can be taken, or the
+     * folder is gone. A lock taken here is let go at once.
      *
      * @param  string  $folder  The run's folder.
      */
     public static function frontIsGone(string $folder): bool
     {
-        if (! is_file($folder.'/'.self::LOCK_FILE)) {
+        return self::isFree($folder.'/'.self::LOCK_FILE);
+    }
+
+    /**
+     * Whether a run has ended or its front is gone: its run lock can be taken, or the folder is gone. A
+     * lock taken here is let go at once.
+     *
+     * @param  string  $folder  The run's folder.
+     */
+    public static function runHasEnded(string $folder): bool
+    {
+        return self::isFree($folder.'/'.self::RUN_LOCK_FILE);
+    }
+
+    /**
+     * Whether nobody holds a lock file: it can be locked, or it is not there.
+     *
+     * @param  string  $file  The lock file.
+     */
+    private static function isFree(string $file): bool
+    {
+        if (! is_file($file)) {
             return true;
         }
         try {
-            $lock = new \SplFileObject($folder.'/'.self::LOCK_FILE, 'r');
+            $lock = new \SplFileObject($file, 'r');
         } catch (\RuntimeException) {
             return true;
         }
@@ -99,21 +136,25 @@ final class StageRunFolder
     }
 
     /**
-     * Let the lock go, which tells the holder the run has ended. Nothing when it was let go already.
+     * Let the run lock go, which tells the holder the run has ended. The folder stays the front's until
+     * {@see remove()}. Nothing when it was let go already.
      */
-    public function release(): void
+    public function endRun(): void
     {
-        $this->lock?->flock(LOCK_UN);
-        $this->lock = null;
+        $this->runLock?->flock(LOCK_UN);
+        $this->runLock = null;
     }
 
     /**
-     * Let the lock go and remove the folder with everything in it.
+     * Remove the folder with everything in it, and only then let the folder lock go, so no other front
+     * removes it while this one still reads it.
      */
     public function remove(): void
     {
-        $this->release();
+        $this->endRun();
         self::removeTree($this->path);
+        $this->lock?->flock(LOCK_UN);
+        $this->lock = null;
     }
 
     /**

@@ -26,7 +26,7 @@ async function expectRefusal(response, status, code) {
 }
 
 test('the server answers an unknown API address with the refusal envelope', async ({ request }) => {
-    await expectRefusal(await request.get(`${stage.serverCallUrl}/api/v1/noSuchThing`), 404, 'notFound');
+    await expectRefusal(await request.get(`${stage.serverUrl}/api/v1/noSuchThing`), 404, 'notFound');
 });
 
 /** Why the people fixture cannot run on the stage yet: switch the two tests below on with the hooks part. */
@@ -51,13 +51,13 @@ test('the fixture address builds a person through the people part and answers it
 });
 
 test('the fixture address reaches the people fixture and refuses an argument of the wrong type', async ({ request }) => {
-    const response = await request.post(`${stage.serverCallUrl}/stage/fixtures/person/person`, { data: { arguments: { age: 'forty' } } });
+    const response = await request.post(`${stage.serverUrl}/stage/fixtures/person/person`, { data: { arguments: { age: 'forty' } } });
 
     await expectRefusal(response, 400, 'malformed');
 });
 
 test('the fixture address refuses a fixture that does not exist with the refusal envelope', async ({ request }) => {
-    const response = await request.post(`${stage.serverCallUrl}/stage/fixtures/noSuchThing/person`, { data: { arguments: {} } });
+    const response = await request.post(`${stage.serverUrl}/stage/fixtures/noSuchThing/person`, { data: { arguments: {} } });
 
     await expectRefusal(response, 404, 'notFound');
 });

@@ -63,6 +63,22 @@ final class SampleFixture extends SampleFixtureBase
     }
 
     /**
+     * A fixture whose own body returns a value of the wrong type for its return.
+     */
+    public function wrongReturn(): int
+    {
+        return $this->inputs['count'];
+    }
+
+    /**
+     * A fixture whose own body uses an operator on the wrong types.
+     */
+    public function wrongOperand(): int
+    {
+        return 1 + $this->inputs['count'];
+    }
+
+    /**
      * Not callable from the stage: static.
      */
     public static function shared(): string

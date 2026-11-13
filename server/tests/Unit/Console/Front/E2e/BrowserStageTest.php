@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Console\Front\E2e;
 
 use App\Console\Front\E2e\BrowserStage;
+use App\Console\Front\E2e\StageRunFolder;
 use App\Console\Front\E2e\StageState;
 use App\Console\Front\E2e\StageStatus;
 use App\Console\Front\Workplace;
@@ -23,6 +24,9 @@ final class BrowserStageTest extends TestCase
 
     private string $user;
 
+    /** @var list<StagingProcessRunner> */
+    private array $runners = [];
+
     public function test_a_run_starts_the_holder_in_the_server_container_then_runs_playwright_in_a_container_of_its_own(): void
     {
         $processes = new StagingProcessRunner($this->checkout, $this->ready());
@@ -30,7 +34,8 @@ final class BrowserStageTest extends TestCase
 
         $this->assertSame(0, $this->stage($processes, $terminal)->run('portal', ['--grep', 'badge']));
         $this->assertSame([
-            "docker compose exec -d -T --user {$this->user} -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:test:stage /srv/makerhome/tests/e2e/runs/NAME",
+            "docker compose exec -d -T --user {$this->user} -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server sh -c "
+                .'php artisan mh:test:stage "$1" >"$1/holder.out" 2>&1; echo $? >"$1/.holder.exit"; mv "$1/.holder.exit" "$1/holder.exit" holder /srv/makerhome/tests/e2e/runs/NAME',
             "docker compose run --rm --no-deps -T --name makerhome-e2e-NAME --user {$this->user} -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false -e MH_E2E_RUN_FOLDER=/srv/makerhome/tests/e2e/runs/NAME"
                 .' -e MH_E2E_FRONTEND_URL='.self::FRONTEND.' -e MH_E2E_SERVER_URL='.self::SERVER.' mh-playwright npx playwright test --project portal --grep badge',
         ], $processes->commandLines());
@@ -49,7 +54,7 @@ final class BrowserStageTest extends TestCase
         $this->assertStringEndsWith('mh-playwright npx playwright test', $lines[3]);
     }
 
-    public function test_after_the_run_the_report_is_kept_and_the_runs_folder_is_gone(): void
+    public function test_after_the_run_the_report_is_kept_and_the_run_folder_is_gone(): void
     {
         $processes = new StagingProcessRunner($this->checkout, $this->ready());
         $terminal = new MemoryTerminal;
@@ -57,8 +62,85 @@ final class BrowserStageTest extends TestCase
         $this->stage($processes, $terminal)->run('admin', []);
 
         $this->assertFileExists($this->checkout.'/tests/e2e/report/index.html');
-        $this->assertDirectoryDoesNotExist($this->checkout.'/tests/e2e/runs');
+        $this->assertSame([], glob($this->checkout.'/tests/e2e/runs/*') ?: []);
         $this->assertStringContainsString('The report: tests/e2e/report/index.html', $terminal->output());
+        $this->assertSame('', $terminal->errors());
+    }
+
+    public function test_a_run_started_while_another_is_being_taken_down_leaves_that_runs_folder_and_report_alone(): void
+    {
+        $processes = new StagingProcessRunner($this->checkout, $this->ready(), holderOpensAnotherRun: true);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->stage($processes, $terminal, stopSeconds: 10.0)->run('admin', []));
+
+        $this->assertFileExists($this->checkout.'/tests/e2e/report/index.html');
+        $this->assertStringContainsString('The report: tests/e2e/report/index.html', $terminal->output());
+        $this->assertSame('', $terminal->errors());
+        $another = (string) file_get_contents($this->checkout.'/tests/e2e/anotherRun');
+        $this->assertDirectoryExists($this->checkout.'/tests/e2e/runs/'.$another);
+    }
+
+    public function test_a_stage_that_stopped_by_itself_during_the_run_says_why(): void
+    {
+        $processes = new StagingProcessRunner($this->checkout, $this->ready(), playwrightExit: 1, stopReason: "the worker stopped:\nno such table");
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(1, $this->stage($processes, $terminal)->run('admin', []));
+        $this->assertStringContainsString("The stage stopped by itself: the worker stopped:\nno such table", $terminal->errors());
+    }
+
+    public function test_a_stage_that_stops_because_the_run_ended_says_nothing_more(): void
+    {
+        $terminal = new MemoryTerminal;
+
+        $this->stage(new StagingProcessRunner($this->checkout, $this->ready()), $terminal)->run('admin', []);
+
+        $this->assertStringNotContainsString('stopped by itself', $terminal->errors());
+    }
+
+    public function test_a_holder_that_ends_before_it_says_anything_is_not_waited_for_and_its_words_are_shown(): void
+    {
+        $processes = new StagingProcessRunner($this->checkout, null, holderEndsSaying: "PHP Parse error: syntax error in routes/api/people.php on line 4\n");
+        $terminal = new MemoryTerminal;
+        $started = microtime(true);
+
+        $this->assertSame(1, $this->stage($processes, $terminal, startSeconds: 30.0)->run('admin', []));
+        $this->assertLessThan(10.0, microtime(true) - $started);
+        $this->assertStringContainsString('The stage\'s holder ended (exit 1) without saying the stage was up or had stopped; it wrote:', $terminal->errors());
+        $this->assertStringContainsString('PHP Parse error: syntax error in routes/api/people.php on line 4', $terminal->errors());
+        $this->assertCount(1, $processes->commandLines());
+        $this->assertSame([], glob($this->checkout.'/tests/e2e/runs/*') ?: []);
+    }
+
+    public function test_an_interrupt_removes_the_playwright_container_and_takes_the_stage_down(): void
+    {
+        $processes = new StagingProcessRunner($this->checkout, playwrightContainerFound: true);
+        $terminal = new MemoryTerminal;
+        $run = StageRunFolder::open($this->checkout.'/tests/e2e/runs');
+
+        $exit = $this->stage($processes, $terminal)->interrupt($run, SIGTERM);
+
+        $this->assertSame(128 + SIGTERM, $exit);
+        $this->assertSame([
+            'docker ps --all --quiet --filter name=^makerhome-e2e-NAME$',
+            'docker rm --force makerhome-e2e-NAME',
+        ], $processes->commandLines());
+        $this->assertStringContainsString('Interrupted: taking the browser stage down.', $terminal->errors());
+        $this->assertDirectoryDoesNotExist($run->path);
+        $this->assertTrue(StageRunFolder::frontIsGone($run->path));
+        $this->assertTrue(StageRunFolder::runHasEnded($run->path));
+    }
+
+    public function test_an_interrupt_with_no_playwright_container_removes_nothing_in_docker(): void
+    {
+        $processes = new StagingProcessRunner($this->checkout);
+        $run = StageRunFolder::open($this->checkout.'/tests/e2e/runs');
+
+        $this->stage($processes)->interrupt($run, SIGINT);
+
+        $this->assertCount(1, $processes->commandLines());
+        $this->assertDirectoryDoesNotExist($run->path);
     }
 
     public function test_a_failing_playwright_run_passes_its_exit_code_back_and_the_stage_still_comes_down(): void
@@ -98,9 +180,21 @@ final class BrowserStageTest extends TestCase
         $processes = new StagingProcessRunner($this->checkout, new StageStatus(StageState::Starting));
         $terminal = new MemoryTerminal;
 
-        $this->assertSame(1, $this->stage($processes, $terminal, startSeconds: 0.0, stopSeconds: 0.0)->run('admin', []));
-        $this->assertStringContainsString('The stage did not come up within 0 seconds.', $terminal->errors());
-        $this->assertStringContainsString('The stage did not say it had stopped within 0 seconds', $terminal->errors());
+        $this->assertSame(1, $this->stage($processes, $terminal, startSeconds: 0.5)->run('admin', []));
+        $this->assertStringContainsString('The stage did not come up within 0.5 seconds.', $terminal->errors());
+        $this->assertSame([], glob($this->checkout.'/tests/e2e/runs/*') ?: []);
+    }
+
+    public function test_a_holder_that_ends_without_saying_it_stopped_is_not_waited_for(): void
+    {
+        $processes = new StagingProcessRunner($this->checkout, $this->ready(), holderStops: false);
+        $terminal = new MemoryTerminal;
+        $started = microtime(true);
+
+        $this->stage($processes, $terminal, stopSeconds: 30.0)->run('admin', []);
+
+        $this->assertLessThan(10.0, microtime(true) - $started);
+        $this->assertStringContainsString('The stage\'s holder ended (exit 0) without saying the stage was up or had stopped', $terminal->errors());
     }
 
     public function test_an_unknown_project_runs_nothing(): void
@@ -122,6 +216,42 @@ final class BrowserStageTest extends TestCase
 
         $this->assertSame("docker compose run --rm --no-deps -T --user {$this->user} -e HOME=/tmp -e NPM_CONFIG_UPDATE_NOTIFIER=false mh-playwright npm ci --no-audit --no-fund", $processes->commandLines()[0]);
         $this->assertCount(3, $processes->commandLines());
+    }
+
+    public function test_packages_older_than_the_lock_file_are_not_installed_while_another_run_is_going(): void
+    {
+        touch($this->checkout.'/tests/e2e/node_modules/.package-lock.json', time() - 60);
+        $going = StageRunFolder::open($this->checkout.'/tests/e2e/runs');
+        $using = new \SplFileObject($this->checkout.'/tests/e2e/node_modules.lock', 'c');
+        $this->assertTrue($using->flock(LOCK_SH));
+        $processes = new StagingProcessRunner($this->checkout, $this->ready());
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(1, $this->stage($processes, $terminal)->run('admin', []));
+
+        $this->assertSame([], $processes->commandLines());
+        $this->assertStringContainsString('another run is using the ones installed', $terminal->errors());
+        $this->assertDirectoryExists($going->path);
+        $using->flock(LOCK_UN);
+        $going->remove();
+    }
+
+    public function test_a_run_holds_the_packages_shared_so_an_install_cannot_start_under_it(): void
+    {
+        $processes = new StagingProcessRunner($this->checkout, $this->ready());
+        $lockFile = $this->checkout.'/tests/e2e/node_modules.lock';
+        $heldDuring = null;
+        $stage = $this->stage($processes);
+        $processes->onPlaywright(static function () use ($lockFile, &$heldDuring): void {
+            $installer = new \SplFileObject($lockFile, 'c');
+            $heldDuring = ! $installer->flock(LOCK_EX | LOCK_NB);
+        });
+
+        $stage->run('admin', []);
+
+        $this->assertTrue($heldDuring);
+        $installer = new \SplFileObject($lockFile, 'c');
+        $this->assertTrue($installer->flock(LOCK_EX | LOCK_NB), 'the run lets the packages go when it ends');
     }
 
     public function test_packages_that_cannot_be_installed_stop_the_run_before_the_stage(): void
@@ -161,6 +291,14 @@ final class BrowserStageTest extends TestCase
     }
 
     #[\Override]
+    protected function tearDown(): void
+    {
+        foreach ($this->runners as $runner) {
+            $runner->awaitHolders();
+        }
+    }
+
+    #[\Override]
     protected function setUp(): void
     {
         $this->checkout = sys_get_temp_dir().'/checkout'.bin2hex(random_bytes(4));
@@ -190,7 +328,8 @@ final class BrowserStageTest extends TestCase
     private function stage(StagingProcessRunner $processes, ?MemoryTerminal $terminal = null, float $startSeconds = 1.0, float $stopSeconds = 1.0): BrowserStage
     {
         $workplace = new Workplace(new FixedHostFacts, $processes, $this->checkout);
+        $this->runners[] = $processes;
 
-        return new BrowserStage($workplace, $processes, ($terminal ?? new MemoryTerminal)->terminal, $startSeconds, $stopSeconds);
+        return new BrowserStage($workplace, $processes, ($terminal ?? new MemoryTerminal)->terminal, $startSeconds, $stopSeconds, $processes);
     }
 }
