@@ -13,4 +13,5 @@ enum FactorProofFactor: string
     case EmailedLink = 'emailedLink';
     case AuthenticatorCode = 'authenticatorCode';
     case PasskeyOrSecurityKey = 'passkeyOrSecurityKey';
+    case DevelopmentSignIn = 'developmentSignIn';
 }

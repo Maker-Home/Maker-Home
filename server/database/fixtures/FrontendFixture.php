@@ -19,9 +19,13 @@ use App\Support\Refusal;
  * environment names, and its integration key, with the text that environment names. Without both, a
  * person cannot sign in through the frontend, and the frontend's calls to the API are refused.
  *
+ * The client is registered with the two addresses a frontend sends a browser back to on the server's
+ * pages: its sign-in's return and, on the same host, its fresh proof's return (SEC-59).
+ *
  * Built through the client service and the key service, each in the one way they take an id, a secret or
  * a text that is given, which production refuses. Asked again for a client or a key that is already
- * there, it leaves that one as it is, so loading the samples twice changes nothing.
+ * there, it leaves that one as it is, but for a return address the client lacks, which is added through
+ * the client service; so loading the samples twice changes nothing.
  *
  * The development values are the ones `compose.override.yml` gives the frontend's container, and a test
  * holds the two to each other. The caller sets who is acting, as with {@see PersonFixture}.
@@ -39,6 +43,9 @@ final readonly class FrontendFixture
 
     /** The address the development frontend's sign-in comes back to, through the development web server. */
     public const string DEVELOPMENT_RETURN_ADDRESS = 'https://frontend.localhost:8191/signIn/return';
+
+    /** The path on a frontend a fresh proof comes back to, on the host its sign-in comes back to. */
+    public const string FRESH_PROOF_RETURN_PATH = '/freshProof/return';
 
     /** The name the frontend's client and key are given. */
     private const string NAME = 'Reference frontend';
@@ -71,10 +78,12 @@ final readonly class FrontendFixture
      * @param  string  $clientId  Its client id, a public id.
      * @param  string  $clientSecret  Its client secret.
      * @param  string  $frontendKey  Its integration key's text.
-     * @param  string  $returnAddress  The exact address its sign-in comes back to.
+     * @param  string  $returnAddress  The exact address its sign-in comes back to; its fresh proof comes
+     *                                 back to {@see self::FRESH_PROOF_RETURN_PATH} on the same host.
      * @return array{client: Client, integrationKey: IntegrationKey}
      *
-     * @throws \InvalidArgumentException When the id or the key's text is not of the shape the system gives.
+     * @throws \InvalidArgumentException When the id or the key's text is not of the shape the system gives,
+     *                                   or the return address is not an absolute address.
      */
     public function registered(string $clientId, string $clientSecret, string $frontendKey, string $returnAddress): array
     {
@@ -83,8 +92,13 @@ final readonly class FrontendFixture
         if ($id instanceof Refusal || $text === null) {
             throw new \InvalidArgumentException('A frontend is registered with a client id the shape of a public id and a key the shape of a key.');
         }
+        $returnAddresses = [$returnAddress, self::freshProofReturnAddress($returnAddress)];
         $client = $this->clients->find($id->value)
-            ?? $this->clients->registerKnown($id, $clientSecret, self::NAME, [$returnAddress])->client;
+            ?? $this->clients->registerKnown($id, $clientSecret, self::NAME, $returnAddresses)->client;
+        $missing = array_values(array_diff($returnAddresses, $client->redirect_uris));
+        if ($missing !== []) {
+            $client = $this->clients->change($client, null, [...$client->redirect_uris, ...$missing]);
+        }
         $key = $this->keys->liveKeyOf($frontendKey);
         if ($key === null) {
             $maker = $this->people->person(40, 'Sample Frontend Keeper');
@@ -92,5 +106,25 @@ final readonly class FrontendFixture
         }
 
         return ['client' => $client, 'integrationKey' => $key];
+    }
+
+    /**
+     * The address a frontend's fresh proof comes back to: the fresh proof's path on the host of its
+     * sign-in's return address.
+     *
+     * @param  string  $returnAddress  The address its sign-in comes back to.
+     *
+     * @throws \InvalidArgumentException When it is not an absolute address.
+     */
+    public static function freshProofReturnAddress(string $returnAddress): string
+    {
+        $scheme = parse_url($returnAddress, PHP_URL_SCHEME);
+        $host = parse_url($returnAddress, PHP_URL_HOST);
+        $port = parse_url($returnAddress, PHP_URL_PORT);
+        if (! is_string($scheme) || ! is_string($host)) {
+            throw new \InvalidArgumentException('A frontend\'s return address is an absolute address.');
+        }
+
+        return $scheme.'://'.$host.(is_int($port) ? ':'.$port : '').self::FRESH_PROOF_RETURN_PATH;
     }
 }

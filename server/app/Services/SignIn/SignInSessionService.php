@@ -21,6 +21,7 @@ use App\Support\Api\PageRequest;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SignIn\SignInSettings;
+use App\Support\SignInPages\SampleAdmin;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,6 +65,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  WorkingStore  $working  Writes the stamps and Passport's tables.
      * @param  CursorPager  $pager  Pages the list.
      * @param  SignInAddresses  $addresses  The person's latest change of sign-in address.
+     * @param  SampleAdmin  $sampleAdmin  Whether a development sign-in starts the timers here.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -73,6 +75,7 @@ final readonly class SignInSessionService implements SignInSessions
         private WorkingStore $working,
         private CursorPager $pager,
         private SignInAddresses $addresses,
+        private SampleAdmin $sampleAdmin,
     ) {}
 
     /**
@@ -125,6 +128,7 @@ final readonly class SignInSessionService implements SignInSessions
                 'emailed_link_proven_at' => null,
                 'authenticator_code_proven_at' => null,
                 'passkey_proven_at' => null,
+                'development_sign_in_proven_at' => null,
                 'expires_at' => null,
                 'ended_at' => null,
                 'end_reason' => null,
@@ -296,14 +300,16 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
-     * Until when the person's roles count in this session.
+     * Until when the person's roles count in this session. On a developer's machine a development sign-in
+     * starts the two timers where no second factor was proven; whether it may is the role powers' answer.
      *
      * @param  SignInSession  $session  The session.
      */
     #[\Override]
     public function rolePowersUntil(SignInSession $session): ?CarbonImmutable
     {
-        $secondFactor = $session->secondFactorProvenAt();
+        $secondFactor = $session->secondFactorProvenAt()
+            ?? ($this->sampleAdmin->isOffered() ? $session->provenAt(SignInFactor::DevelopmentSignIn) : null);
         if ($secondFactor === null || $session->isPersonalToken()) {
             return null;
         }

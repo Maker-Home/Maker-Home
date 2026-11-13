@@ -48,6 +48,7 @@ use Laravel\Passport\HasApiTokens;
  * @property ?CarbonImmutable $emailed_link_proven_at
  * @property ?CarbonImmutable $authenticator_code_proven_at
  * @property ?CarbonImmutable $passkey_proven_at
+ * @property ?CarbonImmutable $development_sign_in_proven_at The sample admin's sign-in on a developer's machine (OPS-37).
  * @property ?CarbonImmutable $expires_at A personal token's end; null for a browser.
  * @property ?CarbonImmutable $ended_at
  * @property ?SignInSessionEnd $end_reason
@@ -59,7 +60,7 @@ use Laravel\Passport\HasApiTokens;
 #[Fillable([
     'person_id', 'kind', 'name', 'device', 'made_from_address',
     'password_proven_at', 'emailed_link_proven_at', 'authenticator_code_proven_at', 'passkey_proven_at',
-    'expires_at', 'ended_at', 'end_reason',
+    'development_sign_in_proven_at', 'expires_at', 'ended_at', 'end_reason',
 ])]
 final class SignInSession extends Model implements AuditedRecord, OAuthenticatable, RecordOfPerson
 {
@@ -90,6 +91,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
             'emailed_link_proven_at' => AuditClass::Ordinary,
             'authenticator_code_proven_at' => AuditClass::Ordinary,
             'passkey_proven_at' => AuditClass::Ordinary,
+            'development_sign_in_proven_at' => AuditClass::Ordinary,
             'expires_at' => AuditClass::Ordinary,
             'ended_at' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Ordinary,
@@ -242,6 +244,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
             'emailed_link_proven_at' => 'immutable_datetime',
             'authenticator_code_proven_at' => 'immutable_datetime',
             'passkey_proven_at' => 'immutable_datetime',
+            'development_sign_in_proven_at' => 'immutable_datetime',
             'expires_at' => 'immutable_datetime',
             'ended_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

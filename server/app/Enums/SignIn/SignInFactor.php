@@ -6,7 +6,10 @@ namespace App\Enums\SignIn;
 
 /**
  * A way a person proves who they are in a sign-in session (docs/design.md API-15, SEC-2): the
- * contract's `factorProof.factor`. The last two are second factors.
+ * contract's `factorProof.factor`. An authenticator code and a passkey or security key are second factors.
+ * A development sign-in is neither: it is the record that the sample admin of a developer's machine
+ * signed in with the sample password, which there makes a role's powers live with no second factor
+ * (OPS-37, D192), so a session never says a second factor was proven when none was.
  */
 enum SignInFactor: string
 {
@@ -22,6 +25,9 @@ enum SignInFactor: string
     /** A passkey or a security key. */
     case PasskeyOrSecurityKey = 'passkeyOrSecurityKey';
 
+    /** The sample admin's sign-in on a developer's machine, with the sample password (OPS-37). */
+    case DevelopmentSignIn = 'developmentSignIn';
+
     /**
      * The session's column that holds when this factor was last proven.
      */
@@ -32,6 +38,7 @@ enum SignInFactor: string
             self::EmailedLink => 'emailed_link_proven_at',
             self::AuthenticatorCode => 'authenticator_code_proven_at',
             self::PasskeyOrSecurityKey => 'passkey_proven_at',
+            self::DevelopmentSignIn => 'development_sign_in_proven_at',
         };
     }
 
@@ -42,7 +49,7 @@ enum SignInFactor: string
     {
         return match ($this) {
             self::AuthenticatorCode, self::PasskeyOrSecurityKey => true,
-            self::Password, self::EmailedLink => false,
+            self::Password, self::EmailedLink, self::DevelopmentSignIn => false,
         };
     }
 }

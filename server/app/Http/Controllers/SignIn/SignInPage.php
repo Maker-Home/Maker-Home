@@ -9,6 +9,7 @@ use App\Enums\SignInPages\LinkKind;
 use App\Http\Requests\SignInPages\AddressRequest;
 use App\Http\Requests\SignInPages\PasswordSignInRequest;
 use App\Jobs\SignInPages\SendSignInLink;
+use App\Services\SignInPages\DevelopmentSignIns;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignIns;
@@ -47,6 +48,7 @@ final readonly class SignInPage extends SignInPageController
      * @param  Dispatcher  $jobs  Pushes the job that sends a link.
      * @param  SignInPagesQueue  $queue  The queue it goes on.
      * @param  SampleAdmin  $sampleAdmin  The short name a developer's machine takes for its sample admin.
+     * @param  DevelopmentSignIns  $development  Whether it is the sample admin's sign-in there.
      */
     public function __construct(
         Factory $views,
@@ -58,6 +60,7 @@ final readonly class SignInPage extends SignInPageController
         private Dispatcher $jobs,
         private SignInPagesQueue $queue,
         private SampleAdmin $sampleAdmin,
+        private DevelopmentSignIns $development,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -91,6 +94,10 @@ final readonly class SignInPage extends SignInPageController
             $this->wrongPasswords->count($address);
 
             return $this->backTo(SignInPagesAddresses::SIGN_IN, ['password' => self::WRONG], ['address' => $address]);
+        }
+
+        if ($this->development->appliesTo($person, $form->password())) {
+            return $this->onTo($this->signIns->afterDevelopmentSignIn($form, $person));
         }
 
         return $this->onTo($this->signIns->afterFirstFactor($form, $person, SignInFactor::Password));

@@ -1,0 +1,264 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SecondFactorPages;
+
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\RolePowers;
+use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\EnvironmentName;
+use App\Enums\SignIn\SignInFactor;
+use App\Models\People\Person;
+use App\Models\SignIn\FreshProof;
+use App\Models\SignIn\SignInSession;
+use App\Services\Permissions\PermissionFunction;
+use App\Services\SecondFactor\SessionRolePowers;
+use App\Services\SignIn\SignInSessionService;
+use App\Support\Database\RuntimeEnvironment;
+use App\Support\SignIn\SignInSettings;
+use App\Support\SignInPages\SampleAdmin;
+use Database\Fixtures\SampleAdminFixture;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * The sample admin's development sign-in (docs/design.md OPS-37, D192, SEC-21, SEC-59): on a developer's
+ * machine the sample admin signing in with the sample password has the role's powers live at once, with
+ * no second factor asked, recorded as a development sign-in and never as a second factor; the two timers
+ * still run, and signing in again brings the powers back; a fresh proof is given with the password. In a
+ * test run as it normally is and in production the same sign-in gives no powers, another role holder is
+ * never treated this way, and a sample admin who has set up a second factor is asked for it.
+ *
+ * The sample admin is one person for the whole run, so a test that sets a second factor up on them
+ * removes it before it ends.
+ */
+final class DevelopmentSignInTest extends SecondFactorPagesTestCase
+{
+    public function test_on_a_developers_machine_the_sample_admin_signs_in_with_live_powers_and_no_second_factor_asked(): void
+    {
+        $admin = $this->sampleAdmin();
+        $this->inEnvironment(EnvironmentName::Local);
+
+        $signedIn = $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+
+        $this->assertSame('/signIn/security', $this->pathOf($signedIn), 'Neither sent to give a second factor nor to set one up.');
+        $session = $this->newestSessionOf($admin);
+        $this->assertNotNull($session->provenAt(SignInFactor::Password));
+        $this->assertNotNull($session->provenAt(SignInFactor::DevelopmentSignIn));
+        $this->assertNull($session->secondFactorProvenAt(), 'No second factor is recorded as proven.');
+        $headers = $this->tokenFor($session);
+        $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $headers)->assertStatus(200)
+            ->assertJsonPath('rolePowersLive', true)
+            ->assertJsonPath('factors.1.factor', 'developmentSignIn');
+    }
+
+    public function test_in_a_test_run_and_in_production_the_sample_admins_sign_in_gives_no_live_powers(): void
+    {
+        $admin = $this->sampleAdmin();
+
+        foreach ([EnvironmentName::Testing, EnvironmentName::Production] as $environment) {
+            $this->inEnvironment($environment);
+            $this->cookie = null;
+
+            $signedIn = $this->signInWithPassword(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD);
+
+            $this->assertSame('/signIn/security', $this->pathOf($signedIn));
+            $session = $this->newestSessionOf($admin);
+            $this->assertNull($session->provenAt(SignInFactor::DevelopmentSignIn), $environment->value);
+            $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($session))
+                ->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        }
+    }
+
+    public function test_on_a_developers_machine_another_role_holder_with_the_sample_password_is_not_given_live_powers(): void
+    {
+        $other = $this->people->withSignIn();
+        $this->app->make(SystemAdmins::class)->make($other);
+        $this->givePassword($other, SampleAdmin::PASSWORD);
+        $this->inEnvironment(EnvironmentName::Local);
+
+        $this->signInWithPassword($this->addressOf($other), SampleAdmin::PASSWORD);
+
+        $session = $this->newestSessionOf($other);
+        $this->assertNull($session->provenAt(SignInFactor::DevelopmentSignIn));
+        $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($session))
+            ->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+    }
+
+    public function test_on_a_developers_machine_a_sample_admin_with_a_second_factor_is_asked_for_it(): void
+    {
+        $admin = $this->sampleAdmin();
+        $this->inEnvironment(EnvironmentName::Local);
+        $made = $this->withAuthenticator($admin);
+        try {
+            $this->givePassword($admin, SampleAdmin::PASSWORD);
+            $before = count($this->sessionsOf($admin));
+
+            $asked = $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+
+            $this->assertSame('/signIn/secondFactor', $this->pathOf($asked));
+            $this->assertCount($before, $this->sessionsOf($admin), 'Nothing is signed in on the password alone.');
+            $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
+            $session = $this->newestSessionOf($admin);
+            $this->assertNull($session->provenAt(SignInFactor::DevelopmentSignIn));
+            $this->assertNotNull($session->provenAt(SignInFactor::AuthenticatorCode));
+            $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($session))->assertStatus(200);
+        } finally {
+            foreach ($this->factors->authenticatorsOf($admin) as $authenticator) {
+                $this->factors->removeAuthenticator($authenticator);
+            }
+            $this->sampleAdmin();
+        }
+    }
+
+    public function test_the_development_sign_ins_powers_lapse_idle_and_signing_in_again_brings_them_back(): void
+    {
+        $admin = $this->sampleAdmin();
+        $this->inEnvironment(EnvironmentName::Local);
+        $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+        $headers = $this->tokenFor($this->newestSessionOf($admin));
+        $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
+
+        $this->travel($this->settings->integer(SignInSettings::ROLE_POWERS_IDLE_SECONDS) + 60)->seconds();
+
+        $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+        $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($this->newestSessionOf($admin)))->assertStatus(200);
+    }
+
+    public function test_on_a_developers_machine_the_sample_admin_gives_a_fresh_proof_with_the_password_and_finishes_the_action(): void
+    {
+        $admin = $this->sampleAdmin();
+        $this->inEnvironment(EnvironmentName::Local);
+        $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+        [$headers, $returnAddress] = $this->tokenAndReturnFor($this->newestSessionOf($admin));
+
+        $proofId = $this->askForProof($returnAddress, $headers);
+        $this->browse('GET', '/signIn/freshProof/'.$proofId)->assertStatus(200);
+        $given = $this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => SampleAdmin::PASSWORD]);
+
+        $this->assertStringStartsWith($returnAddress.'?', (string) $given->headers->get('Location'));
+        $this->assertSame(SignInFactor::Password, $this->proof($proofId)->given_with, 'The proof says it was given with the password.');
+        $this->registerClient($headers)->assertStatus(201);
+    }
+
+    public function test_in_production_the_sample_admins_proof_by_password_finishes_no_action(): void
+    {
+        $admin = $this->sampleAdmin();
+        $this->inEnvironment(EnvironmentName::Production);
+        $this->signInWithPassword(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD);
+        [$headers, $returnAddress] = $this->tokenAndReturnFor($this->newestSessionOf($admin));
+
+        $proofId = $this->askForProof($returnAddress, $headers);
+        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => SampleAdmin::PASSWORD]);
+
+        $this->registerClient($headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+    }
+
+    /**
+     * The sample admin, as the sample data makes them, with the sample password.
+     */
+    private function sampleAdmin(): Person
+    {
+        return $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+    }
+
+    /**
+     * Run what follows as though in an environment: the services that hold the environment, and those
+     * that hold them, are made afresh, as a process started there would make them.
+     *
+     * @param  EnvironmentName  $name  The environment.
+     */
+    private function inEnvironment(EnvironmentName $name): void
+    {
+        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment($name));
+        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class] as $holds) {
+            $this->app->forgetInstance($holds);
+        }
+    }
+
+    /**
+     * The person's newest browser's session that has not ended.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function newestSessionOf(Person $person): SignInSession
+    {
+        $sessions = $this->sessionsOf($person);
+        $this->assertNotSame([], $sessions);
+
+        return $sessions[count($sessions) - 1];
+    }
+
+    /**
+     * A token a client got for a browser's session, through the authorization code flow.
+     *
+     * @param  SignInSession  $session  The session.
+     * @return array<string, string> The headers that carry it.
+     */
+    private function tokenFor(SignInSession $session): array
+    {
+        return $this->tokenAndReturnFor($session)[0];
+    }
+
+    /**
+     * A token a client got for a browser's session, and the client's return address.
+     *
+     * @param  SignInSession  $session  The session.
+     * @return array{0: array<string, string>, 1: string}
+     */
+    private function tokenAndReturnFor(SignInSession $session): array
+    {
+        $client = $this->callers->client();
+        $tokens = $this->callers->exchange($client, $this->callers->authorize($session, $client));
+
+        return [['Authorization' => 'Bearer '.$tokens['access_token']], $client['returnAddress']];
+    }
+
+    /**
+     * Ask for a fresh proof for registering a client.
+     *
+     * @param  string  $returnAddress  The client's return address.
+     * @param  array<string, string>  $headers  The caller's token.
+     */
+    private function askForProof(string $returnAddress, array $headers): string
+    {
+        $asked = $this->callOperation('POST', '/api/v1/freshProofRequests', [
+            'operationId' => 'registerClient',
+            'pathParameters' => (object) [],
+            'returnAddress' => $returnAddress,
+            'state' => 'state-of-the-sample-client',
+        ], $headers);
+        $asked->assertStatus(201);
+
+        return (string) $asked->json('id');
+    }
+
+    /**
+     * A proof, read afresh.
+     *
+     * @param  string  $proofId  Its id.
+     */
+    private function proof(string $proofId): FreshProof
+    {
+        return (new FreshProof)->newQuery()->where('public_id', $proofId)->firstOrFail();
+    }
+
+    /**
+     * Register a client, the action the proof was asked for.
+     *
+     * @param  array<string, string>  $headers  The caller's token.
+     * @return TestResponse<Response>
+     */
+    private function registerClient(array $headers): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/clients', [
+            'name' => 'Client '.Str::random(8),
+            'returnAddresses' => ['https://client-'.Str::lower(Str::random(8)).'.example.org/back'],
+        ], $headers);
+    }
+}

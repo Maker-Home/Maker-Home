@@ -21,8 +21,9 @@ use Illuminate\Support\Facades\Hash;
 /**
  * A frontend registered with the client id, the secret and the key its environment names (docs/design.md
  * API-14, API-17): how the development environment and the browser stage have a frontend a person can
- * sign in through. The client and the key are accepted as the ones the server gave out would be, loading
- * them again changes nothing, the development values are the ones the development frontend is given, and
+ * sign in through. The client returns to the sign-in's address and to the fresh proof's, the client and
+ * the key are accepted as the ones the server gave out would be, loading them again changes nothing but
+ * a return address the client lacks, the development values are the ones the development frontend is given, and
  * production refuses a client or a key whose id, secret or text was not made by the random source.
  */
 final class FrontendFixtureTest extends SignInTestCase
@@ -36,7 +37,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $made = $this->app->make(FrontendFixture::class)->registered($clientId, $secret, $key, $returnAddress);
 
         $this->assertSame($clientId, $made['client']->public_id);
-        $this->assertSame([$returnAddress], $made['client']->redirect_uris);
+        $this->assertSame([$returnAddress, str_replace('/signIn/return', '/freshProof/return', $returnAddress)], $made['client']->redirect_uris);
         $this->assertTrue(Hash::check($secret, $made['client']->secret), 'The secret given is the one kept as a hash.');
         $client = ['client' => $made['client'], 'secret' => $secret, 'returnAddress' => $returnAddress];
         $tokens = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client));
@@ -58,7 +59,36 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertSame([$first['client']->public_id, $first['integrationKey']->public_id], [$second['client']->public_id, $second['integrationKey']->public_id]);
         $this->assertSame([$clients, $keys], [DB::table('oauth_clients')->count(), DB::table('integration_keys')->count()]);
         $this->assertSame(FrontendFixture::DEVELOPMENT_CLIENT_ID, $first['client']->public_id);
-        $this->assertSame([FrontendFixture::DEVELOPMENT_RETURN_ADDRESS], $first['client']->redirect_uris);
+        $this->assertSame([FrontendFixture::DEVELOPMENT_RETURN_ADDRESS, 'https://frontend.localhost:8191/freshProof/return'], $first['client']->redirect_uris);
+    }
+
+    public function test_a_frontend_registered_with_only_its_sign_in_return_is_given_its_fresh_proofs_return_when_registered_again(): void
+    {
+        $given = FrontendCredentials::fresh();
+        $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $id = PublicId::fromText($given->clientId);
+        $this->assertInstanceOf(PublicId::class, $id);
+        $clients = $this->app->make(ClientService::class);
+        $kept = $clients->registerKnown($id, $given->clientSecret, 'Reference frontend', [$returnAddress])->client;
+        $changes = DB::table('audit_entries')->where('record_kind', 'client')->where('record_public_id', $given->clientId)->where('action', 'updated');
+
+        $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress);
+        $again = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress);
+
+        $proofReturn = str_replace('/signIn/return', '/freshProof/return', $returnAddress);
+        $this->assertSame($kept->id, $made['client']->id, 'The client is the one registered before.');
+        $this->assertSame([$returnAddress, $proofReturn], $clients->find($given->clientId)?->redirect_uris);
+        $this->assertSame(1, $changes->count(), 'The change is written on the audit path, once.');
+        $this->assertSame([$returnAddress, $proofReturn], $again['client']->redirect_uris);
+    }
+
+    public function test_the_fresh_proofs_return_is_the_frontends_own_route_on_the_host_its_sign_in_returns_to(): void
+    {
+        $routes = (string) file_get_contents(dirname(base_path()).'/referenceFrontend/routes/web/freshProof.php');
+
+        $this->assertStringContainsString("Route::get('".FrontendFixture::FRESH_PROOF_RETURN_PATH."', FinishFreshProof::class)", $routes);
+        $this->assertSame('https://frontend.localhost:8191/freshProof/return', FrontendFixture::freshProofReturnAddress(FrontendFixture::DEVELOPMENT_RETURN_ADDRESS));
+        $this->assertSame('https://frontend.localhost/freshProof/return', FrontendFixture::freshProofReturnAddress('https://frontend.localhost/signIn/return'));
     }
 
     public function test_the_development_values_are_the_ones_the_development_frontend_is_given(): void

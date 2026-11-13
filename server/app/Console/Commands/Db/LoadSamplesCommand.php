@@ -56,7 +56,7 @@ final class LoadSamplesCommand extends DatabaseCommand
         $admin = $actors->actingAs($system, static fn (): Person => $container->make(SampleAdminFixture::class)->sampleAdmin());
 
         $this->info('Loaded the sample data.');
-        $this->line("The development frontend is registered as the client {$frontend['client']->public_id}, returning to ".FrontendFixture::DEVELOPMENT_RETURN_ADDRESS.', with its integration key.');
+        $this->line("The development frontend is registered as the client {$frontend['client']->public_id}, returning to ".implode(' and ', $frontend['client']->redirect_uris).', with its integration key.');
         $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
 
         return self::SUCCESS;

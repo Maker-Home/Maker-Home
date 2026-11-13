@@ -75,6 +75,7 @@ final readonly class PersonalTokenService
                 'emailed_link_proven_at' => null,
                 'authenticator_code_proven_at' => null,
                 'passkey_proven_at' => null,
+                'development_sign_in_proven_at' => null,
                 'expires_at' => $this->now()->addSeconds($this->settings->integer(SignInSettings::PERSONAL_TOKEN_SECONDS)),
                 'ended_at' => null,
                 'end_reason' => null,

@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SignInPages;
+
+use App\Contracts\People\SecondFactorStates;
+use App\Contracts\People\SignInAddresses;
+use App\Enums\SignIn\SignInFactor;
+use App\Models\People\Person;
+use App\Models\SignIn\SignInSession;
+use App\Support\SignInPages\SampleAdmin;
+
+/**
+ * The development sign-in (docs/design.md OPS-37, D192): the one decider of whether a sign-in is the
+ * sample admin's on a developer's machine, which there makes the role's powers live with no second
+ * factor, so a developer reaches every admin screen straight after installing.
+ *
+ * It is the person who signs in with the sample address, typing the sample password, where the short
+ * sign-in is offered ({@see SampleAdmin::isOffered()}, the one check of the environment), while they have
+ * no second factor set up. Such a sign-in is recorded on its session as a development sign-in
+ * ({@see SignInFactor::DevelopmentSignIn}), never as a second factor, and a session counts it only while
+ * all of that still holds: once the sample admin sets up a second factor, or anywhere else, they are as
+ * anyone else. The two timers of a role's powers run from it as from a second factor (SEC-21), so signing
+ * in again brings the powers back. A fresh proof needs nothing of its own here: a person with no second
+ * factor proves with their password (SEC-59).
+ */
+final readonly class DevelopmentSignIns
+{
+    /**
+     * @param  SampleAdmin  $sampleAdmin  Where the sample admin's short sign-in is offered.
+     * @param  SignInAddresses  $addresses  The address a person signs in with.
+     * @param  SecondFactorStates  $factors  Whether a person has a second factor set up.
+     */
+    public function __construct(
+        private SampleAdmin $sampleAdmin,
+        private SignInAddresses $addresses,
+        private SecondFactorStates $factors,
+    ) {}
+
+    /**
+     * Whether a sign-in by a person whose password was just checked is a development sign-in.
+     *
+     * @param  Person  $person  The person the password proved.
+     * @param  string  $password  The password typed.
+     */
+    public function appliesTo(Person $person, #[\SensitiveParameter] string $password): bool
+    {
+        return hash_equals(SampleAdmin::PASSWORD, $password) && $this->isSampleAdminHere($person);
+    }
+
+    /**
+     * Whether a session's development sign-in makes its role's powers live now: one was recorded on it,
+     * and its person is still the sample admin with no second factor, on a developer's machine.
+     *
+     * @param  SignInSession  $session  A browser's live session, with its person.
+     */
+    public function counts(SignInSession $session): bool
+    {
+        return ! $session->isPersonalToken()
+            && $session->provenAt(SignInFactor::DevelopmentSignIn) !== null
+            && $this->isSampleAdminHere($session->person);
+    }
+
+    /**
+     * Whether a person is the sample admin, with no second factor set up, where the short sign-in is offered.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function isSampleAdminHere(Person $person): bool
+    {
+        if (! $this->sampleAdmin->isOffered()) {
+            return false;
+        }
+        $address = $this->addresses->of($person)?->value;
+
+        return $address !== null && strcasecmp($address, SampleAdmin::ADDRESS) === 0 && ! $this->factors->isSetUp($person);
+    }
+}

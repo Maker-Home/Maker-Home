@@ -81,6 +81,23 @@ final readonly class SignIns
     }
 
     /**
+     * Go on from the sample admin's password on a developer's machine ({@see DevelopmentSignIns}): the
+     * browser's sign-in session, started with the password and recording the development sign-in, with no
+     * second factor asked; the address to send the browser to.
+     *
+     * @param  Request  $request  The page's request, with its browser session.
+     * @param  Person  $person  The sample admin, whose password was just checked.
+     */
+    public function afterDevelopmentSignIn(Request $request, Person $person): string
+    {
+        SignInInProgress::forget($request->session());
+        $session = $this->sessions->start($person, SignInFactor::Password, $this->deviceOf($request), AddressFacts::of($request)->callerAddress());
+        $this->signIn($request, $this->sessions->prove($session, SignInFactor::DevelopmentSignIn));
+
+        return $this->returnAddress($request);
+    }
+
+    /**
      * Sign a browser in with a sign-in session, ending the one it held before.
      *
      * @param  Request  $request  The page's request.

@@ -8,6 +8,7 @@ use App\Contracts\People\SecondFactorStates;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\CredentialKind;
+use App\Services\SignInPages\DevelopmentSignIns;
 use App\Support\Api\Caller;
 
 /**
@@ -17,8 +18,9 @@ use App\Support\Api\Caller;
  * They are live only for a token a browser's session was given, where that session is live and is the
  * caller's person's, the person has a second factor set up, and the sign-in part says the two timers
  * still run ({@see SignInSessions::rolePowersUntil()}): a set time after a second factor was last proven
- * in that session, and a shorter set time idle. A key alone, a personal token and a session that cannot
- * be found have none. The answer is kept for the caller's life, one request, so the permission function's
+ * in that session, and a shorter set time idle. On a developer's machine the sample admin's development
+ * sign-in stands for the second factor ({@see DevelopmentSignIns}, OPS-37). A key alone, a personal token
+ * and a session that cannot be found have none. The answer is kept for the caller's life, one request, so the permission function's
  * several questions read the session once.
  */
 final readonly class SessionRolePowers implements RolePowers
@@ -29,10 +31,12 @@ final readonly class SessionRolePowers implements RolePowers
     /**
      * @param  SignInSessions  $sessions  The caller's session and its timers.
      * @param  SecondFactorStates  $factors  Whether the person has a second factor set up.
+     * @param  DevelopmentSignIns  $development  Whether a development sign-in counts.
      */
     public function __construct(
         private SignInSessions $sessions,
         private SecondFactorStates $factors,
+        private DevelopmentSignIns $development,
     ) {
         $this->answers = new \WeakMap;
     }
@@ -63,6 +67,8 @@ final readonly class SessionRolePowers implements RolePowers
             return false;
         }
 
-        return $this->factors->isSetUp($session->person) && $this->sessions->rolePowersUntil($session) !== null;
+        $proven = $this->development->counts($session) || ($this->factors->isSetUp($session->person) && $session->secondFactorProvenAt() !== null);
+
+        return $proven && $this->sessions->rolePowersUntil($session) !== null;
     }
 }
