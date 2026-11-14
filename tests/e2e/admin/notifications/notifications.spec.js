@@ -47,8 +47,8 @@ test('wording saved through the fresh proof is read back, and put back as it was
 
     await body.fill(saved);
     await page.getByRole('button', { name: 'Save the wording' }).click();
-    await expect(page.getByTestId('giveProof').or(page.getByTestId('notice'))).toBeVisible();
-    if (await page.getByTestId('giveProof').isVisible()) {
+    await expect(page.getByTestId('confirmDialog').or(page.getByTestId('notice'))).toBeVisible();
+    if (await page.getByTestId('confirmDialog').isVisible()) {
         await giveFreshProof(page, admin);
     }
     await expect(page.getByTestId('notice')).toHaveText('The notification was saved.');

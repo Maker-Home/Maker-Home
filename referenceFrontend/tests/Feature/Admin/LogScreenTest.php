@@ -72,15 +72,15 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->assertSame(['id' => 'LineLineLineLineLine01'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
     }
 
-    public function test_reading_without_a_recent_proof_goes_to_the_proof_page_and_back_to_the_same_search(): void
+    public function test_reading_without_a_recent_proof_draws_the_dialog_and_opens_the_same_search_again_once_it_is_given(): void
     {
         $this->signInHolding(PermissionKey::SystemLogView);
         $this->organizationIn();
         $this->freshProofNeededFor('GET', '/api/v1/logEntries');
 
-        $this->get('/admin/log?level=error')->assertRedirectContains('/freshProof/prove?state=');
+        $this->get('/admin/log?level=error')->assertStatus(403)->assertSee('data-testid="confirmDialog"', false);
 
-        $asked = self::bodyOf($this->sent('POST', '/api/v1/freshProofRequests')[0]);
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]);
         $this->assertSame('listLogEntries', $asked['operationId']);
         $this->assertSame([], $asked['pathParameters']);
 

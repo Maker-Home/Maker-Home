@@ -1,0 +1,32 @@
+<?php
+
+/*
+ * The portal's pages for how a person signs in with a password and an address (docs/design.md POR-16,
+ * SEC-59, API-13, D199, D200): what they sign in with, the form that changes the password and the one
+ * that asks to change the sign-in address. Each form asks its fresh proof on its own page and gives it in
+ * the same post as the change, so nothing is kept between the two; a person with no second factor may be
+ * sent a link for the proof instead. Every route passes the sign-in door.
+ */
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Portal\SignInSecurity\ChangePassword;
+use App\Http\Controllers\Portal\SignInSecurity\ChangeSignInAddress;
+use App\Http\Controllers\Portal\SignInSecurity\SendProofLink;
+use App\Http\Controllers\Portal\SignInSecurity\ShowPasswordForm;
+use App\Http\Controllers\Portal\SignInSecurity\ShowSignInAddressForm;
+use App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity;
+use App\Http\Middleware\RequireSignIn;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('portal/security')->middleware(RequireSignIn::ALIAS)->name('portal.security.')->group(function (): void {
+    Route::get('/signIn', ShowSignInSecurity::class)->name('signIn');
+
+    Route::get('/password', ShowPasswordForm::class)->name('password');
+    Route::post('/password', ChangePassword::class)->name('password.change');
+    Route::post('/password/link', SendProofLink::class)->defaults(SendProofLink::PAGE, ChangePassword::FORM)->name('password.link');
+
+    Route::get('/signInAddress', ShowSignInAddressForm::class)->name('signInAddress');
+    Route::post('/signInAddress', ChangeSignInAddress::class)->name('signInAddress.change');
+    Route::post('/signInAddress/link', SendProofLink::class)->defaults(SendProofLink::PAGE, ChangeSignInAddress::FORM)->name('signInAddress.link');
+});

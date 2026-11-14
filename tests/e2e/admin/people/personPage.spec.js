@@ -1,6 +1,6 @@
 // A person's page beyond the record's own forms (docs/design.md ADM-2, AUD-7, MEM-21, MIG-25, SEC-14),
 // on a desktop: the history about the person after a change, with the way to the whole trail about them,
-// a sign-in address given after a photo ID is checked, through a fresh proof given on the sign-in pages,
+// a sign-in address given after a photo ID is checked, through a fresh proof given in the dialog over the page,
 // with the check of the ID read back from the audit trail, and the link that confirms an email address
 // sent again.
 
@@ -46,7 +46,7 @@ test('a sign-in address is given after a photo ID is checked, through a fresh pr
     await form.getByLabel('Kind of photo ID checked').fill('Driver license');
     await form.getByRole('button', { name: 'Give the sign-in' }).click();
 
-    await expect(page).toHaveURL(/\/freshProof\/prove\?state=/);
+    await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await giveFreshProof(page, admin);
     await expect(page.getByTestId('done')).toHaveText('A message went to the new address if it can be used. The sign-in address changes once the person confirms it from there.');
     await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}$`));

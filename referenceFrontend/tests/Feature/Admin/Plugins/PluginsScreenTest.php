@@ -11,7 +11,7 @@ use Tests\Feature\Admin\IntegrationScreenTestCase;
 /**
  * The plugins screens (docs/design.md ADM-4, INT-2, INT-4, INT-6, INT-11, INT-15): the list with its
  * filters and pages, one plugin with its manifest, settings and faults, each form sent as the
- * operation takes it, a secret never drawn back, the fresh proof's round trip, each refusal in the API's
+ * operation takes it, a secret never drawn back, the dialog that confirms it is you, each refusal in the API's
  * words, and nothing offered to a person without the permission.
  */
 final class PluginsScreenTest extends IntegrationScreenTestCase
@@ -294,7 +294,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $page->assertDontSee('typed secret');
     }
 
-    public function test_saving_that_asks_for_a_fresh_proof_goes_to_give_it_and_finishes_with_the_kept_settings_once(): void
+    public function test_saving_that_asks_for_a_fresh_proof_draws_the_dialog_and_sends_the_kept_settings_once_it_is_given(): void
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
@@ -303,21 +303,18 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
         $asked = $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['settings' => ['apiKey' => 'a new secret']]);
 
-        $asked->assertRedirectContains('/freshProof/prove?state=');
+        $asked->assertRedirect();
         $state = $this->askedState();
         $this->assertSame([
             'operationId' => 'changePluginSettings',
             'pathParameters' => ['pluginId' => self::PLUGIN_ID],
-            'returnAddress' => 'http://localhost/freshProof/return',
-            'state' => $state,
-        ], $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body']);
+        ], $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body']);
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{32}$/', $state);
-
-        $this->get('/freshProof/return?state='.$state)->assertOk()->assertDontSee('a new secret');
+        $this->assertStringNotContainsString('a new secret', (string) json_encode(session(FreshProofs::DIALOG_KEY)), 'The typed secret is never in the dialog.');
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', [FreshProofs::STATE_FIELD => $state])
+        $this->sendAgainAfterTheProof('PUT', '/admin/plugins/'.self::PLUGIN_ID.'/settings')
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
             ->assertSessionHas('admin.done', 'The settings were saved.');
         $sent = $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings');
@@ -329,11 +326,12 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->assertCount(2, $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings'));
     }
 
-    public function test_a_return_this_browser_did_not_ask_for_is_not_found(): void
+    public function test_an_answer_this_browser_did_not_ask_for_is_not_found(): void
     {
-        $this->holding();
+        $this->holding(PermissionKey::SystemPluginManage);
 
-        $this->get('/freshProof/return?state='.str_repeat('ab', 16))->assertNotFound();
+        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', [FreshProofs::STATE_FIELD => str_repeat('ab', 16), FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])->assertNotFound();
+        $this->assertSame([], $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings'));
     }
 
     public function test_changing_the_state_asks_for_a_proof_and_finishes_with_the_kept_state(): void
@@ -343,7 +341,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->proofAddressAnswered();
 
         $this->put('/admin/plugins/'.self::PLUGIN_ID.'/state', ['state' => 'closing'])
-            ->assertRedirectContains('/freshProof/prove?state=');
+            ->assertRedirect();
         $this->api->answer('PUT', self::PLUGIN_PATH.'/state', 200, self::plugin(['state' => 'closing']));
 
         $this->sendAgainAfterTheProof('PUT', '/admin/plugins/'.self::PLUGIN_ID.'/state')

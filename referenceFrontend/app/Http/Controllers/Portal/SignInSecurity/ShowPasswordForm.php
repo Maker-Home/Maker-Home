@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\SignInSecurity;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Refusal;
+use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalPerson;
+use App\Services\Portal\SecurityForms;
+use App\Support\Admin\FormFaults;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /portal/security/password`: the form that changes the person's own password (docs/design.md
+ * POR-16, SEC-59, D200). The page reads how long a new password must be (`readSignInSecurity`) and begins
+ * the fresh proof the change asks (`beginFreshProof` for `changeOwnPassword`), so the form carries the
+ * ways to give it beside the new password, the password in use among them where the server asks it, and
+ * one post gives the proof and makes the change ({@see ChangePassword}). Every password field is drawn
+ * empty, after a refusal too.
+ */
+final readonly class ShowPasswordForm
+{
+    /** The page's title. */
+    public const string TITLE = 'Change your password';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Whose password it is.
+     * @param  SecurityForms  $forms  Begins the proof.
+     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  Session  $session  What the last post left.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private SecurityForms $forms,
+        private PortalAnswers $answers,
+        private Session $session,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     */
+    public function __invoke(): Response
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+        }
+        $security = $this->api->readSignInSecurity($token->personId);
+        if ($security instanceof Refusal) {
+            return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
+        }
+        $proof = $this->forms->begin(ChangePassword::OPERATION, $token->personId);
+        if ($proof instanceof Refusal) {
+            return $this->answers->refusedPage($proof, 'beginFreshProof', self::TITLE);
+        }
+
+        return new Response($this->views->make('portal.signInSecurity.password', [
+            'security' => $security,
+            'proof' => $proof,
+            'faults' => FormFaults::fromSession($this->session),
+        ])->render());
+    }
+}

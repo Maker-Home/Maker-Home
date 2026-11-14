@@ -4,7 +4,6 @@
 // key, whose page and dialogs say that replacing or revoking it stops the site.
 
 import { runFixture } from '../../helpers/fixtures.js';
-import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
 import { giveFreshProof, openAdminPage, signInAsAdmin } from '../adminSession.js';
 
@@ -47,8 +46,8 @@ test('a key is changed, replaced with a value shown once, and revoked', async ({
     await page.getByRole('button', { name: 'Revoke the key' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Revoke' }).click();
     // Revoking asks for a recent proof, and the replacement just gave one; a slower run is asked again.
-    await page.waitForLoadState();
-    if (page.url().startsWith(`${stage.frontendUrl}/freshProof/`)) {
+    await expect(page.getByTestId('confirmDialog').or(page.getByTestId('keyState'))).toBeVisible();
+    if ((await page.getByTestId('confirmDialog').count()) > 0) {
         await giveFreshProof(page, admin);
     }
     await expect(page.getByTestId('keyFacts')).toContainText('Revoked');

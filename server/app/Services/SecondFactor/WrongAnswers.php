@@ -29,7 +29,9 @@ use Psr\Clock\ClockInterface;
  * for that person is refused unchecked until it ends, with the time left, and the refusal is written as a
  * security event. Answers sent together each take their own place in the count, by the limiter's atomic
  * increment, and only the one that claims the wait is checked; the others are refused and their places
- * given back. A right answer clears the count and the wait. A sign-in session in which the second factor
+ * given back. A right answer clears the count and the wait. The wait is told both in words, in the
+ * refusal, and in seconds ({@see WrongAnswers::secondsLeft()}), which an operation answers as
+ * `Retry-After`. A sign-in session in which the second factor
  * was already proven has a count of its own, so whoever is guessing at the sign-in step never keeps the
  * owner's signed-in browser from proving again. Nothing sleeps.
  *
@@ -115,6 +117,35 @@ final readonly class WrongAnswers
         $this->outsideTransaction();
         $this->limiter->clear(self::countKey($guess->subject));
         $this->cache->forget(self::waitKey($guess->subject));
+    }
+
+    /**
+     * How long the wait that holds the person's answers still runs, in seconds: what a refusal of
+     * {@see WrongAnswers::guess()} with code `overLimit` waits for, read for the same person and session, so an operation
+     * can answer it as `Retry-After`. Nought where no wait runs, its end passed included.
+     *
+     * @param  Person  $person  The person the answers are meant for.
+     * @param  ?SignInSession  $session  The browser's sign-in session they come in, where there is one.
+     */
+    public function secondsLeft(Person $person, ?SignInSession $session = null): int
+    {
+        $ends = $this->waitEnds(self::subject($person, $session));
+
+        return $ends === null ? 0 : max(0, $ends - $this->now()->getTimestamp());
+    }
+
+    /**
+     * How long the caller of a refused answer is to wait, in seconds, as `Retry-After` says it: for a
+     * refusal with code `overLimit` the wait still running, at least one second, since the refusal says to
+     * wait; nought for any other refusal, which no wait holds.
+     *
+     * @param  Refusal  $refusal  The refusal of an answer counted by {@see WrongAnswers::guess()}, or of its check.
+     * @param  Person  $person  The person the answer was meant for.
+     * @param  ?SignInSession  $session  The browser's sign-in session it came in, as {@see WrongAnswers::guess()} was given it.
+     */
+    public function waitOf(Refusal $refusal, Person $person, ?SignInSession $session = null): int
+    {
+        return $refusal->code === RefusalCode::OverLimit ? max(1, $this->secondsLeft($person, $session)) : 0;
     }
 
     /**

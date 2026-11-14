@@ -146,45 +146,62 @@ abstract class IntegrationScreenTestCase extends TestCase
         return self::refusal('freshProofNeeded', 'This needs you to prove it is you again.');
     }
 
+    /** The id of the proof the API begins. */
+    protected const string PROOF_ID = 'FreshProofRequestId001';
+
     /**
-     * Script the API's answer to asking for a fresh proof.
+     * Script the API's answer to beginning a fresh proof for the dialog, and to giving it.
      */
     protected function proofAddressAnswered(): void
     {
-        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, [
-            'id' => 'FreshProofRequestId001',
-            'proofAddress' => 'https://signin.mh.test/signIn/freshProof/FreshProofRequestId001',
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, [
+            'id' => self::PROOF_ID,
+            'action' => 'Change a plugin.',
+            'records' => [],
+            'ways' => ['authenticatorCode', 'recoveryCode'],
+            'passwordInUse' => false,
+            'passkeyOptions' => null,
+            'elsewhere' => false,
             'expiresAt' => self::at('+10 minutes'),
         ]);
+        $this->api->answer('POST', '/api/v1/frontendProofs/'.self::PROOF_ID.'/answers', 204);
     }
 
     /**
-     * The state the frontend sent with its last request for a fresh proof.
+     * The state of the dialog drawn last, which its answer carries: the dialog kept for the page a form
+     * goes back to, or, for a page drawn under its dialog in the same request, the newest kept.
      */
     protected function askedState(): string
     {
-        $calls = $this->api->callsTo('POST', '/api/v1/freshProofRequests');
-        $body = end($calls)['body'] ?? null;
-        self::assertIsArray($body);
-        self::assertIsString($body['state'] ?? null);
+        $dialog = session(FreshProofs::DIALOG_KEY);
+        $waiting = session(FreshProofs::SESSION_KEY);
+        $state = is_array($dialog) ? ($dialog['state'] ?? null) : (is_array($waiting) ? array_key_last($waiting) : null);
+        self::assertIsString($state, 'A dialog was drawn.');
 
-        return $body['state'];
+        return $state;
     }
 
     /**
-     * Come back from the proof page with the state of the last request for a proof, and send the form
-     * again from the page that offers it.
+     * Answer, with a code, the dialog drawn over a page that only reads: the proof is given at `/confirm`.
+     *
+     * @return TestResponse<Response> The answer, which leads back to the page.
+     */
+    protected function confirmThePage(): TestResponse
+    {
+        return $this->post(FreshProofs::PAGE_ANSWER_PATH, [FreshProofs::STATE_FIELD => $this->askedState(), FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456']);
+    }
+
+    /**
+     * Answer the dialog drawn last with a code, at the form's own address: the proof is given and the
+     * form sent again in that one request.
      *
      * @param  string  $method  The form's method.
      * @param  string  $action  The form's address.
-     * @return TestResponse<Response> The answer to the second sending.
+     * @return TestResponse<Response> The answer to the dialog's answer, which sent the form.
      */
     protected function sendAgainAfterTheProof(string $method, string $action): TestResponse
     {
-        $state = $this->askedState();
-        $this->get('/freshProof/return?state='.urlencode($state))->assertOk()->assertSee('data-testid="finishAction"', false);
-
-        return $this->call($method, $action, [FreshProofs::STATE_FIELD => $state]);
+        return $this->call($method, $action, [FreshProofs::STATE_FIELD => $this->askedState(), FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456']);
     }
 
     /**

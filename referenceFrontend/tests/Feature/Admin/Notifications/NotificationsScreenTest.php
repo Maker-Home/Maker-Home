@@ -247,8 +247,8 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $wording = ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed body.'], 'shortVersion' => ['body' => 'Your membership lapsed.']];
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', $wording)
-            ->assertRedirectContains('/freshProof/prove?state=');
-        $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
+            ->assertRedirect();
+        $body = $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['changeNotification', ['notificationKey' => self::KEY]], [$body['operationId'], $body['pathParameters']]);
         $this->api->answer('PATCH', self::PATH, 200, self::notification());

@@ -18,7 +18,8 @@
  * request of a browser at a time, config/session.php, never keeping a link's landing address or a
  * sign-in secret flashed for a form), the forgery check, set to send no cookie of its own, the browser's
  * handle read from its cookie and any new one written back, the refusal of a front header that is not
- * an address, and the fields of a form sent again after a fresh proof put back from the session store. A request that waits too long for the lock on its
+ * an address, and the answer of the dialog that confirms it is you, given at the kept form's own address
+ * before the form's fields are put back from the session store. A request that waits too long for the lock on its
  * session is answered with the page that says to try again, never an error page. Laravel's
  * middleware that trusts proxies, trims strings and turns empty strings into nulls is left out: input is
  * read as it was sent, and only the caller-address function reads an address. Errors are Laravel's
@@ -32,12 +33,12 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Public\ShowNotFound;
 use App\Http\Middleware\CheckCallerAddress;
+use App\Http\Middleware\ConfirmAndResume;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\KeepBrowserHandle;
 use App\Http\Middleware\MarkNoStore;
 use App\Http\Middleware\PreventForgery;
 use App\Http\Middleware\RequireSignIn;
-use App\Http\Middleware\ResumeAfterFreshProof;
 use App\Http\Middleware\SecureOnConnector;
 use App\Http\Middleware\StartBrowserSession;
 use App\Http\Middleware\TraceRequest;
@@ -83,7 +84,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             PreventRequestsDuringMaintenance::class,
         ]);
         $middleware->web(
-            append: [KeepBrowserHandle::class, CheckCallerAddress::class, ResumeAfterFreshProof::class],
+            append: [KeepBrowserHandle::class, CheckCallerAddress::class, ConfirmAndResume::class],
             prepend: [MarkNoStore::class],
             replace: [PreventRequestForgery::class => PreventForgery::class, StartSession::class => StartBrowserSession::class],
         );

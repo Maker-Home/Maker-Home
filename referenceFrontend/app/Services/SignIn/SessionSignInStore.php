@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\SignInStore;
-use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Log\Context\Repository;
@@ -24,8 +23,11 @@ use Illuminate\Log\Context\Repository;
  */
 final readonly class SessionSignInStore implements SignInStore
 {
-    /** The session key of a started sign-in. */
-    public const string PENDING = 'signIn.pending';
+    /** The session key of the path to go to once a sign-in is finished. */
+    public const string RETURN_TO = 'signIn.returnTo';
+
+    /** The session key of the path to go on to once a second factor is set up. */
+    public const string AFTER_SET_UP = 'signIn.afterSetUp';
 
     /** The session key of the signed-in person's token. */
     public const string GRANT = 'signIn.grant';
@@ -58,25 +60,36 @@ final readonly class SessionSignInStore implements SignInStore
     ) {}
 
     /**
-     * Keep a started sign-in, replacing one started before.
+     * Keep the path to go to once signed in.
      *
-     * @param  PendingSignIn  $pending  The sign-in.
+     * @param  string  $path  A path on the frontend.
      */
     #[\Override]
-    public function keepPending(PendingSignIn $pending): void
+    public function keepReturnTo(string $path): void
     {
-        $this->session->put(self::PENDING, $pending->toArray());
+        $this->session->put(self::RETURN_TO, $path);
     }
 
     /**
-     * Take the started sign-in, so it can be finished once only.
+     * Take the path to go to once signed in.
      */
     #[\Override]
-    public function takePending(): ?PendingSignIn
+    public function takeReturnTo(): ?string
     {
-        $stored = $this->session->pull(self::PENDING);
+        $path = $this->session->pull(self::RETURN_TO);
 
-        return is_array($stored) ? PendingSignIn::fromStored($stored) : null;
+        return is_string($path) ? $path : null;
+    }
+
+    /**
+     * Keep the path to go on to once a second factor is set up.
+     *
+     * @param  string  $path  A path on the frontend.
+     */
+    #[\Override]
+    public function keepAfterSetUp(string $path): void
+    {
+        $this->session->put(self::AFTER_SET_UP, $path);
     }
 
     /**

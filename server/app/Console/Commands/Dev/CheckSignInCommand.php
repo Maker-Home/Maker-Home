@@ -18,39 +18,39 @@ use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\Response;
 
 /**
- * `mh dev check-sign-in`: walks the sign-in round trip on the development site as the sample admin
- * ({@see SampleAdmin}), the way a browser does, and says whether each step worked. It is run after
- * `docker compose up -d` and `mh db install --load-samples` (or `mh db load-samples`), and it is
- * refused anywhere but a developer's machine.
+ * `mh dev check-sign-in`: walks signing in on the development site as the sample admin
+ * ({@see SampleAdmin}), the way a browser does, on the frontend's own sign-in form, and says whether each
+ * step worked. It is run after `docker compose up -d` and `mh db install --load-samples` (or
+ * `mh db load-samples`), and it is refused anywhere but a developer's machine.
  *
- * The steps: the frontend's sign-in address sends the browser to the server's authorization address,
- * which sends it to the sign-in page; the page shows the password form; the sample admin's address and
- * password are taken; the server sends the browser back to the frontend's return address with a code;
- * the frontend exchanges the code and shows the portal signed in; and the frontend signs the sample
- * admin out, after which the portal asks for a sign-in again. It stops at the first step that fails
- * and names it. The addresses are the ones in use on the development site, each app on its own port:
- * the server's from its own configuration, the frontend's at the address the site is reached by where a
- * sign-in can return to it and at frontend.localhost otherwise, as the sample data registers it
- * ({@see DevelopmentSite::frontendOrigin()}). Each browser cookie is kept for its own host, as a browser
- * keeps it, so at an address the two apps' cookies are kept together, as a browser keeps them for one
- * host whatever the port. Where an address is set it says first, in one line, that the site is reached
- * from other machines, or that a loopback address cannot be used for signing in, and walks the trip all
- * the same.
+ * The steps: the frontend's sign-in page shows its form; the sample admin's address and password are
+ * typed into it, which the frontend passes on to the server's first-party operations under its own key,
+ * is given the one-time code and exchanges it, and sends the browser on to the portal; the portal shows
+ * the sample admin signed in; and the frontend signs the sample admin out, after which the portal asks
+ * for a sign-in again, with no sign-in finished silently from the browser's handle. The browser never
+ * visits the server's own address. It stops at the first step that fails and names it. The frontend's
+ * address is the one in use on the development site, at the address the site is reached by where a
+ * sign-in can be finished there and at frontend.localhost otherwise, as the sample data registers it
+ * ({@see DevelopmentSite::frontendOrigin()}); the server's is printed with it. Each browser cookie is
+ * kept for its own host, as a browser keeps it. Where an address is set it says first, in one line, that
+ * the site is reached from other machines, or that a loopback address cannot be used for signing in,
+ * and walks it all the same.
  *
  * It changes what a sign-in changes and nothing else: a sign-in session for the sample admin, which
  * the sign-out at the end ends, and the counts the rate limits keep. A run that stops after the
  * password and before the sign-out leaves that sign-in session to end as an idle one does.
  *
  * Where it runs. Run through `mh`, it runs in the server's container, where an HTTP library answers
- * `server.localhost` and `frontend.localhost` with the container itself. So where the web server's
+ * `frontend.localhost` with the container itself. So where the web server's
  * service name `mh-web` resolves, each request goes to that service on the same port, still addressed
  * as a browser addresses it: the same host name and port in the request, in the name the certificate is
  * checked against and in the cookies. Elsewhere (a host whose PHP runs the server, where the ports are
  * published) the requests go where they are addressed. The certificate is checked against the
  * development certificate itself, `dev/certificates/development.crt` unless `--certificate` names
- * another, and is never left unchecked. What this
- * proves: the site's configuration, the web server's routing of the two ports, the frontend's and the
- * server's sign-in code, the registered client and the sample admin, as seen from inside the stack.
+ * another, and is never left unchecked. What this proves: the site's configuration, the web server's
+ * routing to the frontend and the frontend's to the API, the frontend's and the server's sign-in code,
+ * the frontend's key and its mark, the registered client and the sample admin, as seen from inside the
+ * stack.
  * What it cannot prove: what a browser on the host sees, whether the host trusts the certificate or
  * reaches the published ports, and anything a script on the pages does.
  *
@@ -58,7 +58,7 @@ use Illuminate\Http\Client\Response;
  */
 #[Signature('mh:dev:check-sign-in
     {--certificate=dev/certificates/development.crt : The certificate the web server presents, from the checkout\'s root or as a full path}')]
-#[Description('Walk the sign-in round trip on the development site as the sample admin, and say whether each step worked')]
+#[Description('Walk signing in on the development site\'s own form as the sample admin, and say whether each step worked')]
 final class CheckSignInCommand extends Command
 {
     /** The web server's service name inside the stack, where each HTTPS port is the one the host publishes. */
@@ -67,14 +67,11 @@ final class CheckSignInCommand extends Command
     /** The frontend page the sign-in returns to, and the page that shows a person signed in. */
     public const string PORTAL = '/portal';
 
-    /** The server's page that shows a person signed in at the sign-in pages, and sends anyone else to sign in. */
-    public const string SECURITY_PAGE = '/signIn/security';
+    /** Where the frontend's form sends a password. */
+    public const string PASSWORD_FORM = '/signIn/password';
 
     /** How long one request may take, in seconds. */
     private const int TIMEOUT_SECONDS = 15;
-
-    /** How many redirects within the server the return to the frontend may take. */
-    private const int SERVER_HOPS = 4;
 
     /** @var array<string, array<string, string>> Each host's cookies, by name, as a browser keeps them. */
     private array $cookies = [];
@@ -83,7 +80,7 @@ final class CheckSignInCommand extends Command
     private array $options = [];
 
     /**
-     * Walk the round trip.
+     * Walk signing in.
      *
      * @param  RuntimeEnvironment  $environment  Where this runs: a developer's machine only.
      * @param  Factory  $http  Laravel's HTTP client.
@@ -120,8 +117,8 @@ final class CheckSignInCommand extends Command
         }
         $this->cookies = [];
         $through = gethostbynamel(self::WEB_SERVICE) !== false;
-        $this->options = self::clientOptions($certificate, $through ? [$server, $frontend] : []);
-        $this->line('Walking the sign-in round trip as the sample admin ('.SampleAdmin::ADDRESS.') from '.$frontend['origin'].' to '.$server['origin'].', '
+        $this->options = self::clientOptions($certificate, $through ? [$frontend] : []);
+        $this->line('Walking signing in on the frontend\'s own form as the sample admin ('.SampleAdmin::ADDRESS.') from '.$frontend['origin'].' to '.$server['origin'].', '
             .($through ? 'through the web server\'s service '.self::WEB_SERVICE.' on the same ports.' : 'to the addresses as they are.'));
 
         $failed = $this->walk($http, $server['origin'], $frontend['origin']);
@@ -139,85 +136,49 @@ final class CheckSignInCommand extends Command
      * The steps, in order, stopping at the first that fails.
      *
      * @param  Factory  $http  Laravel's HTTP client.
-     * @param  string  $server  The server's origin, such as `https://server.localhost:8192`.
+     * @param  string  $server  The server's origin, such as `https://server.localhost:8192`, which the
+     *                          browser never visits.
      * @param  string  $frontend  The frontend's origin.
      * @return ?string The name of the step that failed, or null when every step worked.
      */
     private function walk(Factory $http, string $server, string $frontend): ?string
     {
         try {
-            $step = 'The frontend\'s sign-in address';
-            $start = $this->send($http, 'GET', $frontend.'/signIn?returnTo='.rawurlencode(self::PORTAL));
-            $authorize = $this->redirectTo($start, $frontend);
-            if ($authorize === null || ! str_starts_with($authorize, $server.'/oauth/authorize?')) {
-                return $this->failed($step, $frontend.'/signIn answered '.$this->described($start, $frontend).', not a redirect to '.$server.'/oauth/authorize.');
-            }
-            $this->passed($step, 'sent the browser to the server\'s authorization address.');
-
-            $step = 'The server\'s authorization address';
-            $toPage = $this->redirectTo($this->send($http, 'GET', $authorize), $server);
-            if ($toPage !== $server.'/signIn') {
-                $why = $toPage === null ? 'did not redirect' : 'redirected to '.$toPage;
-
-                return $this->failed($step, "it {$why}, not to {$server}/signIn. Are the samples loaded (mh db load-samples), and the token signing pair in place (mh signIn make-signing-key, then docker compose restart mh-server)?");
-            }
-            $this->passed($step, 'sent the browser to the sign-in page.');
-
-            $step = 'The sign-in page';
-            $page = $this->send($http, 'GET', $toPage);
-            $secret = $page->status() === 200 ? self::formSecret($page->body(), '/signIn/password') : null;
+            $step = 'The frontend\'s sign-in form';
+            $form = $this->send($http, 'GET', $frontend.'/signIn?returnTo='.rawurlencode(self::PORTAL));
+            $secret = $form->status() === 200 ? self::formSecret($form->body(), $frontend.self::PASSWORD_FORM) : null;
             if ($secret === null) {
-                return $this->failed($step, "{$toPage} answered ".$this->described($page, $server).', not the page with the password form.');
+                return $this->failed($step, $frontend.'/signIn answered '.$this->described($form, $frontend).', not the page with the password form.');
             }
             $this->passed($step, 'shown, with the password form.');
 
             $step = 'The password';
-            $afterPassword = $this->send($http, 'POST', $server.'/signIn/password', ['_token' => $secret, 'address' => SampleAdmin::ADDRESS, 'password' => SampleAdmin::PASSWORD]);
-            $next = $this->redirectTo($afterPassword, $server);
-            if ($next === null || str_starts_with($next, $server.'/signIn')) {
-                return $this->failed($step, 'the sample admin\'s address and password were not taken: the server answered '.$this->described($afterPassword, $server).'. Are the samples loaded (mh db load-samples)?');
+            $afterPassword = $this->send($http, 'POST', $frontend.self::PASSWORD_FORM, ['_token' => $secret, 'address' => SampleAdmin::ADDRESS, 'password' => SampleAdmin::PASSWORD]);
+            $landing = $this->redirectTo($afterPassword, $frontend);
+            if ($landing !== $frontend.self::PORTAL) {
+                return $this->failed($step, 'the frontend did not finish the sign-in: it answered '.$this->described($afterPassword, $frontend).', not a redirect to '.self::PORTAL.'. '
+                    .'Are the samples loaded (mh db load-samples), with the development frontend\'s key that passes sign-ins on, and the token signing pair in place on '.$server.' (mh signIn make-signing-key, then docker compose restart mh-server)?');
             }
-            $this->passed($step, 'taken.');
-
-            $step = 'The return to the frontend with a code';
-            for ($hop = 0; $hop < self::SERVER_HOPS && $next !== null && str_starts_with($next, $server.'/'); $hop++) {
-                $answer = $this->send($http, 'GET', $next);
-                $next = $this->redirectTo($answer, $server);
-            }
-            $return = $next === null ? null : parse_url($next);
-            parse_str(is_array($return) ? $return['query'] ?? '' : '', $query);
-            if ($next === null || ! str_starts_with($next, $frontend.'/signIn/return?') || ! is_string($query['code'] ?? null) || ! is_string($query['state'] ?? null)) {
-                return $this->failed($step, 'the server did not send the browser to '.$frontend.'/signIn/return with a code and a state'.($next === null ? '' : ': it sent it to '.self::withoutQuery($next)).'.');
-            }
-            $this->passed($step, 'the server sent the browser to '.$frontend.'/signIn/return with a code.');
+            $this->passed($step, 'taken: the frontend passed it on to the server, exchanged the code and sent the browser to '.self::PORTAL.'.');
 
             $step = 'A signed-in page';
-            $completed = $this->send($http, 'GET', $next);
-            $landing = $this->redirectTo($completed, $frontend);
-            if ($landing !== $frontend.self::PORTAL) {
-                return $this->failed($step, 'the frontend did not finish the sign-in: it answered '.$this->described($completed, $frontend).', not a redirect to '.self::PORTAL.'.');
-            }
             $portal = $this->send($http, 'GET', $landing);
             $signOutSecret = $portal->status() === 200 ? self::formSecret($portal->body(), $frontend.'/signOut') : null;
             if ($signOutSecret === null) {
                 return $this->failed($step, self::PORTAL.' answered '.$this->described($portal, $frontend).', not the portal signed in.');
             }
-            $this->passed($step, 'the frontend exchanged the code and showed the portal signed in.');
+            $this->passed($step, 'the portal shows the sample admin signed in.');
 
             $step = 'Signing out';
             $signOut = $this->send($http, 'POST', $frontend.'/signOut', ['_token' => $signOutSecret]);
             if (! in_array($this->redirectTo($signOut, $frontend), [$frontend, $frontend.'/'], true)) {
-                return $this->failed($step, 'the frontend answered the sign-out with '.$this->described($signOut, $frontend).', not a redirect to its home page.');
+                return $this->failed($step, 'the frontend answered the sign-out with '.$this->described($signOut, $frontend).', not a redirect to its home page: the server was not told of it.');
             }
             $after = $this->redirectTo($this->send($http, 'GET', $frontend.self::PORTAL), $frontend);
             if ($after === null || ! str_starts_with($after, $frontend.'/signIn?')) {
                 return $this->failed($step, 'after the sign-out '.self::PORTAL.' '.($after === null ? 'did not ask for a sign-in' : 'redirected to '.self::withoutQuery($after)).', so the sample admin is still signed in.');
             }
-            $security = $this->redirectTo($this->send($http, 'GET', $server.self::SECURITY_PAGE), $server);
-            if ($security === null || ! str_starts_with($security, $server.'/signIn')) {
-                return $this->failed($step, 'the frontend signed out, but the server\'s '.self::SECURITY_PAGE.' page still shows the sample admin signed in: the sign-in session was not ended.');
-            }
-            $this->passed($step, 'the frontend signed the sample admin out, and the portal and the server\'s sign-in pages ask for a sign-in again.');
+            $this->passed($step, 'the frontend signed the sample admin out at the server, and the portal asks for a sign-in again.');
         } catch (HttpClientException $failure) {
             return $this->failed($step, 'the request could not be made: '.$failure->getMessage());
         }
@@ -355,7 +316,7 @@ final class CheckSignInCommand extends Command
     }
 
     /**
-     * An address without its query, which can carry a code or a state that is not printed.
+     * An address without its query, which is not printed.
      *
      * @param  string  $address  The address.
      */

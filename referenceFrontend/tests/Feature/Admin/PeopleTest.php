@@ -128,12 +128,14 @@ final class PeopleTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/households/HouseHouseHouseHouse01', 200, ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::THIRD, 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person'], ['id' => self::THIRD, 'name' => 'The Payer']], 'plan' => null]);
         $this->api->answer('GET', $person.'/memberships', 200, self::page([self::membership('MemberMemberMember0001')], 'moreMemberships'));
         $this->api->answer('GET', $person.'/givenRoles', 403, self::refusal('secondFactorNeeded', 'Give your second factor again to see roles.'));
+        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
         $this->api->answer('GET', $person.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'bounced', 'test' => false]]));
 
         $page = $this->get('/admin/people/'.self::OTHER.'?rolesCursor=rolesAt')->assertOk();
 
         $page->assertSee('Left the door propped open.')->assertSee('Near Twin')->assertSee('The Payer')->assertSee('membership.lapsed')->assertSee('Bounced');
-        $page->assertSee('Give your second factor again to see roles.')->assertSee('Assign a membership');
+        $page->assertSee('Give your second factor again to see roles.')->assertSee('Assign a membership')
+            ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
         $page->assertSee('membershipsCursor=moreMemberships', false)->assertSee('rolesCursor=rolesAt', false);
         $this->assertSame(['cursor' => 'rolesAt'], $this->api->callsTo('GET', $person.'/givenRoles')[0]['query']);
         $page->assertDontSee('data-testid="suspensionForm"', false)->assertDontSee('data-testid="correctForms"', false);
@@ -323,18 +325,19 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonMergeWithSignIn);
         $merges = self::PEOPLE.'/'.self::OTHER.'/signInMerges';
         $this->api->answer('POST', $merges, 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => 'https://signin.mh.test/signIn/freshProof/ProofProofProofProof01', 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Merge two records.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', $merges, 200, self::person(self::OTHER));
 
         $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD])
-            ->assertRedirectContains('/freshProof/prove?state=');
-        $asked = $this->api->callsTo('POST', '/api/v1/freshProofRequests')[0]['body'];
+            ->assertRedirect();
+        $asked = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
         $this->assertIsArray($asked);
         $this->assertSame('mergePeopleWithSignIn', $asked['operationId']);
         $this->assertSame(['personId' => self::OTHER], $asked['pathParameters']);
-        $this->assertIsString($asked['state']);
-        $this->get('/freshProof/return?state='.$asked['state'])->assertOk();
-        $this->post('/admin/people/'.self::OTHER.'/merges', [FreshProofs::STATE_FIELD => $asked['state']])
+        $state = session(FreshProofs::DIALOG_KEY.'.state');
+        $this->assertIsString($state);
+        $this->post('/admin/people/'.self::OTHER.'/merges', [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])
             ->assertRedirect('http://localhost/admin/people/'.self::OTHER)->assertSessionHas('admin.done', 'The records were merged.');
 
         $sent = $this->api->callsTo('POST', $merges);

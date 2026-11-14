@@ -444,16 +444,26 @@ final readonly class SecondFactorService implements SecondFactorStates
     {
         return $this->database->transaction(function () use ($person): array|Refusal {
             $this->lock($person->id);
-            if (! $this->isSetUp($person)) {
-                return new Refusal(
-                    RefusalCode::NoSecondFactor,
-                    self::NO_FACTOR_FOR_CODES,
-                    'Recovery codes are given only to a person with an authenticator app, passkey or security key (SEC-2).',
-                );
-            }
 
-            return $this->replaceRecoveryCodes($person);
+            return $this->recoveryCodesRefusal($person) ?? $this->replaceRecoveryCodes($person);
         });
+    }
+
+    /**
+     * Why the person may not be given recovery codes, the one rule of it: a person with no second factor
+     * is given none, since a recovery code recovers nothing for them. Read under the person's lock by
+     * {@see ownRecoveryCodes()}, and before a proof is asked by a page that would ask it for nothing.
+     *
+     * @param  Person  $person  The person.
+     * @return ?Refusal A refusal with code `noSecondFactor` for a person with no second factor; null for one who has one.
+     */
+    public function recoveryCodesRefusal(Person $person): ?Refusal
+    {
+        return $this->isSetUp($person) ? null : new Refusal(
+            RefusalCode::NoSecondFactor,
+            self::NO_FACTOR_FOR_CODES,
+            'Recovery codes are given only to a person with an authenticator app, passkey or security key (SEC-2).',
+        );
     }
 
     /**

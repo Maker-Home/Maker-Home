@@ -1,6 +1,6 @@
 // The portal's security page, on a phone (docs/design.md POR-16, SEC-21, API-18): this browser listed
-// among the sessions, a personal token made through a fresh proof and shown once, revoking it, the way to
-// the server's own security page, and signing out everywhere.
+// among the sessions, a personal token made through the dialog that confirms it is you and shown once,
+// revoking it, the way to the frontend's own sign-in security pages, and signing out everywhere.
 
 import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -13,6 +13,10 @@ test('this browser is listed, a token is made through a fresh proof, shown once 
     await openPortalPage(page, '/portal/security');
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
     await expect(page.getByRole('link', { name: 'Change how you sign in' })).toHaveAttribute('href', `${stage.frontendUrl}/signInAndSecurity?returnTo=%2Fportal%2Fsecurity`);
+    await page.getByRole('link', { name: 'Change how you sign in' }).click();
+    await expect(page).toHaveURL(new RegExp(`^${stage.frontendUrl}/portal/security/signIn`));
+    await expect(page.getByTestId('signInSecurity')).toBeVisible();
+    await openPortalPage(page, '/portal/security');
     await page.getByLabel('What it is for').fill(name);
     await page.getByRole('button', { name: 'Make the token' }).click();
     await giveFreshProofWithPassword(page);

@@ -1,4 +1,8 @@
-{{-- The integration keys (App\Http\Controllers\Admin\Keys\ListIntegrationKeys), filtered and a page at a time, each with how it stands. --}}
+{{--
+    The integration keys (App\Http\Controllers\Admin\Keys\ListIntegrationKeys), filtered and a page at a
+    time, each with how it stands and, for a key that signs people in, the client it serves ($clientNames,
+    each client's name by its id).
+--}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Integration keys">
     <div class="page-header d-print-none">
@@ -31,7 +35,7 @@
         <div class="table-responsive" tabindex="0" role="region" aria-label="The keys, which scroll sideways on a narrow screen">
             <table class="table card-table table-vcenter">
                 <thead>
-                    <tr><th scope="col">Name</th><th scope="col">Public id</th><th scope="col">Last called</th><th scope="col">Ends</th><th scope="col">State</th></tr>
+                    <tr><th scope="col">Name</th><th scope="col">Public id</th><th scope="col">Last called</th><th scope="col">Ends</th><th scope="col">State</th><th scope="col">Signs people in</th></tr>
                 </thead>
                 <tbody>
                     @forelse ($keys->items as $key)
@@ -41,9 +45,10 @@
                             <td>{{ $moments->show($key->lastCalledAt) }}</td>
                             <td>{{ $moments->show($key->endsAt, 'No end') }}</td>
                             <td><x-admin.key-state :key="$key" /></td>
+                            <td><x-admin.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="5">No keys.</td></tr>
+                        <tr><td colspan="6">No keys.</td></tr>
                     @endforelse
                 </tbody>
             </table>

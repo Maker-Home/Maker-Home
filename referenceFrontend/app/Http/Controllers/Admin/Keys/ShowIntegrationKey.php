@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Keys;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\RegisteredClients;
 use App\Support\FrontendWiring;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -24,6 +25,11 @@ use Illuminate\Http\Response;
  * Where the key is this site's own, the one it sends on every call (API-17), told by the short public
  * id that the key's text carries, the page and both dialogs say that replacing or revoking it stops every
  * page of this site.
+ *
+ * A key that passes on sign-ins, the mark of a first-party frontend (`firstParty`, API-13), says so in
+ * plain words, with the client it serves (`clientId`), named where the caller may list the clients and
+ * shown by its id otherwise. For this site's own key that carries the mark, the dialog that revokes it
+ * names the command that makes its replacement for the same client.
  */
 final readonly class ShowIntegrationKey
 {
@@ -31,12 +37,14 @@ final readonly class ShowIntegrationKey
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  FrontendWiring  $wiring  This site's own key, by its public id.
+     * @param  RegisteredClients  $clients  The name of the client a key serves.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
         private FrontendWiring $wiring,
+        private RegisteredClients $clients,
         private Factory $views,
     ) {}
 
@@ -56,6 +64,7 @@ final readonly class ShowIntegrationKey
             'key' => $key,
             'maker' => $key->madeBy,
             'ownKey' => $key->publicId === $this->wiring->frontendKeyId(),
+            'clientName' => $key->clientId === null ? null : ($this->clients->namesOf([$key->clientId])[$key->clientId] ?? null),
         ])->render());
     }
 }

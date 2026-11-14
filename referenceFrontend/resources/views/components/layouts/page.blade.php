@@ -8,6 +8,11 @@
     link) and its own script files with the `scripts` slot, each a file of the frontend's own origin.
     The title ends with `siteName`: the organization's name, which a signed-in face reads from the API
     and passes (OPS-9), or the system's own on a page that reads nothing from the API.
+
+    Where an action or the page itself asked the person to confirm it is them, the dialog is drawn open
+    at the top of the page (docs/design.md SEC-59, App\Services\Admin\FreshProofs::dialogFor()), with
+    the dialog's script and, where a passkey is a way, the passkey's script. The page under it is drawn
+    as it always is, so with script off the dialog is a box above it.
 --}}
 @props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => 'MakerHome'])
 @php
@@ -15,6 +20,14 @@
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
+    }
+    $confirmDialog = request()->hasSession() ? app(\App\Services\Admin\FreshProofs::class)->dialogFor(request()->getPathInfo()) : null;
+    $dialogScripts = [];
+    if ($confirmDialog !== null) {
+        $dialogScripts[] = 'assets/confirm.js';
+        if ($confirmDialog->passkeyOptions !== null) {
+            $dialogScripts[] = 'assets/passkey.js';
+        }
     }
 @endphp
 <!doctype html>
@@ -28,6 +41,9 @@
     <script src="{{ $versioned['assets/vendor/tabler/tabler.min.js'] }}" defer></script>
     {{ $head }}
     {{ $scripts }}
+    @foreach ($dialogScripts as $script)
+        <script src="/{{ $script }}?v={{ (int) filemtime(public_path($script)) }}" defer></script>
+    @endforeach
 </head>
 <body class="{{ $bodyClass }}">
     <a class="visually-hidden-focusable mh-skip-link" href="#main">Skip to the page</a>
@@ -35,6 +51,9 @@
         {{ $navigation }}
         <div class="page-wrapper">
             <main id="main" class="page-body" tabindex="-1">
+                @if ($confirmDialog !== null)
+                    <x-confirm-dialog :dialog="$confirmDialog" />
+                @endif
                 <div class="container-xl">
                     {{ $slot }}
                 </div>

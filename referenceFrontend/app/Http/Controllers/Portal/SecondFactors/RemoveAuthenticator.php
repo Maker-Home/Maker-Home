@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\SecondFactors;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Services\Portal\PortalPerson;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `DELETE /portal/security/secondFactors/authenticators/{authenticatorId}`: remove one of one's own
+ * authenticator apps (docs/design.md SEC-2, `removeAuthenticator`), which asks a fresh proof each time:
+ * the proof is asked and the press sent again once it is given ({@see FormOutcome::refused()}). What a
+ * removal takes with it, the recovery codes with the last factor and a role's powers until another is set
+ * up, is the server's to say and to do.
+ */
+final readonly class RemoveAuthenticator
+{
+    /** The form's name on the second factors page. */
+    public const string FORM = 'authenticators';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Whose app it is.
+     * @param  FormOutcome  $outcome  Back to the second factors page, or on to give a fresh proof.
+     * @param  UrlGenerator  $urls  The second factors page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Remove the app.
+     *
+     * @param  Request  $request  The press.
+     * @param  string  $authenticatorId  The app's id.
+     */
+    public function __invoke(Request $request, string $authenticatorId): RedirectResponse
+    {
+        $backTo = $this->urls->route('portal.secondFactors');
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
+        }
+        $removed = $this->api->removeAuthenticator($token->personId, $authenticatorId);
+        if ($removed instanceof Refusal) {
+            return $this->outcome->refused($request, $removed, 'removeAuthenticator', self::FORM, $backTo, ['personId' => $token->personId, 'authenticatorId' => $authenticatorId]);
+        }
+
+        return $this->outcome->done($request, $backTo, 'The app was removed. Its codes no longer work.');
+    }
+}

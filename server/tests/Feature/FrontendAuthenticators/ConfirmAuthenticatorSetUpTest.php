@@ -7,6 +7,7 @@ namespace Tests\Feature\FrontendAuthenticators;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\SecondFactor\Authenticator;
+use App\Services\SecondFactor\WrongAnswers;
 use App\Support\SecondFactor\SecondFactorSettings;
 
 /**
@@ -76,6 +77,28 @@ final class ConfirmAuthenticatorSetUpTest extends FrontendAuthenticatorsTestCase
 
         $held->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertSame([], $this->factors->authenticatorsOf($person), 'The wrong codes were counted though each call was refused: the right one waits.');
+    }
+
+    public function test_a_wait_after_too_many_wrong_codes_says_its_seconds(): void
+    {
+        $this->freezeTime();
+        $this->settings->set(SecondFactorSettings::WRONG_ANSWERS_BEFORE_WAITING, 1);
+        $as = $this->signedIn(secondFactor: false);
+        $person = $as['person'];
+        $begun = $this->as('POST', $this->of($person, 'authenticatorSetUps'), $as);
+        $right = $this->codeFor((string) $begun->json('secret'));
+        $wrong = $right === '000000' ? '111111' : '000000';
+        $body = ['setUpId' => $begun->json('setUpId'), 'name' => 'Phone'];
+
+        $first = $this->as('POST', $this->of($person, 'authenticators'), $as, [...$body, 'code' => $wrong]);
+        $this->as('POST', $this->of($person, 'authenticators'), $as, [...$body, 'code' => $wrong]);
+        $this->travel(10)->seconds();
+        $held = $this->as('POST', $this->of($person, 'authenticators'), $as, [...$body, 'code' => $right]);
+
+        $first->assertStatus(400);
+        $this->assertNull($first->headers->get('Retry-After'), 'A wrong code that was checked carries no wait.');
+        $held->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertSame((string) (WrongAnswers::FIRST_WAIT_SECONDS - 10), $held->headers->get('Retry-After'), 'The seconds are what is left of the wait.');
     }
 
     public function test_a_set_up_that_does_not_wait_under_the_id_named_is_not_found_and_its_code_is_not_counted(): void

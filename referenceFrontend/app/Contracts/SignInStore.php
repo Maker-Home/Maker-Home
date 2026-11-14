@@ -4,29 +4,37 @@ declare(strict_types=1);
 
 namespace App\Contracts;
 
-use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 
 /**
- * Where the frontend keeps a browser's sign-in: the sign-in it started and has not finished, and the
+ * Where the frontend keeps a browser's sign-in: the page to go to once it is finished, and the
  * signed-in person's token and renewal value (docs/design.md API-16, SEC-19). It is the session store,
  * on the frontend's own server and encrypted; the browser holds only the cookie that names the entry.
  */
 interface SignInStore
 {
     /**
-     * Keep a started sign-in, replacing one started before.
+     * Keep the path on the frontend to go to once a sign-in is finished, replacing one kept before. It is
+     * kept under the session key `signIn.returnTo`, which the pages that lead to the finish name too.
      *
-     * @param  PendingSignIn  $pending  The sign-in.
+     * @param  string  $path  A path on the frontend (App\Support\LocalPath).
      */
-    public function keepPending(PendingSignIn $pending): void;
+    public function keepReturnTo(string $path): void;
 
     /**
-     * Take the started sign-in, so it can be finished once only.
+     * Take the path to go to once signed in, so it is used once only.
      *
-     * @return ?PendingSignIn Null when none is kept.
+     * @return ?string Null when none is kept.
      */
-    public function takePending(): ?PendingSignIn;
+    public function takeReturnTo(): ?string;
+
+    /**
+     * Keep the path to go on to once a second factor is set up, for a person who holds a role and has
+     * none yet. It is kept under the session key `signIn.afterSetUp`, which the set-up page reads.
+     *
+     * @param  string  $path  A path on the frontend.
+     */
+    public function keepAfterSetUp(string $path): void;
 
     /**
      * Sign the person in: keep their token and give the browser a new session id (SEC-19).

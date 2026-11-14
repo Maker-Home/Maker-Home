@@ -18,17 +18,18 @@ use Illuminate\Http\Response;
  *
  * A form's call is settled the one way: done, the browser goes back to the page with a sentence that
  * says so; refused, it goes back with the API's refusal in the API's own words and what the person typed
- * (never a secret); asked for a fresh proof or the second factor again, the person goes round the
- * sign-in pages and comes back to send the form again ({@see FreshProofs::roundTrip()}). A page that
- * cannot be read is the refusal itself, with the status that fits, and a page whose operation asks for a
- * recent proof sends the person to give one and comes back to the page.
+ * (never a secret); asked for a fresh proof or the second factor again, the browser goes back to the
+ * page with the dialog that confirms it is you, whose one answer sends the form again
+ * ({@see FreshProofs::roundTrip()}). A page that cannot be read is the refusal itself, with the status
+ * that fits, and a page whose operation asks for a recent proof is drawn so under the dialog and opened
+ * again once it is given.
  */
 final readonly class IntegrationScreenAnswers
 {
     /**
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  AdminFeedback  $feedback  What the next page says.
-     * @param  FreshProofs  $proofs  The round trip to the sign-in pages.
+     * @param  FreshProofs  $proofs  The dialog that confirms it is you.
      * @param  Session  $session  Where what was typed is kept for the next page.
      * @param  AdminAnswers  $answers  The one refused page.
      * @param  Request  $request  The browser's request, kept for the second factor where no proof names it.

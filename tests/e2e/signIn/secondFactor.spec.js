@@ -1,13 +1,14 @@
 // The second factor on the server's sign-in pages, driven as a person does (docs/design.md SEC-2, SEC-21,
 // SEC-59, API-13, OPS-31, D117): signing in with a code from an authenticator app, with a recovery code,
-// and with a passkey on the browser's virtual authenticator; setting up an authenticator app from its QR
-// code's secret; and a system admin's set-up link through a password and a second factor to live role
-// powers. Every page passes the sign-in pages' checks (signInPages.js), the passkey's one script among
-// them, and nothing reaches the console.
+// and with a passkey on the browser's virtual authenticator, registered on a page that says a passkey made
+// there works only there; setting up an authenticator app from its QR code's secret; and a system admin's
+// set-up link through a password and a second factor to live role powers. Every page passes the sign-in
+// pages' checks (signInPages.js), the passkey's one script among them, and nothing reaches the console.
 
 import { runFixture } from '../helpers/fixtures.js';
 import { expect, test } from '../helpers/watch.js';
 import { authenticatorCode } from './authenticatorCodes.js';
+import { addVirtualAuthenticator } from './frontendSignInPages.js';
 import { checkSignInPage, openSignInPage, serverAddress } from './signInPages.js';
 
 /** A password long enough for any account. */
@@ -25,21 +26,6 @@ async function givePassword(page, address) {
     await form.getByLabel('Email address').fill(address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
-}
-
-/**
- * Give the browser a virtual authenticator that answers as a passkey would, with the person present and
- * verified.
- *
- * @param {import('@playwright/test').Page} page The page.
- * @param {import('@playwright/test').BrowserContext} context Its context.
- */
-async function addVirtualAuthenticator(page, context) {
-    const devtools = await context.newCDPSession(page);
-    await devtools.send('WebAuthn.enable');
-    await devtools.send('WebAuthn.addVirtualAuthenticator', {
-        options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true },
-    });
 }
 
 test('a password alone does not sign in a person with an app, and a code from it does', async ({ page, request }) => {
@@ -112,6 +98,8 @@ test('a passkey registered on the virtual authenticator signs in as the second f
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     await givePassword(page, made.address);
     await openSignInPage(page, '/signIn/security/secondFactor');
+    // The stage's frontend holds a working marked key, so these pages say where their passkeys work.
+    await expect(page.getByTestId('passkey-here-only')).toBeVisible();
     await page.getByLabel('Your password now').nth(1).fill(PASSWORD);
     await page.getByRole('button', { name: 'Register a passkey or security key' }).click();
     await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor/passkey'));

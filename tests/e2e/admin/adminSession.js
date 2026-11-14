@@ -1,9 +1,9 @@
-// What every spec of the admin screens shares: signing a person in at the frontend as a person does, from
-// an admin page through the server's sign-in pages and back, with the password and, for an admin, the
-// second factor (docs/design.md SEC-2, SEC-59: a role's powers are live only in a sign-in session where a
-// second factor was proven); and the fresh-proof round trip, from the frontend's page that leads to the
-// proof, through the server's step, to the Finish press back on the frontend that sends the kept form, or,
-// for a page that only reads, straight back to that page.
+// What every spec of the admin screens shares: signing a person in at the frontend as a person does, on
+// the frontend's own sign-in form with the password and, for an admin, its second factor step (docs/design.md
+// SEC-2, SEC-59, API-13: a role's powers are live only in a sign-in session where a second factor was
+// proven); and confirming it is you, in the one dialog the frontend draws over the page the action was
+// pressed on, whose one answer sends the kept form, or, for a page that only reads, opens that page again.
+// The browser never leaves the frontend for either.
 //
 // Each admin fixture answers the admin's authenticator secret and recovery codes. The server accepts a
 // code of the time step now and of the one either side, each once, and the fixture's set-up used the
@@ -76,36 +76,51 @@ export async function makeAdmin(request, fixture, method) {
 }
 
 /**
- * Give the second factor on the server's step page, the one after the password at sign-in or the one a
- * fresh proof leads to: a code of the admin's app the server has not accepted yet, or a recovery code
- * when the app has none left in this time step.
+ * Fill in the admin's second factor in a form that offers it: a code of the admin's app the server has
+ * not accepted yet, in the region for an app's code, or a recovery code when the app has none left in
+ * this time step. Nothing is pressed.
  *
- * @param {import('@playwright/test').Page} page The page, on the server's step page.
+ * @param {import('@playwright/test').Locator | import('@playwright/test').Page} scope The form, the dialog or the page that holds the regions.
  * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who gives it.
+ * @returns {Promise<import('@playwright/test').Locator>} The region filled in, whose button sends it.
  */
-export async function giveSecondFactor(page, admin) {
+export async function fillSecondFactor(scope, admin) {
     const state = given.get(admin.authenticatorSecret);
     expect(state, 'the admin was made with makeAdmin()').toBeDefined();
     const now = stepNow();
     const step = [now + 1, now].find((candidate) => !state.steps.has(candidate));
     if (step !== undefined) {
         state.steps.add(step);
-        const form = page.getByRole('region', { name: 'With a code from your authenticator app' });
-        await form.getByLabel('The code your app shows now').fill(authenticatorCode(admin.authenticatorSecret, step - now));
-        await form.getByRole('button', { name: 'Go on' }).click();
-        return;
+        const region = scope.getByRole('region', { name: 'With a code from your authenticator app' });
+        await region.getByLabel('The code your app shows now').fill(authenticatorCode(admin.authenticatorSecret, step - now));
+        return region;
     }
     const code = admin.recoveryCodes[state.recoveryCodesUsed];
     expect(code, 'the admin has a recovery code left').toBeDefined();
     state.recoveryCodesUsed += 1;
-    const form = page.getByRole('region', { name: 'With a recovery code' });
-    await form.getByLabel('Recovery code', { exact: true }).fill(code);
-    await form.getByRole('button', { name: 'Go on' }).click();
+    const region = scope.getByRole('region', { name: 'With a recovery code' });
+    await region.getByLabel('Recovery code', { exact: true }).fill(code);
+    return region;
 }
 
 /**
- * Sign a person in at the frontend: from a page of it that needs a sign-in, through the server's sign-in
- * page and, for a person with an authenticator app, its second factor step, back to that page.
+ * Give the second factor where the frontend asks it: in the dialog that confirms it is you, where one is
+ * open over the page, and pressing Confirm; otherwise on the step page after the password at sign-in,
+ * pressing Go on.
+ *
+ * @param {import('@playwright/test').Page} page The page, on the step page or with the dialog open.
+ * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who gives it.
+ */
+export async function giveSecondFactor(page, admin) {
+    const dialog = page.getByTestId('confirmDialog');
+    const inDialog = (await dialog.count()) > 0;
+    const region = await fillSecondFactor(inDialog ? dialog : page, admin);
+    await region.getByRole('button', { name: inDialog ? 'Confirm' : 'Go on' }).click();
+}
+
+/**
+ * Sign a person in at the frontend: from a page of it that needs a sign-in, through the frontend's own
+ * sign-in form and, for a person with an authenticator app, its second factor step, back to that page.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {{ address: string, authenticatorSecret?: string, recoveryCodes?: string[] }} person Who signs in.
@@ -113,13 +128,13 @@ export async function giveSecondFactor(page, admin) {
  */
 export async function signIn(page, person, path = '/admin') {
     await page.goto(path);
-    await expect(page).toHaveURL(startsWith(`${stage.serverUrl}/signIn`));
+    await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/signIn`));
     const form = page.getByRole('region', { name: 'With your password' });
     await form.getByLabel('Email address').fill(person.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
     if (person.authenticatorSecret !== undefined) {
-        await expect(page).toHaveURL(`${stage.serverUrl}/signIn/secondFactor`);
+        await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/signIn/secondFactor`));
         await giveSecondFactor(page, person);
     }
     await expect(page).toHaveURL(`${stage.frontendUrl}${path}`);
@@ -156,45 +171,43 @@ export async function signInAsMember(page, request) {
 }
 
 /**
- * Give the fresh proof an action asked for: from the frontend's page that leads to it, through the
- * server's step with the admin's second factor, to the Finish press back on the frontend, which sends the
- * kept form. The page is left where that sending lands, for the spec to read.
+ * Give the fresh proof an action asked for: in the dialog the frontend drew over the page the action was
+ * pressed on, with the admin's second factor and one press of Confirm, which sends the kept form. The page
+ * is left where that sending lands, for the spec to read.
  *
- * @param {import('@playwright/test').Page} page The page, sent to the frontend's page that leads to the proof.
+ * @param {import('@playwright/test').Page} page The page, with the dialog open.
  * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who proves.
  */
 export async function giveFreshProof(page, admin) {
-    await proveOnTheServer(page, admin);
-    await expect(page.getByTestId('finishAction')).toBeVisible();
-    await page.getByRole('button', { name: 'Finish' }).click();
+    await answerTheDialog(page, admin);
 }
 
 /**
- * Give the fresh proof a page that only reads asked for: from the frontend's page that leads to it,
- * through the server's step, back to the page asked for with its query, which the frontend opens again
- * with no Finish to press, nothing having been typed.
+ * Give the fresh proof a page that only reads asked for: in the dialog over that page, whose one answer
+ * opens the page asked for again with its query, nothing having been typed.
  *
- * @param {import('@playwright/test').Page} page The page, sent to the frontend's page that leads to the proof.
+ * @param {import('@playwright/test').Page} page The page, with the dialog open.
  * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who proves.
  */
 export async function giveFreshProofToRead(page, admin) {
-    await proveOnTheServer(page, admin);
+    await answerTheDialog(page, admin);
     await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/admin`));
 }
 
 /**
- * Follow the frontend's link to the server's proof page and give the second factor there, which sends
- * the browser back to the frontend.
+ * Answer the dialog that confirms it is you, which says in the server's words what is about to be done,
+ * with the admin's second factor, and see it gone once the answer is taken. The browser stays on the
+ * frontend throughout.
  *
- * @param {import('@playwright/test').Page} page The page, sent to the frontend's page that leads to the proof.
+ * @param {import('@playwright/test').Page} page The page, with the dialog open.
  * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who proves.
  */
-async function proveOnTheServer(page, admin) {
-    await expect(page.getByTestId('giveProof')).toBeVisible();
-    await page.getByRole('link', { name: 'Prove it is you' }).click();
-    await expect(page).toHaveURL(startsWith(`${stage.serverUrl}/signIn/`));
-    await expect(page.getByTestId('proof-action')).toBeVisible();
+async function answerTheDialog(page, admin) {
+    const dialog = page.getByTestId('confirmDialog');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId('proof-action')).not.toBeEmpty();
     await giveSecondFactor(page, admin);
+    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     await expect(page).toHaveURL(startsWith(stage.frontendUrl));
 }
 

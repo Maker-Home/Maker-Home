@@ -13,6 +13,7 @@ use App\Enums\SignInPages\LinkKind;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInLinks;
 use App\Services\SignInPages\SignIns;
@@ -68,6 +69,7 @@ final readonly class StepFlows
      * @param  SignInLinks  $links  The link the browser opened.
      * @param  SignInAccounts  $accounts  The person a link names, while they may sign in.
      * @param  ConnectionInterface  $database  The one transaction a sign-in is finished in.
+     * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong answers still runs.
      */
     public function __construct(
         private SecondFactorChecks $checks,
@@ -77,6 +79,7 @@ final readonly class StepFlows
         private SignInLinks $links,
         private SignInAccounts $accounts,
         private ConnectionInterface $database,
+        private WrongAnswers $wrongAnswers,
     ) {}
 
     /**
@@ -197,7 +200,7 @@ final readonly class StepFlows
         }
         $checked = $this->step->check($person, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return StepOutcome::wrong($checked, SecondFactorPagesAddresses::SIGN_IN_STEP);
+            return StepOutcome::wrong($checked, SecondFactorPagesAddresses::SIGN_IN_STEP, $this->wrongAnswers->waitOf($checked, $person));
         }
         $device = $this->signIns->deviceOf($request);
         $session = $this->database->transaction(function () use ($request, $signIn, $way, $device, $from): SignInSession|Refusal {
@@ -238,7 +241,7 @@ final readonly class StepFlows
         }
         $checked = $this->step->check($person, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return StepOutcome::wrong($checked, SecondFactorPagesAddresses::LINK_STEP);
+            return StepOutcome::wrong($checked, SecondFactorPagesAddresses::LINK_STEP, $this->wrongAnswers->waitOf($checked, $person));
         }
         $this->step->keepLinkProof($link, $way->signInFactor());
 

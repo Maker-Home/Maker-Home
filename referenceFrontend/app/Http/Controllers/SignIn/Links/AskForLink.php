@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\SignIn\Links;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\FrontendLinkKind;
+use App\ApiClient\Refusal;
+use App\ApiClient\RequestSignInLinkRequest;
+use App\Services\SignIn\LinkPages;
+use App\Support\SignIn\LinkPaths;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `POST /signIn/linkRequest` and `POST /signIn/reset`: ask for a sign-in link, from the sign-in form, or
+ * for a reset link, from the reset page (docs/design.md SEC-16, SEC-20), by `requestSignInLink` with the
+ * address typed. The server answers the same whether or not the address is on file, so the browser goes
+ * to the one page that says a link is on its way if the address is known. A refusal, a wait among them,
+ * comes back to the form it was sent from in the server's words, with only the address put back.
+ *
+ * The route gives the kind of link and the form's page, so one class serves both forms.
+ */
+final readonly class AskForLink
+{
+    /** The name of the sign-in form's link region, which a refusal answers on the sign-in page. */
+    public const string SIGN_IN_FORM = 'signInLink';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  LinkPages  $pages  Where a refusal leads.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private LinkPages $pages,
+    ) {}
+
+    /**
+     * Ask for it.
+     *
+     * @param  Request  $request  The form, with the field `address`, on a route whose defaults name the
+     *                            kind of link (`kind`) and the form's page (`backTo`).
+     */
+    public function __invoke(Request $request): RedirectResponse|Response
+    {
+        $kind = FrontendLinkKind::from((string) $request->route('kind'));
+        $backTo = (string) $request->route('backTo');
+        $address = $request->request->get('address');
+        $address = is_string($address) ? $address : '';
+        $asked = $this->api->requestSignInLink(new RequestSignInLinkRequest($address, $kind));
+        if ($asked instanceof Refusal) {
+            $request->flashOnly(['address']);
+
+            return $this->pages->refused($asked, 'requestSignInLink', $backTo, $kind === FrontendLinkKind::SignIn ? self::SIGN_IN_FORM : null);
+        }
+
+        return new RedirectResponse(LinkPaths::LINK_SENT, 303);
+    }
+}

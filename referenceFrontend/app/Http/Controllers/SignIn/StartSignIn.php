@@ -4,38 +4,49 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\Services\SignIn\SignedInSession;
 use App\Services\SignIn\SignInFlow;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\LocalPath;
+use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
- * `GET /signIn`: start a sign-in and send the browser to the server's authorization address
- * (docs/design.md API-14, step 1). `returnTo` is the frontend's page to come back to.
+ * `GET /signIn`: the sign-in form, drawn by the frontend itself (docs/design.md API-13, D199): an address
+ * and a password, or an address to send a sign-in link to, and the way to a reset. `returnTo`, a path on
+ * the frontend, is kept as the page to go to once signed in. A person already signed in here goes there
+ * at once. The form asks for no shape of an address, since on a developer's machine the sample admin
+ * signs in with a short name.
  */
 final readonly class StartSignIn
 {
     /**
-     * @param  SignInFlow  $signIn  The sign-in round trip.
-     * @param  UrlGenerator  $urls  The frontend's return address.
+     * @param  SignInFlow  $signIn  Where the page to go back to is kept.
+     * @param  SignedInSession  $session  Whether a person is signed in here already.
+     * @param  Factory  $views  Blade.
      */
     public function __construct(
         private SignInFlow $signIn,
-        private UrlGenerator $urls,
+        private SignedInSession $session,
+        private Factory $views,
     ) {}
 
     /**
-     * Send the browser to sign in.
+     * Draw the form, or go on for a person signed in.
      *
-     * @param  Request  $request  The request.
+     * @param  Request  $request  The request, with the page to go back to in `returnTo`.
      */
-    public function __invoke(Request $request): RedirectResponse
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $returnTo = $request->query('returnTo');
+        if ($this->session->isSignedIn()) {
+            return new RedirectResponse(LocalPath::orHome(is_string($returnTo) ? $returnTo : SignInFlow::HOME));
+        }
+        if (is_string($returnTo)) {
+            $this->signIn->keepReturnTo($returnTo);
+        }
 
-        return new RedirectResponse($this->signIn->start(
-            $this->urls->route('signIn.return'),
-            is_string($returnTo) ? $returnTo : '/',
-        ));
+        return new Response($this->views->make('signIn.form', ['address' => '', 'refusal' => null])->render());
     }
 }

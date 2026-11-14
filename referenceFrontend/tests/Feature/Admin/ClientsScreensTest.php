@@ -112,10 +112,10 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.client.view', 'system.client.manage']);
         $clientId = A::id('app');
         $this->api->answer('DELETE', '/api/v1/clients/'.$clientId, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/freshProofRequests', 422, A::refusal('returnAddressRefused', 'This frontend did not register where to come back to.'));
+        $this->api->answer('POST', '/api/v1/frontendProofs', 422, A::refusal('noProofAsked', 'This action does not ask you to prove it is you.'));
         $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
 
-        $this->assertBackWithRefusal($this->from('/admin/clients/'.$clientId)->delete('/admin/clients/'.$clientId), '/admin/clients/'.$clientId, 'This frontend did not register where to come back to.');
+        $this->assertBackWithRefusal($this->from('/admin/clients/'.$clientId)->delete('/admin/clients/'.$clientId), '/admin/clients/'.$clientId, 'This action does not ask you to prove it is you.');
     }
 
     public function test_this_sites_own_client_says_so_on_the_page_and_in_the_remove_dialog(): void
@@ -127,7 +127,8 @@ final class ClientsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="ownClient"', false)->assertSee('data-testid="ownClientWarning"', false);
-        $page->assertSee('mh client add')->assertSeeInOrder(['This site&#039;s return addresses', 'http://localhost/signIn/return', 'http://localhost/freshProof/return'], false);
+        $page->assertSee('mh client add')->assertSeeInOrder(['This site&#039;s return addresses', 'http://localhost/signIn/return'], false);
+        $page->assertDontSee('<li><code>http://localhost/freshProof/return</code></li>', false);
     }
 
     public function test_another_client_carries_no_warning_of_this_sites_own(): void

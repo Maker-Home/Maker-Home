@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Passkeys;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use App\Services\Portal\PortalPerson;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `DELETE /portal/security/passkeys/{passkeyId}`: remove one of the person's passkeys or security keys,
+ * of this frontend's address or of another (docs/design.md POR-16, SEC-2, `removePasskey`), which asks a
+ * fresh proof each time, asked as for any portal form ({@see FormOutcome}). What follows from it, recovery
+ * codes going with the last second factor and a role's powers off until another is set up, is the
+ * server's to do and to tell.
+ */
+final readonly class RemovePasskey
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Whose passkey it is.
+     * @param  FormOutcome  $outcome  Back to the passkeys page, or on to give a fresh proof.
+     * @param  UrlGenerator  $urls  The passkeys page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Remove the passkey.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $passkeyId  The passkey's id.
+     */
+    public function __invoke(Request $request, string $passkeyId): RedirectResponse
+    {
+        $backTo = $this->urls->route('portal.security.passkeys');
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPasskeys::LIST_FORM, $backTo);
+        }
+        $removed = $this->api->removePasskey($token->personId, $passkeyId);
+        if ($removed instanceof Refusal) {
+            return $this->outcome->refused($request, $removed, 'removePasskey', ShowPasskeys::LIST_FORM, $backTo, ['personId' => $token->personId, 'passkeyId' => $passkeyId]);
+        }
+
+        return $this->outcome->done($request, $backTo, 'The passkey or security key was removed. It no longer signs you in.');
+    }
+}

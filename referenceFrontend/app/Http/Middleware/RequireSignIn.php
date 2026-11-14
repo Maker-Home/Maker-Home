@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Services\SignIn\SignedInSession;
+use App\Services\SignIn\SignInFlow;
 use Closure;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -12,9 +13,15 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The portal's and the admin screens' door: a browser with nobody signed in is sent to start a
- * sign-in, which brings the person back to the page they asked for. Its alias is `signedIn`. Whether
- * the person may see an admin screen is the API's answer, asked by the screen (docs/design.md PRM-11).
+ * The portal's and the admin screens' door: a browser with nobody signed in here is sent to the sign-in
+ * form, which brings the person back to the page they asked for. Its alias is `signedIn`. Whether the
+ * person may see an admin screen is the API's answer, asked by the screen (docs/design.md PRM-11).
+ *
+ * The silent finish (D199): a browser that holds a handle may still be signed in at the server, as after
+ * the frontend's own session ran out. For a page that is read (GET or HEAD), the sign-in is finished once
+ * here and the browser sent on to the page, now signed in, or to set up a second factor first. A browser
+ * that signed out holds no handle of a live sign-in: the sign-out signed its handle out at the server or
+ * forgot it. A form sent with nobody signed in here is never finished silently: it goes to the form.
  */
 final readonly class RequireSignIn
 {
@@ -23,15 +30,18 @@ final readonly class RequireSignIn
 
     /**
      * @param  SignedInSession  $session  Whether a person is signed in.
-     * @param  UrlGenerator  $urls  The sign-in's address.
+     * @param  SignInFlow  $signIn  The silent finish.
+     * @param  UrlGenerator  $urls  The sign-in's addresses.
      */
     public function __construct(
         private SignedInSession $session,
+        private SignInFlow $signIn,
         private UrlGenerator $urls,
     ) {}
 
     /**
-     * Let a signed-in person through, and send anyone else to sign in.
+     * Let a signed-in person through, finish a sign-in the server still holds, and send anyone else to
+     * sign in.
      *
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The rest of the layer.
@@ -41,7 +51,15 @@ final readonly class RequireSignIn
         if ($this->session->isSignedIn()) {
             return $next($request);
         }
+        $asked = $request->getRequestUri();
+        if ($request->isMethodSafe() && $this->signIn->browserHasHandle()) {
+            $this->signIn->keepReturnTo($asked);
+            $finished = $this->signIn->finish($this->urls->route('signIn.return'));
+            if (is_string($finished)) {
+                return new RedirectResponse($finished, 303);
+            }
+        }
 
-        return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $request->getRequestUri()]));
+        return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $asked]));
     }
 }

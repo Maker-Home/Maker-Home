@@ -10,7 +10,9 @@ use App\Http\Resources\FrontendAuthenticators\AuthenticatorApp;
 use App\Http\Resources\FrontendAuthenticators\ConfirmedAuthenticator;
 use App\Models\People\Person;
 use App\Services\SecondFactor\SecondFactorService;
+use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignInPages\SignIns;
+use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyRefusals;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
@@ -47,11 +49,13 @@ final readonly class ConfirmAuthenticatorSetUp
      * @param  SecondFactorService  $factors  Stores the app.
      * @param  SignIns  $signIns  The sign-in session the browser is signed in to.
      * @param  ClockInterface  $clock  The time now.
+     * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong answers still runs.
      */
     public function __construct(
         private SecondFactorService $factors,
         private SignIns $signIns,
         private ClockInterface $clock,
+        private WrongAnswers $wrongAnswers,
     ) {}
 
     /**
@@ -59,17 +63,20 @@ final readonly class ConfirmAuthenticatorSetUp
      *
      * @param  ConfirmAuthenticatorSetUpRequest  $request  The set-up, the app's name and its first code, with the browser's session.
      * @param  Person  $personId  The person the path named: the caller.
-     * @return ConfirmedAuthenticator|Refusal A refusal with code `notFound` where no set-up of an app waits
-     *                                        under the id named, or one waits that began before the person
-     *                                        had the factor they have now; `malformed` naming `name` or
-     *                                        `code` for a name of no characters or a wrong code;
-     *                                        `overLimit` while a wait after too many wrong answers runs;
-     *                                        `signInNeeded` where the browser is not signed in, which the
-     *                                        first-party step has already answered.
+     * @return ConfirmedAuthenticator|RefusalResponse|Refusal A refusal with code `notFound` where no set-up
+     *                                                        of an app waits under the id named, or one
+     *                                                        waits that began before the person had the
+     *                                                        factor they have now; `malformed` naming
+     *                                                        `name` or `code` for a name of no characters
+     *                                                        or a wrong code; `overLimit`, with
+     *                                                        `Retry-After`, while a wait after too many
+     *                                                        wrong answers runs; `signInNeeded` where the
+     *                                                        browser is not signed in, which the
+     *                                                        first-party step has already answered.
      *
      * @throws \LogicException When the app just stored cannot be read back.
      */
-    public function __invoke(ConfirmAuthenticatorSetUpRequest $request, Person $personId): ConfirmedAuthenticator|Refusal
+    public function __invoke(ConfirmAuthenticatorSetUpRequest $request, Person $personId): ConfirmedAuthenticator|RefusalResponse|Refusal
     {
         $session = $this->signIns->current();
         if ($session === null) {
@@ -93,7 +100,9 @@ final readonly class ConfirmAuthenticatorSetUp
             return self::notWaiting(self::BEGUN_WITHOUT_FACTOR);
         }
         if ($setUp instanceof Refusal) {
-            return $setUp;
+            $wait = $this->wrongAnswers->waitOf($setUp, $personId, $session);
+
+            return $wait > 0 ? new RefusalResponse($setUp, ['Retry-After' => (string) $wait]) : $setUp;
         }
         WaitingSetUp::forget($browser);
         $authenticator = $this->factors->findAuthenticator($personId, $setUp->id->value) ?? throw new \LogicException('The app just stored is read back.');

@@ -59,6 +59,32 @@ final class SecondFactorGuessesTest extends SecondFactorTestCase
         $this->assertNotNull($this->stored($elsewhere)->authenticator_code_proven_at);
     }
 
+    public function test_the_wait_is_given_in_seconds_as_well_as_in_words_for_the_same_count(): void
+    {
+        $this->freezeTime();
+        $this->settings->set(SecondFactorSettings::WRONG_ANSWERS_BEFORE_WAITING, 1);
+        $setUp = $this->withAuthenticator();
+        $person = $setUp['person'];
+        $session = $this->browserSession($person);
+        $wrong = $this->app->make(WrongAnswers::class);
+
+        $this->assertSame(0, $wrong->secondsLeft($person, $session), 'No wait runs before any answer.');
+        $first = $this->refusal($this->checks->checkCode($session, '000000'));
+        $this->checks->checkCode($session, '000000');
+        $held = $this->refusal($this->checks->checkCode($session, $this->nextCode($setUp['secret'])));
+
+        $this->assertSame('overLimit', $held->code->value);
+        $this->assertSame(WrongAnswers::FIRST_WAIT_SECONDS, $wrong->secondsLeft($person, $session));
+        $this->assertSame(WrongAnswers::FIRST_WAIT_SECONDS, $wrong->waitOf($held, $person, $session));
+        $this->assertSame(0, $wrong->waitOf($first, $person, $session), 'A wrong answer that was checked waits for nothing.');
+        $this->assertSame(WrongAnswers::FIRST_WAIT_SECONDS, $wrong->secondsLeft($person), 'A session where no second factor was proven yet counts with the person.');
+        $this->travel(20)->seconds();
+        $this->assertSame(WrongAnswers::FIRST_WAIT_SECONDS - 20, $wrong->secondsLeft($person, $session), 'The seconds are what is left of the wait.');
+        $this->travel(WrongAnswers::FIRST_WAIT_SECONDS)->seconds();
+        $this->assertSame(0, $wrong->secondsLeft($person, $session));
+        $this->assertSame(1, $wrong->waitOf($held, $person, $session), 'A refusal that says to wait always says at least a second.');
+    }
+
     public function test_the_wait_grows_to_an_hour_and_no_more(): void
     {
         $this->assertSame([60, 120, 240, 480, 960, 1920, 3600, 3600], array_map(WrongAnswers::waitAfter(...), range(1, 8)));

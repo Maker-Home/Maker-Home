@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The base of the portal's tests: the frontend whole, through its kernel, with the API faked by answers
  * shaped as the contract describes them, and a member signed in whose own record and memberships the API
  * answers as a test scripts them. It stands on the admin screens' base for the fake transport and the
- * fresh proof's round trip, which the portal shares.
+ * dialog that confirms it is you, which the portal shares.
  */
 abstract class PortalTestCase extends AdminScreenTestCase
 {

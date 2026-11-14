@@ -10,7 +10,7 @@ use App\Services\Admin\FreshProofs;
 /**
  * The settings screens (docs/design.md OPS-9, OPS-16, SEC-59) through the whole frontend, the API
  * answering as the contract describes listSettings, readSetting, setSetting, patchSetting,
- * readOrganization and requestFreshProof.
+ * readOrganization and beginFreshProof, with giveFreshProof.
  */
 final class SettingsScreensTest extends SystemScreenTestCase
 {
@@ -281,8 +281,8 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->freshProofNeededFor('DELETE', '/api/v1/settings/organization.name');
         $this->answer('DELETE', '/api/v1/settings/organization.name', 204);
 
-        $this->post('/admin/settings/organization.name/unset')->assertRedirectContains('/freshProof/prove?state=');
-        $asked = self::bodyOf($this->sent('POST', '/api/v1/freshProofRequests')[0]);
+        $this->from('/admin/settings/organization.name')->post('/admin/settings/organization.name/unset')->assertRedirect('/admin/settings/organization.name');
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]);
         $this->sendAgainAfterTheProof('/admin/settings/organization.name/unset')->assertRedirect('http://localhost/admin/settings/organization.name');
 
         $this->assertSame('unsetSetting', $asked['operationId']);
@@ -308,14 +308,14 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->freshProofNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
         $this->answer('PUT', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 900));
 
-        $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900'])
-            ->assertRedirectContains('/freshProof/prove?state=');
+        $this->from('/admin/settings/signIn.tokenSeconds')->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900'])
+            ->assertRedirect('/admin/settings/signIn.tokenSeconds');
 
-        $asked = self::bodyOf($this->sent('POST', '/api/v1/freshProofRequests')[0]);
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]);
         $this->assertSame('setSetting', $asked['operationId']);
         $this->assertSame(['settingKey' => 'signIn.tokenSeconds'], $asked['pathParameters']);
-        $this->assertSame('http://localhost/freshProof/return', $asked['returnAddress']);
-        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{32}$/', $asked['state']);
+        $this->assertSame(['operationId', 'pathParameters'], array_keys($asked), 'Beginning a proof names no address to come back to and no state.');
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{32}$/', (string) session(FreshProofs::DIALOG_KEY.'.state'));
 
         $this->sendAgainAfterTheProof('/admin/settings/signIn.tokenSeconds')->assertRedirect('http://localhost/admin/settings/signIn.tokenSeconds');
 
@@ -323,8 +323,8 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertCount(2, $sets);
         $this->assertSame(['value' => 900], self::bodyOf($sets[1]));
         $this->assertSame('The setting signIn.tokenSeconds is saved.', session('admin.done'));
-        $this->assertEmpty(session(FreshProofs::SESSION_KEY), 'The proof is taken once.');
-        $this->assertEmpty(session(FreshProofs::OFFERED_KEY), 'The form is sent again once.');
+        $this->assertEmpty(session(FreshProofs::SESSION_KEY), 'The form is sent once.');
+        $this->assertCount(1, $this->sent('POST', '/api/v1/frontendProofs/Proof0000000000000000001/answers'), 'The proof is given once.');
     }
 
     public function test_a_value_marked_secret_is_sent_as_one_and_never_put_back_into_the_form(): void
@@ -386,13 +386,15 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertSame(['code' => 'notStructured', 'message' => 'This setting is not changed part by part.', 'fields' => []], session('admin.refusal'));
     }
 
-    public function test_a_return_from_the_proof_page_with_another_state_does_nothing(): void
+    public function test_an_answer_with_another_state_does_nothing(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingManage);
         $this->freshProofNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
         $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900']);
 
-        $this->get('/freshProof/return?state=notTheState')->assertNotFound()->assertSee('data-testid="nothingToFinish"', false);
+        $this->post('/admin/settings/signIn.tokenSeconds', [FreshProofs::STATE_FIELD => 'notTheState', FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])
+            ->assertNotFound()->assertSee('data-testid="nothingWaits"', false);
+        $this->assertSame([], $this->sent('POST', '/api/v1/frontendProofs/Proof0000000000000000001/answers'));
 
         $this->assertCount(1, $this->sent('PUT', '/api/v1/settings/signIn.tokenSeconds'));
     }
@@ -401,11 +403,11 @@ final class SettingsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingManage);
         $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 403, 'freshProofNeeded');
-        $this->refuse('POST', '/api/v1/freshProofRequests', 422, 'returnAddressRefused', 'That address to come back to is not one this app registered.');
+        $this->refuse('POST', '/api/v1/frontendProofs', 422, 'noProofAsked', 'This action does not ask you to prove it is you.');
 
         $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900'])->assertRedirect('http://localhost/admin/settings/signIn.tokenSeconds');
 
-        $this->assertSame('returnAddressRefused', session('admin.refusal')['code'] ?? null);
+        $this->assertSame('noProofAsked', session('admin.refusal')['code'] ?? null);
         $this->assertEmpty(session(FreshProofs::SESSION_KEY));
     }
 

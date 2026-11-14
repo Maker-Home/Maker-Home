@@ -285,7 +285,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('action="http://localhost/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID.'"', false);
         $response->assertSee('name="pluginId" value="'.self::SOURCE_ID.'"', false)->assertSee('name="sourceReference" value="source-4711"', false);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.self::LINKED_ID.'/importLinks'));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendProofs'));
     }
 
     public function test_the_confirm_names_only_what_the_api_gives_and_a_person_it_does_not_give_is_its_refusal(): void
@@ -313,8 +313,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $action = '/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID;
         $input = ['pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'];
 
-        $this->from($action.'?sourceReference=source-4711')->post($action, $input)->assertRedirectContains('/freshProof/prove?state=');
-        $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
+        $this->from($action.'?sourceReference=source-4711')->post($action, $input)->assertRedirect();
+        $body = $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['linkImportedRecord', ['personId' => self::LINKED_ID]], [$body['operationId'], $body['pathParameters']]);
         $this->api->answer('POST', $path, 201, ['id' => 'ImportLinkId0000000001', 'pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711', 'personId' => self::LINKED_ID]);
@@ -345,8 +345,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->proofAddressAnswered();
         $action = '/admin/imports/'.self::RUN_ID.'/links/'.self::LINKED_ID;
 
-        $this->from('/admin/imports/'.self::RUN_ID)->delete($action, ['pluginId' => self::SOURCE_ID])->assertRedirectContains('/freshProof/prove?state=');
-        $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
+        $this->from('/admin/imports/'.self::RUN_ID)->delete($action, ['pluginId' => self::SOURCE_ID])->assertRedirect();
+        $body = $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['unlinkImportedRecord', ['personId' => self::LINKED_ID, 'pluginId' => self::SOURCE_ID]], [$body['operationId'], $body['pathParameters']]);
         $this->api->answer('DELETE', $path, 200, ['personId' => self::LINKED_ID, 'sourceReferences' => ['source-4713'], 'membershipIds' => [], 'householdId' => null]);
@@ -376,8 +376,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $day = substr(self::at('-3 days'), 0, 10);
 
         $this->from('/admin/imports/'.self::RUN_ID)->post($action, ['pluginId' => self::SOURCE_ID, 'kind' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
-            ->assertRedirectContains('/freshProof/prove?state=');
-        $body = $this->onlyCallTo('POST', '/api/v1/freshProofRequests')['body'];
+            ->assertRedirect();
+        $body = $this->onlyCallTo('POST', '/api/v1/frontendProofs')['body'];
         $this->assertIsArray($body);
         $this->assertSame(['settleGoneImportRecord', []], [$body['operationId'], $body['pathParameters']]);
         $this->api->answer('POST', '/api/v1/importSettlements', 204);

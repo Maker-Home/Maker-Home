@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Services\SignIn;
 
 use App\Services\SignIn\SessionSignInStore;
-use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Log\Context\Repository;
@@ -19,15 +18,27 @@ final class SessionSignInStoreTest extends TestCase
 
     private Repository $context;
 
-    public function test_a_started_sign_in_is_taken_once(): void
+    public function test_the_page_to_go_back_to_is_taken_once_under_its_named_key(): void
     {
         $store = new SessionSignInStore($this->session, $this->context);
-        $pending = new PendingSignIn('verifier', 'state', '/portal');
 
-        $store->keepPending($pending);
+        $store->keepReturnTo('/portal/badge');
 
-        $this->assertEquals($pending, $store->takePending());
-        $this->assertNull($store->takePending());
+        $this->assertSame('/portal/badge', $this->session->get('signIn.returnTo'));
+        $this->assertSame('/portal/badge', $store->takeReturnTo());
+        $this->assertNull($store->takeReturnTo());
+    }
+
+    public function test_the_page_to_go_on_to_after_a_set_up_is_kept_under_its_named_key_and_lasts_through_the_sign_in(): void
+    {
+        $store = new SessionSignInStore($this->session, $this->context);
+        $store->keepReturnTo('/admin');
+
+        $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
+        $store->keepAfterSetUp('/admin/people');
+
+        $this->assertSame('/admin/people', $this->session->get('signIn.afterSetUp'));
+        $this->assertSame('/admin', $store->takeReturnTo(), 'A new session id keeps what the session held.');
     }
 
     public function test_signing_in_keeps_the_token_under_a_new_session_id_and_a_new_forgery_secret(): void
@@ -78,24 +89,24 @@ final class SessionSignInStoreTest extends TestCase
     {
         $store = new SessionSignInStore($this->session, $this->context);
         $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
-        $store->keepPending(new PendingSignIn('verifier', 'state', '/'));
+        $store->keepReturnTo('/admin');
         $id = $this->session->getId();
 
         $store->signOut();
 
         $this->assertNull($store->grant());
-        $this->assertNull($store->takePending());
+        $this->assertNull($store->takeReturnTo());
         $this->assertNotSame($id, $this->session->getId());
     }
 
-    public function test_a_stored_value_that_is_not_an_array_is_no_sign_in(): void
+    public function test_a_stored_value_of_another_shape_is_no_sign_in_and_no_page(): void
     {
         $store = new SessionSignInStore($this->session, $this->context);
         $this->session->put(SessionSignInStore::GRANT, 'text');
-        $this->session->put(SessionSignInStore::PENDING, null);
+        $this->session->put(SessionSignInStore::RETURN_TO, ['/admin']);
 
         $this->assertNull($store->grant());
-        $this->assertNull($store->takePending());
+        $this->assertNull($store->takeReturnTo());
     }
 
     public function test_a_request_that_held_a_token_has_served_a_signed_in_person_after_the_sign_in_ends(): void

@@ -2,8 +2,9 @@
     The admin screens' layout: the kit's page shell with a menu down the side on a desktop, folded into a
     top bar on a phone (docs/design.md section 13). The menu is $menu, which the service providers feed
     (App\Support\Admin\AdminMenu); a screen never edits this file to add itself. The brand is the
-    organization's name as the API answers it (OPS-9), and under the menu are the way to the server's own
-    security page (SEC-2) and the sign-out form.
+    organization's name as the API answers it (OPS-9), and under the menu are the way to the portal's
+    security pages (SEC-2, POR-16) and the sign-out form. The dialog that confirms it is you is drawn
+    by the page shell it stands on (x-layouts.page).
 --}}
 @props(['title', 'scripts' => null])
 @inject('organization', 'App\Services\Admin\OrganizationTime')

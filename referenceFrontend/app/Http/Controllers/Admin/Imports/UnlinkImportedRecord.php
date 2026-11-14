@@ -24,7 +24,7 @@ final readonly class UnlinkImportedRecord
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles the call, round the sign-in pages for a proof.
+     * @param  IntegrationScreenAnswers  $answers  Settles the call, with the dialog for a proof.
      * @param  UrlGenerator  $urls  The run's page.
      */
     public function __construct(

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Contracts\SignInStore;
-use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 
 /**
@@ -23,6 +22,9 @@ final class MemorySignInStore implements SignInStore
     /** How many times a renewal was kept. */
     public int $renewals = 0;
 
+    /** The path kept to go on to once a second factor is set up; null for none. */
+    public ?string $afterSetUp = null;
+
     /** Whether a token was held at any moment, as a request's would be. */
     private bool $held = false;
 
@@ -34,42 +36,45 @@ final class MemorySignInStore implements SignInStore
 
     /**
      * @param  ?TokenGrant  $grant  The token held from the start; null for nobody signed in.
-     * @param  ?PendingSignIn  $pending  A sign-in started before the test; null for none.
+     * @param  ?string  $returnTo  The path kept to go to once signed in; null for none.
      */
     public function __construct(
         private ?TokenGrant $grant = null,
-        private ?PendingSignIn $pending = null,
+        public ?string $returnTo = null,
     ) {}
 
     /**
-     * Keep a started sign-in.
+     * Keep the path to go to once signed in.
      *
-     * @param  PendingSignIn  $pending  The sign-in.
+     * @param  string  $path  The path.
      */
     #[\Override]
-    public function keepPending(PendingSignIn $pending): void
+    public function keepReturnTo(string $path): void
     {
-        $this->pending = $pending;
+        $this->returnTo = $path;
     }
 
     /**
-     * Take the started sign-in.
+     * Take the path to go to once signed in.
      */
     #[\Override]
-    public function takePending(): ?PendingSignIn
+    public function takeReturnTo(): ?string
     {
-        $pending = $this->pending;
-        $this->pending = null;
+        $path = $this->returnTo;
+        $this->returnTo = null;
 
-        return $pending;
+        return $path;
     }
 
     /**
-     * The started sign-in, left in place.
+     * Keep the path to go on to once a second factor is set up.
+     *
+     * @param  string  $path  The path.
      */
-    public function pending(): ?PendingSignIn
+    #[\Override]
+    public function keepAfterSetUp(string $path): void
     {
-        return $this->pending;
+        $this->afterSetUp = $path;
     }
 
     /**
@@ -166,7 +171,8 @@ final class MemorySignInStore implements SignInStore
     {
         $this->signOuts++;
         $this->grant = null;
-        $this->pending = null;
+        $this->returnTo = null;
+        $this->afterSetUp = null;
         $this->renewalUnansweredAt = null;
     }
 

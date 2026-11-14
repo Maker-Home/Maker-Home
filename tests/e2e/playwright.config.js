@@ -5,8 +5,9 @@
 // The projects follow the faces and their screens, each in its own folder: public on a desktop and on a
 // phone 360 pixels wide (two Playwright projects over the one folder, which `mh test e2e public` runs
 // together), portal on a phone with touch, admin on a desktop, tablet on a tablet, stage, the stage's
-// own checks of the server, and signIn, the server's own sign-in pages on a desktop. Every project runs in
-// Chromium.
+// own checks of the server, and signIn, signing in on a desktop: on the frontend's own pages, in its
+// dialog that confirms it is you, and on the server's own pages as a client that is not first-party uses
+// them. Every project runs in Chromium.
 //
 // The specs share one database, so they run one at a time, and a hang fails fast at ten seconds. A
 // failed test keeps a screenshot and a trace; the run keeps its HTML report, which the front moves to

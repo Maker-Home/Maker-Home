@@ -15,6 +15,7 @@ use App\Enums\SecondFactor\SecondFactorKind;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\SignIn\SignInSession;
+use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignIn\ClientService;
 use App\Services\SignInPages\DevelopmentSignIns;
 use App\Services\SignInPages\PasswordProofs;
@@ -72,6 +73,7 @@ final readonly class AgainFlows
      * @param  SignInAddresses  $signInAddresses  What a wrong password counts against.
      * @param  SignInSessions  $sessions  Records the development sign-in again.
      * @param  ClockInterface  $clock  The time now.
+     * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong answers still runs.
      */
     public function __construct(
         private SecondFactorPagesStep $step,
@@ -85,6 +87,7 @@ final readonly class AgainFlows
         private SignInAddresses $signInAddresses,
         private SignInSessions $sessions,
         private ClockInterface $clock,
+        private WrongAnswers $wrongAnswers,
     ) {}
 
     /**
@@ -174,7 +177,7 @@ final readonly class AgainFlows
         [$session, $back] = $gate;
         $checked = $this->step->check($session, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return AgainOutcome::back($checked, SecondFactorPagesAddresses::AGAIN);
+            return AgainOutcome::back($checked, SecondFactorPagesAddresses::AGAIN, $this->wrongAnswers->waitOf($checked, $session->person, $session));
         }
         $this->takeWayBack($request, $session);
         SetUpReturn::forget($request->session());

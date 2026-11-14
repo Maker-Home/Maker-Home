@@ -6,6 +6,7 @@ namespace Tests\Feature\FrontendProof;
 
 use App\Enums\SignIn\SignInFactor;
 use App\Models\SignIn\FreshProof;
+use App\Services\SecondFactor\WrongAnswers;
 
 /**
  * The frontendProof tag's operations as a first-party frontend's dialog calls them (docs/design.md SEC-59,
@@ -135,6 +136,30 @@ final class FreshProofOperationsTest extends FrontendProofTestCase
         $given->assertStatus(204);
         $this->assertSame($before, $browser['handle'], 'A proof given with a second factor keeps the handle.');
         $this->assertSame(SignInFactor::AuthenticatorCode, $this->proof($proofId)->given_with, 'A recovery code stands in for the app it is the fallback of.');
+    }
+
+    public function test_a_wait_after_too_many_wrong_second_factor_answers_says_its_seconds_and_the_proof_is_given_once_they_are_past(): void
+    {
+        $this->freezeTime();
+        $browser = $this->browser(secondFactor: true);
+        $codes = $this->recoveryCodes($browser['person']);
+        $proofId = (string) $this->begin($browser)->json('id');
+        $path = "/frontendProofs/{$proofId}/answers";
+
+        $first = $this->dialog($browser, $path, ['way' => 'recoveryCode', 'answer' => 'aaaaa-aaaaa-aaaaa-aaaaa']);
+        $held = $first;
+        for ($guess = 1; $guess < 12 && $held->getStatusCode() !== 429; $guess++) {
+            $held = $this->dialog($browser, $path, ['way' => 'recoveryCode', 'answer' => 'aaaaa-aaaaa-aaaaa-aaaaa']);
+        }
+        $this->travel(WrongAnswers::FIRST_WAIT_SECONDS + 1)->seconds();
+        $given = $this->dialog($browser, $path, ['way' => 'recoveryCode', 'answer' => $codes[0]]);
+
+        $first->assertStatus(400);
+        $this->assertNull($first->headers->get('Retry-After'), 'A wrong answer that was checked carries no wait.');
+        $held->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertSame((string) WrongAnswers::FIRST_WAIT_SECONDS, $held->headers->get('Retry-After'));
+        $given->assertStatus(204);
+        $this->assertNotNull($this->proof($proofId)->given_at);
     }
 
     public function test_another_persons_proof_is_not_found_and_an_unknown_one_alike_and_nothing_is_given(): void

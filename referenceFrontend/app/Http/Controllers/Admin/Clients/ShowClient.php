@@ -56,7 +56,7 @@ final readonly class ShowClient
         return new Response($this->views->make('admin.clients.show', [
             'client' => $client,
             'ownClient' => $token instanceof CurrentToken && $token->clientId === $client->id,
-            'ownAddresses' => [$this->urls->route('signIn.return'), $this->urls->route('freshProof.return')],
+            'ownAddresses' => [$this->urls->route('signIn.return')],
         ])->render());
     }
 }

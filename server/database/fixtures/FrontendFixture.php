@@ -50,6 +50,10 @@ use App\Support\SignIn\FrontendReturnAddresses;
  * made before keys could carry the mark is revoked when the samples are loaded, since its text is known
  * to everyone and it could never pass on a sign-in; the frontend's container is given the new text.
  *
+ * Beside it, another client that is not first-party ({@see otherClient()}): registered with a return
+ * address of the caller's choosing and no key, so a spec can play a client that sends people to the
+ * server's own sign-in pages and exchanges the code it is given with its own secret (API-8, API-14).
+ *
  * The development values are the ones `compose.override.yml` gives the frontend's container, and a test
  * holds the two to each other. The caller sets who is acting, as with {@see PersonFixture}.
  */
@@ -75,6 +79,9 @@ final readonly class FrontendFixture
 
     /** The name the frontend's client and key are given. */
     private const string NAME = 'Reference frontend';
+
+    /** The name another client is given. */
+    private const string OTHER_CLIENT_NAME = 'Another client';
 
     /**
      * @param  ClientService  $clients  Registers the client.
@@ -153,6 +160,20 @@ final readonly class FrontendFixture
         }
 
         return ['client' => $client, 'integrationKey' => $key];
+    }
+
+    /**
+     * A client that is not first-party, with one return address and no key: it signs people in only by
+     * sending them to the server's own pages, and its secret is answered once, as registering it does.
+     *
+     * @param  string  $returnAddress  The exact address its sign-in comes back to.
+     * @return array{client: Client, secret: string, returnAddress: string}
+     */
+    public function otherClient(string $returnAddress): array
+    {
+        $registered = $this->clients->register(self::OTHER_CLIENT_NAME, [$returnAddress]);
+
+        return ['client' => $registered->client, 'secret' => $registered->secret, 'returnAddress' => $returnAddress];
     }
 
     /**

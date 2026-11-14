@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\Support\LocalPath;
+
 /**
- * A form or a page that waits while the person is on the server's sign-in pages (docs/design.md SEC-59,
- * SEC-21): for a fresh proof, or for the second factor again. It is kept in the frontend's session store
- * so it can be sent or opened again once they come back. It holds what the person typed and nothing the
- * API answered, and it is never written into a page: a typed secret stays on the frontend's own server.
- * It names the person who sent it, and is offered to nobody else (SEC-19). It carries the trips the same
- * form or page already made before this one, so a call refused again for one of them is shown refused and
- * never sent round again, while the other kind is still sent round once (R127).
+ * A form or a page that waits while the person answers the dialog that confirms it is them
+ * (docs/design.md SEC-59, SEC-21): for a fresh proof, or for the second factor again. It is kept in the
+ * frontend's session store, on its own server, so the form is sent, or the page opened again, in the
+ * same request that gives the answer. It holds what the person typed and the proof's id, and it is never
+ * written into a page. It never holds a sign-in secret: a form that takes one asks its proof on its own
+ * page (App\Services\Admin\FreshProofs). It names the person who sent it, and is sent for nobody else
+ * (SEC-19). It carries the dialogs the same form or page already went through before this one, so a call
+ * refused again for one of them is shown refused and never asked again, while the other kind is still
+ * asked once (R127).
  */
 final readonly class PendingProof
 {
@@ -21,25 +25,26 @@ final readonly class PendingProof
      * @param  string  $path  The frontend's path the form was sent to, or the page's.
      * @param  array<array-key, mixed>  $input  The form's fields as sent, without the forgery secret and the
      *                                          method; a page's query.
-     * @param  string  $proofAddress  The server's page where the person gives the proof or the second factor.
-     * @param  ?int  $expiresAt  When it stops waiting, as a Unix time: when the API stops holding the
-     *                           request for the proof open, or a while after the second factor was asked;
-     *                           null when nothing named an end.
-     * @param  ?string  $from  The frontend's page the form was sent from, its path and query, which a refusal
-     *                         of the second sending goes back to; null when the browser did not say.
+     * @param  ?string  $proofId  The fresh proof's id, as `beginFreshProof` answered it; null while the second
+     *                            factor is waited for.
+     * @param  ?int  $expiresAt  When it stops waiting, as a Unix time: when the proof can no longer be given,
+     *                           or a while after the second factor was asked; null when nothing named an end.
+     * @param  ?string  $from  The frontend's page the form was sent from, its path and query, where the dialog
+     *                         is drawn and a refusal of the sending goes back to; null when the browser did
+     *                         not say.
      * @param  array<string, string>  $pathParameters  The operation's path parameters, by name, which name
      *                                                 the record a fresh proof is for.
      * @param  ?string  $personId  Who sent it, as the API named the token's person; null when that was
-     *                             not read, and then it is offered to nobody.
+     *                             not read, and then it is sent for nobody.
      * @param  ProofKind  $kind  What it waits for.
-     * @param  list<ProofKind>  $madeBefore  The trips the same form or page already made before this one.
+     * @param  list<ProofKind>  $madeBefore  The dialogs the same form or page already went through before this one.
      */
     public function __construct(
         public string $operationId,
         public string $method,
         public string $path,
         public array $input,
-        public string $proofAddress,
+        public ?string $proofId = null,
         public ?int $expiresAt = null,
         public ?string $from = null,
         public array $pathParameters = [],
@@ -49,7 +54,7 @@ final readonly class PendingProof
     ) {}
 
     /**
-     * The trips it will have made once the person comes back: those before it, and its own.
+     * The dialogs it will have gone through once it is answered: those before it, and its own.
      *
      * @return list<ProofKind>
      */
@@ -59,9 +64,30 @@ final readonly class PendingProof
     }
 
     /**
+     * The same form or page, waiting for another proof or the second factor.
+     *
+     * @param  ProofKind  $kind  What it now waits for.
+     * @param  ?string  $proofId  The proof's id; null for the second factor.
+     * @param  ?int  $expiresAt  When it stops waiting, as a Unix time.
+     * @param  list<ProofKind>  $madeBefore  The dialogs it already went through.
+     */
+    public function waitingFor(ProofKind $kind, ?string $proofId, ?int $expiresAt, array $madeBefore): self
+    {
+        return new self($this->operationId, $this->method, $this->path, $this->input, $proofId, $expiresAt, $this->from, $this->pathParameters, $this->personId, $kind, $madeBefore);
+    }
+
+    /**
+     * Whether it is a page that only reads, opened again once the dialog is answered, and not a form.
+     */
+    public function isPage(): bool
+    {
+        return $this->method === 'GET';
+    }
+
+    /**
      * The pending proof as the session store keeps it.
      *
-     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofAddress: string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, kind: string, madeBefore: list<string>}
+     * @return array{operationId: string, method: string, path: string, input: array<array-key, mixed>, proofId: ?string, expiresAt: ?int, from: ?string, pathParameters: array<string, string>, personId: ?string, kind: string, madeBefore: list<string>}
      */
     public function toArray(): array
     {
@@ -70,7 +96,7 @@ final readonly class PendingProof
             'method' => $this->method,
             'path' => $this->path,
             'input' => $this->input,
-            'proofAddress' => $this->proofAddress,
+            'proofId' => $this->proofId,
             'expiresAt' => $this->expiresAt,
             'from' => $this->from,
             'pathParameters' => $this->pathParameters,
@@ -81,8 +107,8 @@ final readonly class PendingProof
     }
 
     /**
-     * Whether it waits no more: the API has stopped holding the request for the proof open, or the time
-     * a second factor is waited for has passed.
+     * Whether it waits no more: the proof can no longer be given, or the time a second factor is waited
+     * for has passed.
      *
      * @param  int  $now  The moment, as a Unix time.
      */
@@ -92,7 +118,7 @@ final readonly class PendingProof
     }
 
     /**
-     * Whether it may be offered to a person: only to the one who sent it.
+     * Whether it may be sent for a person: only for the one who sent it.
      *
      * @param  ?string  $personId  The person signed in now; null when that is not known.
      */
@@ -121,13 +147,13 @@ final readonly class PendingProof
         $method = $stored['method'] ?? null;
         $path = $stored['path'] ?? null;
         $input = $stored['input'] ?? null;
-        $proofAddress = $stored['proofAddress'] ?? null;
+        $proofId = $stored['proofId'] ?? null;
         $expiresAt = $stored['expiresAt'] ?? null;
         $from = $stored['from'] ?? null;
         $personId = $stored['personId'] ?? null;
         $kind = ProofKind::tryFrom(is_string($stored['kind'] ?? null) ? $stored['kind'] : ProofKind::FreshProof->value);
-        if (! is_string($operationId) || ! is_string($method) || ! is_string($path) || ! is_array($input) || ! is_string($proofAddress)
-            || ! ($expiresAt === null || is_int($expiresAt)) || ! self::isLocalPath($path) || ! ($from === null || (is_string($from) && self::isLocalPath($from)))
+        if (! is_string($operationId) || ! is_string($method) || ! is_string($path) || ! is_array($input) || ! ($proofId === null || is_string($proofId))
+            || ! ($expiresAt === null || is_int($expiresAt)) || ! LocalPath::is($path) || ! ($from === null || (is_string($from) && LocalPath::is($from)))
             || ! ($personId === null || is_string($personId)) || $kind === null) {
             return null;
         }
@@ -146,16 +172,6 @@ final readonly class PendingProof
             }
         }
 
-        return new self($operationId, $method, $path, $input, $proofAddress, $expiresAt, $from, $pathParameters, $personId, $kind, $madeBefore);
-    }
-
-    /**
-     * Whether an address is a path on the frontend's own host, and not one that leads to another.
-     *
-     * @param  string  $address  The address.
-     */
-    private static function isLocalPath(string $address): bool
-    {
-        return str_starts_with($address, '/') && ! str_starts_with($address, '//');
+        return new self($operationId, $method, $path, $input, $proofId, $expiresAt, $from, $pathParameters, $personId, $kind, $madeBefore);
     }
 }

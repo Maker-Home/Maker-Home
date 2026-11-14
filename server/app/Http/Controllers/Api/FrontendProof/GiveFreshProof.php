@@ -79,25 +79,30 @@ final readonly class GiveFreshProof
         }
         $refusal = $outcome->answer instanceof Refusal ? $outcome->answer : throw new \LogicException('Giving a proof answers it given or refused.');
 
-        return $this->asSent($request, $freshProofId, $refusal);
+        return $this->asSent($request, $freshProofId, $refusal, $outcome->waitSeconds);
     }
 
     /**
      * The refusal as this operation's input names its fields: a wrong password, code, recovery code or
-     * passkey answer under `answer`, the password in use under its own name; and a wait after wrong
-     * passwords with its seconds.
+     * passkey answer under `answer`, the password in use under its own name; and a wait, after wrong
+     * passwords or after wrong second-factor answers, with its seconds.
      *
      * @param  GiveFreshProofRequest  $request  The request.
      * @param  AskedProof  $asked  The proof.
      * @param  Refusal  $refusal  The flow's refusal.
+     * @param  int  $secondFactorWait  The seconds a wait after wrong second-factor answers still runs, as
+     *                                 the flow carried them; nought for any other refusal.
      */
-    private function asSent(GiveFreshProofRequest $request, AskedProof $asked, Refusal $refusal): RefusalResponse|Refusal
+    private function asSent(GiveFreshProofRequest $request, AskedProof $asked, Refusal $refusal, int $secondFactorWait): RefusalResponse|Refusal
     {
         $fields = [];
         foreach ($refusal->fields as $field => $words) {
             $fields[$field === ProofGiving::PASSWORD_IN_USE_FIELD ? $field : 'answer'] = $words;
         }
         $named = new Refusal($refusal->code, $refusal->message, $refusal->devMessage, $fields, $refusal->permission);
+        if ($secondFactorWait > 0) {
+            return new RefusalResponse($named, ['Retry-After' => (string) $secondFactorWait]);
+        }
         $person = $refusal->code === RefusalCode::OverLimit && $this->heldPassword($request, $refusal) ? $this->accounts->ofProof($asked->proof) : null;
         if ($person === null) {
             return $named;

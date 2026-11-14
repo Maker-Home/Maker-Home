@@ -129,3 +129,26 @@ p a:not(.btn) {
 [data-bs-theme="light"] .pagination {
     --tblr-pagination-disabled-color: #5b6270;
 }
+
+/*
+ * The dialog that confirms it is you. The server draws it open, so without script it is a box at the
+ * top of the page, above what it covers; the dialog's script opens it as a modal, over a dimmed page.
+ * Its card is the kit's modal content, and it is never wider than a phone's screen at 360 pixels.
+ */
+dialog.mh-confirm {
+    width: min(34rem, calc(100vw - 2rem));
+    max-height: calc(100vh - 2rem);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+}
+
+dialog.mh-confirm:not(:modal) {
+    position: relative;
+    margin: 1rem auto;
+}
+
+dialog.mh-confirm::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+}

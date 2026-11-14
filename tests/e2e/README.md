@@ -31,6 +31,7 @@ What a run leaves, for a person to read and for no run to read back: the last ru
 | `admin/` | `admin` | A desktop |
 | `tablet/` | `tablet` | A tablet, with touch |
 | `stage/` | `stage` | The server's own smoke and the fixture address, with no page |
+| `signIn/` | `signIn` | A desktop: signing in on the frontend's own pages and its dialog, and the server's own sign-in pages |
 | `helpers/` | | What every spec uses |
 
 ## Writing a spec

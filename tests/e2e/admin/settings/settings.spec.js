@@ -159,7 +159,7 @@ test('a value saved as a secret is never shown, its field left empty keeps it, a
 
     await page.getByRole('button', { name: 'Save the value' }).click();
     await expect(page.getByTestId('refusal')).toContainText('Nothing was changed: the secret keeps its value.');
-    await expect(page.getByTestId('giveProof')).toHaveCount(0);
+    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     await expect(page.getByTestId('settingNow')).toContainText('Secret, set');
 
     await page.getByRole('button', { name: 'Put it back to its default' }).click();

@@ -4,7 +4,9 @@
     ($maker, the key's madeBy, null where the API does not let the caller see their name), its recent
     unusual uses, the form that changes it and replacing it, offered only while it works, and revoking it
     while it is not revoked, behind dialogs that say what happens. Where the key is this site's own
-    ($ownKey), the page and both dialogs say what stops.
+    ($ownKey), the page and both dialogs say what stops. A key that signs people in says so, with the
+    client it serves ($clientName, null where the caller may not list it), and where it is this site's own
+    the revoke dialog names the command that makes its replacement for that client.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -68,6 +70,13 @@
                             @endif
                             @if ($key->readsPersonalData)
                                 <span class="badge bg-warning-lt" data-testid="keyReadsPersonalData">Reads personal data</span>
+                            @endif
+                        </dd>
+                        <dt class="col-5">Signs people in</dt>
+                        <dd class="col-7" data-testid="keySignIn">
+                            <x-admin.key-client :key="$key" :name="$clientName" none="No" />
+                            @if ($key->firstParty)
+                                <div class="text-secondary" data-testid="keySignInHint">The frontend that holds this key shows its own sign-in pages and sees every password, code and link typed there. A key's client is set when it is made: a key for another client is a new key.</div>
                             @endif
                         </dd>
                         <dt class="col-5">Permissions</dt>
@@ -166,7 +175,9 @@
                         </div>
                         <div class="modal-body">
                             <p @class(['mb-0' => ! $ownKey])>The key stops working at once, for good. It stays listed as revoked. You may be asked to prove it is you again.</p>
-                            @if ($ownKey)
+                            @if ($ownKey && $key->firstParty && $key->clientId !== null)
+                                <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is this site's own key, and nobody can sign in to this site without it. Revoking it stops every page of this site at once, for you and everyone else, and the site stays down until a system admin runs <code>mh client add-key --client={{ $key->clientId }} --for=&lt;their person id&gt; --own-sign-in-pages</code> on the server and puts the new key into this site's environment.</p>
+                            @elseif ($ownKey)
                                 <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is this site's own key. Revoking it stops every page of this site at once, for you and everyone else, and the site stays down until a system admin runs <code>mh client add --frontend-key</code> on the server and puts the new key into this site's environment.</p>
                             @endif
                         </div>

@@ -13,35 +13,20 @@ final class PendingSignInTest extends TestCase
     public function test_the_challenge_is_the_base64url_of_the_secrets_sha_256_as_rfc_7636_gives_it(): void
     {
         // RFC 7636, appendix B.
-        $pending = new PendingSignIn('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk', 'state', '/');
+        $pending = new PendingSignIn('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk');
 
         $this->assertSame('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM', $pending->challenge());
     }
 
-    public function test_a_new_one_has_a_secret_of_43_characters_and_a_different_state(): void
+    public function test_a_new_one_has_a_secret_of_43_characters_and_two_are_never_the_same(): void
     {
-        $pending = PendingSignIn::start(new FixedRandomSource, '/portal');
+        $random = new FixedRandomSource;
 
-        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', $pending->verifier);
-        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', $pending->state);
-        $this->assertNotSame($pending->verifier, $pending->state);
-        $this->assertSame('/portal', $pending->returnTo);
-    }
+        $first = PendingSignIn::start($random);
+        $second = PendingSignIn::start($random);
 
-    public function test_only_its_own_state_matches(): void
-    {
-        $pending = PendingSignIn::start(new FixedRandomSource, '/');
-
-        $this->assertTrue($pending->matches($pending->state));
-        $this->assertFalse($pending->matches($pending->state.'x'));
-        $this->assertFalse($pending->matches(''));
-    }
-
-    public function test_it_goes_into_the_session_store_and_comes_back_the_same(): void
-    {
-        $pending = PendingSignIn::start(new FixedRandomSource, '/admin');
-
-        $this->assertEquals($pending, PendingSignIn::fromStored($pending->toArray()));
-        $this->assertNull(PendingSignIn::fromStored(['verifier' => 'v', 'state' => 's']));
+        $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', $first->verifier);
+        $this->assertNotSame($first->verifier, $second->verifier);
+        $this->assertNotSame($first->verifier, $first->challenge(), 'Only the fingerprint is sent with the ask for a code.');
     }
 }

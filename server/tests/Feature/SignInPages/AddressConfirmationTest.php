@@ -6,11 +6,16 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
+use App\Contracts\SignIn\SignInSessions;
+use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Support\SignInPages\SignInPagesNotices;
+use Database\Fixtures\CallerFixture;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 
 /**
@@ -62,6 +67,30 @@ final class AddressConfirmationTest extends SignInPagesTestCase
         $this->assertSame('/signIn/addressConfirmed', $this->pathOf($confirmed));
         $this->assertSame($old, $this->addressOf($person));
         $this->assertSame($taken, $this->addressOf($other));
+    }
+
+    public function test_a_persons_own_ask_is_kept_in_a_transaction_of_its_own_and_is_part_of_one_it_is_asked_in(): void
+    {
+        $person = $this->people->withSignIn();
+        $session = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $requests = $this->app->make(SignInAddressRequests::class);
+        $begun = 0;
+        Event::listen(TransactionBeginning::class, static function () use (&$begun): void {
+            $begun++;
+        });
+
+        $requests->askOwn($person, 'own-'.Str::lower(Str::random(8)).'@example.org', $session);
+        $alone = $begun;
+        try {
+            DB::transaction(function () use ($requests, $person, $session): void {
+                $requests->askOwn($person, 'own-rolled-back-'.Str::lower(Str::random(8)).'@example.org', $session);
+                throw new \RuntimeException('The operation failed after asking.');
+            });
+        } catch (\RuntimeException) {
+        }
+
+        $this->assertSame(1, $alone, 'Asked with no transaction open, the ask opens its own.');
+        $this->assertSame(1, $this->waitingJobs(), 'The ask kept alone sends its link; the one rolled back with the transaction it was asked in sends nothing.');
     }
 
     public function test_a_request_rolled_back_with_its_check_sends_nothing(): void

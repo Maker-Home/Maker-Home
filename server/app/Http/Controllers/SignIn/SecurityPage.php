@@ -26,7 +26,6 @@ use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -66,7 +65,6 @@ final readonly class SecurityPage extends SignInPageController
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
-     * @param  ConnectionInterface  $database  The transaction a request for a new address is kept in.
      * @param  SignIns  $signIns  The browser's sign-in.
      * @param  Passwords  $passwords  Judges new passwords.
      * @param  SecurityProofs  $proofs  Whether the browser has proven for a change.
@@ -82,7 +80,6 @@ final readonly class SecurityPage extends SignInPageController
     public function __construct(
         Factory $views,
         Redirector $redirect,
-        private ConnectionInterface $database,
         private SignIns $signIns,
         private Passwords $passwords,
         private SecurityProofs $proofs,
@@ -184,9 +181,7 @@ final readonly class SecurityPage extends SignInPageController
             return $refused;
         }
         $address = $form->address();
-        $this->database->transaction(function () use ($person, $address, $session): void {
-            $this->addressRequests->askOwn($person, $address, $session);
-        });
+        $this->addressRequests->askOwn($person, $address, $session);
         $form->session()->flash('status', 'A link has been sent to the new address. Your sign-in address changes once it is opened there.');
 
         return $this->onTo(SignInPagesAddresses::SECURITY);

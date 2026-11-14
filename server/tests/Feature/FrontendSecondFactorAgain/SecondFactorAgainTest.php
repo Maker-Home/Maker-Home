@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSecondFactorAgain;
 
 use App\Contracts\Permissions\SystemAdmins;
+use App\Services\SecondFactor\WrongAnswers;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SecondFactorPages\SecondPress;
 
@@ -75,6 +76,26 @@ final class SecondFactorAgainTest extends AgainTestCase
         $waits->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertStringContainsString('Too many wrong answers', (string) $waits->json('error.message'));
         $this->callOperation('GET', self::ROLES, headers: $browser['headers'])->assertStatus(403);
+    }
+
+    public function test_a_wait_after_too_many_wrong_answers_says_its_seconds_and_a_right_answer_is_given_once_they_are_past(): void
+    {
+        $this->freezeTime();
+        $this->settings->set(SecondFactorSettings::WRONG_ANSWERS_BEFORE_WAITING, 1);
+        $browser = $this->signedInWithApp(roleHolder: true);
+        $this->idleUntilPowersPause();
+
+        $this->give($browser, ['way' => 'recoveryCode', 'answer' => 'aaaaa-aaaaa-aaaaa-aaaaa'])->assertStatus(400);
+        $claims = $this->give($browser, ['way' => 'recoveryCode', 'answer' => 'aaaaa-aaaaa-aaaaa-aaaaa']);
+        $waits = $this->give($browser, ['way' => 'recoveryCode', 'answer' => $browser['recoveryCodes'][0]]);
+        $this->travel(WrongAnswers::FIRST_WAIT_SECONDS + 1)->seconds();
+        $given = $this->give($browser, ['way' => 'recoveryCode', 'answer' => $browser['recoveryCodes'][0]]);
+
+        $claims->assertStatus(400);
+        $this->assertNull($claims->headers->get('Retry-After'), 'A wrong answer that was checked carries no wait.');
+        $waits->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertSame((string) WrongAnswers::FIRST_WAIT_SECONDS, $waits->headers->get('Retry-After'));
+        $given->assertStatus(204);
     }
 
     public function test_a_right_answer_sent_twice_within_seconds_is_one_answer(): void

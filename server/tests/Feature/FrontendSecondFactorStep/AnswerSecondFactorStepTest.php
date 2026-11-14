@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSecondFactorStep;
 
+use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignInPages\Passwords;
 use App\Support\Refusal;
 use App\Support\SignIn\IssuedSignInCode;
@@ -79,6 +80,38 @@ final class AnswerSecondFactorStepTest extends FrontendSecondFactorStepTestCase
         $last->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->answer($handle, 'authenticatorCode', $this->nextCode($made['secret']))->assertStatus(429);
         $this->assertSame([], $this->sessionsOf($made['person']));
+    }
+
+    public function test_a_wait_after_too_many_wrong_answers_says_its_seconds_and_a_right_answer_passes_once_they_are_past(): void
+    {
+        $this->freezeTime();
+        $made = $this->withAuthenticator();
+        $handle = $this->passwordGiven($made['person']);
+
+        $last = $this->answer($handle, 'recoveryCode', 'not-a-recovery-code');
+        for ($guess = 1; $guess < 12 && $last->getStatusCode() !== 429; $guess++) {
+            $last = $this->answer($handle, 'recoveryCode', 'not-a-recovery-code');
+        }
+        $last->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertSame((string) WrongAnswers::FIRST_WAIT_SECONDS, $last->headers->get('Retry-After'), 'The first wait is a minute, and the answer says so in seconds.');
+        $this->travel(WrongAnswers::FIRST_WAIT_SECONDS - 1)->seconds();
+        $still = $this->answer($handle, 'recoveryCode', $made['recoveryCodes'][0]);
+        $this->travel(2)->seconds();
+        $passed = $this->answer($handle, 'recoveryCode', $made['recoveryCodes'][0]);
+
+        $still->assertStatus(429);
+        $this->assertSame('1', $still->headers->get('Retry-After'), 'The seconds are what is left of the wait.');
+        $passed->assertStatus(200)->assertJsonPath('state', 'signedIn');
+    }
+
+    public function test_a_wrong_answer_that_was_checked_carries_no_wait(): void
+    {
+        $made = $this->withAuthenticator();
+
+        $wrong = $this->answer($this->passwordGiven($made['person']), 'recoveryCode', 'not-a-recovery-code');
+
+        $wrong->assertStatus(400);
+        $this->assertNull($wrong->headers->get('Retry-After'));
     }
 
     public function test_a_right_recovery_code_signs_the_browser_in_and_is_used_up(): void

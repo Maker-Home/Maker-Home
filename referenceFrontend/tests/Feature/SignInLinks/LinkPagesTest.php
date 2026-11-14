@@ -1,0 +1,405 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SignInLinks;
+
+use App\ApiClient\ApiTransport;
+use App\Http\Middleware\ContentSecurityHeaders;
+use App\Services\Api\BrowserHandle;
+use App\Services\SignIn\LinkPages;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\MemoryLogger;
+use Tests\Support\ScriptedApi;
+use Tests\TestCase;
+
+/**
+ * The pages of an emailed link, through the frontend's whole layer with the API scripted as the contract
+ * answers (docs/design.md SEC-16, SEC-20, SEC-32, D199): the landing that opens a link and goes on at
+ * once, the press, the new password, the request for a reset link or a sign-in link, and the two pages of
+ * one sentence. Each page sends what was typed and shows what the server answered, and decides nothing.
+ */
+final class LinkPagesTest extends TestCase
+{
+    /** A link's secret, as it arrives in the landing's query. */
+    private const string SECRET = 'aLinksSecretOfTheShapeTheServerSends0123';
+
+    /** A typed password. */
+    private const string PASSWORD = 'a typed password of some length';
+
+    /** The handle an answer gives. */
+    private const string HANDLE = 'aBrowserHandleOfFortyLettersAndDigits123';
+
+    /** The operations' paths. */
+    private const string OPEN = '/api/v1/frontendSignIns/openedLinks';
+
+    private const string PRESS = '/api/v1/frontendSignIns/linkPresses';
+
+    private const string NEW_PASSWORD = '/api/v1/frontendSignIns/newPasswords';
+
+    private const string LINK_REQUEST = '/api/v1/frontendSignIns/linkRequests';
+
+    /** The API, scripted. */
+    private ScriptedApi $api;
+
+    public function test_a_sign_in_link_is_opened_with_its_secret_in_the_body_and_the_browser_goes_on_at_once_to_an_address_without_it(): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened('signIn'));
+
+        $landing = $this->get('/signIn/link?secret='.self::SECRET);
+
+        $landing->assertStatus(303)->assertRedirect('/signIn/emailedLink');
+        $this->assertStringNotContainsString(self::SECRET, (string) $landing->headers->get('Location'));
+        $landing->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->assertStringContainsString('no-store', (string) $landing->headers->get('Cache-Control'));
+        $call = $this->api->callsTo('POST', self::OPEN)[0];
+        $this->assertSame(['secret' => self::SECRET], $call['body']);
+        $this->assertSame([], $call['query']);
+        $this->assertArrayHasKey(ApiTransport::FIRST_PARTY, $call['headers']);
+        $this->assertArrayHasKey(ApiTransport::KEY_ONLY, $call['headers']);
+    }
+
+    public function test_the_press_page_says_whose_sign_in_it_is_and_whose_it_replaces(): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened('signIn', ['replaces' => 'Another Person']));
+        $this->get('/signIn/link?secret='.self::SECRET);
+
+        $page = $this->get('/signIn/emailedLink');
+
+        $page->assertOk();
+        $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
+        $page->assertSee('data-testid="linkFor"', false)->assertSee('This link signs in Sample Member, member@example.org.');
+        $page->assertSee('data-testid="linkReplaces"', false)->assertSee('This browser is signed in as Another Person.');
+        $page->assertSee('action="/signIn/emailedLink"', false)->assertSee('>Sign in</button>', false);
+        $this->assertSame(1, count($this->api->calls), 'Drawing the page asks nothing and presses nothing.');
+    }
+
+    public function test_the_press_page_says_nothing_of_a_replaced_sign_in_where_the_browser_has_none(): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened('signIn', ['signInAddress' => null]));
+        $this->get('/signIn/link?secret='.self::SECRET);
+
+        $page = $this->get('/signIn/emailedLink');
+
+        $page->assertOk()->assertSee('This link signs in Sample Member.')->assertDontSee('data-testid="linkReplaces"', false);
+    }
+
+    public function test_a_reset_link_goes_on_to_the_new_password_or_to_the_second_factor_first_as_the_server_answers(): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened('passwordReset'));
+        $this->get('/signIn/link?secret='.self::SECRET)->assertRedirect('/signIn/newPassword');
+
+        $this->api->answer('POST', self::OPEN, 200, self::opened('passwordReset', ['secondFactorFirst' => true]));
+        $this->get('/signIn/link?secret='.self::SECRET)->assertRedirect('/signIn/secondFactor?step=link');
+    }
+
+    public function test_a_landing_with_no_secret_asks_nothing_and_says_the_link_does_not_work(): void
+    {
+        $this->get('/signIn/link')->assertStatus(303)->assertRedirect('/signIn/linkNotWorking');
+
+        $this->assertSame([], $this->api->calls);
+    }
+
+    public function test_a_link_the_server_says_does_not_work_leads_to_the_one_page_that_says_so(): void
+    {
+        $this->api->answer('POST', self::OPEN, 422, A::refusal('linkNotWorking', 'This link does not work.'));
+
+        $this->get('/signIn/link?secret='.self::SECRET)->assertRedirect('/signIn/linkNotWorking');
+        $page = $this->get('/signIn/linkNotWorking');
+
+        $page->assertOk()->assertSee('data-testid="linkNotWorking"', false)->assertDontSee('data-testid="linkRefusal"', false);
+        $page->assertSee('href="/signIn/reset"', false);
+        $this->assertNull($this->app['session.store']->get(LinkPages::OPENED));
+    }
+
+    public function test_a_link_the_server_cannot_open_now_shows_its_words_in_place_of_the_sentence(): void
+    {
+        $this->api->answer('POST', self::OPEN, 429, A::refusal('overLimit', 'Too many tries. Wait a minute and open the link again.'));
+
+        $this->get('/signIn/link?secret='.self::SECRET)->assertRedirect('/signIn/linkNotWorking');
+        $page = $this->get('/signIn/linkNotWorking');
+
+        $page->assertSee('data-testid="linkRefusal"', false)->assertSee('Too many tries. Wait a minute and open the link again.');
+        $page->assertDontSee('data-testid="linkNotWorking"', false)->assertDontSee('A developer');
+    }
+
+    public function test_the_press_page_with_no_sign_in_link_opened_says_the_link_does_not_work(): void
+    {
+        $this->get('/signIn/emailedLink')->assertStatus(303)->assertRedirect('/signIn/linkNotWorking');
+
+        $this->api->answer('POST', self::OPEN, 200, self::opened('passwordReset'));
+        $this->get('/signIn/link?secret='.self::SECRET);
+        $this->get('/signIn/emailedLink')->assertRedirect('/signIn/linkNotWorking');
+    }
+
+    public function test_a_press_that_signs_in_goes_to_the_finish_keeps_the_new_handle_and_forgets_the_link(): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened('signIn'));
+        $this->get('/signIn/link?secret='.self::SECRET);
+        $this->api->answerWithHeaders('POST', self::PRESS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::HANDLE]);
+
+        $pressed = $this->post('/signIn/emailedLink');
+
+        $pressed->assertStatus(303)->assertRedirect('/signIn/finish');
+        $call = $this->api->callsTo('POST', self::PRESS)[0];
+        $this->assertNull($call['body']);
+        $this->assertArrayHasKey(ApiTransport::FIRST_PARTY, $call['headers']);
+        $cookie = $pressed->getCookie(BrowserHandle::COOKIE);
+        $this->assertInstanceOf(Cookie::class, $cookie);
+        $this->assertSame(self::HANDLE, $cookie->getValue());
+        $this->assertNull($this->app['session.store']->get(LinkPages::OPENED));
+    }
+
+    public function test_a_press_with_a_second_factor_to_give_goes_to_its_step_for_the_link(): void
+    {
+        $this->api->answer('POST', self::PRESS, 200, ['state' => 'secondFactorNeeded']);
+
+        $this->post('/signIn/emailedLink')->assertStatus(303)->assertRedirect('/signIn/secondFactor?step=link');
+    }
+
+    public function test_a_press_of_a_link_that_does_not_work_leads_to_the_page_that_says_so(): void
+    {
+        $this->api->answer('POST', self::PRESS, 422, A::refusal('linkNotWorking', 'This link does not work.'));
+
+        $this->post('/signIn/emailedLink')->assertRedirect('/signIn/linkNotWorking');
+    }
+
+    public function test_a_press_the_server_cannot_answer_now_comes_back_to_the_press_page_in_its_words(): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened('signIn'));
+        $this->get('/signIn/link?secret='.self::SECRET);
+        $this->api->answer('POST', self::PRESS, 503, A::refusal('unavailable', 'The member system cannot answer just now. Try again in a minute.'));
+
+        $this->post('/signIn/emailedLink')->assertRedirect('/signIn/emailedLink');
+        $page = $this->get('/signIn/emailedLink');
+
+        $page->assertOk()->assertSee('data-testid="linkRefusal"', false)->assertSee('The member system cannot answer just now. Try again in a minute.');
+        $page->assertSee('data-testid="linkFor"', false);
+    }
+
+    public function test_the_new_password_page_says_the_lengths_the_server_answered_and_draws_the_field_empty(): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened('passwordReset'));
+        $this->get('/signIn/link?secret='.self::SECRET);
+
+        $page = $this->get('/signIn/newPassword');
+
+        $page->assertOk();
+        $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
+        $page->assertSee('data-testid="newPasswordForm"', false)->assertSee('action="/signIn/newPassword"', false);
+        $page->assertSee('Use at least 15 characters. 20 or more is better.');
+        $page->assertSee('<label class="form-label" for="newPassword">New password</label>', false);
+        $page->assertSee('name="password" value=""', false)->assertSee('minlength="15"', false);
+        $page->assertSee('>Set password</button>', false);
+    }
+
+    public function test_the_new_password_page_with_no_link_kept_still_asks_and_leaves_the_judging_to_the_server(): void
+    {
+        $page = $this->get('/signIn/newPassword');
+
+        $page->assertOk()->assertSee('data-testid="newPasswordForm"', false)->assertDontSee('minlength', false)->assertDontSee('Use at least');
+    }
+
+    public function test_a_password_set_from_the_link_is_sent_once_in_the_body_and_signs_in(): void
+    {
+        $this->api->answerWithHeaders('POST', self::NEW_PASSWORD, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::HANDLE]);
+
+        $set = $this->post('/signIn/newPassword', ['password' => self::PASSWORD]);
+
+        $set->assertStatus(303)->assertRedirect('/signIn/finish');
+        $this->assertSame(['password' => self::PASSWORD], $this->api->callsTo('POST', self::NEW_PASSWORD)[0]['body']);
+        $cookie = $set->getCookie(BrowserHandle::COOKIE);
+        $this->assertInstanceOf(Cookie::class, $cookie);
+        $this->assertSame(self::HANDLE, $cookie->getValue());
+    }
+
+    public function test_a_password_set_with_the_second_factor_still_to_give_goes_to_its_step(): void
+    {
+        $this->api->answer('POST', self::NEW_PASSWORD, 200, ['state' => 'secondFactorNeeded']);
+
+        $this->post('/signIn/newPassword', ['password' => self::PASSWORD])->assertRedirect('/signIn/secondFactor?step=link');
+    }
+
+    public function test_a_password_the_account_does_not_take_comes_back_beside_the_field_with_the_field_empty(): void
+    {
+        $this->api->answer('POST', self::NEW_PASSWORD, 400, A::refusal('malformed', 'The password is not one the account takes.', ['password' => 'Use at least 15 characters.']));
+
+        $this->post('/signIn/newPassword', ['password' => self::PASSWORD])->assertStatus(303)->assertRedirect('/signIn/newPassword');
+        $page = $this->get('/signIn/newPassword');
+
+        $page->assertSee('data-testid="linkRefusal"', false)->assertSee('id="newPassword-error">Use at least 15 characters.</div>', false);
+        $page->assertSee('name="password" value=""', false)->assertSee('aria-invalid="true"', false);
+        $this->assertStringNotContainsString(self::PASSWORD, (string) $page->getContent());
+    }
+
+    public function test_a_password_set_from_a_link_that_does_not_work_leads_to_the_page_that_says_so(): void
+    {
+        $this->api->answer('POST', self::NEW_PASSWORD, 422, A::refusal('linkNotWorking', 'This link does not work.'));
+
+        $this->post('/signIn/newPassword', ['password' => self::PASSWORD])->assertRedirect('/signIn/linkNotWorking');
+    }
+
+    public function test_the_reset_page_asks_for_the_address_and_a_request_is_answered_with_the_one_sentence(): void
+    {
+        $page = $this->get('/signIn/reset');
+        $page->assertOk()->assertSee('data-testid="resetForm"', false)->assertSee('action="/signIn/reset"', false);
+        $page->assertSee('<label class="form-label" for="resetAddress">Email address</label>', false)->assertSee('>Send me a reset link</button>', false);
+        $page->assertDontSee('type="email"', false);
+        $this->api->answer('POST', self::LINK_REQUEST, 202);
+
+        $asked = $this->post('/signIn/reset', ['address' => 'member@example.org']);
+
+        $asked->assertStatus(303)->assertRedirect('/signIn/linkSent');
+        $this->assertSame(['address' => 'member@example.org', 'kind' => 'passwordReset'], $this->api->callsTo('POST', self::LINK_REQUEST)[0]['body']);
+        $this->get('/signIn/linkSent')->assertOk()->assertSee('data-testid="link-sent"', false)
+            ->assertSee('If that address can sign in here, a link is on its way to it.')->assertDontSee('member@example.org');
+    }
+
+    public function test_a_refused_reset_request_comes_back_in_the_servers_words_with_only_the_address_put_back(): void
+    {
+        $this->api->answer('POST', self::LINK_REQUEST, 429, A::refusal('overLimit', 'Too many links asked for. Try again in 40 minutes.'));
+
+        $this->post('/signIn/reset', ['address' => 'member@example.org'])->assertStatus(303)->assertRedirect('/signIn/reset');
+        $page = $this->get('/signIn/reset');
+
+        $page->assertSee('Too many links asked for. Try again in 40 minutes.')->assertSee('value="member@example.org"', false);
+    }
+
+    public function test_the_sign_in_forms_link_request_asks_for_a_sign_in_link_and_a_refusal_goes_back_to_the_sign_in_form(): void
+    {
+        $this->api->answer('POST', self::LINK_REQUEST, 202);
+        $this->post('/signIn/linkRequest', ['address' => 'admin'])->assertStatus(303)->assertRedirect('/signIn/linkSent');
+        $this->assertSame(['address' => 'admin', 'kind' => 'signIn'], $this->api->callsTo('POST', self::LINK_REQUEST)[0]['body']);
+
+        $this->api->answer('POST', self::LINK_REQUEST, 429, A::refusal('overLimit', 'Too many links asked for. Try again in 40 minutes.'));
+        $this->post('/signIn/linkRequest', ['address' => 'member@example.org'])->assertRedirect('/signIn');
+
+        $session = $this->app['session.store'];
+        $this->assertSame(['address' => 'member@example.org'], $session->getOldInput());
+        $this->assertSame('signInLink', $session->get('admin.refusal')['form'] ?? null);
+        $this->assertSame('overLimit', $session->get('admin.refusal')['code'] ?? null);
+    }
+
+    public function test_a_key_that_may_not_sign_people_in_is_said_so_on_the_page(): void
+    {
+        $this->api->answer('POST', self::LINK_REQUEST, 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
+
+        $asked = $this->post('/signIn/reset', ['address' => 'member@example.org']);
+
+        $asked->assertStatus(503)->assertSee('data-refusal="keyMayNotSignIn"', false)->assertSee('data-testid="keyMayNotSignIn"', false);
+        $this->assertNull($this->app['session.store']->get('admin.refusal'), 'Nothing is kept for the next page.');
+    }
+
+    /**
+     * Each press of a link's pages, with the call it makes.
+     *
+     * @return array<string, array{0: string, 1: string, 2: array<string, string>, 3: string}>
+     */
+    public static function presses(): array
+    {
+        return [
+            'the landing' => ['GET', '/signIn/link?secret='.self::SECRET, [], self::OPEN],
+            'the press' => ['POST', '/signIn/emailedLink', [], self::PRESS],
+            'the new password' => ['POST', '/signIn/newPassword', ['password' => self::PASSWORD], self::NEW_PASSWORD],
+            'the sign-in form\'s link' => ['POST', '/signIn/linkRequest', ['address' => 'member@example.org'], self::LINK_REQUEST],
+        ];
+    }
+
+    /**
+     * @param  string  $method  The press's method.
+     * @param  string  $path  Where it is sent.
+     * @param  array<string, string>  $fields  What it sends.
+     * @param  string  $operation  The call it makes.
+     */
+    #[DataProvider('presses')]
+    public function test_a_key_that_may_not_sign_people_in_is_the_sign_in_forms_own_page_on_every_page_of_a_link(string $method, string $path, array $fields, string $operation): void
+    {
+        $this->api->answer('POST', $operation, 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
+
+        $answer = $method === 'GET' ? $this->get($path) : $this->post($path, $fields);
+
+        $answer->assertStatus(503)->assertSee('data-testid="signInRefused"', false)->assertSee('data-testid="keyMayNotSignIn"', false);
+        $answer->assertDontSee('This site may not do that.');
+    }
+
+    /**
+     * Every page of a link, as a browser can open it.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function pages(): array
+    {
+        return [
+            'the press page' => ['/signIn/emailedLink'],
+            'the new password' => ['/signIn/newPassword'],
+            'the reset' => ['/signIn/reset'],
+            'link sent' => ['/signIn/linkSent'],
+            'the link does not work' => ['/signIn/linkNotWorking'],
+        ];
+    }
+
+    /**
+     * @param  string  $path  The page.
+     */
+    #[DataProvider('pages')]
+    public function test_every_page_of_a_link_carries_the_policy_and_nothing_inline_and_needs_nobody_signed_in(string $path): void
+    {
+        $this->api->answer('POST', self::OPEN, 200, self::opened('signIn'));
+        $this->get('/signIn/link?secret='.self::SECRET);
+
+        $page = $this->get($path);
+
+        $page->assertOk()->assertHeader('Content-Security-Policy', ContentSecurityHeaders::POLICY)->assertHeader('Referrer-Policy', 'same-origin');
+        self::assertNothingInline($page);
+    }
+
+    /**
+     * The page has no inline script, no style attribute and no style element.
+     *
+     * @param  TestResponse<Response>  $page  The page.
+     */
+    private static function assertNothingInline(TestResponse $page): void
+    {
+        $html = (string) $page->getContent();
+        self::assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
+        self::assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
+        self::assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
+    }
+
+    /**
+     * An opened link as the API answers it.
+     *
+     * @param  string  $kind  What a press of it does.
+     * @param  array<string, mixed>  $fields  Fields in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function opened(string $kind, array $fields = []): array
+    {
+        $reset = $kind === 'passwordReset';
+
+        return [
+            'kind' => $kind,
+            'name' => 'Sample Member',
+            'signInAddress' => 'member@example.org',
+            'replaces' => null,
+            'leastLength' => $reset ? 15 : null,
+            'suggestedLength' => $reset ? 20 : null,
+            'secondFactorFirst' => false,
+            ...$fields,
+        ];
+    }
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api = new ScriptedApi;
+        $this->app->instance(ApiTransport::class, $this->api);
+        $this->app->instance(LoggerInterface::class, new MemoryLogger);
+    }
+}

@@ -243,14 +243,41 @@ final class ContractAnswers
         return ['id' => self::id($word), 'range' => $range, 'reason' => $reason, 'blockedByPersonId' => self::id('blocker'), 'createdAt' => self::MOMENT, 'endsAt' => null];
     }
 
+    /** The sentence a begun proof says what is about to be done in. */
+    public const string PROOF_ACTION = 'Make a role, with the permissions chosen.';
+
     /**
-     * A fresh proof asked for.
+     * A fresh proof begun for the dialog (`beginFreshProof`).
      *
-     * @param  string  $proofAddress  Where the person gives it.
+     * @param  list<string>  $ways  The ways it offers.
+     * @param  bool  $passwordInUse  Whether it also asks the password in use.
+     * @param  ?array<string, mixed>  $passkeyOptions  The passkey's challenge, where a passkey is a way.
+     * @param  bool  $elsewhere  Whether the person's passkeys all belong to another address.
      * @return array<string, mixed>
      */
-    public static function freshProofRequest(string $proofAddress): array
+    public static function begunFreshProof(array $ways = ['authenticatorCode', 'recoveryCode'], bool $passwordInUse = false, ?array $passkeyOptions = null, bool $elsewhere = false): array
     {
-        return ['id' => self::id('proof'), 'proofAddress' => $proofAddress, 'expiresAt' => '2030-01-15T09:40:00Z'];
+        return [
+            'id' => self::id('proof'),
+            'action' => self::PROOF_ACTION,
+            'records' => [],
+            'ways' => $ways,
+            'passwordInUse' => $passwordInUse,
+            'passkeyOptions' => $passkeyOptions,
+            'elsewhere' => $elsewhere,
+            'expiresAt' => '2030-01-15T09:40:00Z',
+        ];
+    }
+
+    /**
+     * What giving the second factor again begins with (`beginSecondFactorAgain`).
+     *
+     * @param  string  $state  `ask` or `setUpDue`.
+     * @param  list<string>  $ways  The ways it offers.
+     * @return array<string, mixed>
+     */
+    public static function secondFactorAgain(string $state = 'ask', array $ways = ['authenticatorCode', 'recoveryCode']): array
+    {
+        return ['state' => $state, 'ways' => $state === 'ask' ? $ways : [], 'passkeyOptions' => null, 'elsewhere' => false];
     }
 }

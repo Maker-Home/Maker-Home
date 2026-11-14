@@ -1,20 +1,21 @@
 <?php
 
 /*
- * The round trip to the server's sign-in pages for a fresh proof or the second factor again
- * (docs/design.md SEC-59, SEC-21): the page that leads to the server's page, the address the server
- * sends the browser back to, which the frontend registers as a client, exactly, beside /signIn/return,
- * and where a person comes back once they had to sign in again on the way.
+ * The dialog that confirms it is you (docs/design.md SEC-59, SEC-21, D200). A kept form's answer goes
+ * to the form's own address, where App\Http\Middleware\ConfirmAndResume gives it; a page's answer goes
+ * to /confirm, which opens the page again. /confirm/cancel is the dialog's Cancel link, and
+ * /confirm/again is where a person comes back once they had to sign in again on the way. The pages of a
+ * proof's emailed link, under /confirm/link, are a route file of their own.
  */
 
 declare(strict_types=1);
 
-use App\Http\Controllers\FreshProof\FinishFreshProof;
+use App\Http\Controllers\FreshProof\CancelConfirm;
+use App\Http\Controllers\FreshProof\ConfirmPage;
 use App\Http\Controllers\FreshProof\ResumeAfterSignIn;
-use App\Http\Controllers\FreshProof\ShowFreshProof;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/freshProof/prove', ShowFreshProof::class)->middleware(RequireSignIn::ALIAS)->name('freshProof.show');
-Route::get('/freshProof/return', FinishFreshProof::class)->middleware(RequireSignIn::ALIAS)->name('freshProof.return');
-Route::get('/freshProof/again', ResumeAfterSignIn::class)->middleware(RequireSignIn::ALIAS)->name('freshProof.again');
+Route::post('/confirm', ConfirmPage::class)->middleware(RequireSignIn::ALIAS)->name('confirm.give');
+Route::get('/confirm/cancel', CancelConfirm::class)->middleware(RequireSignIn::ALIAS)->name('confirm.cancel');
+Route::get('/confirm/again', ResumeAfterSignIn::class)->middleware(RequireSignIn::ALIAS)->name('confirm.again');

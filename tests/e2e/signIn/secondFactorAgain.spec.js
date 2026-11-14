@@ -1,38 +1,48 @@
-// The second factor given again, and a change made through the step before it, driven as a person does
-// (docs/design.md SEC-21, SEC-59, R127): an admin whose role's powers lapsed opens an admin page, is led
-// from the frontend to the server's step, gives the code there and lands back on that page with the
-// powers live, the form's post held to the content security policy through the redirect to the client;
-// and a person removes their authenticator app through the step before a change. The powers are lapsed by
-// the fixture that goes through the same service as `mh dev lapse-role-powers`, so nothing waits out the
-// timers.
+// The second factor given again on the server's own pages, and a change made through the step before it,
+// driven as a person does (docs/design.md SEC-21, SEC-59, R127): an admin signed in on the server's pages
+// whose role's powers lapsed is sent to the server's step by a client that is not first-party, gives the
+// code there and is sent back to that client's return address with its state and the powers live; and a
+// person removes their authenticator app through the step before a change. The reference frontend asks
+// the second factor again in its own dialog (frontendDialog.spec.js); these are the pages every other
+// client uses. The powers are lapsed by the fixture that goes through the same service as `mh dev
+// lapse-role-powers`, so nothing waits out the timers.
 
-import { giveSecondFactor, openAdminPage, PASSWORD, signInAsAdmin } from '../admin/adminSession.js';
+import { giveSecondFactor, makeAdmin, PASSWORD } from '../admin/adminSession.js';
 import { runFixture } from '../helpers/fixtures.js';
-import { stage } from '../helpers/stage.js';
-import { expect, expectErrorStatus, test } from '../helpers/watch.js';
+import { expect, test } from '../helpers/watch.js';
 import { authenticatorCode } from './authenticatorCodes.js';
 import { checkSignInPage, openSignInPage, serverAddress } from './signInPages.js';
 
-test('an admin whose role powers lapsed gives the second factor again and lands back on the admin page', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request);
-    await openAdminPage(page, '/admin/roles');
+test('an admin whose role powers lapsed gives the second factor again on the server\'s step and is sent back to the client', async ({ page, request }) => {
+    const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
+    const returnAddress = serverAddress(`/otherClient${Date.now()}/again`);
+    const client = await runFixture(request, 'frontend', 'otherClient', { returnAddress });
+    const state = `again${Date.now()}${Math.floor(Math.random() * 1e9)}`;
+    await page.route((url) => url.href.startsWith(`${returnAddress}?`), (route) => route.fulfill({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: '<!doctype html><html lang="en"><title>Back at the client</title><p>Back.</p></html>',
+    }));
+    await openSignInPage(page, '/signIn');
+    const form = page.getByRole('region', { name: 'With your password' });
+    await form.getByLabel('Email address').fill(admin.address);
+    await form.getByLabel('Password').fill(PASSWORD);
+    await form.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(serverAddress('/signIn/secondFactor'));
+    await giveSecondFactor(page, admin);
+    await expect(page).toHaveURL(serverAddress('/signIn/security'));
     expect(await runFixture(request, 'secondFactorPages', 'lapseRolePowers', { address: admin.address })).toBe(1);
+    expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: admin.address })).toBe(false);
 
-    // With the powers lapsed the API refuses the page, and the frontend answers that with its status.
-    expectErrorStatus(page, '/admin/roles', 403);
-    await page.goto('/admin/roles');
-    await page.getByTestId('secondFactorAgain').click();
-    await expect(page.getByTestId('giveProof')).toHaveAttribute('data-kind', 'secondFactor');
-    await page.getByRole('link', { name: 'Give your second factor' }).click();
-    await expect(page).toHaveURL(new RegExp(`^${serverAddress('/signIn/secondFactor/again').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    const again = new URL(serverAddress('/signIn/secondFactor/again'));
+    again.search = new URLSearchParams({ client: client.client.publicId, returnAddress, state }).toString();
+    await page.goto(again.href);
     await checkSignInPage(page, null);
     await giveSecondFactor(page, admin);
 
-    await expect(page).toHaveURL(`${stage.frontendUrl}/admin/roles`);
-    await expect(page.getByTestId('adminNavigation')).toBeVisible();
-    await expect(page.getByTestId('refusal')).toHaveCount(0);
-    await expect(page.getByTestId('roles').getByRole('row', { name: /System admin/ })).toBeVisible();
-    await expect(page.getByTestId('secondFactorAgain')).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`^${returnAddress.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?`));
+    expect(new URL(page.url()).searchParams.get('state'), 'the state comes back as it was sent').toBe(state);
+    expect(new URL(page.url()).searchParams.get('error')).toBeNull();
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: admin.address })).toBe(true);
 });
 

@@ -25,7 +25,7 @@ test('a membership is assigned through a fresh proof, then ended early under the
     await form.getByLabel('Why').fill('Runs the open night.');
     await form.getByRole('button', { name: 'Assign it' }).click();
 
-    await expect(page).toHaveURL(/\/freshProof\/prove\?state=/);
+    await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await giveFreshProof(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The membership was assigned.');
     await expect(page).toHaveURL(/\/admin\/memberships\/[A-Za-z0-9]{22,64}$/);

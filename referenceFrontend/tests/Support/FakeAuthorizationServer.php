@@ -6,11 +6,10 @@ namespace Tests\Support;
 
 use App\Contracts\AuthorizationServer;
 use App\Enums\SignInRefusal;
-use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 
 /**
- * The server's OAuth addresses as a test scripts them: each exchange and renewal answers the next
+ * The server's token address as a test scripts it: each exchange and renewal answers the next
  * answer given, and every call is recorded.
  */
 final class FakeAuthorizationServer implements AuthorizationServer
@@ -22,20 +21,6 @@ final class FakeAuthorizationServer implements AuthorizationServer
      * @param  list<TokenGrant|SignInRefusal>  $answers  What the exchanges and renewals answer, in order.
      */
     public function __construct(private array $answers = []) {}
-
-    /**
-     * An address that carries the state and the challenge, so a test can read them back.
-     *
-     * @param  PendingSignIn  $pending  The sign-in.
-     * @param  string  $redirectUri  The return address.
-     */
-    #[\Override]
-    public function authorizationAddress(PendingSignIn $pending, string $redirectUri): string
-    {
-        $this->calls[] = ['authorizationAddress', [$redirectUri]];
-
-        return 'https://signin.example/authorize?state='.$pending->state.'&challenge='.$pending->challenge();
-    }
 
     /**
      * The next answer.

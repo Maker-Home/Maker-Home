@@ -7,6 +7,8 @@ namespace Tests\Feature\SecondFactorPages;
 use App\Enums\Catalogue\HookName;
 use App\Models\People\Person;
 use App\Models\SecondFactor\Passkey;
+use App\Services\SecondFactor\SecondFactorService;
+use App\Support\Refusal;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SecondFactorPages\SecondPress;
 use App\Support\SecondFactorPages\WaitingSetUp;
@@ -250,6 +252,38 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
 
         $this->assertFalse($this->factors->isSetUp($person));
         $this->assertSame(0, DB::table('security_events')->where('subject', 'secondFactor:'.$person->public_id)->count(), 'Nothing was counted, so no wait began.');
+    }
+
+    public function test_a_passkey_form_drawn_for_a_set_up_a_newer_one_replaced_is_sent_to_the_newer_and_registers_nothing(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $device = new SoftwareAuthenticator(rtrim((string) config('app.url'), '/'));
+        $old = $this->follow($this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]));
+        $answer = $device->register($this->passkeyOptionsOn($old));
+        $newer = $this->follow($this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]));
+
+        $sent = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['setUp' => $this->setUpIdOn($old), 'name' => 'Laptop', 'answer' => $answer]);
+
+        $this->assertNotSame($this->setUpIdOn($old), $this->setUpIdOn($newer));
+        $this->assertSame('/signIn/security/secondFactor/passkey', $this->pathOf($sent), 'Sent to the set-up that waits now.');
+        $this->follow($sent)->assertSee(WaitingSetUp::REPLACED);
+        $this->assertSame([], $this->factors->passkeysOf($person), 'The old form\'s answer was not checked.');
+    }
+
+    public function test_new_recovery_codes_for_a_person_with_no_second_factor_are_refused_in_the_services_words_before_any_password_is_judged(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+
+        $refused = $this->browse('POST', '/signIn/security/secondFactor/recoveryCodes', ['currentPassword' => 'not the password at all']);
+
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($refused));
+        $this->follow($refused)->assertSee(SecondFactorService::NO_FACTOR_FOR_CODES)->assertDontSee('That is not your password.');
+        $this->assertSame(0, $this->factors->unusedRecoveryCodes($person));
+        $this->assertInstanceOf(Refusal::class, $this->factors->ownRecoveryCodes($person), 'The service gives none either.');
     }
 
     public function test_a_confirm_pressed_twice_lands_both_presses_on_the_recovery_codes_and_shows_them(): void

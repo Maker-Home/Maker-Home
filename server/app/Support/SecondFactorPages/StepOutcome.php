@@ -14,6 +14,8 @@ use App\Support\Refusal;
  * choose. The answer was wrong: the refusal says what was not right, and the page draws the step again.
  * The step has ended: the sign-in in progress ran out, or the link it was for no longer works, and the
  * refusal says so; the page goes on to its address with the notice, where there is one, as its status line.
+ * A wrong answer held by a wait after too many carries the wait's seconds, which an operation answers as
+ * `Retry-After` and a page, which says the wait in words, does not read.
  */
 final readonly class StepOutcome
 {
@@ -23,6 +25,8 @@ final readonly class StepOutcome
      * @param  ?Refusal  $refusal  Why the step was not passed; null when it was.
      * @param  bool  $answeredWrong  Whether the answer was wrong and the step is to be drawn again.
      * @param  ?string  $notice  The line the page shows at its address; null for none.
+     * @param  int  $waitSeconds  How long a wait after too many wrong answers still holds the next, in
+     *                            seconds; nought where none does.
      */
     private function __construct(
         public ?FrontendSignInState $state,
@@ -30,6 +34,7 @@ final readonly class StepOutcome
         public ?Refusal $refusal,
         public bool $answeredWrong,
         public ?string $notice,
+        public int $waitSeconds = 0,
     ) {}
 
     /**
@@ -48,10 +53,11 @@ final readonly class StepOutcome
      *
      * @param  Refusal  $refusal  The check's own refusal.
      * @param  string  $address  The step's page.
+     * @param  int  $waitSeconds  For a refusal with code `overLimit`, the seconds its wait still runs; nought otherwise.
      */
-    public static function wrong(Refusal $refusal, string $address): self
+    public static function wrong(Refusal $refusal, string $address, int $waitSeconds = 0): self
     {
-        return new self(null, $address, $refusal, true, null);
+        return new self(null, $address, $refusal, true, null, $waitSeconds);
     }
 
     /**

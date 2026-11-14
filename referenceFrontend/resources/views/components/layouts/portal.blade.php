@@ -1,7 +1,7 @@
 {{--
     The member portal's layout, made for a phone first (docs/design.md section 12, POR-1): one column, a
     top bar whose menu folds away below the desktop width, and the sign-out form, which carries the
-    forgery secret; the menu ends with the way to the server's own security page (SEC-2). The brand is the
+    forgery secret; the menu ends with the way to the portal's security pages (SEC-2, POR-16). The brand is the
     organization's name as the API answers it (OPS-9), and the system's own on the offline page, which
     reads nothing from the API. The menu is $portalMenu, which the service providers feed (App\Support\Portal\PortalMenu),
     and the banners at the top of every page are the views later packages add (App\Support\Portal\PortalSlots);

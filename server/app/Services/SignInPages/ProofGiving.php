@@ -17,6 +17,7 @@ use App\Models\People\Person;
 use App\Models\SignIn\FreshProof;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -98,6 +99,7 @@ final readonly class ProofGiving
      * @param  DevelopmentSignIns  $development  Whether the person is the sample admin, here.
      * @param  SignInSessions  $sessions  Records the development sign-in again.
      * @param  ClockInterface  $clock  The time now.
+     * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong second-factor answers still runs.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -114,6 +116,7 @@ final readonly class ProofGiving
         private DevelopmentSignIns $development,
         private SignInSessions $sessions,
         private ClockInterface $clock,
+        private WrongAnswers $wrongAnswers,
     ) {}
 
     /**
@@ -222,7 +225,7 @@ final readonly class ProofGiving
         }
         $checked = $this->step->check($session, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return ProofOutcome::back($checked, $form);
+            return ProofOutcome::back($checked, $form, $this->wrongAnswers->waitOf($checked, $session->person, $session));
         }
         $given = $this->step->finishProof($proof, $session, $way->signInFactor());
         if ($given instanceof Refusal) {

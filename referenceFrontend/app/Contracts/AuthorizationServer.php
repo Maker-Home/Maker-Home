@@ -5,30 +5,22 @@ declare(strict_types=1);
 namespace App\Contracts;
 
 use App\Enums\SignInRefusal;
-use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 
 /**
- * The server's two OAuth 2 addresses, which the contract's `x-signInPages` names and which are not
- * operations of the API (docs/design.md API-14): the authorization address a browser is sent to, and
- * the token address the frontend exchanges a code and renews a token at, with its client id and secret.
+ * The server's token address, which the contract's `x-signInPages` names and which is not an operation
+ * of the API (docs/design.md API-14, API-15): where the frontend exchanges a one-time code and renews a
+ * token, with its client id and secret. The frontend never sends a browser to the authorization address:
+ * it signs people in on its own pages and is given the code by an operation (D199).
  */
 interface AuthorizationServer
 {
     /**
-     * The address to send the browser to, to sign in (API-14, step 1).
+     * Exchange a one-time code for the person's token (API-14).
      *
-     * @param  PendingSignIn  $pending  The sign-in: its state and the challenge of its secret.
-     * @param  string  $redirectUri  The frontend's return address, exactly as the client registered it.
-     */
-    public function authorizationAddress(PendingSignIn $pending, string $redirectUri): string;
-
-    /**
-     * Exchange a one-time code for the person's token (API-14, step 4).
-     *
-     * @param  string  $code  The code the browser came back with.
-     * @param  string  $verifier  The sign-in's secret.
-     * @param  string  $redirectUri  The same return address the browser was sent with.
+     * @param  string  $code  The code the server gave.
+     * @param  string  $verifier  The sign-in's secret, whose challenge the code was asked with.
+     * @param  string  $redirectUri  The same return address the code was asked for.
      * @return TokenGrant|SignInRefusal Refused when the token address says the code or the client is not
      *                                  good, OverLimit when its limit holds the call back, Unavailable
      *                                  for anything else.

@@ -66,8 +66,7 @@ final class WrittenInstallTest extends TestCase
     public function test_the_frontend_the_install_registers_comes_back_to_the_frontends_own_routes(): void
     {
         $readme = self::readme();
-        $routes = (string) file_get_contents(dirname(base_path()).'/referenceFrontend/routes/web/signIn.php')
-            .(string) file_get_contents(dirname(base_path()).'/referenceFrontend/routes/web/freshProof.php');
+        $routes = (string) file_get_contents(dirname(base_path()).'/referenceFrontend/routes/web/signIn.php');
 
         preg_match_all('#mh client add [^\n`]*--return-address=https://<the frontend\'s host name>(\S+)#', $readme, $given);
         $this->assertCount(2, $given[1], 'The install and the lost server each register the frontend.');
@@ -75,8 +74,7 @@ final class WrittenInstallTest extends TestCase
             $this->assertStringContainsString("Route::get('{$path}', ", $routes);
             $this->assertMatchesRegularExpression("#Route::get\\('".preg_quote($path, '#')."', [^\n]*->name\\('signIn\\.return'\\)#", $routes);
         }
-        $this->assertMatchesRegularExpression("#Route::get\\('".preg_quote(FrontendReturnAddresses::FRESH_PROOF_PATH, '#')."', [^\n]*->name\\('freshProof\\.return'\\)#", $routes);
-        $this->assertStringContainsString('https://<the frontend\'s host name>'.FrontendReturnAddresses::FRESH_PROOF_PATH, $readme, 'The install says the fresh proof\'s address is registered too.');
+        $this->assertStringContainsString('https://<the frontend\'s host name>'.FrontendReturnAddresses::FRESH_PROOF_PATH, $readme, 'The install says the fresh proof\'s address is registered too: it stays registered, and the frontend, which confirms a proof in its own dialog, no longer serves it.');
         foreach (self::mhCommands() as $line) {
             if (str_starts_with($line, 'client add ')) {
                 $this->assertStringContainsString('--frontend-key', $line, 'A frontend is registered with its key and its fresh proof\'s address.');

@@ -124,9 +124,9 @@ abstract class AdminScreenTestCase extends TestCase
 
     /**
      * Answer an action with the API's demand for a fresh proof and then with its success, send the form
-     * once, follow the browser to the frontend's page that links to the proof page, come back from it, and
-     * press Finish: the form is sent a second
-     * time, as it was typed, and that answer is what the test then reads.
+     * once, see the browser go back to the form's page with the dialog kept for it, and answer the dialog
+     * once with a code: the proof is given and the form sent a second time, as it was typed, in that one
+     * request, and its answer is what the test then reads.
      *
      * @param  string  $method  The action's HTTP method at the API.
      * @param  string  $apiPath  The action's path at the API.
@@ -136,47 +136,45 @@ abstract class AdminScreenTestCase extends TestCase
      * @param  string  $formMethod  The form's method on the frontend.
      * @param  string  $action  The form's address it is sent to.
      * @param  array<string, mixed>  $input  What the form sends.
-     * @param  string  $operationId  The operation the proof must be asked for.
+     * @param  string  $operationId  The operation the proof must be begun for.
      * @param  array<string, string>  $pathParameters  The record it must name.
-     * @return TestResponse<Response> The answer to the second sending.
+     * @return TestResponse<Response> The answer to the dialog's answer, which sent the form.
      */
     protected function sendThroughFreshProof(string $method, string $apiPath, int $status, ?array $success, string $from, string $formMethod, string $action, array $input, string $operationId, array $pathParameters): TestResponse
     {
         $this->api->answer($method, $apiPath, 403, A::refusal('freshProofNeeded', 'Prove it is you first.'));
         $this->api->answer($method, $apiPath, $status, $success);
-        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, A::freshProofRequest('https://server.mh.test/signIn/freshProof/theProof'));
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, A::begunFreshProof());
+        $this->api->answer('POST', '/api/v1/frontendProofs/'.A::id('proof').'/answers', 204, null);
 
         $first = $this->from($from)->call($formMethod, $action, $input);
 
-        $asked = $this->api->callsTo('POST', '/api/v1/freshProofRequests');
-        $this->assertCount(1, $asked);
-        $body = $asked[0]['body'];
-        $this->assertIsArray($body);
-        $this->assertSame($operationId, $body['operationId']);
-        $this->assertSame($pathParameters, $body['pathParameters']);
-        $this->assertSame('http://localhost/freshProof/return', $body['returnAddress']);
-        $this->assertIsString($body['state']);
-        $first->assertRedirect('http://localhost/freshProof/prove?state='.urlencode($body['state']));
-        $this->get('/freshProof/prove?state='.urlencode($body['state']))->assertOk()
-            ->assertSee('data-testid="giveProof"', false)->assertSee('href="https://server.mh.test/signIn/freshProof/theProof"', false);
-
-        $finish = $this->get('/freshProof/return?state='.urlencode($body['state']));
-        $finish->assertOk()->assertSee('data-testid="finishAction"', false)->assertSee('action="'.$action.'"', false);
-        $this->assertNull(session(FreshProofs::SESSION_KEY.'.'.$body['state']), 'A waiting form is offered once.');
-        $this->get('/freshProof/return?state='.urlencode($body['state']))->assertNotFound();
-
-        $finish->assertSee('name="'.FreshProofs::STATE_FIELD.'" value="'.$body['state'].'"', false);
+        $begun = $this->api->callsTo('POST', '/api/v1/frontendProofs');
+        $this->assertCount(1, $begun);
+        $this->assertSame(['operationId' => $operationId, 'pathParameters' => $pathParameters], $begun[0]['body']);
+        $first->assertRedirect($from);
+        $dialog = session(FreshProofs::DIALOG_KEY);
+        $this->assertIsArray($dialog, 'The form\'s page draws the dialog.');
+        $this->assertSame($action, $dialog['sendTo'], 'The dialog\'s answer goes to the form\'s own address.');
+        $this->assertSame($formMethod, $dialog['method']);
+        $this->assertSame(A::PROOF_ACTION, $dialog['action'], 'The dialog says in the server\'s words what is about to be done.');
+        $state = $dialog['state'];
+        $this->assertIsString($state);
         foreach ($input as $typed) {
             if (is_string($typed) && $typed !== '') {
-                $finish->assertDontSee('value="'.e($typed).'"', false);
+                $this->assertStringNotContainsString($typed, (string) json_encode($dialog), 'What was typed is never in the dialog.');
             }
         }
 
-        $again = $this->from('/freshProof/return')->call($formMethod, $action, [FreshProofs::STATE_FIELD => $body['state']]);
+        $again = $this->from($from)->call($formMethod, $action, [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456']);
+
+        $given = $this->api->callsTo('POST', '/api/v1/frontendProofs/'.A::id('proof').'/answers');
+        $this->assertCount(1, $given, 'The proof is given once.');
+        $this->assertSame(['way' => 'authenticatorCode', 'answer' => '123456'], $given[0]['body']);
         $sent = $this->api->callsTo($method, $apiPath);
         $this->assertCount(2, $sent);
-        $this->assertEquals($sent[0]['body'], $sent[1]['body'], 'The form is sent again as it was typed.');
-        $this->assertEmpty(session(FreshProofs::OFFERED_KEY), 'A form offered again is sent once.');
+        $this->assertEquals($sent[0]['body'], $sent[1]['body'], 'The form is sent again as it was typed, on the one press of Confirm.');
+        $this->assertNull(session(FreshProofs::SESSION_KEY.'.'.$state), 'A waiting form is sent once.');
 
         return $again;
     }

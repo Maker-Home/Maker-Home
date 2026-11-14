@@ -25,22 +25,23 @@ final class PersonPageTest extends AdminTestCase
     public function test_an_admin_gives_a_sign_in_address_through_a_fresh_proof_with_one_idempotency_key(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInAddressChangeForAnother);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => 'https://signin.mh.test/signIn/freshProof/ProofProofProofProof01', 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 202);
 
         $page = $this->get(self::PAGE)->assertOk();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $found), 'The form carries an idempotency key the page drew.');
         $key = $found[1] ?? '';
-        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idKindSeen' => 'Driver license', 'idempotencyKey' => $key])
-            ->assertRedirectContains('/freshProof/prove?state=');
-        $asked = $this->api->callsTo('POST', '/api/v1/freshProofRequests')[0]['body'];
-        $this->assertIsArray($asked);
-        $this->assertSame(['operationId' => 'changeSignInAddressForPerson', 'pathParameters' => ['personId' => self::OTHER]], ['operationId' => $asked['operationId'], 'pathParameters' => $asked['pathParameters']]);
-        $this->assertIsString($asked['state']);
-        $this->get('/freshProof/return?state='.$asked['state'])->assertOk()->assertDontSee('given@example.org');
-        $this->post(self::PAGE.'/signInAddress', [FreshProofs::STATE_FIELD => $asked['state']])
+        $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idKindSeen' => 'Driver license', 'idempotencyKey' => $key])
+            ->assertRedirect(self::PAGE);
+        $asked = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
+        $this->assertSame(['operationId' => 'changeSignInAddressForPerson', 'pathParameters' => ['personId' => self::OTHER]], $asked);
+        $drawn = $this->get(self::PAGE)->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('Give a sign-in address.');
+        $this->assertSame(1, preg_match('/name="'.FreshProofs::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $drawn->getContent(), $state));
+        $this->assertStringNotContainsString('value="given@example.org"', (string) $drawn->getContent(), 'What was typed is not put back into the page under the dialog.');
+        $this->post(self::PAGE.'/signInAddress', [FreshProofs::STATE_FIELD => $state[1] ?? '', FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])
             ->assertSessionHas('admin.done', 'A message went to the new address if it can be used. The sign-in address changes once the person confirms it from there.');
 
         $calls = $this->api->callsTo('POST', self::PERSON.'/signInAddressChanges');
@@ -59,17 +60,16 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInAddressChangeForAnother);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'old@example.org']));
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => 'https://signin.mh.test/signIn/freshProof/ProofProofProofProof01', 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Give a sign-in address.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('roleHolder', 'For a person who holds a role, a system admin changes the sign-in address.'));
 
         $this->get(self::PAGE)->assertOk();
-        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idKindSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)])
-            ->assertRedirectContains('/freshProof/prove?state=');
-        $asked = $this->api->callsTo('POST', '/api/v1/freshProofRequests')[0]['body'];
-        $this->assertIsArray($asked);
-        $this->assertIsString($asked['state']);
-        $this->get('/freshProof/return?state='.$asked['state'])->assertOk();
-        $this->post(self::PAGE.'/signInAddress', [FreshProofs::STATE_FIELD => $asked['state']])->assertRedirect('http://localhost'.self::PAGE);
+        $this->from(self::PAGE)->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idKindSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)])
+            ->assertRedirect(self::PAGE);
+        $state = session(FreshProofs::DIALOG_KEY.'.state');
+        $this->assertIsString($state);
+        $this->post(self::PAGE.'/signInAddress', [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'])->assertRedirect('http://localhost'.self::PAGE);
 
         $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee('For a person who holds a role, a system admin changes the sign-in address.')->assertSee('data-code="roleHolder"', false);
@@ -317,8 +317,10 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemAuditView);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->answer('GET', '/api/v1/auditEntries', 403, self::refusal('secondFactorNeeded', 'Give your second factor again to read the trail.'));
+        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
-        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="history"', false)->assertSee('Give your second factor again to read the trail.');
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="history"', false)->assertSee('Give your second factor again to read the trail.')
+            ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
     }
 
     public function test_a_message_an_admin_sent_as_a_test_is_marked_as_one_and_no_other_is(): void

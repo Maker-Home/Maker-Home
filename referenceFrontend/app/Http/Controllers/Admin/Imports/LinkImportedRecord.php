@@ -18,15 +18,15 @@ use Illuminate\Http\Request;
  * here by hand (docs/design.md MIG-3, MIG-25), by `linkImportedRecord`. It is sent only from the confirm
  * that named the person ({@see ConfirmImportLink}), which the person reached by finding them
  * ({@see FindPersonToLink}), so no typed id is ever sent. The form names the source and the record as the
- * run listed them. The operation asks for a fresh proof each time, for that person, so the person goes
- * round the sign-in pages and comes back to send the form again. Done or refused, the browser goes back to
+ * run listed them. The operation asks for a fresh proof each time, for that person, so the dialog that
+ * confirms it is you asks it, and its one answer sends the form. Done or refused, the browser goes back to
  * the run's page, a refusal in the API's words.
  */
 final readonly class LinkImportedRecord
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  IntegrationScreenAnswers  $answers  Settles the call, round the sign-in pages for a proof.
+     * @param  IntegrationScreenAnswers  $answers  Settles the call, with the dialog for a proof.
      * @param  UrlGenerator  $urls  The run's page.
      */
     public function __construct(

@@ -35,7 +35,9 @@ use Tests\Support\Dev\DevelopmentFiles;
  * production refuses a client or a key whose id, secret or text was not made by the random source. The
  * key passes on sign-ins for its client alone, the development one made by the sample admin so it has not
  * outlived its maker; loading the samples revokes the development key from before the mark, once, and
- * says that the development key passes on sign-ins.
+ * says that the development key passes on sign-ins. Another client it registers is not first-party: it
+ * returns to the one address given, holds no key, and the code it is given for a person signed in is
+ * exchanged with its own secret.
  */
 final class FrontendFixtureTest extends SignInTestCase
 {
@@ -56,6 +58,19 @@ final class FrontendFixtureTest extends SignInTestCase
             'Authorization' => 'Bearer '.$tokens['access_token'],
             KeyOnlyCallerIdentifier::KEY_HEADER => $key,
         ])->assertStatus(200)->assertJsonPath('clientId', $clientId);
+    }
+
+    public function test_another_client_returns_to_its_one_address_holds_no_key_and_exchanges_a_code_with_its_secret(): void
+    {
+        $returnAddress = 'https://another-'.bin2hex(random_bytes(4)).'.localhost:8191/signedIn';
+
+        $made = $this->app->make(FrontendFixture::class)->otherClient($returnAddress);
+
+        $this->assertSame([$returnAddress], $made['client']->redirect_uris);
+        $this->assertSame([], $this->app->make(IntegrationKeyService::class)->liveKeysServing($made['client']->public_id), 'No key names the client.');
+        $tokens = $this->callers->exchange($made, $this->callers->authorize($this->callers->signedIn()['session'], $made));
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$tokens['access_token']])
+            ->assertStatus(200)->assertJsonPath('clientId', $made['client']->public_id);
     }
 
     public function test_a_frontend_registered_with_the_values_it_was_given_passes_on_sign_ins_for_its_client_alone(): void
@@ -187,11 +202,8 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertSame([$returnAddress, $proofReturn], $again['client']->redirect_uris);
     }
 
-    public function test_the_fresh_proofs_return_is_the_frontends_own_route_on_the_host_its_sign_in_returns_to(): void
+    public function test_the_fresh_proofs_return_is_registered_on_the_host_its_sign_in_returns_to(): void
     {
-        $routes = (string) file_get_contents(dirname(base_path()).'/referenceFrontend/routes/web/freshProof.php');
-
-        $this->assertStringContainsString("Route::get('".FrontendFixture::FRESH_PROOF_RETURN_PATH."', FinishFreshProof::class)", $routes);
         $this->assertSame('https://frontend.localhost:8191/freshProof/return', FrontendFixture::freshProofReturnAddress(FrontendFixture::DEVELOPMENT_RETURN_ADDRESS));
         $this->assertSame('https://frontend.localhost/freshProof/return', FrontendFixture::freshProofReturnAddress('https://frontend.localhost/signIn/return'));
     }

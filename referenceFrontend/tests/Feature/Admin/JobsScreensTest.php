@@ -110,9 +110,9 @@ final class JobsScreensTest extends SystemScreenTestCase
             'runAt' => $runAt->format('Y-m-d\TH:i'),
             'parameters' => ['days' => '7', 'dryRun' => 'true', 'note' => ''],
             'types' => ['days' => 'number', 'dryRun' => 'boolean', 'note' => 'string'],
-        ])->assertRedirectContains('/freshProof/prove?state=');
+        ])->assertRedirect();
 
-        $this->assertSame(['operationId' => 'scheduleJob', 'pathParameters' => []], array_intersect_key(self::bodyOf($this->sent('POST', '/api/v1/freshProofRequests')[0]), ['operationId' => 0, 'pathParameters' => 0]));
+        $this->assertSame(['operationId' => 'scheduleJob', 'pathParameters' => []], array_intersect_key(self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]), ['operationId' => 0, 'pathParameters' => 0]));
 
         $this->sendAgainAfterTheProof('/admin/jobs/schedulable/integrationKeys.announceQuietKeys')->assertRedirect('http://localhost/admin/jobs');
 

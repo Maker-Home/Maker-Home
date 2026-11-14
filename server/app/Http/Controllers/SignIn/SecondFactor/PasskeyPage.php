@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Enums\Catalogue\RefusalCode;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\NewPasskeyRequest;
 use App\Models\SignIn\SignInSession;
-use App\Services\SecondFactor\SecondFactorService;
+use App\Services\SecondFactorPages\PasskeySetUpFlows;
 use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\KeptInBrowser;
+use App\Support\SecondFactorPages\PasskeySetUpOutcome;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SecondFactorPages\WaitingSetUp;
@@ -42,17 +42,17 @@ use Psr\Clock\ClockInterface;
  * once they have one, set up meanwhile elsewhere, which the set-up reads under the person's lock as it
  * stores the factor: it is forgotten and the browser goes to the step before a change, where the second
  * factor is given first (SEC-59).
+ *
+ * Every step of making the passkey is {@see PasskeySetUpFlows}', which the first-party operations call
+ * too: the page keeps only its return addresses and the codes it shows once.
  */
 final readonly class PasskeyPage extends SignInPageController
 {
-    /** The name the registration's options are kept under. */
-    private const string STEP = 'register';
-
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SignIns  $signIns  The browser's sign-in.
-     * @param  SecondFactorService  $factors  Registers the passkey.
+     * @param  PasskeySetUpFlows  $setUps  Makes the options and registers the passkey.
      * @param  SecondFactorStep  $step  The step before a change, where a set-up begun on the password alone goes once the person has a factor.
      * @param  ClockInterface  $clock  The time now.
      */
@@ -60,7 +60,7 @@ final readonly class PasskeyPage extends SignInPageController
         Factory $views,
         Redirector $redirect,
         private SignIns $signIns,
-        private SecondFactorService $factors,
+        private PasskeySetUpFlows $setUps,
         private SecondFactorStep $step,
         private ClockInterface $clock,
     ) {
@@ -78,11 +78,10 @@ final readonly class PasskeyPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        if (! WaitingSetUp::passkeyWaits($request->session(), $session, $this->now())) {
+        $ceremony = $this->setUps->options($request, $session);
+        if ($ceremony === null) {
             return $this->onTo(SecondFactorPagesAddresses::FACTORS);
         }
-        $ceremony = $this->factors->beginPasskey($session->person);
-        KeptInBrowser::keepCeremony($request->session(), self::STEP, $ceremony->kept);
 
         return $this->page('signIn.secondFactor.passkey', [
             'setUp' => WaitingSetUp::idOf($request->session(), $session, $this->now()),
@@ -106,25 +105,17 @@ final readonly class PasskeyPage extends SignInPageController
         if ($pressedAgain !== null) {
             return $pressedAgain;
         }
-        $replaced = WaitingSetUp::otherThan($form->session(), $session, $form->setUpId(), $this->now());
-        if ($replaced !== null) {
-            return $this->replacedBy($form, $replaced);
-        }
-        $hadSecondFactor = ! WaitingSetUp::begunWithoutSecondFactor($form->session(), $session, $this->now());
-        $kept = KeptInBrowser::takeCeremony($form->session(), self::STEP) ?? '';
-        $setUp = $this->factors->registerPasskey($session->person, $form->name(), $kept, $form->answer(), $session, $hadSecondFactor);
-        if ($setUp instanceof Refusal && $setUp->code === RefusalCode::FreshProofNeeded) {
-            return $this->givenFirst($form, $session);
-        }
+        $firstFactor = WaitingSetUp::begunWithoutSecondFactor($form->session(), $session, $this->now());
+        $outcome = $this->setUps->registered($form, $session, $form->name(), $form->answer(), $form->setUpId());
+        $setUp = $outcome->answer;
         if ($setUp instanceof Refusal) {
-            return $this->backTo(SecondFactorPagesAddresses::PASSKEY, $setUp->fields !== [] ? $setUp->fields : ['passkey' => $setUp->message], ['name' => $form->name()]);
+            return $this->refused($form, $session, $outcome, $setUp);
         }
-        WaitingSetUp::forget($form->session());
-        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $setUp->recoveryCodes, ! $hadSecondFactor, $this->now());
+        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $setUp->recoveryCodes, $firstFactor, $this->now());
         AgainReturn::keepOn($form->session(), $session, $this->now());
         SetUpReturn::keepOn($form->session(), $session, $this->now());
 
-        return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
+        return $this->onTo($outcome->next);
     }
 
     /**
@@ -143,33 +134,29 @@ final readonly class PasskeyPage extends SignInPageController
     }
 
     /**
-     * Where a set-up begun on the password alone goes once the person has a second factor, set up
-     * meanwhile elsewhere: it is forgotten, and the browser goes to the step before a change (SEC-59).
+     * Where a registration that was refused sends the browser: back to the form with the refusal's words,
+     * the name kept; to the step before the change, for a set-up begun on the password alone by a person
+     * who has a second factor now (SEC-59); or on to the set-up that waits, saying a newer one replaced
+     * the one the form was drawn for where one did, or to the factors page.
      *
-     * @param  Request  $form  The form's request, with the browser's session.
+     * @param  NewPasskeyRequest  $form  The form, with the browser's session.
      * @param  SignInSession  $session  The browser's sign-in session.
+     * @param  PasskeySetUpOutcome  $outcome  The flow's outcome.
+     * @param  Refusal  $refusal  Its refusal.
      */
-    private function givenFirst(Request $form, SignInSession $session): RedirectResponse
+    private function refused(NewPasskeyRequest $form, SignInSession $session, PasskeySetUpOutcome $outcome, Refusal $refusal): RedirectResponse
     {
-        WaitingSetUp::forget($form->session());
-
-        return $this->onTo($this->step->forChange($session, SecondFactorPagesAddresses::PASSKEY) ?? SecondFactorPagesAddresses::FACTORS);
-    }
-
-    /**
-     * Send a form drawn for a set-up that is not the one waiting to the page of the one that waits,
-     * saying a newer one replaced it, or to the factors page when none waits.
-     *
-     * @param  Request  $form  The form's request, with the browser's session.
-     * @param  string  $address  Where {@see WaitingSetUp::otherThan()} sends it.
-     */
-    private function replacedBy(Request $form, string $address): RedirectResponse
-    {
-        if ($address !== SecondFactorPagesAddresses::FACTORS) {
-            $form->session()->flash('status', WaitingSetUp::REPLACED);
+        if ($outcome->back) {
+            return $this->backTo($outcome->next, $refusal->fields !== [] ? $refusal->fields : ['passkey' => $refusal->message], ['name' => $form->name()]);
+        }
+        if ($outcome->factorFirst) {
+            return $this->onTo($this->step->forChange($session, $outcome->next) ?? SecondFactorPagesAddresses::FACTORS);
+        }
+        if ($outcome->notice !== null) {
+            $form->session()->flash('status', $outcome->notice);
         }
 
-        return $this->onTo($address);
+        return $this->onTo($outcome->next);
     }
 
     /**

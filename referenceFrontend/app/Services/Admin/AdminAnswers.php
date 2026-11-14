@@ -20,16 +20,17 @@ use Illuminate\Routing\Redirector;
  * A page whose operation was refused shows the refusal in the API's own words, in the admin layout,
  * under a status that fits it. An action that was refused goes back to its form with the refusal and
  * the fields as they were typed, so each field at fault is marked on its field; an action that needs a
- * fresh proof or the second factor again goes round the sign-in pages and back ({@see FreshProofs::roundTrip()}).
- * An action that was done goes on to the page it names, with a sentence that says so. What is shown once, a secret the API made, is
- * never handed through here: a screen draws it in the answer to the action itself.
+ * fresh proof or the second factor again goes back to its page with the dialog that confirms it is you
+ * ({@see FreshProofs::roundTrip()}). An action that was done goes on to the page it names, with a
+ * sentence that says so. What is shown once, a secret the API made, is never handed through here: a
+ * screen draws it in the answer to the action itself.
  */
 final readonly class AdminAnswers
 {
     /**
      * @param  Factory  $views  Blade.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
-     * @param  FreshProofs  $proofs  The round trip to the sign-in pages.
+     * @param  FreshProofs  $proofs  The dialog that confirms it is you.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  AdminFeedback  $feedback  Where the sentence or the refusal is kept for the next page.
      */
@@ -65,8 +66,8 @@ final readonly class AdminAnswers
     }
 
     /**
-     * An action that was refused: round the sign-in pages when the API asks for a fresh proof or the
-     * second factor again, and otherwise back to the form with the refusal.
+     * An action that was refused: back to its page with the dialog when the API asks for a fresh proof
+     * or the second factor again, and otherwise back to the form with the refusal.
      *
      * @param  Refusal  $refusal  The API's refusal.
      * @param  string  $operationId  The operation that refused.
@@ -82,7 +83,7 @@ final readonly class AdminAnswers
 
     /**
      * Back to the form the request came from, with a refusal and the fields as they were typed: for a
-     * form sent again after a fresh proof, the page it was first sent from.
+     * form sent once its dialog was answered, the page it was first sent from.
      *
      * @param  ShownRefusal  $refusal  What to show.
      * @param  Request  $request  The form the person sent.

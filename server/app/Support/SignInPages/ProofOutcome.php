@@ -13,7 +13,8 @@ use App\Support\Refusal;
  * the proof, still waiting or now given, or the refusal that says why it was not given; and beside it
  * the address the server's page sends the browser to next. The page goes to the address, back to its own
  * form with the refusal's words where the outcome says so; an operation answers the proof or the refusal
- * and reads no address.
+ * and reads no address. A second factor's answer held by a wait after too many carries the wait's
+ * seconds, which an operation answers as `Retry-After`; a wait after wrong passwords carries none here.
  */
 final readonly class ProofOutcome
 {
@@ -22,11 +23,14 @@ final readonly class ProofOutcome
      * @param  ?string  $next  Where the server's page sends the browser; null where a page draws itself, or
      *                         where a proof given has no address to go back to.
      * @param  bool  $back  Whether the page sends the browser back to its form with the refusal's words.
+     * @param  int  $waitSeconds  How long a wait after too many wrong second-factor answers still holds the
+     *                            next, in seconds; nought where none does.
      */
     private function __construct(
         public FreshProof|Refusal $answer,
         public ?string $next,
         public bool $back,
+        public int $waitSeconds = 0,
     ) {}
 
     /**
@@ -68,10 +72,12 @@ final readonly class ProofOutcome
      *
      * @param  Refusal  $refusal  What was wrong, by field.
      * @param  string  $form  The form's page.
+     * @param  int  $waitSeconds  For a second factor's answer refused `overLimit`, the seconds its wait
+     *                            still runs; nought otherwise.
      */
-    public static function back(Refusal $refusal, string $form): self
+    public static function back(Refusal $refusal, string $form, int $waitSeconds = 0): self
     {
-        return new self($refusal, $form, true);
+        return new self($refusal, $form, true, $waitSeconds);
     }
 
     /**

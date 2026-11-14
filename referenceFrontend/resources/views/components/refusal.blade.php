@@ -5,9 +5,10 @@
     R238). The developer's message is never here. Every value came from the API, so each is escaped.
 
     A refusal because the role's powers have lapsed (`secondFactorNeeded`, docs/design.md SEC-21) on a
-    page leads on to give the second factor again and come back to the page (App\Services\Admin\FreshProofs::wayOn()).
-    Straight after that round trip, or for a form's refusal, it offers instead to sign out and in again,
-    and the way to the server's security page, where a second factor is set up.
+    page draws the dialog that asks the second factor again over the page, and leads to it
+    (App\Services\Admin\FreshProofs::wayOn()). Straight after that dialog, or for a form's refusal, it
+    offers instead to sign out and in again, and the way to the portal's security pages, where a second
+    factor is set up.
 --}}
 @props(['refusal'])
 @php

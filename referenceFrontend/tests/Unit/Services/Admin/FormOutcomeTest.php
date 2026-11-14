@@ -4,29 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Services\Admin;
 
-use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\FreshProofs;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\SignIn\SignedInSession;
-use App\Support\FrontendWiring;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Route;
-use Illuminate\Routing\RouteCollection;
-use Illuminate\Routing\UrlGenerator;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Admin\FreshProofsHarness;
 use Tests\Support\FakeApiTransport;
-use Tests\Support\FakeAuthorizationServer;
-use Tests\Support\FixedClock;
-use Tests\Support\FixedRandomSource;
 use Tests\Support\MemoryLogger;
-use Tests\Support\MemorySignInStore;
 
 final class FormOutcomeTest extends TestCase
 {
@@ -38,17 +27,23 @@ final class FormOutcomeTest extends TestCase
         $this->session = new Store('sample', new ArraySessionHandler(10));
     }
 
-    public function test_a_form_that_needs_a_proof_is_sent_to_give_one(): void
+    public function test_a_form_that_needs_a_proof_goes_back_to_its_page_with_the_dialog(): void
     {
-        $transport = new FakeApiTransport([[201, self::asked()]]);
+        $transport = new FakeApiTransport([[200, FreshProofsHarness::begun()]]);
 
         $answer = $this->outcome($transport)->refused($this->form(), self::proofNeeded(), 'sampleOperation', 'sampleForm', '/form', ['recordId' => 'R']);
 
-        $this->assertStringStartsWith('https://frontend.mh.test/freshProof/prove?state=', $answer->getTargetUrl());
-        $this->assertCount(1, $transport->calls);
+        $this->assertSame('/page?tab=a', $answer->getTargetUrl());
+        $this->assertSame(303, $answer->getStatusCode());
+        $this->assertSame([['method' => 'POST', 'path' => '/api/v1/frontendProofs']], $transport->calls);
+        $this->assertSame(['operationId' => 'sampleOperation', 'pathParameters' => ['recordId' => 'R']], $transport->sent[0]['body']);
+        $dialog = $this->session->get(FreshProofs::DIALOG_KEY);
+        $this->assertIsArray($dialog);
+        $this->assertSame(['/page', '/form', 'POST'], [$dialog['shownAt'], $dialog['sendTo'], $dialog['method']]);
+        $this->assertNull($this->session->get(AdminFeedback::REFUSAL), 'The refusal is not shown beside the form: the dialog asks.');
     }
 
-    public function test_a_form_sent_again_after_a_proof_and_still_asked_for_one_shows_the_refusal_and_is_not_sent_round_again(): void
+    public function test_a_form_sent_again_after_a_proof_and_still_asked_for_one_shows_the_refusal_and_asks_none(): void
     {
         $transport = new FakeApiTransport;
 
@@ -59,7 +54,7 @@ final class FormOutcomeTest extends TestCase
         // A flash is read by the next request; this one reads it where it was put.
         $this->assertIsArray($shown);
         $this->assertSame(['sampleForm', 'freshProofNeeded'], [$shown['form'] ?? null, $shown['code'] ?? null]);
-        $this->assertSame([], $transport->calls, 'No other proof is asked for.');
+        $this->assertSame([], $transport->calls, 'No other proof is begun.');
     }
 
     /**
@@ -69,18 +64,7 @@ final class FormOutcomeTest extends TestCase
      */
     private function outcome(FakeApiTransport $transport): FormOutcome
     {
-        $routes = new RouteCollection;
-        $routes->add((new Route(['GET'], '/freshProof/return', []))->name('freshProof.return'));
-        $routes->add((new Route(['GET'], '/freshProof/prove', []))->name('freshProof.show'));
-        $routes->refreshNameLookups();
-        $urls = new UrlGenerator($routes, Request::create('https://frontend.mh.test/admin'));
-        $api = new ApiClient($transport);
-        $clock = new FixedClock(CarbonImmutable::now());
-        $person = new CurrentPerson($api, new SignedInSession(new MemorySignInStore, new FakeAuthorizationServer, $clock), new MemoryLogger);
-        $wiring = new FrontendWiring('https://api.mh.test', 'https://server.mh.test', 'mhk_front', 'frontendClient', 'secret', 'https://source.mh.test', '');
-        $proofs = new FreshProofs($api, $this->session, new FixedRandomSource, $urls, $clock, $person, $wiring, new RefusalsForPeople(new MemoryLogger));
-
-        return new FormOutcome(new RefusalsForPeople(new MemoryLogger), $proofs, new AdminFeedback($this->session));
+        return new FormOutcome(new RefusalsForPeople(new MemoryLogger), FreshProofsHarness::proofs($this->session, $transport), new AdminFeedback($this->session));
     }
 
     /**
@@ -103,13 +87,5 @@ final class FormOutcomeTest extends TestCase
     private static function proofNeeded(): Refusal
     {
         return Refusal::fromArray(['error' => ['code' => 'freshProofNeeded', 'message' => 'Prove it.', 'devMessage' => 'A fresh proof is needed.', 'fields' => []]]);
-    }
-
-    /**
-     * The API's answer to a fresh proof asked for.
-     */
-    private static function asked(): string
-    {
-        return (string) json_encode(['id' => 'Proof0000000000000000001', 'proofAddress' => 'https://signin.mh.test/proof', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 300)]);
     }
 }

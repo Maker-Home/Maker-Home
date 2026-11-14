@@ -5,28 +5,27 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Why a step of the sign-in round trip was refused (docs/design.md API-14). Each case carries the
- * sentence a person is shown; what the server said is logged, never shown.
+ * Why a sign-in could not be finished here, or a person's token could not be had (docs/design.md
+ * API-14, API-15, D199). Each case carries the sentence a person is shown; what the server said is
+ * logged, never shown. A refusal the server words for the person, such as a password that does not go
+ * with the address, is not one of these: the form shows the server's own words.
  */
 enum SignInRefusal: string
 {
-    /** The browser came back with no sign-in started in this session, or one already finished. */
-    case NothingPending = 'nothingPending';
-
-    /** The state that came back is not the one sent: the answer belongs to another request. */
-    case StateMismatch = 'stateMismatch';
-
-    /** The server sent the browser back with an error, or with no code. */
+    /** The browser is not signed in at the server: nothing is there to finish, and the form is shown. */
     case NotSignedIn = 'notSignedIn';
 
     /** The token address refused the code or the renewal value. */
     case Refused = 'refused';
 
-    /** The token address is over its limit for this browser's address: wait, and nothing has ended. */
+    /** The server is over its limit for this browser's address: wait, and nothing has ended. */
     case OverLimit = 'overLimit';
 
-    /** The token address could not be reached or answered something that is not a token. */
+    /** The server could not be reached or answered something that is not what was asked. */
     case Unavailable = 'unavailable';
+
+    /** The frontend's own key may not pass a sign-in on (`permissionMissing`): nobody can sign in here until it is replaced. */
+    case KeyMayNotSignIn = 'keyMayNotSignIn';
 
     /**
      * The sentence shown to the person.
@@ -34,11 +33,11 @@ enum SignInRefusal: string
     public function message(): string
     {
         return match ($this) {
-            self::NothingPending, self::StateMismatch => 'That sign-in had already ended or was started elsewhere. Sign in again.',
-            self::NotSignedIn => 'You were not signed in. Sign in again.',
+            self::NotSignedIn => 'You are not signed in. Sign in again.',
             self::Refused => 'Your sign-in has ended. Sign in again.',
             self::OverLimit => 'Too many sign-ins came from your connection just now. Wait a minute, then sign in again.',
             self::Unavailable => 'The member system could not finish signing you in just now. Try again in a minute.',
+            self::KeyMayNotSignIn => 'This site cannot sign anyone in just now, because the member system does not let it pass a sign-in on. Tell whoever runs this site.',
         };
     }
 }

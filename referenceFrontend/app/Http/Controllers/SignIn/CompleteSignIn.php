@@ -9,21 +9,22 @@ use App\Services\SignIn\SignInFlow;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /signIn/return`: the frontend's registered return address, where the server sends the browser
- * back with a code and the state (docs/design.md API-14, steps 3 and 4). A sign-in that finishes goes
- * to the page the person asked for; one that is refused shows why, with a way to sign in again, and one
- * the server's limit held back is a plain page with status 429. It has no limit of its own: the
- * server's limit at the token address, counted by the browser's address, is complete (SEC-55, R109).
+ * `GET /signIn/finish`: finish the sign-in of a browser the server says is signed in, with no page of its
+ * own (docs/design.md API-14, D199). The link's pages and the second factor's step send the browser here
+ * once a step answers that it is signed in. The one-time code is asked for and exchanged, and the browser
+ * goes to the page kept under `signIn.returnTo`, or to set up a second factor first. A browser that is not
+ * signed in at the server is shown the sign-in form; anything else that keeps the sign-in from finishing
+ * is the plain page that says so. It has no limit of its own: the server's limits, counted by the
+ * browser's address, are complete (SEC-55, R109).
  */
 final readonly class CompleteSignIn
 {
     /**
-     * @param  SignInFlow  $signIn  The sign-in round trip.
-     * @param  UrlGenerator  $urls  The frontend's return address.
+     * @param  SignInFlow  $signIn  The sign-in.
+     * @param  UrlGenerator  $urls  The frontend's return address and the form's.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -34,23 +35,17 @@ final readonly class CompleteSignIn
 
     /**
      * Finish the sign-in.
-     *
-     * @param  Request  $request  The request, with the code and the state in its query.
      */
-    public function __invoke(Request $request): RedirectResponse|Response
+    public function __invoke(): RedirectResponse|Response
     {
-        $result = $this->signIn->complete($this->urls->route('signIn.return'), $request->query());
-        if (is_string($result)) {
-            return new RedirectResponse($result);
+        $finished = $this->signIn->finish($this->urls->route('signIn.return'));
+        if (is_string($finished)) {
+            return new RedirectResponse($finished, 303);
+        }
+        if ($finished === SignInRefusal::NotSignedIn) {
+            return new RedirectResponse($this->urls->route('signIn.start'), 303);
         }
 
-        return new Response(
-            $this->views->make('signIn.refused', ['refusal' => $result])->render(),
-            match ($result) {
-                SignInRefusal::Unavailable => 503,
-                SignInRefusal::OverLimit => 429,
-                default => 400,
-            },
-        );
+        return SignInWithPassword::refused($this->views, $finished);
     }
 }

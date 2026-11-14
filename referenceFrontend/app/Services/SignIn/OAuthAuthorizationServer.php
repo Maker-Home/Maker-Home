@@ -12,7 +12,6 @@ use App\Services\Api\HttpApiTransport;
 use App\Services\Api\RequestDeadline;
 use App\Support\Api\AddressFacts;
 use App\Support\FrontendWiring;
-use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
@@ -23,11 +22,12 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The server's two OAuth 2 addresses, reached as the contract's `x-signInPages` describes them: the
- * authorization code flow with PKCE (RFC 6749 sections 4.1 and 6, RFC 7636; docs/design.md API-14).
+ * The server's token address, reached as the contract's `x-signInPages` describes it: the exchange of
+ * an authorization code with PKCE and the renewal of a token (RFC 6749 sections 4.1.3 and 6, RFC 7636;
+ * docs/design.md API-14). The code comes from an operation of the API, for a browser signed in on the
+ * frontend's own pages, and never back through a browser (D199).
  *
- * The browser is sent to the authorization address on the server's address as a browser reaches it.
- * The frontend itself calls the token address on the API's address, form-encoded, with its client id
+ * The frontend calls the token address on the API's address, form-encoded, with its client id
  * and secret, and presents its integration key there too and states the browser's address, as on every
  * call to the API, so the server counts its limit there for each browser and not for the frontend as a
  * whole (API-17, R109). A refusal there is OAuth's (`error`) and is logged. Only `invalid_grant` (the
@@ -47,14 +47,8 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class OAuthAuthorizationServer implements AuthorizationServer
 {
-    /** The authorization address's path. */
-    public const string AUTHORIZE_PATH = '/oauth/authorize';
-
     /** The token address's path. */
     public const string TOKEN_PATH = '/oauth/token';
-
-    /** The scope a registered client's tokens carry (API-24). */
-    public const string SCOPE = 'everything';
 
     /** OAuth's errors that mean the grant is no longer good, which end the sign-in. */
     private const array ENDING_ERRORS = ['invalid_grant'];
@@ -86,33 +80,11 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
     ) {}
 
     /**
-     * The authorization address with the standard's values.
-     *
-     * @param  PendingSignIn  $pending  The sign-in: its state and the challenge of its secret.
-     * @param  string  $redirectUri  The frontend's return address, exactly as the client registered it.
-     *
-     * @throws \RuntimeException When the server's address or the client's id is not set.
-     */
-    #[\Override]
-    public function authorizationAddress(PendingSignIn $pending, string $redirectUri): string
-    {
-        return $this->wiring->signInUrl().self::AUTHORIZE_PATH.'?'.http_build_query([
-            'response_type' => 'code',
-            'client_id' => $this->wiring->clientId(),
-            'redirect_uri' => $redirectUri,
-            'code_challenge' => $pending->challenge(),
-            'code_challenge_method' => 'S256',
-            'state' => $pending->state,
-            'scope' => self::SCOPE,
-        ], '', '&', PHP_QUERY_RFC3986);
-    }
-
-    /**
      * Exchange a one-time code at the token address.
      *
-     * @param  string  $code  The code the browser came back with.
+     * @param  string  $code  The code the server gave.
      * @param  string  $verifier  The sign-in's secret.
-     * @param  string  $redirectUri  The same return address the browser was sent with.
+     * @param  string  $redirectUri  The same return address the code was asked for.
      *
      * @throws \RuntimeException When the API's address or the client's credentials are not set.
      */

@@ -310,6 +310,7 @@ final class QueuesTest extends AdminTestCase
             $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue($key, ['roleIds' => ['RoleRoleRoleRoleRole01']]));
         }
         $this->api->answer('GET', '/api/v1/queues/securityEvents', 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->answer('POST', '/api/v1/frontendProofs/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
         $this->api->answer('GET', '/api/v1/queues/disputes', 404, self::refusal('notFound', 'There is no such queue.'));
 
         $page = $this->get('/admin/queues')->assertOk();
@@ -318,7 +319,8 @@ final class QueuesTest extends AdminTestCase
 
         $page->assertSee('<span class="nav-link-title">Queues</span>', false);
         $page->assertSee('href="http://localhost/admin/queues/goneQuiet/settings"', false)->assertSee('Given to 1 role')->assertSee('Posts nothing');
-        $page->assertSee('Give your second factor again.');
+        $page->assertSee('Give your second factor again.')
+            ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
         self::assertNothingInline($page);
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Support\SecretFields;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -17,6 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
  * so images may be those too. A form posts only to the frontend itself; the browser is sent to the
  * server's sign-in pages by a redirect from a link, which the policy does not govern. No page may be
  * framed. A checkout page will add its payment plugin's script to its own answer when it comes.
+ * A page's address is sent as the referrer only to the frontend itself, and the address of a link's
+ * landing, whose query carries the link's secret once, is sent to nobody ({@see SecretFields::inAddress()}).
  */
 final readonly class ContentSecurityHeaders
 {
@@ -38,7 +41,7 @@ final readonly class ContentSecurityHeaders
         $response = $next($request);
         $response->headers->set(self::HEADER, self::POLICY);
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('Referrer-Policy', 'same-origin');
+        $response->headers->set('Referrer-Policy', SecretFields::inAddress($request) ? 'no-referrer' : 'same-origin');
 
         return $response;
     }

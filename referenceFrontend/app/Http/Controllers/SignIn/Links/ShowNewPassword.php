@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\SignIn\Links;
+
+use App\Services\Admin\AdminFeedback;
+use App\Services\SignIn\LinkPages;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /signIn/newPassword`: the new password a reset link sets (docs/design.md SEC-20, R141), reached
+ * from the link's landing, or from the second factor's step for the link once the server answers that a
+ * new password is needed. It says the least and the suggested length the server answered when the link
+ * was opened, where this browser kept them, and asks for the password once; whether it is one the
+ * account takes is the server's to say. The field is always drawn empty, a refusal included, and nothing
+ * between keeps the page.
+ */
+final readonly class ShowNewPassword
+{
+    /**
+     * @param  LinkPages  $pages  The link this browser opened.
+     * @param  AdminFeedback  $feedback  A refusal of the password, to show.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private LinkPages $pages,
+        private AdminFeedback $feedback,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     */
+    public function __invoke(): Response
+    {
+        $opened = $this->pages->opened();
+
+        return new Response($this->views->make('signIn.links.newPassword', [
+            'opened' => $opened !== null && ! $opened->signsIn() ? $opened : null,
+            'refusal' => $this->feedback->refusal(),
+        ])->render(), 200, ['Cache-Control' => 'no-store']);
+    }
+}

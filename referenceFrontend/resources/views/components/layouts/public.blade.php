@@ -1,7 +1,7 @@
 {{--
     The public face's layout: a top bar with the public pages and the way in, for anyone, on a phone and
     on a desktop (docs/design.md section 5.4), and for a signed-in person that they are, their portal and
-    the way out, with the way to the server's own security page (SEC-2). It never needs a session and
+    the way out, with the way to the portal's security pages (SEC-2, POR-16). It never needs a session and
     reads nothing from the API, so an error page can use it and a public page may be kept.
 --}}
 @props(['title', 'scripts' => null])

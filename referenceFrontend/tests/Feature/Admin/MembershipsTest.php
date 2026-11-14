@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Services\Admin\FreshProofs;
 
 /**
  * Plans listed, made and changed, and memberships listed, read and assigned (docs/design.md MEM-3,
@@ -152,21 +153,22 @@ final class MembershipsTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Assign']));
         $this->api->answer('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => 'https://signin.mh.test/signIn/freshProof/x', 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $form = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $found), 'The form carries an idempotency key the page drew.');
         $entered = ['planId' => self::PLAN, 'kind' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => '', 'idempotencyKey' => $found[1] ?? ''];
-        $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertStatus(303)->assertRedirectContains('/freshProof/prove?state=');
-        $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
+        $this->from('/admin/people/'.self::OTHER.'/memberships/new')->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertStatus(303)->assertRedirect('/admin/people/'.self::OTHER.'/memberships/new');
+        $this->post('/admin/people/'.self::OTHER.'/memberships', $this->confirmed())->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
 
         $form->assertSee('For To Assign')->assertSee('Sample plan')->assertSee('value="scholarship"', false);
         $form->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/memberships" data-testid="assignForm" data-mh-send-once', false)->assertDontSee('name="personId"', false);
         $form->assertSee('src="/assets/sendOnce.js', false);
         self::assertEveryFormCarriesTheToken($form);
         self::assertNothingInline($form);
-        $proof = $this->api->callsTo('POST', '/api/v1/freshProofRequests')[0]['body'];
+        $proof = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
         $this->assertIsArray($proof);
         $this->assertSame('assignMembership', $proof['operationId']);
         $this->assertSame([], $proof['pathParameters']);
@@ -200,19 +202,20 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignment' => ['kind' => 'volunteer', 'reason' => 'Assigned twice by a slip.', 'assignedByPersonId' => self::ME, 'endReason' => null]]));
         $this->api->answer('PUT', $path.'/end', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => 'https://signin.mh.test/signIn/freshProof/x', 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
         $this->api->answer('PUT', $path.'/end', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('-1 day')]));
         $entered = ['reason' => 'The second of two.', 'endsOn' => ''];
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', $entered)->assertRedirectContains('/freshProof/prove?state=');
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', $entered)
+        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/end', $entered)->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', $this->confirmed())
             ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionHas('admin.done', 'The membership was ended.');
 
         $page->assertSee('data-testid="endForm"', false)->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/end" data-mh-send-once', false);
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
-        $proof = $this->api->callsTo('POST', '/api/v1/freshProofRequests')[0]['body'];
+        $proof = $this->api->callsTo('POST', '/api/v1/frontendProofs')[0]['body'];
         $this->assertIsArray($proof);
         $this->assertSame(['endMembership', ['membershipId' => self::MEMBERSHIP]], [$proof['operationId'], $proof['pathParameters']]);
         $this->assertSame(['reason' => 'The second of two.'], $this->api->callsTo('PUT', $path.'/end')[1]['body'], 'Left empty, the last day is not sent: it ends at once.');
@@ -302,7 +305,8 @@ final class MembershipsTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER, ['name' => 'To Assign']));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan(self::PLAN)]));
         $this->api->answer('POST', '/api/v1/memberships', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
-        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => 'https://signin.mh.test/signIn/freshProof/x', 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs', 200, ['id' => 'ProofProofProofProof01', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->answer('POST', '/api/v1/frontendProofs/ProofProofProofProof01/answers', 204);
         $this->api->answer('POST', '/api/v1/memberships', 503, self::refusal('unavailable', 'The system cannot answer just now.'));
         $this->api->answer('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
@@ -310,8 +314,8 @@ final class MembershipsTest extends AdminTestCase
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $found), 'The form carries an idempotency key the page drew.');
         $key = $found[1] ?? '';
         $entered = ['planId' => self::PLAN, 'kind' => 'sponsored', 'reason' => 'A sponsor pays for a year.', 'endsOn' => '', 'idempotencyKey' => $key];
-        $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertStatus(303)->assertRedirectContains('/freshProof/prove?state=');
-        $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new');
+        $this->from('/admin/people/'.self::OTHER.'/memberships/new')->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertStatus(303);
+        $this->from('/admin/people/'.self::OTHER.'/memberships/new')->post('/admin/people/'.self::OTHER.'/memberships', $this->confirmed())->assertRedirect('http://localhost/admin/people/'.self::OTHER.'/memberships/new');
         $again = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
         $this->post('/admin/people/'.self::OTHER.'/memberships', $entered)->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
         $fresh = $this->get('/admin/people/'.self::OTHER.'/memberships/new')->assertOk();
@@ -378,5 +382,18 @@ final class MembershipsTest extends AdminTestCase
         }
 
         return [...$form, 'drawn' => $drawn];
+    }
+
+    /**
+     * The answer of the dialog kept for the next page, with a code.
+     *
+     * @return array<string, string>
+     */
+    private function confirmed(): array
+    {
+        $state = session(FreshProofs::DIALOG_KEY.'.state');
+        $this->assertIsString($state, 'The dialog was drawn.');
+
+        return [FreshProofs::STATE_FIELD => $state, FreshProofs::WAY_FIELD => 'authenticatorCode', FreshProofs::ANSWER_FIELD => '123456'];
     }
 }

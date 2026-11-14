@@ -13,14 +13,15 @@ use Illuminate\Http\Request;
  * Where an admin form's browser goes once the API has answered (docs/design.md API-3, SEC-59): back to
  * a page, with the sentence for what was done, or with the refusal in the API's own words beside the
  * form and what was entered put back. A refusal that says a fresh proof is needed, when the form names
- * the record the proof is for, or that the second factor is needed again, sends the browser round the
- * sign-in pages instead, and the form is offered to send again once it is given ({@see FreshProofs::roundTrip()}). Every answer is a 303, so a reload never sends the form twice.
+ * the record the proof is for, or that the second factor is needed again, sends the browser back to the
+ * page with the dialog that confirms it is you instead, and its one answer sends the form again
+ * ({@see FreshProofs::roundTrip()}). Every answer is a 303, so a reload never sends the form twice.
  */
 final readonly class FormOutcome
 {
     /**
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show, logging the developer's message.
-     * @param  FreshProofs  $proofs  The round trip to the sign-in pages.
+     * @param  FreshProofs  $proofs  The dialog that confirms it is you.
      * @param  AdminFeedback  $feedback  Where the sentence or the refusal is kept for the page.
      */
     public function __construct(
@@ -45,8 +46,8 @@ final readonly class FormOutcome
 
     /**
      * The API refused the action: back to the page with the refusal beside the form, or, for a fresh
-     * proof the action needs or the second factor again, round the sign-in pages. A form sent again after
-     * a round trip and still refused for the same reason is shown the refusal and never sent round for
+     * proof the action needs or the second factor again, back to the page with the dialog. A form sent
+     * after its dialog and still refused for the same reason is shown the refusal and never asked for
      * another (SEC-59).
      *
      * @param  Request  $request  The form's request.

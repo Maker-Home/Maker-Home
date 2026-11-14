@@ -17,11 +17,11 @@ use Illuminate\Session\Store;
  * A form is sent, the action (App\Contracts\ProvenAction) makes its call, and the browser is sent on: to
  * the page for what was done, with the sentence that says so; back to the form, with the API's refusal
  * and what the person typed, so each field at fault is marked; or, when the API answered that a fresh
- * proof or the second factor again is needed, through the frontend's one round trip to the sign-in pages
- * ({@see FreshProofs::roundTrip()}), which offers the same form to send again once it is given, so the
- * same call is made once more with the same data; a call still refused so then is shown as refused,
- * never sent round again. A page whose
- * reading asks for a proof is opened again once it is given. What the person typed into a secret field
+ * proof or the second factor again is needed, through the one dialog that confirms it is you
+ * ({@see FreshProofs::roundTrip()}), whose one answer sends the same form again, so the same call is
+ * made once more with the same data; a call still refused so then is shown as refused, never asked
+ * again. A page whose reading asks for a proof is drawn under the dialog and opened again once it is
+ * given. What the person typed into a secret field
  * is never put back into a form.
  *
  * The sentence and the refusal travel to the next page in the session, flashed for that one request.
@@ -29,7 +29,7 @@ use Illuminate\Session\Store;
 final readonly class SystemScreenAnswers
 {
     /**
-     * @param  FreshProofs  $proofs  The round trip to the sign-in pages.
+     * @param  FreshProofs  $proofs  The dialog that confirms it is you.
      * @param  Store  $session  Carries what was typed to the next page.
      * @param  AdminFeedback  $feedback  Carries the sentence or the refusal to the next page.
      */
@@ -72,7 +72,7 @@ final readonly class SystemScreenAnswers
      * @param  string  $operationId  The operation the page reads with.
      * @param  array<string, string>  $pathParameters  That operation's path parameters, by name.
      * @param  Request  $request  The page's request, with its query.
-     * @return RedirectResponse|ShownRefusal Round the sign-in pages, or the refusal to show.
+     * @return RedirectResponse|ShownRefusal The refusal to show, which the page is drawn with under the dialog.
      */
     public function proofForPage(ShownRefusal $refusal, string $operationId, array $pathParameters, Request $request): RedirectResponse|ShownRefusal
     {

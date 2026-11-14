@@ -1,6 +1,7 @@
-// What the portal's specs share (docs/design.md section 12): signing a person in at the frontend through
-// the server's sign-in pages with the portalGroundScreens fixture's password, opening a portal page with
-// the checks every page owes, and giving a fresh proof with the password on the server's proof page.
+// What the portal's specs share (docs/design.md section 12): signing a person in on the frontend's own
+// sign-in form with the portalGroundScreens fixture's password, opening a portal page with the checks
+// every page owes, and giving a fresh proof with the password in the dialog the frontend draws over the
+// page.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -39,19 +40,19 @@ export async function openPortalPage(page, path) {
 }
 
 /**
- * Give the fresh proof an action asked for with the person's password, on the server's proof page, then
- * press Finish back on the frontend.
+ * Give the fresh proof an action asked for with the person's password, in the dialog the frontend drew
+ * over the page the action was pressed on, whose one press of Confirm sends the kept form.
  *
- * @param {import('@playwright/test').Page} page The page, on the frontend's page that leads to the proof.
+ * @param {import('@playwright/test').Page} page The page, with the dialog open.
  */
 export async function giveFreshProofWithPassword(page) {
-    await expect(page.getByTestId('giveProof')).toBeVisible();
-    await page.getByRole('link', { name: 'Prove it is you' }).click();
-    await expect(page).toHaveURL(new RegExp(`^${stage.serverUrl}/`));
-    await page.getByLabel('Your password').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Confirm' }).first().click();
-    await expect(page.getByTestId('finishAction')).toBeVisible();
-    await page.getByRole('button', { name: 'Finish' }).click();
+    const dialog = page.getByTestId('confirmDialog');
+    await expect(dialog).toBeVisible();
+    const form = dialog.getByRole('region', { name: 'With your password' });
+    await form.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await form.getByRole('button', { name: 'Confirm' }).click();
+    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`^${stage.frontendUrl}/`));
 }
 
 /**

@@ -8,6 +8,7 @@ use App\Enums\FrontendSignIn\ProofWay;
 use App\Enums\SecondFactor\SecondFactorKind;
 use App\Http\Requests\FrontendSecondFactorAgain\GiveSecondFactorAgainRequest;
 use App\Services\SecondFactorPages\AgainFlows;
+use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainOutcome;
 use App\Support\SecondFactorPages\KeptInBrowser;
@@ -36,18 +37,25 @@ final readonly class GiveSecondFactorAgain
      * Give it.
      *
      * @param  GiveSecondFactorAgainRequest  $request  The way and the answer, with the browser's session the handle names.
-     * @return Refusal|null Nothing once it is given; a refusal with code `malformed`, `overLimit` or `notFound`.
+     * @return RefusalResponse|Refusal|null Nothing once it is given; a refusal with code `malformed`,
+     *                                      `overLimit`, with `Retry-After` for a wait after wrong answers,
+     *                                      or `notFound`.
      *
      * @throws \LogicException When the flow answers neither that it was given nor why not.
      */
-    public function __invoke(GiveSecondFactorAgainRequest $request): ?Refusal
+    public function __invoke(GiveSecondFactorAgainRequest $request): RefusalResponse|Refusal|null
     {
         $way = $request->way();
         $outcome = $way === ProofWay::Password
             ? $this->flows->byPassword($request, $request->answer())
             : $this->flows->give($request, self::kindOf($way), $request->answer(), $way === ProofWay::PasskeyOrSecurityKey ? KeptInBrowser::takeCeremony($request->session(), AgainFlows::STEP) : null);
 
-        return $outcome->given ? null : self::asAnswered($outcome);
+        if ($outcome->given) {
+            return null;
+        }
+        $refusal = self::asAnswered($outcome);
+
+        return $outcome->waitSeconds > 0 ? new RefusalResponse($refusal, ['Retry-After' => (string) $outcome->waitSeconds]) : $refusal;
     }
 
     /**

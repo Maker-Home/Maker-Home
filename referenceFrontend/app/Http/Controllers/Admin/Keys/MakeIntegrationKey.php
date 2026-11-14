@@ -22,6 +22,10 @@ use Illuminate\Http\Response;
  * which asks for a fresh proof each time. The key is shown on the page that answers this request and on
  * no other: it is never put in the session, a log line or a later page, and the page is not stored
  * along the way.
+ *
+ * A client is sent where one was chosen, for a key given the mark of a first-party frontend
+ * (`system.signIn.pass`, API-13, API-17); an empty choice sends none. Whether the mark and the client go
+ * together is the API's to say, and its refusal names the field.
  */
 final readonly class MakeIntegrationKey
 {
@@ -58,6 +62,7 @@ final readonly class MakeIntegrationKey
             FormInput::values($request, 'permissions'),
             $endsAt ?? Omitted::Field,
             $every ?? Omitted::Field,
+            FormInput::filled($request, 'clientId') ?? Omitted::Field,
         ));
         if ($made instanceof Refusal) {
             return $this->answers->actionRefused($made, 'makeIntegrationKey', [], $request);

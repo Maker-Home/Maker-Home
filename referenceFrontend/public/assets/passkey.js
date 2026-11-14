@@ -6,8 +6,11 @@
 // the options the server made, in WebAuthn's JSON form with every binary value in base64url. When the
 // form is sent, the script asks the browser for the credential, writes it into the form's hidden field
 // named answer as the JSON the server's passkeys library reads, and sends the form on. Where it cannot,
-// it says why in the form's element marked data-mh-passkey-problem. It loads nothing, stores nothing and
-// talks to no address: the form is the only way anything goes back.
+// it says why in the form's element marked data-mh-passkey-problem. A form that is answered in other ways
+// too marks the one button that asks for the passkey with data-mh-passkey-button: only that button asks,
+// any other sends the form as it is, and the form is sent on as that button would send it, its name and
+// value included. It loads nothing, stores nothing and talks to no address: the form is the only way
+// anything goes back.
 'use strict';
 
 (() => {
@@ -84,6 +87,11 @@
 
     for (const form of document.querySelectorAll('form[data-mh-passkey]')) {
         form.addEventListener('submit', (event) => {
+            const marked = form.querySelector('[data-mh-passkey-button]') !== null;
+            const button = event.submitter || null;
+            if (marked && !(button && button.hasAttribute('data-mh-passkey-button'))) {
+                return;
+            }
             const answer = form.querySelector('input[name="answer"]');
             if (!answer || answer.value !== '') {
                 return;
@@ -99,7 +107,11 @@
                     return;
                 }
                 answer.value = credentialJson(credential);
-                form.submit();
+                if (marked) {
+                    form.requestSubmit(button);
+                } else {
+                    form.submit();
+                }
             }).catch(() => {
                 say(form, 'That did not work, or was cancelled. Try again, or reload the page if it has been more than a minute.');
             });

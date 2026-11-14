@@ -173,9 +173,9 @@ final class PagesTest extends TestCase
 
     public function test_an_unexpected_failure_is_the_frontends_500_page(): void
     {
-        config(['frontend.sign_in_url' => '']);
+        Route::middleware('web')->get('/failsUnexpectedly', static fn (): never => throw new \RuntimeException('Something the page did not expect.'));
 
-        self::assertTheFrontendsErrorPage($this->get('/signIn'), 500);
+        self::assertTheFrontendsErrorPage($this->get('/failsUnexpectedly'), 500);
     }
 
     public function test_every_error_page_laravel_ships_has_the_frontends_in_front_of_it(): void
@@ -317,6 +317,7 @@ final class PagesTest extends TestCase
         $api = (new ScriptedApi)
             ->always('GET', '/api/v1/tokens/current', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]])
             ->always('DELETE', '/api/v1/tokens/current', 204)
+            ->always('POST', '/api/v1/frontendSignIns/signOuts', 204)
             ->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null])
             ->always('GET', '/api/v1/queues', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]]);
         $this->app->instance(ApiTransport::class, $api);

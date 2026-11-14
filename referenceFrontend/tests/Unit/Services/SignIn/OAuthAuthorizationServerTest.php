@@ -10,7 +10,6 @@ use App\Services\Api\CallerAddress;
 use App\Services\Api\RequestDeadline;
 use App\Services\SignIn\OAuthAuthorizationServer;
 use App\Support\FrontendWiring;
-use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -39,26 +38,6 @@ final class OAuthAuthorizationServerTest extends TestCase
 
     /** How long a call to the token address may wait, in seconds. */
     private const int WAIT_SECONDS = 35;
-
-    public function test_the_authorization_address_carries_the_standards_values_on_the_browsers_address(): void
-    {
-        $pending = new PendingSignIn('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk', 'theState', '/portal');
-
-        $address = $this->server()->authorizationAddress($pending, 'https://frontend.example/signIn/return');
-
-        $this->assertStringStartsWith('https://signin.example/oauth/authorize?', $address);
-        parse_str((string) parse_url($address, PHP_URL_QUERY), $query);
-        $this->assertSame([
-            'response_type' => 'code',
-            'client_id' => 'frontendClient',
-            'redirect_uri' => 'https://frontend.example/signIn/return',
-            'code_challenge' => 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
-            'code_challenge_method' => 'S256',
-            'state' => 'theState',
-            'scope' => 'everything',
-        ], $query);
-        $this->assertStringNotContainsString('dBjftJeZ4CVP', $address, 'The secret itself never goes to the browser.');
-    }
 
     public function test_a_code_is_exchanged_at_the_token_address_with_the_secret_and_the_clients_credentials(): void
     {

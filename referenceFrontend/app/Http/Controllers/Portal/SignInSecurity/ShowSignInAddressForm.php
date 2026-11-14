@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\SignInSecurity;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Refusal;
+use App\Services\Portal\PortalAnswers;
+use App\Services\Portal\PortalPerson;
+use App\Services\Portal\SecurityForms;
+use App\Support\Admin\FormFaults;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /portal/security/signInAddress`: the form that asks to change the address the person signs in
+ * with (docs/design.md POR-16, SEC-59, D200). The page reads the address and whether a change waits for
+ * the undo of the last one (`readSignInSecurity`): while it waits the page says until when and draws no
+ * form, since the server refuses the change then. Otherwise it begins the fresh proof the change asks
+ * (`beginFreshProof` for `requestOwnSignInAddressChange`), and the form carries its ways beside the new
+ * address, so one post gives the proof and asks the change ({@see ChangeSignInAddress}). After a refusal
+ * only the address typed is put back.
+ */
+final readonly class ShowSignInAddressForm
+{
+    /** The page's title. */
+    public const string TITLE = 'Change your sign-in address';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Whose address it is.
+     * @param  SecurityForms  $forms  Begins the proof.
+     * @param  PortalAnswers  $answers  The page when the API refuses.
+     * @param  Session  $session  What the last post left.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private SecurityForms $forms,
+        private PortalAnswers $answers,
+        private Session $session,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     */
+    public function __invoke(): Response
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->answers->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
+        }
+        $security = $this->api->readSignInSecurity($token->personId);
+        if ($security instanceof Refusal) {
+            return $this->answers->refusedPage($security, 'readSignInSecurity', self::TITLE);
+        }
+        $proof = null;
+        if ($security->signInAddressChangeWaitsUntil === null) {
+            $proof = $this->forms->begin(ChangeSignInAddress::OPERATION, $token->personId);
+            if ($proof instanceof Refusal) {
+                return $this->answers->refusedPage($proof, 'beginFreshProof', self::TITLE);
+            }
+        }
+
+        return new Response($this->views->make('portal.signInSecurity.signInAddress', [
+            'security' => $security,
+            'proof' => $proof,
+            'faults' => FormFaults::fromSession($this->session),
+        ])->render());
+    }
+}

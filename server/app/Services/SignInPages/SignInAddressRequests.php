@@ -58,7 +58,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
     private const int DAY = 86_400;
 
     /**
-     * @param  ConnectionInterface  $database  The transaction a confirmation runs in.
+     * @param  ConnectionInterface  $database  The transaction a confirmation and a person's own ask run in.
      * @param  Dispatcher  $jobs  Pushes the job that sends the link.
      * @param  SignInPagesQueue  $queue  The queue it goes on.
      * @param  PersonRecords  $people  Finds the person a job names.
@@ -106,7 +106,10 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
     }
 
     /**
-     * Ask the new address to confirm the person's own change, made signed in with a fresh proof.
+     * Ask the new address to confirm the person's own change, made signed in with a fresh proof, in a
+     * transaction of its own: the job that sends the link is pushed in it, so the link goes once the ask
+     * is kept. Called inside an operation's transaction, it is a part of that one, so the server's page and
+     * the operation ask it one way.
      *
      * @param  Person  $person  The person.
      * @param  string  $address  The new address.
@@ -114,16 +117,18 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      */
     public function askOwn(Person $person, string $address, SignInSession $session): void
     {
-        $key = 'signInPages:ownSignInAddressAsks:'.$person->public_id;
-        if ($this->limiter->attempts($key) >= $this->settings->integer(SignInPagesSettings::OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY)) {
-            $this->log->warning('No link sent: the person asked the day\'s number of new sign-in addresses', ['personId' => $person->public_id, 'linkKind' => LinkKind::SignInAddress->value]);
+        $this->database->transaction(function () use ($person, $address, $session): void {
+            $key = 'signInPages:ownSignInAddressAsks:'.$person->public_id;
+            if ($this->limiter->attempts($key) >= $this->settings->integer(SignInPagesSettings::OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY)) {
+                $this->log->warning('No link sent: the person asked the day\'s number of new sign-in addresses', ['personId' => $person->public_id, 'linkKind' => LinkKind::SignInAddress->value]);
 
-            return;
-        }
-        $this->after->run(function () use ($key): void {
-            $this->limiter->hit($key, self::DAY);
+                return;
+            }
+            $this->after->run(function () use ($key): void {
+                $this->limiter->hit($key, self::DAY);
+            });
+            $this->push($person, $address, null, $session->public_id);
         });
-        $this->push($person, $address, null, $session->public_id);
     }
 
     /**

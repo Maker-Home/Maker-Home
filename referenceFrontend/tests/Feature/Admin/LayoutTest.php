@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Services\SignIn\SessionSignInStore;
-use App\Support\FrontendWiring;
 use App\Support\SignIn\TokenGrant;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * What every signed-in layout shares: the organization's name, read from the API once a page and never
- * written into a view (docs/design.md OPS-9), and the way to the server's own security page, which comes
- * back to the page the person left (SEC-2, the contract's `x-signInPages.signInAndSecurity`).
+ * written into a view (docs/design.md OPS-9), and the way to the portal's own sign-in security pages
+ * (SEC-2, POR-16), where the server's security page is no longer reached from.
  */
 final class LayoutTest extends AdminScreenTestCase
 {
@@ -39,29 +38,21 @@ final class LayoutTest extends AdminScreenTestCase
         $this->get('/admin/roles')->assertOk()->assertSee('<title>Roles · MakerHome</title>', false);
     }
 
-    public function test_every_admin_page_leads_to_the_servers_security_page_and_back_to_the_page_left(): void
+    public function test_every_admin_page_leads_to_the_portals_security_pages_and_never_to_the_servers(): void
     {
         $this->signInHolding(['system.role.view']);
         $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
         $this->get('/admin/roles?cursor=next')->assertSee('href="http://localhost/signInAndSecurity?returnTo=%2Fadmin%2Froles%3Fcursor%3Dnext"', false);
 
-        $toServer = $this->get('/signInAndSecurity?returnTo=%2Fadmin%2Froles%3Fcursor%3Dnext');
+        $toSecurity = $this->get('/signInAndSecurity?returnTo=%2Fadmin%2Froles%3Fcursor%3Dnext');
 
-        $toServer->assertStatus(303);
-        $clientId = $this->app->make(FrontendWiring::class)->clientId();
-        $this->assertSame('https://signin.mh.test/signIn/security?client='.rawurlencode($clientId).'&returnAddress='.rawurlencode('http://localhost/freshProof/return'), $toServer->headers->get('Location'));
-        $this->get('/freshProof/return')->assertStatus(303)->assertRedirect('/admin/roles?cursor=next');
-        $this->get('/freshProof/return')->assertNotFound();
-    }
-
-    public function test_the_way_back_from_the_security_page_never_leads_to_another_site(): void
-    {
-        $this->signInHolding([]);
-
-        foreach (['//elsewhere.example/admin', 'https://elsewhere.example/', '/\\elsewhere.example'] as $returnTo) {
-            $this->get('/signInAndSecurity?returnTo='.rawurlencode($returnTo))->assertStatus(303);
-            $this->get('/freshProof/return')->assertRedirect('/');
+        $toSecurity->assertStatus(303);
+        $this->assertSame('/portal/security/signIn', $toSecurity->headers->get('Location'));
+        foreach (['//elsewhere.example/admin', 'https://elsewhere.example/'] as $returnTo) {
+            $this->assertSame('/portal/security/signIn', $this->get('/signInAndSecurity?returnTo='.rawurlencode($returnTo))->headers->get('Location'), 'Whatever it is given, it leads to the frontend\'s own page.');
         }
+        $this->get('/freshProof/return')->assertNotFound();
+        $this->get('/freshProof/prove')->assertNotFound();
     }
 
     public function test_a_browser_nobody_is_signed_in_through_is_sent_to_sign_in_first(): void

@@ -12,8 +12,10 @@ use App\Http\Requests\SignInPages\SecondFactor\ChangeFactorRequest;
 use App\Models\SignIn\SignInSession;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SecondFactor\SecondFactorService;
+use App\Services\SecondFactorPages\PasskeySetUpFlows;
 use App\Services\SignInPages\SecurityProofs;
 use App\Services\SignInPages\SignIns;
+use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\RemovedFactor;
@@ -60,6 +62,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  SecurityProofs  $proofs  Whether the browser has proven for the change, by password or emailed link.
      * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  Whether a first-party frontend's marked key works.
+     * @param  PasskeySetUpFlows  $passkeys  Notes a passkey's set-up, as the first-party operations do.
      */
     public function __construct(
         Factory $views,
@@ -70,6 +73,7 @@ final readonly class FactorsPage extends SignInPageController
         private SecurityProofs $proofs,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
+        private PasskeySetUpFlows $passkeys,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -136,7 +140,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        WaitingSetUp::passkey($form->session(), $session, $this->factors->isSetUp($session->person), $this->now());
+        $this->passkeys->note($form, $session);
         AgainReturn::keepOn($form->session(), $session, $this->now());
         SetUpReturn::keepOn($form->session(), $session, $this->now());
 
@@ -154,14 +158,19 @@ final readonly class FactorsPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        if (! $this->factors->isSetUp($session->person)) {
-            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['recoveryCodes' => 'Recovery codes come with a second factor. Set one up first.']);
+        $none = $this->factors->recoveryCodesRefusal($session->person);
+        if ($none !== null) {
+            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['recoveryCodes' => $none->message]);
         }
         $refused = $this->proofRefusal($form, $session);
         if ($refused !== null) {
             return $refused;
         }
-        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $this->factors->newRecoveryCodes($session->person), false, $this->now());
+        $codes = $this->factors->ownRecoveryCodes($session->person);
+        if ($codes instanceof Refusal) {
+            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['recoveryCodes' => $codes->message]);
+        }
+        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $codes, false, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
     }

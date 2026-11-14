@@ -8,6 +8,7 @@ use App\Enums\SecondFactor\SecondFactorKind;
 use App\Http\Requests\FrontendSecondFactorStep\AnswerSecondFactorStepRequest;
 use App\Http\Resources\FrontendSignIn\FrontendSignIn;
 use App\Services\SecondFactorPages\StepFlows;
+use App\Support\Api\RefusalResponse;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\StepOutcome;
 
@@ -47,21 +48,24 @@ final readonly class AnswerSecondFactorStep
      * Answer it.
      *
      * @param  AnswerSecondFactorStepRequest  $request  The step, the way and the answer, on the browser's session.
-     * @return FrontendSignIn|Refusal A refusal with code `malformed` naming `answer` for a wrong answer;
-     *                                `overLimit` while the person's wrong answers are held; `signInRanOut`
-     *                                where the step can no longer be passed.
+     * @return FrontendSignIn|RefusalResponse|Refusal A refusal with code `malformed` naming `answer` for a
+     *                                                wrong answer; `overLimit`, with `Retry-After`, while
+     *                                                the person's wrong answers are held; `signInRanOut`
+     *                                                where the step can no longer be passed.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      * @throws \LogicException When the flow answers a step passed with no state, which it never does.
      */
-    public function __invoke(AnswerSecondFactorStepRequest $request): FrontendSignIn|Refusal
+    public function __invoke(AnswerSecondFactorStepRequest $request): FrontendSignIn|RefusalResponse|Refusal
     {
         $step = $request->step();
         $way = $request->way();
         $ceremony = $way === SecondFactorKind::PasskeyOrSecurityKey ? $this->flows->takeCeremony($request, $step) : null;
         $outcome = $this->flows->answer($request, $step, $way, $request->answer(), $ceremony);
         if ($outcome->refusal !== null) {
-            return self::refusalOf($outcome);
+            $refusal = self::refusalOf($outcome);
+
+            return $outcome->waitSeconds > 0 ? new RefusalResponse($refusal, ['Retry-After' => (string) $outcome->waitSeconds]) : $refusal;
         }
         if ($outcome->state === null) {
             throw new \LogicException('A step passed says what comes next.');

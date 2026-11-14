@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\ConfirmLink;
+
+use App\ApiClient\ProofWay;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Services\ConfirmLink\ProofLinks;
+use App\Services\SignIn\SignedInSession;
+use App\Support\Admin\Face;
+use App\Support\ConfirmLink\LandingOutcome;
+use App\Support\ConfirmLink\LinkLanding;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /confirm/linkOpened`: the page a fresh proof's emailed link sends the browser on to
+ * ({@see OpenProofLink}), with no secret in its address (docs/design.md SEC-59, R91). For a link opened in
+ * the browser signed in to the session that asked, it says in the server's own words what is about to be
+ * done and has one button, Confirm. The press sends the state of the kept form, with the way
+ * {@see ProofWay::EmailedLink} under {@see WAY_FIELD}, to the kept form's own address with its method;
+ * the dialog's middleware there gives the proof (`giveFreshProofByLink`) and sends the kept action in the
+ * same request. For a page that only read, the press goes to the dialog's own address for a page,
+ * `/confirm`. The kept form is the one a link was asked for from this browser for the same proof and the
+ * same person ({@see ProofLinks::waitingFor()}).
+ *
+ * A link opened in a browser that is not signed in there, or signed in as someone else since, is told to
+ * be opened where the person is signed in, and nothing is offered. A link that does not work, a refusal
+ * of the API and a landing with no form waiting each say so. It stands outside the signed-in door, since
+ * it answers a browser with nobody signed in itself.
+ */
+final readonly class ShowOpenedProofLink
+{
+    /** The field the press sends the way in, as the dialog's answer names it. */
+    public const string WAY_FIELD = 'way';
+
+    /** The dialog's own address for a page that only read, which another part serves. */
+    public const string PAGE_CONFIRM_PATH = '/confirm';
+
+    /**
+     * @param  ProofLinks  $links  What the landing found, and the forms that wait.
+     * @param  SignedInSession  $session  Whether anyone is signed in in this browser.
+     * @param  CurrentPerson  $person  Who is signed in.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ProofLinks $links,
+        private SignedInSession $session,
+        private CurrentPerson $person,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page for what the last link's landing found.
+     */
+    public function __invoke(): Response
+    {
+        $landing = $this->links->landing();
+        if ($landing === null) {
+            return $this->page('confirmLink.nothing', [], 404);
+        }
+
+        return match ($landing->outcome) {
+            LandingOutcome::Elsewhere => $this->elsewhere(),
+            LandingOutcome::NotWorking => $this->page('confirmLink.notWorking', [], 422),
+            LandingOutcome::Refused => $this->refused($landing),
+            LandingOutcome::Opened => $this->opened($landing),
+        };
+    }
+
+    /**
+     * The page with the press, for a link opened by the person signed in now, with their form waiting.
+     *
+     * @param  LinkLanding  $landing  The opened link.
+     */
+    private function opened(LinkLanding $landing): Response
+    {
+        $personId = $this->session->isSignedIn() ? $this->person->id() : null;
+        if ($personId === null || $personId !== $landing->personId || $landing->freshProofId === null) {
+            return $this->elsewhere();
+        }
+        $form = $this->links->waitingFor($landing->freshProofId, $personId);
+        if ($form === null) {
+            return $this->page('confirmLink.nothing', [], 404);
+        }
+
+        return $this->page('confirmLink.opened', [
+            'landing' => $landing,
+            'form' => $form,
+            'face' => Face::of($form->path),
+            'address' => $form->isPage() ? self::PAGE_CONFIRM_PATH : $form->path,
+            'wayField' => self::WAY_FIELD,
+            'way' => ProofWay::EmailedLink->value,
+        ], 200);
+    }
+
+    /**
+     * The page that says to open the link where the person is signed in.
+     */
+    private function elsewhere(): Response
+    {
+        return $this->page('confirmLink.elsewhere', [], 409);
+    }
+
+    /**
+     * The page with the API's refusal to open the link, in its words.
+     *
+     * @param  LinkLanding  $landing  The refused landing.
+     */
+    private function refused(LinkLanding $landing): Response
+    {
+        if ($landing->refusal === null) {
+            return $this->page('confirmLink.nothing', [], 404);
+        }
+
+        return $this->page('confirmLink.refused', ['face' => Face::Public, 'refusal' => $landing->refusal], AdminAnswers::statusOf($landing->refusal));
+    }
+
+    /**
+     * A page drawn with a status.
+     *
+     * @param  view-string  $view  The view's name.
+     * @param  array<string, mixed>  $data  What it draws.
+     * @param  int  $status  The answer's status.
+     */
+    private function page(string $view, array $data, int $status): Response
+    {
+        return new Response($this->views->make($view, $data)->render(), $status);
+    }
+}
