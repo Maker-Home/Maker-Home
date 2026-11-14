@@ -17,10 +17,9 @@ test('every page of the jobs screens opens and passes the checks', async ({ page
     await runFixture(request, 'systemScreens', 'scheduledJob');
     await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: '/admin/jobs' });
 
-    for (const path of ['/admin/jobs', '/admin/jobs/schedulable', `/admin/jobs/schedulable/${JOB}`, '/admin/jobs/runs', '/admin/jobs/queue']) {
+    for (const path of ['/admin/jobs/schedulable', `/admin/jobs/schedulable/${JOB}`, '/admin/jobs/runs', '/admin/jobs/queue', '/admin/jobs']) {
         await openPage(page, path);
     }
-    await openPage(page, '/admin/jobs');
     await expect(page.locator(`[data-testid="scheduledJob"][data-job="${JOB}"]`).first()).toBeVisible();
 });
 

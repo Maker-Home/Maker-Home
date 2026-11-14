@@ -42,6 +42,7 @@ final class SecurityScreensFixtureTest extends SignInPagesTestCase
         $this->assertNotSame('/signIn', $this->pathOf($this->signInWithPassword($member['address'])));
         $this->assertSame($held['person']->id, $held['givenRole']->person_id);
         $this->assertSame([Permission::SystemRoleView], $this->app->make(IntegrationKeyService::class)->heldBy($key->publicId()));
+        $this->assertStringStartsWith(SecurityScreensFixture::BLOCKED_PREFIX, $block->range, 'The block is in a range no test sends from.');
         $address = IpAddress::parse(explode('/', $block->range)[0]);
         $this->assertNotNull($address);
         $this->assertNotNull($this->app->make(BlockedAddresses::class)->blocked([$address]));

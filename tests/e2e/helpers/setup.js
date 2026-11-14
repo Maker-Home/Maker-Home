@@ -12,11 +12,11 @@ const SHARED = { person: ['person', 'person', { age: 40 }] };
 
 /**
  * The settings the run holds for every spec. Every spec's browser comes from the stage's one address,
- * and the sign-in pages count what is sent to them by address, so the specs' sign-ins together pass the
- * limit one person's browser has in a minute: the run gives that address room for them all, and a spec
- * stays free of what the specs before it sent.
+ * and the sign-in pages count what is sent to them by address, the sign-ins and every page opened, so
+ * the specs together pass the limits one person's browser has in a minute: the run gives that address
+ * room for them all, and a spec stays free of what the specs before it sent.
  */
-const RUN_SETTINGS = { rateLimitSignInPerMinute: 1000 };
+const RUN_SETTINGS = { rateLimitSignInPerMinute: 1000, rateLimitPublicReadingPerMinute: 1000 };
 
 /**
  * Make the shared data and record its ids.

@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as PageResponse;
+use Illuminate\Support\ViewErrorBag;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -38,7 +39,9 @@ final readonly class AnswerAsPage
         if ($status < 400 || ($response instanceof PageResponse && $response->getOriginalContent() instanceof View)) {
             return $response;
         }
-        $page = new PageResponse($this->views->make('signIn.problem', ['status' => $status, 'retryAfter' => $response->headers->get('Retry-After')]), $status);
+        // A refusal from before the browser session is opened, a source over its limit, comes before the
+        // form errors are shared with the views, and the pages' layout reads them: it is given none.
+        $page = new PageResponse($this->views->make('signIn.problem', ['status' => $status, 'retryAfter' => $response->headers->get('Retry-After'), 'errors' => new ViewErrorBag]), $status);
         foreach (['Retry-After', 'MH-Request-Id', 'Cache-Control'] as $kept) {
             if ($response->headers->has($kept)) {
                 $page->headers->set($kept, (string) $response->headers->get($kept));

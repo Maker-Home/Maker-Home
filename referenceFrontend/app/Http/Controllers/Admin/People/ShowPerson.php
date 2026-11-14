@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\AuditEntryKind;
 use App\ApiClient\Capability;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
@@ -52,7 +53,7 @@ final readonly class ShowPerson
     /** How many people the duplicates and the search show. */
     private const int FEW = 10;
 
-    /** How many of the newest audit entries the page shows. */
+    /** How many of the newest changes to the record the page shows; its reads are left to the whole trail. */
     public const int HISTORY = 5;
 
     /** The kind of record a person is in the audit trail. */
@@ -126,7 +127,7 @@ final readonly class ShowPerson
             'messages' => $this->access->holds(PermissionKey::MessagesRecordView)
                 ? $this->part($this->api->listPersonMessages($personId, $cursors['messages']), 'listPersonMessages') : null,
             'history' => $this->access->holds(PermissionKey::SystemAuditView)
-                ? $this->part($this->api->listAuditEntries(aboutPersonId: $personId, limit: self::HISTORY), 'listAuditEntries') : null,
+                ? $this->part($this->api->listAuditEntries(kind: AuditEntryKind::Change, aboutPersonId: $personId, limit: self::HISTORY), 'listAuditEntries') : null,
             'chatTransports' => $this->chatTransports($person),
             'signInKey' => bin2hex($this->random->bytes(self::IDEMPOTENCY_BYTES)),
         ])->render());

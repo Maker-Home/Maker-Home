@@ -38,6 +38,12 @@ use Illuminate\Database\ConnectionInterface;
 final readonly class SecurityScreensFixture
 {
     /**
+     * Where the fixture's blocks are made: a documentation range of its own, which no test sends from, so a
+     * block left by one test never refuses another's caller.
+     */
+    public const string BLOCKED_PREFIX = '2001:db8:b10c:';
+
+    /**
      * @param  SignInPagesFixture  $signIns  People who sign in with a password.
      * @param  PersonFixture  $people  People who do not sign in.
      * @param  SystemAdmins  $systemAdmins  Gives the system admin role.
@@ -129,13 +135,13 @@ final readonly class SecurityScreensFixture
     }
 
     /**
-     * A blocked address of the documentation range, until it is lifted.
+     * A blocked address of the fixture's own documentation range, until it is lifted.
      *
      * @throws \LogicException When the range is not one.
      */
     public function blockedAddress(): BlockedAddress
     {
-        $range = IpRange::parse('198.51.100.'.$this->random->integer(1, 254).'/32') ?? throw new \LogicException('The fixture\'s range is not one.');
+        $range = IpRange::parse(self::BLOCKED_PREFIX.implode(':', str_split($this->tail(), 4)).'::1/128') ?? throw new \LogicException('The fixture\'s range is not one.');
 
         $blockedBy = $this->people->person()->publicId();
 

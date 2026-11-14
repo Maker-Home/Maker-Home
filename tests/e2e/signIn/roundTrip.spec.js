@@ -39,8 +39,8 @@ test('a person signs in through the frontend on the server\'s pages, lands back 
 
     await expect(page).toHaveURL(frontendAddress('/portal'));
     await openPage(page, '/portal');
-    await expect(page.getByRole('heading', { name: 'Your portal' })).toBeVisible();
-    await expect(page.getByText('You are signed in.')).toBeVisible();
+    await expect(page.getByTestId('greeting')).toHaveText(/^Hello, /);
+    await expect(page.getByTestId('portalNavigation').getByRole('button', { name: 'Sign out' })).toBeVisible();
     const frontendHost = new URL(stage.frontendUrl).hostname;
     const frontendCookies = (await context.cookies()).filter((cookie) => cookie.domain === frontendHost);
     expect(frontendCookies.map((cookie) => cookie.name), 'the frontend holds its one cookie').toEqual([SESSION_COOKIE]);

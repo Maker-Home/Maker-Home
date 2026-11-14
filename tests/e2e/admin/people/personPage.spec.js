@@ -6,7 +6,7 @@
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../home/adminSession.js';
+import { ownWord, signInAsAdmin } from '../adminSession.js';
 
 test('a change to a person shows in the history of their record and in the whole trail', async ({ page, request }) => {
     await signInAsAdmin(page, request);
@@ -15,7 +15,13 @@ test('a change to a person shows in the history of their record and in the whole
 
     await openPage(page, `/admin/people/${person.publicId}`);
     const details = page.getByTestId('detailsForm');
-    await details.getByLabel('Phone', { exact: true }).fill('+15555550177');
+    // A field of the record itself: a phone number is a contact point, a record of its own.
+    const address = details.getByRole('group', { name: 'Postal address' });
+    await address.getByLabel('Line 1').fill(`1 ${name} Street`);
+    await address.getByLabel('City').fill('Sampletown');
+    await address.getByLabel('Region').fill('FL');
+    await address.getByLabel('Postal code').fill('33601');
+    await address.getByLabel('Country').fill('US');
     await details.getByRole('button', { name: 'Save the details' }).click();
     await expect(page.getByTestId('done')).toHaveText('The details were saved.');
 

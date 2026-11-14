@@ -155,7 +155,7 @@ final class PersonPageTest extends AdminTestCase
         $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="importRefresh"', false);
     }
 
-    public function test_the_page_shows_the_records_newest_history_and_leads_to_the_trail_the_roles_and_the_second_factor_reset(): void
+    public function test_the_page_shows_the_records_newest_changes_and_leads_to_the_trail_the_roles_and_the_second_factor_reset(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemAuditView, PermissionKey::SystemRoleView, PermissionKey::MembersSecondFactorReset);
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => true]));
@@ -164,7 +164,8 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['aboutPersonId' => self::OTHER, 'limit' => '5'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
+        // The changes alone: every view of the page is a read on the record's trail, and would fill the card.
+        $this->assertSame(['kind' => 'change', 'aboutPersonId' => self::OTHER, 'limit' => '5'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
         $page->assertSee('data-testid="historyEntry"', false)->assertSee('through updatePersonDetails')->assertSee('phone, email');
         $page->assertSee('href="http://localhost/admin/audit?recordKind=person&amp;recordId='.self::OTHER.'"', false);
         $page->assertSee('href="http://localhost/admin/audit?actorPersonId='.self::OTHER.'"', false);

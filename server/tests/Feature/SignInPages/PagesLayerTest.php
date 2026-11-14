@@ -55,6 +55,19 @@ final class PagesLayerTest extends SignInPagesTestCase
         $this->browse('GET', '/signIn')->assertStatus(200);
     }
 
+    public function test_a_refusal_before_the_browser_session_is_opened_is_the_pages_own_page_in_a_process_of_its_own(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::PublicReading), 1);
+        $this->browserAddress = '2001:db8:23::1';
+        $this->cookie = null;
+        $this->browse('GET', '/signIn')->assertStatus(200);
+        // A web server's process draws one page and nothing a page before it shared with the views.
+        $this->app->forgetInstance('view');
+
+        $this->cookie = null;
+        $this->browse('GET', '/signIn')->assertStatus(429)->assertSee('Too many tries from here.');
+    }
+
     public function test_links_asked_for_a_new_sign_in_address_are_counted_by_that_address_from_every_source(): void
     {
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 2);

@@ -2,7 +2,7 @@
 // details, a child sees their guardians with how to reach each, and a guardian changes a child's phone
 // number from the guardian's own sign-in.
 
-import { signIn } from '../../admin/roles/adminScreens.js';
+import { signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
 import { PASSWORD, openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
@@ -38,8 +38,8 @@ test('a guardian changes their child\'s phone number', async ({ page, request })
 
     await openPortalPage(page, '/portal/profile');
     await page.getByTestId('children').getByRole('link').first().click();
-    await expect(page).toHaveURL(new RegExp(`/portal/profile/children/${made.child.id}$`));
-    await openPortalPage(page, `/portal/profile/children/${made.child.id}`);
+    await expect(page).toHaveURL(new RegExp(`/portal/profile/children/${made.child.publicId}$`));
+    await openPortalPage(page, `/portal/profile/children/${made.child.publicId}`);
     await page.getByTestId('childDetailsForm').getByLabel('Phone', { exact: true }).fill(phone);
     await page.getByRole('button', { name: 'Save the details' }).click();
 

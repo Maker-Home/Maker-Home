@@ -2,7 +2,7 @@
 // the server's sign-in pages with the portalGroundScreens fixture's password, opening a portal page with
 // the checks every page owes, and giving a fresh proof with the password on the server's proof page.
 
-import { PASSWORD, signIn } from '../../admin/roles/adminScreens.js';
+import { PASSWORD, signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { stage } from '../../helpers/stage.js';
