@@ -1,0 +1,60 @@
+{{--
+    A month of the calendar (App\Support\Calendar\CalendarMonth). Small, beside the list: it shows which
+    days have something on, each a link to that day in the list, and today ringed. `big`, the events
+    page's Month view: a box for each day, with its events' titles as links on a wide screen and a dot on
+    a phone, where the list follows it. The arrows lead to the month before and after, as links.
+
+    `id` names the month's heading; `prefix` is the calendar's own, which the list's days are named by.
+    It is a group and not a region of the page, since every calendar on a page names the same month.
+--}}
+@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'previousHref', 'nextHref'])
+@php
+    $byDay = [];
+    foreach ($events as $event) {
+        $byDay[$event->day()][] = $event;
+    }
+    $weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+@endphp
+<div {{ $attributes->class(['card', 'mh-month', 'mh-month--big' => $big]) }} role="group" aria-labelledby="{{ $id }}">
+    <div class="mh-month__head">
+        <a class="mh-month__step" href="{{ $previousHref }}" aria-label="{{ $month->previousTitle() }}"><x-icon name="chevron-left" /></a>
+        <h3 class="mh-month__title" id="{{ $id }}">{{ $month->title() }}</h3>
+        <a class="mh-month__step" href="{{ $nextHref }}" aria-label="{{ $month->nextTitle() }}"><x-icon name="chevron-right" /></a>
+    </div>
+    <table class="mh-month__days">
+        <thead>
+            <tr>
+                @foreach ($weekdays as $weekday)
+                    <th scope="col"><span aria-hidden="true">{{ $big ? substr($weekday, 0, 3) : $weekday[0] }}</span><span class="visually-hidden">{{ $weekday }}</span></th>
+                @endforeach
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($month->weeks as $week)
+                <tr>
+                    @foreach ($week as $day)
+                        @php
+                            $dayClasses = ['mh-month__day', 'mh-month__day--out' => ! $day->inMonth, 'mh-month__day--on' => $day->on, 'mh-month__day--today' => $day->today];
+                            $dayEvents = $byDay[$day->date->format('Y-m-d')] ?? [];
+                        @endphp
+                        <td>
+                            @if ($big)
+                                <div class="mh-month__box">
+                                    <span @class($dayClasses) @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</span>
+                                    @foreach ($dayEvents as $event)
+                                        <a class="mh-month__event" href="{{ $event->href }}">{{ $event->title }}</a>
+                                    @endforeach
+                                </div>
+                            @elseif ($day->on && $day->inMonth)
+                                <a @class($dayClasses) href="#{{ $day->anchor($prefix) }}" @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</a>
+                            @else
+                                <span @class($dayClasses) @if ($day->today) aria-current="date" @endif>{{ $day->date->format('j') }}</span>
+                            @endif
+                        </td>
+                    @endforeach
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
+    <p class="mh-month__key"><span class="mh-month__key-on">Something is on</span><span class="mh-month__key-today">Today</span></p>
+</div>

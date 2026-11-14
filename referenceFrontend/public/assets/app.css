@@ -171,3 +171,1580 @@ dialog.mh-confirm:not(:modal) {
 dialog.mh-confirm::backdrop {
     background: rgba(0, 0, 0, 0.7);
 }
+
+/*
+ * ---------------------------------------------------------------------------------------------------------
+ * The kit's own parts (resources/views/components): the shell, the width rule, the menus, cards, tiles,
+ * tables, filters and the calendar. Each class is written by one component, which says so in its header.
+ * Everything works with script off: a group or a menu that drops down is a <details> element, and the
+ * phone's menu and the folded filters are opened by a link to their id (:target).
+ *
+ * Three breakpoints, in rem: 36 (below it a phone), 62 (from it the menu is in place and a table is a
+ * table), 80 (from it a detail page has its side column). Grids need none: they add columns by
+ * themselves from the narrowest a card or a tile may get.
+ * ---------------------------------------------------------------------------------------------------------
+ */
+
+:root {
+    --mh-gutter: 1rem;
+    --mh-side: 16rem;
+    --mh-reading: 44rem;
+    --mh-full-max: 82rem;
+    --mh-card-min: 22rem;
+    --mh-tile-min: 11rem;
+    --mh-header: 3.5rem;
+    --mh-tint: color-mix(in oklab, var(--tblr-primary) 14%, transparent);
+    --mh-tint-strong: color-mix(in oklab, var(--tblr-primary) 24%, transparent);
+    --mh-line: var(--tblr-border-color);
+    --mh-muted: var(--tblr-secondary);
+    --mh-radius: var(--tblr-border-radius-lg);
+}
+
+@media (min-width: 62rem) {
+    :root {
+        --mh-gutter: 1.5rem;
+    }
+}
+
+@media (min-width: 80rem) {
+    :root {
+        --mh-gutter: 2rem;
+    }
+}
+
+/* In the admin area a full page grows to 1920 pixels beside the menu, and starts at the menu's edge. */
+.mh-area-admin {
+    --mh-full-max: 120rem;
+}
+
+/* ---------- The width rule: a page says full or reading, and the layout writes the class ---------- */
+
+.mh-page {
+    width: 100%;
+    max-width: calc(var(--mh-full-max) + 2 * var(--mh-gutter));
+    margin-inline: auto;
+    padding-inline: var(--mh-gutter);
+}
+
+.mh-page--reading {
+    max-width: calc(var(--mh-reading) + 2 * var(--mh-gutter));
+}
+
+.mh-area-admin .mh-shell .mh-page {
+    margin-inline: 0;
+}
+
+/* ---------- The shell: one header in every area, the menu, the page and the footer ---------- */
+
+.mh-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.mh-shell__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.mh-shell__main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mh-main {
+    flex: 1;
+    padding-block: 1.5rem 2.5rem;
+    overflow-wrap: anywhere;
+}
+
+.mh-header {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--mh-header);
+    padding-inline: var(--mh-gutter);
+    background: var(--tblr-bg-surface);
+    border-bottom: 1px solid var(--mh-line);
+}
+
+.mh-header__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    color: var(--tblr-body-color);
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.mh-header__brand:hover {
+    color: var(--tblr-body-color);
+    text-decoration: none;
+}
+
+.mh-header__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mh-header__mark {
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 0.45rem;
+    background: linear-gradient(135deg, var(--tblr-primary), color-mix(in oklab, var(--tblr-primary) 45%, #9d8cf5));
+}
+
+.mh-header__space {
+    flex: 1;
+}
+
+.mh-header__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* The phone's menu button: a link to the menu's id, which turns into the way to close it once open. */
+.mh-menu-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-left: -0.6rem;
+    border-radius: var(--tblr-border-radius);
+    color: var(--tblr-body-color);
+}
+
+.mh-menu-button:hover {
+    color: var(--tblr-body-color);
+    background: var(--tblr-active-bg);
+}
+
+.mh-menu-button--close,
+body:has(.mh-menu:target) .mh-menu-button:not(.mh-menu-button--close) {
+    display: none;
+}
+
+body:has(.mh-menu:target) .mh-menu-button--close {
+    display: inline-flex;
+}
+
+/* ---------- The menu: entries, groups, and the sheet a phone opens it in ---------- */
+
+.mh-menu {
+    display: none;
+}
+
+.mh-menu .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: var(--tblr-border-radius);
+    color: var(--tblr-body-color);
+    text-decoration: none;
+}
+
+.mh-menu .nav-link:hover {
+    background: var(--tblr-active-bg);
+    color: var(--tblr-body-color);
+}
+
+.mh-menu .nav-link[aria-current="page"] {
+    background: var(--mh-tint);
+    color: var(--tblr-primary);
+    font-weight: 600;
+}
+
+.mh-menu .nav-link.disabled {
+    color: var(--mh-muted);
+}
+
+.mh-menu__group > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: var(--tblr-border-radius);
+    color: var(--tblr-body-color);
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+}
+
+.mh-menu__group > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mh-menu__group > summary:hover {
+    background: var(--tblr-active-bg);
+}
+
+.mh-menu__group > summary .icon {
+    flex: none;
+    transition: transform 0.15s ease;
+}
+
+.mh-menu__group[open] > summary .icon {
+    transform: rotate(180deg);
+}
+
+.mh-menu__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.1rem 0 0.35rem 0.75rem;
+}
+
+.mh-menu__before {
+    margin-bottom: 0.75rem;
+}
+
+/* On a phone, the menu that is the address's target is a sheet under the header, and scrolls by itself. */
+@media (width < 62rem) {
+    .mh-menu:target {
+        position: fixed;
+        top: var(--mh-header);
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 1029;
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        padding: 0.75rem var(--mh-gutter) 2rem;
+        overflow-y: auto;
+        background: var(--tblr-bg-surface);
+        border-top: 1px solid var(--mh-line);
+    }
+
+    body:has(.mh-menu:target) {
+        overflow: hidden;
+    }
+}
+
+@media (min-width: 62rem) {
+    .mh-menu-button,
+    body:has(.mh-menu:target) .mh-menu-button--close {
+        display: none;
+    }
+
+    .mh-menu__before {
+        display: none;
+    }
+
+    /* Along the top: the entries in a row, a group a small list under its heading, the page underlined. */
+    .mh-menu--top {
+        display: flex;
+        align-items: center;
+        gap: 0.15rem;
+        margin-left: 1rem;
+    }
+
+    .mh-menu--top .nav-link[aria-current="page"] {
+        background: transparent;
+        color: var(--tblr-body-color);
+        box-shadow: inset 0 -2px 0 var(--tblr-primary);
+        border-radius: 0;
+    }
+
+    .mh-menu--top .mh-menu__group {
+        position: relative;
+    }
+
+    .mh-menu--top .mh-menu__group > summary {
+        font-weight: 400;
+    }
+
+    .mh-menu--top .mh-menu__group > summary .icon {
+        width: 1rem;
+        height: 1rem;
+    }
+
+    .mh-menu--top .mh-menu__list {
+        position: absolute;
+        top: calc(100% + 0.35rem);
+        left: 0;
+        z-index: 1040;
+        min-width: 14rem;
+        padding: 0.35rem;
+        background: var(--tblr-bg-surface);
+        border: 1px solid var(--mh-line);
+        border-radius: var(--mh-radius);
+        box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+    }
+
+    /* Down the side: 16rem, in place under the header, scrolling by itself so no entry is out of reach. */
+    .mh-area-admin .mh-shell__body {
+        display: grid;
+        grid-template-columns: var(--mh-side) minmax(0, 1fr);
+    }
+
+    .mh-menu--side {
+        position: sticky;
+        top: var(--mh-header);
+        display: flex;
+        flex-direction: column;
+        gap: 0.1rem;
+        height: calc(100vh - var(--mh-header));
+        padding: 1rem 0.75rem 2rem;
+        overflow-y: auto;
+        background: var(--tblr-bg-surface);
+        border-right: 1px solid var(--mh-line);
+    }
+
+    .mh-menu--side .mh-menu__group > summary {
+        color: var(--mh-muted);
+        font-size: 0.8rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        margin-top: 0.5rem;
+    }
+
+    .mh-menu--side .mh-menu__list {
+        padding-left: 0;
+    }
+}
+
+/* ---------- The switch between the member's pages and the admin pages ---------- */
+
+.mh-switch {
+    display: inline-flex;
+    flex: none;
+    padding: 3px;
+    border: 1px solid var(--mh-line);
+    border-radius: 999px;
+}
+
+.mh-switch a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.3rem 0.9rem;
+    border-radius: 999px;
+    color: var(--tblr-body-color);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.mh-switch a:hover {
+    background: var(--tblr-active-bg);
+    color: var(--tblr-body-color);
+}
+
+.mh-switch a[aria-current="true"] {
+    background: var(--tblr-primary);
+    color: var(--tblr-primary-fg);
+    font-weight: 600;
+}
+
+.mh-header .mh-switch {
+    display: none;
+}
+
+.mh-menu .mh-switch {
+    display: flex;
+    width: 100%;
+}
+
+.mh-menu .mh-switch a {
+    flex: 1;
+    min-height: 2.5rem;
+}
+
+@media (min-width: 62rem) {
+    .mh-header .mh-switch {
+        display: inline-flex;
+    }
+}
+
+/* ---------- The account menu ---------- */
+
+.mh-account {
+    position: relative;
+}
+
+.mh-account > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.2rem 0.5rem 0.2rem 0.2rem;
+    border: 1px solid var(--mh-line);
+    border-radius: 999px;
+    color: var(--tblr-body-color);
+    list-style: none;
+    cursor: pointer;
+}
+
+.mh-account > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mh-account > summary:hover {
+    background: var(--tblr-active-bg);
+}
+
+.mh-account > summary > .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.mh-account__mark {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--mh-tint-strong);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.mh-account__mark .icon {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.mh-account__name {
+    display: none;
+    max-width: 14rem;
+    overflow: hidden;
+    font-size: 0.9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mh-account__menu {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    z-index: 1040;
+    width: min(18rem, calc(100vw - 2rem));
+    padding: 0.5rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+}
+
+.mh-account__who {
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0.75rem 0.75rem;
+    margin-bottom: 0.35rem;
+    border-bottom: 1px solid var(--mh-line);
+}
+
+.mh-account__who-name {
+    font-weight: 600;
+}
+
+.mh-account__who-email {
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+}
+
+.mh-account__entries {
+    display: flex;
+    flex-direction: column;
+}
+
+.mh-account .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: var(--tblr-border-radius);
+    color: var(--tblr-body-color);
+    text-decoration: none;
+}
+
+.mh-account .nav-link:hover {
+    background: var(--tblr-active-bg);
+}
+
+.mh-account .nav-link[aria-current="page"] {
+    background: var(--mh-tint);
+    color: var(--tblr-primary);
+    font-weight: 600;
+}
+
+.mh-account__out {
+    padding: 0.5rem 0.25rem 0.25rem;
+    margin-top: 0.35rem;
+    border-top: 1px solid var(--mh-line);
+}
+
+@media (min-width: 62rem) {
+    .mh-account__name {
+        display: inline;
+    }
+}
+
+/* ---------- The head of a page ---------- */
+
+.mh-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.mh-page-header__text {
+    min-width: 0;
+}
+
+.mh-page-header__back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.875rem;
+}
+
+.mh-page-header__back .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.mh-page-header .page-title {
+    margin: 0;
+}
+
+.mh-page-header__line {
+    margin: 0.35rem 0 0;
+    color: var(--mh-muted);
+}
+
+.mh-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* ---------- Cards in columns that add themselves, and a detail page's two columns ---------- */
+
+.mh-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--mh-card-min), 100%), 1fr));
+    align-items: start;
+    gap: var(--mh-gutter);
+}
+
+.mh-grid > * {
+    min-width: 0;
+    margin: 0;
+}
+
+.mh-card .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.mh-card__more {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.15rem;
+    font-size: 0.875rem;
+}
+
+.mh-card__more .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.mh-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mh-gutter);
+}
+
+.mh-split > * {
+    min-width: 0;
+}
+
+@media (min-width: 80rem) {
+    .mh-split {
+        grid-template-columns: minmax(0, 1fr) 22rem;
+    }
+
+    .mh-split__main {
+        grid-row: 1;
+        grid-column: 1;
+    }
+
+    .mh-split__side {
+        position: sticky;
+        top: calc(var(--mh-header) + 1rem);
+        grid-row: 1;
+        grid-column: 2;
+        align-self: start;
+    }
+}
+
+/* ---------- Figure tiles ---------- */
+
+.mh-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--mh-tile-min), 100%), 1fr));
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.mh-tile {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    height: 100%;
+    padding: 0.9rem 1rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    color: var(--tblr-body-color);
+    text-decoration: none;
+}
+
+.mh-tile:hover {
+    border-color: var(--tblr-primary);
+    color: var(--tblr-body-color);
+    text-decoration: none;
+}
+
+.mh-tile__label {
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+}
+
+.mh-tile__figure {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.mh-tile--attention .mh-tile__figure {
+    color: var(--tblr-warning);
+}
+
+/* ---------- What a card, a list or the calendar says when there is nothing ---------- */
+
+.mh-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 2rem 1rem;
+    border: 1px dashed var(--mh-line);
+    border-radius: var(--mh-radius);
+    color: var(--mh-muted);
+    text-align: center;
+}
+
+.card .mh-empty {
+    border: 0;
+    padding-block: 1.25rem;
+}
+
+.mh-empty > .icon {
+    width: 2rem;
+    height: 2rem;
+}
+
+.mh-empty__text {
+    margin: 0;
+    color: var(--tblr-body-color);
+    font-weight: 500;
+}
+
+/* ---------- Tabs: links to sibling pages ---------- */
+
+.mh-tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 1.25rem;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--mh-line);
+    scrollbar-width: thin;
+}
+
+.mh-tabs a {
+    flex: none;
+    margin-bottom: -1px;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 2px solid transparent;
+    color: var(--mh-muted);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.mh-tabs a:hover {
+    color: var(--tblr-body-color);
+}
+
+.mh-tabs a[aria-current="page"] {
+    border-bottom-color: var(--tblr-primary);
+    color: var(--tblr-body-color);
+    font-weight: 600;
+}
+
+/* ---------- A table: a table from 62rem, a stack of blocks on a phone ---------- */
+
+.mh-table td,
+.mh-table th {
+    max-width: 40ch;
+}
+
+.mh-table td[data-actions] {
+    text-align: right;
+    white-space: nowrap;
+}
+
+@media (width < 62rem) {
+    .mh-table:not(.mh-table--scroll),
+    .mh-table:not(.mh-table--scroll) tbody,
+    .mh-table:not(.mh-table--scroll) tr,
+    .mh-table:not(.mh-table--scroll) td,
+    .mh-table:not(.mh-table--scroll) tbody th {
+        display: block;
+        width: 100%;
+        max-width: none;
+    }
+
+    .mh-table:not(.mh-table--scroll) thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .mh-table:not(.mh-table--scroll) tr {
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid var(--mh-line);
+    }
+
+    .mh-table:not(.mh-table--scroll) tr:last-child {
+        border-bottom: 0;
+    }
+
+    .mh-table:not(.mh-table--scroll) td,
+    .mh-table:not(.mh-table--scroll) tbody th,
+    .mh-table.card-table:not(.mh-table--scroll) tr > :first-child,
+    .mh-table.card-table:not(.mh-table--scroll) tr > :last-child {
+        padding: 0.15rem 0;
+        border: 0;
+    }
+
+    .mh-table:not(.mh-table--scroll) td[data-label]::before {
+        content: attr(data-label) ": ";
+        color: var(--mh-muted);
+    }
+
+    .mh-table:not(.mh-table--scroll) tr > :first-child {
+        padding-bottom: 0.3rem;
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .mh-table:not(.mh-table--scroll) tr > :first-child::before {
+        content: none;
+    }
+
+    .mh-table:not(.mh-table--scroll) td[data-minor] {
+        display: none;
+    }
+
+    .mh-table:not(.mh-table--scroll) td[data-actions] {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding-top: 0.6rem;
+        text-align: left;
+        white-space: normal;
+    }
+}
+
+/* The two tables that cannot stack scroll inside their own box, their first column in view. */
+.mh-table-box {
+    position: relative;
+    overflow-x: auto;
+}
+
+.mh-table--scroll tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--tblr-bg-surface);
+}
+
+/* ---------- A list's filters: one row, folded under one link on a phone ---------- */
+
+.mh-filters {
+    margin-bottom: 1.25rem;
+}
+
+.mh-filters__open .icon {
+    margin-right: 0.35rem;
+}
+
+.mh-filters__form {
+    display: none;
+}
+
+.mh-filters:target .mh-filters__form,
+.mh-filters--open .mh-filters__form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-top: 0.75rem;
+    padding: 1rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+}
+
+.mh-filters__form .form-label {
+    margin-bottom: 0.3rem;
+}
+
+.mh-filters__actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+@media (min-width: 62rem) {
+    .mh-filters__open {
+        display: none;
+    }
+
+    .mh-filters__form,
+    .mh-filters:target .mh-filters__form,
+    .mh-filters--open .mh-filters__form {
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 0.75rem 1.25rem;
+        margin-top: 0;
+        padding: 0;
+        background: transparent;
+        border: 0;
+    }
+}
+
+/* ---------- A question with a few answers, as plain choices ---------- */
+
+.mh-choices {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.mh-choices > legend {
+    float: none;
+    width: auto;
+    font-size: 0.875rem;
+}
+
+.mh-choices__set {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    padding: 3px;
+    border: 1px solid var(--mh-line);
+    border-radius: var(--tblr-border-radius);
+}
+
+.mh-choices__choice {
+    position: relative;
+    margin: 0;
+}
+
+.mh-choices__choice input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.mh-choices__choice span {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: calc(var(--tblr-border-radius) - 2px);
+    color: var(--tblr-body-color);
+}
+
+.mh-choices__choice input:checked + span {
+    background: var(--mh-tint);
+    color: var(--tblr-primary);
+    font-weight: 600;
+}
+
+.mh-choices__choice input:focus-visible + span {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 1px;
+}
+
+/* ---------- Filters that are links ---------- */
+
+.mh-chips {
+    display: flex;
+    gap: 0.5rem;
+    padding-bottom: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.mh-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.9rem;
+    border: 1px solid var(--mh-line);
+    border-radius: 999px;
+    color: var(--tblr-body-color);
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.mh-chip:hover {
+    background: var(--tblr-active-bg);
+    color: var(--tblr-body-color);
+    text-decoration: none;
+}
+
+.mh-chip[aria-current="true"] {
+    background: var(--mh-tint);
+    border-color: color-mix(in oklab, var(--tblr-primary) 50%, transparent);
+    color: var(--tblr-primary);
+    font-weight: 600;
+}
+
+/* ---------- The calendar ---------- */
+
+.mh-calendar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+}
+
+.mh-calendar > * {
+    min-width: 0;
+}
+
+.mh-calendar__first,
+.mh-calendar__rest {
+    display: grid;
+    align-content: start;
+    gap: 1rem;
+}
+
+.mh-calendar__first > .card,
+.mh-calendar__rest > .card {
+    margin: 0;
+}
+
+.mh-calendar__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.mh-calendar__title h2 {
+    margin: 0;
+    font-size: 1.25rem;
+}
+
+.mh-calendar__chips {
+    margin-bottom: 1.25rem;
+}
+
+.mh-calendar__month {
+    display: none;
+}
+
+.mh-views {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--mh-line);
+    border-radius: var(--tblr-border-radius);
+}
+
+.mh-views a {
+    padding: 0.3rem 0.8rem;
+    border-radius: calc(var(--tblr-border-radius) - 2px);
+    color: var(--tblr-body-color);
+    font-size: 0.875rem;
+    text-decoration: none;
+}
+
+.mh-views a[aria-current="true"] {
+    background: var(--tblr-active-bg);
+    color: var(--tblr-body-color);
+    font-weight: 600;
+}
+
+/* The coming weeks, by day. */
+.mh-day {
+    margin-bottom: 1.25rem;
+    scroll-margin-top: calc(var(--mh-header) + 1rem);
+}
+
+.mh-day__date {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--mh-line);
+    font-size: 1rem;
+}
+
+.mh-day__week {
+    color: var(--tblr-primary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.mh-day__number {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.mh-day__month {
+    color: var(--mh-muted);
+    font-size: 0.9rem;
+    font-weight: 400;
+}
+
+.mh-day__events {
+    display: grid;
+    gap: 0.6rem;
+}
+
+.mh-day__nothing {
+    margin: 0;
+    color: var(--mh-muted);
+    font-size: 0.9rem;
+}
+
+/* One event: one link, its facts on the left and its price, seats and button on the right. */
+.mh-event {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    color: var(--tblr-body-color);
+    text-decoration: none;
+}
+
+.mh-event:hover {
+    border-color: var(--tblr-primary);
+    color: var(--tblr-body-color);
+    text-decoration: none;
+}
+
+.mh-event__body,
+.mh-event__price {
+    display: flex;
+    flex-direction: column;
+}
+
+.mh-event__head,
+.mh-event__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.mh-event__head {
+    margin-bottom: 0.35rem;
+}
+
+.mh-event__tags {
+    margin-top: 0.45rem;
+}
+
+.mh-event__title {
+    font-size: 1.05rem;
+    font-weight: 650;
+    line-height: 1.3;
+}
+
+.mh-event__meta {
+    color: var(--mh-muted);
+    font-size: 0.92rem;
+}
+
+.mh-event__side {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--mh-line);
+}
+
+.mh-event__side .btn {
+    flex: none;
+}
+
+.mh-price {
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.mh-price__other {
+    color: var(--mh-muted);
+    font-size: 0.8rem;
+}
+
+.mh-seats {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.15rem;
+    color: var(--mh-muted);
+    font-size: 0.82rem;
+}
+
+.mh-seats::before {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--tblr-success);
+    content: "";
+}
+
+.mh-seats--few {
+    color: var(--tblr-warning);
+}
+
+.mh-seats--few::before {
+    background: var(--tblr-warning);
+}
+
+.mh-seats--full {
+    color: var(--tblr-danger);
+}
+
+.mh-seats--full::before {
+    background: var(--tblr-danger);
+}
+
+.mh-seats--none::before {
+    background: var(--mh-muted);
+}
+
+@media (min-width: 36rem) {
+    .mh-event {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+    }
+
+    .mh-event__side {
+        flex-direction: column;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 0.55rem;
+        min-width: 9.5rem;
+        padding: 0 0 0 1rem;
+        border-top: 0;
+        border-left: 1px solid var(--mh-line);
+        text-align: right;
+    }
+
+    .mh-event__price {
+        align-items: flex-end;
+    }
+}
+
+/* A month: small beside the list, or big as the events page's Month view. */
+.mh-month {
+    margin: 0;
+    padding: 1rem;
+}
+
+.mh-month__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.6rem;
+}
+
+.mh-month__title {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.mh-month__step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--mh-line);
+    border-radius: var(--tblr-border-radius);
+    color: var(--tblr-body-color);
+}
+
+.mh-month__step:hover {
+    background: var(--tblr-active-bg);
+    color: var(--tblr-body-color);
+}
+
+.mh-month__step .icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.mh-month__days {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.mh-month__days th {
+    padding: 0.25rem 0;
+    color: var(--mh-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.mh-month__days td {
+    padding: 0.12rem 0;
+    text-align: center;
+}
+
+.mh-month__day {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    color: var(--tblr-body-color);
+    font-size: 0.88rem;
+    text-decoration: none;
+}
+
+.mh-month__day--out {
+    color: var(--mh-muted);
+}
+
+.mh-month__day--on {
+    background: var(--mh-tint);
+    color: var(--tblr-body-color);
+    font-weight: 700;
+}
+
+.mh-month__day--on::after {
+    position: absolute;
+    bottom: 0.2rem;
+    width: 0.28rem;
+    height: 0.28rem;
+    border-radius: 50%;
+    background: var(--tblr-primary);
+    content: "";
+}
+
+a.mh-month__day:hover {
+    background: var(--mh-tint-strong);
+    color: var(--tblr-body-color);
+}
+
+.mh-month__day--today {
+    box-shadow: inset 0 0 0 1.5px var(--tblr-body-color);
+}
+
+.mh-month__key {
+    display: flex;
+    gap: 1rem;
+    margin: 0.6rem 0 0;
+    color: var(--mh-muted);
+    font-size: 0.78rem;
+}
+
+.mh-month__key-on::before {
+    display: inline-block;
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-right: 0.35rem;
+    border-radius: 50%;
+    background: var(--tblr-primary);
+    content: "";
+}
+
+.mh-month__key-today::before {
+    display: inline-block;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.35rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px var(--tblr-body-color);
+    content: "";
+    vertical-align: -0.05rem;
+}
+
+.mh-month--big {
+    margin-bottom: 1.25rem;
+}
+
+.mh-month--big .mh-month__days td {
+    padding: 0.15rem;
+    vertical-align: top;
+}
+
+.mh-month__box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    min-height: 3rem;
+    padding: 0.25rem;
+    border-radius: var(--tblr-border-radius);
+}
+
+.mh-month__event {
+    display: none;
+}
+
+@media (min-width: 62rem) {
+    .mh-calendar {
+        grid-template-columns: minmax(0, 1fr) 21rem;
+        grid-template-rows: auto auto 1fr;
+        column-gap: 2.5rem;
+        row-gap: 0;
+    }
+
+    .mh-calendar__main {
+        grid-row: 1 / span 3;
+        grid-column: 1;
+    }
+
+    .mh-calendar__first,
+    .mh-calendar__month,
+    .mh-calendar__rest {
+        grid-column: 2;
+        margin-bottom: 1rem;
+    }
+
+    .mh-calendar__first {
+        grid-row: 1;
+    }
+
+    .mh-calendar__month {
+        display: block;
+        grid-row: 2;
+    }
+
+    .mh-calendar__rest {
+        grid-row: 3;
+    }
+
+    .mh-calendar__phone-only {
+        display: none;
+    }
+
+    .mh-calendar__chips {
+        margin-bottom: 1.5rem;
+    }
+
+    .mh-day {
+        display: grid;
+        grid-template-columns: 4.5rem minmax(0, 1fr);
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .mh-day__date {
+        flex-direction: column;
+        align-items: center;
+        align-self: start;
+        gap: 0;
+        margin: 0;
+        padding: 0.6rem 0 0.7rem;
+        background: var(--tblr-bg-surface);
+        border: 1px solid var(--mh-line);
+        border-radius: var(--mh-radius);
+    }
+
+    .mh-day__number {
+        font-size: 1.6rem;
+        line-height: 1.1;
+    }
+
+    .mh-day__month {
+        font-size: 0.75rem;
+    }
+
+    .mh-event {
+        padding: 1rem 1.15rem;
+    }
+
+    .mh-month--big .mh-month__box {
+        align-items: stretch;
+        min-height: 6.5rem;
+        border: 1px solid var(--mh-line);
+    }
+
+    .mh-month--big .mh-month__day {
+        width: 1.9rem;
+        height: 1.9rem;
+    }
+
+    .mh-month--big .mh-month__day--on::after {
+        content: none;
+    }
+
+    .mh-month__event {
+        display: block;
+        overflow: hidden;
+        padding: 0.1rem 0.35rem;
+        border-radius: 0.3rem;
+        background: var(--mh-tint);
+        color: var(--tblr-body-color);
+        font-size: 0.78rem;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .mh-month__event:hover {
+        background: var(--mh-tint-strong);
+        color: var(--tblr-body-color);
+    }
+}
+
+/* The member's pages are made for a phone first, in the kit's shell as in the one before it. */
+.mh-area-member .btn {
+    min-height: 2.75rem;
+}
+
+.mh-area-member .mh-event .btn,
+.mh-area-member .mh-header .btn {
+    min-height: 2.25rem;
+}
+
+/* ---------- The component page: each part shown in place, beside its states ---------- */
+
+.mh-kit-part {
+    margin-top: 2.5rem;
+}
+
+.mh-kit-part__title {
+    margin-bottom: 0.35rem;
+    font-size: 1.25rem;
+}
+
+.mh-kit-part__line {
+    margin-bottom: 1rem;
+    color: var(--mh-muted);
+}
+
+.mh-kit-samples {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--mh-card-min), 100%), 1fr));
+    align-items: start;
+    gap: var(--mh-gutter);
+}
+
+.mh-kit-sample {
+    min-width: 0;
+    padding: 1rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+}
+
+.mh-kit-sample__title {
+    margin: 0.75rem 0 0.5rem;
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.mh-kit-sample__title:first-child {
+    margin-top: 0;
+}
+
+.mh-kit-sample__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+/* A sample menu stands in its box at every width, where a page's own is a sheet on a phone. */
+.mh-kit-sample .mh-menu,
+.mh-kit-sample .mh-menu--side {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+}
+
+.mh-kit-sample .mh-menu--top .mh-menu__list,
+.mh-kit-sample .mh-account__menu {
+    position: static;
+    margin-top: 0.35rem;
+    box-shadow: none;
+}
+
+@media (min-width: 62rem) {
+    .mh-kit-sample .mh-menu--top {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+}
