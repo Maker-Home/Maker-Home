@@ -14,6 +14,7 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\RoleReachedRecord;
 use App\Contracts\Permissions\TellsOfPerson;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
@@ -72,7 +73,7 @@ use App\Support\Refusal;
  * showing fields only once the answer writer says a field of another person's record left in an answer
  * by a class the role gave ({@see FieldsShownByRole}).
  */
-final readonly class PermissionFunction implements FieldsShownByRole, PermissionAnswer
+final readonly class PermissionFunction implements FieldsShownByRole, PermissionAnswer, VisibleClassesOfMany
 {
     /**
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
@@ -211,6 +212,37 @@ final readonly class PermissionFunction implements FieldsShownByRole, Permission
         }
 
         return $visible;
+    }
+
+    /**
+     * The classes each of many people's fields are seen in by the caller, as {@see visibleClasses()}
+     * answers for one, with the relationships to them all read at once.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Person>  $people  The people.
+     * @return array<string, list<VisibilityClass>> By each person's public id.
+     */
+    #[\Override]
+    public function visibleClassesOfMany(Caller $caller, array $people): array
+    {
+        $everyone = [];
+        foreach (VisibilityClass::cases() as $class) {
+            $everyone[$class->value] = $this->holdsUnstamped($caller, $class->seenWith()) === true;
+        }
+        $through = $caller->personId === null || ! in_array(false, $everyone, true) ? [] : $this->relationships->betweenMany($caller->personId, $people);
+        $answers = [];
+        foreach ($people as $person) {
+            $toPerson = self::values(self::withinScope($caller, $through[$person->id] ?? []));
+            $visible = [];
+            foreach (VisibilityClass::cases() as $class) {
+                if ($everyone[$class->value] || array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
+                    $visible[] = $class;
+                }
+            }
+            $answers[$person->public_id] = $visible;
+        }
+
+        return $answers;
     }
 
     /**

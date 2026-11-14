@@ -98,10 +98,13 @@ interface SignInAddresses
      * @param  string  $newAddress  The address the admin asks for, the only one the check allows.
      * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission, which
      *                               decides at confirmation whether a role holder may be changed.
+     * @return SignInAddressCheck|Refusal The check; a refusal with code `ownRecord` when the admin who saw
+     *                                    the ID is the person, who changes their own address on the
+     *                                    sign-in pages' security page instead, and nothing is kept.
      *
      * @throws RecordGone When either was merged into another person.
      */
-    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck;
+    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal;
 
     /**
      * Make an address a person's sign-in address for them, once it is confirmed from that address: how

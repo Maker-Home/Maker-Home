@@ -10,6 +10,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Queues\Facts\SystemFaults;
 use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\PublicId;
+use App\Support\System\AlertHandler;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Psr\Clock\ClockInterface;
@@ -93,14 +94,16 @@ final readonly class StuckJobWatch
             if (! $this->cache->add($name, true, self::REMEMBERED_SECONDS)) {
                 continue;
             }
+            $kind = $facts->kind ?? QueuedJobFacts::kindOf(is_array($payload) && is_string($payload['displayName'] ?? null) ? $payload['displayName'] : 'unknown');
             $this->log->error('A job has been held by a worker longer than the setting allows', [
                 'jobQueueItemId' => $facts?->id,
-                'kind' => $facts->kind ?? QueuedJobFacts::kindOf(is_array($payload) && is_string($payload['displayName'] ?? null) ? $payload['displayName'] : 'unknown'),
+                'kind' => $kind,
                 'queue' => (string) $row->queue,
                 'attempts' => (int) $row->attempts,
                 'heldSeconds' => $now - (int) $row->reserved_at,
                 'allowedSeconds' => $limit,
                 SystemFaults::SHOWN_AS => SystemFaults::SHOWN_AS_STUCK_JOB,
+                AlertHandler::ABOUT => 'job '.$kind,
             ]);
             $reported++;
         }

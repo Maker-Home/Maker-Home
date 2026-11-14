@@ -273,7 +273,7 @@ final class PagesTest extends TestCase
     {
         config(['frontend.front_address_header' => 'CF-Connecting-IP']);
 
-        $response = $this->call('GET', '/', server: ['REMOTE_ADDR' => '127.0.0.1', 'MH_LISTENER' => 'connector', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9, 198.51.100.7']);
+        $response = $this->call('GET', '/', server: ['REMOTE_ADDR' => '127.0.0.1', 'MH_LISTENER' => 'connector', 'HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9, 198.51.100.7']);
 
         $this->assertSame(400, $response->getStatusCode());
         $response->assertSee('data-testid="errorPage"', false);

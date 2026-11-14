@@ -14,6 +14,12 @@ namespace App\Support;
 final readonly class FrontendWiring
 {
     /**
+     * The header the front states a browser's scheme in when MH_FRONT_SCHEME_HEADER names none: the one
+     * most fronts state it in. No request on the connector's listener can be taken for HTTPS without one.
+     */
+    public const string DEFAULT_FRONT_SCHEME_HEADER = 'X-Forwarded-Proto';
+
+    /**
      * @param  string  $apiUrl  The API's address as the frontend reaches it; empty when unset.
      * @param  string  $signInUrl  The server's address as a person's browser reaches it; empty when unset.
      * @param  string  $frontendKey  The frontend's integration key; empty when unset.
@@ -21,6 +27,8 @@ final readonly class FrontendWiring
      * @param  string  $clientSecret  The frontend's client secret; empty when unset.
      * @param  string  $sourceUrl  The address of the source, linked from every page; empty when unset.
      * @param  string  $frontAddressHeader  The front's address header; empty when none is believed.
+     * @param  string  $frontScheme  The header the front states a browser's scheme in; empty for the
+     *                               usual one.
      */
     public function __construct(
         private string $apiUrl,
@@ -30,6 +38,7 @@ final readonly class FrontendWiring
         private string $clientSecret,
         private string $sourceUrl,
         public string $frontAddressHeader,
+        private string $frontScheme = '',
     ) {}
 
     /**
@@ -49,7 +58,17 @@ final readonly class FrontendWiring
             $text('client_secret'),
             $text('source_url'),
             $text('front_address_header'),
+            $text('front_scheme_header'),
         );
+    }
+
+    /**
+     * The header the front states the scheme a browser reached it by in, read only on the connector's
+     * listener: the one MH_FRONT_SCHEME_HEADER names, or the usual one when it names none.
+     */
+    public function frontSchemeHeader(): string
+    {
+        return $this->frontScheme === '' ? self::DEFAULT_FRONT_SCHEME_HEADER : $this->frontScheme;
     }
 
     /**

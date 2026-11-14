@@ -199,6 +199,13 @@ enum RefusalCode: string
     /** The person changed their own sign-in address, and its undo can still be pressed from the old address: their own further change waits until that time ends (MEM-21, R241). */
     case UndoPending = 'undoPending';
 
+    /**
+     * A notice the system sends to a starting role, such as the board's, keeps every parameter its
+     * default wording names, so it cannot be reworded to say nothing of the act it tells (D127, NTF-5).
+     * fields names the wording at fault and the parameters it leaves out.
+     */
+    case WordingDropsParameter = 'wordingDropsParameter';
+
     // The checkout guard part.
 
     /** Checkout is paused for now, while too many attempts are failing. Try again later (SEC-12). */
@@ -388,7 +395,8 @@ enum RefusalCode: string
             self::OwnRecord,
             self::NotAssigned,
             self::EndOnlyEarlier,
-            self::ChatTransportWindingDown => RefusalKind::Rule,
+            self::ChatTransportWindingDown,
+            self::WordingDropsParameter => RefusalKind::Rule,
             self::IdempotencyKeyReused,
             self::IdempotencyKeyInFlight,
             self::LastSystemAdmin,

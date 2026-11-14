@@ -64,13 +64,33 @@ final readonly class Workplace
      * @param  string  $root  The checkout's root on this machine.
      * @param  bool  $productionHost  Whether this host runs production's containers, under the production
      *                                compose file.
+     * @param  string  $environmentFile  The server's environment block on a production host, which says
+     *                                   which environment the host is.
      */
     public function __construct(
         private HostFacts $host,
         private ProcessRunner $processes,
         public string $root,
         public bool $productionHost = false,
+        private string $environmentFile = self::PRODUCTION_ENVIRONMENT_FILE,
     ) {}
+
+    /**
+     * The environment a production host's own environment file names, `MH_ENVIRONMENT` in the server's
+     * block, read here on the host, so it is known while no container runs, as a failed update can leave
+     * them. The last assignment counts, as it does for the containers.
+     *
+     * @return ?string Null when the file cannot be read or names none, which is production.
+     */
+    public function productionEnvironment(): ?string
+    {
+        $text = @file_get_contents($this->environmentFile);
+        if (! is_string($text) || preg_match_all('/^MH_ENVIRONMENT=(.*)$/m', $text, $found) === 0) {
+            return null;
+        }
+
+        return trim((string) end($found[1]), " \t\r\"'");
+    }
 
     /**
      * `docker compose` with the files this host runs under, then the words given: on a production host

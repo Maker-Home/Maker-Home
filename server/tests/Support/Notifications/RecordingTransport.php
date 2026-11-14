@@ -85,6 +85,9 @@ final readonly class RecordingTransport implements MessageTransport
     public function accountFor(string $emailAddress): string|Refusal|null
     {
         $this->outbox->lookups[] = $emailAddress;
+        if ($this->outbox->onLookup !== null) {
+            ($this->outbox->onLookup)($emailAddress);
+        }
         if ($this->outbox->findingUnavailable) {
             return new Refusal(RefusalCode::Unavailable, 'The outside system cannot be asked now.', 'The recording transport is unavailable for finding accounts.');
         }

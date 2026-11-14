@@ -20,6 +20,7 @@ use App\Models\People\ContactPoint;
 use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Models\People\SignInAddressCheck;
 use App\Models\People\Suspension;
 use App\Models\SignIn\SignInSession;
 use App\Services\Audit\AuditReader;
@@ -275,6 +276,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $this->assertTrue($this->app->make(Households::class)->add($household, $merged));
         $signIns = $this->app->make(SignInAddresses::class);
         $check = $signIns->recordIdSeen($merged, 'Passport', $adult, 'seen-'.bin2hex(random_bytes(4)).'@example.org', false);
+        $this->assertInstanceOf(SignInAddressCheck::class, $check);
         $staleMinor = $this->fresh($minor);
         $stale = $this->fresh($merged);
         $this->assertInstanceOf(Person::class, $this->merger->merge($kept, $merged));

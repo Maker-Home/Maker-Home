@@ -216,6 +216,28 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $this->assertCount(1, $this->sessionsOf($made['person']));
     }
 
+    public function test_with_the_old_cookie_a_wrong_code_ends_the_note_so_the_right_code_then_holds_no_sign_in(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $oldCookie = $this->cookie;
+        $code = $this->nextCode($made['secret']);
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $code])));
+        $newCookie = $this->cookie;
+        $badBefore = DB::table('security_events')->where('kind', 'badCredential')->sum('count');
+
+        $this->cookie = $oldCookie;
+        $this->assertSame('/signIn', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->wrongCode($made['secret'])])));
+        $right = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $code]);
+
+        $this->assertSame('/signIn', $this->pathOf($right), 'One wrong answer ends the seconds in which the first press\'s answer signs in again.');
+        $this->assertSame('/signIn', $this->pathOf($this->browse('GET', '/signIn/security')), 'The old cookie holds no sign-in session.');
+        $this->assertSame((int) $badBefore + 1, (int) DB::table('security_events')->where('kind', 'badCredential')->sum('count'), 'The wrong answer is counted.');
+        $this->cookie = $newCookie;
+        $this->browse('GET', '/signIn/security')->assertStatus(200);
+        $this->assertCount(1, $this->sessionsOf($made['person']));
+    }
+
     public function test_a_sign_in_whose_new_device_cannot_be_announced_leaves_no_session_and_no_note(): void
     {
         $made = $this->withAuthenticator();

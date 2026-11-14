@@ -24,14 +24,18 @@ final readonly class SignInAccounts
     public function __construct(private Suspensions $suspensions) {}
 
     /**
-     * The person who signs in with an address and may sign in now; null otherwise.
+     * The person who signs in with an address and may sign in now; null otherwise. The address is the
+     * same one only where both lower-case alike as the counts lower-case them ({@see AddressFingerprints}):
+     * the database's own lower case folds some letters the counts keep apart (an İ typed for an i), and a
+     * spelling the counts take for another address must find nobody, or it would bring fresh counts to
+     * the person's door.
      *
      * @param  string  $address  The address typed.
      */
     public function byAddress(string $address): ?Person
     {
         $point = ContactPoint::query()->where('for_sign_in', true)->whereRaw('lower(value) = lower(?)', [$address])->first();
-        if ($point === null) {
+        if ($point === null || AddressFingerprints::normal($point->value) !== AddressFingerprints::normal($address)) {
             return null;
         }
 

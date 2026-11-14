@@ -108,6 +108,29 @@ final class QueueReadCostTest extends QueuesTestCase
         $this->assertSame(count($few), count($many), 'A page of one item of each, and the home, read no more with more people on them.');
     }
 
+    public function test_a_page_and_the_homes_count_cost_the_same_however_many_people_for_a_worker_who_sees_only_some_of_them(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->signedIn();
+        $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
+        $this->minorWithoutGuardian(13);
+        $read = function () use ($worker): void {
+            $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?limit=1', headers: $worker['headers'])->assertStatus(200);
+            $this->callOperation('GET', '/api/v1/queues', headers: $worker['headers'])->assertStatus(200);
+        };
+        // The first read stamps the worker's role as used, at most once an hour; it is not what is measured.
+        $read();
+        $few = $this->queriesOf($read);
+        foreach (range(1, 4) as $more) {
+            $this->minorWithoutGuardian(13);
+        }
+
+        $many = $this->queriesOf($read);
+
+        $this->assertSame([], $this->itemsOf(QueueKey::GuardianMissing, $worker['headers']), 'A worker who may see none of these people is given none of their items.');
+        $this->assertSame(count($few), count($many), 'A page and the home read no more with more people on them.');
+    }
+
     /**
      * A person whose email address for messages is on the do-not-send list.
      */

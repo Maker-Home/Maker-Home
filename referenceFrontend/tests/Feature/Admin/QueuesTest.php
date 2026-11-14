@@ -240,6 +240,34 @@ final class QueuesTest extends AdminTestCase
         self::assertNothingInline($page);
     }
 
+    public function test_a_security_events_item_leads_nowhere_for_a_person_who_may_not_see_the_rate_limits(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([
+            self::item(['id' => 'EventEventEventEvent01', 'queueKey' => 'securityEvents', 'record' => ['kind' => 'securityEvent', 'id' => 'EventEventEventEvent01'], 'person' => null,
+                'securityEvent' => ['kind' => 'badCredential', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 20, 'subject' => null]]),
+        ]));
+
+        $page = $this->get('/admin/queues/securityEvents')->assertOk();
+
+        $page->assertSee('data-testid="eventCount">20<', false)->assertSee('Not shown to you');
+        $page->assertDontSee('data-testid="itemLeadsTo"', false);
+    }
+
+    public function test_a_security_event_counted_for_a_sign_in_address_shows_the_fingerprint_the_api_gives(): void
+    {
+        $this->holding(PermissionKey::SystemRateLimitView);
+        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
+            'id' => 'EventEventEventEvent01', 'kind' => 'wrongPasswordForAddress', 'rateLimitClass' => null, 'countedBy' => null,
+            'subject' => 'address:5f0c1e2d3b4a', 'count' => 31, 'firstCountedAt' => self::at('-2 hours'), 'lastCountedAt' => self::at('-1 hour'),
+        ]);
+
+        $page = $this->get('/admin/queues/securityEvents/events/EventEventEventEvent01')->assertOk();
+
+        $page->assertSee('<code>address:5f0c1e2d3b4a</code>', false)->assertSee('data-testid="count">31<', false);
+        $page->assertDontSee('href="http://localhost/admin/limits/blocked"', false);
+    }
+
     public function test_a_security_event_is_read_by_its_id_and_leads_a_holder_of_blocking_to_the_blocked_addresses(): void
     {
         $this->holding(PermissionKey::SystemRateLimitView, PermissionKey::SystemAddressBlock);

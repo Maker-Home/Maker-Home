@@ -133,9 +133,13 @@ services:
     # in the background goes there too (App\Services\Scheduling\ScheduledJobEvents).
     # Depends on: mh-db and the installed tables.
     # Trips a newcomer: started before mh db install it fails and is restarted until the tables are there.
+    # It also fails at start, saying why, where the account cannot write to the container's standard
+    # error (production/phpEntrypoint.sh), since then no run could start and it would stay up doing
+    # nothing. A stop (mh update, a reboot) gives a minute's run 75 seconds to end before it is killed.
     mh-scheduler:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/srv/makerhome/server/artisan", "schedule:work", "--run-output-file=/proc/1/fd/2"]
+        stop_grace_period: 75s
         env_file: /etc/makerhome/server.env
         networks:
             - server
@@ -151,9 +155,13 @@ services:
     # (OPS-23). How fast the queue drains is the number of workers:
     # docker compose ... up -d --scale mh-worker=<n>.
     # Depends on: mh-db and the installed tables.
+    # Trips a newcomer: a stop (mh update, a reboot) lets the job in hand finish for 90 seconds, longer
+    # than an ordinary job's limit, before the worker is killed; a job killed then waits for the queue's
+    # retry, and an import run, tried once, is failed.
     mh-worker:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3"]
+        stop_grace_period: 90s
         env_file: /etc/makerhome/server.env
         networks:
             - server
@@ -165,11 +173,12 @@ services:
         logging: *journal
 
     # The worker for outgoing webhook deliveries alone, so a slow subscriber never holds up the job queue
-    # (INT-7, INT-8). Same limits, same restart.
+    # (INT-7, INT-8). Same limits, same restart, the same 90 seconds to finish a delivery at a stop.
     # Depends on: mh-db and the installed tables.
     mh-webhook-worker:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=webhookDeliveries"]
+        stop_grace_period: 90s
         env_file: /etc/makerhome/server.env
         networks:
             - server

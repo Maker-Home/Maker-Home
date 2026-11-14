@@ -12,6 +12,7 @@ use App\Services\SignInPages\SignInLinks;
 use App\Support\People\DetailsChange;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesQueue;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Feature\People\PeopleOperationsTestCase;
@@ -106,7 +107,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
         $this->assertIsString($secret);
 
         $this->asSomeone(function () use ($person): bool {
-            $this->app->make(PasswordChanges::class)->change($person, 'a new password of theirs', null);
+            $this->app->make(PasswordChanges::class)->change($person, 'a new password of theirs', null, Request::create('/signIn/newPassword', 'POST'));
 
             return true;
         });

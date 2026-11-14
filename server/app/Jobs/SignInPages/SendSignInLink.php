@@ -6,6 +6,7 @@ namespace App\Jobs\SignInPages;
 
 use App\Enums\SignInPages\LinkKind;
 use App\Jobs\JobQueue\QueuedJob;
+use App\Services\SignInPages\LinkAsks;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\SignInAccounts;
 
@@ -16,17 +17,21 @@ use App\Services\SignInPages\SignInAccounts;
  * The page pushes this job for every address alike and answers at once, so the page does the same work
  * and says the same thing whether or not the address is on file; whether anything is sent is decided
  * here, in the worker. The link is made here too, so its secret is never in the queue. A job tried again
- * after a failure sends a new link, which leaves the first one working.
+ * after a failure sends a new link, which leaves the first one working. An address on the do-not-send
+ * list asked for from a browser that has not signed in with it is sent one link a day at most
+ * ({@see LinkAsks::mayGoTo()}), decided here, so the page answers the same (MSG-6, R79).
  */
 final class SendSignInLink extends QueuedJob
 {
     /**
      * @param  string  $address  The address typed.
      * @param  LinkKind  $kind  {@see LinkKind::SignIn} or {@see LinkKind::Reset}.
+     * @param  bool  $fromKnownBrowser  Whether the browser that asked had signed in with the address before.
      */
     public function __construct(
         public readonly string $address,
         public readonly LinkKind $kind,
+        public readonly bool $fromKnownBrowser = false,
     ) {}
 
     /**
@@ -34,11 +39,12 @@ final class SendSignInLink extends QueuedJob
      *
      * @param  SignInAccounts  $accounts  Who the address names.
      * @param  LinkMessages  $messages  Makes and sends the link.
+     * @param  LinkAsks  $asks  Whether a listed address may be sent it.
      */
-    public function handle(SignInAccounts $accounts, LinkMessages $messages): void
+    public function handle(SignInAccounts $accounts, LinkMessages $messages, LinkAsks $asks): void
     {
         $person = $accounts->byAddress($this->address);
-        if ($person !== null) {
+        if ($person !== null && $asks->mayGoTo($this->address, $this->fromKnownBrowser)) {
             $messages->sendToSignInAddress($person, $this->kind);
         }
     }

@@ -63,6 +63,17 @@ final class StartingQueuesTest extends TestCase
         $this->assertCount(count($this->declaredKeys()), $given, 'Each was given its one starting role and no other.');
     }
 
+    public function test_the_security_events_queue_starts_posting_each_item_to_the_alert_place_and_every_other_queue_posts_nothing(): void
+    {
+        foreach ($this->declaredKeys() as $queue) {
+            $record = DB::table('queues')->where('queue_key', $queue->value)->value('public_id');
+            $changes = DB::table('audit_entries')->where('record_table', 'queues')->where('record_public_id', $record)->where('action', 'created')->value('changes');
+            $fields = array_column((array) json_decode((string) $changes, true, 512, JSON_THROW_ON_ERROR), 'after', 'field');
+
+            $this->assertSame($queue === QueueKey::SecurityEvents ? 'alertPlace' : 'none', $fields['postingMode'] ?? null, $queue->value);
+        }
+    }
+
     public function test_every_starting_role_was_made_with_its_key(): void
     {
         foreach (StartingRoles::all() as $definition) {

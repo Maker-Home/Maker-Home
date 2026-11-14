@@ -13,7 +13,7 @@ use App\Support\PublicId;
  * Everything an answer says about one person (docs/design.md MEM-1, MEM-13, SEC-10), read together when
  * asked and never stored: the record, the ways to reach them, their guardians with the ways to reach
  * each, the children they are a guardian of, how they sign in, their household, the suspension that
- * holds and where they stand now. The people named in it are only those whose name the caller may see.
+ * holds, where they stand now and the chat accounts an admin untied from them by hand. The people named in it are only those whose name the caller may see.
  */
 final readonly class PersonView
 {
@@ -34,6 +34,7 @@ final readonly class PersonView
      * @param  ?Standing  $standing  Where they stand now; null where no membership covers them.
      * @param  bool  $emailConfirmed  Whether the address messages go to is known to be theirs: their sign-in
      *                                address, confirmed by its link, or brought by the import.
+     * @param  list<UntiedChatAccountView>  $untiedChatAccounts  The chat accounts an admin untied from them by hand.
      */
     public function __construct(
         public Person $person,
@@ -51,5 +52,6 @@ final readonly class PersonView
         public ?PublicId $suspendedById,
         public ?Standing $standing,
         public bool $emailConfirmed = false,
+        public array $untiedChatAccounts = [],
     ) {}
 }

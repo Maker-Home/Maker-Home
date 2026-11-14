@@ -13,6 +13,7 @@ use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
+use App\Models\People\SignInAddressCheck;
 use App\Models\SignIn\SignInSession;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
@@ -77,6 +78,7 @@ final class SessionEndsTest extends SignInTestCase
         $this->travel(1)->seconds();
         $forThem = 'for-them-'.bin2hex(random_bytes(4)).'@example.org';
         $check = $signIns->recordIdSeen($signedIn['person'], 'driver license', $this->people->person(), $forThem, false);
+        $this->assertInstanceOf(SignInAddressCheck::class, $check);
         $signIns->changeForAnother($signedIn['person'], $forThem, $check);
         $listener->handle($this->hook(HookName::SignInAddressChanged, $this->lastChangeHook()));
 

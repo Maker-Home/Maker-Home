@@ -13,8 +13,11 @@ use App\Enums\Notifications\TiedBy;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
 use App\Services\Integrations\ProviderAdministration;
+use App\Services\Integrations\ProviderFolders;
+use App\Services\Integrations\ProviderRegistry;
 use App\Support\Audit\RecordGone;
 use App\Support\Integrations\InstalledProvider;
+use App\Support\Notifications\ChatAccountTie;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -49,6 +52,24 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
 
         $this->callOperation('PUT', $path, ['account' => 'U0002SAMPLE'], $as)->assertStatus(200);
         $this->assertSame(['U0002SAMPLE'], (new ChatAccount)->newQuery()->where('person_id', $person->id)->pluck('account')->all(), 'A new tie takes the place of the one before.');
+    }
+
+    public function test_the_person_s_answer_carries_the_accounts_untied_by_hand_until_one_is_tied_by_hand_again(): void
+    {
+        $chat = $this->transport(['carriesChat']);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        $person = $this->people->person();
+        $this->permissions->reach($admin->publicId(), $person->public_id);
+        $path = '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value;
+        $this->callOperation('PUT', $path, ['account' => 'U0003SAMPLE'], $as)->assertStatus(200)->assertJsonPath('untiedChatAccounts', []);
+        $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
+
+        $other = $this->callOperation('PUT', $path, ['account' => 'U0004SAMPLE'], $as)->assertStatus(200);
+
+        $this->assertSame([['providerId' => $chat->id->value, 'account' => 'U0003SAMPLE']], $other->json('untiedChatAccounts'));
+        $this->callOperation('PUT', $path, ['account' => 'U0003SAMPLE'], $as)->assertStatus(200)->assertJsonPath('untiedChatAccounts', []);
+        [, $stranger] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        $this->callOperation('PUT', $path, ['account' => 'U0005SAMPLE'], $stranger)->assertStatus(404);
     }
 
     public function test_an_account_is_untied_once_and_then_there_is_none_to_untie(): void
@@ -117,12 +138,16 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $matched = $this->people->person();
         $imported = $this->people->person();
         $account = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $held = $accounts->tie($matched, $chat, $account, TiedBy::Match);
-        $this->assertInstanceOf(ChatAccount::class, $held);
+        $matchTie = $accounts->tie($matched, $chat, $account, TiedBy::Match);
+        $this->assertInstanceOf(ChatAccountTie::class, $matchTie);
+        $held = $matchTie->chatAccount;
 
-        $taken = DB::transaction(static fn (): mixed => $accounts->tie($imported, $chat, $account, TiedBy::Import));
+        $answer = DB::transaction(static fn (): mixed => $accounts->tie($imported, $chat, $account, TiedBy::Import));
 
-        $this->assertInstanceOf(ChatAccount::class, $taken);
+        $this->assertInstanceOf(ChatAccountTie::class, $answer);
+        $this->assertTrue($answer->tookFromAnother, 'The answer says it ended another person\'s tie.');
+        $this->assertFalse($matchTie->tookFromAnother);
+        $taken = $answer->chatAccount;
         $this->assertSame([$imported->id, TiedBy::Import], [$taken->person_id, $taken->tied_by]);
         $this->assertSame([], $accounts->of($matched));
         $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_kind', 'chatAccount')->where('record_public_id', $held->public_id)->orderBy('sequence')->pluck('action')->all(), 'The holder\'s record shows the tie ended.');
@@ -140,6 +165,47 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
             $this->assertSame(RefusalCode::ChatAccountTaken, $refused->code);
             $this->assertSame([$holder->id], array_map('intval', (new ChatAccount)->newQuery()->where('account', $keptAccount)->pluck('person_id')->all()));
         }
+    }
+
+    public function test_an_import_s_tie_never_replaces_one_made_by_hand_and_answers_that_tie_unchanged(): void
+    {
+        $chat = $this->transport(['carriesChat']);
+        $accounts = $this->app->make(ChatAccounts::class);
+        $person = $this->people->person();
+        $byHand = $this->tieChat($person, $chat);
+        $entries = DB::table('audit_entries')->where('record_kind', 'chatAccount')->count();
+
+        $answer = DB::transaction(static fn (): mixed => $accounts->tie($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Import));
+
+        $this->assertInstanceOf(ChatAccountTie::class, $answer);
+        $this->assertSame([$byHand, TiedBy::Hand, false], [$answer->chatAccount->account, $answer->chatAccount->tied_by, $answer->tookFromAnother]);
+        $this->assertSame($entries, DB::table('audit_entries')->where('record_kind', 'chatAccount')->count(), 'Nothing is written.');
+    }
+
+    public function test_a_merge_keeps_a_tie_by_hand_over_the_kept_person_s_match_and_drops_a_mark_against_an_account_they_hold(): void
+    {
+        $chat = $this->transport(['carriesChat']);
+        $accounts = $this->app->make(ChatAccounts::class);
+        $kept = $this->people->person();
+        $merged = $this->people->person();
+        $this->assertNotInstanceOf(Refusal::class, $accounts->tie($kept, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Match));
+        $byHand = $this->tieChat($merged, $chat);
+
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept)));
+
+        $this->assertSame([[$byHand, TiedBy::Hand]], array_map(static fn (ChatAccount $tie): array => [$tie->account, $tie->tied_by], $accounts->of($kept)), 'A tie by hand outranks a match.');
+
+        $keeper = $this->people->person();
+        $leaving = $this->people->person();
+        $shared = 'U'.strtoupper(bin2hex(random_bytes(5)));
+        $this->assertNotInstanceOf(Refusal::class, $accounts->tie($leaving, $chat, $shared, TiedBy::Hand));
+        $this->assertTrue(DB::transaction(static fn (): bool => $accounts->untie($leaving, $chat)));
+        $this->assertNotInstanceOf(Refusal::class, $accounts->tie($keeper, $chat, $shared, TiedBy::Hand));
+
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($keeper, $leaving, $keeper)));
+
+        $this->assertSame([[$shared, TiedBy::Hand]], array_map(static fn (ChatAccount $tie): array => [$tie->account, $tie->tied_by], $accounts->of($keeper)));
+        $this->assertFalse($accounts->wasUntiedByHand($keeper, (int) $chat->recordId, $shared), 'The moved mark would stand against the kept person\'s own account, so it is gone.');
     }
 
     public function test_a_tie_at_a_transport_being_wound_down_is_refused_by_a_rule_of_its_own(): void
@@ -171,7 +237,7 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->assertSame(RefusalCode::ChatTransportWindingDown, $refused->code);
         $this->assertSame([], $accounts->of($person));
         $this->assertSame(ProviderState::Off, $neverOff->state);
-        $this->assertInstanceOf(ChatAccount::class, DB::transaction(static fn (): mixed => $accounts->tie($person, $neverOff, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand)), 'A transport never yet in use takes a tie, as the import makes before it is put in use.');
+        $this->assertInstanceOf(ChatAccountTie::class, DB::transaction(static fn (): mixed => $accounts->tie($person, $neverOff, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand)), 'A transport never yet in use takes a tie, as the import makes before it is put in use.');
     }
 
     public function test_a_holder_of_the_tie_permission_reads_the_chat_transports_and_whether_each_takes_a_tie(): void
@@ -199,6 +265,45 @@ final class ChatAccountOperationsTest extends NotificationsTestCase
         $this->callOperation('GET', '/api/v1/chatTransports', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/chatTransports?state=inUse', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
         $this->callOperation('GET', '/api/v1/chatTransports?cursor=notACursor', headers: $as)->assertStatus(400);
+    }
+
+    public function test_the_list_of_chat_transports_reads_page_by_page_to_its_end(): void
+    {
+        $one = $this->transport(['carriesChat']);
+        $two = $this->transport(['carriesChat']);
+        [, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+
+        $first = $this->callOperation('GET', '/api/v1/chatTransports?limit=1', headers: $as)->assertStatus(200);
+        $cursor = $first->json('nextCursor');
+        $this->assertIsString($cursor);
+        $second = $this->callOperation('GET', '/api/v1/chatTransports?limit=1&cursor='.urlencode($cursor), headers: $as)->assertStatus(200);
+
+        $names = [$one->name(), $two->name()];
+        sort($names);
+        $this->assertSame([$names[0]], array_column((array) $first->json('items'), 'name'));
+        $this->assertSame([$names[1]], array_column((array) $second->json('items'), 'name'));
+        $this->assertNull($second->json('nextCursor'), 'The second page is the end.');
+    }
+
+    public function test_the_list_and_the_tie_give_one_answer_for_a_transport_whose_code_does_not_fit(): void
+    {
+        $chat = $this->transport(['carriesChat']);
+        $manifest = $this->folders->root.'/'.$chat->name().'/manifest.json';
+        file_put_contents($manifest, str_replace('"1.0.0"', '"3.0.0"', (string) file_get_contents($manifest)));
+        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->log));
+        $this->app->forgetInstance(ProviderRegistry::class);
+        $unfit = $this->provider($chat->name());
+        $this->assertNotNull($unfit->unfit);
+        [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountTie]);
+        $person = $this->people->person();
+        $this->permissions->reach($admin->publicId(), $person->public_id);
+
+        $listed = $this->callOperation('GET', '/api/v1/chatTransports?limit=200', headers: $as)->assertStatus(200);
+        $tie = $this->callOperation('PUT', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value, ['account' => 'U'.strtoupper(bin2hex(random_bytes(5)))], $as);
+
+        $item = array_values(array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && $item['providerId'] === $chat->id->value));
+        $this->assertSame([true], array_column($item, 'takesTies'));
+        $tie->assertStatus(200);
     }
 
     public function test_an_account_is_never_tied_to_a_record_a_merge_took_away(): void

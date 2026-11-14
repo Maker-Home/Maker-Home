@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\NamedLock;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
@@ -25,6 +26,7 @@ use App\Support\Refusal;
 use App\Support\SettingDeclaration;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\Eloquent\Builder;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -33,24 +35,36 @@ use Psr\Log\LoggerInterface;
  *
  * The address asked about is the person's match address: their sign-in address, or, for a person whose
  * details an import source is in charge of, the address the import brought. An address a person typed
- * and confirmed by a link counts for notices only, and nothing is matched by it. Before a tie the people
- * known by that address are counted: the person who signs in with it is the only one an account found by
- * it is tied to, and where nobody signs in with it, the one person known by it; where two or more are
- * known by it and none signs in with it, nobody is tied, and the log says so without naming them. What
- * a transport finds is tied as a match by {@see ChatAccountService}, which decides what a match may
- * replace; an account an admin untied from the person by hand is never tied to them again by a match.
+ * and confirmed by a link counts for notices only, and nothing is matched by it. Before a transport is
+ * asked, the people known by that address are counted: the person who signs in with it is the only one
+ * an account found by it is tied to, and where nobody signs in with it, the one person known by it;
+ * where two or more are known by it and none signs in with it, nobody is tied, no call is made for them,
+ * and the log says so without naming them. What a transport finds is tied as a match by
+ * {@see ChatAccountService}, which decides what a match may replace; an account an admin untied from the
+ * person by hand is never tied to them again by a match.
  *
- * A person is asked about when they gain or change a sign-in address, where a match tied before is
- * replaced by what the new address finds, and where the change undoes an earlier one their match is
- * untied first, since it may be the account of whoever made that change. A transport that cannot be asked
- * then is reported, so the hook's job is tried again. And people with a match address and no account at
- * a transport are asked about by a run every ten minutes: a bounded number of them each run, the setting
- * {@see PER_RUN_SETTING}, the newest first and in turn from where the last run stopped, so the people
- * added most recently are asked about first and over the runs everyone is. The number is kept well under
- * the rate a chat service documents for its lookup by email, some fifty a minute, with room left
- * for the lookups a sign-in address change makes in the same minute, and what a run does not reach is
- * carried to the next. Where a run stopped is working state in the cache, and losing it only starts the
- * turn again. A transport that cannot be asked now is asked nothing more in that run.
+ * A person is asked about when they gain or change a sign-in address; a match found by an address an
+ * import brought is untied when the import changes it, and the run asks by the new one. A match is only
+ * ever what the person's match address finds now: where the address
+ * asked about finds the person no account of their own, because it finds none, or one that cannot be
+ * tied to them, the match tied before is untied, so an account an earlier address found never outlasts
+ * it. A transport that cannot be asked then is reported, so the hook's job is tried again, but only
+ * where the person holds a match there that the new address may replace: a person with no account there
+ * is left to the run, which asks them anyway.
+ *
+ * People with a match address and no account at a transport are asked about by a run every ten minutes:
+ * a bounded number of calls each run, the setting {@see PER_RUN_SETTING}, under a ceiling of
+ * {@see MOST_PER_RUN}, and no more than {@see MOST_RUN_SECONDS} of the run's time, the newest first and
+ * in turn from where the last run stopped, so the people added most recently are asked about first and
+ * over the runs everyone is. A person the account could not be tied to costs no call and moves the turn
+ * on. The transports take turns at the head of the run, so a transport behind one with many people to
+ * ask still gets the run's calls every other run. The number is kept under the rate a chat service
+ * documents for its lookup by email, some fifty a minute, with room left for the lookups a sign-in
+ * address change makes in the same minute, and what a run does not reach is carried to the next. One run
+ * works at a time: a run holds a named lock for as long as it is at work, released when it ends or when
+ * its process dies, and a second run that finds it held asks nothing. Where a run stopped, and which
+ * transport led it, is working state in the cache, and losing it only starts the turn again. A transport
+ * that cannot be asked now is asked nothing more in that run.
  */
 final readonly class ChatAccountMatches
 {
@@ -59,6 +73,18 @@ final readonly class ChatAccountMatches
 
     /** The setting's default: half of the fifty lookups a minute a chat service documents for its lookup by email. */
     public const int DEFAULT_PER_RUN = 25;
+
+    /** The setting's ceiling: a run's calls go out together, so they stay under the fifty a minute, with room for a sign-in address change's. */
+    public const int MOST_PER_RUN = 40;
+
+    /** How long a run goes on making calls, in seconds, so a slow chat service never holds the tick for long. */
+    public const int MOST_RUN_SECONDS = 60;
+
+    /** The named lock a run holds while it is at work. */
+    public const string RUN_LOCK = 'notifications.chatAccountMatches.run';
+
+    /** The cache's key for the transport the last run began at. */
+    private const string LED_BY = 'notifications.chatAccountMatches.ledBy';
 
     /** How many people one run reads for every one it may ask about, at most, skipping those with no match address. */
     private const int READ_PER_ASKED = 10;
@@ -77,6 +103,8 @@ final readonly class ChatAccountMatches
      * @param  SettingsReader  $settings  How many people a run asks about.
      * @param  Repository  $cache  Where the run stopped.
      * @param  LoggerInterface  $log  The log.
+     * @param  NamedLock  $locks  Keeps a second run out while one is at work.
+     * @param  ClockInterface  $clock  How long a run has been at work.
      */
     public function __construct(
         private ProviderRegistry $registry,
@@ -86,6 +114,8 @@ final readonly class ChatAccountMatches
         private SettingsReader $settings,
         private Repository $cache,
         private LoggerInterface $log,
+        private NamedLock $locks,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -121,11 +151,12 @@ final readonly class ChatAccountMatches
     /**
      * Ask each transport that finds accounts for the person's account at their match address, as when
      * they have gained or changed a sign-in address: tie it where they have none there, and in place of a
-     * match tied before. A tie by hand or by an import is kept.
+     * match tied before, which is untied where the address finds them no account of their own. A tie by
+     * hand or by an import is kept.
      *
      * @param  Person  $person  The person.
-     * @return ?int How many accounts were tied; null when a transport could not be asked now, the others
-     *              having been asked.
+     * @return ?int How many accounts were tied; null when a transport at which the person holds a match
+     *              could not be asked now, the others having been asked.
      */
     public function matchPerson(Person $person): ?int
     {
@@ -133,15 +164,25 @@ final readonly class ChatAccountMatches
         if ($email === null) {
             return 0;
         }
+        [$owner, $signsIn] = $this->ownerOf($email);
         $tied = 0;
         $unasked = false;
         foreach ($this->finders() as [$provider, $transport]) {
-            $held = $this->accounts->at($person, (int) $provider->recordId);
+            $recordId = (int) $provider->recordId;
+            $held = $this->accounts->at($person, $recordId);
             if ($held !== null && $held->tied_by !== TiedBy::Match) {
                 continue;
             }
-            $asked = $this->ask($provider, $transport, $person, $email, $held);
-            $unasked = $unasked || $asked === null;
+            if ($owner !== $person->id) {
+                $this->notTheirs($provider, $person, $owner, $held);
+
+                continue;
+            }
+            $asked = $this->ask($provider, $transport, $person, $email, $signsIn, $held);
+            if ($asked === null && $held === null) {
+                $this->log->info('The person holds no account at the chat transport, so the run asks about them later', ['provider' => $provider->name(), 'personId' => $person->public_id]);
+            }
+            $unasked = $unasked || ($asked === null && $held !== null);
             $tied += $asked === true ? 1 : 0;
         }
 
@@ -150,7 +191,7 @@ final readonly class ChatAccountMatches
 
     /**
      * Untie the person's match at every transport that finds accounts, as when the address it was found by
-     * is taken back by an undo; a tie by hand or by an import stays.
+     * is taken back by an undo, or put right for the person by an admin; a tie by hand or by an import stays.
      *
      * @param  Person  $person  The person.
      * @return int How many matches were untied.
@@ -167,18 +208,36 @@ final readonly class ChatAccountMatches
 
     /**
      * The run: ask about people with a match address and no account at a transport that finds accounts,
-     * up to the setting's number across every transport, the newest first and in turn from where the last
-     * run stopped.
+     * up to the setting's number of calls across every transport and the run's time, the newest first and
+     * in turn from where the last run stopped, the transport after the one the last run began at first.
      *
-     * @return int How many people were asked about.
+     * @return ?int How many people were asked about; null when another run is at work, and nobody was.
      */
-    public function matchSome(): int
+    public function matchSome(): ?int
     {
-        $budget = $this->settings->integer(self::PER_RUN_SETTING);
+        if (! $this->locks->takeForSession(self::RUN_LOCK, 0)) {
+            $this->log->info('Another run of the chat account matches is at work, so this one asks nobody');
+
+            return null;
+        }
+        try {
+            return $this->runTurns();
+        } finally {
+            $this->locks->releaseSession(self::RUN_LOCK);
+        }
+    }
+
+    /**
+     * The run's work, under its lock.
+     */
+    private function runTurns(): int
+    {
+        $budget = min(self::MOST_PER_RUN, max(1, $this->settings->integer(self::PER_RUN_SETTING)));
+        $ends = $this->clock->now()->getTimestamp() + self::MOST_RUN_SECONDS;
         $asked = 0;
-        foreach ($this->finders() as [$provider, $transport]) {
+        foreach ($this->inTurn($this->finders()) as [$provider, $transport]) {
             $room = $budget - $asked;
-            if ($room < 1) {
+            if ($room < 1 || $this->clock->now()->getTimestamp() >= $ends) {
                 break;
             }
             $recordId = (int) $provider->recordId;
@@ -188,19 +247,23 @@ final readonly class ChatAccountMatches
             $stopped = false;
             $askedHere = 0;
             foreach ($candidates as $person) {
-                if ($askedHere >= $room) {
+                if ($askedHere >= $room || $this->clock->now()->getTimestamp() >= $ends) {
                     $stopped = true;
 
                     break;
                 }
                 $email = $this->matchAddress($person);
                 if ($email !== null) {
-                    if ($this->ask($provider, $transport, $person, $email, null) === null) {
+                    [$owner, $signsIn] = $this->ownerOf($email);
+                    if ($owner !== $person->id) {
+                        $this->notTheirs($provider, $person, $owner, null);
+                    } elseif ($this->ask($provider, $transport, $person, $email, $signsIn, null) === null) {
                         $stopped = true;
 
                         break;
+                    } else {
+                        $askedHere++;
                     }
-                    $askedHere++;
                 }
                 $before = $person->id;
             }
@@ -214,6 +277,31 @@ final readonly class ChatAccountMatches
         }
 
         return $asked;
+    }
+
+    /**
+     * The transports in the order this run asks them: beginning at the one after the transport the last
+     * run began at, so each leads a run in its turn; the one it begins at is kept for the next.
+     *
+     * @param  list<array{0: InstalledProvider, 1: MessageTransport}>  $finders  The transports, in the registry's order.
+     * @return list<array{0: InstalledProvider, 1: MessageTransport}>
+     */
+    private function inTurn(array $finders): array
+    {
+        if ($finders === []) {
+            return [];
+        }
+        $ledBy = $this->cache->get(self::LED_BY);
+        $first = 0;
+        foreach ($finders as $index => [$provider]) {
+            if ($provider->recordId === $ledBy) {
+                $first = ($index + 1) % count($finders);
+            }
+        }
+        $ordered = [...array_slice($finders, $first), ...array_slice($finders, 0, $first)];
+        $this->cache->put(self::LED_BY, $ordered[0][0]->recordId, self::BEFORE_KEPT_SECONDS);
+
+        return $ordered;
     }
 
     /**
@@ -285,18 +373,40 @@ final readonly class ChatAccountMatches
     }
 
     /**
-     * Ask one transport for the account at an address and tie what it finds as a match.
+     * Note that an account found by the person's match address could not be tied to them, so no call is
+     * made, and untie the match tied there before, which that address no longer bears out.
+     *
+     * @param  InstalledProvider  $provider  The transport.
+     * @param  Person  $person  The person.
+     * @param  ?int  $owner  The row key of the one person an account found by the address is tied to; null for nobody.
+     * @param  ?ChatAccount  $held  The match tied there before.
+     */
+    private function notTheirs(InstalledProvider $provider, Person $person, ?int $owner, ?ChatAccount $held): void
+    {
+        $context = ['provider' => $provider->name(), 'personId' => $person->public_id];
+        $this->log->info($owner === null
+            ? 'The chat transport is not asked: more than one person is known by the address and none signs in with it'
+            : 'The chat transport is not asked: another person signs in with the address', $context);
+        if ($held !== null && $this->accounts->untieMatch($person, (int) $provider->recordId)) {
+            $this->log->info('The match an earlier address found is untied: the address now asked about is not the person\'s alone', $context);
+        }
+    }
+
+    /**
+     * Ask one transport for the account at an address that is the person's alone, and tie what it finds
+     * as a match; the match tied there before is untied where what is found is not tied to them.
      *
      * @param  InstalledProvider  $provider  The transport.
      * @param  MessageTransport  $transport  The transport, guarded.
      * @param  Person  $person  The person.
      * @param  string  $email  Their match address.
+     * @param  bool  $signsIn  Whether they sign in with it.
      * @param  ?ChatAccount  $held  The match tied there before, which what is found replaces.
      * @return ?bool True when an account was tied; false when none was found, it was tied already, it was
-     *               untied from them by hand, it is not theirs alone or another person holds it; null when
-     *               the transport cannot be asked now.
+     *               untied from them by hand or another person holds it; null when the transport cannot be
+     *               asked now.
      */
-    private function ask(InstalledProvider $provider, MessageTransport $transport, Person $person, string $email, ?ChatAccount $held): ?bool
+    private function ask(InstalledProvider $provider, MessageTransport $transport, Person $person, string $email, bool $signsIn, ?ChatAccount $held): ?bool
     {
         $context = ['provider' => $provider->name(), 'personId' => $person->public_id];
         $found = $transport->accountFor($email);
@@ -305,19 +415,30 @@ final readonly class ChatAccountMatches
 
             return null;
         }
-        if ($found === null || $held?->account === $found) {
+        if ($found !== null && $held?->account === $found) {
             return false;
         }
+        $tied = $found !== null && $this->tieFound($provider, $person, $found, $signsIn, $context);
+        if (! $tied && $held !== null && $this->accounts->untieMatch($person, (int) $provider->recordId)) {
+            $this->log->info('The match an earlier address found is untied: the address now asked about finds no account tied to the person', $context);
+        }
+
+        return $tied;
+    }
+
+    /**
+     * Tie an account found as the person's match, and say whether it was.
+     *
+     * @param  InstalledProvider  $provider  The transport.
+     * @param  Person  $person  The person.
+     * @param  string  $found  The account found.
+     * @param  bool  $signsIn  Whether they sign in with the address it was found by.
+     * @param  array<string, string>  $context  The log's context.
+     */
+    private function tieFound(InstalledProvider $provider, Person $person, string $found, bool $signsIn, array $context): bool
+    {
         if ($this->accounts->wasUntiedByHand($person, (int) $provider->recordId, $found)) {
             $this->log->info('The chat account found by email was untied from this person by hand, so it is not tied again', $context);
-
-            return false;
-        }
-        [$owner, $signsIn] = $this->ownerOf($email);
-        if ($owner !== $person->id) {
-            $this->log->info($owner === null
-                ? 'The chat account found by email is not tied: more than one person is known by the address and none signs in with it'
-                : 'The chat account found by email is not tied: another person signs in with the address', $context);
 
             return false;
         }
@@ -333,7 +454,7 @@ final readonly class ChatAccountMatches
 
             return false;
         }
-        if ($tied->account !== $found) {
+        if ($tied->chatAccount->account !== $found) {
             // A tie by hand or by an import made while the transport was asked is kept.
             return false;
         }

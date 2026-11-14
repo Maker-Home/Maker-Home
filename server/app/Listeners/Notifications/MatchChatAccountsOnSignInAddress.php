@@ -15,9 +15,12 @@ use App\Support\Hooks\HookAnnouncement;
  * Finds a person's chat accounts by their sign-in address when they gain or change one (docs/design.md
  * SLK-2, D149, R206, MEM-21): the notifications part's listener for `signInAddress.changed`. It runs in a
  * worker, as the system, and running it twice ties nothing the first did not. Where the change undoes an
- * earlier one, the person's matches are untied first, since the address that found them is taken back
- * and the account may be that of whoever made the change; the restored address is then asked about. A
- * transport that could not be asked fails the job, so it is tried again.
+ * earlier one, or an admin made it for the person on an ID check, the person's matches are untied first,
+ * since the address that found them is taken back or put right, and the account may be that of whoever
+ * moved the address; the new address is then asked about. Otherwise a match is replaced by what the new
+ * address finds, or untied where it finds the person none of their own. A transport that could not be
+ * asked fails the job, so it is tried again, only where the person holds a match there that the new
+ * address may replace; a person with no account there is left to the run.
  */
 final readonly class MatchChatAccountsOnSignInAddress implements HookListener
 {
@@ -40,7 +43,8 @@ final readonly class MatchChatAccountsOnSignInAddress implements HookListener
      *
      * @param  HookAnnouncement  $hook  The hook: its `personId` and its `signInAddressChangeId`.
      *
-     * @throws \RuntimeException When a transport could not be asked now, so the job is tried again.
+     * @throws \RuntimeException When a transport at which the person holds a match could not be asked now,
+     *                           so the job is tried again.
      */
     #[\Override]
     public function handle(HookAnnouncement $hook): void
@@ -52,11 +56,11 @@ final readonly class MatchChatAccountsOnSignInAddress implements HookListener
         }
         $changeId = $hook->ids['signInAddressChangeId'] ?? null;
         $change = $changeId === null ? null : $this->addresses->findChange($changeId);
-        if ($change?->undoes_sign_in_address_change_id !== null && $change->person_id === $person->id) {
+        if ($change !== null && $change->person_id === $person->id && ($change->undoes_sign_in_address_change_id !== null || $change->sign_in_address_check_id !== null)) {
             $this->matches->forgetMatches($person);
         }
         if ($this->matches->matchPerson($person) === null) {
-            throw new \RuntimeException('A chat transport that finds accounts could not be asked now; the job is tried again.');
+            throw new \RuntimeException('A chat transport at which the person holds a match could not be asked now; the job is tried again.');
         }
     }
 }

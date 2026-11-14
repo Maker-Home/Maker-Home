@@ -8,6 +8,7 @@ use App\Contracts\CallerAddress;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\SettingsReader;
+use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialKind;
@@ -21,6 +22,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -37,24 +39,33 @@ use Symfony\Component\HttpFoundation\Response;
  * Nothing about the address is checked before the credential, nor before the library has judged the
  * call (R203). A call the library answers with tokens is counted against no address and is never
  * refused by one, so what a stranger at a shared address spends, on the pages or here, does not stop a
- * browser there from exchanging its code or renewing its token; and since nothing is written for it
- * after its tokens are committed, no failure of a count can lose them. A call answered without tokens is
+ * browser there from exchanging its code or renewing its token. A call answered without tokens is
  * counted against its address by the sign-in class's number for a source, under a name of its own apart
- * from the sign-in pages' ({@see COUNTED_AS}); once the address is past that number such an answer is
- * replaced by `overLimit`, so junk sent from an address is limited at the rate of the class. A key that
- * is presented and is not live is answered `invalid_client` (OAuth's word for a credential refused) and
- * counted as a refused credential against the connection's address, and a call the library answers
- * `invalid_client`, a client secret that is not right among them, is counted the same way against the
- * caller's address. Past the number of refused credentials such a refusal is answered `overLimit`
- * instead, so a wrong secret cannot be tried at the rate of the class, while a right one still goes
- * through. Once the library has read a code or a renewal value, its sign-in session is counted too, by
- * the sign-in class's number for a target, as one person's brake: nobody but the client can present that
- * session's values.
+ * from the sign-in pages' ({@see COUNTED_AS}). A key that is presented and is not live is answered
+ * `invalid_client` (OAuth's word for a credential refused) and counted as a refused credential against
+ * the connection's address, and a call the library answers `invalid_client`, a client secret that is not
+ * right among them, is counted the same way against the caller's address. Once the address is past the
+ * sign-in class's number, or past the number of refused credentials, every answer without tokens is
+ * replaced by `overLimit`, so junk is limited at the rate of the class and a client secret gets the
+ * smaller of the two numbers of visible tries, a right one with a grant that is not being told apart from
+ * a wrong one only by the tokens it is given. The one answer never replaced is `invalid_grant` to a call
+ * whose address a live frontend's key vouched for and whose client secret the library took: it is still
+ * counted, and it is how the frontend learns that a sign-in has ended, which a stranger holding neither
+ * the key nor the secret cannot ask for (SEC-63).
+ *
+ * Once the library has read a code or a renewal value, its sign-in session is counted too, by the
+ * sign-in class's number for a target, as one person's brake: nobody but the client can present that
+ * session's values. That count is written once the call's one transaction has ended, after the tokens
+ * are committed; a failure to write it is logged at error and throws nothing, so the tokens committed
+ * are always given and the renewal value they replaced is never left spent with no answer.
  */
 final readonly class TokenAddressLimiter
 {
     /** OAuth's error for a client, or a key, it could not take (RFC 6749 section 5.2). */
     public const string INVALID_CLIENT = 'invalid_client';
+
+    /** OAuth's error for a code or a renewal value it could not take (RFC 6749 section 5.2). */
+    public const string INVALID_GRANT = 'invalid_grant';
 
     /** The name the token address's count by address is kept under, apart from the sign-in pages'. */
     public const string COUNTED_AS = 'tokenAddress';
@@ -65,6 +76,7 @@ final readonly class TokenAddressLimiter
      * @param  IntegrationKeyVerifier  $keys  Checks a frontend's key.
      * @param  CallerAddress  $addresses  The address a frontend's key may state.
      * @param  RefusedCredentialLimit  $refusedCredentials  Counts a refused key or client.
+     * @param  LoggerInterface  $log  Says a count could not be written after the tokens were committed.
      */
     public function __construct(
         private SourceLimiter $limiter,
@@ -72,6 +84,7 @@ final readonly class TokenAddressLimiter
         private IntegrationKeyVerifier $keys,
         private CallerAddress $addresses,
         private RefusedCredentialLimit $refusedCredentials,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -105,20 +118,26 @@ final readonly class TokenAddressLimiter
      * @param  Response  $answer  What the token address answered.
      * @return Response The answer, or `overLimit` with `Retry-After` in place of an answer without tokens
      *                  once the address is past the sign-in class's number or the number of refused
-     *                  credentials.
+     *                  credentials; `invalid_grant` to a call a live frontend's key vouched for is given
+     *                  as it is.
      */
     public function judgeAnswer(Request $request, Response $answer): Response
     {
         if ($answer->getStatusCode() === 200) {
             return $answer;
         }
-        $address = AddressFacts::of($request)->callerAddress();
-        $refused = $answer->getStatusCode() === 401 && self::isInvalidClient($answer)
+        $facts = AddressFacts::of($request);
+        $address = $facts->callerAddress();
+        $error = self::errorOf($answer);
+        $refused = $answer->getStatusCode() === 401 && $error === self::INVALID_CLIENT
             ? $this->refusedCredentials->refusedCredential($address)
-            : null;
+            : $this->refusedCredentials->overLimit($address);
         $limited = $this->limiter->limitCounts(RateLimitClass::SignIn, [
             [CountedBy::Address, SourceLimiter::countedAs($address), $this->settings->integer(RateLimitSettings::perSource(RateLimitClass::SignIn))],
         ], self::COUNTED_AS);
+        if ($error === self::INVALID_GRANT && $facts->vouchedBy === AddressVoucher::FrontendKey) {
+            return $answer;
+        }
 
         return $refused ?? ($limited instanceof RefusalResponse ? $limited : $answer);
     }
@@ -144,21 +163,24 @@ final readonly class TokenAddressLimiter
     }
 
     /**
-     * Whether an answer of the token address is OAuth's `invalid_client`.
+     * OAuth's error in an answer of the token address; null for an answer that names none.
      *
      * @param  Response  $answer  The answer.
      */
-    private static function isInvalidClient(Response $answer): bool
+    private static function errorOf(Response $answer): ?string
     {
         $body = json_decode((string) $answer->getContent(), true);
+        $error = is_array($body) ? ($body['error'] ?? null) : null;
 
-        return is_array($body) && ($body['error'] ?? null) === self::INVALID_CLIENT;
+        return is_string($error) ? $error : null;
     }
 
     /**
      * Count a code or a renewal value against its sign-in session.
      *
      * @param  SignInSession  $session  The session the value was issued under.
+     *                                  The count is written once the call's transaction has ended; a failure to write it is logged and
+     *                                  throws nothing, so tokens already committed are still given.
      * @return ?RefusalResponse The answer `overLimit` with `Retry-After` when the session is over its
      *                          brake; null when it may go on, already counted.
      */
@@ -168,7 +190,9 @@ final readonly class TokenAddressLimiter
             CountedBy::Target,
             'signInSession:'.$session->public_id,
             $this->settings->integer(RateLimitSettings::perTarget(RateLimitClass::SignIn)),
-        ]]);
+        ]], whenNotWritten: function (\Throwable $failure) use ($session): void {
+            $this->log->error('A count of the token address could not be written after its tokens were committed; the tokens are given', ['signInSessionId' => $session->public_id, 'exception' => $failure]);
+        });
 
         return $answer instanceof RefusalResponse ? $answer : null;
     }

@@ -9,15 +9,20 @@ use Tests\Feature\SignInPages\SignInPagesTestCase;
 
 /**
  * Through the tunnel the browser holds https addresses, though the connector reaches PHP over a socket
- * with no TLS (docs/design.md SEC-53, SEC-54): a request on the connector's listener is answered with
- * https addresses, the authorization address's hand-off to the sign-in page and a sign-in page's own
- * redirect alike, so a password is never typed on a page loaded over plain HTTP. A request on any other
- * listener says itself whether it is secure.
+ * with no TLS (docs/design.md SEC-18, SEC-53, SEC-54): a request on the connector's listener that the
+ * front states came over HTTPS is answered with https addresses, the authorization address's hand-off to
+ * the sign-in page and a sign-in page's own redirect alike, and one the front states came over plain HTTP
+ * is sent to the https address with nothing served or taken, so a password is never typed on a page loaded
+ * over plain HTTP nor sent in clear more than once. A request on any other listener says itself whether it
+ * is secure.
  */
 final class ConnectorAddressesTest extends SignInPagesTestCase
 {
-    /** What the web server tells PHP on the connector's own listener. */
-    private const array ON_CONNECTOR = ['MH_LISTENER' => 'connector'];
+    /** What the web server tells PHP on the connector's own listener, for a browser that reached the front over HTTPS. */
+    private const array ON_CONNECTOR = ['MH_LISTENER' => 'connector', 'HTTP_X_FORWARDED_PROTO' => 'https'];
+
+    /** The same, for a browser that reached the front over plain HTTP. */
+    private const array PLAIN_ON_CONNECTOR = ['MH_LISTENER' => 'connector', 'HTTP_X_FORWARDED_PROTO' => 'http'];
 
     /** The server's host name as the web server hands it to PHP over a socket: plain HTTP. */
     private const string PLAIN = 'http://server.localhost';
@@ -51,6 +56,21 @@ final class ConnectorAddressesTest extends SignInPagesTestCase
 
         $refused->assertStatus(303);
         $this->assertStringStartsWith('https://', (string) $refused->headers->get('Location'));
+    }
+
+    public function test_a_sign_in_page_asked_through_the_front_over_plain_http_is_sent_to_https_and_a_form_posted_so_signs_nobody_in(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+
+        $page = $this->browse('GET', self::PLAIN.'/signIn?from=plain', server: self::PLAIN_ON_CONNECTOR);
+        $posted = $this->browse('POST', self::PLAIN.'/signIn/password', ['address' => $this->addressOf($person), 'password' => self::PASSWORD], self::PLAIN_ON_CONNECTOR);
+
+        $page->assertStatus(308);
+        $this->assertSame('https://server.localhost/signIn?from=plain', $page->headers->get('Location'));
+        $posted->assertStatus(308);
+        $this->assertSame('https://server.localhost/signIn/password', $posted->headers->get('Location'));
+        $this->assertSame([], $this->openSessionsOf($person), 'A form posted over plain HTTP signs nobody in.');
     }
 
     public function test_a_request_on_a_direct_listener_is_not_made_secure_by_anything_it_sends(): void

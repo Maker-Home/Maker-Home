@@ -109,31 +109,57 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
      * @param  RateLimitClass  $class  The class the limits belong to, whose refusals are counted.
      * @param  list<array{0: CountedBy, 1: string, 2: int}>  $counts  What each count is by, its subject, and the most calls a minute.
      * @param  ?string  $under  The name the counts are kept under; null for the class's own.
+     * @param  ?\Closure(\Throwable): void  $whenNotWritten  Told of a count, or a security event, that could not
+     *                                                       be written, which then throws nothing; null to let it throw
+     *                                                       where it is written. For a caller whose transaction may
+     *                                                       already have committed what must reach its client.
      * @return RefusalResponse|Unlimited The refusal when the call is over a limit; otherwise Laravel's sign
      *                                   to go on, the call already counted.
      */
-    public function limitCounts(RateLimitClass $class, array $counts, ?string $under = null): RefusalResponse|Unlimited
+    public function limitCounts(RateLimitClass $class, array $counts, ?string $under = null, ?\Closure $whenNotWritten = null): RefusalResponse|Unlimited
     {
         $limit = $under ?? $class->value;
         foreach ($counts as [$countedBy, $subject, $maximum]) {
             $key = $this->key($limit, $countedBy, $subject);
             if ($this->limiter->tooManyAttempts($key, $maximum)) {
                 [$endsAt, $wait] = $this->waitOf($key);
-                $this->after->run(function () use ($class, $countedBy, $subject, $endsAt): void {
+                $this->after->run(self::guarded(function () use ($class, $countedBy, $subject, $endsAt): void {
                     $this->events->countOverLimit($class, $countedBy, $subject, $endsAt);
-                });
+                }, $whenNotWritten));
 
                 return self::overLimitAnswer($wait);
             }
         }
         $keys = array_map(fn (array $count): string => $this->key($limit, $count[0], $count[1]), $counts);
-        $this->after->run(function () use ($keys): void {
+        $this->after->run(self::guarded(function () use ($keys): void {
             foreach ($keys as $key) {
                 $this->limiter->hit($key, self::WINDOW_SECONDS);
             }
-        });
+        }, $whenNotWritten));
 
         return Limit::none();
+    }
+
+    /**
+     * A write that tells of its own failure and throws nothing, where it is given someone to tell.
+     *
+     * @param  \Closure(): void  $write  The write.
+     * @param  ?\Closure(\Throwable): void  $whenNotWritten  Told of a failure; null to let it throw.
+     * @return \Closure(): void
+     */
+    private static function guarded(\Closure $write, ?\Closure $whenNotWritten): \Closure
+    {
+        if ($whenNotWritten === null) {
+            return $write;
+        }
+
+        return static function () use ($write, $whenNotWritten): void {
+            try {
+                $write();
+            } catch (\Throwable $failure) {
+                $whenNotWritten($failure);
+            }
+        };
     }
 
     /**

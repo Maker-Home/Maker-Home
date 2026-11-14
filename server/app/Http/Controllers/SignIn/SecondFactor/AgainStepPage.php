@@ -25,6 +25,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SecondFactorPages\SecondPress;
+use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
@@ -120,6 +121,8 @@ final readonly class AgainStepPage extends StepPageController
         if (! $this->factors->isSetUp($person)) {
             $setUp = $this->setUp->forSetUp($person);
             if ($setUp === null) {
+                SetUpReturn::forget($form->session());
+
                 return $this->onTo((string) AgainReturn::take($form->session(), $browser, $this->now()));
             }
             $form->session()->flash('status', 'Your role\'s powers start once you set up a second factor. Set one up here, and you go straight back.');
@@ -158,6 +161,7 @@ final readonly class AgainStepPage extends StepPageController
             return $this->backTo(SecondFactorPagesAddresses::AGAIN, ['password' => 'That is not your password.']);
         }
         $this->sessions->prove($browser, SignInFactor::DevelopmentSignIn);
+        SetUpReturn::forget($form->session());
 
         return $this->onTo((string) AgainReturn::take($form->session(), $browser, $this->now()));
     }
@@ -190,6 +194,7 @@ final readonly class AgainStepPage extends StepPageController
             return $this->wrong(SecondFactorPagesAddresses::AGAIN, $checked);
         }
         AgainReturn::take($form->session(), $browser, $this->now());
+        SetUpReturn::forget($form->session());
         SecondPress::note($form->session(), $this->stepName(), $browser->public_id, $back, $this->now());
 
         return $this->onTo($back);

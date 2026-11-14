@@ -16,7 +16,7 @@
         <div class="card-header"><h2 class="card-title" id="confirmTitle">Nobody will see its items</h2></div>
         <div class="card-body">
             <p>No role is ticked. A person works a queue only through one of its roles, so once this is saved nobody is shown the items of {{ Words::of($queue) }} until a role is given it again.</p>
-            <p class="mb-0">It will post: {{ match ($mode) { PostingMode::None => 'nothing', PostingMode::DailySummary => 'a daily summary', PostingMode::EachItem => 'each new item' } }}{{ $places === [] ? '.' : ', to '.count($places).' '.(count($places) === 1 ? 'place' : 'places').'.' }}</p>
+            <p class="mb-0">It will post: {{ match ($mode) { PostingMode::None => 'nothing', PostingMode::DailySummary => 'a daily summary', PostingMode::EachItem => 'each new item', PostingMode::AlertPlace => 'each new item to the alert place' } }}{{ $places === [] ? '.' : ', to '.count($places).' '.(count($places) === 1 ? 'place' : 'places').'.' }}</p>
         </div>
         <div class="card-footer">
             <form method="post" action="{{ route('admin.queues.change', ['queueKey' => $queue->value]) }}" class="btn-list">

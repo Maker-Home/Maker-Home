@@ -7,6 +7,7 @@ namespace App\Services\SignInPages;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
+use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignInPages\LinkKind;
@@ -17,14 +18,18 @@ use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\RateLimits\AfterTransactions;
 use App\Support\Audit\RecordGone;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SignInPages\NothingDone;
 use App\Support\SignInPages\SignInPagesQueue;
+use App\Support\SignInPages\SignInPagesSettings;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\ConnectionInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * A new sign-in address, confirmed from that address before it replaces the old (docs/design.md MEM-21,
@@ -41,12 +46,17 @@ use Illuminate\Database\ConnectionInterface;
  * links in the same transaction (R94). A person's own change that replaced an address pushes, in that
  * transaction, the job that makes the link that undoes it and sends it to the old address (R95), so the
  * undo is sent once the change is committed and tried again until it is. While that undo can still be
- * pressed, a further own change is not made, and its link is left as it was (R241). An address another person signs in with is asked and confirmed like any other, and its
- * confirmation changes nothing and is answered as a change, so the answer never tells who else is on
- * file.
+ * pressed, a further own change is not made, and its link is left as it was (R241). An address another
+ * person signs in with is asked and confirmed like any other, and its confirmation changes nothing and is
+ * answered as a change, so the answer never tells who else is on file. A person's own asks are held to a
+ * number a day, a setting, so one signed-in person cannot have the system mail address after address
+ * (SEC-14): past it nothing is sent, the page answers the same, and the log says so.
  */
 final readonly class SignInAddressRequests implements SignInAddressConfirmations
 {
+    /** A day, in seconds. */
+    private const int DAY = 86_400;
+
     /**
      * @param  ConnectionInterface  $database  The transaction a confirmation runs in.
      * @param  Dispatcher  $jobs  Pushes the job that sends the link.
@@ -58,6 +68,10 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  SignInAccounts  $accounts  Finds the person a link names.
      * @param  LinkMessages  $messages  Sends the link.
      * @param  SignInAddressUndos  $undos  Whether the undo of the person's own last change can still be pressed.
+     * @param  RateLimiter  $limiter  Counts a person's own asks.
+     * @param  SettingsReader  $settings  The day's number of them.
+     * @param  AfterTransactions  $after  Writes the count outside any transaction.
+     * @param  LoggerInterface  $log  Where an ask past the number is logged.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -70,6 +84,10 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         private SignInAccounts $accounts,
         private LinkMessages $messages,
         private SignInAddressUndos $undos,
+        private RateLimiter $limiter,
+        private SettingsReader $settings,
+        private AfterTransactions $after,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -96,6 +114,15 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      */
     public function askOwn(Person $person, string $address, SignInSession $session): void
     {
+        $key = 'signInPages:ownSignInAddressAsks:'.$person->public_id;
+        if ($this->limiter->attempts($key) >= $this->settings->integer(SignInPagesSettings::OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY)) {
+            $this->log->warning('No link sent: the person asked the day\'s number of new sign-in addresses', ['personId' => $person->public_id, 'linkKind' => LinkKind::SignInAddress->value]);
+
+            return;
+        }
+        $this->after->run(function () use ($key): void {
+            $this->limiter->hit($key, self::DAY);
+        });
         $this->push($person, $address, null, $session->public_id);
     }
 

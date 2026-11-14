@@ -32,6 +32,9 @@ use Psr\Clock\ClockInterface;
  * not left to the scheduler but run now, in the process that asked, as the database part's own binding
  * runs them ({@see ForegroundStepScheduler}), and the lines say so.
  *
+ * A migration whose steps already wait on a one-off row asking the same is not given a second one: the
+ * row there is the one the tick runs, so an upgrade run again before the tick schedules nothing twice.
+ *
  * The row is the system scheduling for itself, so it names nobody. It is written as the actor already
  * acting, when there is one, and otherwise as the system, caused by the migration: `mh db upgrade` and
  * `mh db redefer` are run on the server for no one person.
@@ -82,6 +85,10 @@ final readonly class ScheduledDeferredSteps implements DeferredStepScheduler
         if ($everyStepAgain) {
             $parameters['everyStepAgain'] = true;
         }
+        $waiting = $this->waitingRow($parameters);
+        if ($waiting !== null) {
+            return ["The deferred steps of {$migration} are already scheduled: the scheduler's next tick runs them in the background (scheduled job {$waiting->public_id}). mh db status shows how they went."];
+        }
         $write = fn (): ScheduledJob|Refusal => $this->database->transaction(fn (): ScheduledJob|Refusal => $this->jobs->schedule(
             RunDeferredSteps::key(),
             Schedule::Once,
@@ -96,6 +103,25 @@ final readonly class ScheduledDeferredSteps implements DeferredStepScheduler
         }
 
         return ["The deferred steps of {$migration} are scheduled: the scheduler's next tick runs them in the background (scheduled job {$row->public_id}). mh db status shows how they went."];
+    }
+
+    /**
+     * The one-off row of this job that already asks for the same run and has not started.
+     *
+     * @param  array<string, string|bool>  $parameters  The run's arguments.
+     */
+    private function waitingRow(array $parameters): ?ScheduledJob
+    {
+        ksort($parameters);
+        foreach ($this->jobs->all() as $row) {
+            $asked = $row->parameters;
+            ksort($asked);
+            if ($row->job === RunDeferredSteps::key() && $row->schedule === Schedule::Once && $asked === $parameters) {
+                return $row;
+            }
+        }
+
+        return null;
     }
 
     /**

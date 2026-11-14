@@ -9,14 +9,15 @@ use App\Enums\SignInPages\PasswordCheck;
 use App\Enums\SignInPages\SecurityChange;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\ChangeFactorRequest;
-use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SecurityProofs;
 use App\Services\SignInPages\SignIns;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\KeptInBrowser;
+use App\Support\SecondFactorPages\RemovedFactor;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SecondFactorPages\WaitingSetUp;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
@@ -106,6 +107,7 @@ final readonly class FactorsPage extends SignInPageController
         }
         WaitingSetUp::authenticator($form->session(), $session, $this->factors->newAuthenticator($session->person), $this->factors->isSetUp($session->person), $this->now());
         AgainReturn::keepOn($form->session(), $session, $this->now());
+        SetUpReturn::keepOn($form->session(), $session, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::AUTHENTICATOR);
     }
@@ -127,6 +129,7 @@ final readonly class FactorsPage extends SignInPageController
         }
         WaitingSetUp::passkey($form->session(), $session, $this->factors->isSetUp($session->person), $this->now());
         AgainReturn::keepOn($form->session(), $session, $this->now());
+        SetUpReturn::keepOn($form->session(), $session, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::PASSKEY);
     }
@@ -149,17 +152,19 @@ final readonly class FactorsPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $this->factors->newRecoveryCodes($session->person), $this->now());
+        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $this->factors->newRecoveryCodes($session->person), false, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
     }
 
     /**
      * The person's new recovery codes, shown this once. Where a client sent the person to give their
-     * second factor again and they set one up instead, Done leads back to the client; where they were led
-     * here to set up their first one on the way to a client or another sign-in page, Done leads on there
-     * ({@see SignIns::returnAddress()}); where the way back to a client ran out meanwhile, Done leads to the
-     * factors page, which says to go back to where they came from.
+     * second factor again and they set one up instead, Done leads back to the client; where a sign-in led
+     * them here to set up their first one on the way to a client or another sign-in page, and these codes
+     * come with that first one, Done leads on there ({@see SetUpReturn}); where the way back to a client
+     * ran out meanwhile, Done leads to the factors page, which says to go back to where they came from.
+     * A set-up's confirm pressed again within seconds draws the same codes and the same Done once more
+     * ({@see KeptInBrowser::recoveryCodesPressedAgain()}).
      *
      * @param  Request  $request  The request, with the browser's session.
      */
@@ -169,22 +174,30 @@ final readonly class FactorsPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-
-        $back = null;
-        if ($this->factors->isSetUp($session->person)) {
-            $ranOut = AgainReturn::ranOut($request->session(), $session, $this->now());
-            $back = AgainReturn::take($request->session(), $session, $this->now());
-            if ($back === null && $ranOut) {
-                $request->session()->flash('status', AgainReturn::LAPSED);
-            } elseif ($back === null && is_string($this->redirect->getIntendedUrl())) {
-                $back = $this->signIns->returnAddress($request);
+        $browser = $request->session();
+        $shown = KeptInBrowser::recoveryCodesToShow($browser, $session, $this->now());
+        if ($shown === null) {
+            return $this->page('signIn.secondFactor.recoveryCodes', ['codes' => [], 'done' => SecondFactorPagesAddresses::FACTORS]);
+        }
+        $done = $shown['done'];
+        $status = $shown['status'];
+        if ($done === null) {
+            $ranOut = AgainReturn::ranOut($browser, $session, $this->now());
+            $done = AgainReturn::take($browser, $session, $this->now());
+            $toSetUp = SetUpReturn::take($browser, $session, $this->now());
+            if ($done === null && $ranOut) {
+                $status = AgainReturn::LAPSED;
+            } elseif ($done === null && $shown['firstSetUp']) {
+                $done = $toSetUp;
             }
+            $done ??= SecondFactorPagesAddresses::FACTORS;
+            KeptInBrowser::shownRecoveryCodes($browser, $done, $status, $this->now());
+        }
+        if ($status !== null) {
+            $browser->flash('status', $status);
         }
 
-        return $this->page('signIn.secondFactor.recoveryCodes', [
-            'codes' => KeptInBrowser::takeRecoveryCodes($request->session(), $session, $this->now()),
-            'done' => $back ?? SecondFactorPagesAddresses::FACTORS,
-        ]);
+        return $this->page('signIn.secondFactor.recoveryCodes', ['codes' => $shown['codes'], 'done' => $done]);
     }
 
     /**
@@ -201,7 +214,7 @@ final readonly class FactorsPage extends SignInPageController
         }
         $authenticator = $this->factors->findAuthenticator($session->person, $authenticatorId);
         if ($authenticator === null) {
-            return new Response('', 404);
+            return $this->removedAlready($form, $session, $authenticatorId);
         }
         $refused = $this->proofRefusal($form, $session);
         if ($refused !== null) {
@@ -209,7 +222,7 @@ final readonly class FactorsPage extends SignInPageController
         }
         $this->factors->removeAuthenticator($authenticator);
 
-        return $this->removed($form, $session->person);
+        return $this->removed($form, $session, $authenticatorId);
     }
 
     /**
@@ -226,7 +239,7 @@ final readonly class FactorsPage extends SignInPageController
         }
         $passkey = $this->factors->findPasskey($session->person, $passkeyId);
         if ($passkey === null) {
-            return new Response('', 404);
+            return $this->removedAlready($form, $session, $passkeyId);
         }
         $refused = $this->proofRefusal($form, $session);
         if ($refused !== null) {
@@ -234,22 +247,47 @@ final readonly class FactorsPage extends SignInPageController
         }
         $this->factors->removePasskey($passkey);
 
-        return $this->removed($form, $session->person);
+        return $this->removed($form, $session, $passkeyId);
     }
 
     /**
-     * Back to the page once a factor is removed, saying what follows.
+     * Back to the page once a factor is removed, saying what follows; the removal is noted for a second
+     * press of the same form ({@see RemovedFactor}).
      *
      * @param  ChangeFactorRequest  $form  The form.
-     * @param  Person  $person  The person.
+     * @param  SignInSession  $session  The browser's sign-in session.
+     * @param  string  $factorId  The removed factor's id, from the address.
      */
-    private function removed(ChangeFactorRequest $form, Person $person): RedirectResponse
+    private function removed(ChangeFactorRequest $form, SignInSession $session, string $factorId): RedirectResponse
     {
-        $form->session()->flash('status', match (true) {
+        $person = $session->person;
+        $status = match (true) {
             $this->factors->isSetUp($person) => 'It is removed.',
             $this->step->forSetUp($person) !== null => 'It is removed. You have no second factor now, so your role\'s powers are off until you set one up.',
             default => 'It is removed. You have no second factor now, so you sign in with one factor.',
-        });
+        };
+        RemovedFactor::note($form->session(), $session, $factorId, $status, $this->now());
+        $form->session()->flash('status', $status);
+
+        return $this->onTo(SecondFactorPagesAddresses::FACTORS);
+    }
+
+    /**
+     * The answer for a factor the person does not have: a removal of it pressed again within seconds of
+     * the first, in this browser and sign-in session, goes where the first did and says the same (R128);
+     * any other is not found, as another person's factor is.
+     *
+     * @param  ChangeFactorRequest  $form  The form.
+     * @param  SignInSession  $session  The browser's sign-in session.
+     * @param  string  $factorId  The factor's id, from the address.
+     */
+    private function removedAlready(ChangeFactorRequest $form, SignInSession $session, string $factorId): Response|RedirectResponse
+    {
+        $status = RemovedFactor::recall($form->session(), $session, $factorId, $this->now());
+        if ($status === null) {
+            return new Response('', 404);
+        }
+        $form->session()->flash('status', $status);
 
         return $this->onTo(SecondFactorPagesAddresses::FACTORS);
     }

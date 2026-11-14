@@ -94,6 +94,18 @@ final readonly class RefusingFinish implements SecondFactorStep
     }
 
     /**
+     * As the real step.
+     *
+     * @param  SignInSession  $session  The browser's session.
+     * @param  string  $address  The address.
+     */
+    #[\Override]
+    public function keepSetUpReturn(SignInSession $session, string $address): void
+    {
+        $this->real->keepSetUpReturn($session, $address);
+    }
+
+    /**
      * Refused, as for a person who may no longer sign in.
      *
      * @param  SignInInProgress  $signIn  The sign-in.

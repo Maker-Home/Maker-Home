@@ -156,7 +156,7 @@ final readonly class SecurityPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        $this->changes->change($person, $password, $session);
+        $this->changes->change($person, $password, $session, $form);
         $form->session()->flash('status', 'Your password is changed. Every other device you were signed in on is signed out.');
 
         return $this->onTo(SignInPagesAddresses::SECURITY);

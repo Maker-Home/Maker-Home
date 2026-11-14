@@ -26,7 +26,7 @@
                                 @else
                                     {{ count($queue->roleIds) === 1 ? 'Given to 1 role' : 'Given to '.count($queue->roleIds).' roles' }} ·
                                 @endif
-                                {{ match ($queue->posting->mode) { PostingMode::DailySummary => 'Posts a daily summary', PostingMode::EachItem => 'Posts each new item', PostingMode::None => 'Posts nothing', default => 'Posts as '.$queue->posting->mode } }}
+                                {{ match ($queue->posting->mode) { PostingMode::DailySummary => 'Posts a daily summary', PostingMode::EachItem => 'Posts each new item', PostingMode::AlertPlace => 'Posts each new item to the alert place', PostingMode::None => 'Posts nothing', default => 'Posts as '.$queue->posting->mode } }}
                             </span>
                         </div>
                     @endif

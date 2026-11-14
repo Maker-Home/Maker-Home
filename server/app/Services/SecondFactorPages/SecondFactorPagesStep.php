@@ -24,6 +24,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\ChangeProof;
 use App\Support\SecondFactorPages\LinkProof;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SignInPages\SignInInProgress;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
@@ -192,6 +193,18 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     public function forSetUp(Person $person): ?string
     {
         return $this->holdings->of($person->id)->roles !== [] && ! $this->factors->isSetUp($person) ? SecondFactorPagesAddresses::FACTORS : null;
+    }
+
+    /**
+     * Keep in this browser where the person goes once their first second factor is set up.
+     *
+     * @param  SignInSession  $session  The sign-in session the browser was just signed in to.
+     * @param  string  $address  An address on the sign-in pages, with its query.
+     */
+    #[\Override]
+    public function keepSetUpReturn(SignInSession $session, string $address): void
+    {
+        SetUpReturn::keep($this->browser->driver(), $session, $address, $this->now());
     }
 
     /**

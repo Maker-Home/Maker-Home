@@ -15,6 +15,12 @@ enum PostingMode: string
     /** It posts a summary once a day. */
     case DailySummary = 'dailySummary';
 
-    /** It posts each new item. */
+    /** It posts each new item to the places set on it. */
     case EachItem = 'eachItem';
+
+    /**
+     * It posts each new item to the alert place the system settings name, and to no place set on it:
+     * the security events queue's starting mode, so a host installed as written hears of them (SEC-28).
+     */
+    case AlertPlace = 'alertPlace';
 }

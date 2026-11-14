@@ -100,7 +100,7 @@
                     @foreach (PostingMode::cases() as $case)
                         <label class="form-check">
                             <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'posting.mode') !== null]) type="radio" name="mode" value="{{ $case->value }}" required @checked($mode === $case->value)>
-                            <span class="form-check-label">{{ match ($case) { PostingMode::None => 'Posts nothing', PostingMode::DailySummary => 'Posts a daily summary', PostingMode::EachItem => 'Posts each new item' } }}</span>
+                            <span class="form-check-label">{{ match ($case) { PostingMode::None => 'Posts nothing', PostingMode::DailySummary => 'Posts a daily summary', PostingMode::EachItem => 'Posts each new item', PostingMode::AlertPlace => 'Posts each new item to the alert place' } }}</span>
                         </label>
                     @endforeach
                     @if ($faults->fieldFor($form, 'posting.mode') !== null)

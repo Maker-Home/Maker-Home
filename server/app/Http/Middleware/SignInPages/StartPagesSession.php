@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\SignInPages;
 
+use App\Support\System\ShutdownSteps;
+use Closure;
+use Illuminate\Cache\Lock as CacheLock;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Session\SessionManager;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Laravel's session for the sign-in pages (docs/design.md SEC-32, LOG-3), but for one thing: the address
@@ -17,7 +23,10 @@ use Illuminate\Session\SessionManager;
  * nothing would ever replace it, and a secret would sit in the session's row.
  *
  * It is handed the cache, as Laravel hands its own, since its lock on the browser's session is taken there
- * (config/session.php).
+ * (config/session.php). While a request holds that lock, a step in {@see ShutdownSteps} lets it go, so a
+ * request PHP stops at its time limit frees its browser at once, where Laravel's own release is never
+ * reached and the browser would wait out the lock's whole time (R128, SEC-48). A request the web server
+ * ends from outside is still covered by the lock's own time.
  */
 final class StartPagesSession extends StartSession
 {
@@ -27,10 +36,53 @@ final class StartPagesSession extends StartSession
     /**
      * @param  SessionManager  $manager  Laravel's sessions.
      * @param  CacheFactory  $cache  The cache the lock on a browser's session is taken in.
+     * @param  ShutdownSteps  $shutdown  Lets the lock go when the process ends while it is held.
      */
-    public function __construct(SessionManager $manager, CacheFactory $cache)
+    public function __construct(SessionManager $manager, CacheFactory $cache, private readonly ShutdownSteps $shutdown)
     {
         parent::__construct($manager, static fn (): CacheFactory => $cache);
+    }
+
+    /**
+     * Laravel's handling of a request under the lock on its browser's session, with the lock also let go
+     * when the process ends while it is held.
+     *
+     * @param  Request  $request  The request.
+     * @param  Session  $session  The browser's session; Laravel declares it with no type.
+     * @param  Closure(Request): Response  $next  The rest of the layer.
+     * @return ?Response Null only for a request with no route, as Laravel answers it.
+     *
+     * @throws \LogicException When the store the lock is taken in keeps no locks, which every configured one does.
+     */
+    #[\Override]
+    protected function handleRequestWhileBlocking(Request $request, mixed $session, Closure $next): ?Response
+    {
+        $route = $request->route();
+        if (! $route instanceof Route) {
+            return null;
+        }
+        $store = $this->cache($this->manager->blockDriver())->getStore();
+        if (! $store instanceof LockProvider) {
+            throw new \LogicException('The store a browser\'s session is locked in keeps locks (config/session.php).');
+        }
+        $lock = $store->lock('session:'.$session->getId(), $route->locksFor() ?: $this->manager->defaultRouteBlockLockSeconds());
+        if ($lock instanceof CacheLock) {
+            $lock->betweenBlockedAttemptsSleepFor(50);
+        }
+        $step = null;
+        try {
+            $lock->block($route->waitsFor() ?? $this->manager->defaultRouteBlockWaitSeconds());
+            $step = $this->shutdown->add(static function () use ($lock): void {
+                $lock->release();
+            });
+
+            return $this->handleStatefulRequest($request, $session, $next);
+        } finally {
+            $lock->release();
+            if ($step !== null) {
+                $this->shutdown->forget($step);
+            }
+        }
     }
 
     /**

@@ -9,6 +9,9 @@ use App\Support\SecondFactor\NewAuthenticator;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\ChangeProof;
 use App\Support\SecondFactorPages\KeptInBrowser;
+use App\Support\SecondFactorPages\RemovedFactor;
+use App\Support\SecondFactorPages\SecondPress;
+use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SecondFactorPages\WaitingSetUp;
 use Carbon\CarbonImmutable;
 use Illuminate\Session\ArraySessionHandler;
@@ -93,38 +96,76 @@ final class BrowserKeepingTest extends TestCase
     {
         KeptInBrowser::keepCeremony($this->browser, 'signIn', '{"challenge":"abc"}');
         $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
-        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], $this->now);
+        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], true, $this->now);
 
         $this->assertNull(KeptInBrowser::takeCeremony($this->browser, 'proof'), 'Each step keeps its own.');
         $this->assertSame('{"challenge":"abc"}', KeptInBrowser::takeCeremony($this->browser, 'signIn'));
         $this->assertNull(KeptInBrowser::takeCeremony($this->browser, 'signIn'));
-        $this->assertSame(['aaaaa-bbbbb-ccccc-ddddd'], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS - 1)));
-        $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now));
+        $later = $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS - 1);
+        $this->assertSame(['codes' => ['aaaaa-bbbbb-ccccc-ddddd'], 'firstSetUp' => true, 'done' => null, 'status' => null], KeptInBrowser::recoveryCodesToShow($this->browser, $session, $later));
+        KeptInBrowser::shownRecoveryCodes($this->browser, '/signIn/security/secondFactor', null, $later);
+        $this->assertNull(KeptInBrowser::recoveryCodesToShow($this->browser, $session, $later), 'Shown, a reload shows nothing.');
     }
 
     public function test_new_recovery_codes_are_shown_only_to_their_own_sign_in_session_within_their_time_and_then_forgotten(): void
     {
         $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
 
-        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], $this->now);
-        $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now), 'Another sign-in session.');
-        $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now), 'Forgotten once another asked.');
-        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], $this->now);
-        $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS)), 'Run out.');
+        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], false, $this->now);
+        $this->assertNull(KeptInBrowser::recoveryCodesToShow($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now), 'Another sign-in session.');
+        $this->assertNull(KeptInBrowser::recoveryCodesToShow($this->browser, $session, $this->now), 'Forgotten once another asked.');
+        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], false, $this->now);
+        $this->assertNull(KeptInBrowser::recoveryCodesToShow($this->browser, $session, $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS)), 'Run out.');
     }
 
-    public function test_new_recovery_codes_are_known_to_wait_for_their_own_session_until_they_are_shown(): void
+    public function test_codes_shown_are_drawn_once_more_with_the_same_done_only_for_a_press_again_within_its_seconds(): void
     {
         $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
 
-        $this->assertFalse(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now));
-        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], $this->now);
-        $this->assertTrue(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now));
-        $this->assertTrue(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now), 'Asking leaves them kept.');
-        $this->assertFalse(KeptInBrowser::recoveryCodesWait($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now));
-        $this->assertFalse(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS)));
-        KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now);
-        $this->assertFalse(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now), 'Shown, so gone.');
+        $this->assertFalse(KeptInBrowser::recoveryCodesPressedAgain($this->browser, $session, $this->now));
+        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], true, $this->now);
+        $this->assertTrue(KeptInBrowser::recoveryCodesPressedAgain($this->browser, $session, $this->now), 'Waiting to be shown.');
+        $this->assertNotNull(KeptInBrowser::recoveryCodesToShow($this->browser, $session, $this->now));
+        KeptInBrowser::shownRecoveryCodes($this->browser, '/oauth/authorize?state=sample', 'Said beside them.', $this->now);
+        $this->assertNull(KeptInBrowser::recoveryCodesToShow($this->browser, $session, $this->now), 'Not drawn again without a press.');
+
+        $this->assertTrue(KeptInBrowser::recoveryCodesPressedAgain($this->browser, $session, $this->now->addSeconds(SecondPress::SECONDS - 1)));
+        $this->assertSame(['codes' => ['aaaaa-bbbbb-ccccc-ddddd'], 'firstSetUp' => true, 'done' => '/oauth/authorize?state=sample', 'status' => 'Said beside them.'], KeptInBrowser::recoveryCodesToShow($this->browser, $session, $this->now));
+        $this->assertNull(KeptInBrowser::recoveryCodesToShow($this->browser, $session, $this->now), 'Drawn once more, not twice.');
+        $this->assertFalse(KeptInBrowser::recoveryCodesPressedAgain($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now), 'Another sign-in session finds none.');
+        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], true, $this->now);
+        KeptInBrowser::shownRecoveryCodes($this->browser, '/signIn/security/secondFactor', null, $this->now);
+        $this->assertFalse(KeptInBrowser::recoveryCodesPressedAgain($this->browser, $session, $this->now->addSeconds(SecondPress::SECONDS)), 'Past the seconds they are gone.');
+    }
+
+    public function test_the_way_on_from_a_sign_in_waits_for_its_session_and_time_and_is_taken_once(): void
+    {
+        $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
+        SetUpReturn::keep($this->browser, $session, '/oauth/authorize?state=sample', $this->now);
+
+        SetUpReturn::keepOn($this->browser, $session, $this->now->addSeconds(SetUpReturn::LIFE_SECONDS - 1));
+        $this->assertNull(SetUpReturn::take($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now), 'Another sign-in session.');
+        SetUpReturn::keep($this->browser, $session, '/oauth/authorize?state=sample', $this->now);
+        SetUpReturn::keepOn($this->browser, $session, $this->now->addSeconds(SetUpReturn::LIFE_SECONDS - 1));
+        $this->assertSame('/oauth/authorize?state=sample', SetUpReturn::take($this->browser, $session, $this->now->addSeconds(2 * SetUpReturn::LIFE_SECONDS - 2)), 'Its time started again.');
+        $this->assertNull(SetUpReturn::take($this->browser, $session, $this->now), 'Taken once.');
+        SetUpReturn::keep($this->browser, $session, '/oauth/authorize?state=sample', $this->now);
+        SetUpReturn::keepOn($this->browser, $session, $this->now->addSeconds(SetUpReturn::LIFE_SECONDS));
+        $this->assertNull(SetUpReturn::take($this->browser, $session, $this->now->addSeconds(SetUpReturn::LIFE_SECONDS)), 'Run out, it is not kept on.');
+        SetUpReturn::keep($this->browser, $session, '/oauth/authorize?state=sample', $this->now);
+        SetUpReturn::forget($this->browser);
+        $this->assertNull(SetUpReturn::take($this->browser, $session, $this->now));
+    }
+
+    public function test_a_removal_is_recalled_for_its_own_factor_and_session_within_its_seconds(): void
+    {
+        $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
+        RemovedFactor::note($this->browser, $session, 'factorOne', 'It is removed.', $this->now);
+
+        $this->assertSame('It is removed.', RemovedFactor::recall($this->browser, $session, 'factorOne', $this->now->addSeconds(SecondPress::SECONDS - 1)));
+        $this->assertNull(RemovedFactor::recall($this->browser, $session, 'factorTwo', $this->now), 'Another factor.');
+        $this->assertNull(RemovedFactor::recall($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), 'factorOne', $this->now), 'Another sign-in session.');
+        $this->assertNull(RemovedFactor::recall($this->browser, $session, 'factorOne', $this->now->addSeconds(SecondPress::SECONDS)), 'Past the seconds.');
     }
 
     public function test_a_way_back_keeps_on_while_its_step_is_open_and_is_known_to_have_run_out(): void

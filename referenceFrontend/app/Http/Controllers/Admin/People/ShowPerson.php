@@ -66,7 +66,7 @@ final readonly class ShowPerson
     /** The query's name of the run a refresh from the import source started, to show its state. */
     public const string REFRESH_RUN = 'refreshRun';
 
-    /** The most chat transports offered: the largest page the API gives. */
+    /** How many chat transports one call of the list reads: the largest page the API gives. */
     private const int TRANSPORTS = 200;
 
     /** How many people the duplicates and the search show. */
@@ -156,8 +156,8 @@ final readonly class ShowPerson
 
     /**
      * The chat transports a tie can name: null when the person may not tie one or cannot see the
-     * person's contact points, and otherwise the transports listChatTransports gives, each with whether
-     * it takes a tie now.
+     * person's contact points, and otherwise every transport listChatTransports gives, read to the end of
+     * its pages, each with whether it takes a tie now.
      *
      * @param  Person  $person  The person as read.
      * @return list<ChatTransport>|ShownRefusal|null
@@ -167,9 +167,18 @@ final readonly class ShowPerson
         if ($person->contactPoints === null || ! $this->access->holds(PermissionKey::MessagesChatAccountTie)) {
             return null;
         }
-        $listed = $this->part($this->api->listChatTransports(limit: self::TRANSPORTS), 'listChatTransports');
+        $transports = [];
+        $cursor = null;
+        do {
+            $listed = $this->part($this->api->listChatTransports($cursor, self::TRANSPORTS), 'listChatTransports');
+            if (! $listed instanceof ChatTransportList) {
+                return $listed;
+            }
+            $transports = [...$transports, ...$listed->items];
+            $cursor = $listed->nextCursor;
+        } while ($cursor !== null);
 
-        return $listed instanceof ChatTransportList ? $listed->items : $listed;
+        return $transports;
     }
 
     /**

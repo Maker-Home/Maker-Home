@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\System;
 
 use App\Enums\LogContextKey;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\System\AlertHandler;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\Repository;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Monolog\Level;
 use Monolog\Logger;
@@ -15,6 +17,7 @@ use Monolog\LogRecord;
 use Psr\Clock\ClockInterface;
 use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
+use Tests\Support\System\FailingStore;
 use Tests\Support\System\RecordingAlerts;
 use Tests\TestCase;
 
@@ -24,7 +27,10 @@ use Tests\TestCase;
  * never its message; a line below error is not; one fault is posted once a window by every handler
  * together, the window a setting; no more than a cap a minute; nothing is posted while no place is set,
  * which production says at error; a refusal pauses every handler for a minute, said once at error; a line
- * logged while it posts is never posted.
+ * logged while it posts is never posted; a claim of a post that hangs lapses after the call's limit; the
+ * count of errors left out is said by one handler at a time, kept in the process while the cache cannot
+ * be reached, and counts the posts that still wait for a transaction when the process ends; a provider's
+ * own line is alerted by a constant text about the provider.
  */
 final class AlertHandlerTest extends TestCase
 {
@@ -45,6 +51,7 @@ final class AlertHandlerTest extends TestCase
             SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsLw2RxK7nVb5McJp',
             SystemSettings::ALERT_PLACE => 'placeholderAlerts',
             SystemSettings::ALERT_REPEAT_SECONDS => SystemSettings::DEFAULT_ALERT_REPEAT_SECONDS,
+            IntegrationSettings::CALL_SECONDS => IntegrationSettings::DEFAULT_CALL_SECONDS,
         ]);
         $this->app->make(Cache::class)->clear();
     }
@@ -258,6 +265,113 @@ final class AlertHandlerTest extends TestCase
         $this->assertStringContainsString('The first error', $this->alerts->posted[0]['text']);
     }
 
+    public function test_a_fault_first_posted_just_before_a_span_of_the_clock_ends_is_not_posted_again_at_its_turn(): void
+    {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200 - 10));
+
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        $this->travel(11)->seconds();
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        $this->assertCount(1, $this->alerts->posted, 'Not again seconds later, as the clock\'s span turns.');
+        $this->travel(SystemSettings::DEFAULT_ALERT_REPEAT_SECONDS - 12)->seconds();
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        $this->travel(2)->seconds();
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+
+        $this->assertCount(2, $this->alerts->posted, 'The span is counted from the first post, not from the clock.');
+        $this->assertNotSame($this->alerts->posted[0]['idempotencyKey'], $this->alerts->posted[1]['idempotencyKey']);
+    }
+
+    public function test_the_claim_of_a_post_that_hangs_lapses_after_the_calls_limit_and_another_process_posts_it(): void
+    {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200));
+        $this->alerts->whilePosting = function (): void {
+            $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+            $this->travel(IntegrationSettings::DEFAULT_CALL_SECONDS + AlertHandler::CLAIM_MARGIN_SECONDS + 1)->seconds();
+            $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        };
+
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+
+        $this->assertCount(2, $this->alerts->posted, 'While the first post is with the transport, a second process waits; once the claim\'s short time is over it posts.');
+        $this->assertSame($this->alerts->posted[0]['idempotencyKey'], $this->alerts->posted[1]['idempotencyKey'], 'Both are the one post, to the transport.');
+        $this->assertCount(2, $this->alerts->tried, 'Once the hung post is taken, the claim lasts to the span\'s end.');
+    }
+
+    public function test_two_handlers_never_both_say_one_count_of_errors_left_out(): void
+    {
+        $this->alerts->refusing = true;
+        $this->handler()->handle($this->record(Level::Error, 'The backup failed'));
+        $this->handler()->handle($this->record(Level::Error, 'Another fault'));
+        $this->alerts->refusing = false;
+        $this->travel(AlertHandler::PAUSE_SECONDS + 1)->seconds();
+        $second = $this->handler();
+        $this->alerts->whilePosting = static function () use ($second): void {
+            $second->postMissed();
+        };
+
+        $this->handler()->postMissed();
+        $this->handler()->handle($this->record(Level::Error, 'A later fault'));
+
+        $texts = array_column($this->alerts->posted, 'text');
+        $this->assertCount(2, $texts, 'The second handler, reading the same count while the first posts it, leaves it to the first.');
+        $this->assertStringContainsString('2 errors were logged and not alerted', $texts[0]);
+        $this->assertStringContainsString('A later fault', $texts[1], 'The count was taken off once, so the next alert says no count of its own.');
+        $this->assertSame(0, $this->app->make(Cache::class)->get('alert.missed'));
+    }
+
+    public function test_errors_left_out_while_the_cache_cannot_be_reached_are_said_once_it_answers(): void
+    {
+        $store = new FailingStore;
+        $cache = new Repository($store);
+        $handler = $this->handler(cache: $cache);
+        $store->failing = true;
+
+        $handler->handle($this->record(Level::Error, 'The cache is down'));
+        $handler->handle($this->record(Level::Error, 'Still down'));
+        $this->assertCount(0, $this->alerts->posted);
+        $store->failing = false;
+        $this->travel(AlertHandler::PAUSE_SECONDS + 1)->seconds();
+        $handler->handle($this->record(Level::Error, 'The cache is back'));
+
+        $texts = array_column($this->alerts->posted, 'text');
+        $this->assertCount(2, $texts);
+        $this->assertStringContainsString('2 errors were logged and not alerted', $texts[0], 'The process kept the count and added it once the cache answered.');
+        $this->assertStringContainsString('The cache is back', $texts[1]);
+    }
+
+    public function test_a_post_still_waiting_for_a_transaction_when_the_process_ends_is_counted_as_left_out(): void
+    {
+        $waiting = [];
+        $ending = $this->handler(afterTransactions: static function (\Closure $post) use (&$waiting): void {
+            $waiting[] = $post;
+        });
+        $ending->handle($this->record(Level::Error, 'Logged in a transaction that never ended'));
+
+        $ending->shutDown();
+        $waiting[0]();
+        $this->handler()->postMissed();
+
+        $this->assertCount(1, $this->alerts->posted, 'A post counted as left out is never posted as well.');
+        $this->assertStringContainsString('1 error was logged and not alerted', $this->alerts->posted[0]['text']);
+    }
+
+    public function test_a_providers_own_line_is_alerted_by_a_constant_text_about_the_provider(): void
+    {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200));
+
+        $this->handler()->handle($this->record(Level::Error, 'Could not send to sample.person@example.org', [AlertHandler::PROVIDER_LINE => 'Sample Mail']));
+        $this->handler()->handle($this->record(Level::Error, 'Could not send to another.person@example.org', [AlertHandler::PROVIDER_LINE => 'Sample Mail']));
+        $this->handler()->handle($this->record(Level::Error, 'Could not send to sample.person@example.org', [AlertHandler::PROVIDER_LINE => 'Sample Chat']));
+
+        $texts = array_column($this->alerts->posted, 'text');
+        $this->assertCount(2, $texts, 'One provider\'s lines are one fault, whatever they carry.');
+        $this->assertStringEndsWith(AlertHandler::PROVIDER_LINE_TEXT.' (about provider Sample Mail)', $texts[0]);
+        $this->assertStringEndsWith(AlertHandler::PROVIDER_LINE_TEXT.' (about provider Sample Chat)', $texts[1]);
+        $this->assertStringNotContainsString('example.org', implode("\n", $texts));
+    }
+
     public function test_settings_that_cannot_be_read_pause_it(): void
     {
         $this->settings = new StaticSettings;
@@ -276,13 +390,14 @@ final class AlertHandlerTest extends TestCase
      * @param  bool  $production  Whether it is a production install.
      * @param  bool  $failingAlerts  Whether making what posts throws, as a read of the transport that fails does.
      * @param  ?\Closure(\Closure(): void): void  $afterTransactions  Holds a post for a transaction; null posts at once.
+     * @param  ?Cache  $cache  The shared working state; null for the test's one cache.
      */
-    private function handler(bool $production = false, bool $failingAlerts = false, ?\Closure $afterTransactions = null): AlertHandler
+    private function handler(bool $production = false, bool $failingAlerts = false, ?\Closure $afterTransactions = null, ?Cache $cache = null): AlertHandler
     {
         $settings = $this->settings;
         $alerts = $this->alerts;
         $logger = $this->logger;
-        $cache = $this->app->make(Cache::class);
+        $cache ??= $this->app->make(Cache::class);
         $makeAlerts = $failingAlerts
             ? static fn (): RecordingAlerts => throw new \RuntimeException('The transport could not be read.')
             : static fn (): RecordingAlerts => $alerts;

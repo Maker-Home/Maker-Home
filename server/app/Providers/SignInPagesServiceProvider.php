@@ -10,11 +10,13 @@ use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignInPages\BreachedPasswords;
 use App\Contracts\SignInPages\HeldGuesses;
+use App\Contracts\SignInPages\RecoveryStamps;
 use App\Listeners\SignInPages\ConfirmTypedMessageAddress;
 use App\Services\SignInPages\HeldGuessEvents;
 use App\Services\SignInPages\NoKnownBreaches;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInPagesReferenceHolder;
+use App\Services\SignInPages\StoredRecoveryStamps;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
@@ -61,6 +63,7 @@ final class SignInPagesServiceProvider extends ServiceProvider
         $this->app->singleton(SignInPagesQueue::class);
         $this->app->singleton(BreachedPasswords::class, NoKnownBreaches::class);
         $this->app->singleton(HeldGuesses::class, HeldGuessEvents::class);
+        $this->app->singleton(RecoveryStamps::class, StoredRecoveryStamps::class);
     }
 
     /**

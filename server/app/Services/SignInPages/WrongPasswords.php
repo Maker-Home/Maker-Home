@@ -34,10 +34,13 @@ use Psr\Clock\ClockInterface;
  * So that many sources cannot guess without bound, the address has a ceiling of wrong guesses from
  * every source but its known browsers together in a day, a setting; past it a password for the address
  * is checked only from a browser that has signed in with it before, and an emailed link still works.
+ * A guess found right also forgets the wait its own guess claimed, so a right password is never held
+ * by the one before it.
  *
- * An address is counted by the fingerprint of its lower-case form, whether or not anyone signs in with
- * it, so the brake does the same for an address on file and one that is not (SEC-16). Signing in by an
- * emailed link checks no password and is never held.
+ * An address is counted by its keyed fingerprint ({@see AddressFingerprints}), whether or not anyone
+ * signs in with it, so the brake does the same for an address on file and one that is not (SEC-16), and
+ * no count or held guess names an address. Signing in by an emailed link checks no password and is
+ * never held.
  *
  * A count must hold whatever its caller does next, so it is never written inside a transaction: the
  * cache is the database on the request's own connection, and a rollback would take the count along.
@@ -63,6 +66,7 @@ final readonly class WrongPasswords
      * @param  HeldGuesses  $heldGuesses  Writes a guess held.
      * @param  ClockInterface  $clock  The time now.
      * @param  ConnectionInterface  $database  Whether a transaction is open.
+     * @param  AddressFingerprints  $fingerprints  The one form an address is counted by.
      */
     public function __construct(
         private RateLimiter $limiter,
@@ -72,6 +76,7 @@ final readonly class WrongPasswords
         private HeldGuesses $heldGuesses,
         private ClockInterface $clock,
         private ConnectionInterface $database,
+        private AddressFingerprints $fingerprints,
     ) {}
 
     /**
@@ -87,9 +92,9 @@ final readonly class WrongPasswords
     public function guess(Request $request, string $address): bool
     {
         $this->outsideTransaction();
-        $address = self::normal($address);
-        $subject = $this->subject($request, $address);
         $known = $this->known->hasSignedInAs($request, $address);
+        $subject = $this->subject($request, $address, $known);
+        $address = $this->fingerprints->of($address);
         $now = $this->now()->getTimestamp();
         $waiting = $this->waitEnds($subject);
         if ($waiting !== null && $waiting > $now) {
@@ -131,10 +136,12 @@ final readonly class WrongPasswords
     public function wasRight(Request $request, string $address): void
     {
         $this->outsideTransaction();
-        $address = self::normal($address);
-        $this->takeBack(self::countKey($this->subject($request, $address)), self::WINDOW_SECONDS);
-        if (! $this->known->hasSignedInAs($request, $address)) {
-            $this->takeBack(self::ceilingKey($address), self::DAY_SECONDS);
+        $known = $this->known->hasSignedInAs($request, $address);
+        $subject = $this->subject($request, $address, $known);
+        $this->takeBack(self::countKey($subject), self::WINDOW_SECONDS);
+        $this->cache->forget(self::waitKey($subject));
+        if (! $known) {
+            $this->takeBack(self::ceilingKey($this->fingerprints->of($address)), self::DAY_SECONDS);
         }
     }
 
@@ -146,7 +153,7 @@ final readonly class WrongPasswords
      */
     public function secondsLeft(Request $request, string $address): int
     {
-        $ends = $this->waitEnds($this->subject($request, self::normal($address)));
+        $ends = $this->waitEnds($this->subject($request, $address, $this->known->hasSignedInAs($request, $address)));
 
         return max(1, ($ends ?? 0) - $this->now()->getTimestamp());
     }
@@ -160,10 +167,8 @@ final readonly class WrongPasswords
      */
     public function pastCeiling(Request $request, string $address): bool
     {
-        $address = self::normal($address);
-
         return ! $this->known->hasSignedInAs($request, $address)
-            && $this->limiter->attempts(self::ceilingKey($address)) >= $this->ceiling();
+            && $this->limiter->attempts(self::ceilingKey($this->fingerprints->of($address))) >= $this->ceiling();
     }
 
     /**
@@ -196,15 +201,17 @@ final readonly class WrongPasswords
      * the address before, and otherwise with the source, the caller's address as a limit counts it.
      *
      * @param  Request  $request  The page's request.
-     * @param  string  $address  The address, in its lower-case form.
+     * @param  string  $address  The address.
+     * @param  bool  $known  Whether the browser has signed in with it before.
      */
-    private function subject(Request $request, string $address): string
+    private function subject(Request $request, string $address, bool $known): string
     {
-        if ($this->known->hasSignedInAs($request, $address)) {
-            return 'browser:'.$this->known->markOf($request->session()).':'.$address;
+        $fingerprint = $this->fingerprints->of($address);
+        if ($known) {
+            return 'browser:'.$this->known->markOf($request->session()).':'.$fingerprint;
         }
 
-        return 'source:'.SourceLimiter::countedAs(AddressFacts::of($request)->callerAddress()).':'.$address;
+        return 'source:'.SourceLimiter::countedAs(AddressFacts::of($request)->callerAddress()).':'.$fingerprint;
     }
 
     /**
@@ -261,16 +268,6 @@ final readonly class WrongPasswords
     }
 
     /**
-     * An address as it is counted: trimmed, in lower case.
-     *
-     * @param  string  $address  The address.
-     */
-    private static function normal(string $address): string
-    {
-        return mb_strtolower(trim($address));
-    }
-
-    /**
      * The limiter's key for a count.
      *
      * @param  string  $subject  What the count is kept for.
@@ -283,11 +280,11 @@ final readonly class WrongPasswords
     /**
      * The limiter's key for an address's day of wrong guesses from strangers.
      *
-     * @param  string  $address  The address, in its lower-case form.
+     * @param  string  $fingerprint  The address's fingerprint.
      */
-    private static function ceilingKey(string $address): string
+    private static function ceilingKey(string $fingerprint): string
     {
-        return 'signInPages:wrongPasswordsForAddress:'.hash('sha256', $address);
+        return 'signInPages:wrongPasswordsForAddress:'.$fingerprint;
     }
 
     /**

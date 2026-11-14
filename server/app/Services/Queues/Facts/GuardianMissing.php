@@ -12,6 +12,7 @@ use App\Enums\Memberships\Standing;
 use App\Enums\Queues\QueueRecordKind;
 use App\Models\Memberships\Membership;
 use App\Models\People\Guardianship;
+use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
 use App\Support\PublicId;
@@ -32,8 +33,10 @@ use Psr\Clock\ClockInterface;
  *
  * The fact is taken to hold since the latest of: the person was recorded, they last lost a guardian, as
  * the audit trail records the guardianship's removal, and the newest membership that covers them as
- * holder or through the household they are in today was made. So a child recorded before they became a
- * member is a new item when they become one (R105), and a take made before is not carried over.
+ * holder or through the household they are in today began to cover them: when it was made, or for a
+ * household's membership when their place there was recorded, if that is later. So a child recorded
+ * before they became a member is a new item when they become one, by their own membership or by a place
+ * in a household whose membership is older (R105), and a take made before is not carried over.
  *
  * Every read costs the same however many young people there are (the API's rule that every list has a
  * limit on what one call costs): the young people, their standings, the guardianships they lost, their
@@ -156,8 +159,10 @@ final readonly class GuardianMissing implements QueueReader
     }
 
     /**
-     * When the newest membership that covers each person was made: one they hold, or one of the household
-     * they are in today.
+     * Since when each person has been covered: for each membership that covers them, one they hold or
+     * one of a household they are in today, the later of when it was made and when their place in that
+     * household was recorded, and of those the newest. So a child given a place in a household whose
+     * membership is older is covered from the place.
      *
      * @param  list<Person>  $people  The people, each a member now.
      * @return array<int, CarbonImmutable> By the people's row keys.
@@ -178,12 +183,26 @@ final readonly class GuardianMissing implements QueueReader
                 }
             })
             ->get(['person_id', 'household_id', 'created_at']);
+        $placed = [];
+        if ($householdKeys !== []) {
+            foreach (HouseholdMember::query()->whereIn('person_id', $personKeys)->whereIn('household_id', $householdKeys)->whereNull('last_day')->get(['person_id', 'household_id', 'created_at']) as $place) {
+                $placed[$place->person_id][$place->household_id] = $place->created_at;
+            }
+        }
         $since = [];
         foreach ($personKeys as $personKey) {
             foreach ($memberships as $membership) {
                 $covers = $membership->person_id === $personKey || ($membership->household_id !== null && in_array($membership->household_id, $households[$personKey] ?? [], true));
-                if ($covers && (! isset($since[$personKey]) || $membership->created_at->greaterThan($since[$personKey]))) {
-                    $since[$personKey] = $membership->created_at;
+                if (! $covers) {
+                    continue;
+                }
+                $from = $membership->created_at;
+                $place = $membership->household_id === null ? null : ($placed[$personKey][$membership->household_id] ?? null);
+                if ($place !== null && $place->greaterThan($from)) {
+                    $from = $place;
+                }
+                if (! isset($since[$personKey]) || $from->greaterThan($since[$personKey])) {
+                    $since[$personKey] = $from;
                 }
             }
         }

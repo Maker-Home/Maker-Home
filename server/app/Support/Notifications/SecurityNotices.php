@@ -40,8 +40,14 @@ use App\Support\Permissions\StartingRoles;
  */
 final readonly class SecurityNotices
 {
-    /** The parameters a person typed in a notice to the board, with their neutral text. */
-    private const array TYPED_FOR_ROLES = [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person'];
+    /** What a notice to the board names its record by, at an address nobody confirmed. */
+    public const string TYPED_RECORD = 'named on its page';
+
+    /**
+     * The parameters a person typed in a notice to the board, with their neutral text: the name of the
+     * person, and the name of the role, key, provider or webhook, which an admin typed.
+     */
+    private const array TYPED_FOR_ROLES = [...NoticeValues::TYPED, RoleHoldersOfEntry::PERSON => 'A person', RoleHoldersOfEntry::RECORD => self::TYPED_RECORD];
 
     /**
      * Every entry.

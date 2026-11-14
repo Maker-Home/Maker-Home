@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Queues;
 
+use App\Contracts\NamedLock;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\QueueKey;
@@ -20,7 +21,6 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Notifications\Wording;
-use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
 use App\Support\Queues\QueueInPath;
 use App\Support\Queues\QueueSettingNames;
@@ -42,17 +42,20 @@ use Psr\Log\LoggerInterface;
  * cannot take a post never stops the posts to the others.
  *
  * A queue set to post each item posts the queue's name and that an item is waiting, and nothing about
- * the item or a person, once for each item that came since posting was set: the origin is the queue, the
- * item and the moment its fact began, so a run that comes again posts nothing more, and an item that
- * leaves and comes back is new again. One run hands one place at most the posts a setting gives, a post
- * that waits to be tried again among them; past that number it posts one line saying how many more new
- * items came, whose origin is the first of them, and the items it counted are never posted one by one:
- * a later run knows them as those that began no later than that line was made. So a burst of items, a
- * fault logged on every request or an import of many children, is a few posts and not hundreds, and
- * the next run posts nothing twice. Which posts were made is read from the notifications part's own
- * record of messages, for every item of a place at once. The security events queue posts each item to
- * the alert place the system settings name while it has no places of its own (SEC-28, LOG-5), so a host
- * installed as written alerts on them before anyone sets the queue.
+ * the item or a person, once for each item that came since its place began to be posted each item: the
+ * origin is the queue, the item and the moment its fact began, so a run that comes again posts nothing
+ * more, and an item that leaves and comes back is new again. One run hands one place at most the posts
+ * a setting gives, a post or a line that waits to be tried again among them; past that number it posts
+ * one line saying how many more new items came, and the items it counted are never posted one by one.
+ * Which items a line counted, and which were waiting when a place began to be posted each item, is
+ * recorded item by item ({@see CountedQueueItems}) and never inferred from a time, so an item whose fact
+ * began before a line and that reached the queue after it is posted, and the next run posts nothing
+ * twice. Which posts were made is read from the notifications part's own record of messages, in chunks.
+ * Where a queue posts each item is {@see QueueSettings::eachItemPlaces()}: the security events queue
+ * starts posting each item to the alert place the system settings name (SEC-28, LOG-5), so a host
+ * installed as written alerts on them before anyone sets the queue, and a queue set to post nothing
+ * posts nothing. Two runs of either job never work at once; each holds a claim on the database
+ * connection, which goes when the run ends or its process dies.
  *
  * Each post ends with a link to the queue's page at the frontend (SLK-8): it carries no authority, so
  * whoever opens it signs in and acts under their own permission. It is the frontend's address, a setting,
@@ -72,6 +75,15 @@ final readonly class QueueSummaries
     /** The path of a queue's page at the frontend, before the queue's key. */
     public const string QUEUE_PAGE_PATH = '/admin/queues/';
 
+    /** The claim a run of the posts of new items holds while it works. */
+    public const string NEW_ITEMS_LOCK = 'queues.postNewItems';
+
+    /** The claim a run of the daily summaries holds while it works. */
+    public const string SUMMARIES_LOCK = 'queues.postSummaries';
+
+    /** The most fingerprints one read of the recorded posts asks for. */
+    private const int READ_CHUNK = 1000;
+
     /** The made-up link a preview and a test send show. */
     private const string SAMPLE_LINK = 'https://members.example.org/admin/queues/sampleQueue';
 
@@ -83,6 +95,8 @@ final readonly class QueueSummaries
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  Says a post waits.
      * @param  MessageRecords  $messages  Which posts were made, and whether each waits.
+     * @param  CountedQueueItems  $counted  Which items were told of without a post of their own.
+     * @param  NamedLock  $locks  Keeps two runs apart.
      */
     public function __construct(
         private QueueSettings $settings,
@@ -92,6 +106,8 @@ final readonly class QueueSummaries
         private ClockInterface $clock,
         private LoggerInterface $log,
         private MessageRecords $messages,
+        private CountedQueueItems $counted,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -158,65 +174,72 @@ final readonly class QueueSummaries
     }
 
     /**
-     * Post each item that came since its queue was set to post each item, once.
+     * Post each item that came since its place began to be posted each item, once. Two runs never work at
+     * once: a run that finds another at work ends at once and posts nothing, and the claim goes when the
+     * run ends or its process dies. A queue whose items or records cannot be read is logged and stops no
+     * other queue.
      *
-     * @return int How many places took a post; one handed it before sends nothing again, and one that
-     *             cannot take it now is not counted and is handed it again by the next run.
+     * @return int How many posts places took; one handed before sends nothing again, and one that cannot
+     *             be taken now is not counted and is handed again by the next run.
      */
     public function postNewItems(): int
     {
+        if (! $this->locks->takeForSession(self::NEW_ITEMS_LOCK, 0.0)) {
+            $this->log->info('Another run is posting queue items; this one posts nothing', ['lock' => self::NEW_ITEMS_LOCK]);
+
+            return 0;
+        }
+        try {
+            $handed = 0;
+            $most = max(1, $this->readSettings->integer(QueueSettingNames::POSTS_PER_RUN));
+            foreach ($this->settings->all() as $queue) {
+                try {
+                    $handed += $this->postQueue($queue, $most);
+                } catch (\Throwable $failure) {
+                    $this->log->error('A queue\'s new items could not be posted; the other queues are posted', ['queueKey' => $queue->declaration->key->value, 'exception' => $failure]);
+                }
+            }
+
+            return $handed;
+        } finally {
+            $this->locks->releaseSession(self::NEW_ITEMS_LOCK);
+        }
+    }
+
+    /**
+     * Post one queue's new items to each place it posts each item to.
+     *
+     * @param  QueueInPath  $queue  The queue.
+     * @param  int  $most  The most posts this run hands one place.
+     * @return int How many posts places took.
+     */
+    private function postQueue(QueueInPath $queue, int $most): int
+    {
+        $places = $this->settings->eachItemPlaces($queue);
+        if ($places === []) {
+            return 0;
+        }
+        $facts = $this->items->facts($queue);
+        usort($facts, static fn (QueueFact $one, QueueFact $other): int => $one->since->getTimestamp() <=> $other->since->getTimestamp());
+        $values = ['queueName' => $queue->declaration->name, 'link' => $this->link($queue->declaration->key)];
         $handed = 0;
-        $most = max(1, $this->readSettings->integer(QueueSettingNames::POSTS_PER_RUN));
-        foreach ($this->settings->all() as $queue) {
-            [$places, $setAt] = $this->eachItemPlaces($queue);
-            if ($places === []) {
-                continue;
-            }
-            $facts = array_values(array_filter($this->items->facts($queue), static fn (QueueFact $fact): bool => $fact->since->getTimestamp() >= $setAt));
-            if ($facts === []) {
-                continue;
-            }
-            usort($facts, static fn (QueueFact $one, QueueFact $other): int => $one->since->getTimestamp() <=> $other->since->getTimestamp());
-            $values = ['queueName' => $queue->declaration->name, 'link' => $this->link($queue->declaration->key)];
-            foreach ($places as $place) {
-                $handed += $this->postTo($queue->declaration->key, $place, $facts, $values, $most);
-            }
+        foreach ($places as $place) {
+            $handed += $this->postTo($queue->declaration->key, $place, $facts, $values, $most);
         }
 
         return $handed;
     }
 
     /**
-     * Where a queue posts each new item, and from when: the places it is set to while it posts each item,
-     * from when that was set; or, for the security events queue while it has no places of its own, the
-     * alert place, from the first item.
-     *
-     * @param  QueueInPath  $queue  The queue.
-     * @return array{0: list<SharedPlace>, 1: int} The places, and the earliest moment an item may begin to be posted.
-     */
-    private function eachItemPlaces(QueueInPath $queue): array
-    {
-        if ($queue->posting->places !== []) {
-            return $queue->posting->mode === PostingMode::EachItem && $queue->record !== null
-                ? [$queue->posting->places, $queue->record->updated_at->getTimestamp()]
-                : [[], 0];
-        }
-        if ($queue->declaration->key !== QueueKey::SecurityEvents) {
-            return [[], 0];
-        }
-        $transport = PublicId::fromText($this->readSettings->text(SystemSettings::ALERT_TRANSPORT));
-        $place = trim($this->readSettings->text(SystemSettings::ALERT_PLACE));
-
-        return $transport instanceof PublicId && $place !== '' ? [[new SharedPlace($transport, $place)], PHP_INT_MIN] : [[], 0];
-    }
-
-    /**
      * Post a queue's new items to one place, at most a number of posts this run, and past it the one line
-     * that counts the rest.
+     * that counts the rest. An item is skipped only for its own post or its own row of
+     * {@see CountedQueueItems}; a line is handed again while its message is missing or waits. The items a
+     * line counts are recorded against it before it is handed over, so a run that dies between the two
+     * leaves the line for the next run to hand.
      *
      * @param  QueueKey  $queue  The queue.
      * @param  SharedPlace  $place  The place.
-     * @param  list<QueueFact>  $facts  The items that came since the queue was set to post each, oldest first.
+     * @param  list<QueueFact>  $facts  Every item of the queue now, oldest first.
      * @param  array<string, string>  $values  The queue's name and the link to its page.
      * @param  int  $most  The most posts this run hands the place.
      * @return int How many posts the place took.
@@ -224,55 +247,86 @@ final readonly class QueueSummaries
     private function postTo(QueueKey $queue, SharedPlace $place, array $facts, array $values, int $most): int
     {
         $recipient = Recipient::place($place);
-        $origins = [];
-        $keys = [];
-        foreach ($facts as $index => $fact) {
-            $origins[$index] = 'queueItem.'.$queue->value.'.'.$fact->kind->value.'.'.$fact->recordId->value.'.'.$fact->since->getTimestamp();
-            $keys[] = MessageDelivery::dedupeKey($origins[$index], self::NEW_ITEM_KEY, $recipient, Channel::ChatChannel);
-            $keys[] = MessageDelivery::dedupeKey(self::moreOrigin($origins[$index]), self::MORE_ITEMS_KEY, $recipient, Channel::ChatChannel);
+        $origins = array_map(static fn (QueueFact $fact): string => CountedQueueItems::itemOrigin($queue, $fact), $facts);
+        $counted = $this->counted->at($queue, $place);
+        $gone = array_values(array_diff(array_keys($counted), $origins));
+        if ($gone !== []) {
+            $this->counted->forget($queue, $place, $gone);
+            $counted = array_diff_key($counted, array_flip($gone));
         }
-        $recorded = $this->messages->findManyByDedupe($keys);
+        $lines = [];
+        foreach ($counted as $lineOrigin) {
+            if ($lineOrigin !== null) {
+                $lines[$lineOrigin] = ($lines[$lineOrigin] ?? 0) + 1;
+            }
+        }
+        $keys = array_map(static fn (string $line): string => self::lineKey($line, $recipient), array_keys($lines));
+        foreach ($origins as $origin) {
+            if (! array_key_exists($origin, $counted)) {
+                $keys[] = self::itemKey($origin, $recipient);
+            }
+        }
+        $recorded = [];
+        foreach (array_chunk($keys, self::READ_CHUNK) as $chunk) {
+            $recorded += $this->messages->findManyByDedupe($chunk);
+        }
+
         $calls = 0;
         $handed = 0;
-        $coveredUntil = null;
+        foreach ($lines as $lineOrigin => $count) {
+            $line = $recorded[self::lineKey($lineOrigin, $recipient)] ?? null;
+            if (($line === null || $line->state === MessageState::Waiting) && $calls < $most) {
+                $calls++;
+                $kept = $line === null ? null : json_decode($line->parameters, true);
+                $said = is_array($kept) && is_string($kept['count'] ?? null) ? $kept['count'] : (string) $count;
+                $handed += $this->handOver(self::MORE_ITEMS_KEY, new NotificationTarget($recipient, [...$values, 'count' => $said]), $lineOrigin);
+            }
+        }
         $more = [];
-        foreach ($facts as $index => $fact) {
-            $post = $recorded[MessageDelivery::dedupeKey($origins[$index], self::NEW_ITEM_KEY, $recipient, Channel::ChatChannel)] ?? null;
-            if ($post !== null) {
-                if ($post->state === MessageState::Waiting && $calls < $most) {
-                    $calls++;
-                    $handed += $this->handOver(self::NEW_ITEM_KEY, new NotificationTarget($recipient, $values), $origins[$index]);
-                }
-
+        foreach ($origins as $origin) {
+            if (array_key_exists($origin, $counted)) {
                 continue;
             }
-            if ($coveredUntil !== null && $fact->since <= $coveredUntil) {
-                continue;
-            }
-            $line = $recorded[MessageDelivery::dedupeKey(self::moreOrigin($origins[$index]), self::MORE_ITEMS_KEY, $recipient, Channel::ChatChannel)] ?? null;
-            if ($line !== null) {
-                $coveredUntil = $line->created_at->toDateTimeImmutable();
-                if ($line->state === MessageState::Waiting && $calls < $most) {
-                    $calls++;
-                    $kept = json_decode($line->parameters, true);
-                    $count = is_array($kept) && is_string($kept['count'] ?? null) ? $kept['count'] : '';
-                    $handed += $this->handOver(self::MORE_ITEMS_KEY, new NotificationTarget($recipient, [...$values, 'count' => $count]), self::moreOrigin($origins[$index]));
-                }
-
+            $post = $recorded[self::itemKey($origin, $recipient)] ?? null;
+            if ($post !== null && $post->state !== MessageState::Waiting) {
                 continue;
             }
             if ($calls < $most) {
                 $calls++;
-                $handed += $this->handOver(self::NEW_ITEM_KEY, new NotificationTarget($recipient, $values), $origins[$index]);
-            } else {
-                $more[] = $index;
+                $handed += $this->handOver(self::NEW_ITEM_KEY, new NotificationTarget($recipient, $values), $origin);
+            } elseif ($post === null) {
+                $more[] = $origin;
             }
         }
         if ($more !== []) {
-            $handed += $this->handOver(self::MORE_ITEMS_KEY, new NotificationTarget($recipient, [...$values, 'count' => (string) count($more)]), self::moreOrigin($origins[$more[0]]));
+            $lineOrigin = self::moreOrigin($more[0]);
+            $this->counted->record($queue, $place, $more, $lineOrigin);
+            $handed += $this->handOver(self::MORE_ITEMS_KEY, new NotificationTarget($recipient, [...$values, 'count' => (string) count($more)]), $lineOrigin);
         }
 
         return $handed;
+    }
+
+    /**
+     * The fingerprint of an item's own post to a place.
+     *
+     * @param  string  $origin  The item's origin.
+     * @param  Recipient  $recipient  The place.
+     */
+    private static function itemKey(string $origin, Recipient $recipient): string
+    {
+        return MessageDelivery::dedupeKey($origin, self::NEW_ITEM_KEY, $recipient, Channel::ChatChannel);
+    }
+
+    /**
+     * The fingerprint of a line's post to a place.
+     *
+     * @param  string  $lineOrigin  The line's origin.
+     * @param  Recipient  $recipient  The place.
+     */
+    private static function lineKey(string $lineOrigin, Recipient $recipient): string
+    {
+        return MessageDelivery::dedupeKey($lineOrigin, self::MORE_ITEMS_KEY, $recipient, Channel::ChatChannel);
     }
 
     /**
@@ -286,7 +340,7 @@ final readonly class QueueSummaries
     }
 
     /**
-     * Post every summary due today.
+     * Post every summary due today. A run that finds another at work ends at once and posts nothing.
      *
      * @return int How many places took a summary; a place already posted to today is handed it again
      *             and the notifications part sends nothing, and one that cannot take it now is not
@@ -294,23 +348,32 @@ final readonly class QueueSummaries
      */
     public function post(): int
     {
-        $day = CarbonImmutable::instance($this->clock->now())->setTimezone($this->zone())->format('Y-m-d');
-        $handed = 0;
-        foreach ($this->settings->all() as $queue) {
-            if ($queue->posting->mode !== PostingMode::DailySummary || $queue->posting->places === []) {
-                continue;
-            }
-            $count = $this->items->count($queue);
-            if ($count === 0) {
-                continue;
-            }
-            $parameters = ['queueName' => $queue->declaration->name, 'count' => (string) $count, 'link' => $this->link($queue->declaration->key)];
-            foreach ($queue->posting->places as $place) {
-                $handed += $this->handOver(self::NOTIFICATION_KEY, new NotificationTarget(Recipient::place($place), $parameters), 'queueSummary.'.$queue->declaration->key->value.'.'.$day);
-            }
-        }
+        if (! $this->locks->takeForSession(self::SUMMARIES_LOCK, 0.0)) {
+            $this->log->info('Another run is posting the queues\' summaries; this one posts nothing', ['lock' => self::SUMMARIES_LOCK]);
 
-        return $handed;
+            return 0;
+        }
+        try {
+            $day = CarbonImmutable::instance($this->clock->now())->setTimezone($this->zone())->format('Y-m-d');
+            $handed = 0;
+            foreach ($this->settings->all() as $queue) {
+                if ($queue->posting->mode !== PostingMode::DailySummary || $queue->posting->places === []) {
+                    continue;
+                }
+                $count = $this->items->count($queue);
+                if ($count === 0) {
+                    continue;
+                }
+                $parameters = ['queueName' => $queue->declaration->name, 'count' => (string) $count, 'link' => $this->link($queue->declaration->key)];
+                foreach ($queue->posting->places as $place) {
+                    $handed += $this->handOver(self::NOTIFICATION_KEY, new NotificationTarget(Recipient::place($place), $parameters), 'queueSummary.'.$queue->declaration->key->value.'.'.$day);
+                }
+            }
+
+            return $handed;
+        } finally {
+            $this->locks->releaseSession(self::SUMMARIES_LOCK);
+        }
     }
 
     /**

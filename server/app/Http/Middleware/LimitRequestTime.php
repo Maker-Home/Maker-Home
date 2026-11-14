@@ -22,15 +22,16 @@ final readonly class LimitRequestTime
     /** The setting. */
     public const string SETTING = 'requestTimeLimitSeconds';
 
-    /**
-     * Its default. The reference frontend waits longer than this for the token address
-     * (`token_address_wait_seconds` in its config/frontend.php, held above this by the tests of the
-     * production files), so a renewal committed here is never lost to a frontend that gave up first.
-     */
+    /** Its default. */
     public const int DEFAULT_SECONDS = 30;
 
-    /** Its greatest value: below the web server's limit of sixty seconds, which ends a request at PHP. */
-    public const int GREATEST_SECONDS = 50;
+    /**
+     * Its greatest value: below the web server's limit of sixty seconds, which ends a request at PHP, and
+     * below the time the reference frontend waits for the token address (`token_address_wait_seconds` in
+     * its config/frontend.php, held above this by the tests of the production files), so a renewal is not
+     * still running here, on the time PHP counts, after a frontend gave up on it.
+     */
+    public const int GREATEST_SECONDS = 30;
 
     /**
      * @param  RequestTimeLimit  $limit  Sets the limit.

@@ -161,19 +161,22 @@ final class HookAnnouncerTest extends HooksTestCase
         $this->assertCount(1, $recorded, 'The other listener ran though the first one threw.');
         $this->assertSame([HookName::PersonCreated, ['personId' => $person->publicId()->value], $actingId], [$recorded[0]->name, $recorded[0]->ids, $recorded[0]->causedByPersonId]);
         $this->assertCount(1, $this->heard->of(FailingHookListener::class));
-        $waiting = $this->jobsOf(RunHookListener::class);
+        // The failing listener's job alone: a part's own listener may wait too, such as the link that
+        // confirms the person's typed address, which waits for an email transport where none is on.
+        $failing = fn (): array => array_values(array_filter($this->jobsOf(RunHookListener::class), static fn (object $job): bool => str_contains($job->payload, 'FailingHookListener')));
+        $waiting = $failing();
         $this->assertCount(1, $waiting, 'The failing listener waits to be tried again.');
         $this->assertSame(1, (int) $waiting[0]->attempts);
         $this->assertSame(QueuePayloads::BACKOFF_SECONDS[0], (int) $waiting[0]->available_at - now()->getTimestamp());
         $this->assertSame(1, DB::table('people')->where('public_id', $person->publicId()->value)->count(), 'The change stays made.');
 
         for ($attempt = 2; $attempt <= QueuePayloads::TRIES; $attempt++) {
-            $this->travelTo(now()->setTimestamp((int) $this->jobsOf(RunHookListener::class)[0]->available_at));
+            $this->travelTo(now()->setTimestamp((int) $failing()[0]->available_at));
             $this->workAll();
         }
         $this->assertCount(QueuePayloads::TRIES, $this->heard->of(FailingHookListener::class));
-        $this->assertSame([], $this->jobsOf(RunHookListener::class));
-        $this->assertSame(1, DB::table('failed_jobs')->where('queue', $this->queue)->where('payload', 'like', '%"kind":"runHookListener"%')->count(), 'It ends as a failed job a person can see and retry.');
+        $this->assertSame([], $failing());
+        $this->assertSame(1, DB::table('failed_jobs')->where('queue', $this->queue)->where('payload', 'like', '%"kind":"runHookListener"%')->where('payload', 'like', '%FailingHookListener%')->count(), 'It ends as a failed job a person can see and retry.');
         $this->assertCount(1, $this->heard->of(RecordingHookListener::class));
     }
 

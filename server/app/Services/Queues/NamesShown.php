@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Queues;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\VisibilityClass;
@@ -16,7 +17,9 @@ use App\Support\Queues\QueueItemFactsShown;
 
 /**
  * What a caller may see of the people on a queue's items (docs/design.md SEC-6, SEC-10, SEC-11, R106),
- * as the permission function answers it for each person, asked once a person.
+ * as the permission function answers it for each person: once a person for the names, and for every
+ * person on a queue's items at once for which items are given, so a list or a count reads no more with
+ * more people on it.
  *
  * An item about a person is given only to a caller who may see everything the item tells of that person,
  * the classes its queue declares ({@see QueueKey::tells()}); any other caller is not given the item at
@@ -29,8 +32,12 @@ final readonly class NamesShown
 {
     /**
      * @param  PermissionAnswer  $permissions  Says which classes the caller sees.
+     * @param  VisibleClassesOfMany  $many  Says it for many people at once.
      */
-    public function __construct(private PermissionAnswer $permissions) {}
+    public function __construct(
+        private PermissionAnswer $permissions,
+        private VisibleClassesOfMany $many,
+    ) {}
 
     /**
      * Whether a caller may see a person's name.
@@ -66,9 +73,11 @@ final readonly class NamesShown
      *
      * @param  Caller  $caller  Who is calling.
      * @param  QueueKey  $queue  The queue.
-     * @return ?\Closure(QueueFact): bool Null when the caller is given every item: the queue tells
-     *                                    nothing of a person, or the caller may see all it tells of
-     *                                    everyone.
+     * @return ?\Closure(list<QueueFact>): list<QueueFact> Of some items, those given, in their order, with
+     *                                                     what the caller sees of every person on them
+     *                                                     read at once; null when the caller is given
+     *                                                     every item: the queue tells nothing of a person,
+     *                                                     or the caller may see all it tells of everyone.
      */
     public function itemsGiven(Caller $caller, QueueKey $queue): ?\Closure
     {
@@ -80,14 +89,17 @@ final readonly class NamesShown
         if ($everyone) {
             return null;
         }
-        $known = [];
 
-        return function (QueueFact $fact) use ($caller, $tells, &$known): bool {
-            if ($fact->person === null) {
-                return true;
+        return function (array $facts) use ($caller, $tells): array {
+            $people = [];
+            foreach ($facts as $fact) {
+                if ($fact->person !== null) {
+                    $people[$fact->person->public_id] = $fact->person;
+                }
             }
+            $visible = $this->many->visibleClassesOfMany($caller, array_values($people));
 
-            return $known[$fact->person->public_id] ??= ToldClasses::allSeen($tells, $this->permissions->visibleClasses($caller, $fact->person->publicId()));
+            return array_values(array_filter($facts, static fn (QueueFact $fact): bool => $fact->person === null || ToldClasses::allSeen($tells, $visible[$fact->person->public_id] ?? [])));
         };
     }
 }

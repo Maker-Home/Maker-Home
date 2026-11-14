@@ -8,6 +8,7 @@ use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
 use App\Http\Middleware\LimitRequestTime;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
 
 /**
  * What can be known of production's files without a host (production/): no secret is committed, each
@@ -65,7 +66,10 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringNotContainsString('development', implode("\n", $services), 'No service takes the development stage.');
         $this->assertStringNotContainsString('ports:', $services['mh-db'], 'The database publishes no port.');
         $this->assertSame(1, preg_match_all('/^        ports:$/m', $compose), 'The web server alone publishes a port.');
-        $this->assertStringContainsString('- "443:443"', $services['mh-web']);
+        if (preg_match('/^        ports:\n((?:            .*\n)*)/m', $services['mh-web'], $ports) !== 1) {
+            $this->fail('mh-web publishes no port.');
+        }
+        $this->assertSame(['- "443:443"'], array_map(trim(...), array_values(array_filter(explode("\n", $ports[1]), static fn (string $line): bool => trim($line) !== ''))), 'HTTPS alone, on one port: a second line would publish plain HTTP on the host.');
         foreach ($services as $service => $text) {
             $this->assertStringContainsString('logging: *journal', $text, "{$service} logs to the host's journal.");
             if (preg_match_all('#env_file: (\S+)#', $text, $files) > 0) {
@@ -154,6 +158,84 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringContainsString('command: ["tunnel", "--no-autoupdate", "--loglevel", "fatal", "--transport-loglevel", "fatal", "run"]', $services['mh-tunnel'], 'The connector logs no request\'s address.');
     }
 
+    public function test_a_stop_gives_a_job_in_hand_and_a_scheduled_run_time_to_finish(): void
+    {
+        $services = self::services(self::production());
+
+        foreach (['mh-worker', 'mh-webhook-worker'] as $worker) {
+            if (preg_match('/^        stop_grace_period: (\d+)s$/m', $services[$worker], $grace) !== 1) {
+                $this->fail("{$worker} has no grace period at a stop.");
+            }
+            $this->assertGreaterThanOrEqual(90, (int) $grace[1], "{$worker}: an ordinary job, an incoming webhook's included, finishes before the worker is killed.");
+        }
+        if (preg_match('/^        stop_grace_period: (\d+)s$/m', $services['mh-scheduler'], $tick) !== 1) {
+            $this->fail('The scheduler has no grace period at a stop.');
+        }
+        $this->assertGreaterThan(60, (int) $tick[1], 'A minute\'s run finishes before the scheduler is killed.');
+        $this->assertStringContainsString('A job a worker is still running 90 seconds after the stop is ended', (string) file_get_contents(self::root().'/server/app/Console/Front/UpdateCommand.php'), 'mh update says what its stop does to a job in flight, with the same number.');
+    }
+
+    public function test_the_entrypoint_stops_a_service_whose_account_cannot_write_where_its_runs_are_written(): void
+    {
+        $entrypoint = (string) file_get_contents(self::root().'/production/phpEntrypoint.sh');
+        $check = (int) strpos($entrypoint, 'setpriv --reuid="${owner%%:*}" --regid="${owner##*:}" --clear-groups sh -c \': >> "$1"\' sh "$runOutput"');
+
+        $this->assertGreaterThan(0, $check, 'The stream is tried as the account, after root is dropped.');
+        $this->assertGreaterThan((int) strpos($entrypoint, 'chown --dereference'), $check, 'It is tried once the streams have been given to the account.');
+        $this->assertLessThan((int) strpos($entrypoint, 'exec setpriv'), $check);
+        $this->assertStringContainsString('--run-output-file=*)', $entrypoint);
+        $this->assertMatchesRegularExpression('/sh "\$runOutput"; then\n\s+echo "[^"]+" >&2\n\s+exit 1\n/', $entrypoint, 'A service that cannot write its runs stops at start, saying why.');
+        $this->assertStringContainsString('"--run-output-file=/proc/1/fd/2"', self::services(self::production())['mh-scheduler'], 'The scheduler is the service the check is for.');
+    }
+
+    public function test_the_profile_line_of_install_step_one_writes_the_line_into_the_first_profile_the_login_shell_reads(): void
+    {
+        $readme = (string) file_get_contents(self::root().'/production/README.md');
+        if (preg_match("/^sudo -u makerhome -H sh -c '([^']+)'$/m", $readme, $line) !== 1) {
+            $this->fail('The script is handed to sh untouched, not through a login shell that would expand it first.');
+        }
+        $this->assertStringNotContainsString("sudo -iu makerhome sh -c '", $readme);
+        $home = sys_get_temp_dir().'/profileHome'.bin2hex(random_bytes(4));
+        mkdir($home, 0700, true);
+        touch($home.'/.profile');
+
+        foreach ([[], ['.bash_profile']] as $made) {
+            foreach ($made as $file) {
+                touch($home.'/'.$file);
+            }
+            $run = new Process(['sh', '-c', $line[1]], self::root(), ['HOME' => $home]);
+            $run->run();
+            $this->assertSame(0, $run->getExitCode(), $run->getErrorOutput());
+        }
+
+        $this->assertSame("export COMPOSE_FILE=compose.yml:production/compose.yml\n", file_get_contents($home.'/.profile'), 'With .profile alone, the line goes there.');
+        $this->assertSame("export COMPOSE_FILE=compose.yml:production/compose.yml\n", file_get_contents($home.'/.bash_profile'), 'Where .bash_profile is made, bash reads it first, and the line goes there.');
+    }
+
+    public function test_the_lost_servers_step_three_names_the_newest_backup_by_the_time_in_its_name(): void
+    {
+        $readme = (string) file_get_contents(self::root().'/production/README.md');
+        if (preg_match('#`(ls /var/lib/makerhome/backups \| [^`]+)`#', $readme, $command) !== 1) {
+            $this->fail('The lost server\'s step 3 names no command that lists the drive.');
+        }
+        $drive = sys_get_temp_dir().'/backupDrive'.bin2hex(random_bytes(4));
+        mkdir($drive, 0700, true);
+        $now = time();
+        $stamp = static fn (int $daysAgo): string => gmdate('Ymd\\THis\\Z', $now - $daysAgo * 86400);
+        $newest = 'database-'.$stamp(1).'-2.mhbk';
+        // A copy of the drive kept no file times: the older backup's file is the newer one.
+        foreach ([$newest => $now - 3000, 'database-'.$stamp(2).'-1.mhbk' => $now - 2000, 'auditTrail-'.$stamp(0).'-3.mhbk' => $now - 1000] as $name => $time) {
+            touch($drive.'/'.$name, $time);
+        }
+        touch($drive.'/.mh-backup-folder');
+
+        $run = new Process(['sh', '-c', str_replace('/var/lib/makerhome/backups', $drive, $command[1])]);
+        $run->run();
+
+        $this->assertSame(0, $run->getExitCode(), $run->getErrorOutput());
+        $this->assertSame($newest."\n", $run->getOutput(), 'The name alone, which mh backup restore takes, of the newest backup of the database.');
+    }
+
     public function test_the_site_file_fills_in_only_the_host_names_web_env_gives_and_logs_no_query_string(): void
     {
         $site = (string) file_get_contents(self::root().'/production/site.conf.template');
@@ -186,7 +268,11 @@ final class ProductionFilesTest extends TestCase
             $this->assertSame(1, preg_match_all('/^\s*fastcgi_read_timeout (\d+)s;$/m', $text, $limits), $site.' names the web server\'s limit once.');
             $this->assertSame($number('web_server_limit_seconds'), (int) $limits[1][0], $site.' gives up on the frontend when the frontend\'s lock and deadline are reckoned to.');
         }
-        $this->assertGreaterThan(LimitRequestTime::DEFAULT_SECONDS, $number('token_address_wait_seconds'), 'The frontend waits for the token address longer than the server lets a request run, so a renewal is answered with its tokens or its rollback.');
+        if (preg_match('/^request_terminate_timeout = (\d+)s$/m', (string) file_get_contents(self::root().'/dev/phpFpm.conf'), $terminate) !== 1) {
+            self::fail('dev/phpFpm.conf names no terminate time.');
+        }
+        $this->assertSame($number('web_server_limit_seconds'), (int) $terminate[1], 'PHP-FPM ends a frontend request at the limit the frontend\'s lock is reckoned from.');
+        $this->assertGreaterThan(LimitRequestTime::GREATEST_SECONDS, $number('token_address_wait_seconds'), 'The frontend waits for the token address longer than the server lets a request run at the greatest time limit it may be set to, so a renewal is answered with its tokens or its rollback.');
     }
 
     public function test_the_entrypoint_gives_the_containers_streams_to_the_account_before_dropping_root_and_the_update_record_and_lock_are_kept_out_of_git(): void

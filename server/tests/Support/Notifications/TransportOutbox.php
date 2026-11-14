@@ -38,6 +38,9 @@ final class TransportOutbox
     /** Whether every transport that finds accounts cannot be asked now. */
     public bool $findingUnavailable = false;
 
+    /** What a test has happen at each lookup by email address, such as a clock moving on as a slow outside system's would; null for nothing. */
+    public ?\Closure $onLookup = null;
+
     /**
      * The messages carried to an address or a place.
      *

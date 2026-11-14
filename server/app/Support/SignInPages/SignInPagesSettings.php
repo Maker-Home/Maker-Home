@@ -19,9 +19,12 @@ use App\Support\Settings\SettingChecks;
  * guess wait a short while, never longer than a set longest wait, so the address is never locked out;
  * past a day's ceiling of wrong passwords from all sources together, only a browser that has signed in
  * with the address checks a password there (SEC-63, R202, R240). Links emailed to one address are held
- * to a number an hour and a number a day, and a browser that has signed in with the address to a larger
- * day's number of its own (SEC-14, NTF-7); the links that confirm an address for messages, to a number
- * a day for one person (SEC-14).
+ * to a number an hour and a number a day, past which one link in each set interval still goes, whoever
+ * asks, since it lands in the owner's mailbox (R240); a browser that has signed in with the address, to
+ * a larger day's number of its own; and a signed-in browser's links to its person's own sign-in address,
+ * to a day's number of their own (SEC-14, NTF-7). The links that confirm an address for messages are held
+ * to a number a day for one person, and a person's own asks for a new sign-in address to a number a day
+ * (SEC-14).
  */
 final class SignInPagesSettings
 {
@@ -83,8 +86,20 @@ final class SignInPagesSettings
     /** How many links a day one browser that has signed in with an address may have emailed to it. */
     public const string LINKS_FROM_KNOWN_BROWSER_PER_DAY = 'signInLinksFromKnownBrowserPerDay';
 
-    /** How many links that confirm an address for messages one person may be sent in a day. */
+    /** How many links that confirm an address for messages one person may ask for in a day, sent or not. */
     public const string MESSAGE_ADDRESS_LINKS_PER_PERSON_PER_DAY = 'messageAddressLinksPerPersonPerDay';
+
+    /**
+     * Past an address's hour's or day's number of links, the seconds of each interval in which one link
+     * still goes to it, whoever asks (R240).
+     */
+    public const string LINK_LAST_WAY_INTERVAL_SECONDS = 'signInLinkLastWayIntervalSeconds';
+
+    /** How many links a day one signed-in browser may have emailed to its person's own sign-in address. */
+    public const string LINKS_TO_OWN_ADDRESS_PER_DAY = 'signInLinksToOwnAddressPerDay';
+
+    /** How many times a day a person may ask, from the security page, to move their sign-in address to a new one. */
+    public const string OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY = 'ownSignInAddressAsksPerDay';
 
     /** Each setting's default and its least value. */
     private const array VALUES = [
@@ -105,6 +120,9 @@ final class SignInPagesSettings
         self::LINKS_TO_ADDRESS_PER_DAY => [20, 1],
         self::LINKS_FROM_KNOWN_BROWSER_PER_DAY => [50, 1],
         self::MESSAGE_ADDRESS_LINKS_PER_PERSON_PER_DAY => [5, 1],
+        self::LINK_LAST_WAY_INTERVAL_SECONDS => [900, 60],
+        self::LINKS_TO_OWN_ADDRESS_PER_DAY => [50, 1],
+        self::OWN_SIGN_IN_ADDRESS_ASKS_PER_DAY => [5, 1],
     ];
 
     /**

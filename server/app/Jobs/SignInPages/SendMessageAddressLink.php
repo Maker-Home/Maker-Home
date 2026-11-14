@@ -13,7 +13,8 @@ use App\Services\SignInPages\LinkMessages;
  * (docs/design.md SEC-14, R80): pushed in the asking call's transaction, and sent from the worker, where
  * no transaction holds the message back. The address is read from the record when the job runs, so one
  * confirmed or changed meanwhile is sent nothing, and the link is made here, so its secret is never in
- * the queue.
+ * the queue. The job's own id names the ask, so a try of it again spends no more of the person's day's
+ * number.
  */
 final class SendMessageAddressLink extends QueuedJob
 {
@@ -29,12 +30,14 @@ final class SendMessageAddressLink extends QueuedJob
      *
      * @param  PersonRecords  $people  Finds the person.
      * @param  LinkMessages  $messages  Makes and sends the link.
+     *
+     * @throws \LogicException When it is handled outside the queue, where it has no id.
      */
     public function handle(PersonRecords $people, LinkMessages $messages): void
     {
         $person = $people->find($this->personId);
         if ($person !== null) {
-            $messages->sendMessageAddressWhileUnconfirmed($person);
+            $messages->sendMessageAddressWhileUnconfirmed($person, $this->job?->uuid() ?? throw new \LogicException('A link that confirms an address for messages is sent from a queued job.'));
         }
     }
 }

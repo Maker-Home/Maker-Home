@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactorPages;
 
 use App\Contracts\Permissions\SystemAdmins;
+use App\Contracts\SignIn\SignInSessions;
 use App\Enums\EnvironmentName;
 use App\Models\SignIn\SignInSession;
+use App\Services\SignIn\SignInSessionService;
 use App\Support\Database\RuntimeEnvironment;
 use Database\Fixtures\SecondFactorPagesFixture;
 
@@ -65,6 +67,30 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
         $this->assertSame(1, $exitCode);
         $this->assertStringContainsString('refused outside a developer\'s machine', $output);
         $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Testing));
+        $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
+    }
+
+    public function test_with_production_bound_the_service_itself_refuses_and_no_stamp_changes(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $session = $this->signInWithCode($made);
+        [$headers] = $this->tokenFor($session);
+        $sessions = $this->app->make(SignInSessions::class);
+        $before = $sessions->rolePowersUntil($session);
+        $this->assertNotNull($before);
+        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
+        $inProduction = $this->app->build(SignInSessionService::class);
+
+        try {
+            $inProduction->lapseRolePowersOf($made['person']);
+            $this->fail('The lapse is refused in production, whoever calls it.');
+        } catch (\LogicException $refused) {
+            $this->assertStringContainsString('developer\'s machine', $refused->getMessage());
+        }
+
+        $this->app->instance(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Testing));
+        $this->assertEquals($before, $sessions->rolePowersUntil($session), 'No stamp changed.');
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
     }
 

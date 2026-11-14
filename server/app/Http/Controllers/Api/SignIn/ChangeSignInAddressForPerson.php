@@ -25,7 +25,9 @@ use App\Support\Refusal;
  *
  * For a person who holds a role the change belongs to a system admin: a caller who does not also hold
  * `system.globalAdmin` is refused with `roleHolder`, as the sign-in address rule answers, and it is
- * answered again at confirmation.
+ * answered again at confirmation. Nobody changes their own address this way: a caller whose own record
+ * the path names is refused with `ownRecord`, and changes it on the sign-in pages' security page, which
+ * tells the old address and offers the undo.
  */
 final readonly class ChangeSignInAddressForPerson
 {
@@ -48,7 +50,8 @@ final readonly class ChangeSignInAddressForPerson
      * @param  ChangeSignInAddressForPersonRequest  $request  The new address and the kind of ID seen.
      * @param  Person  $personId  The person the path named.
      * @return ?Refusal A refusal with code `roleHolder` for a person who holds a role and a caller who is
-     *                  not a system admin, or `unavailable` when the new address cannot be asked now.
+     *                  not a system admin, `ownRecord` for the caller's own record, or `unavailable` when
+     *                  the new address cannot be asked now.
      */
     public function __invoke(ChangeSignInAddressForPersonRequest $request, Person $personId): ?Refusal
     {
@@ -58,6 +61,9 @@ final readonly class ChangeSignInAddressForPerson
             return $refusal;
         }
         $check = $this->signIns->recordIdSeen($personId, $request->idKindSeen(), $this->callers->of($request), $request->newAddress(), $bySystemAdmin);
+        if ($check instanceof Refusal) {
+            return $check;
+        }
         $asked = $this->confirmations->ask($personId, $request->newAddress(), $check);
 
         return $asked instanceof Refusal ? $asked : null;

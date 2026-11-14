@@ -8,6 +8,7 @@ use App\Contracts\People\Households;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\RolePowers;
+use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -242,6 +243,26 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonUpdate, $minor));
         $this->assertNotTrue($this->answers->forRecord($caller, Permission::MembersPersonView, $minor));
         $this->assertSame([], $this->answers->visibleClasses($caller, $minor->publicId()));
+    }
+
+    public function test_the_classes_of_many_people_read_at_once_are_those_asked_one_by_one(): void
+    {
+        ['payer' => $payer, 'adult' => $adult, 'minor' => $young] = $this->asSomeone(fn (): array => $this->fixture->household());
+        ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
+        $stranger = $this->person();
+        $many = $this->app->make(VisibleClassesOfMany::class);
+
+        foreach ([$payer, $adult, $young, $guardian, $minor, $stranger] as $asking) {
+            $caller = $this->callerOf($asking);
+            $people = [$payer, $adult, $young, $guardian, $minor, $stranger];
+            $oneByOne = [];
+            foreach ($people as $person) {
+                $oneByOne[$person->public_id] = $this->answers->visibleClasses($caller, $person->publicId());
+            }
+
+            $this->assertSame($oneByOne, $many->visibleClassesOfMany($caller, $people), $asking->public_id);
+        }
+        $this->assertSame([], $many->visibleClassesOfMany($this->callerOf($payer), []));
     }
 
     public function test_a_guardian_does_not_reach_the_household_their_child_is_in(): void

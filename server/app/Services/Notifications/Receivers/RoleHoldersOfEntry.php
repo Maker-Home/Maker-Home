@@ -7,6 +7,7 @@ namespace App\Services\Notifications\Receivers;
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\People\PersonRecords;
 use App\Models\People\Person;
+use App\Services\Notifications\ChannelChoice;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\NotificationRoles;
 use App\Support\Hooks\HookAnnouncement;
@@ -22,17 +23,22 @@ use Psr\Log\LoggerInterface;
  * one of the roles the entry names when the hook is worked but the person who caused it, each at every
  * address they have, filled with their own name and the name of the person the hook is about, as
  * `personId` or, for a key, `madeByPersonId` names them, or else of the person who caused it, for a hook
- * about a record that is no person's, such as an outgoing webhook. A hook about a person who no longer
- * stands tells nobody; one that names nobody, caused by no person, names {@see NOBODY_NAMED}. Where the
- * entry names the hook's id of the record it is about, {@see RECORD} is the record's name with that id
- * beside it, as the record's part names it ({@see RecordNames}).
+ * about a record that is no person's, such as an outgoing webhook. A person whose record was merged into
+ * another by the time the hook is worked is named as the person kept (MEM-14); one who cannot be found at
+ * all is said at warning and named {@see NOBODY_NAMED}, as is a hook that names nobody, caused by no
+ * person, and the notice still goes. Where the entry names the hook's id of the record it is about,
+ * {@see RECORD} is the record's name with that id beside it, as the record's part names it
+ * ({@see RecordNames}).
  *
- * An oversight that tells only the overseen is no oversight, so where the roles reach nobody but the
- * person who caused the hook, every other system admin is told. Where nobody else at all can be told,
- * and the person who caused it is one who could be (the one holder of the roles, or the one system admin,
- * as on a new install), they are told, and nothing is a fault. Only where nobody at all can be told is an
- * error logged, which reaches the system faults queue and raises an alert (LOG-5): it names the act by
- * the notification's key and the hook's id, so each such act is an alert of its own.
+ * An oversight that tells only the overseen is no oversight, and one that reaches nobody is none either.
+ * Every holder of the roles but the person who caused the hook is told; where none of them can be reached
+ * on the entry's channels by what the system sends by itself ({@see ChannelChoice::reaches()}: no address,
+ * or only one on the do-not-send list), the other system admins who can be are told as well; where none
+ * of those can be either, the person who caused it is, when they could be told (they hold the roles or are
+ * a system admin, as the one admin of a new install is) and can be reached, and nothing is a fault. Only
+ * where nobody at all can be reached is an error logged, which reaches the system faults queue and raises
+ * an alert (LOG-5): it names the act by the notification's key and the hook's id, so each such act is an
+ * alert of its own.
  */
 final readonly class RoleHoldersOfEntry implements NotificationReceivers
 {
@@ -51,6 +57,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
      * @param  NoticeValues  $values  The values every notice carries.
      * @param  RecordNames  $names  What the record the hook is about is called.
      * @param  LoggerInterface  $log  Where a notice that reaches nobody is reported.
+     * @param  ChannelChoice  $channels  Whether a person can be reached.
      */
     public function __construct(
         private NotificationRoles $roles,
@@ -58,10 +65,11 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
         private NoticeValues $values,
         private RecordNames $names,
         private LoggerInterface $log,
+        private ChannelChoice $channels,
     ) {}
 
     /**
-     * Every holder of the entry's roles but the person who caused the hook, or whom R211 turns to.
+     * Every holder of the entry's roles but the person who caused the hook, and whom R211 turns to.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  HookAnnouncement  $hook  The hook.
@@ -69,22 +77,97 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
     #[\Override]
     public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
-        $aboutId = $hook->ids['personId'] ?? $hook->ids['madeByPersonId'] ?? $hook->causedByPersonId;
-        $about = $aboutId === null ? null : $this->people->find($aboutId);
-        if ($aboutId !== null && $about === null) {
-            return [];
-        }
+        $about = $this->about($entry, $hook);
         $holders = $this->roles->holdersOf($entry);
-        $told = self::told($holders, $this->roles->systemAdmins(...), $hook->causedByPersonId);
-        if ($told === []) {
+        $reaches = function (Person $person) use ($entry): bool {
+            foreach ($entry->channels as $channel) {
+                if ($this->channels->reaches($channel, Recipient::person($person))) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        [$told, $reached] = self::told($holders, $this->roles->systemAdmins(...), $hook->causedByPersonId, $reaches);
+        if (! $reached) {
             $this->log->error('A notice to a role reaches nobody', [
                 'notificationKey' => $entry->key,
                 'hookId' => $hook->hookId->value,
                 AlertHandler::ABOUT => 'notification '.$entry->key.' of hook '.$hook->hookId->value,
             ]);
-
-            return [];
         }
+
+        return $this->targetsOf($entry, $hook, $told, $about);
+    }
+
+    /**
+     * Whom a notice to a role tells (R211), and whether any of them can be reached: every holder but the
+     * person who caused it; with them, where none of them can be reached, the other system admins who can
+     * be, asked only then; else, with them, that person, where they hold the roles or are a system admin
+     * and can be reached.
+     *
+     * @param  list<Person>  $holders  Who holds the roles now and is told.
+     * @param  \Closure(): list<Person>  $systemAdmins  The system admins who are told; asked only when the holders are not enough.
+     * @param  ?string  $causedBy  The id of the person who caused the hook; null for none.
+     * @param  \Closure(Person): bool  $reaches  Whether a person can be reached on the notice's channels.
+     * @return array{0: list<Person>, 1: bool} Who is told, and whether any of them can be reached.
+     */
+    public static function told(array $holders, \Closure $systemAdmins, ?string $causedBy, \Closure $reaches): array
+    {
+        $others = array_values(array_filter($holders, static fn (Person $person): bool => $person->public_id !== $causedBy));
+        if (array_filter($others, $reaches) !== []) {
+            return [$others, true];
+        }
+        $admins = $systemAdmins();
+        $told = array_map(static fn (Person $person): string => $person->public_id, $others);
+        $otherAdmins = array_values(array_filter($admins, static fn (Person $person): bool => $person->public_id !== $causedBy && ! in_array($person->public_id, $told, true) && $reaches($person)));
+        if ($otherAdmins !== []) {
+            return [[...$others, ...$otherAdmins], true];
+        }
+        foreach ([...$holders, ...$admins] as $person) {
+            if ($person->public_id === $causedBy && $reaches($person)) {
+                return [[...$others, $person], true];
+            }
+        }
+
+        return [$others, false];
+    }
+
+    /**
+     * The person the hook is about, as their record stands now: the person kept, for one merged into
+     * another; null where the hook names nobody, or nobody can be found, which is said.
+     *
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  HookAnnouncement  $hook  The hook.
+     */
+    private function about(NotificationEntry $entry, HookAnnouncement $hook): ?Person
+    {
+        $aboutId = $hook->ids['personId'] ?? $hook->ids['madeByPersonId'] ?? $hook->causedByPersonId;
+        if ($aboutId === null) {
+            return null;
+        }
+        $about = $this->people->find($aboutId) ?? $this->people->find($this->people->keptFor([$aboutId])[$aboutId] ?? '');
+        if ($about === null) {
+            $this->log->warning('The person a notice to a role is about cannot be found; the notice names nobody', [
+                'notificationKey' => $entry->key,
+                'hookId' => $hook->hookId->value,
+            ]);
+        }
+
+        return $about;
+    }
+
+    /**
+     * Each person told, with their values.
+     *
+     * @param  NotificationEntry  $entry  The notification.
+     * @param  HookAnnouncement  $hook  The hook.
+     * @param  list<Person>  $told  Who is told.
+     * @param  ?Person  $about  The person the hook is about; null for nobody named.
+     * @return list<NotificationTarget>
+     */
+    private function targetsOf(NotificationEntry $entry, HookAnnouncement $hook, array $told, ?Person $about): array
+    {
         $record = $entry->namesRecord === null ? null : $this->names->shown($entry->namesRecord, $hook->ids[$entry->namesRecord] ?? '');
         $targets = [];
         foreach ($told as $person) {
@@ -97,35 +180,5 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
         }
 
         return $targets;
-    }
-
-    /**
-     * Whom a notice to a role tells (R211): the holders but the person who caused it; else, where the
-     * system admins are asked, every system admin but that person; else that person, where they hold the
-     * roles or are a system admin, since then they are the only one who could be told; else nobody.
-     *
-     * @param  list<Person>  $holders  Who holds the roles now and is told.
-     * @param  \Closure(): list<Person>  $systemAdmins  The system admins who are told; asked only when the holders are not enough.
-     * @param  ?string  $causedBy  The id of the person who caused the hook; null for none.
-     * @return list<Person>
-     */
-    public static function told(array $holders, \Closure $systemAdmins, ?string $causedBy): array
-    {
-        $others = array_values(array_filter($holders, static fn (Person $person): bool => $person->public_id !== $causedBy));
-        if ($others !== []) {
-            return $others;
-        }
-        $admins = $systemAdmins();
-        $otherAdmins = array_values(array_filter($admins, static fn (Person $person): bool => $person->public_id !== $causedBy));
-        if ($otherAdmins !== []) {
-            return $otherAdmins;
-        }
-        foreach ([...$holders, ...$admins] as $person) {
-            if ($person->public_id === $causedBy) {
-                return [$person];
-            }
-        }
-
-        return [];
     }
 }

@@ -9,15 +9,13 @@ use App\Enums\SignInPages\LinkKind;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Http\Requests\SignInPages\AddressRequest;
 use App\Http\Requests\SignInPages\PasswordSignInRequest;
-use App\Jobs\SignInPages\SendSignInLink;
 use App\Services\SignInPages\DevelopmentSignIns;
+use App\Services\SignInPages\LinkAsks;
 use App\Services\SignInPages\PasswordProofs;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignIns;
 use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesAddresses;
-use App\Support\SignInPages\SignInPagesQueue;
-use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,8 +43,7 @@ final readonly class SignInPage extends SignInPageController
      * @param  SignInAccounts  $accounts  Who an address names.
      * @param  PasswordProofs  $passwords  Checks the password, counting and slowing guesses at one address.
      * @param  SignIns  $signIns  Signs the browser in.
-     * @param  Dispatcher  $jobs  Pushes the job that sends a link.
-     * @param  SignInPagesQueue  $queue  The queue it goes on.
+     * @param  LinkAsks  $asks  Asks for a link.
      * @param  SampleAdmin  $sampleAdmin  The short name a developer's machine takes for its sample admin.
      * @param  DevelopmentSignIns  $development  Whether it is the sample admin's sign-in there.
      */
@@ -56,8 +53,7 @@ final readonly class SignInPage extends SignInPageController
         private SignInAccounts $accounts,
         private PasswordProofs $passwords,
         private SignIns $signIns,
-        private Dispatcher $jobs,
-        private SignInPagesQueue $queue,
+        private LinkAsks $asks,
         private SampleAdmin $sampleAdmin,
         private DevelopmentSignIns $development,
     ) {
@@ -112,7 +108,7 @@ final readonly class SignInPage extends SignInPageController
      */
     public function link(AddressRequest $form): RedirectResponse
     {
-        $this->jobs->dispatch((new SendSignInLink($form->address(), LinkKind::SignIn))->onQueue($this->queue->name));
+        $this->asks->ask($form, $form->address(), LinkKind::SignIn);
 
         return $this->onTo(SignInPagesAddresses::LINK_SENT);
     }

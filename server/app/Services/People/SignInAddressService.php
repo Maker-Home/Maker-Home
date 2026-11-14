@@ -163,7 +163,8 @@ final readonly class SignInAddressService implements SignInAddresses
     }
 
     /**
-     * Record that a photo ID was seen.
+     * Record that a photo ID was seen, unless the admin who saw it is the person: nobody changes their
+     * own sign-in address this way, which would tell their old address nothing and leave no undo.
      *
      * @param  Person  $person  The person.
      * @param  string  $idKindSeen  The kind of document.
@@ -174,8 +175,16 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws RecordGone When either was merged into another person.
      */
     #[\Override]
-    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck
+    public function recordIdSeen(Person $person, string $idKindSeen, Person $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal
     {
+        if ($seenBy->id === $person->id) {
+            return new Refusal(
+                RefusalCode::OwnRecord,
+                'You change your own sign-in address on your security page, where the address you have now is told and can undo it.',
+                'The path names the caller\'s own record. A person changes their own sign-in address on the sign-in pages\' security page, which tells the old address and offers the undo (MEM-21, D119).',
+            );
+        }
+
         return $this->database->transaction(function () use ($person, $idKindSeen, $seenBy, $newAddress, $bySystemAdmin): SignInAddressCheck {
             $this->standing->hold($person, $seenBy);
             $check = new SignInAddressCheck([

@@ -7,6 +7,7 @@ namespace App\Support\System;
 use App\Contracts\SettingsReader;
 use App\Contracts\System\Alerts;
 use App\Enums\LogContextKey;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\Refusal;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Monolog\Handler\HandlerInterface;
@@ -24,23 +25,34 @@ use Psr\Log\LoggerInterface;
  * about, and the request it belongs to, so the line is found in the stored log; never the rest of the
  * line's context, which may name a person (SLK-9). What is the line's own message where it is one of the
  * project's own constant lines; where the line reports an exception, it is the exception's class and the
- * file and line it was thrown at, and never the exception's message, which may carry a value it failed on.
- * What it is about is the one context field {@see ABOUT}, which a line that many faults share fills with a
- * value that names no person (a provider's name, a job's key, a notification's key and a hook's id), so two
- * such faults are two alerts, each saying which.
+ * file and line it was thrown at, and never the exception's message, which may carry a value it failed on;
+ * where a provider wrote the line through the log it is given ({@see PROVIDER_LINE}), it is one constant
+ * text, since its message is the provider's and may carry anything. What it is about is the one context
+ * field {@see ABOUT}, which a line that many faults share fills with a value that names no person (a
+ * provider's name, a job's kind, a migration, an operation's id, a subscription's id), so two such faults
+ * are two alerts, each saying which; a provider's line is about that provider.
  *
  * A line logged while the database's default connection is inside a transaction is posted once that
  * transaction has ended: after a failed statement the transaction is aborted, and reading where alerts go
- * would fail on it. The line's facts are taken at once, so the alert says what the line said.
+ * would fail on it. The line's facts are taken at once, so the alert says what the line said. The posts
+ * that wait are kept here: a process that ends with the transaction still open, a request stopped at its
+ * time limit or a job ended at its own, has it rolled back by the step the system part adds to
+ * {@see ShutdownSteps}, so they are posted then, and {@see shutDown()} counts as left out any that still
+ * wait.
  *
  * The repeat guard is shared working state, kept in Laravel's cache, so it holds across requests, workers
- * and scheduler ticks alike: one fault is posted once in each window of the seconds a setting gives
- * ({@see SystemSettings::ALERT_REPEAT_SECONDS}), by whichever process claims it first, and its idempotency
- * key is the fault and its window, so a retry of the same post is the same post. Each fault keeps one entry
- * that holds its window, and the minute's count is one entry that holds its minute, so the cache keeps an
- * entry for each fault and a few more, and never one a window. No more than {@see MOST_A_MINUTE} alerts of
- * any faults are posted in one minute; the first error past it posts one more line, which says more are
- * being logged and points to the system faults queue.
+ * and scheduler ticks alike: one fault is posted once in the seconds a setting gives
+ * ({@see SystemSettings::ALERT_REPEAT_SECONDS}), counted from the moment it was first posted, by whichever
+ * process claims it first. The span's start is kept beside the claim, and the idempotency key is the
+ * fault and that start, so a retry of the same post is the same post. A claim is taken for a little longer
+ * than one call to a provider may take ({@see IntegrationSettings::CALL_SECONDS}) and lengthened to the
+ * span's end only once the post is taken, so a process that dies while it posts holds the fault back for
+ * moments, not for the span; one that ends in the post lets its claim go at {@see shutDown()}. Each fault
+ * keeps two entries, and the minute's count is one entry that holds its minute of the clock, so the cache
+ * keeps a few entries for each fault and a few more. No more than {@see MOST_A_MINUTE} alerts of any faults
+ * are posted in one minute of the clock, so at the turn of a minute up to twice that can go within
+ * seconds; the first error past it posts one more line, which says more are being logged and points to
+ * the system faults queue.
  *
  * Posting must never fail the work that logged the error. When the transport refuses, every process
  * stops trying for a minute; when the settings, the cache or the transport cannot be read, this process
@@ -48,9 +60,11 @@ use Psr\Log\LoggerInterface;
  * faults queue and alerts nothing. Every error that is not posted, by the cap, a pause or a failed post,
  * is counted in the cache, and once posts go again one line says how many errors were left out and points
  * to the system faults queue: it is posted before the next alert, or by the scheduler's minute
- * ({@see postMissed()}), whichever comes first. While no place is set nothing is posted; in production
- * that is said once a window, the same way, when an error comes, since an install with no alert place is
- * a fault of its own.
+ * ({@see postMissed()}), whichever comes first, by one process at a time. While the cache cannot be
+ * reached the count is kept in this process and added to the cache's at its next line that reaches it,
+ * which a worker and the scheduler live to see; a web process that ends first loses it. While no place is
+ * set nothing is posted; in production that is said once a span, the same way, when an error comes, since
+ * an install with no alert place is a fault of its own.
  *
  * Where alerts go, and the guard, are read from the database. So when the database is down nothing is
  * posted, and the health address is what reports it (OPS-4). A line logged while an alert is posted,
@@ -67,6 +81,18 @@ final class AlertHandler implements HandlerInterface
 
     /** The context field a line names what it is about by, when many faults share its message. */
     public const string ABOUT = 'about';
+
+    /**
+     * The context field that says a provider wrote the line, through the log it is given, with the
+     * provider's name: the line is then alerted by a constant text about that provider.
+     */
+    public const string PROVIDER_LINE = 'loggedByProvider';
+
+    /** What an alert says was logged, for a line a provider wrote. */
+    public const string PROVIDER_LINE_TEXT = 'A provider logged an error';
+
+    /** The seconds a claim outlasts one call to a provider, before its post is taken. */
+    public const int CLAIM_MARGIN_SECONDS = 15;
 
     /** The most characters of a message an alert carries. */
     private const int MESSAGE_LIMIT = 500;
@@ -89,11 +115,32 @@ final class AlertHandler implements HandlerInterface
     /** The cache's name for how many errors were left out and not yet said. */
     private const string MISSED_NAME = 'alert.missed';
 
+    /** The cache's name for the claim of the process that says the count of errors left out. */
+    private const string SAYING_MISSED_NAME = 'alert.sayingMissed';
+
+    /** The start of the cache's name for when a fault's span began. */
+    private const string SPAN_NAME = 'alert.since.';
+
     /** How long the count of errors left out is kept while nothing can be posted, in seconds: a day. */
     private const int MISSED_KEPT_SECONDS = 86400;
 
     /** Whether an alert is being posted now. */
     private bool $posting = false;
+
+    /** The claim this process holds while it posts a fault; null while it holds none. */
+    private ?string $claimed = null;
+
+    /** Whether this process holds the claim to say the count of errors left out. */
+    private bool $sayingMissed = false;
+
+    /** Errors left out while the cache could not be reached, not yet added to its count. */
+    private int $missedHere = 0;
+
+    /** @var array<int, true> The posts that wait for the default connection's transaction, by number. */
+    private array $waiting = [];
+
+    /** The number the next post that waits is kept by. */
+    private int $nextWaiting = 0;
 
     /** Until when, as a Unix time, this process tries nothing; 0 while nothing has failed here. */
     private int $pausedUntil = 0;
@@ -169,17 +216,23 @@ final class AlertHandler implements HandlerInterface
         $at = \DateTimeImmutable::createFromInterface($record->datetime)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
         $requestId = $record->extra[LogContextKey::RequestId->value] ?? null;
         $requestId = is_string($requestId) && $requestId !== '' ? $requestId : null;
-        $post = function () use ($what, $about, $at, $requestId): void {
-            $this->post($what, $about, $at, $requestId);
-        };
         if ($this->afterTransactions === null) {
-            $post();
+            $this->post($what, $about, $at, $requestId);
 
             return false;
         }
+        $number = $this->nextWaiting++;
+        $this->waiting[$number] = true;
+        $post = function () use ($number, $what, $about, $at, $requestId): void {
+            if (isset($this->waiting[$number])) {
+                unset($this->waiting[$number]);
+                $this->post($what, $about, $at, $requestId);
+            }
+        };
         try {
             ($this->afterTransactions)($post);
         } catch (\Throwable $failure) {
+            unset($this->waiting[$number]);
             $this->pause('The alert could not wait for the transaction: '.$failure::class, false);
             $this->countMissed();
         }
@@ -207,6 +260,38 @@ final class AlertHandler implements HandlerInterface
     public function close(): void {}
 
     /**
+     * What is left when the process ends (the system part's step in {@see ShutdownSteps}, after the
+     * transaction is rolled back): a claim held by a post the process was stopped in is let go, and that
+     * error, with every post still waiting for a transaction, is counted as left out.
+     */
+    public function shutDown(): void
+    {
+        $missed = count($this->waiting);
+        $this->waiting = [];
+        if ($this->claimed !== null) {
+            $missed++;
+            try {
+                $this->cache?->forget($this->claimed);
+            } catch (\Throwable) {
+                // The claim lapses by its own short time.
+            }
+            $this->claimed = null;
+        }
+        if ($this->sayingMissed) {
+            try {
+                $this->cache?->forget(self::SAYING_MISSED_NAME);
+            } catch (\Throwable) {
+                // The claim lapses by its own short time.
+            }
+            $this->sayingMissed = false;
+        }
+        $this->posting = false;
+        for (; $missed > 0; $missed--) {
+            $this->countMissed();
+        }
+    }
+
+    /**
      * Post the line that says how many errors were left out, when any were and posts go again: the
      * scheduler's minute calls this, so a fault that happened once in a pause is still said.
      */
@@ -219,6 +304,7 @@ final class AlertHandler implements HandlerInterface
         try {
             $settings = $this->settings ??= ($this->makeSettings)();
             $cache = $this->cache ??= ($this->makeCache)();
+            $this->addMissedHere($cache);
             if (! $this->pausedHere($cache) && $this->placeIsSet($settings)) {
                 $this->sayMissed($settings, $cache);
             }
@@ -241,36 +327,35 @@ final class AlertHandler implements HandlerInterface
     {
         $now = $this->clock->now()->getTimestamp();
         $fingerprint = hash('sha256', $what."\n".$about);
-        $claimed = null;
         $this->posting = true;
         try {
             $settings = $this->settings ??= ($this->makeSettings)();
             $cache = $this->cache ??= ($this->makeCache)();
+            $this->addMissedHere($cache);
             if ($this->pausedHere($cache)) {
                 $this->countMissedIn($cache);
 
                 return;
             }
             $repeat = min(SystemSettings::MOST_ALERT_REPEAT_SECONDS, max(SystemSettings::LEAST_ALERT_REPEAT_SECONDS, $settings->integer(SystemSettings::ALERT_REPEAT_SECONDS)));
-            $window = intdiv($now, $repeat);
-            $windowLeft = max(1, ($window + 1) * $repeat - $now);
             if (! $this->placeIsSet($settings)) {
-                if ($this->production && $cache->add(self::UNSET_NAME, $window, $windowLeft)) {
+                if ($this->production && $cache->add(self::UNSET_NAME, true, $repeat)) {
                     $this->say('An error was logged and no alert place is set, so nobody was alerted', ['setting' => SystemSettings::ALERT_PLACE]);
                 }
 
                 return;
             }
+            $start = $this->spanStart($cache, $fingerprint, $now, $repeat);
             $claim = 'alert.'.$fingerprint;
-            if (! $cache->add($claim, $window, $windowLeft)) {
+            if (! $cache->add($claim, $start, min(max(1, $start + $repeat - $now), $this->claimSeconds($settings)))) {
                 return;
             }
-            $claimed = $claim;
+            $this->claimed = $claim;
             $minuteLeft = max(1, 60 - $now % 60);
             $cache->add(self::MINUTE_NAME, 0, $minuteLeft);
             if ((int) $cache->increment(self::MINUTE_NAME) > self::MOST_A_MINUTE) {
-                $cache->forget($claimed);
-                $claimed = null;
+                $cache->forget($claim);
+                $this->claimed = null;
                 $this->countMissedIn($cache);
                 if ($cache->add(self::OVER_CAP_NAME, true, $minuteLeft)) {
                     $this->send($settings->text(SystemSettings::ORGANIZATION_NAME).': more errors are being logged than are alerted; the system faults queue has every one.', 'alert.overCap.'.intdiv($now, 60), null);
@@ -279,8 +364,8 @@ final class AlertHandler implements HandlerInterface
                 return;
             }
             if (! $this->sayMissed($settings, $cache)) {
-                $cache->forget($claimed);
-                $claimed = null;
+                $cache->forget($claim);
+                $this->claimed = null;
                 $this->countMissedIn($cache);
 
                 return;
@@ -288,17 +373,48 @@ final class AlertHandler implements HandlerInterface
             $text = $settings->text(SystemSettings::ORGANIZATION_NAME).': an error was logged at '.$at.' UTC: '.$what
                 .($about !== '' ? ' (about '.$about.')' : '')
                 .($requestId !== null ? ' (request '.$requestId.')' : '');
-            $sent = $this->send($text, 'alert.'.$fingerprint.'.'.$window, $claimed);
-            $claimed = null;
-            if (! $sent) {
+            if ($this->send($text, 'alert.'.$fingerprint.'.'.$start, $claim)) {
+                $cache->put($claim, $start, max(1, $start + $repeat - $this->clock->now()->getTimestamp()));
+            } else {
                 $this->countMissedIn($cache);
             }
+            $this->claimed = null;
         } catch (\Throwable $failure) {
+            $claimed = $this->claimed;
+            $this->claimed = null;
             $this->pause('The alert could not be posted: '.$failure::class, false, $claimed);
             $this->countMissed();
         } finally {
             $this->posting = false;
         }
+    }
+
+    /**
+     * When the span of one fault began: now, for a fault not posted in the last span, or else the moment
+     * the span was first claimed, which a retry of a refused post keeps.
+     *
+     * @param  Cache  $cache  The shared working state.
+     * @param  string  $fingerprint  The fault.
+     * @param  int  $now  Now, as a Unix time.
+     * @param  int  $repeat  The seconds of a span.
+     * @return int The start, as a Unix time.
+     */
+    private function spanStart(Cache $cache, string $fingerprint, int $now, int $repeat): int
+    {
+        $cache->add(self::SPAN_NAME.$fingerprint, $now, $repeat);
+        $start = $cache->get(self::SPAN_NAME.$fingerprint);
+
+        return is_int($start) && $start <= $now && $start > $now - $repeat ? $start : $now;
+    }
+
+    /**
+     * How long a claim is first taken for: a little longer than one call to the transport may take.
+     *
+     * @param  SettingsReader  $settings  The provider call's limit.
+     */
+    private function claimSeconds(SettingsReader $settings): int
+    {
+        return max(1, $settings->integer(IntegrationSettings::CALL_SECONDS)) + self::CLAIM_MARGIN_SECONDS;
     }
 
     /**
@@ -323,7 +439,9 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * Post how many errors were left out, when any were, and take them off the count once it is posted.
+     * Post how many errors were left out, when any were, and take them off the count once it is posted:
+     * by one process at a time, which claims the saying first, so two never say one count and take it off
+     * twice. Another process saying it now is left to it.
      *
      * @param  SettingsReader  $settings  The organization's name.
      * @param  Cache  $cache  The count.
@@ -332,17 +450,27 @@ final class AlertHandler implements HandlerInterface
     private function sayMissed(SettingsReader $settings, Cache $cache): bool
     {
         $missed = $cache->get(self::MISSED_NAME);
-        if (! is_int($missed) || $missed < 1) {
+        if (! is_int($missed) || $missed < 1 || ! $cache->add(self::SAYING_MISSED_NAME, true, $this->claimSeconds($settings))) {
             return true;
         }
-        $now = $this->clock->now()->getTimestamp();
-        $text = $settings->text(SystemSettings::ORGANIZATION_NAME).': '.$missed.' '.($missed === 1 ? 'error was' : 'errors were').' logged and not alerted; the system faults queue has every one.';
-        if (! $this->send($text, 'alert.missed.'.$now, null)) {
-            return false;
-        }
-        $cache->decrement(self::MISSED_NAME, $missed);
+        $this->sayingMissed = true;
+        try {
+            $missed = $cache->get(self::MISSED_NAME);
+            if (! is_int($missed) || $missed < 1) {
+                return true;
+            }
+            $now = $this->clock->now()->getTimestamp();
+            $text = $settings->text(SystemSettings::ORGANIZATION_NAME).': '.$missed.' '.($missed === 1 ? 'error was' : 'errors were').' logged and not alerted; the system faults queue has every one.';
+            if (! $this->send($text, 'alert.missed.'.$now, null)) {
+                return false;
+            }
+            $cache->decrement(self::MISSED_NAME, $missed);
 
-        return true;
+            return true;
+        } finally {
+            $cache->forget(self::SAYING_MISSED_NAME);
+            $this->sayingMissed = false;
+        }
     }
 
     /**
@@ -373,7 +501,8 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * Count an error left out, in the shared count, where the cache can be reached.
+     * Count an error left out, in the shared count where the cache can be reached, and in this process
+     * where it cannot, until a later line reaches it.
      */
     private function countMissed(): void
     {
@@ -381,8 +510,23 @@ final class AlertHandler implements HandlerInterface
             $this->cache ??= ($this->makeCache)();
             $this->countMissedIn($this->cache);
         } catch (\Throwable) {
-            // The line is still on the configured destination and in the system faults queue.
+            $this->missedHere++;
         }
+    }
+
+    /**
+     * Add the errors this process left out while the cache could not be reached to the shared count.
+     *
+     * @param  Cache  $cache  The shared working state, which answers now.
+     */
+    private function addMissedHere(Cache $cache): void
+    {
+        if ($this->missedHere < 1) {
+            return;
+        }
+        $cache->add(self::MISSED_NAME, 0, self::MISSED_KEPT_SECONDS);
+        $cache->increment(self::MISSED_NAME, $this->missedHere);
+        $this->missedHere = 0;
     }
 
     /**
@@ -397,13 +541,16 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * What an alert says was logged, on one line: an exception's class and where it was thrown, or else
-     * the line's own message.
+     * What an alert says was logged, on one line: a constant text for a provider's line, an exception's
+     * class and where it was thrown, or else the line's own message.
      *
      * @param  LogRecord  $record  The line.
      */
     private function what(LogRecord $record): string
     {
+        if (is_string($record->context[self::PROVIDER_LINE] ?? null)) {
+            return self::PROVIDER_LINE_TEXT;
+        }
         $exception = $record->context['exception'] ?? null;
         if ($exception instanceof \Throwable) {
             $file = $exception->getFile();
@@ -418,13 +565,15 @@ final class AlertHandler implements HandlerInterface
     }
 
     /**
-     * What a line says it is about, on one line; empty when it names nothing.
+     * What a line says it is about, on one line: the provider that wrote it, or else its {@see ABOUT};
+     * empty when it names nothing.
      *
      * @param  LogRecord  $record  The line.
      */
     private function about(LogRecord $record): string
     {
-        $about = $record->context[self::ABOUT] ?? null;
+        $provider = $record->context[self::PROVIDER_LINE] ?? null;
+        $about = is_string($provider) ? 'provider '.$provider : $record->context[self::ABOUT] ?? null;
 
         return is_string($about) ? mb_substr(trim((string) preg_replace('/\s+/', ' ', $about)), 0, self::ABOUT_LIMIT) : '';
     }

@@ -130,6 +130,7 @@ final readonly class PersonViews
             $suspendedBy?->publicId(),
             $standing,
             $email !== null && ($email->for_sign_in || $email->confirmed_at !== null),
+            $this->chatAccounts->untiedOf($person),
         );
     }
 

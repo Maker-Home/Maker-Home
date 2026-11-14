@@ -67,6 +67,7 @@ final class RefusalCodes
         'endOnlyEarlier' => 422,
         'chatTransportWindingDown' => 422,
         'undoPending' => 409,
+        'wordingDropsParameter' => 422,
         'checkoutPaused' => 503,
         'challengeNeeded' => 422,
         'priceUnavailable' => 503,

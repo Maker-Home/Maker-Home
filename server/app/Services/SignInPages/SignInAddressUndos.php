@@ -14,6 +14,7 @@ use App\Enums\SignInPages\LinkKind;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\SignInPages\SignInLink;
+use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use App\Support\SignInPages\NothingDone;
@@ -36,11 +37,20 @@ use Psr\Clock\ClockInterface;
  * latest change of sign-in address and the old address is nobody else's; otherwise nothing changes and
  * the link is left as it was. An undo has no undo of its own.
  *
+ * An undo means somebody other than the owner moved the address, so it treats what the mover may have
+ * set as the mover's (R241): in the same transaction the stored password is forgotten, so it signs nobody
+ * in until a reset link sent to the restored address sets a new one, and every second factor added since
+ * the undone change is removed, with new recovery codes in place of the set they came with; a factor
+ * the owner had before the change stays.
+ *
  * While the undo of a person's own change can still be pressed, their own further change of sign-in
  * address is refused, `undoPending`, both when it is asked and when its link is pressed (R241): so whoever
- * moved the address cannot move it again and use up the undo the owner of the old address holds. A
- * change an admin makes for the person after their own check is not held back, and once made it is
- * the latest change, which the undo no longer puts back.
+ * moved the address cannot move it again and use up the undo the owner of the old address holds. Whether
+ * it can still be pressed is asked of its links, whose end was fixed as each was made: while the change
+ * has an undo link that is unused and has not run out, or has none yet and the undo's time from the
+ * change still runs. After an undo, an own change is refused for the undo's time from it as well. A
+ * change an admin makes for the person after their own check is not held back, and once made it is the
+ * latest change, which the undo no longer puts back.
  */
 final readonly class SignInAddressUndos
 {
@@ -52,6 +62,8 @@ final readonly class SignInAddressUndos
      * @param  SignInSessions  $sessions  Ends every session.
      * @param  SettingsReader  $settings  How long an undo can be pressed.
      * @param  ClockInterface  $clock  The time now.
+     * @param  Passwords  $passwords  Forgets the password.
+     * @param  SecondFactorService  $secondFactors  Removes the factors added since the change.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -61,6 +73,8 @@ final readonly class SignInAddressUndos
         private SignInSessions $sessions,
         private SettingsReader $settings,
         private ClockInterface $clock,
+        private Passwords $passwords,
+        private SecondFactorService $secondFactors,
     ) {}
 
     /**
@@ -72,22 +86,48 @@ final readonly class SignInAddressUndos
     public function ownChangeRefusal(Person $person): ?Refusal
     {
         $latest = SignInAddressChange::query()->where('person_id', $person->id)->orderByDesc('created_at')->orderByDesc('id')->first();
-        if ($latest === null || $latest->sign_in_address_check_id !== null || $latest->undoes_sign_in_address_change_id !== null
-            || $latest->previous_address === null || ! $latest->ends_other_sessions) {
+        if ($latest === null || $latest->sign_in_address_check_id !== null) {
             return null;
         }
-        $until = $latest->created_at->utc()->addSeconds($this->settings->integer(SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS));
-        if (! $until->greaterThan(CarbonImmutable::instance($this->clock->now())->utc())) {
+        $now = CarbonImmutable::instance($this->clock->now())->utc();
+        $undoTime = $this->settings->integer(SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS);
+        if ($latest->undoes_sign_in_address_change_id !== null) {
+            $until = $latest->created_at->utc()->addSeconds($undoTime);
+
+            return $until->greaterThan($now) ? $this->pending('Your sign-in address was put back recently, from the address it had replaced.', $until) : null;
+        }
+        if ($latest->previous_address === null || ! $latest->ends_other_sessions) {
+            return null;
+        }
+        $links = SignInLink::query()->where('kind', LinkKind::UndoSignInAddress->value)->where('sign_in_address_change_id', $latest->id);
+        $until = $links->exists()
+            ? (clone $links)->whereNull('used_at')->where('expires_at', '>', $now)->max('expires_at')
+            : $latest->created_at->utc()->addSeconds($undoTime);
+        if (is_string($until)) {
+            $until = CarbonImmutable::parse($until)->utc();
+        }
+        if (! $until instanceof CarbonImmutable || ! $until->greaterThan($now)) {
             return null;
         }
 
+        return $this->pending('Your sign-in address was changed recently, and the change can still be undone from the address it replaced.', $until);
+    }
+
+    /**
+     * The refusal of an own change until a moment.
+     *
+     * @param  string  $why  What the person is told first.
+     * @param  CarbonImmutable  $until  When they may change it again.
+     */
+    private function pending(string $why, CarbonImmutable $until): Refusal
+    {
         $zone = $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE);
         $shown = $until->setTimezone(in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'UTC');
 
         return new Refusal(
             RefusalCode::UndoPending,
-            'Your sign-in address was changed recently, and the change can still be undone from the address it replaced. You can change it again after '.$shown->format('F j, Y, H:i T').'.',
-            'A person\'s own change of sign-in address waits while the undo of their last own change can still be pressed.',
+            $why.' You can change it again after '.$shown->format('F j, Y, H:i T').'.',
+            'A person\'s own change of sign-in address waits while the undo of their last own change can still be pressed, and for the undo\'s time after an undo.',
         );
     }
 
@@ -117,11 +157,40 @@ final readonly class SignInAddressUndos
                 }
                 $this->sessions->endEverySessionOf($person, SignInSessionEnd::SignInAddressChanged);
                 $this->links->useUpUnusedOf($person);
+                $this->passwords->forget($person);
+                $this->removeFactorsSince($person, $change);
 
                 return true;
             });
         } catch (NothingDone|RecordGone) {
             return false;
+        }
+    }
+
+    /**
+     * Remove every second factor the person added since a change of their sign-in address, and give them
+     * new recovery codes in place of the set any of those came with, where a factor of theirs is left.
+     *
+     * @param  Person  $person  The person.
+     * @param  SignInAddressChange  $change  The change undone.
+     */
+    private function removeFactorsSince(Person $person, SignInAddressChange $change): void
+    {
+        $removed = false;
+        foreach ($this->secondFactors->authenticatorsOf($person) as $authenticator) {
+            if ($authenticator->created_at->greaterThanOrEqualTo($change->created_at)) {
+                $this->secondFactors->removeAuthenticator($authenticator);
+                $removed = true;
+            }
+        }
+        foreach ($this->secondFactors->passkeysOf($person) as $passkey) {
+            if ($passkey->created_at->greaterThanOrEqualTo($change->created_at)) {
+                $this->secondFactors->removePasskey($passkey);
+                $removed = true;
+            }
+        }
+        if ($removed && $this->secondFactors->isSetUp($person)) {
+            $this->secondFactors->newRecoveryCodes($person);
         }
     }
 }

@@ -6,6 +6,7 @@ namespace Tests\Feature\SignInPages;
 
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Models\SignIn\SignInSession;
+use App\Services\SignInPages\AddressFingerprints;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -38,7 +39,8 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $this->assertCount(2, $warnings);
         $this->assertSame($person->public_id, $warnings[0]['context']['personId']);
         $this->assertNull($warnings[1]['context']['personId']);
-        $this->assertSame(hash('sha256', $unknown), $warnings[1]['context']['addressFingerprint']);
+        $this->assertSame($this->app->make(AddressFingerprints::class)->of($unknown), $warnings[1]['context']['addressFingerprint']);
+        $this->assertNotSame(hash('sha256', $unknown), $warnings[1]['context']['addressFingerprint'], 'The fingerprint is keyed, so a list of addresses does not confirm it.');
         $logged = (string) json_encode($log->entries());
         $this->assertStringNotContainsString($known, $logged);
         $this->assertStringNotContainsString($unknown, $logged);
@@ -54,7 +56,7 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $known = $this->addressOf($person);
-        $fingerprint = hash('sha256', mb_strtolower($known));
+        $fingerprint = $this->app->make(AddressFingerprints::class)->of(mb_strtoupper($known));
 
         $this->signInWithPassword($known, 'not the password at all');
         $this->browserAddress = self::randomAddress('2001:db8:21', '8');
@@ -62,6 +64,7 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
 
         $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPasswordForAddress->value)->where('subject', $fingerprint)->sum('count'), 'Two sources guessing at one account are one count.');
         $this->assertSame(0, DB::table('security_events')->where('subject', $known)->count(), 'The address itself is never a subject.');
+        $this->assertSame(0, DB::table('security_events')->where('subject', hash('sha256', mb_strtolower($known)))->count(), 'Nor its bare hash.');
     }
 
     public function test_a_change_on_the_security_page_is_the_signed_in_persons_naming_their_session(): void

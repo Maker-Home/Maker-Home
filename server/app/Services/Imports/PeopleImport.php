@@ -506,6 +506,8 @@ final readonly class PeopleImport
     /**
      * Write what the source gives that differs here, and say whether anything was written. An email the
      * source gives that is stored here already, typed and not yet confirmed, is marked confirmed (R120).
+     * Where the source's address is another one, the person's chat account matches, found by the address
+     * before, are untied in the same transaction.
      *
      * @param  Person  $person  The person.
      * @param  ImportedPerson  $imported  What the source gives.
@@ -523,6 +525,10 @@ final readonly class PeopleImport
         }
         $email = $this->people->email($person);
         $changesEmail = $imported->email !== null && ($email?->value !== $imported->email || $email->confirmed_at === null);
+        if ($imported->email !== null && $email !== null && mb_strtolower($email->value) !== mb_strtolower($imported->email)) {
+            // The address a match was found by changes, so the match goes and the run asks by the new one (R242).
+            $this->chatAccounts->forgetMatches($person);
+        }
         $changesPhone = $imported->phone !== null && $this->people->phone($person)?->value !== $imported->phone;
         if ($changesEmail || $changesPhone) {
             $this->people->changeDetails($person, new DetailsChange(
@@ -622,16 +628,13 @@ final readonly class PeopleImport
 
             return false;
         }
-        $tied = $this->chatAccounts->tie($person, $transport, $imported->chatAccount, $link);
-        if (is_string($tied)) {
-            $tally->chatAccount(false);
-            $tally->difference(ImportKind::People->value, $imported->outsideId, $tied);
-
-            return false;
+        [$tied, $written, $difference] = $this->chatAccounts->tie($person, $transport, $imported->chatAccount, $link);
+        $tally->chatAccount($tied);
+        if ($difference !== null) {
+            $tally->difference(ImportKind::People->value, $imported->outsideId, $difference);
         }
-        $tally->chatAccount(true);
 
-        return $tied;
+        return $written;
     }
 
     /**

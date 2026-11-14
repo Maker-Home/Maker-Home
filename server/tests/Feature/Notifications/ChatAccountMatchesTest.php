@@ -18,15 +18,21 @@ use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\UntiedChatAccount;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
+use App\Models\People\SignInAddressCheck;
 use App\Services\Notifications\ChatAccountMatches;
 use App\Services\Notifications\ChatAccountService;
 use App\Support\Hooks\HookListeners;
 use App\Support\Integrations\InstalledProvider;
+use App\Support\Notifications\ChatAccountTie;
 use App\Support\People\DetailsChange;
 use App\Support\Refusal;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Support\Facades\DB;
+use Psr\Clock\ClockInterface;
+use Tests\Support\Integrations\MovingClock;
 use Tests\Support\People\ChargedPeople;
 
 /**
@@ -180,8 +186,8 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
 
             $answer = $accounts->tie($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Match);
 
-            $this->assertInstanceOf(ChatAccount::class, $answer);
-            $this->assertSame([$own, $kept], [$answer->account, $answer->tied_by]);
+            $this->assertInstanceOf(ChatAccountTie::class, $answer);
+            $this->assertSame([$own, $kept], [$answer->chatAccount->account, $answer->chatAccount->tied_by]);
             $this->assertSame([[$chat->recordId, $own, $kept]], $this->tiesOf($person));
         }
     }
@@ -232,12 +238,16 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $aloneAccount = $this->accountFor($alone);
         $this->accountFor($shared);
         $this->settings->set(ChatAccountMatches::PER_RUN_SETTING, 10);
+        $this->forgetEarlierTurns($chat);
+        $this->outbox->lookups = [];
 
         $this->dailyRun();
 
         $this->assertSame([[$chat->recordId, $aloneAccount, TiedBy::Match]], $this->tiesOf($alone));
         $this->assertSame([], $this->tiesOf($shared), 'Two people are known by the address and neither signs in with it.');
         $this->assertSame([], $this->tiesOf($sharing));
+        $this->assertContains($this->emailOf($alone), $this->outbox->lookups);
+        $this->assertNotContains($this->emailOf($shared), $this->outbox->lookups, 'No call is made for an address two people share.');
     }
 
     public function test_the_person_who_signs_in_with_an_address_takes_the_match_another_got_by_it_and_nobody_else_does(): void
@@ -251,8 +261,10 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->assertSame([[$chat->recordId, $account, TiedBy::Match]], $this->tiesOf($child));
 
         $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($parent, $this->emailOf($child)));
+        $this->outbox->lookups = [];
         $this->signInAddressChanged($child);
-        $this->assertSame([[$chat->recordId, $account, TiedBy::Match]], $this->tiesOf($child), 'Asked again, the one who does not sign in with it gains nothing.');
+        $this->assertSame([], $this->tiesOf($child), 'Asked again, the one who does not sign in with it loses the match the address found.');
+        $this->assertSame([], $this->outbox->lookups, 'No call is made for a person the account could not be tied to.');
         $this->signInAddressChanged($parent);
 
         $this->assertSame([[$chat->recordId, $account, TiedBy::Match]], $this->tiesOf($parent));
@@ -302,23 +314,148 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->assertSame([], $this->tiesOf($person), 'The restored address finds nothing, and the match of the undone one is gone.');
     }
 
-    public function test_a_transport_that_cannot_be_asked_when_the_address_changes_fails_the_job_and_the_retry_ties(): void
+    public function test_a_transport_that_cannot_be_asked_fails_the_job_only_for_a_match_the_new_address_may_replace_and_the_retry_replaces_it(): void
     {
         $chat = $this->finder();
         $person = $this->knownPerson();
-        $account = $this->accountFor($person);
+        $first = $this->accountFor($person);
+        $this->signInAddressChanged($person);
+        $moved = 'moved-'.bin2hex(random_bytes(4)).'@example.org';
+        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, $moved));
+        $second = 'U'.strtoupper(bin2hex(random_bytes(5)));
+        $this->outbox->accounts[mb_strtolower($moved)] = $second;
+        $newcomer = $this->knownPerson();
+        $this->accountFor($newcomer);
         $this->outbox->findingUnavailable = true;
 
-        try {
-            $this->signInAddressChanged($person);
-            $this->fail('The job fails, so it is tried again.');
-        } catch (\RuntimeException) {
-        }
+        $this->assertTrue($this->jobFails($person), 'The job fails where the person holds a match the new address may replace.');
+        $this->assertSame([[$chat->recordId, $first, TiedBy::Match]], $this->tiesOf($person));
+        $this->assertFalse($this->jobFails($newcomer), 'A person with no account there is left to the run.');
+        $this->assertContains('The person holds no account at the chat transport, so the run asks about them later', array_column($this->log->entries(), 'message'));
+
         $this->outbox->findingUnavailable = false;
+        $this->assertFalse($this->jobFails($person));
+
+        $this->assertSame([[$chat->recordId, $second, TiedBy::Match]], $this->tiesOf($person));
+    }
+
+    public function test_an_address_put_right_for_the_person_unties_the_match_the_old_address_found_when_the_new_one_finds_none(): void
+    {
+        $chat = $this->finder();
+        $person = $this->knownPerson();
+        $this->accountFor($person);
         $this->signInAddressChanged($person);
+        $this->assertCount(1, $this->tiesOf($person));
+        $addresses = $this->app->make(SignInAddresses::class);
+        $right = 'right-'.bin2hex(random_bytes(4)).'@example.org';
+        $check = $addresses->recordIdSeen($person, 'Passport', $this->people->person(), $right, false);
+        $this->assertInstanceOf(SignInAddressCheck::class, $check);
+        $this->assertSame(SignInAddressOutcome::Changed, $addresses->changeForAnother($person, $right, $check));
+        $change = (new SignInAddressChange)->newQuery()->where('person_id', $person->id)->orderByDesc('id')->firstOrFail();
+        $this->outbox->findingUnavailable = true;
+
+        $this->assertFalse($this->jobFails($person, $change), 'The old address\'s match is gone before any transport is asked.');
+
+        $this->assertSame([], $this->tiesOf($person));
+        $this->outbox->findingUnavailable = false;
+        $this->signInAddressChanged($person, $change);
+        $this->assertSame([], $this->tiesOf($person), 'The address put right finds no account, and none is tied.');
+    }
+
+    public function test_a_changed_address_that_finds_no_account_unties_the_match_the_one_before_found(): void
+    {
+        $chat = $this->finder();
+        $person = $this->knownPerson();
+        $this->accountFor($person);
+        $this->signInAddressChanged($person);
+        $this->assertCount(1, $this->tiesOf($person));
+        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, 'none-'.bin2hex(random_bytes(4)).'@example.org'));
+
         $this->signInAddressChanged($person);
 
-        $this->assertSame([[$chat->recordId, $account, TiedBy::Match]], $this->tiesOf($person));
+        $this->assertSame([], $this->tiesOf($person));
+        $this->assertSame(0, (new UntiedChatAccount)->newQuery()->where('person_id', $person->id)->where('provider_id', $chat->recordId)->count(), 'Nothing is recorded as untied by hand.');
+    }
+
+    public function test_the_runs_share_their_calls_between_two_transports_by_taking_turns_at_the_head(): void
+    {
+        $first = $this->finder();
+        $second = $this->finder();
+        $this->settings->set(ChatAccountMatches::PER_RUN_SETTING, 1);
+        $people = [$this->knownPerson(), $this->knownPerson(), $this->knownPerson()];
+        foreach ($people as $person) {
+            $this->accountFor($person);
+        }
+        $this->forgetEarlierTurns($first);
+        $this->forgetEarlierTurns($second);
+
+        $this->dailyRun();
+        $this->dailyRun();
+
+        $tiedAt = [];
+        foreach ($people as $person) {
+            foreach ($this->tiesOf($person) as [$recordId]) {
+                $tiedAt[$recordId] = true;
+            }
+        }
+        $this->assertArrayHasKey((int) $first->recordId, $tiedAt, 'Each transport led a run.');
+        $this->assertArrayHasKey((int) $second->recordId, $tiedAt, 'Each transport led a run.');
+        $this->assertCount(2, $this->outbox->lookups, 'One call a run, the setting\'s number.');
+    }
+
+    public function test_a_run_asks_nobody_while_another_holds_the_run_s_lock_and_the_next_asks_once_it_is_let_go(): void
+    {
+        $chat = $this->finder();
+        $this->settings->set(ChatAccountMatches::PER_RUN_SETTING, 5);
+        $person = $this->knownPerson();
+        $account = $this->accountFor($person);
+        $this->forgetEarlierTurns($chat);
+        config(['database.connections.anotherRun' => config('database.connections.'.config('database.default'))]);
+        $another = DB::connection('anotherRun');
+        $another->select('SELECT pg_advisory_lock(hashtextextended(?, 0))', [ChatAccountMatches::RUN_LOCK]);
+
+        $this->dailyRun();
+
+        $this->assertSame([], $this->outbox->lookups, 'A second run at once asks nobody.');
+        $another->select('SELECT pg_advisory_unlock(hashtextextended(?, 0))', [ChatAccountMatches::RUN_LOCK]);
+        $another->disconnect();
+        $this->dailyRun();
+        $this->dailyRun();
+        $this->assertSame([[$chat->recordId, $account, TiedBy::Match]], $this->tiesOf($person), 'A run lets its lock go when it ends.');
+    }
+
+    public function test_a_run_stops_calling_once_its_time_is_up_and_the_next_run_goes_on(): void
+    {
+        $chat = $this->finder();
+        $this->settings->set(ChatAccountMatches::PER_RUN_SETTING, 5);
+        $people = [$this->knownPerson(), $this->knownPerson(), $this->knownPerson()];
+        foreach ($people as $person) {
+            $this->accountFor($person);
+        }
+        $this->forgetEarlierTurns($chat);
+        $this->outbox->lookups = [];
+        $clock = new MovingClock(new \DateTimeImmutable);
+        $this->app->instance(ClockInterface::class, $clock);
+        $this->outbox->onLookup = static function () use ($clock): void {
+            $clock->advance(ChatAccountMatches::MOST_RUN_SECONDS);
+        };
+
+        $this->dailyRun();
+
+        $this->assertCount(1, $this->outbox->lookups, 'A lookup that takes the run\'s whole time ends the run.');
+        $this->dailyRun();
+        $this->assertCount(2, $this->outbox->lookups);
+        $this->assertNotSame($this->outbox->lookups[0], $this->outbox->lookups[1], 'The next run goes on from where the last stopped.');
+    }
+
+    public function test_the_number_a_run_asks_about_has_a_ceiling_under_the_chat_service_s_rate(): void
+    {
+        $checks = $this->app->make(SettingChecks::class);
+
+        $this->assertNull($checks->problem(ChatAccountMatches::PER_RUN_SETTING, ChatAccountMatches::MOST_PER_RUN));
+        $this->assertNotNull($checks->problem(ChatAccountMatches::PER_RUN_SETTING, ChatAccountMatches::MOST_PER_RUN + 1));
+        $this->assertNotNull($checks->problem(ChatAccountMatches::PER_RUN_SETTING, 0));
+        $this->assertLessThan(50, ChatAccountMatches::MOST_PER_RUN, 'Under the fifty lookups a minute the chat service documents.');
     }
 
     public function test_an_address_more_than_one_account_has_ties_nothing(): void
@@ -359,6 +496,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
     private function forgetEarlierTurns(InstalledProvider $chat): void
     {
         $this->app->make(Repository::class)->forget('notifications.chatAccountMatches.before.'.$chat->recordId);
+        $this->app->make(Repository::class)->forget('notifications.chatAccountMatches.ledBy');
     }
 
     /**
@@ -411,7 +549,29 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
     }
 
     /**
-     * Run the daily job, as the scheduler does.
+     * Run the part's listener for a changed sign-in address of the person's, and say whether its job failed
+     * so it is tried again.
+     *
+     * @param  Person  $person  The person.
+     * @param  ?SignInAddressChange  $change  The change the hook names; none when null.
+     */
+    private function jobFails(Person $person, ?SignInAddressChange $change = null): bool
+    {
+        try {
+            $this->signInAddressChanged($person, $change);
+        } catch (\RuntimeException $failed) {
+            if (str_starts_with($failed::class, 'PHPUnit\\')) {
+                throw $failed;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Run the job, as the scheduler does.
      */
     private function dailyRun(): void
     {

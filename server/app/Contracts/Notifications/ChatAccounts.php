@@ -9,6 +9,7 @@ use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
 use App\Support\Integrations\InstalledProvider;
+use App\Support\Notifications\ChatAccountTie;
 use App\Support\Refusal;
 
 /**
@@ -29,23 +30,44 @@ interface ChatAccounts
 
     /**
      * Tie the person to their account at a chat transport, in place of the one tied there before. A match
-     * never replaces a tie made by hand or by an import, which is answered as it stands; an import's tie
-     * takes the account from another person who holds it only by a match (R243).
+     * never replaces a tie made by hand or by an import, and an import's tie never replaces one made by
+     * hand: that tie is answered as it stands. An import's tie takes the account from another person who
+     * holds it only by a match (R243), and the answer says so.
      *
      * @param  Person  $person  The person.
      * @param  InstalledProvider  $provider  The transport.
      * @param  string  $account  The transport's own id for the account.
      * @param  TiedBy  $tiedBy  How it was found.
-     * @return ChatAccount|Refusal A refusal with code `notFound` for a provider that is not a chat
-     *                             transport the system can use; `chatAccountTaken` when another person
-     *                             holds the account there, which does not say who (R78);
-     *                             `chatTransportWindingDown` for a transport being wound down, closing
-     *                             or history only, or off after it was in use, which takes no new tie
-     *                             (INT-15, R212).
+     * @return ChatAccountTie|Refusal The person's tie there now, and whether it was taken from another
+     *                                person's match. A refusal with code `notFound` for a provider that is not a chat
+     *                                transport the system can use; `chatAccountTaken` when another person
+     *                                holds the account there, which does not say who (R78);
+     *                                `chatTransportWindingDown` for a transport being wound down, closing
+     *                                or history only, or off after it was in use, which takes no new tie
+     *                                (INT-15, R212).
      *
      * @throws RecordGone When the person was merged into another meanwhile.
      */
-    public function tie(Person $person, InstalledProvider $provider, string $account, TiedBy $tiedBy): ChatAccount|Refusal;
+    public function tie(Person $person, InstalledProvider $provider, string $account, TiedBy $tiedBy): ChatAccountTie|Refusal;
+
+    /**
+     * Whether an admin untied the account from the person by hand at a transport, so that nothing but a
+     * tie by hand ties it to them again.
+     *
+     * @param  Person  $person  The person.
+     * @param  int  $providerRecordId  The transport's row key.
+     * @param  string  $account  The account.
+     */
+    public function wasUntiedByHand(Person $person, int $providerRecordId, string $account): bool;
+
+    /**
+     * Untie the person's matches at every transport, as when the address they were found by changes; a
+     * tie by hand or by an import stays, and nothing is recorded as untied by hand.
+     *
+     * @param  Person  $person  The person.
+     * @return int How many matches were untied.
+     */
+    public function untieMatches(Person $person): int;
 
     /**
      * Untie the person's account at a transport by hand: the match by email never ties that account to

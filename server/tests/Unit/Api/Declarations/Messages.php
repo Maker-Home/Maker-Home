@@ -22,7 +22,7 @@ final class Messages
             'scopes' => ['everything'],
             'ownRecords' => false,
             'idempotencyKey' => false,
-            'refusals' => ['unknownReference'],
+            'refusals' => ['unknownReference', 'wordingDropsParameter'],
         ],
         'listChatTransports' => [
             'permission' => 'messages.chatAccount.tie',

@@ -13,15 +13,18 @@
  * cache store, which every server process shares, from before the session is read until after it is
  * written. So what the pages keep in the session for one use (a proof for a change, a set-up waiting,
  * new recovery codes, a passkey's challenge, a sign-in in progress) is used once, however many presses
- * arrive together. The lock outlasts the longest a request may run, the web server's limit of sixty
- * seconds (dev/site.conf, production/site.conf.template) and a margin, so a request is never answered
- * while the one before it still runs; a request waits for it no longer than the lock lasts, and is
- * then told to try again (App\Http\Middleware\SignInPages\AnswerAsPage).
+ * arrive together. The lock outlasts the longest a request may run, so a request is never answered
+ * while the one before it still runs: PHP-FPM ends a request at its terminate time (dev/phpFpm.conf,
+ * the web server's limit of sixty seconds), but looks for one past it only once in each third of that
+ * time, so a request can run for four thirds of it; the lock lasts that and a margin. A request waits
+ * for it no longer than the lock lasts, and is then told to try again
+ * (App\Http\Middleware\SignInPages\AnswerAsPage).
  */
 
 declare(strict_types=1);
 
-$webServerLimitSeconds = 60;
+$terminateSeconds = 60;
+$longestRequestSeconds = $terminateSeconds + intdiv($terminateSeconds, 3);
 
 return [
     'driver' => env('MH_SESSION_DRIVER', 'database'),
@@ -42,6 +45,6 @@ return [
     'partitioned' => false,
     'block' => true,
     'block_store' => null,
-    'block_lock_seconds' => $webServerLimitSeconds + 10,
+    'block_lock_seconds' => $longestRequestSeconds + 10,
     'block_wait_seconds' => 20,
 ];

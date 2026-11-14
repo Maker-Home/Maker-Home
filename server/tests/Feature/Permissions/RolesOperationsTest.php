@@ -59,7 +59,14 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->give($holder, $working);
         $this->give($this->person(), $this->role(['events' => 'manage']));
 
-        $items = (array) $this->callOperation('GET', '/api/v1/permissions/members.person.list/holders?limit=200', headers: $as)->assertStatus(200)->json('items');
+        // Every page: every system admin other tests left holds the permission too.
+        $items = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/permissions/members.person.list/holders?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $items = [...$items, ...(array) $page->json('items')];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
 
         $mine = array_values(array_filter($items, static fn (array $item): bool => $item['person']['id'] === $holder->public_id));
         $this->assertCount(1, $mine);

@@ -8,6 +8,7 @@ use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignInPages\BreachedPasswords;
+use App\Contracts\SignInPages\RecoveryStamps;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Models\SignInPages\Password;
@@ -27,7 +28,10 @@ use Illuminate\Database\ConnectionInterface;
  * of character; one that is too long to be a password is refused too, and so is one chosen that is
  * known to have been breached ({@see BreachedPasswords}), which is asked only of a password chosen,
  * never of one typed to sign in. A password checked and found
- * right whose hash the hasher's parameters have since outgrown is hashed again.
+ * right whose hash the hasher's parameters have since outgrown is hashed again, which is not setting it:
+ * when a password was last set (`updated_at`) is what a browser is known by ({@see RecoveryStamps}), and
+ * only a person sets one. A password can be forgotten, so that it signs nobody in until a new one is set
+ * from an emailed link.
  *
  * The least length is asked again at every check, for the person as they are now (R99): a right
  * password shorter than it is answered {@see PasswordCheck::TooShort}, which signs nobody in and proves
@@ -88,7 +92,7 @@ final readonly class Passwords
             return PasswordCheck::TooShort;
         }
         if ($this->hasher->needsRehash($stored->hash)) {
-            $this->set($person, $password);
+            $this->rehash($stored, $password);
         }
 
         return PasswordCheck::Right;
@@ -161,6 +165,42 @@ final readonly class Passwords
     public function suggestedLength(Person $person): ?int
     {
         return $this->leastLength($person) < self::SUGGESTED_LENGTH ? self::SUGGESTED_LENGTH : null;
+    }
+
+    /**
+     * Forget the person's password, so that nothing typed signs them in or proves them until a new one is
+     * set from an emailed link: what an undo of a moved sign-in address does to the password whoever
+     * moved it may have chosen (MEM-21, R241). In the caller's transaction, through the audit path.
+     *
+     * @param  Person  $person  The person.
+     * @return bool Whether there was one.
+     */
+    public function forget(Person $person): bool
+    {
+        return $this->database->transaction(static function () use ($person): bool {
+            $stored = Password::query()->where('person_id', $person->id)->lockForUpdate()->first();
+            $stored?->delete();
+
+            return $stored !== null;
+        });
+    }
+
+    /**
+     * Hash a right password again under the hasher's present parameters, leaving when it was set as it
+     * was.
+     *
+     * @param  Password  $stored  The stored password, just checked.
+     * @param  string  $password  The password, found right.
+     */
+    private function rehash(Password $stored, #[\SensitiveParameter] string $password): void
+    {
+        $hash = $this->hasher->make($password);
+        $this->database->transaction(static function () use ($stored, $hash): void {
+            $stored->hash = $hash;
+            $stored->timestamps = false;
+            $stored->save();
+            $stored->timestamps = true;
+        });
     }
 
     /**

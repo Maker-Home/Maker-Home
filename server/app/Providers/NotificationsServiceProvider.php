@@ -76,7 +76,7 @@ use Illuminate\Support\ServiceProvider;
  * `notificationKey` resolved and described, the part's references to people moved by a merge, and,
  * once every part has booted, the part's listener registered for every hook a notification names, and
  * the one that sends a bounced notice on the next channel, and the one that finds a person's chat accounts
- * by a new sign-in address, beside the daily run that finds those of people who have none
+ * by a new sign-in address, beside the run every ten minutes that finds those of people who have none
  * ({@see ChatAccountMatches}). Each queued job a worker starts tells
  * {@see QueuedJobTries} whether it has a try left, so a message it cannot hand over is given up on its
  * last try.
@@ -116,7 +116,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->make(SettingChecks::class)->add(NotificationSettings::EMAIL_TRANSPORT, fn (string|int|bool|array $value): ?string => NotificationSettings::emailTransportProblem($value)
             ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email) : null));
         $settings->declare(ChatAccountMatches::declaration());
-        $this->app->make(SettingChecks::class)->add(ChatAccountMatches::PER_RUN_SETTING, SettingChecks::atLeast(1));
+        $this->app->make(SettingChecks::class)->add(ChatAccountMatches::PER_RUN_SETTING, SettingChecks::between(1, ChatAccountMatches::MOST_PER_RUN));
         $this->app->make(SchedulableJobs::class)->register(MatchChatAccounts::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(MatchChatAccounts::class)->name(MatchChatAccounts::key())->everyTenMinutes();

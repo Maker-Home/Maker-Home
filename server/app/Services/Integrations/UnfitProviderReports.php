@@ -10,6 +10,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Queues\Facts\SystemFaults;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Integrations\InstalledProvider;
+use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\Query\Builder;
 use Psr\Log\LoggerInterface;
@@ -75,6 +76,7 @@ final readonly class UnfitProviderReports
                 SystemFaults::SHOWN_AS => SystemFaults::SHOWN_AS_UNFIT_PROVIDER,
                 self::PROVIDER => $provider->name(),
                 self::REASON => $reason,
+                AlertHandler::ABOUT => 'provider '.$provider->name(),
             ]);
         });
     }

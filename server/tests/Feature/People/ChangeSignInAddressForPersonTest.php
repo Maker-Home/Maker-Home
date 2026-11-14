@@ -110,6 +110,22 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $this->assertSame(1, $this->stored(SignInAddressCheck::class)->where('person_id', $person->id)->count());
     }
 
+    public function test_a_system_admin_naming_their_own_record_is_refused_and_no_check_is_kept(): void
+    {
+        $admin = $this->admin();
+        $this->give($admin, $this->role([], [Permission::MembersSignInAddressChangeForAnother]));
+        $this->asSomeone(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($admin, 'own-'.$this->unknownId().'@example.org'));
+        $body = ['newAddress' => 'mine-'.$this->unknownId().'@example.org', 'idKindSeen' => 'Passport'];
+
+        $this->callOperation('POST', $this->path($admin), $body, $this->signedIn($admin))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+
+        $this->assertSame(0, $this->stored(SignInAddressCheck::class)->where('person_id', $admin->id)->count());
+        $this->assertSame([], $this->confirmations->asked);
+        $refused = $this->asSomeone(fn (): mixed => $this->app->make(SignInAddresses::class)->recordIdSeen($admin, 'Passport', $admin, $body['newAddress'], true));
+        $this->assertInstanceOf(Refusal::class, $refused, 'The rule is the service\'s, whoever calls it.');
+        $this->assertSame('ownRecord', $refused->code->value);
+    }
+
     public function test_it_needs_the_permission_and_a_fresh_proof_and_another_person_s_id_answers_as_a_missing_one(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());

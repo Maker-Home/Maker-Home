@@ -7,6 +7,7 @@
  */
 
 declare(strict_types=1);
+use App\Support\Database\RequestWaits;
 
 return [
     'default' => 'pgsql',
@@ -30,6 +31,9 @@ return [
             // Every session reads and writes moments in UTC, whatever the server's own zone is.
             'timezone' => 'UTC',
             'sslmode' => 'prefer',
+            // Under the web server a statement, and a wait for a lock, end inside the web server's limit,
+            // so PHP-FPM never ends a request held on the database and logs its query string (LOG-3).
+            'server_options' => RequestWaits::serverOptions(PHP_SAPI),
         ],
     ],
     'migrations' => [

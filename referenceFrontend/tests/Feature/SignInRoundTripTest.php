@@ -215,7 +215,7 @@ final class SignInRoundTripTest extends TestCase
     public function test_on_the_connectors_listener_every_address_the_frontend_makes_is_https(): void
     {
         Http::fake([self::TOKEN_ADDRESS => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue']), 'https://api.mh.test/api/v1/*' => Http::response(['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]], 403)]);
-        $connector = ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:'];
+        $connector = ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:', 'HTTP_X_FORWARDED_PROTO' => 'https'];
 
         $start = $this->call('GET', '/signIn', ['returnTo' => '/portal'], server: $connector);
         $query = $this->queryOf((string) $start->headers->get('Location'));
@@ -228,6 +228,17 @@ final class SignInRoundTripTest extends TestCase
         $this->assertStringContainsString('action="https://localhost/signOut"', $portal);
         $this->assertStringContainsString('href="https://localhost/portal"', $portal);
         $this->assertStringNotContainsString('http://localhost', $portal);
+    }
+
+    public function test_on_the_connectors_listener_a_page_the_front_reached_over_plain_http_is_sent_to_https_before_anything_runs(): void
+    {
+        Http::fake();
+
+        $start = $this->call('GET', '/signIn', ['returnTo' => '/portal'], server: ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:', 'HTTP_X_FORWARDED_PROTO' => 'http']);
+
+        $this->assertSame(308, $start->getStatusCode());
+        $this->assertSame('https://localhost/signIn?returnTo=%2Fportal', $start->headers->get('Location'));
+        Http::assertNothingSent();
     }
 
     public function test_the_next_request_of_one_browser_reads_the_renewed_token_and_sends_the_renewal_value_once(): void

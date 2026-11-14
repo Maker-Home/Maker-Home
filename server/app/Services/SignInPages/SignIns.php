@@ -38,7 +38,8 @@ use Psr\Clock\ClockInterface;
  * starts the session. The browser then goes back where it was sent from, which is the authorization
  * address when a client sent it, or else to the security page; but a person who holds a role and has
  * no second factor is led first to set one up, since the role's powers are live only with one (SEC-2),
- * and the address they were sent from is kept for the browser's next sign-in step.
+ * and the address they were sent from is kept by the step for that set-up's end, for that sign-in
+ * session and a few minutes.
  */
 final readonly class SignIns
 {
@@ -89,8 +90,11 @@ final readonly class SignIns
             return $step;
         }
         SignInInProgress::forget($request->session());
-        $this->database->transaction(function () use ($request, $person, $factor): void {
-            $this->signIn($request, $this->sessions->start($person, $factor, $this->deviceOf($request), AddressFacts::of($request)->callerAddress()));
+        $session = $this->database->transaction(function () use ($request, $person, $factor): SignInSession {
+            $session = $this->sessions->start($person, $factor, $this->deviceOf($request), AddressFacts::of($request)->callerAddress());
+            $this->signIn($request, $session);
+
+            return $session;
         });
         $next = $this->returnAddress($request);
         $setUp = $this->secondFactor->forSetUp($person);
@@ -98,7 +102,7 @@ final readonly class SignIns
             return $next;
         }
         if ($next !== SignInPagesAddresses::SECURITY) {
-            $request->session()->put(self::INTENDED, $next);
+            $this->secondFactor->keepSetUpReturn($session, $next);
         }
 
         return $setUp;

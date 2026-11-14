@@ -170,7 +170,7 @@ final class RateLimitsTest extends RateLimitsTestCase
         $this->settings->set(RateLimitSettings::FRONT_ADDRESS_HEADER, 'X-Test-Front');
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::PublicReading), 1);
         [$one, $two] = [$this->ownAddress(), $this->ownAddress()];
-        $this->withServerVariables(['REMOTE_ADDR' => 'unix:', 'MH_LISTENER' => 'connector']);
+        $this->withServerVariables(['REMOTE_ADDR' => 'unix:', 'MH_LISTENER' => 'connector', 'HTTP_X_FORWARDED_PROTO' => 'https']);
 
         $this->callOperation('GET', '/api/v1/sampleStatus', headers: ['X-Test-Front' => $one])->assertStatus(200);
         $this->callOperation('GET', '/api/v1/sampleStatus', headers: ['X-Test-Front' => $two])->assertStatus(200);
@@ -209,7 +209,7 @@ final class RateLimitsTest extends RateLimitsTestCase
         $this->permissions->hold($adminId, Permission::SystemAddressBlock);
         $blocked = $this->ownAddress();
         $this->callOperation('POST', '/api/v1/blockedAddresses', ['range' => $blocked, 'reason' => 'Abuse.'], $as)->assertStatus(201);
-        $this->withServerVariables(['REMOTE_ADDR' => 'unix:', 'MH_LISTENER' => 'connector']);
+        $this->withServerVariables(['REMOTE_ADDR' => 'unix:', 'MH_LISTENER' => 'connector', 'HTTP_X_FORWARDED_PROTO' => 'https']);
 
         $this->callOperation('GET', '/api/v1/sampleStatus', headers: ['X-Test-Front' => $blocked])->assertStatus(403)->assertJsonPath('error.code', 'addressBlocked');
         $this->callOperation('GET', '/api/v1/sampleStatus', headers: ['X-Test-Front' => $this->ownAddress()])->assertStatus(200);

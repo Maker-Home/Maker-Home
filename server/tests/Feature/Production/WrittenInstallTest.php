@@ -95,14 +95,66 @@ final class WrittenInstallTest extends TestCase
                 $this->assertStringContainsString('$uri', $format, "{$file}: the format {$name} records the path.");
             }
             $declared = array_column($formats, 1);
-            preg_match_all('/^\s*access_log\s+([^;]+);/m', $site, $logs);
-            $this->assertNotSame([], $logs[1], "{$file} names its request log.");
-            foreach ($logs[1] as $log) {
-                $words = preg_split('/\s+/', trim($log)) ?: [];
-                $this->assertTrue($words === ['off'] || in_array($words[1] ?? '', $declared, true), "{$file}: `access_log {$log}` writes in a format of nginx's own, which names the whole request.");
+            $blocks = self::serverBlocks($site);
+            $this->assertGreaterThanOrEqual(3, count($blocks), "{$file} has its server blocks.");
+            foreach ($blocks as $index => $block) {
+                preg_match_all('/^\s*access_log\s+([^;]+);/m', $block, $logs);
+                $this->assertNotSame([], $logs[1], "{$file}: server block {$index} names no request log, so it would write the image's own, which names the whole request.");
+                foreach ($logs[1] as $log) {
+                    $words = preg_split('/\s+/', trim($log)) ?: [];
+                    $this->assertTrue($words === ['off'] || in_array($words[1] ?? '', $declared, true), "{$file}: `access_log {$log}` writes in a format of nginx's own, which names the whole request.");
+                }
             }
             $this->assertStringNotContainsString('map $uri', $site, "{$file}: no path is masked, since no path carries a secret.");
         }
+    }
+
+    public function test_a_block_with_no_request_log_of_its_own_is_found(): void
+    {
+        $blocks = self::serverBlocks("log_format makerHome '\$uri';\nserver {\n    listen 80;\n    access_log /dev/stdout makerHome;\n    location / {\n        return 404;\n    }\n}\nserver {\n    listen 8080;\n    location / {\n        return 404;\n    }\n}\n");
+
+        $this->assertCount(2, $blocks);
+        $this->assertStringContainsString('access_log', $blocks[0]);
+        $this->assertStringNotContainsString('access_log', $blocks[1], 'The second block is read apart, so its missing log is seen.');
+    }
+
+    public function test_the_install_has_the_front_turn_plain_http_away_and_checks_that_it_does(): void
+    {
+        $readme = self::readme();
+
+        $this->assertMatchesRegularExpression('/### 10\. The tunnel\n\n[^\n]*have the front itself turn every request over plain HTTP to both names into a redirect to HTTPS[^\n]*it is required/', $readme);
+        $this->assertMatchesRegularExpression('/^\| Plain HTTP is turned away \| [^\n]*redirect[^\n]*308[^\n]*\|$/m', $readme, 'The checks see the redirect, from the front and from the apps.');
+        $this->assertStringContainsString('`frontSchemeHeader`', $readme);
+        $this->assertStringContainsString('`MH_FRONT_SCHEME_HEADER`', $readme);
+    }
+
+    /**
+     * Each `server { ... }` block of a site file, its braces matched, in the file's order.
+     *
+     * @param  string  $site  The site file.
+     * @return list<string>
+     */
+    private static function serverBlocks(string $site): array
+    {
+        $blocks = [];
+        $offset = 0;
+        while (preg_match('/^server\s*\{/m', $site, $found, PREG_OFFSET_CAPTURE, $offset) === 1) {
+            $start = $found[0][1];
+            $depth = 0;
+            $end = strlen($site);
+            for ($at = $start; $at < strlen($site); $at++) {
+                if ($site[$at] === '{') {
+                    $depth++;
+                } elseif ($site[$at] === '}' && --$depth === 0) {
+                    $end = $at + 1;
+                    break;
+                }
+            }
+            $blocks[] = substr($site, $start, $end - $start);
+            $offset = $end;
+        }
+
+        return $blocks;
     }
 
     /**

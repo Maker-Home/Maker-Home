@@ -91,6 +91,9 @@ enum WorkingTable: string
     // The payment reports part.
     case UnmatchedPaymentReports = 'unmatched_payment_reports';
 
+    // The queues part.
+    case QueueItemsCounted = 'queue_items_counted';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -153,6 +156,8 @@ enum WorkingTable: string
             self::ShadowCharges => 'What would have been charged on a day for what the import source bills, while nothing is charged (MIG-15).',
             // The payment reports part.
             self::UnmatchedPaymentReports => 'A payment company\'s report that matched no charge yet, in the system\'s terms and never the call\'s body (INT-16).',
+            // The queues part.
+            self::QueueItemsCounted => 'Which items of a queue a place was told of by a line that counted them, or that were waiting when it began to be posted each item, so none is posted twice or never (QUE-4).',
         };
     }
 

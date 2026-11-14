@@ -133,6 +133,28 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'security.roleGiven')->count());
     }
 
+    public function test_a_board_notice_reworded_without_a_value_its_default_names_is_refused_and_one_that_keeps_them_is_taken(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesNotificationManage]);
+        $path = '/api/v1/notifications/board.systemAdminMade';
+
+        foreach (['Hello {name}.', 'Hello {name}. {person} was made a system admin of {organization}.'] as $saysNothing) {
+            $refused = $this->callOperation('PATCH', $path, ['wording' => [['channel' => 'chatDirectMessage', 'subject' => null, 'body' => $saysNothing]]], $as);
+            $refused->assertStatus(422)->assertJsonPath('error.code', 'wordingDropsParameter')->assertJsonStructure(['error' => ['fields' => ['wording.0.body']]]);
+            $this->assertAnswersAsDeclared($refused);
+        }
+        $this->assertSame(0, DB::table('notification_wordings')->where('notification_key', 'board.systemAdminMade')->count());
+        $kept = 'At {when}, {person} was given {record}, and is now a system admin of {organization}. Hello {name}.';
+        $this->callOperation('PATCH', $path, ['wording' => [['channel' => 'chatDirectMessage', 'subject' => null, 'body' => $kept]]], $as)->assertStatus(200);
+        $this->assertSame(1, DB::table('notification_wordings')->where('notification_key', 'board.systemAdminMade')->count());
+
+        $default = 'Hello {name}. {person} was given the role {record}, which makes them a system admin of {organization}, at {when}.';
+        $this->callOperation('PATCH', $path, ['wording' => [['channel' => 'chatDirectMessage', 'subject' => null, 'body' => $default]]], $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', ['wording' => [['channel' => 'chatDirectMessage', 'subject' => null, 'body' => 'A role ended.']]], $as)->assertStatus(200);
+        $this->callOperation('PATCH', '/api/v1/notifications/security.roleEnded', ['wording' => [['channel' => 'chatDirectMessage', 'subject' => null, 'body' => 'Hello {name}. A role you held in {organization} ended at {when}.']]], $as)->assertStatus(200);
+        $this->assertSame(0, DB::table('notification_wordings')->whereIn('notification_key', ['board.systemAdminMade', 'security.roleEnded'])->count(), 'A notice the person it is about receives may say less.');
+    }
+
     public function test_a_notification_to_a_shared_place_takes_places_at_a_transport_that_posts_to_one(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesNotificationManage]);

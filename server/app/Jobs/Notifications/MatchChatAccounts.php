@@ -21,8 +21,10 @@ use Psr\Log\LoggerInterface;
  * turn, with what one run does not reach carried to the next ({@see ChatAccountMatches}). It decides
  * nothing derived: a tie is a contact point, which an admin can also make by hand. Safe to run twice: an
  * account tied is not asked about again. The notifications part's service provider schedules it every
- * ten minutes; it takes no parameters, so a person may also schedule it. It is not a queued job: the
- * scheduler runs it in the tick, and the bound on a run keeps that short.
+ * ten minutes; it takes no parameters, so a person may also schedule it, or run it by hand. It is not a
+ * queued job: the scheduler runs it in the tick, and the bounds on a run's calls and its time keep that
+ * short. A run started while another is at work, by the schedule, a person's row or by hand, finds the
+ * first's lock and asks nobody.
  */
 final readonly class MatchChatAccounts implements SchedulableJob
 {
@@ -96,6 +98,9 @@ final readonly class MatchChatAccounts implements SchedulableJob
      */
     private static function match(ChatAccountMatches $matches, LoggerInterface $log): void
     {
-        $log->info('People asked about at the chat transports that find accounts', ['people' => $matches->matchSome()]);
+        $asked = $matches->matchSome();
+        if ($asked !== null) {
+            $log->info('People asked about at the chat transports that find accounts', ['people' => $asked]);
+        }
     }
 }

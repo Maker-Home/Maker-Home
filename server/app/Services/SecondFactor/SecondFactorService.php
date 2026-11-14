@@ -231,14 +231,18 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  string  $code  The code the app shows now.
      * @param  ?SignInSession  $provenIn  The browser's sign-in session it is set up in, where the code is
      *                                    recorded as proven in the same transaction; none from a fixture.
+     * @param  ?bool  $hadSecondFactor  Whether the person had a second factor when the set-up began, its
+     *                                  proof given then; null where no proof was asked, from a fixture.
      * @return FactorSetUp|Refusal A refusal with code `malformed` naming `name` for an empty or too long
      *                             name, `secret` for one this server would not have made, or `code` for
      *                             a wrong code or one used already; `overLimit`, with the time left,
-     *                             while a wait runs after too many wrong answers.
+     *                             while a wait runs after too many wrong answers; `freshProofNeeded` for a
+     *                             set-up begun with no second factor, on the password alone, when the
+     *                             person has one now, read under their lock (SEC-59).
      *
      * @throws \LogicException When a transaction is open.
      */
-    public function setUpAuthenticator(Person $person, string $name, #[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $code, ?SignInSession $provenIn = null): FactorSetUp|Refusal
+    public function setUpAuthenticator(Person $person, string $name, #[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $code, ?SignInSession $provenIn = null, ?bool $hadSecondFactor = null): FactorSetUp|Refusal
     {
         $name = trim($name);
         if ($name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH) {
@@ -257,8 +261,11 @@ final readonly class SecondFactorService implements SecondFactorStates
         }
         $this->wrong->right($guess);
 
-        return $this->database->transaction(function () use ($person, $name, $secret, $provenIn): FactorSetUp {
+        return $this->database->transaction(function () use ($person, $name, $secret, $provenIn, $hadSecondFactor): FactorSetUp|Refusal {
             $this->lock($person->id);
+            if ($hadSecondFactor === false && $this->isSetUp($person)) {
+                return self::proofNoLongerCounts();
+            }
             $authenticator = new Authenticator([
                 'person_id' => $person->id,
                 'name' => $name,
@@ -293,14 +300,18 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  string  $answer  The browser's public-key credential, as JSON.
      * @param  ?SignInSession  $provenIn  The browser's sign-in session it is registered in, where the key is
      *                                    recorded as proven in the same transaction; none from a fixture.
+     * @param  ?bool  $hadSecondFactor  Whether the person had a second factor when the registration began,
+     *                                  its proof given then; null where no proof was asked, from a fixture.
      * @return FactorSetUp|Refusal A refusal with code `malformed` naming `name` for an empty or too long
      *                             name, or `passkey` for options this server did not give, used already or
      *                             past their time or begun for another person, an answer that does
-     *                             not verify, or a credential registered already.
+     *                             not verify, or a credential registered already; `freshProofNeeded` for
+     *                             a registration begun with no second factor, on the password alone, when
+     *                             the person has one now, read under their lock (SEC-59).
      *
      * @throws \LogicException When a transaction is open, since the options' use is claimed before it.
      */
-    public function registerPasskey(Person $person, string $name, string $ceremony, string $answer, ?SignInSession $provenIn = null): FactorSetUp|Refusal
+    public function registerPasskey(Person $person, string $name, string $ceremony, string $answer, ?SignInSession $provenIn = null, ?bool $hadSecondFactor = null): FactorSetUp|Refusal
     {
         $name = trim($name);
         if ($name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH) {
@@ -312,8 +323,11 @@ final readonly class SecondFactorService implements SecondFactorStates
             return self::wrongAnswer('passkey', 'That did not work. Try registering the passkey again.');
         }
         try {
-            return $this->database->transaction(function () use ($person, $name, $credential, $options, $provenIn): FactorSetUp {
+            return $this->database->transaction(function () use ($person, $name, $credential, $options, $provenIn, $hadSecondFactor): FactorSetUp|Refusal {
                 $this->lock($person->id);
+                if ($hadSecondFactor === false && $this->isSetUp($person)) {
+                    return self::proofNoLongerCounts();
+                }
                 $passkey = ($this->storePasskey)($this->ownerOf($person), $name, $credential, $options);
                 if (! $passkey instanceof Passkey) {
                     throw new \LogicException('The passkeys library stores a passkey as this part\'s own model.');
@@ -616,6 +630,19 @@ final readonly class SecondFactorService implements SecondFactorStates
     public function deletePasskeyOf(Person $person, Passkey $passkey): void
     {
         ($this->deletePasskey)($this->ownerOf($person), $passkey);
+    }
+
+    /**
+     * The refusal of a set-up begun on the password alone, for a person who has a second factor now: the
+     * proof it began with no longer counts, and the second factor is given first.
+     */
+    private static function proofNoLongerCounts(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::FreshProofNeeded,
+            'You have a second factor now. Give it first, then set this one up again.',
+            'The set-up began on a password alone, and the person has set up a second factor since.',
+        );
     }
 
     /**

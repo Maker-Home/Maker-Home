@@ -46,6 +46,7 @@ final readonly class Person implements PersonRecordAnswer
      * @param  ?Suspension  $suspension  The suspension that holds now.
      * @param  \DateTimeInterface  $createdAt  When the record was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     * @param  list<UntiedChatAccount>  $untiedChatAccounts  The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
@@ -69,6 +70,7 @@ final readonly class Person implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Admin)] public ?Suspension $suspension,
         #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $updatedAt,
+        #[Visibility(VisibilityClass::Messages)] public array $untiedChatAccounts,
     ) {}
 
     /**
@@ -102,6 +104,7 @@ final readonly class Person implements PersonRecordAnswer
             Suspension::of($view->suspension, $view->suspendedById),
             $person->created_at,
             $person->updated_at,
+            array_map(UntiedChatAccount::of(...), $view->untiedChatAccounts),
         );
     }
 

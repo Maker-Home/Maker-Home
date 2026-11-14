@@ -22,6 +22,10 @@ use Illuminate\Database\ConnectionInterface;
  * a row over the default its part declares for each channel an admin changed, and the places a
  * notification to a shared place is posted to. Wording set back to the default leaves no row, so a
  * later change to the default reaches it.
+ *
+ * A notice the system sends to a starting role, the board's among them, oversees the people who may
+ * change its wording, so a wording of it keeps every parameter its default for that channel names: it
+ * can be put in other words and never made to say nothing of the act (D127, NTF-5).
  */
 final readonly class NotificationWordings
 {
@@ -93,8 +97,9 @@ final readonly class NotificationWordings
      *                      with a subject its channel does not take (no subject or a blank one on email,
      *                      one on chat, one naming a secret value),
      *                      and for a shared place given to a notification that tells people (SLK-9);
-     *                      `unknownReference` for a place at a provider that is not a transport able to
-     *                      post to one.
+     *                      `wordingDropsParameter` for wording of a notice to a starting role that leaves
+     *                      out a parameter its default on that channel names; `unknownReference` for a
+     *                      place at a provider that is not a transport able to post to one.
      */
     public function change(NotificationEntry $entry, ?array $wordings, ?array $places): true|Refusal
     {
@@ -117,6 +122,16 @@ final readonly class NotificationWordings
         }
         if ($problems !== []) {
             return StandardRefusals::malformed($problems);
+        }
+        $dropped = [];
+        foreach ($wordings ?? [] as $index => $wording) {
+            $missing = $entry->startingRoleKeys === [] ? [] : array_values(array_diff($entry->defaultWording($wording->channel)->parameters(), $wording->parameters()));
+            if ($missing !== []) {
+                $dropped["wording.{$index}.body"] = 'A notice to a starting role keeps every value its default names: '.implode(', ', $missing).'.';
+            }
+        }
+        if ($dropped !== []) {
+            return new Refusal(RefusalCode::WordingDropsParameter, 'This notice tells an act that oversees the people who may word it, so its wording keeps every value it names.', 'A wording of a notice to a starting role names every parameter its default on that channel names.', $dropped);
         }
         $placeRows = [];
         foreach ($places ?? [] as $index => $place) {

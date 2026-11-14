@@ -8,15 +8,26 @@ use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\SignInPages\LinkKind;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
+use App\Models\People\SignInAddressCheck;
+use App\Models\SecondFactor\Authenticator;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\SecondFactor\SecondFactorService;
+use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAddressUndos;
+use App\Services\SignInPages\SignInLinks;
+use App\Support\Refusal;
+use App\Support\SignInPages\IssuedLink;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
+use Illuminate\Session\ArraySessionHandler;
+use Illuminate\Session\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use PragmaRX\Google2FA\Google2FA;
 
 /**
  * The undo of a person's own change of sign-in address (docs/design.md MEM-21, SEC-21, R95): the change
@@ -187,7 +198,8 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->assertSame('/signIn/addressUndone', $this->pathOf($this->browse('POST', '/signIn/undoAddress')));
         $this->assertSame($old, $this->addressOf($person), 'The first undo puts the first address back.');
         $this->assertSame([], $this->openSessionsOf($person));
-        $this->assertNull($this->app->make(SignInAddressUndos::class)->ownChangeRefusal($person), 'An undo has no undo, so nothing waits after it.');
+        $afterUndo = $this->app->make(SignInAddressUndos::class)->ownChangeRefusal($person);
+        $this->assertSame(RefusalCode::UndoPending, $afterUndo?->code, 'After an undo the person\'s own change waits the undo\'s time too.');
     }
 
     public function test_once_the_undos_time_ends_the_person_may_change_the_address_again_and_an_admin_may_at_any_time(): void
@@ -199,6 +211,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $given = 'given-'.Str::lower(Str::random(10)).'@example.org';
         DB::transaction(function () use ($person, $given): void {
             $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', $this->people->person(), $given, false);
+            $this->assertInstanceOf(SignInAddressCheck::class, $check);
             $this->app->make(SignInAddressConfirmations::class)->ask($person, $given, $check);
         });
         $this->workQueue();
@@ -240,6 +253,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         $new = 'given-'.Str::lower(Str::random(10)).'@example.org';
         DB::transaction(function () use ($person, $new): void {
             $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', $this->people->person(), $new, false);
+            $this->assertInstanceOf(SignInAddressCheck::class, $check);
             $this->app->make(SignInAddressConfirmations::class)->ask($person, $new, $check);
         });
         $this->workQueue();
@@ -248,6 +262,64 @@ final class UndoAddressTest extends SignInPagesTestCase
 
         $this->assertSame($new, $this->addressOf($person));
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::UNDO_LINK, $old));
+    }
+
+    public function test_an_undo_forgets_the_password_and_removes_a_second_factor_added_since_the_change_but_not_one_from_before(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $old = $this->addressOf($person);
+        $factors = $this->app->make(SecondFactorService::class);
+        $codes = new Google2FA;
+        $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Before', $first = $factors->newAuthenticator($person)->secret, $codes->getCurrentOtp($first)));
+        $this->travel(1)->minutes();
+        $addresses = $this->app->make(SignInAddresses::class);
+        DB::transaction(fn (): mixed => $addresses->changeOwn($person, 'mover-'.Str::lower(Str::random(10)).'@example.org'));
+        $change = $addresses->latestChangeEndingSessions($person);
+        $this->assertNotNull($change);
+        $this->travel(1)->minutes();
+        $this->givePassword($person, 'the password the mover chose');
+        $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Added', $added = $factors->newAuthenticator($person)->secret, $codes->getCurrentOtp($added)));
+        $issued = DB::transaction(fn (): IssuedLink => $this->app->make(SignInLinks::class)->issue($person, LinkKind::UndoSignInAddress, change: $change));
+
+        $this->assertTrue($this->app->make(SignInAddressUndos::class)->undo($issued->link, new Store('signIn', new ArraySessionHandler(10))));
+
+        $this->assertSame($old, $this->addressOf($person));
+        $this->assertSame(['Before'], array_map(static fn (Authenticator $app): string => $app->name, $factors->authenticatorsOf($person)), 'The factor added since the change is removed, the one from before stays.');
+        $this->assertFalse($this->app->make(Passwords::class)->has($person), 'The stored password is forgotten.');
+        $this->assertSame('/signIn', $this->pathOf($this->signInWithPassword($old, 'the password the mover chose')), 'The mover\'s password signs nobody in.');
+        $this->assertSame([], $this->openSessionsOf($person));
+        $this->assertSame(RefusalCode::UndoPending, $this->app->make(SignInAddressUndos::class)->ownChangeRefusal($person)?->code, 'An own change waits the undo\'s time after it.');
+        $this->travel($this->settings->integer(SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS) + 1)->seconds();
+        $this->assertNull($this->app->make(SignInAddressUndos::class)->ownChangeRefusal($person));
+    }
+
+    public function test_a_confirming_link_made_after_the_first_change_is_refused_at_its_press_while_the_undo_can_be_pressed(): void
+    {
+        [$person, , $new] = $this->movedByThemselves();
+        $session = $this->openSessionsOf($person)[0];
+        $further = 'further-'.Str::lower(Str::random(10)).'@example.org';
+        $issued = DB::transaction(fn (): IssuedLink => $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignInAddress, newAddress: $further, session: $session));
+
+        $this->assertFalse($this->app->make(SignInAddressConfirmations::class)->confirm($issued->link));
+
+        $this->assertSame($new, $this->addressOf($person), 'The address is unchanged.');
+        $this->assertNull((new SignInLink)->newQuery()->whereKey($issued->link->id)->firstOrFail()->used_at, 'The link is still unused.');
+    }
+
+    public function test_an_own_change_waits_for_the_undo_links_own_end_when_the_undos_time_is_lowered_after_the_change(): void
+    {
+        [$person, $old] = $this->movedByThemselves();
+        $undoLink = (new SignInLink)->newQuery()->where('person_id', $person->id)->where('kind', LinkKind::UndoSignInAddress->value)->firstOrFail();
+        $this->assertNotSame('', $this->linkSentTo(SignInPagesNotices::UNDO_LINK, $old));
+        $this->settings->set(SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS, 600);
+        $undos = $this->app->make(SignInAddressUndos::class);
+
+        $this->travel(601)->seconds();
+        $this->assertNotNull($undos->ownChangeRefusal($person), 'The undo link still works, so a further change still waits.');
+
+        $this->travelTo($undoLink->expires_at->addSecond());
+        $this->assertNull($undos->ownChangeRefusal($person), 'Once the link has run out it may be changed again.');
     }
 
     /**

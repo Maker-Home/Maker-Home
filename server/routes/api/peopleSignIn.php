@@ -30,7 +30,7 @@ Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPe
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RoleHolder, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::RoleHolder, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(202),
 ]);

@@ -22,6 +22,7 @@ final class SupportTest extends TestCase
             'client_secret' => 'clientSecret',
             'source_url' => 'https://source.example/code',
             'front_address_header' => 'X-Front',
+            'front_scheme_header' => 'X-Front-Scheme',
         ]);
 
         $this->assertSame('https://api.example', $wiring->apiUrl());
@@ -31,6 +32,7 @@ final class SupportTest extends TestCase
         $this->assertSame('clientSecret', $wiring->clientSecret());
         $this->assertSame('https://source.example/code', $wiring->sourceUrl());
         $this->assertSame('X-Front', $wiring->frontAddressHeader);
+        $this->assertSame('X-Front-Scheme', $wiring->frontSchemeHeader());
     }
 
     public function test_a_missing_value_stops_the_first_use_naming_the_variable(): void
@@ -38,6 +40,7 @@ final class SupportTest extends TestCase
         $wiring = FrontendWiring::fromConfiguration(['api_url' => 42]);
 
         $this->assertSame('', $wiring->frontAddressHeader);
+        $this->assertSame('X-Forwarded-Proto', $wiring->frontSchemeHeader(), 'With no header named, the usual one: a request on the connector is never taken for HTTPS on nothing.');
         foreach ([
             'MH_API_URL' => $wiring->apiUrl(...),
             'MH_SIGN_IN_URL' => $wiring->signInUrl(...),

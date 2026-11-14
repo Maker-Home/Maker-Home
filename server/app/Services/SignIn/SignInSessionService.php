@@ -18,6 +18,7 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Database\RuntimeEnvironment;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SignIn\SignInSettings;
@@ -66,6 +67,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  CursorPager  $pager  Pages the list.
      * @param  SignInAddresses  $addresses  The person's latest change of sign-in address.
      * @param  SampleAdmin  $sampleAdmin  Whether a development sign-in starts the timers here.
+     * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine or a test run, where role powers may be lapsed by hand.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -76,6 +78,7 @@ final readonly class SignInSessionService implements SignInSessions
         private CursorPager $pager,
         private SignInAddresses $addresses,
         private SampleAdmin $sampleAdmin,
+        private RuntimeEnvironment $environment,
     ) {}
 
     /**
@@ -327,13 +330,18 @@ final readonly class SignInSessionService implements SignInSessions
 
     /**
      * Lapse a person's role powers now in every live browser's session of theirs, keeping when each was
-     * last used.
+     * last used. It refuses by itself outside a developer's machine and a test run, whoever calls it.
      *
      * @param  Person  $person  The person.
+     *
+     * @throws \LogicException Outside a developer's machine and a test run, with nothing changed.
      */
     #[\Override]
     public function lapseRolePowersOf(Person $person): int
     {
+        if (! $this->environment->isDevelopment()) {
+            throw new \LogicException('Role powers are lapsed by hand only on a developer\'s machine or in a test run.');
+        }
         $now = $this->now();
         $lapsed = 0;
         foreach ($this->openSessionsOf($person)->where('kind', SignInSessionKind::Browser->value)->orderBy('id')->get() as $session) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\RandomSource;
+use App\Contracts\SignInPages\RecoveryStamps;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\Request;
 
@@ -18,6 +19,12 @@ use Illuminate\Http\Request;
  * value, which a known browser's counts are kept under. Both are kept across signing out, which gives
  * the browser a new session id, so signing out never starts a known browser's counts afresh; they go
  * when the browser's session does.
+ *
+ * A fingerprint is of the address ({@see AddressFingerprints}) with what taking the account back
+ * changes ({@see RecoveryStamps}): when the person's password was last set and their latest change of
+ * sign-in address. So a new password, or an undo of a moved address, makes a stranger of every browser
+ * that signed in before it, an intruder's among them; the browser that made the change is noted again
+ * as it makes it.
  */
 final readonly class KnownBrowsers
 {
@@ -35,8 +42,14 @@ final readonly class KnownBrowsers
 
     /**
      * @param  RandomSource  $random  A browser's mark.
+     * @param  AddressFingerprints  $fingerprints  The one form an address is noted by.
+     * @param  RecoveryStamps  $stamps  What taking the account back changes.
      */
-    public function __construct(private RandomSource $random) {}
+    public function __construct(
+        private RandomSource $random,
+        private AddressFingerprints $fingerprints,
+        private RecoveryStamps $stamps,
+    ) {}
 
     /**
      * Whether the browser has signed in with an address.
@@ -46,7 +59,7 @@ final readonly class KnownBrowsers
      */
     public function hasSignedInAs(Request $request, string $address): bool
     {
-        return $request->hasSession() && in_array(self::fingerprint($address), $this->kept($request->session()), true);
+        return $request->hasSession() && in_array($this->fingerprint($address), $this->kept($request->session()), true);
     }
 
     /**
@@ -58,8 +71,9 @@ final readonly class KnownBrowsers
      */
     public function remember(Session $session, string $address): void
     {
-        $kept = array_values(array_diff($this->kept($session), [self::fingerprint($address)]));
-        $kept[] = self::fingerprint($address);
+        $fingerprint = $this->fingerprint($address);
+        $kept = array_values(array_diff($this->kept($session), [$fingerprint]));
+        $kept[] = $fingerprint;
         $session->put(self::SESSION_KEY, array_slice($kept, -self::MOST));
         $this->markOf($session);
     }
@@ -120,12 +134,12 @@ final readonly class KnownBrowsers
     }
 
     /**
-     * The fingerprint of an address, ignoring case.
+     * The fingerprint of an address as its person's account stands now.
      *
      * @param  string  $address  The address.
      */
-    private static function fingerprint(string $address): string
+    private function fingerprint(string $address): string
     {
-        return hash('sha256', 'signedInAs:'.mb_strtolower(trim($address)));
+        return hash('sha256', 'signedInAs:'.$this->fingerprints->of($address)."\n".$this->stamps->stampFor($address));
     }
 }

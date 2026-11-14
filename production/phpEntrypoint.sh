@@ -15,7 +15,11 @@
 # by opening /proc/self/fd/2 again (the image's error_log), which the pipe's owner alone may do: so the
 # two streams are given to the account before root is dropped, as the official images' entrypoints do,
 # and the service's log still reaches the container's log, the host's journal. Where a stream is not one
-# that can change hands, nothing opens it again by name, so a refusal there is said and let pass.
+# that can change hands the chown is refused, which is said and let pass for every service but one that
+# opens a stream by name for its work: the scheduler appends each minute's run to /proc/1/fd/2
+# (--run-output-file), and where the account cannot, no run starts, the nightly backup among them. So a
+# file a command is to append its runs to is tried as the account, after root is dropped, and a service
+# that cannot write it stops at start, saying why, where it would otherwise stay up running nothing.
 # Development: dev/phpEntrypoint.sh, which opens the storage folder to every account instead.
 set -euo pipefail
 
@@ -43,5 +47,17 @@ chown -R "$owner" "$storage"
 chmod 0700 "$storage"
 
 chown --dereference "$owner" "/proc/$$/fd/1" "/proc/$$/fd/2" || true
+
+for argument in "$@"; do
+    case "$argument" in
+        --run-output-file=*)
+            runOutput="${argument#--run-output-file=}"
+            if ! setpriv --reuid="${owner%%:*}" --regid="${owner##*:}" --clear-groups sh -c ': >> "$1"' sh "$runOutput"; then
+                echo "The account $owner cannot append to $runOutput, where each of this service's runs writes its output, so no run could start; the container's standard error could not be given to it. Nothing was started." >&2
+                exit 1
+            fi
+            ;;
+    esac
+done
 
 exec setpriv --reuid="${owner%%:*}" --regid="${owner##*:}" --clear-groups env HOME=/tmp "$@"

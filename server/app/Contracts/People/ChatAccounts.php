@@ -6,6 +6,7 @@ namespace App\Contracts\People;
 
 use App\Models\People\Person;
 use App\Support\People\ReachablePoint;
+use App\Support\People\UntiedChatAccountView;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -22,6 +23,15 @@ interface ChatAccounts
      * @return list<ReachablePoint>
      */
     public function of(Person $person): array;
+
+    /**
+     * The accounts an admin untied from the person by hand, oldest first, which the match by email never
+     * ties to them again.
+     *
+     * @param  Person  $person  The person.
+     * @return list<UntiedChatAccountView>
+     */
+    public function untiedOf(Person $person): array;
 
     /**
      * A query of the row keys of the people who have a chat account, for a list to keep to them or leave

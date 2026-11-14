@@ -30,6 +30,24 @@ final class RateLimitSettings
      */
     public const string DEFAULT_FRONT_ADDRESS_HEADER = '';
 
+    /**
+     * The header the front states the scheme a browser reached it by in, read only on the connector's
+     * listener (SEC-18): a request it does not state came over HTTPS is sent to the https address.
+     */
+    public const string FRONT_SCHEME_HEADER = 'frontSchemeHeader';
+
+    /**
+     * The front's scheme header until the setting is changed: the one most fronts state the scheme in. Unlike
+     * the address, a scheme a caller forges through a front that passes the header on unchanged deceives
+     * nobody but that caller, about their own request; a front that states nothing has every request sent
+     * to the https address, which it states nothing about either, so the mistake is a loop a person sees
+     * and never a page served over plain HTTP.
+     */
+    public const string DEFAULT_FRONT_SCHEME_HEADER = 'X-Forwarded-Proto';
+
+    /** The longest name a header of the front is given. */
+    private const int HEADER_NAME_MAX_LENGTH = 100;
+
     /** How many refused credentials one address may send a minute (SEC-7, SEC-28). */
     public const string BAD_CREDENTIAL_PER_MINUTE = 'rateLimitBadCredentialPerMinute';
 
@@ -88,6 +106,18 @@ final class RateLimitSettings
         };
     }
 
+    /**
+     * The check of the front's scheme header: a header's name, never empty, since without one no request
+     * on the connector's listener could be told to have come over HTTPS.
+     *
+     * @return \Closure(string|int|bool|array<array-key, mixed>): ?string
+     */
+    public static function frontSchemeHeaderCheck(): \Closure
+    {
+        return static fn (string|int|bool|array $value): ?string => is_string($value) && strlen($value) <= self::HEADER_NAME_MAX_LENGTH && preg_match('/^[A-Za-z0-9-]+\z/', $value) === 1
+            ? null : 'This is the name of the header the front states the scheme in, such as '.self::DEFAULT_FRONT_SCHEME_HEADER.': letters, digits and dashes, at most '.self::HEADER_NAME_MAX_LENGTH.'.';
+    }
+
     /** The highest count of one window a kind may be set to reach the queue at: higher would silence it. */
     public const int MOST_ALERT_AT = 1000;
 
@@ -139,6 +169,7 @@ final class RateLimitSettings
     {
         $declarations = [
             new SettingDeclaration(self::FRONT_ADDRESS_HEADER, SettingType::Text, self::DEFAULT_FRONT_ADDRESS_HEADER),
+            new SettingDeclaration(self::FRONT_SCHEME_HEADER, SettingType::Text, self::DEFAULT_FRONT_SCHEME_HEADER),
             new SettingDeclaration(self::SECURITY_EVENT_KEEP_DAYS, SettingType::Integer, self::DEFAULT_SECURITY_EVENT_KEEP_DAYS),
             new SettingDeclaration(self::BAD_CREDENTIAL_PER_MINUTE, SettingType::Integer, self::DEFAULT_BAD_CREDENTIAL_PER_MINUTE),
             new SettingDeclaration(self::SECURITY_ALERT_HOURS, SettingType::Integer, self::DEFAULT_SECURITY_ALERT_HOURS),

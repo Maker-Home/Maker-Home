@@ -73,6 +73,22 @@ final class OwnProviderCacheTest extends TestCase
         $this->assertSame([true, false, false, true, true], [$first, $again, $afterRollback, $other, $runOut]);
     }
 
+    public function test_the_claims_the_container_makes_on_the_database_store_stand_through_a_rollback_of_the_request_s_transaction(): void
+    {
+        config(['cache.default' => 'database']);
+        $this->app->forgetInstance(ProviderClaims::class);
+        $claims = $this->app->make(ProviderClaims::class);
+        $key = 'wiring-'.bin2hex(random_bytes(6));
+
+        DB::beginTransaction();
+        $first = $claims->claim($key, 60);
+        $again = $claims->claim($key, 60);
+        DB::rollBack();
+        $afterRollback = $claims->claim($key, 60);
+
+        $this->assertSame([true, false, false], [$first, $again, $afterRollback], 'A claim is written on a connection of its own, which the rollback does not reach.');
+    }
+
     public function test_a_time_out_of_range_is_the_provider_s_nonsense(): void
     {
         $this->expectException(ProviderNonsense::class);

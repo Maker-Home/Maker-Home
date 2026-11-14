@@ -37,12 +37,14 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->signed($provider, ['record' => 'r1', 'id' => 'genuine'])->assertStatus(204);
         DB::table('jobs')->where('payload', 'like', '%'.$provider->id->value.'%')->delete();
         $this->pushJob($provider->id->value, 'r1');
+        // Taken before the work, so a second that turns over while it runs is not counted against it.
+        $before = now()->getTimestamp();
 
         $this->workCalls($provider->id);
         $first = $this->rows($provider)[0];
         $later = DB::table('jobs')->where('payload', 'like', '%'.$provider->id->value.'%')->value('available_at');
         $this->assertSame(['waiting', 1], [$first->state, (int) $first->attempts], 'A call whose sender could not be asked goes on waiting.');
-        $this->assertGreaterThanOrEqual(now()->getTimestamp() + IncomingWebhookWorker::ASK_BACK_DELAYS_SECONDS[0], (int) $later, 'It is asked again later.');
+        $this->assertGreaterThanOrEqual($before + IncomingWebhookWorker::ASK_BACK_DELAYS_SECONDS[0], (int) $later, 'It is asked again later.');
         for ($try = 2; $try <= IncomingWebhookWorker::ASK_BACK_TRIES; $try++) {
             $this->workCalls($provider->id);
         }

@@ -13,6 +13,7 @@ use App\Enums\Notifications\MessageState;
 use App\Models\Notifications\Message;
 use App\Notifications\Notifications\CatalogueNotification;
 use App\Services\JobQueue\QueuePayloads;
+use App\Services\Queues\Facts\SystemFaults;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
@@ -54,8 +55,10 @@ use Psr\Log\LoggerInterface;
  * posts are, is never given up by its age: it waits for that sender's next run. A test send, and a link
  * asked for on the sign-in pages, which is worth nothing by the time a retry comes, are marked failed at
  * once. A link that works for days (an undo, the confirming of an address for messages) is tried again
- * instead (R249): since its secret is in the message alone, the message is marked failed and the job
- * that sends it is tried again, and makes a new link.
+ * instead (R249), when the transport cannot take it now and when no transport carries its channel alike:
+ * since its secret is in the message alone, the message is marked failed and the job that sends it is
+ * tried again, and makes a new link. Such a link given up on its last try is logged as an error, so an
+ * alert says that its owner was never told.
  */
 final readonly class MessageDelivery
 {
@@ -169,7 +172,12 @@ final readonly class MessageDelivery
         $handed = $this->transports->for($channel, $destination);
         if ($handed === null) {
             $this->records->markFailed($message, null);
-            $this->log->warning('No transport carries the message', $context);
+            if ($this->triedAgain($message, $notification)) {
+                $this->log->warning('No transport carries a link now; the link is never handed over, and the job that sends it makes a new one when it is tried again', $context);
+
+                throw new MessageNotYetSent('No transport carries the message now.');
+            }
+            $this->logFailed('No transport carries the message', $context, $notification, true);
             $this->fallBack($channel, $recipient, $notification);
 
             return;
@@ -196,7 +204,7 @@ final readonly class MessageDelivery
                 throw new MessageNotYetSent('A transport could not take the message now.');
             }
             $this->records->markFailed($message, $recordId);
-            $this->log->warning('A transport refused the message', $context);
+            $this->logFailed('A transport refused the message', $context, $notification, $sent->code === RefusalCode::Unavailable);
             $this->fallBack($channel, $recipient, $notification);
 
             return;
@@ -241,6 +249,37 @@ final readonly class MessageDelivery
     }
 
     /**
+     * Whether a link that works for days, which no transport carries now, is left for its job to try
+     * again: not a test send, and not given up.
+     *
+     * @param  Message  $message  The message, waiting.
+     * @param  CatalogueNotification  $notification  The notification.
+     */
+    private function triedAgain(Message $message, CatalogueNotification $notification): bool
+    {
+        return $notification->entry->lastingLink && ! $notification->isTest && ! $this->givenUp($message, $notification->entry);
+    }
+
+    /**
+     * Log a message marked failed for good: an error for a link that works for days given up after its
+     * tries, whose owner is then never told; a warning for any other.
+     *
+     * @param  string  $what  What happened.
+     * @param  array<string, string>  $context  The message's context.
+     * @param  CatalogueNotification  $notification  The notification.
+     * @param  bool  $couldNotTake  Whether it failed because nothing could take it now, and not because a transport refused the recipient.
+     */
+    private function logFailed(string $what, array $context, CatalogueNotification $notification, bool $couldNotTake): void
+    {
+        if ($couldNotTake && $notification->entry->lastingLink && ! $notification->isTest) {
+            $this->log->error($what.'; a link that works for days was given up and never handed over', [...$context, AlertHandler::ABOUT => 'notification '.$notification->entry->key]);
+
+            return;
+        }
+        $this->log->warning($what, $context);
+    }
+
+    /**
      * Whether a message that cannot be handed over now fails at once: a link a person asked for that is
      * worth nothing by the time a retry comes. A link that works for days is tried again.
      *
@@ -267,10 +306,13 @@ final readonly class MessageDelivery
             }
             if ($recipient->place !== null) {
                 // An admin channel's post that is not sent is lost for good, and nothing else says so there.
+                // A post its sender hands over on a schedule, as a queue's are, is no item of the system
+                // faults queue: posting it there would be refused at the same place and log again.
                 $this->log->error('A post to a shared place failed and is not sent again', [
                     'notificationKey' => $notification->entry->key,
                     'channel' => $failed->value,
                     AlertHandler::ABOUT => 'notification '.$notification->entry->key,
+                    ...($notification->entry->handedAgainOnSchedule ? [SystemFaults::NOT_AN_ITEM => true] : []),
                 ]);
 
                 return;

@@ -23,7 +23,8 @@ use Psr\Log\LoggerInterface;
  * with the time left to wait or the words that say to use a link, the same for an address on file and
  * one that is not (R202, R240). A
  * right password, and a right one that is too short, are taken back off the count. A wrong one is recorded: a warning in the log naming the person's id where
- * the address named one and the fingerprint of the address, never the address or the password; and a
+ * the address named one and the keyed fingerprint of the address ({@see AddressFingerprints}), never the
+ * address or the password; and a
  * security event of its own kind against the caller's address, and another against the fingerprint of the
  * address it was typed for, so the watch alerts on many guesses from one source and on many sources guessing
  * at one account alike. The same work is
@@ -43,12 +44,14 @@ final readonly class PasswordProofs
      * @param  WrongPasswords  $wrongPasswords  Counts and slows guesses at one address.
      * @param  SecurityEvents  $events  Counts a wrong password against the caller's address and the address typed.
      * @param  LoggerInterface  $log  Where a wrong password is logged.
+     * @param  AddressFingerprints  $fingerprints  The one form an address is named by.
      */
     public function __construct(
         private Passwords $passwords,
         private WrongPasswords $wrongPasswords,
         private SecurityEvents $events,
         private LoggerInterface $log,
+        private AddressFingerprints $fingerprints,
     ) {}
 
     /**
@@ -72,7 +75,7 @@ final readonly class PasswordProofs
 
             return $checked;
         }
-        $fingerprint = hash('sha256', mb_strtolower(trim($countedAs)));
+        $fingerprint = $this->fingerprints->of($countedAs);
         $this->log->warning('Wrong password on a sign-in page', [
             'personId' => $person?->public_id,
             'addressFingerprint' => $fingerprint,

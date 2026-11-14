@@ -31,4 +31,14 @@ interface PersonRelationships
      * @return list<Relationship>
      */
     public function between(PublicId $callerPersonId, Person $subject): array;
+
+    /**
+     * The relationships that hold to each of many people, as {@see between()} answers for one, in a few
+     * reads however many people there are.
+     *
+     * @param  PublicId  $callerPersonId  The caller's person.
+     * @param  list<Person>  $subjects  The people the records belong to.
+     * @return array<int, list<Relationship>> By each person's row key, in the catalogue's order.
+     */
+    public function betweenMany(PublicId $callerPersonId, array $subjects): array;
 }

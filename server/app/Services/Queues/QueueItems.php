@@ -80,13 +80,13 @@ final readonly class QueueItems
      * How many items the queue has now that a caller is given.
      *
      * @param  QueueInPath  $queue  The queue.
-     * @param  ?\Closure(QueueFact): bool  $given  Which items the caller is given; null for every item.
+     * @param  ?\Closure(list<QueueFact>): list<QueueFact>  $given  Of some items, those the caller is given; null for every item.
      */
     public function count(QueueInPath $queue, ?\Closure $given = null): int
     {
         $reader = $queue->declaration->reader();
 
-        return $given === null ? $reader->count() : count(array_filter($reader->items(), $given));
+        return $given === null ? $reader->count() : count($given($reader->items()));
     }
 
     /**
@@ -126,7 +126,7 @@ final readonly class QueueItems
      * @param  QueueInPath  $queue  The queue.
      * @param  ?bool  $taken  Only items that are, or are not, taken; null for both.
      * @param  PageRequest  $page  The page asked for.
-     * @param  ?\Closure(QueueFact): bool  $given  Which items the caller is given; null for every item.
+     * @param  ?\Closure(list<QueueFact>): list<QueueFact>  $given  Of some items, those the caller is given; null for every item.
      * @return Page<QueueItemState>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function page(QueueInPath $queue, ?bool $taken, PageRequest $page, ?\Closure $given = null): Page|Refusal
@@ -144,7 +144,7 @@ final readonly class QueueItems
         } else {
             $facts = $this->facts($queue);
             if ($given !== null) {
-                $facts = array_values(array_filter($facts, $given));
+                $facts = $given($facts);
             }
             if ($after !== null) {
                 $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => self::position($fact) > $after));

@@ -7,9 +7,11 @@ namespace Tests\Unit\Http\Middleware;
 use App\Http\Middleware\CheckCallerAddress;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\MarkNoStore;
+use App\Http\Middleware\SecureOnConnector;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\RequestDeadline;
+use App\Support\FrontendWiring;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Illuminate\Events\Dispatcher;
@@ -125,5 +127,38 @@ final class MiddlewareTest extends TestCase
         $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => 'unix:', 'MH_LISTENER' => 'connector', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9']);
 
         $this->assertSame('page', $check->handle($request, static fn (): Response => new Response('page'))->getContent());
+    }
+
+    public function test_on_the_connectors_listener_a_request_the_front_reached_over_plain_http_is_sent_to_https_and_not_served(): void
+    {
+        $secure = new SecureOnConnector(FrontendWiring::fromConfiguration([]));
+        $served = false;
+        $request = Request::create('http://members.example.org/signIn/return?code=c&state=s', 'GET', [], [], [], ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:', 'HTTP_X_FORWARDED_PROTO' => 'http']);
+
+        $answer = $secure->handle($request, static function () use (&$served): Response {
+            $served = true;
+
+            return new Response('page');
+        });
+
+        $this->assertFalse($served);
+        $this->assertSame(308, $answer->getStatusCode());
+        $this->assertSame('https://members.example.org/signIn/return?code=c&state=s', $answer->headers->get('Location'));
+        $unstated = $secure->handle(Request::create('http://members.example.org/', 'GET', [], [], [], ['MH_LISTENER' => 'connector']), static fn (): Response => new Response('page'));
+        $this->assertSame(308, $unstated->getStatusCode(), 'A scheme the front does not state is not taken for HTTPS.');
+    }
+
+    public function test_on_the_connectors_listener_only_the_header_the_wiring_names_makes_a_request_secure(): void
+    {
+        $secure = new SecureOnConnector(FrontendWiring::fromConfiguration(['front_scheme_header' => 'X-Front-Scheme']));
+        $page = static fn (Request $passed): Response => new Response($passed->isSecure() ? 'secure' : 'plain');
+
+        $named = $secure->handle(Request::create('http://members.example.org/', 'GET', [], [], [], ['MH_LISTENER' => 'connector', 'HTTP_X_FRONT_SCHEME' => 'https']), $page);
+        $other = $secure->handle(Request::create('http://members.example.org/', 'GET', [], [], [], ['MH_LISTENER' => 'connector', 'HTTP_X_FORWARDED_PROTO' => 'https']), $page);
+        $direct = $secure->handle(Request::create('http://members.example.org/', 'GET', [], [], [], ['MH_LISTENER' => 'direct', 'HTTP_X_FRONT_SCHEME' => 'https']), $page);
+
+        $this->assertSame('secure', $named->getContent());
+        $this->assertSame(308, $other->getStatusCode());
+        $this->assertSame('plain', $direct->getContent(), 'On another listener no header makes a request secure.');
     }
 }

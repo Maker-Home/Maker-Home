@@ -103,6 +103,7 @@ services:
             MH_SESSION_STORE_KEY: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
             MH_SOURCE_URL: https://example.org/makerhome
             MH_FRONT_ADDRESS_HEADER: ""
+            MH_FRONT_SCHEME_HEADER: ""
             MH_LOG_WRITE: stdout
             MH_LOG_LEVEL: debug
         volumes:

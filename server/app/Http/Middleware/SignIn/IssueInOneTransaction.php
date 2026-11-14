@@ -16,6 +16,12 @@ use Symfony\Component\HttpFoundation\Response;
  * or a renewal value and the tokens issued for it commit together, and any answer but tokens issued, an
  * OAuth refusal or a server fault alike, rolls both back, so the client can present the value again.
  *
+ * The transaction is bounded by the wall clock as well as by the request's time limit, which counts no
+ * wait on the database: each statement in it, and each wait for a lock, ends after
+ * {@see DATABASE_WAIT_SECONDS}, local to the transaction, so a call stuck on the database rolls back and
+ * spends nothing long before the frontend stops waiting for its answer, and the renewal value it sent
+ * is still the one to send again.
+ *
  * What must outlast a refused call is done after the rollback, each in a transaction of its own: the
  * end of a sign-in session whose code or renewal value came back after tokens were committed for it.
  * When the library's store found the value's session over its brake, that answer replaces the library's
@@ -23,6 +29,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class IssueInOneTransaction
 {
+    /**
+     * The most one statement of the call, or one wait for a lock, may take, in seconds: well below the
+     * frontend's wait for the token address, since a call makes a handful of statements.
+     */
+    public const int DATABASE_WAIT_SECONDS = 10;
+
     /**
      * @param  ConnectionInterface  $database  The database.
      * @param  TokenAddressCall  $call  What the stores found during the call.
@@ -47,6 +59,9 @@ final readonly class IssueInOneTransaction
         $this->call->take();
         $this->database->beginTransaction();
         try {
+            foreach (['statement_timeout', 'lock_timeout'] as $setting) {
+                $this->database->select('SELECT set_config(?, ?, true)', [$setting, (self::DATABASE_WAIT_SECONDS * 1000).'ms']);
+            }
             $response = $next($request);
         } catch (\Throwable $thrown) {
             $this->database->rollBack();

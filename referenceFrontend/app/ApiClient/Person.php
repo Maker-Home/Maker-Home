@@ -35,6 +35,7 @@ final readonly class Person
      * @param  Suspension|null  $suspension  The suspension that holds now.
      * @param  \DateTimeImmutable|null  $createdAt  When the record was made.
      * @param  \DateTimeImmutable|null  $updatedAt  When it last changed.
+     * @param  list<UntiedChatAccount>|null  $untiedChatAccounts  The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages.
      */
     public function __construct(
         public string $id,
@@ -58,6 +59,7 @@ final readonly class Person
         public ?Suspension $suspension,
         public ?\DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $updatedAt,
+        public ?array $untiedChatAccounts,
     ) {}
 
     /**
@@ -91,6 +93,7 @@ final readonly class Person
             suspension: ($data['suspension'] ?? null) === null ? null : Suspension::fromArray(Decode::asObject($data['suspension'] ?? null)),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             updatedAt: ($data['updatedAt'] ?? null) === null ? null : Decode::asMoment($data['updatedAt'] ?? null),
+            untiedChatAccounts: ($data['untiedChatAccounts'] ?? null) === null ? null : array_map(static fn (mixed $item): UntiedChatAccount => UntiedChatAccount::fromArray(Decode::asObject($item)), Decode::asList($data['untiedChatAccounts'] ?? null)),
         );
     }
 
@@ -123,6 +126,7 @@ final readonly class Person
         $fields['suspension'] = $this->suspension === null ? null : $this->suspension->toArray();
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);
+        $fields['untiedChatAccounts'] = $this->untiedChatAccounts === null ? null : array_map(static fn (UntiedChatAccount $item): array => $item->toArray(), $this->untiedChatAccounts);
 
         return $fields;
     }

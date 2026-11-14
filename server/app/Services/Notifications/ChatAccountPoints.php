@@ -9,16 +9,19 @@ use App\Contracts\People\ChatAccounts;
 use App\Enums\Notifications\Channel;
 use App\Models\Integrations\ProviderRecord;
 use App\Models\Notifications\ChatAccount;
+use App\Models\Notifications\UntiedChatAccount;
 use App\Models\People\Person;
 use App\Support\People\ReachablePoint;
+use App\Support\People\UntiedChatAccountView;
 use App\Support\PublicId;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
  * People's chat accounts as the people part reads them (docs/design.md SLK-2, MSG-6): each account a way
- * to reach the person by a direct message, not working while its account is on the do-not-send list.
- * The accounts themselves are this part's, kept by the chat account service.
+ * to reach the person by a direct message, not working while its account is on the do-not-send list,
+ * and the accounts an admin untied from them by hand. The accounts themselves are this part's, kept by
+ * the chat account service.
  */
 final readonly class ChatAccountPoints implements ChatAccounts
 {
@@ -56,6 +59,33 @@ final readonly class ChatAccountPoints implements ChatAccounts
         }
 
         return $points;
+    }
+
+    /**
+     * The accounts an admin untied from the person by hand, oldest first.
+     *
+     * @param  Person  $person  The person.
+     * @return list<UntiedChatAccountView>
+     *
+     * @throws \LogicException When an untied account's transport has no public id, which only a broken row can be.
+     */
+    #[\Override]
+    public function untiedOf(Person $person): array
+    {
+        $untied = array_values(UntiedChatAccount::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
+        if ($untied === []) {
+            return [];
+        }
+        $providerIds = ProviderRecord::query()->whereKey(array_map(static fn (UntiedChatAccount $one): int => $one->provider_id, $untied))->pluck('public_id', 'id')->all();
+
+        return array_map(static function (UntiedChatAccount $one) use ($providerIds): UntiedChatAccountView {
+            $providerId = PublicId::fromText((string) ($providerIds[$one->provider_id] ?? ''));
+            if (! $providerId instanceof PublicId) {
+                throw new \LogicException('An untied chat account names its transport.');
+            }
+
+            return new UntiedChatAccountView($providerId, $one->account);
+        }, $untied);
     }
 
     /**

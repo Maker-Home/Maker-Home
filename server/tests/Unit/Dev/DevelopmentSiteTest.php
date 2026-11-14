@@ -114,7 +114,7 @@ final class DevelopmentSiteTest extends TestCase
         $this->assertStringContainsString('${address:+IPAddress:$address}', $script, 'A certificate that does not cover the address is made again.');
     }
 
-    public function test_no_production_file_names_the_variable(): void
+    public function test_no_file_of_the_production_folder_names_the_variable(): void
     {
         $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(DevelopmentFiles::root().'/production', \FilesystemIterator::SKIP_DOTS));
         $read = 0;
@@ -125,6 +125,15 @@ final class DevelopmentSiteTest extends TestCase
             $this->assertStringNotContainsString('MH_DEV_', $text, $file->getPathname().' names a variable of the development site.');
         }
         $this->assertGreaterThan(5, $read, 'The production files were read.');
+    }
+
+    public function test_the_shared_compose_file_production_runs_under_interpolates_no_variable_of_the_development_site(): void
+    {
+        $lines = array_filter(explode("\n", DevelopmentFiles::read('compose.yml')), static fn (string $line): bool => ! str_starts_with(ltrim($line), '#'));
+        // `$$` is a dollar for the container's own shell, never filled in by Docker Compose.
+        preg_match_all('/(?<!\$)\$(?!\$)\{?([A-Za-z_][A-Za-z0-9_]*)/', str_replace('$$', '', implode("\n", $lines)), $variables);
+
+        $this->assertSame(['MH_TUNNEL_TOKEN'], array_values(array_unique($variables[1])), 'compose.yml is merged into production, so it interpolates the tunnel\'s credential alone; its comments may name the rest.');
     }
 
     /**

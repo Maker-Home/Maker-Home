@@ -22,8 +22,8 @@ use Illuminate\Pagination\Cursor;
 /**
  * List the chat transports a person's account can be tied at (docs/design.md SLK-2, W-60): for a holder
  * of the permission to tie one, who need not be able to see providers. Each installed message transport
- * that carries chat and has a record, in name order, with whether it takes a new tie now. Paged by the
- * name it stopped at, sealed as every cursor is.
+ * that carries chat and has a record, in name order, with whether it takes a new tie now, which is the
+ * tie's own answer. Paged by the name it stopped at, sealed as every cursor is.
  */
 final readonly class ListChatTransports
 {
@@ -71,7 +71,7 @@ final readonly class ListChatTransports
             $provider->id,
             $provider->name(),
             $provider->state,
-            $provider->unfit === null && $this->accounts->takesTies($provider),
+            $this->accounts->takesTies($provider),
             $provider->can(MessageTransportAbility::FindsAccountByEmail),
         ), $items), $nextCursor);
     }

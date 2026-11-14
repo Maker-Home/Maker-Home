@@ -31,6 +31,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     private const array OWN_FIELDS = [
         'id', 'name', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
         'inChargeElsewhere', 'importedAt', 'dateOfBirth', 'signInAddress', 'secondFactorSetUp', 'householdId', 'suspended', 'standing',
+        'untiedChatAccounts',
     ];
 
     public function test_a_member_reads_their_own_record_with_the_fields_of_their_classes(): void

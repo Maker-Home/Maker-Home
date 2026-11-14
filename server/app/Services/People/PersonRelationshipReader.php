@@ -78,6 +78,58 @@ final readonly class PersonRelationshipReader implements PersonRelationships
     }
 
     /**
+     * The relationships that hold to each of many people, read at once: the caller, their household and
+     * the guardianships between them and the people, each once.
+     *
+     * @param  PublicId  $callerPersonId  The caller's person.
+     * @param  list<Person>  $subjects  The people the records belong to.
+     * @return array<int, list<Relationship>> By each person's row key.
+     */
+    #[\Override]
+    public function betweenMany(PublicId $callerPersonId, array $subjects): array
+    {
+        $answers = [];
+        foreach ($subjects as $subject) {
+            $answers[$subject->id] = [];
+        }
+        $caller = $subjects === [] ? null : $this->people->find($callerPersonId->value);
+        if ($caller === null) {
+            return $answers;
+        }
+        $keys = array_values(array_map(static fn (Person $subject): int => $subject->id, array_filter($subjects, static fn (Person $subject): bool => ! $subject->isMerged() && $subject->id !== $caller->id)));
+        $places = HouseholdMember::query()->whereIn('person_id', [$caller->id, ...$keys])->whereNull('last_day')->pluck('household_id', 'person_id')->all();
+        $callerPlace = $places[$caller->id] ?? null;
+        $household = $callerPlace === null ? null : Household::query()->whereKey($callerPlace)->first();
+        $guardianOf = $keys === [] ? [] : Guardianship::query()->where('guardian_person_id', $caller->id)->whereIn('person_id', $keys)->pluck('person_id')->all();
+        $childOf = $keys === [] ? [] : Guardianship::query()->where('person_id', $caller->id)->whereIn('guardian_person_id', $keys)->pluck('guardian_person_id')->all();
+        $callerAdult = $this->ages->isKnownAdult($caller);
+        $callerUnder18 = $this->ages->isKnownUnder18($caller);
+        foreach ($subjects as $subject) {
+            if ($subject->isMerged()) {
+                continue;
+            }
+            if ($subject->id === $caller->id) {
+                $answers[$subject->id] = [Relationship::Own];
+
+                continue;
+            }
+            $relationships = [];
+            if ($household !== null && ($places[$subject->id] ?? null) === $household->id) {
+                $relationships[] = $household->payer_person_id === $caller->id ? Relationship::Payer : ($callerAdult ? Relationship::HouseholdAdult : Relationship::HouseholdUnder18);
+            }
+            if ($this->ages->isKnownUnder18($subject) && in_array($subject->id, $guardianOf, true)) {
+                $relationships[] = Relationship::Guardian;
+            }
+            if ($callerUnder18 && in_array($subject->id, $childOf, true)) {
+                $relationships[] = Relationship::Child;
+            }
+            $answers[$subject->id] = $relationships;
+        }
+
+        return $answers;
+    }
+
+    /**
      * The household both people are in, if they share one.
      *
      * @param  Person  $caller  The caller's person.

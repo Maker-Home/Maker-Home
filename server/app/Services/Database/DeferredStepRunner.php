@@ -14,6 +14,7 @@ use App\Support\Database\DatabaseFailure;
 use App\Support\Database\DeferredRun;
 use App\Support\Database\DeferredStep;
 use App\Support\Database\DeferredStepRow;
+use App\Support\System\AlertHandler;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
@@ -160,7 +161,7 @@ final readonly class DeferredStepRunner
         $stepRows = array_values(array_filter($rows, static fn (DeferredStepRow $row): bool => $row->kind === DeferredStepKind::Step));
         if (count($stepRows) !== count($steps)) {
             $say("The migration {$migration} lists ".count($steps).' deferred steps and '.count($stepRows).' were recorded: an applied migration was changed. Nothing was run.');
-            $this->log->error('Deferred steps not run: the migration differs from what was recorded', ['migration' => $migration]);
+            $this->log->error('Deferred steps not run: the migration differs from what was recorded', ['migration' => $migration, AlertHandler::ABOUT => 'migration '.$migration]);
 
             return DeferredRunOutcome::Failed;
         }
@@ -199,7 +200,7 @@ final readonly class DeferredStepRunner
             $failure = $this->attempt($migration, DeferredStepKind::Step, $position, $step->perform(...));
             if ($failure !== null) {
                 $say("Step {$position} of {$migration} ({$step->description}) failed: {$failure}");
-                $this->log->error('A deferred step failed', ['migration' => $migration, 'position' => $position, 'error' => $failure]);
+                $this->log->error('A deferred step failed', ['migration' => $migration, 'position' => $position, 'error' => $failure, AlertHandler::ABOUT => 'migration '.$migration]);
 
                 return DeferredRunOutcome::Failed;
             }
@@ -212,7 +213,7 @@ final readonly class DeferredStepRunner
         });
         if ($failure !== null) {
             $say("The cleanup of {$migration} failed, and is run again with the steps: {$failure}");
-            $this->log->error('A migration cleanup failed', ['migration' => $migration, 'error' => $failure]);
+            $this->log->error('A migration cleanup failed', ['migration' => $migration, 'error' => $failure, AlertHandler::ABOUT => 'migration '.$migration]);
         } else {
             $say("The cleanup of {$migration} succeeded.");
         }

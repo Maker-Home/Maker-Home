@@ -90,6 +90,16 @@ interface SecondFactorStep
     public function forSetUp(Person $person): ?string;
 
     /**
+     * Keep where a person led to set up their first second factor goes once it is set up: the address
+     * the sign-in was on its way to, for the browser's sign-in session and a few minutes, so Done on the
+     * recovery codes of that set-up leads on there and nothing later does.
+     *
+     * @param  SignInSession  $session  The sign-in session the browser was just signed in to.
+     * @param  string  $address  An address on the sign-in pages, with its query.
+     */
+    public function keepSetUpReturn(SignInSession $session, string $address): void;
+
+    /**
      * Finish a sign-in in progress once the second factor is proven: the browser's sign-in session,
      * started with the first factor and proven with the second.
      *

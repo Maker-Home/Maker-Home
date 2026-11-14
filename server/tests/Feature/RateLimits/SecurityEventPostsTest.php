@@ -123,19 +123,13 @@ final class SecurityEventPostsTest extends QueuesTestCase
 
         $this->assertCount(QueueSettingNames::DEFAULT_POSTS_PER_RUN + 1, $texts, 'A run that comes again posts nothing more.');
         $this->assertSame('Security events: 7 more new items are waiting.', $texts[QueueSettingNames::DEFAULT_POSTS_PER_RUN]);
-        // The count's line covers what began no later than it was made, so the item after it comes later.
-        $this->travel(1)->seconds();
         $events->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:27::1');
         $this->runItemsJob();
         $this->assertCount(QueueSettingNames::DEFAULT_POSTS_PER_RUN + 2, $this->outbox->to($this->place), 'An item after them is posted as new.');
     }
 
-    public function test_with_no_places_of_its_own_the_queue_posts_each_item_to_the_alert_place(): void
+    public function test_set_to_the_alert_place_the_queue_posts_each_item_there_and_not_to_its_own_places(): void
     {
-        $queues = $this->app->make(QueueSettings::class);
-        $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents);
-        $this->assertNotNull($declaration);
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): mixed => $queues->change($queues->of($declaration), null, QueuePosting::none())));
         $alerts = $this->transport();
         $alertPlace = 'placeholderAlerts'.$this->ids->next()->value;
         $values = [];
@@ -144,6 +138,12 @@ final class SecurityEventPostsTest extends QueuesTestCase
         }
         $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ALERT_TRANSPORT => $alerts->id->value, SystemSettings::ALERT_PLACE => $alertPlace]));
         $this->app->forgetInstance(SecurityAlerts::class);
+        $this->app->forgetInstance(QueueSettings::class);
+        $this->app->forgetInstance(QueueSummaries::class);
+        $queues = $this->app->make(QueueSettings::class);
+        $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents);
+        $this->assertNotNull($declaration);
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): mixed => $queues->change($queues->of($declaration), null, new QueuePosting(PostingMode::AlertPlace, []))));
         $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:28::1');
 
         $this->runItemsJob();

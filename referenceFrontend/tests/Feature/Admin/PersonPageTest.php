@@ -149,7 +149,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page->assertSee('data-testid="chatAccount"', false)->assertSee('Sample chat: U0SAMPLE01')->assertSee('Tied by hand')->assertSee('data-bs-target="#untieChat-'.self::TRANSPORT.'"', false);
         $page->assertSee('action="http://localhost'.self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal"', false);
-        $page->assertSee('data-testid="noChatTransport"', false)->assertDontSee('Tie the account');
+        $page->assertSee('data-testid="noChatTransport"', false)->assertSee('No chat transport takes a tie now.')->assertDontSee('Tie the account');
         $this->assertCount(2, $this->api->callsTo('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT));
     }
 

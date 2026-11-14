@@ -66,6 +66,7 @@ enum RefusalCode: string
     case EndOnlyEarlier = 'endOnlyEarlier';
     case ChatTransportWindingDown = 'chatTransportWindingDown';
     case UndoPending = 'undoPending';
+    case WordingDropsParameter = 'wordingDropsParameter';
     case CheckoutPaused = 'checkoutPaused';
     case ChallengeNeeded = 'challengeNeeded';
     case PriceUnavailable = 'priceUnavailable';

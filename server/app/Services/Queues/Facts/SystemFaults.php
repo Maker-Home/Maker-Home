@@ -49,7 +49,8 @@ use Psr\Clock\ClockInterface;
  * that ended with an error, or the runner's for a job a person scheduled. A line that reports a fault
  * this queue shows by its own record names that fault, so the fault shows once: the error a provider's
  * fault logs ({@see ProviderFaults::LOGGED_FAULT_ID}), and the lines that carry {@see SHOWN_AS}, the
- * report of each failed try of a queued job among them, whose item is the job once it fails for good.
+ * report of each failed try of a queued job among them, whose item is the job once it fails for good. A
+ * line that carries {@see NOT_AN_ITEM}, a queue's own post refused, is no item at all.
  */
 final readonly class SystemFaults implements QueueReader
 {
@@ -70,6 +71,13 @@ final readonly class SystemFaults implements QueueReader
 
     /** The fault a line reports: a provider in use that does not fit, shown as its newest such line while it holds. */
     public const string SHOWN_AS_UNFIT_PROVIDER = 'unfitProvider';
+
+    /**
+     * The context field of a line at error that is no item of this queue: a queue's own post that a place
+     * refused, which, were it an item, a queue posting each item would post to the same place, be refused
+     * and log again, run after run. The alert still says it.
+     */
+    public const string NOT_AN_ITEM = 'systemFaultNotAnItem';
 
     /**
      * @param  WorkingStore  $store  Reads the working tables the faults are in.
@@ -245,7 +253,8 @@ final readonly class SystemFaults implements QueueReader
     {
         $query = $this->errors()->where('at', '>', $since->format('Y-m-d H:i:s.uP'))
             ->where('context', 'not like', '%"'.ProviderFaults::LOGGED_FAULT_ID.'":%')
-            ->where('context', 'not like', '%"'.self::SHOWN_AS.'":%');
+            ->where('context', 'not like', '%"'.self::SHOWN_AS.'":%')
+            ->where('context', 'not like', '%"'.self::NOT_AN_ITEM.'":%');
         if ($only !== null) {
             $query->where('public_id', $only);
         }

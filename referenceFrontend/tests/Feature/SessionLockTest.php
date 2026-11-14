@@ -29,7 +29,7 @@ final class SessionLockTest extends TestCase
         $this->assertIsInt($limit);
         $this->assertIsInt($lock);
         $this->assertIsInt($wait);
-        $this->assertGreaterThan($limit, $lock, 'The lock never lapses while its request still runs.');
+        $this->assertGreaterThan($limit + intdiv($limit, 3), $lock, 'The lock never lapses while its request still runs: PHP-FPM looks for a request past its terminate time, the web server\'s limit, once in each third of it.');
         $this->assertLessThanOrEqual($lock, $wait);
         $this->assertLessThan($limit, $wait, 'A request that cannot get the lock is answered before the web server cuts it off.');
     }

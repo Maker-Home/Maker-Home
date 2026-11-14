@@ -58,7 +58,7 @@ final class RateLimitsServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings, each whole number with a floor of 1 and each kind's count with the bounds that
-     * keep it alerting, resolve `blockedAddressId`, give every
+     * keep it alerting and the front's scheme header a header's name, resolve `blockedAddressId`, give every
      * class its limiter, schedule the purge of the security events, and declare their queue.
      */
     public function boot(): void
@@ -75,6 +75,7 @@ final class RateLimitsServiceProvider extends ServiceProvider
                 $checks->add($declaration->name, $alertAt[$declaration->name] ?? SettingChecks::atLeast(1));
             }
         }
+        $checks->add(RateLimitSettings::FRONT_SCHEME_HEADER, RateLimitSettings::frontSchemeHeaderCheck());
 
         $this->app->make(PathRecords::class)->register('blockedAddressId', fn (): PathRecordResolver => $this->app->make(BlockedAddressPathResolver::class));
         $this->app->make(PathRecords::class)->register('securityEventId', fn (): PathRecordResolver => $this->app->make(SecurityEventPathResolver::class));

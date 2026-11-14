@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Queues;
 
 use App\Contracts\NamedLock;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Queues\PostingMode;
@@ -20,9 +22,11 @@ use App\Support\Permissions\StartingRoles;
 use App\Support\PublicId;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
+use App\Support\Queues\QueueFact;
 use App\Support\Queues\QueueInPath;
 use App\Support\Queues\QueuePosting;
 use App\Support\Refusal;
+use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 
@@ -33,7 +37,13 @@ use Psr\Log\LoggerInterface;
  * Which roles work a queue is data on the queue, never on the role: a role says nothing about queues
  * (PRM-3). A retired role gives nothing and is not listed. A queue declared after the starting queues
  * were made has no record until a person sets something on it, and until then is given to no role and
- * posts nothing; {@see makeStarting()} makes a record for every declared queue that has none.
+ * posts as its starting mode says; {@see makeStarting()} makes a record for every declared queue that has none, the
+ * security events queue posting each item to the alert place and every other posting nothing.
+ *
+ * {@see eachItemPlaces()} is the one answer to where a queue posts each new item. A change that makes a
+ * place begin to be posted each item records the items then waiting as told there, in the change's own
+ * transaction, so the place is posted what comes after and not the whole backlog; nothing is inferred
+ * from when the queue was last changed ({@see CountedQueueItems}).
  */
 final readonly class QueueSettings
 {
@@ -50,6 +60,9 @@ final readonly class QueueSettings
      * @param  MessageTransports  $transports  The transports a shared place may be at.
      * @param  NamedLock  $locks  Keeps two processes making the starting queues apart.
      * @param  LoggerInterface  $log  Names a starting role that is not found.
+     * @param  SettingsReader  $readSettings  The alert place.
+     * @param  QueueItems  $items  The items waiting when a place begins to be posted each item.
+     * @param  CountedQueueItems  $counted  Records them as told.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -58,7 +71,39 @@ final readonly class QueueSettings
         private MessageTransports $transports,
         private NamedLock $locks,
         private LoggerInterface $log,
+        private SettingsReader $readSettings,
+        private QueueItems $items,
+        private CountedQueueItems $counted,
     ) {}
+
+    /**
+     * Where a queue posts each new item: the places set on it while it posts each item; the alert place
+     * the system settings name while it posts to the alert place; otherwise nowhere.
+     *
+     * @param  QueueInPath  $queue  The queue.
+     * @return list<SharedPlace>
+     */
+    public function eachItemPlaces(QueueInPath $queue): array
+    {
+        return match ($queue->posting->mode) {
+            PostingMode::EachItem => $queue->posting->places,
+            PostingMode::AlertPlace => $this->alertPlace(),
+            PostingMode::None, PostingMode::DailySummary => [],
+        };
+    }
+
+    /**
+     * The alert place the system settings name, while both its transport and its name are set.
+     *
+     * @return list<SharedPlace>
+     */
+    private function alertPlace(): array
+    {
+        $transport = PublicId::fromText($this->readSettings->text(SystemSettings::ALERT_TRANSPORT));
+        $place = trim($this->readSettings->text(SystemSettings::ALERT_PLACE));
+
+        return $transport instanceof PublicId && $place !== '' ? [new SharedPlace($transport, $place)] : [];
+    }
 
     /**
      * Every declared queue with what is set on it, in the catalogue's order.
@@ -81,7 +126,7 @@ final readonly class QueueSettings
     {
         $record = Queue::query()->where('queue_key', $declaration->key->value)->first();
         if ($record === null) {
-            return new QueueInPath($declaration, null, [], [], QueuePosting::none());
+            return new QueueInPath($declaration, null, [], [], new QueuePosting(self::startingMode($declaration), []));
         }
         $roles = $this->roles->inUse()
             ->whereIn('id', QueueRole::query()->where('queue_id', $record->id)->select('role_id'))
@@ -115,7 +160,7 @@ final readonly class QueueSettings
      */
     public function postingAt(int $providerRecordId): array
     {
-        $keys = Queue::query()->where('posting_mode', '!=', PostingMode::None->value)
+        $keys = Queue::query()->whereIn('posting_mode', [PostingMode::DailySummary->value, PostingMode::EachItem->value])
             ->whereIn('id', QueueSharedPlace::query()->where('provider_id', $providerRecordId)->select('queue_id'))
             ->toBase()->pluck('queue_key')->all();
         $names = [];
@@ -159,7 +204,8 @@ final readonly class QueueSettings
         }
 
         $this->database->transaction(function () use ($queue, $roleIds, $roleKeys, $posting, $placeRows): void {
-            $record = $this->recordFor($queue->declaration, $posting->mode ?? PostingMode::None);
+            $record = $this->recordFor($queue->declaration, $posting->mode ?? self::startingMode($queue->declaration));
+            $before = $this->eachItemPlaces($this->of($queue->declaration));
             if ($posting !== null && $record->posting_mode !== $posting->mode) {
                 $record->posting_mode = $posting->mode;
                 $record->save();
@@ -169,10 +215,41 @@ final readonly class QueueSettings
             }
             if ($posting !== null) {
                 $this->replacePlaces($record, $placeRows);
+                $this->countWaitingAtNewPlaces($this->of($queue->declaration), $before);
             }
         });
 
         return $this->of($queue->declaration);
+    }
+
+    /**
+     * Record the items waiting now as told at each place the queue has just begun to post each item to.
+     *
+     * @param  QueueInPath  $queue  The queue as it now is.
+     * @param  list<SharedPlace>  $before  Where it posted each item before the change.
+     */
+    private function countWaitingAtNewPlaces(QueueInPath $queue, array $before): void
+    {
+        $known = array_map(static fn (SharedPlace $place): string => $place->providerId->value."\n".$place->place, $before);
+        $origins = null;
+        foreach ($this->eachItemPlaces($queue) as $place) {
+            if (in_array($place->providerId->value."\n".$place->place, $known, true)) {
+                continue;
+            }
+            $origins ??= array_map(static fn (QueueFact $fact): string => CountedQueueItems::itemOrigin($queue->declaration->key, $fact), $this->items->facts($queue));
+            $this->counted->record($queue->declaration->key, $place, $origins, null);
+        }
+    }
+
+    /**
+     * The mode a queue's record starts with: the security events queue posts each item to the alert
+     * place, so a host installed as written hears of them (SEC-28, LOG-5); every other queue posts nothing.
+     *
+     * @param  QueueDeclaration  $declaration  The queue.
+     */
+    private static function startingMode(QueueDeclaration $declaration): PostingMode
+    {
+        return $declaration->key === QueueKey::SecurityEvents ? PostingMode::AlertPlace : PostingMode::None;
     }
 
     /**
@@ -200,7 +277,7 @@ final readonly class QueueSettings
                 if (Queue::query()->where('queue_key', $declaration->key->value)->exists()) {
                     continue;
                 }
-                $record = $this->recordFor($declaration, PostingMode::None);
+                $record = $this->recordFor($declaration, self::startingMode($declaration));
                 $this->replaceRoles($record, $this->startingRoleKeys($declaration));
                 $made++;
             }

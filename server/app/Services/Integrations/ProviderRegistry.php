@@ -313,7 +313,7 @@ final readonly class ProviderRegistry
         $context = new ProviderContext($provider->name(), $this->settings->settingsOf($provider), $this->stores->for($provider->recordId), new OwnProviderCache($this->cache, $this->after, $provider->recordId, $this->claims));
         /** @var class-string $class The manifest's class, which {@see InstalledProvider::fits()} found. */
         $class = $provider->manifest->class;
-        $this->container->when(ProviderFolders::classesOf($class))->needs(LoggerInterface::class)->give(fn (): ProviderLog => $this->log);
+        $this->container->when(ProviderFolders::classesOf($class))->needs(LoggerInterface::class)->give(fn (): ProviderLog => $this->log->for($provider->name()));
         // The container's HTTP client carries the event dispatcher, which makes any service from a class
         // name; a provider's own is made with none.
         $this->container->when(ProviderFolders::classesOf($class))->needs(Factory::class)->give(static fn (): Factory => new Factory);

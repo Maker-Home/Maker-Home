@@ -7,6 +7,7 @@ namespace App\Services\People;
 use App\Contracts\People\ChatAccounts;
 use App\Models\People\Person;
 use App\Support\People\ReachablePoint;
+use App\Support\People\UntiedChatAccountView;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 
@@ -29,6 +30,18 @@ final readonly class NoChatAccounts implements ChatAccounts
      */
     #[\Override]
     public function of(Person $person): array
+    {
+        return [];
+    }
+
+    /**
+     * None.
+     *
+     * @param  Person  $person  The person.
+     * @return list<UntiedChatAccountView>
+     */
+    #[\Override]
+    public function untiedOf(Person $person): array
     {
         return [];
     }

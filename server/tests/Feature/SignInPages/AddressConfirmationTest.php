@@ -7,6 +7,7 @@ namespace Tests\Feature\SignInPages;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Models\People\Person;
+use App\Models\People\SignInAddressCheck;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +89,7 @@ final class AddressConfirmationTest extends SignInPagesTestCase
     {
         DB::transaction(function () use ($person, $address): void {
             $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', $this->people->person(), $address, false);
+            $this->assertInstanceOf(SignInAddressCheck::class, $check);
             $this->app->make(SignInAddressConfirmations::class)->ask($person, $address, $check);
         });
     }

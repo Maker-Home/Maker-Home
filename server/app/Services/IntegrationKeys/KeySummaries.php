@@ -30,8 +30,11 @@ use Psr\Log\LoggerInterface;
  *
  * It goes at a decent hour of the organization's day ({@see SENT_FROM_HOUR}): the scheduler runs it every
  * hour, a run before that hour does nothing, and the origin of each summary is the day it is about, so
- * a later run of the same day sends nothing more and an admin a run could not reach now is handed it
- * again by the next. What was made is read from the keys; what was replaced, from the audit trail, which
+ * a later run sends nothing more and an admin a run could not reach now is handed it again by the next.
+ * Each run covers the last {@see DAYS_CAUGHT_UP} whole days, oldest first, so a day whose summary was not
+ * handed over by its end, the scheduler being down or the transport not taking it, is still told. A day
+ * runs from the start of one date of the organization's zone to the start of the next, as the zone has
+ * them, so a day whose clocks go forward at midnight starts when that zone says it does. What was made is read from the keys; what was replaced, from the audit trail, which
  * records each new secret by the field's name and never its value. A key's name is what an admin typed,
  * so an address nobody confirmed is sent a neutral word in its place (R80).
  */
@@ -42,6 +45,9 @@ final readonly class KeySummaries
 
     /** The hour of the organization's day from which the summary of the day before is sent. */
     public const int SENT_FROM_HOUR = 9;
+
+    /** How many whole days before today each run covers. */
+    public const int DAYS_CAUGHT_UP = 7;
 
     /** What a list says when it names no key. */
     public const string NONE = 'none';
@@ -91,9 +97,11 @@ final readonly class KeySummaries
     }
 
     /**
-     * Send the summary of the organization's day before to every system admin, once it is the hour.
+     * Send the summary of each of the organization's last whole days that has keys to every system admin,
+     * oldest first, once it is the hour; a day an admin was handed before is not handed again.
      *
-     * @return int How many admins were handed it; 0 before the hour and on a day with none.
+     * @return int How many summaries were handed to admins in this run, or found handed before; 0 before
+     *             the hour and when no day has any.
      */
     public function send(): int
     {
@@ -102,8 +110,24 @@ final readonly class KeySummaries
         if ($now->hour < self::SENT_FROM_HOUR) {
             return 0;
         }
-        $to = $now->startOfDay();
-        $from = $to->subDay();
+        $handed = 0;
+        for ($back = self::DAYS_CAUGHT_UP; $back >= 1; $back--) {
+            $from = $now->subDays($back)->startOfDay();
+            $handed += $this->sendDay($from, $now->subDays($back - 1)->startOfDay());
+        }
+
+        return $handed;
+    }
+
+    /**
+     * Send the summary of one day to every system admin, when it has keys.
+     *
+     * @param  CarbonImmutable  $from  The day's start, in the organization's zone.
+     * @param  CarbonImmutable  $to  The next day's start.
+     * @return int How many admins were handed it.
+     */
+    private function sendDay(CarbonImmutable $from, CarbonImmutable $to): int
+    {
         [$made, $replaced] = $this->madeAndReplaced($from, $to);
         if ($made === [] && $replaced === []) {
             return 0;

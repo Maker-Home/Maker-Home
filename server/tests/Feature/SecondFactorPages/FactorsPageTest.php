@@ -8,6 +8,7 @@ use App\Enums\Catalogue\HookName;
 use App\Models\People\Person;
 use App\Models\SecondFactor\Passkey;
 use App\Support\SecondFactor\SecondFactorSettings;
+use App\Support\SecondFactorPages\SecondPress;
 use App\Support\SecondFactorPages\WaitingSetUp;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Facades\DB;
@@ -148,6 +149,28 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
         $this->assertSame(0, $this->factors->unusedRecoveryCodes($made['person']), 'The last factor takes its recovery codes with it.');
         $this->assertSame([['personId' => $made['person']->public_id, 'factor' => 'authenticatorCode']], $this->announced(HookName::SecondFactorRemoved));
         $this->follow($removed)->assertSee('sign in with one factor');
+    }
+
+    public function test_a_removal_posted_twice_answers_the_second_press_as_the_first_and_any_other_id_is_still_not_found(): void
+    {
+        $made = $this->withAuthenticator();
+        $theirs = $this->withAuthenticator();
+        $this->signInWithCode($made);
+        $address = '/signIn/security/secondFactor/authenticators/'.$this->factors->authenticatorsOf($made['person'])[0]->public_id.'/remove';
+        $this->browse('POST', $address);
+        $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $this->nextCode($made['secret'])]);
+
+        $first = $this->browse('POST', $address);
+        $second = $this->browse('POST', $address);
+
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($first));
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($second), 'The second press goes where the first did.');
+        $this->follow($second)->assertStatus(200)->assertSee('sign in with one factor');
+        $this->assertCount(1, $this->announced(HookName::SecondFactorRemoved), 'It was removed once.');
+        $this->browse('POST', '/signIn/security/secondFactor/authenticators/'.$this->factors->authenticatorsOf($theirs['person'])[0]->public_id.'/remove', ['currentPassword' => self::PASSWORD])->assertStatus(404);
+        $this->browse('POST', '/signIn/security/secondFactor/passkeys/'.$this->factors->authenticatorsOf($theirs['person'])[0]->public_id.'/remove', ['currentPassword' => self::PASSWORD])->assertStatus(404);
+        $this->travel(SecondPress::SECONDS + 1)->seconds();
+        $this->browse('POST', $address, ['currentPassword' => self::PASSWORD])->assertStatus(404);
     }
 
     public function test_another_persons_factor_is_not_found(): void

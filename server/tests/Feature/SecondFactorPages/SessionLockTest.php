@@ -12,8 +12,9 @@ use Illuminate\Contracts\Cache\LockProvider;
 
 /**
  * One browser's requests are answered one at a time (docs/design.md R128): every request on the pages'
- * session holds a lock on its id for longer than the web server lets a request run, and waits for the
- * one before it no longer than that lock. A request that cannot take the lock in its time is told to try
+ * session holds a lock on its id for longer than PHP-FPM lets a request run, which is its terminate time
+ * and the third of it between two of its looks for a request past that time, and waits for the one
+ * before it no longer than that lock. A request that cannot take the lock in its time is told to try
  * again, and nothing is checked or counted for it.
  */
 final class SessionLockTest extends SecondFactorPagesTestCase
@@ -21,16 +22,17 @@ final class SessionLockTest extends SecondFactorPagesTestCase
     /** The web server's limit on one request, in seconds (dev/site.conf, production/site.conf.template). */
     private const int WEB_SERVER_LIMIT_SECONDS = 60;
 
-    public function test_the_pages_session_blocks_for_longer_than_a_request_may_run_and_waits_no_longer_than_its_lock(): void
+    public function test_the_pages_session_blocks_for_longer_than_php_fpm_lets_a_request_run_and_waits_no_longer_than_its_lock(): void
     {
         $config = $this->app->make('config');
         $lock = $config->get('session.block_lock_seconds');
         $wait = $config->get('session.block_wait_seconds');
+        $terminate = self::terminateSeconds();
 
         $this->assertTrue($config->get('session.block'));
         $this->assertIsInt($lock);
         $this->assertIsInt($wait);
-        $this->assertGreaterThan(self::WEB_SERVER_LIMIT_SECONDS, $lock, 'A lock never lapses while the request holding it may still run.');
+        $this->assertGreaterThan($terminate + intdiv($terminate, 3), $lock, 'A lock never lapses while the request holding it may still run: FPM looks for a request past its terminate time once in each third of it.');
         $this->assertLessThanOrEqual($lock, $wait);
         foreach (['dev/site.conf', 'production/site.conf.template'] as $site) {
             $this->assertStringContainsString('fastcgi_read_timeout '.self::WEB_SERVER_LIMIT_SECONDS.'s;', (string) file_get_contents(dirname(base_path()).'/'.$site));
@@ -39,14 +41,20 @@ final class SessionLockTest extends SecondFactorPagesTestCase
 
     public function test_php_stops_a_request_at_the_web_servers_limit_and_the_request_time_limit_stays_below_it(): void
     {
-        $pool = (string) file_get_contents(dirname(base_path()).'/dev/phpFpm.conf');
         $checks = $this->app->make(SettingChecks::class);
 
-        $this->assertSame(1, preg_match('/^request_terminate_timeout = ([0-9]+)s$/m', $pool, $terminate), 'PHP itself ends a request that runs past the web server\'s limit, waiting on the database included.');
-        $this->assertSame(self::WEB_SERVER_LIMIT_SECONDS, (int) ($terminate[1] ?? 0));
+        $this->assertSame(self::WEB_SERVER_LIMIT_SECONDS, self::terminateSeconds(), 'PHP itself ends a request that runs past the web server\'s limit, waiting on the database included.');
         $this->assertLessThan(self::WEB_SERVER_LIMIT_SECONDS, LimitRequestTime::GREATEST_SECONDS);
         $this->assertNull($checks->problem(LimitRequestTime::SETTING, LimitRequestTime::GREATEST_SECONDS));
-        $this->assertNotNull($checks->problem(LimitRequestTime::SETTING, LimitRequestTime::GREATEST_SECONDS + 1), 'A request time limit at or past the web server\'s is refused.');
+        $this->assertNotNull($checks->problem(LimitRequestTime::SETTING, LimitRequestTime::GREATEST_SECONDS + 1), 'A request time limit past its greatest is refused.');
+    }
+
+    public function test_every_php_service_runs_with_the_pool_file_the_locks_are_reckoned_from(): void
+    {
+        $image = (string) file_get_contents(dirname(base_path()).'/dev/Dockerfile');
+        $this->assertSame(1, preg_match('/^FROM \S+ AS base$(.*?)^FROM /ms', $image, $base), 'The image has a base stage, which every PHP service runs.');
+
+        $this->assertMatchesRegularExpression('#^COPY phpFpm\.conf /usr/local/etc/php-fpm\.d/zz-makerhome\.conf$#m', $base[1] ?? '', 'The base stage copies the pool file, so its terminate time is the one every PHP service keeps.');
     }
 
     public function test_at_the_authorization_address_a_request_that_waited_out_the_lock_is_told_to_try_again(): void
@@ -94,5 +102,16 @@ final class SessionLockTest extends SecondFactorPagesTestCase
         $held->release();
         $signedIn = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])]);
         $this->assertSame('/signIn/security', $this->pathOf($signedIn), 'Once the lock is free the same browser goes on, its answer not counted before.');
+    }
+
+    /**
+     * PHP-FPM's terminate time, in seconds, as the pool file every PHP service runs with sets it.
+     */
+    private static function terminateSeconds(): int
+    {
+        $pool = (string) file_get_contents(dirname(base_path()).'/dev/phpFpm.conf');
+        self::assertSame(1, preg_match('/^request_terminate_timeout = ([0-9]+)s$/m', $pool, $terminate), 'The pool file sets a terminate time.');
+
+        return (int) ($terminate[1] ?? 0);
     }
 }

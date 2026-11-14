@@ -18,7 +18,6 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\SignInPages\IssuedLink;
 use App\Support\SignInPages\SignInPagesNotices;
-use App\Support\SignInPages\SignInPagesSettings;
 use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
@@ -44,6 +43,7 @@ final readonly class LinkMessages
      * @param  SettingsReader  $settings  The organization's name and each kind's life.
      * @param  LoggerInterface  $log  The log, which never sees the link.
      * @param  PersonRecords  $people  The address a person's messages go to.
+     * @param  MessageAddressAsks  $messageAddressAsks  The day's number of asks for a link that confirms an address for messages.
      */
     public function __construct(
         private SignInLinks $links,
@@ -52,6 +52,7 @@ final readonly class LinkMessages
         private SettingsReader $settings,
         private LoggerInterface $log,
         private PersonRecords $people,
+        private MessageAddressAsks $messageAddressAsks,
     ) {}
 
     /**
@@ -118,7 +119,7 @@ final readonly class LinkMessages
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
             ['link' => $issued->address],
         ), $issued->link->public_id);
-        $this->log->info('Sign-in pages link sent', ['personId' => $person->public_id, 'linkKind' => LinkKind::UndoSignInAddress->value, 'linkId' => $issued->link->public_id]);
+        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkKind' => LinkKind::UndoSignInAddress->value, 'linkId' => $issued->link->public_id]);
     }
 
     /**
@@ -141,34 +142,38 @@ final readonly class LinkMessages
      * confirmed or removed meanwhile is sent nothing.
      *
      * @param  Person  $person  The person.
+     * @param  string  $ask  The id of the ask, the same on every try of it.
      */
-    public function sendMessageAddressWhileUnconfirmed(Person $person): void
+    public function sendMessageAddressWhileUnconfirmed(Person $person, string $ask): void
     {
         $point = $this->people->email($person);
         if ($point === null || $point->for_sign_in || $point->confirmed_at !== null) {
             return;
         }
-        $this->sendMessageAddress($person, $point->value);
+        $this->sendMessageAddress($person, $point->value, $ask);
     }
 
     /**
      * Send the link that confirms an address a person's messages go to, to that address. Its message
-     * names nobody: the address may be somebody else's (R242). Nothing is sent for an address another
-     * person signs in with (R242), nor past the day's number of such links for one person, a setting,
-     * so nobody can have the system mail address after address (SEC-14); either is logged.
+     * names nobody: the address may be somebody else's (R242). Nothing is sent past the day's number of
+     * asks for such links for one person, a setting, so nobody can have the system mail address after
+     * address (SEC-14), nor for an address another person signs in with (R242), which is asked after the
+     * ask is counted, so it costs what any other address does and the number tells nobody who is on file
+     * ({@see MessageAddressAsks}); either is logged. A try of the same ask again spends nothing more.
      *
      * @param  Person  $person  The person.
      * @param  string  $address  The address their messages go to, not yet confirmed.
+     * @param  string  $ask  The id of the ask, the same on every try of it.
      */
-    public function sendMessageAddress(Person $person, string $address): void
+    public function sendMessageAddress(Person $person, string $address, string $ask): void
     {
-        if ($this->signInAddresses->isTaken($address, $person)) {
-            $this->log->info('No link sent: another person signs in with the address', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value]);
+        if (! $this->messageAddressAsks->within($person, $ask)) {
+            $this->log->warning('No link sent: the person asked the day\'s number of links that confirm an address for messages', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value]);
 
             return;
         }
-        if ($this->links->madeInTheLastDay($person, LinkKind::MessageAddress) >= $this->settings->integer(SignInPagesSettings::MESSAGE_ADDRESS_LINKS_PER_PERSON_PER_DAY)) {
-            $this->log->warning('No link sent: the person was sent the day\'s number of links that confirm an address for messages', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value]);
+        if ($this->signInAddresses->isTaken($address, $person)) {
+            $this->log->info('No link sent: another person signs in with the address', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value]);
 
             return;
         }
@@ -179,7 +184,7 @@ final readonly class LinkMessages
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
             ['link' => $issued->address],
         ), $issued->link->public_id);
-        $this->log->info('Sign-in pages link sent', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value, 'linkId' => $issued->link->public_id]);
+        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkKind' => LinkKind::MessageAddress->value, 'linkId' => $issued->link->public_id]);
     }
 
     /**
@@ -220,6 +225,6 @@ final readonly class LinkMessages
             ['name' => $person->name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'minutes' => $minutes],
             ['link' => $link],
         ), $origin);
-        $this->log->info('Sign-in pages link sent', ['personId' => $person->public_id, 'linkKind' => $kind->value, 'linkId' => $origin]);
+        $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkKind' => $kind->value, 'linkId' => $origin]);
     }
 }

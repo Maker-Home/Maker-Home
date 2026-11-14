@@ -367,18 +367,6 @@ final readonly class SignInLinks
     }
 
     /**
-     * How many links of a kind a person was given in the last day, used or not.
-     *
-     * @param  Person  $person  The person.
-     * @param  LinkKind  $kind  The kind.
-     */
-    public function madeInTheLastDay(Person $person, LinkKind $kind): int
-    {
-        return SignInLink::query()->where('person_id', $person->id)->where('kind', $kind->value)
-            ->where('created_at', '>', $this->now()->subDay())->count();
-    }
-
-    /**
      * The fingerprint a secret is kept by.
      *
      * @param  string  $secret  The secret.

@@ -147,7 +147,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
 
         $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($signedIn));
         $this->assertCount(1, $this->openSessionsOf($person), 'The browser is signed in.');
-        $this->assertStringStartsWith('/oauth/authorize?', (string) data_get($this->sessionValues(), 'url.intended'), 'The client is kept for when the person goes on.');
+        $this->assertStringStartsWith('/oauth/authorize?', (string) data_get($this->sessionValues(), 'secondFactorPages.setUpReturn.address'), 'The client is kept for when the person has set one up.');
     }
 
     public function test_a_person_with_no_role_is_not_led_to_set_up_a_second_factor(): void

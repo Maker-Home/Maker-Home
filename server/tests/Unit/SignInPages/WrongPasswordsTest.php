@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\SignInPages;
 
+use App\Services\SignInPages\AddressFingerprints;
 use App\Services\SignInPages\KnownBrowsers;
 use App\Services\SignInPages\WrongPasswords;
 use App\Support\Api\AddressFacts;
@@ -18,6 +19,7 @@ use Illuminate\Session\Store;
 use Psr\Clock\ClockInterface;
 use Tests\Support\FixedRandomSource;
 use Tests\Support\SignInPages\RecordingHeldGuesses;
+use Tests\Support\SignInPages\SetRecoveryStamps;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
@@ -35,13 +37,19 @@ final class WrongPasswordsTest extends TestCase
 
     private RecordingHeldGuesses $heldGuesses;
 
+    private AddressFingerprints $fingerprints;
+
+    private SetRecoveryStamps $stamps;
+
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->freezeTime();
         $cache = new Repository(new ArrayStore);
-        $this->known = new KnownBrowsers(new FixedRandomSource);
+        $this->fingerprints = $this->app->make(AddressFingerprints::class);
+        $this->stamps = new SetRecoveryStamps;
+        $this->known = new KnownBrowsers(new FixedRandomSource, $this->fingerprints, $this->stamps);
         $this->heldGuesses = new RecordingHeldGuesses;
         $this->wrongPasswords = new WrongPasswords(
             new RateLimiter($cache),
@@ -55,20 +63,53 @@ final class WrongPasswordsTest extends TestCase
             $this->heldGuesses,
             $this->app->make(ClockInterface::class),
             $this->app->make(ConnectionInterface::class),
+            $this->fingerprints,
         );
     }
 
     public function test_right_guesses_past_the_free_number_never_hold(): void
     {
         $browser = self::browser('192.0.2.1');
+        $this->wrongPasswords->guess($browser, self::ADDRESS);
+        $this->wrongPasswords->guess($browser, self::ADDRESS);
         $checked = [];
-        foreach (range(1, 6) as $guess) {
+        foreach (range(1, 4) as $guess) {
             $checked[] = $this->wrongPasswords->guess($browser, self::ADDRESS);
             $this->wrongPasswords->wasRight($browser, self::ADDRESS);
         }
 
-        $this->assertSame(array_fill(0, 6, true), $checked);
+        $this->assertSame(array_fill(0, 4, true), $checked, 'Past the two free wrong guesses, each right one is checked: it forgets the wait its own guess claimed.');
         $this->assertSame([], $this->heldGuesses->held);
+    }
+
+    public function test_no_count_or_held_guess_names_the_address(): void
+    {
+        $browser = self::browser('192.0.2.9');
+        foreach (range(1, 4) as $guess) {
+            $this->wrongPasswords->guess($browser, self::ADDRESS);
+        }
+
+        $this->assertNotSame([], $this->heldGuesses->held);
+        foreach ($this->heldGuesses->held as $held) {
+            $this->assertStringNotContainsString(self::ADDRESS, $held['subject']);
+            $this->assertStringNotContainsString(hash('sha256', self::ADDRESS), $held['subject']);
+        }
+    }
+
+    public function test_a_browser_is_a_stranger_again_once_its_persons_recovery_stamp_changes(): void
+    {
+        $session = self::newSession();
+        $this->stamps->stamps[self::ADDRESS] = 'password:1';
+        $this->known->remember($session, self::ADDRESS);
+        foreach (range(1, 6) as $source) {
+            $this->wrongPasswords->guess(self::browser('198.51.101.'.$source), self::ADDRESS);
+        }
+        $this->assertTrue($this->wrongPasswords->guess(self::browser('192.0.2.10', $session), self::ADDRESS), 'Known, it is checked past the ceiling.');
+
+        $this->stamps->stamps[self::ADDRESS] = 'password:2';
+
+        $this->assertFalse($this->wrongPasswords->guess(self::browser('192.0.2.10', $session), self::ADDRESS), 'After a new password it is a stranger, held by the ceiling.');
+        $this->assertTrue($this->wrongPasswords->pastCeiling(self::browser('192.0.2.10', $session), self::ADDRESS));
     }
 
     public function test_past_the_free_guesses_one_guess_claims_the_wait_and_others_at_once_give_their_places_back(): void
@@ -162,7 +203,7 @@ final class WrongPasswordsTest extends TestCase
         $database = $this->createStub(ConnectionInterface::class);
         $database->method('transactionLevel')->willReturn(1);
         $cache = new Repository(new ArrayStore);
-        $wrongPasswords = new WrongPasswords(new RateLimiter($cache), $cache, new StaticSettings, $this->known, $this->heldGuesses, $this->app->make(ClockInterface::class), $database);
+        $wrongPasswords = new WrongPasswords(new RateLimiter($cache), $cache, new StaticSettings, $this->known, $this->heldGuesses, $this->app->make(ClockInterface::class), $database, $this->fingerprints);
 
         $this->expectException(\LogicException::class);
         $wrongPasswords->guess(self::browser('192.0.2.7'), self::ADDRESS);

@@ -99,10 +99,12 @@ interface SignInSessions
      * Lapse a person's role powers now in every browser's session of theirs that is live, as though the
      * time since their second factor was last proven there had run out: the powers come back only with a
      * second factor proven after this moment (SEC-21). A working stamp: it writes no audit entry. It is
-     * for a developer's machine and the browser stage, and its caller refuses anywhere else.
+     * for a developer's machine and the browser stage, and it refuses anywhere else, whoever calls it.
      *
      * @param  Person  $person  The person.
      * @return int How many sessions.
+     *
+     * @throws \LogicException Outside a developer's machine and a test run, with nothing changed.
      */
     public function lapseRolePowersOf(Person $person): int;
 

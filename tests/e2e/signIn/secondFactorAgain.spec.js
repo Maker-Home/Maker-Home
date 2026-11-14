@@ -28,6 +28,8 @@ test('an admin whose role powers lapsed gives the second factor again and lands 
 
     await expect(page).toHaveURL(`${stage.frontendUrl}/admin/roles`);
     await expect(page.getByTestId('adminNavigation')).toBeVisible();
+    await expect(page.getByTestId('refusal')).toHaveCount(0);
+    await expect(page.getByTestId('roles').getByRole('row', { name: /System admin/ })).toBeVisible();
     await expect(page.getByTestId('secondFactorAgain')).toHaveCount(0);
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: admin.address })).toBe(true);
 });

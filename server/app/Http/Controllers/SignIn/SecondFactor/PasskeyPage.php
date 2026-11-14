@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
 use App\Contracts\SignIn\SecondFactorStep;
+use App\Enums\Catalogue\RefusalCode;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\NewPasskeyRequest;
 use App\Models\SignIn\SignInSession;
@@ -14,6 +15,7 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SecondFactorPages\WaitingSetUp;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
@@ -37,8 +39,9 @@ use Psr\Clock\ClockInterface;
  *
  * The same form pressed again once the set-up is done goes to the page that shows the new recovery codes
  * (R128). A set-up begun while the person had no second factor, on the password alone, is not finished
- * once they have one, set up meanwhile elsewhere: it is forgotten and the browser goes to the step
- * before a change, where the second factor is given first (SEC-59).
+ * once they have one, set up meanwhile elsewhere, which the set-up reads under the person's lock as it
+ * stores the factor: it is forgotten and the browser goes to the step before a change, where the second
+ * factor is given first (SEC-59).
  */
 final readonly class PasskeyPage extends SignInPageController
 {
@@ -107,36 +110,50 @@ final readonly class PasskeyPage extends SignInPageController
         if ($replaced !== null) {
             return $this->replacedBy($form, $replaced);
         }
-        if (WaitingSetUp::begunWithoutSecondFactor($form->session(), $session, $this->now()) && $this->factors->isSetUp($session->person)) {
-            WaitingSetUp::forget($form->session());
-
-            return $this->onTo($this->step->forChange($session, SecondFactorPagesAddresses::PASSKEY) ?? SecondFactorPagesAddresses::FACTORS);
-        }
+        $hadSecondFactor = ! WaitingSetUp::begunWithoutSecondFactor($form->session(), $session, $this->now());
         $kept = KeptInBrowser::takeCeremony($form->session(), self::STEP) ?? '';
-        $setUp = $this->factors->registerPasskey($session->person, $form->name(), $kept, $form->answer(), $session);
+        $setUp = $this->factors->registerPasskey($session->person, $form->name(), $kept, $form->answer(), $session, $hadSecondFactor);
+        if ($setUp instanceof Refusal && $setUp->code === RefusalCode::FreshProofNeeded) {
+            return $this->givenFirst($form, $session);
+        }
         if ($setUp instanceof Refusal) {
             return $this->backTo(SecondFactorPagesAddresses::PASSKEY, $setUp->fields !== [] ? $setUp->fields : ['passkey' => $setUp->message], ['name' => $form->name()]);
         }
         WaitingSetUp::forget($form->session());
-        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $setUp->recoveryCodes, $this->now());
+        KeptInBrowser::keepRecoveryCodes($form->session(), $session, $setUp->recoveryCodes, ! $hadSecondFactor, $this->now());
         AgainReturn::keepOn($form->session(), $session, $this->now());
+        SetUpReturn::keepOn($form->session(), $session, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
     }
 
     /**
      * Where a press of the form that arrives once the set-up is done goes: to the page that shows the new
-     * recovery codes, while no set-up waits and they wait to be shown to this sign-in session, so a
-     * double press shows them (R128); null otherwise.
+     * recovery codes, while no set-up waits and they wait to be shown to this sign-in session or were shown
+     * to it moments ago, so a double press shows them and the same Done (R128); null otherwise.
      *
      * @param  Request  $form  The form's request, with the browser's session.
      * @param  SignInSession  $session  The browser's sign-in session.
      */
     private function pressedAgain(Request $form, SignInSession $session): ?RedirectResponse
     {
-        return WaitingSetUp::idOf($form->session(), $session, $this->now()) === null && KeptInBrowser::recoveryCodesWait($form->session(), $session, $this->now())
+        return WaitingSetUp::idOf($form->session(), $session, $this->now()) === null && KeptInBrowser::recoveryCodesPressedAgain($form->session(), $session, $this->now())
             ? $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES)
             : null;
+    }
+
+    /**
+     * Where a set-up begun on the password alone goes once the person has a second factor, set up
+     * meanwhile elsewhere: it is forgotten, and the browser goes to the step before a change (SEC-59).
+     *
+     * @param  Request  $form  The form's request, with the browser's session.
+     * @param  SignInSession  $session  The browser's sign-in session.
+     */
+    private function givenFirst(Request $form, SignInSession $session): RedirectResponse
+    {
+        WaitingSetUp::forget($form->session());
+
+        return $this->onTo($this->step->forChange($session, SecondFactorPagesAddresses::PASSKEY) ?? SecondFactorPagesAddresses::FACTORS);
     }
 
     /**

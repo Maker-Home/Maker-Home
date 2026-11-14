@@ -6,10 +6,8 @@ namespace App\Http\Controllers\SignIn;
 
 use App\Enums\SignInPages\LinkKind;
 use App\Http\Requests\SignInPages\AddressRequest;
-use App\Jobs\SignInPages\SendSignInLink;
+use App\Services\SignInPages\LinkAsks;
 use App\Support\SignInPages\SignInPagesAddresses;
-use App\Support\SignInPages\SignInPagesQueue;
-use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -25,14 +23,12 @@ final readonly class ResetPage extends SignInPageController
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
-     * @param  Dispatcher  $jobs  Pushes the job that sends the link.
-     * @param  SignInPagesQueue  $queue  The queue it goes on.
+     * @param  LinkAsks  $asks  Asks for the link.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
-        private Dispatcher $jobs,
-        private SignInPagesQueue $queue,
+        private LinkAsks $asks,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -52,7 +48,7 @@ final readonly class ResetPage extends SignInPageController
      */
     public function send(AddressRequest $form): RedirectResponse
     {
-        $this->jobs->dispatch((new SendSignInLink($form->address(), LinkKind::Reset))->onQueue($this->queue->name));
+        $this->asks->ask($form, $form->address(), LinkKind::Reset);
 
         return $this->onTo(SignInPagesAddresses::LINK_SENT);
     }

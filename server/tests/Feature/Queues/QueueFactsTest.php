@@ -7,6 +7,7 @@ namespace Tests\Feature\Queues;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\People\Guardianships;
+use App\Contracts\People\Households;
 use App\Contracts\SettingsReader;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Backups\BackupRunKind;
@@ -317,6 +318,22 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertNotContains($ended->public_id, $listed, 'Nor one whose membership has ended.');
         $this->assertNull($reader->find($nonmember->publicId()));
         $this->assertSame($member->public_id, $reader->find($member->publicId())?->recordId->value);
+    }
+
+    public function test_a_child_on_record_given_a_place_in_a_household_with_an_older_membership_is_an_item_since_the_place_began(): void
+    {
+        $reader = $this->app->make(QueueDeclarations::class)->find(QueueKey::GuardianMissing)?->reader();
+        $this->assertNotNull($reader);
+        $child = $this->people->person(9);
+        $family = $this->app->make(MembershipFixture::class)->family();
+        $this->travel(3)->days();
+        $placed = CarbonImmutable::now();
+
+        $this->assertTrue($this->app->make(Households::class)->add($family['household'], $child));
+
+        $fact = $reader->find($child->publicId());
+        $this->assertNotNull($fact, 'A child on a household\'s membership is a member.');
+        $this->assertGreaterThanOrEqual($placed->getTimestamp(), $fact->since->getTimestamp(), 'Covered since the place began, not since the household\'s membership was made.');
     }
 
     public function test_a_stale_backup_stays_in_system_faults_while_it_is_stale_and_its_line_shows_once(): void

@@ -11,14 +11,13 @@ use App\Http\Requests\SignInPages\PageRequest;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
+use App\Services\SecondFactorPages\SignInPresses;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\AddressFacts;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
-use App\Support\SecondFactorPages\SecondPress;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInPagesAddresses;
-use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\RedirectResponse;
@@ -39,15 +38,13 @@ use Illuminate\Routing\Redirector;
  * device, so a failure anywhere in it leaves no session and the person is never left untold (MSG-2).
  *
  * A second press of the right answer within seconds (R96, R128) finds no sign-in in progress. The first
- * press, once that transaction has committed, leaves a note in the cache every server process shares,
- * for those seconds, under the SHA-256 of the pages' session id together with the way and the answer it
- * carried, once for the id it came with and once for the one the browser was given, never an id or an
- * answer itself: the sign-in session it started and where it sent the browser. A press that finds no
- * sign-in in progress looks for that note under its own session id and its own answer, whether its
- * cookie is the old one or the new; where there is one and that sign-in session is live, the browser is
- * signed in to it and sent to the same address. So only the same answer arriving twice is one answer,
- * and the old cookie with any other answer signs nobody in. Nothing is checked, counted or started a
- * second time.
+ * press, once that transaction has committed, leaves a note for those seconds ({@see SignInPresses}),
+ * under the id the browser's session came with and the one it was given. A press that finds no sign-in
+ * in progress looks for that note under its own session id, whether its cookie is the old one or the
+ * new; where the note's answer is its own and that sign-in session is live, the browser is signed in to
+ * it and sent to the same address. So only the same answer arriving twice is one answer: the old cookie
+ * with any other answer signs nobody in, ends the note and is counted. Nothing is checked, counted or
+ * started a second time.
  */
 final readonly class SignInStepPage extends StepPageController
 {
@@ -57,7 +54,7 @@ final readonly class SignInStepPage extends StepPageController
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
      * @param  SecondFactorPagesStep  $step  Checks the answer and finishes the sign-in.
      * @param  SignIns  $signIns  Signs the browser in.
-     * @param  Repository  $cache  The cache every server process shares, where a first press leaves its note.
+     * @param  SignInPresses  $presses  The note a first press leaves, and its look-up.
      * @param  ConnectionInterface  $database  The one transaction a sign-in is finished in.
      */
     public function __construct(
@@ -66,7 +63,7 @@ final readonly class SignInStepPage extends StepPageController
         SecondFactorChecks $checks,
         private SecondFactorPagesStep $step,
         private SignIns $signIns,
-        private Repository $cache,
+        private SignInPresses $presses,
         private ConnectionInterface $database,
     ) {
         parent::__construct($views, $redirect, $checks);
@@ -112,14 +109,12 @@ final readonly class SignInStepPage extends StepPageController
     #[\Override]
     protected function answered(PageRequest $form, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
-        $pressedWith = self::pressKey($form->session()->getId(), $way, $answer);
+        $pressedWith = $form->session()->getId();
         $signIn = SignInInProgress::of($form->session());
         if ($signIn === null) {
-            $pressed = $this->cache->get($pressedWith);
-            $again = is_array($pressed) && is_int($pressed['session'] ?? null) && is_string($pressed['address'] ?? null)
-                && $this->signIns->signInAgain($form, $pressed['session']);
+            $pressed = $this->presses->recall($pressedWith, $way, $answer, AddressFacts::of($form)->callerAddress());
 
-            return $again ? $this->onTo($pressed['address']) : $this->again($form);
+            return $pressed !== null && $this->signIns->signInAgain($form, $pressed['session']) ? $this->onTo($pressed['address']) : $this->again($form);
         }
         $person = $this->step->personSigningIn($signIn);
         if ($person instanceof Refusal) {
@@ -144,10 +139,7 @@ final readonly class SignInStepPage extends StepPageController
         }
         SignInInProgress::forget($form->session());
         $address = $this->signIns->returnAddress($form);
-        $note = ['session' => $session->id, 'address' => $address];
-        foreach ([$pressedWith, self::pressKey($form->session()->getId(), $way, $answer)] as $key) {
-            $this->cache->put($key, $note, SecondPress::SECONDS);
-        }
+        $this->presses->note([$pressedWith, $form->session()->getId()], $way, $answer, $session->id, $address);
 
         return $this->onTo($address);
     }
@@ -159,19 +151,6 @@ final readonly class SignInStepPage extends StepPageController
     protected function stepName(): string
     {
         return 'signIn';
-    }
-
-    /**
-     * The cache's key for the note a press leaves, from the pages' session id it came with and the answer
-     * it carried, so only the same answer arriving again with that id finds it.
-     *
-     * @param  string  $sessionId  The pages' session id.
-     * @param  SecondFactorKind  $way  What the person answered with.
-     * @param  string  $answer  The code as typed, or the browser's credential.
-     */
-    private static function pressKey(#[\SensitiveParameter] string $sessionId, SecondFactorKind $way, #[\SensitiveParameter] string $answer): string
-    {
-        return 'secondFactorPages.signInPressed.'.hash('sha256', $sessionId."\0".$way->value."\0".$answer);
     }
 
     /**

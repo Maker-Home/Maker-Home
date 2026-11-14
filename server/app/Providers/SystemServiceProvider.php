@@ -17,6 +17,7 @@ use App\Http\Middleware\IdentifyCaller;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Jobs\System\PostMissedAlerts;
+use App\Jobs\System\PurgeExpiredCache;
 use App\Jobs\System\PurgeLogEntries;
 use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\ProviderDependents;
@@ -36,6 +37,7 @@ use App\Support\System\AlertHandler;
 use App\Support\System\AttachAlert;
 use App\Support\System\AttachStoredLog;
 use App\Support\System\NamedConnectionResolver;
+use App\Support\System\ShutdownSteps;
 use App\Support\System\StoredLogHandler;
 use App\Support\System\SystemSettings;
 use Illuminate\Cache\DatabaseStore;
@@ -62,6 +64,11 @@ use Symfony\Component\Console\Input\ArgvInput;
  * the scheduler and the process that runs a scheduled row, and never in a test run ({@see alerted()}): it
  * posts each error to the place the settings name. The transport alerts go by is checked against the
  * installed transports when it is set, and cannot be switched off while the setting names it.
+ *
+ * It registers the one function PHP runs as a process ends ({@see ShutdownSteps}), once a process and
+ * never in a test run, which calls each step there. Its own come first: the default connection's
+ * transaction, still open in a request stopped at its time limit or a job ended at its own, is rolled
+ * back, so the alerts that wait for it are posted; then the alert lets go of what it holds.
  */
 final class SystemServiceProvider extends ServiceProvider
 {
@@ -104,6 +111,28 @@ final class SystemServiceProvider extends ServiceProvider
             config(["logging.channels.{$channel}.tap" => [...(is_array($taps) ? $taps : []), AttachStoredLog::class, ...($alerted ? [AttachAlert::class] : [])]]);
         }
         $this->app->singleton(Alerts::class, ChannelAlerts::class);
+        $this->app->singleton(ShutdownSteps::class, static function (Application $app): ShutdownSteps {
+            $steps = new ShutdownSteps;
+            $steps->add(static function () use ($app): void {
+                $connection = $app->make(ConnectionResolverInterface::class)->connection();
+                if ($connection->transactionLevel() > 0) {
+                    $connection->rollBack(0);
+                }
+            });
+            $steps->add(static function () use ($app): void {
+                if ($app->resolved(AlertHandler::class)) {
+                    $app->make(AlertHandler::class)->shutDown();
+                }
+            });
+
+            return $steps;
+        });
+        if (! $this->app->runningUnitTests()) {
+            $app = $this->app;
+            register_shutdown_function(static function () use ($app): void {
+                $app->make(ShutdownSteps::class)->run();
+            });
+        }
         $cachePrefix = config('cache.prefix');
         $cachePrefix = is_string($cachePrefix) ? $cachePrefix : '';
         $this->app->singleton(AlertHandler::class, static fn (Application $app): AlertHandler => new AlertHandler(
@@ -175,6 +204,7 @@ final class SystemServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeLogEntries::class)->daily();
+            $schedule->job(PurgeExpiredCache::class)->daily();
             $schedule->job(PostMissedAlerts::class)->everyMinute();
         });
 

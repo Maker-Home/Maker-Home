@@ -18,7 +18,7 @@ final readonly class SecurityEvent
      * @param  SecurityEventKind|string  $kind  What was refused.
      * @param  string|null  $rateLimitClass  A key of the rate limit class catalogue, for a limit; null otherwise.
      * @param  CountedBy|string|null  $countedBy  What the limit counts, for a limit; null otherwise.
-     * @param  string  $subject  What the counts are against: an address (an IPv6 one as its /64), the caller as the log names it, or a few words naming the target.
+     * @param  string  $subject  What the counts are against: an address (an IPv6 one as its /64), the caller as the log names it, or a few words naming the target. An email address is never shown: it is named by a fingerprint kept under a key of the server's own, which no list of addresses can be checked against.
      * @param  int  $count  How many times it was counted, in all.
      * @param  \DateTimeImmutable  $firstCountedAt  When it was first counted.
      * @param  \DateTimeImmutable  $lastCountedAt  When it was last counted.

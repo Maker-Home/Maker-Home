@@ -126,7 +126,7 @@ final readonly class NewPasswordPage extends SignInPageController
                 if (! $this->links->claim($link, $session)) {
                     return null;
                 }
-                $this->changes->change($person, $password, null);
+                $this->changes->change($person, $password, null, $form);
                 $next = $secondFactor === null ? $this->signIns->afterFirstFactor($form, $person, SignInFactor::EmailedLink) : $this->signInWithBoth($form, $person, $secondFactor);
                 $next = $this->onward($link, $person, $next);
                 $started = $this->signIns->current();

@@ -18,11 +18,13 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
+use App\Enums\People\NotWorkingReason;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\NotificationWordings;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
@@ -35,6 +37,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
+use App\Support\Notifications\SecurityNotices;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Notifications\Wording;
 use App\Support\People\DetailsChange;
@@ -336,14 +339,76 @@ final class NoticeReceiversTest extends NotificationsTestCase
 
             return [$admin];
         };
+        $everyone = static fn (Person $person): bool => true;
+        $only = static fn (Person ...$reached): \Closure => static fn (Person $person): bool => in_array($person, $reached, true);
 
-        $this->assertSame([$holder], RoleHoldersOfEntry::told([$doer, $holder], $admins, $doer->public_id));
+        $this->assertSame([[$holder], true], RoleHoldersOfEntry::told([$doer, $holder], $admins, $doer->public_id, $everyone));
         $this->assertSame(0, $asked, 'The system admins are asked only when the holders are not enough.');
-        $this->assertSame([$admin], RoleHoldersOfEntry::told([$doer], $admins, $doer->public_id));
-        $this->assertSame([$doer], RoleHoldersOfEntry::told([$doer], static fn (): array => [], $doer->public_id), 'The only holder, who did it, is told.');
-        $this->assertSame([$doer], RoleHoldersOfEntry::told([], static fn (): array => [$doer], $doer->public_id), 'The only system admin, who did it, is told.');
-        $this->assertSame([], RoleHoldersOfEntry::told([], static fn (): array => [], $doer->public_id));
-        $this->assertSame([], RoleHoldersOfEntry::told([], static fn (): array => [], null));
+        $this->assertSame([[$admin], true], RoleHoldersOfEntry::told([$doer], $admins, $doer->public_id, $everyone));
+        $this->assertSame([[$holder, $admin], true], RoleHoldersOfEntry::told([$doer, $holder], $admins, $doer->public_id, $only($admin)), 'A holder nobody can reach is still sent it, and is not enough.');
+        $this->assertSame([[$holder, $doer], true], RoleHoldersOfEntry::told([$doer, $holder], $admins, $doer->public_id, $only($doer)), 'Where no other can be reached, the doer is.');
+        $this->assertSame([[$holder], false], RoleHoldersOfEntry::told([$doer, $holder], $admins, $doer->public_id, $only()));
+        $this->assertSame([[$doer], true], RoleHoldersOfEntry::told([$doer], static fn (): array => [], $doer->public_id, $everyone), 'The only holder, who did it, is told.');
+        $this->assertSame([[$doer], true], RoleHoldersOfEntry::told([], static fn (): array => [$doer], $doer->public_id, $everyone), 'The only system admin, who did it, is told.');
+        $this->assertSame([[], false], RoleHoldersOfEntry::told([], static fn (): array => [], $doer->public_id, $everyone));
+        $this->assertSame([[], false], RoleHoldersOfEntry::told([], static fn (): array => [], null, $everyone));
+    }
+
+    public function test_a_board_holder_whose_address_is_on_the_do_not_send_list_is_not_enough_and_the_system_admins_are_told_too(): void
+    {
+        $doer = $this->knownPerson();
+        $listed = $this->knownPerson();
+        $admin = $this->knownPerson();
+        $entry = $this->entry('board.providerSettingsChanged');
+
+        $this->withOnly($admin, [$doer, $listed], function () use ($entry, $doer, $listed, $admin): void {
+            $this->assertTrue($this->app->make(DoNotSendList::class)->add($this->emailOf($listed), NotWorkingReason::Bounced, null));
+            $told = $this->toldOf($entry, $this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $doer));
+
+            $this->assertSame([$listed->public_id, $admin->public_id], $told);
+        });
+        $this->assertSame([], $this->errors());
+    }
+
+    public function test_a_board_notice_about_a_person_merged_meanwhile_names_the_person_kept(): void
+    {
+        $this->transport();
+        $boardMember = $this->boardMember();
+        $kept = $this->people->withSignIn();
+        $merged = $this->people->withSignIn();
+        $this->merge($kept, $merged, $kept);
+
+        $this->listen($this->hook(HookName::RoleGranted, ['personId' => $merged->public_id, 'roleId' => $this->ids->next()->value, 'carriesGlobalAdmin' => true]));
+
+        $this->assertCount(1, $this->boardMessages($boardMember));
+        $this->assertStringContainsString($kept->name.' was given the role', $this->outbox->to($this->emailOf($boardMember))[0]->text);
+    }
+
+    public function test_a_board_notice_about_a_person_nobody_can_find_still_goes_and_names_nobody(): void
+    {
+        $this->transport();
+        $boardMember = $this->boardMember();
+
+        $this->listen($this->hook(HookName::RoleGranted, ['personId' => $this->unknownId()->value, 'roleId' => $this->ids->next()->value, 'carriesGlobalAdmin' => true]));
+
+        $this->assertStringContainsString(RoleHoldersOfEntry::NOBODY_NAMED.' was given the role', $this->outbox->to($this->emailOf($boardMember))[0]->text);
+        $this->assertContains('The person a notice to a role is about cannot be found; the notice names nobody', array_column(array_filter($this->log->entries(), static fn (array $line): bool => $line['level'] === 'warning'), 'message'));
+    }
+
+    public function test_a_board_notice_to_an_address_nobody_confirmed_carries_no_typed_name_of_its_record(): void
+    {
+        $this->transport();
+        $unconfirmed = $this->people->person();
+        $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($unconfirmed, $board, null, null));
+        $name = 'Sample keyholders '.bin2hex(random_bytes(3));
+        $role = DB::transaction(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition($name, new AreaLevels(array_fill_keys(array_map(static fn (Area $area): string => $area->value, Area::cases()), Level::None)), [])));
+
+        $this->listen($this->hook(HookName::RoleGranted, ['personId' => $this->people->person()->public_id, 'roleId' => $role->public_id, 'carriesGlobalAdmin' => true]));
+
+        $text = $this->outbox->to($this->emailOf($unconfirmed))[0]->text;
+        $this->assertStringNotContainsString($name, $text);
+        $this->assertStringContainsString('given the role '.SecurityNotices::TYPED_RECORD.', which makes them', $text);
     }
 
     public function test_a_notice_to_a_role_that_reaches_nobody_at_all_names_the_act_and_each_act_is_its_own_alert(): void

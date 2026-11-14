@@ -48,7 +48,7 @@ Route::patch('/notifications/{notificationKey}', [ChangeNotification::class, '__
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::WordingDropsParameter),
 ]);
 Route::post('/notifications/{notificationKey}/previews', [PreviewNotification::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesNotificationManage),

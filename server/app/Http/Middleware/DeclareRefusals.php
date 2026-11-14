@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
+use App\Support\System\AlertHandler;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -55,9 +56,11 @@ final readonly class DeclareRefusals
         $route = $request->route();
         if ($response instanceof RefusalResponse && $route instanceof Route
             && ! in_array($response->refusal->code, $this->operations->read($route)->answerableRefusals(), true)) {
+            $operationId = $this->operations->operationId($route);
             $this->log->error('An operation answered a refusal it does not declare', [
-                'operationId' => $this->operations->operationId($route),
+                'operationId' => $operationId,
                 'code' => $response->refusal->codeText(),
+                AlertHandler::ABOUT => 'operation '.$operationId,
             ]);
         }
 
