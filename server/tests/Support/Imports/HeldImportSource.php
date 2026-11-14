@@ -44,6 +44,6 @@ final readonly class HeldImportSource implements ImportSourceInterface
     #[\Override]
     public function read(ImportRequest $request): ImportPage|Refusal
     {
-        return $this->held->answerInstead($this->context->name) ?? $this->held->sourceOf($this->context->name)->read($request);
+        return $this->held->answerInstead($this->context->name, $request) ?? $this->held->sourceOf($this->context->name)->read($request);
     }
 }

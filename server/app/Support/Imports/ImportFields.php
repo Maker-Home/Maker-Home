@@ -23,21 +23,26 @@ use App\Enums\Memberships\Standing;
  * does not carry the field says nothing of a household, and the person stays where they are. A record of
  * memberships: the source's
  * id for the person who holds it and for its plan, both required, the first day of its paid span and its
- * last paid day (`Y-m-d`), and the standing the source gives it, as a {@see Standing}
- * value, for the comparison alone.
+ * last paid day (`Y-m-d`), the standing the source gives it, as a {@see Standing} value, for the
+ * comparison alone, whether the source counts it as held now (a yes or no; a record that does not carry
+ * it is in force), the first day the person ever became a member, as the source says (`Y-m-d`), and
+ * whether the source says it renews automatically (a yes or no). The last two are kept as the source's
+ * word and never acted on.
  *
  * A record of invoices: the source's id for the person who pays it, required; the kind of invoice, as a
  * {@see LedgerInvoiceKind} value, where it is given (an invoice raised by hand otherwise); the day it was
  * raised and the day it is due (`Y-m-d`), at least one of them; the day the source voided it (`Y-m-d`),
  * where it did; its currency, the organization's where
- * it is not given; what the source says was paid of it, in minor units, for the comparison alone; and its
+ * it is not given; what the source says was paid of it, and what the source says it comes to, each in
+ * minor units, for the comparison alone; and its
  * lines, each under `lines.<n>.` from 0 with no gap: its words and its amount before tax in minor units,
  * both required, its kind as an {@see InvoiceLineKind} value (a fee otherwise), the first and last day of
  * the term it pays for (`Y-m-d`), and each tax on it under `lines.<n>.taxes.<m>.`: its name, its rate in
  * millionths and its amount in minor units. A record of payments: the source's id for the person who
  * paid, its amount in minor units, the day it was received (`Y-m-d`) and how it was paid, as a
  * {@see LedgerPaymentMethod} value, each required; its currency; the payment company's own id for it and
- * the last four digits of the card, where the source has them; a note; what kind of payment it is,
+ * the last four digits of the card, where the source has them; a note; what the source says was given
+ * back of it, in minor units, for the comparison alone; what kind of payment it is,
  * where the source says (`donation` for a donation's, which is not brought; any other pays invoices or is
  * a credit); and the source's ids of the invoices it pays, in order, each under `pays.<n>` from 0, with
  * the amount the source allocated to each under `pays.<n>.amount`, in minor units, where it gives one. Of a card nothing but its last four digits is
@@ -71,6 +76,15 @@ final readonly class ImportFields
 
     public const string STANDING = 'standing';
 
+    /** Whether the source counts a membership as held now: a yes or no; a record that does not carry it is in force. */
+    public const string IN_FORCE = 'inForce';
+
+    /** The first day the person ever became a member, as the source says, `Y-m-d`: kept, never acted on. */
+    public const string MEMBER_SINCE = 'memberSince';
+
+    /** Whether the source says a membership renews automatically: a yes or no, kept and never acted on. */
+    public const string RENEWS_AUTOMATICALLY = 'renewsAutomatically';
+
     public const string INVOICE_KIND = 'invoiceKind';
 
     public const string RAISED_ON = 'raisedOn';
@@ -80,6 +94,12 @@ final readonly class ImportFields
     public const string CURRENCY = 'currency';
 
     public const string PAID_AMOUNT = 'paidAmount';
+
+    /** What the source says an invoice comes to, in minor units, for the comparison alone, as {@see PAID_AMOUNT} is. */
+    public const string TOTAL = 'total';
+
+    /** What the source says was given back of a payment, in minor units, for the comparison alone. */
+    public const string REFUNDED_AMOUNT = 'refundedAmount';
 
     public const string AMOUNT = 'amount';
 
@@ -130,10 +150,10 @@ final readonly class ImportFields
     public const array INVOICE_LINES = [self::LINE_WORDS, self::LINE_KIND, self::LINE_AMOUNT, self::LINE_STARTS_ON, self::LINE_ENDS_ON];
 
     /** Every name of a record of invoices that is not a line's. */
-    public const array INVOICES = [self::PERSON_REFERENCE, self::INVOICE_KIND, self::RAISED_ON, self::DUE_ON, self::CURRENCY, self::PAID_AMOUNT, self::VOIDED_ON];
+    public const array INVOICES = [self::PERSON_REFERENCE, self::INVOICE_KIND, self::RAISED_ON, self::DUE_ON, self::CURRENCY, self::PAID_AMOUNT, self::TOTAL, self::VOIDED_ON];
 
     /** Every name of a record of payments that is not an invoice it pays. */
-    public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::COMPANY_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE, self::PAYMENT_KIND];
+    public const array PAYMENTS = [self::PERSON_REFERENCE, self::AMOUNT, self::RECEIVED_ON, self::PAYMENT_METHOD, self::CURRENCY, self::COMPANY_REFERENCE, self::CARD_LAST_DIGITS, self::NOTE, self::REFUNDED_AMOUNT, self::PAYMENT_KIND];
 
     /** The most lines, taxes on a line, or invoices a payment pays, that a record is read for. */
     public const int MOST_ITEMS = 200;
@@ -142,7 +162,7 @@ final readonly class ImportFields
     public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT];
 
     /** Every name a record of memberships may carry. */
-    public const array MEMBERSHIPS = [self::PERSON_REFERENCE, self::PLAN_REFERENCE, self::STARTS_ON, self::PAID_THROUGH, self::STANDING];
+    public const array MEMBERSHIPS = [self::PERSON_REFERENCE, self::PLAN_REFERENCE, self::STARTS_ON, self::PAID_THROUGH, self::STANDING, self::IN_FORCE, self::MEMBER_SINCE, self::RENEWS_AUTOMATICALLY];
 
     /**
      * A field as text with something in it, or null: a number is taken as its digits.

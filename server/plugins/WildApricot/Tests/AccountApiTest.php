@@ -54,7 +54,10 @@ final class AccountApiTest extends TestCase
         $ids = $this->api->contactIds(RecordedAccount::KEY, null);
         $contacts = $this->api->contactsById(RecordedAccount::KEY, null, [5, 6, 9999]);
 
-        $this->assertSame(range(1, 250), $ids, 'The ids are not paged.');
+        $this->assertIsArray($ids);
+        $sorted = $ids;
+        sort($sorted);
+        $this->assertSame(range(1, 250), $sorted, 'The ids are not paged, and come in no order.');
         $this->assertIsArray($contacts);
         $this->assertSame([5, 6], array_map(static fn (array $contact): mixed => $contact['Id'], $contacts), 'An id the account no longer holds is not answered.');
         $lists = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() === 'GET'));
@@ -71,6 +74,35 @@ final class AccountApiTest extends TestCase
 
         $this->expectException(\InvalidArgumentException::class);
         $this->api->contactsById(RecordedAccount::KEY, null, range(1, AccountApi::PAGE_MAXIMUM + 1));
+    }
+
+    /**
+     * The contacts, the invoices and the payments are counted, the documents read from their paged lists
+     * of one contact or of all, voided invoices asked for, and the account's time zone and fields read.
+     */
+    public function test_the_lists_are_counted_and_paged_and_the_account_gives_its_time_zone_and_fields(): void
+    {
+        $this->account->holdInvoice(10, 3, '2030-01-02T00:00:00', [['Value' => 1.0, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Fee', 'Taxes' => null]]);
+        $this->account->holdInvoice(11, 4, '2030-01-03T00:00:00', [['Value' => 1.0, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Fee', 'Taxes' => null]]);
+        $this->account->voidInvoice(11, '2030-01-04T00:00:00');
+
+        $this->assertSame(250, $this->api->contactCount(RecordedAccount::KEY, null));
+        $this->assertSame(2, $this->api->documentCount(RecordedAccount::KEY, null, AccountApi::INVOICES, null));
+        $this->assertSame(1, $this->api->documentCount(RecordedAccount::KEY, null, AccountApi::INVOICES, 4));
+        $page = $this->api->documentPage(RecordedAccount::KEY, null, AccountApi::INVOICES, null, 0, 100);
+        $this->assertIsArray($page);
+        $this->assertSame([11, 10], array_column($page, 'Id'), 'Newest first, the voided one asked for.');
+        $this->assertSame(RecordedAccount::UTC_OFFSET_MINUTES, $this->api->utcOffsetMinutes(RecordedAccount::KEY, null));
+        $fields = $this->api->contactFields(RecordedAccount::KEY, null);
+        $this->assertIsArray($fields);
+        $this->assertSame('Bundle ID', $fields['BundleId']);
+        $this->assertSame('Bundle ID', $fields['Bundle ID']);
+        $queries = array_map(static function (Request $request): array {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+            return $query;
+        }, array_values(array_filter($this->account->requests(), static fn (Request $request): bool => str_contains($request->url(), '/invoices'))));
+        $this->assertSame([['includeVoided' => 'true', '$count' => 'true'], ['includeVoided' => 'true', 'contactId' => '4', '$count' => 'true'], ['includeVoided' => 'true', '$skip' => '0', '$top' => '100']], $queries);
     }
 
     /**

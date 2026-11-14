@@ -22,34 +22,39 @@ final class FieldMapTest extends TestCase
     {
         $map = FieldMap::read(WildApricotImportSourceTest::FIELD_MAP);
         $this->assertInstanceOf(FieldMap::class, $map);
-        $born = (new \DateTimeImmutable('today', new \DateTimeZone('UTC')))->modify('-12000 days');
+        $since = (new \DateTimeImmutable('today', new \DateTimeZone('UTC')))->modify('-1200 days');
         $contact = [
             'Id' => 3,
             'FirstName' => 'Umber',
             'LastName' => '',
             'Email' => 'uma@example.org',
             'Status' => 'Lapsed',
+            'MembershipEnabled' => true,
+            'MemberRenewalType' => 'Manual',
             'MembershipLevel' => ['Id' => 12, 'Name' => 'Level 12'],
             'FieldValues' => [
-                ['FieldName' => 'Bundle role', 'SystemCode' => 'custom-1', 'Value' => ['Id' => 1, 'Label' => 'Member']],
-                ['FieldName' => 'Other', 'SystemCode' => 'Birthday', 'Value' => $born->format('Y-m-d\\T00:00:00')],
+                ['FieldName' => 'Member role', 'SystemCode' => 'MemberRole', 'Value' => 'Bundle member'],
+                ['FieldName' => 'Other', 'SystemCode' => 'MemberSince', 'Value' => $since->format('Y-m-d\\T00:00:00-05:00')],
             ],
         ];
 
         $this->assertSame([
             ImportFields::NAME => 'Umber',
             ImportFields::EMAIL => 'uma@example.org',
-            ImportFields::DATE_OF_BIRTH => $born->format('Y-m-d'),
             ImportFields::HOUSEHOLD_PAYER => false,
-        ], $map->person($contact), 'A field is found by its system code too, a day is its date alone, and a field the contact does not carry is not given.');
+        ], $map->person($contact), 'A field the contact does not carry is not given.');
         $this->assertSame([
             ImportFields::PLAN_REFERENCE => '12',
+            ImportFields::IN_FORCE => true,
+            ImportFields::RENEWS_AUTOMATICALLY => false,
             ImportFields::STANDING => 'lapsed',
-        ], $map->membership($contact), 'A last paid day the contact does not carry is left out, never read as no end.');
-        $contact['FieldValues'][] = ['FieldName' => 'Renewal due', 'SystemCode' => 'custom-2', 'Value' => null];
+        ], $map->membership($contact), 'A last paid day the contact does not carry is left out, never read as no end; Member since is found by its system code only where named so.');
+        $contact['FieldValues'][] = ['FieldName' => 'Renewal due', 'SystemCode' => 'RenewalDue', 'Value' => null];
+        $contact['FieldValues'][] = ['FieldName' => 'Member since', 'SystemCode' => 'MemberSince', 'Value' => $since->format('Y-m-d\\T00:00:00-05:00')];
         $this->assertArrayHasKey(ImportFields::PAID_THROUGH, $map->membership($contact) ?? [], 'One it carries empty is given, as empty.');
         $this->assertNull(($map->membership($contact) ?? [])[ImportFields::PAID_THROUGH]);
-        $this->assertNull($map->membership(['Id' => 4, 'FirstName' => 'Vale']), 'A contact with no plan holds no membership.');
+        $this->assertSame($since->format('Y-m-d'), ($map->membership($contact) ?? [])[ImportFields::MEMBER_SINCE], 'A day is its date alone.');
+        $this->assertNull($map->membership(['Id' => 4, 'FirstName' => 'Vale']), 'A contact with no level holds no membership.');
     }
 
     /**
@@ -58,11 +63,30 @@ final class FieldMapTest extends TestCase
      */
     public function test_a_name_the_account_has_no_field_for_is_named(): void
     {
-        $map = FieldMap::read('{"people": {"name": ["FirstName", "LastName"], "email": "Emial"}, "memberships": {"planRef": "MembershipLevel.Id", "paidThrough": "Renewal dew", "startsOn": "Member since"}}');
+        $map = FieldMap::read('{"people": {"name": ["FirstName", "LastName"], "email": "Emial"}, "memberships": {"planRef": "MembershipLevel.Id", "paidThrough": "Renewal dew", "memberSince": "Member since"}}');
         $this->assertInstanceOf(FieldMap::class, $map);
 
         $this->assertSame(['Emial', 'Renewal dew'], $map->unknownNames(['Member since', 'Renewal due']));
-        $this->assertSame([], FieldMap::read(WildApricotImportSourceTest::FIELD_MAP) instanceof FieldMap ? (FieldMap::read(WildApricotImportSourceTest::FIELD_MAP))->unknownNames(RecordedAccount::FIELDS) : ['unread']);
+        $surveyed = FieldMap::read(WildApricotImportSourceTest::FIELD_MAP);
+        $this->assertInstanceOf(FieldMap::class, $surveyed);
+        $this->assertSame([], $surveyed->unknownNames([...array_keys(RecordedAccount::FIELDS), ...array_values(RecordedAccount::FIELDS)]));
+    }
+
+    /**
+     * The card's digits come only from the one shape, on a payment through a payment company, and a
+     * matched shape gives the value whole or nothing.
+     */
+    public function test_a_cards_digits_come_from_the_one_shape_alone(): void
+    {
+        $map = FieldMap::read(WildApricotImportSourceTest::FIELD_MAP);
+        $this->assertInstanceOf(FieldMap::class, $map);
+        $payment = static fn (string $tender, string $text): array => ['Value' => 5.0, 'DocumentDate' => '2030-01-01T00:00:00+00:00', 'Contact' => ['Id' => 1], 'Tender' => ['Name' => $tender], 'PaymentMethodID' => $text, 'Type' => 'InvoicePayment'];
+
+        $this->assertSame('4242', ($map->payment($payment('Credit card', 'Amex Card ending with *4242'), []) ?? [])[ImportFields::CARD_LAST_DIGITS] ?? null);
+        foreach (['4242', ' card ending with *4242', 'Visa card ending with 4242', 'Visa card ending with *4242 and more', "Visa card ending with *4242\n", 'Visa  card ending with *4242'] as $text) {
+            $this->assertArrayNotHasKey(ImportFields::CARD_LAST_DIGITS, $map->payment($payment('Credit card', $text), []) ?? []);
+        }
+        $this->assertArrayNotHasKey(ImportFields::CARD_LAST_DIGITS, $map->payment($payment('Check', 'Visa card ending with *4242'), []) ?? [], 'A check\'s number is no card\'s digits.');
     }
 
     /**
@@ -91,7 +115,11 @@ final class FieldMapTest extends TestCase
             ['{"people": {"name": "N"}, "payments": {"personRef": "Contact.Id", "amount": "Value"}}', 'The field map does not say where a payment\'s person, amount, day and way of paying come from.'],
             ['{"people": {"name": "N"}, "payments": {"personRef": "Contact.Id", "cardNumber": "Card"}}', 'The field map\'s payments names cardNumber, which the import does not take.'],
             ['{"people": {"email": "Email"}}', 'The field map does not say where a person\'s name comes from.'],
-            ['{"people": {"name": "N"}, "memberships": {"startsOn": "S"}}', 'The field map does not say where a membership\'s plan comes from.'],
+            ['{"people": {"name": "N"}, "memberships": {"paidThrough": "S"}}', 'The field map does not say where a membership\'s plan comes from.'],
+            ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "startsOn": "Member since"}}', 'The field map\'s memberships names startsOn, which this account has no source for. The account gives no first day of a membership\'s present term: its first day joined is memberSince.'],
+            ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id"}, "invoiceLines": {"words": "Notes", "amount": "Value", "termEndsOn": "Notes"}}', 'The field map\'s invoiceLines names termEndsOn, which this account has no source for. The account gives no day of a line\'s term, and none is read out of its words.'],
+            ['{"people": {"name": "N", "chatAccount": {"from": "slackid", "matches": "(unclosed"}}}', 'The field map\'s people says where chatAccount comes from in a way it cannot read.'],
+            ['{"people": {"name": "N"}, "payments": {"personRef": "Contact.Id", "amount": "Value", "receivedOn": "DocumentDate", "paymentMethod": "Tender.Name", "note": "Comment"}}', 'The field map\'s payments reads Comment for note, which is an admin\'s own note at the account and is never shown to the person it is about, so it is never read.'],
             ['{"people": {"name": "N", "personRef": "Id"}}', 'The field map\'s people names personRef, which the import does not take.'],
             ['{"people": {"name": {"from": "N"}}}', 'The field map\'s people says where name comes from in a way it cannot read.'],
             ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "standing": {"from": "S", "values": ["good"]}}}', 'The field map\'s memberships says where standing comes from in a way it cannot read.'],

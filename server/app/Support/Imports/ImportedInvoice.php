@@ -17,7 +17,9 @@ use App\Support\Memberships\Money;
  * An invoice as a source gives it (docs/design.md MIG-2, PAY-5, PAY-68), read from a record by
  * {@see ImportFields}: who pays it, its kind, its days, and its lines as the ledger takes them, each with
  * the taxes on it as the source worked them out. Nothing is priced again: the source's own figures are
- * what is brought.
+ * what is brought. An invoice the source voided needs no line, since it is never brought: it is read for
+ * its payer and its days alone. What the source says it comes to, where it says, is the figure the
+ * comparison counts for it; its lines' figures otherwise.
  */
 final readonly class ImportedInvoice
 {
@@ -31,6 +33,7 @@ final readonly class ImportedInvoice
      * @param  ?int  $paidAtSource  What the source says was paid of it, in minor units; null when it does not say.
      * @param  list<PricedLine>  $lines  Its lines, in order.
      * @param  ?string  $voidedOn  The day the source voided it, `Y-m-d`; null while it stands.
+     * @param  ?int  $totalAtSource  What the source says it comes to, in minor units; null when it does not say.
      */
     public function __construct(
         public string $outsideId,
@@ -42,6 +45,7 @@ final readonly class ImportedInvoice
         public ?int $paidAtSource,
         public array $lines,
         public ?string $voidedOn = null,
+        public ?int $totalAtSource = null,
     ) {}
 
     /**
@@ -53,12 +57,20 @@ final readonly class ImportedInvoice
     }
 
     /**
-     * What is still owed of it at the source: its total less what the source says was paid, never below
-     * nothing; its total where the source does not say.
+     * What the source says it comes to: its own figure where it gives one, else what its lines come to.
+     */
+    public function sourceTotal(): int
+    {
+        return $this->totalAtSource ?? $this->total();
+    }
+
+    /**
+     * What is still owed of it at the source: what the source says it comes to less what the source says
+     * was paid, never below nothing; all of it where the source does not say what was paid.
      */
     public function owedAtSource(): int
     {
-        return max(0, $this->total() - ($this->paidAtSource ?? 0));
+        return max(0, $this->sourceTotal() - ($this->paidAtSource ?? 0));
     }
 
     /**
@@ -93,7 +105,37 @@ final readonly class ImportedInvoice
     {
         $read = self::read($record, $currency, 'figures');
 
-        return $read instanceof self && $read->voidedOn === null ? [$read->total(), $read->owedAtSource()] : null;
+        return $read instanceof self && $read->voidedOn === null ? [$read->sourceTotal(), $read->owedAtSource()] : null;
+    }
+
+    /**
+     * What an outline of an invoice says it comes to and what is owed of it, in minor units, from the
+     * source's own figures alone, since an outline carries no line: for the comparison's totals of the
+     * source. Nothing of it is kept. Null where the outline gives no total that is an amount, or the source
+     * voided it.
+     *
+     * @param  ImportedRecord  $outline  The outline.
+     * @return ?array{0: int, 1: int} What it comes to, and what is owed of it.
+     */
+    public static function outlineFiguresOf(ImportedRecord $outline): ?array
+    {
+        $total = ImportFields::amount($outline->fields, ImportFields::TOTAL);
+        $paid = ImportFields::amount($outline->fields, ImportFields::PAID_AMOUNT);
+        if (! is_int($total) || $paid === false || self::voidedIn($outline)) {
+            return null;
+        }
+
+        return [$total, max(0, $total - ($paid ?? 0))];
+    }
+
+    /**
+     * Whether a record of invoices, in full or as an outline, carries the day the source voided it.
+     *
+     * @param  ImportedRecord  $record  The record.
+     */
+    public static function voidedIn(ImportedRecord $record): bool
+    {
+        return is_string(ImportFields::day($record->fields, ImportFields::VOIDED_ON));
     }
 
     /**
@@ -133,17 +175,24 @@ final readonly class ImportedInvoice
         if ($paid === false) {
             return new ImportRowProblem('What it says was paid of it is not an amount.');
         }
+        $total = ImportFields::amount($fields, ImportFields::TOTAL);
+        if ($total === false) {
+            return new ImportRowProblem('What it says it comes to is not an amount.');
+        }
         $lines = self::lines($fields, $code, $forId);
         if ($lines instanceof ImportRowProblem) {
             return $lines;
         }
+        if ($lines === [] && $voidedOn === null) {
+            return new ImportRowProblem('It has no line.');
+        }
 
-        return new self($record->outsideId, $person, $kind, $raisedOn, $due, $code, $paid, $lines, $voidedOn);
+        return new self($record->outsideId, $person, $kind, $raisedOn, $due, $code, $paid, $lines, $voidedOn, $total);
     }
 
     /**
      * The lines of a record, in order: each under `lines.<n>.` from 0, until the first that carries
-     * neither words nor an amount.
+     * neither words nor an amount; none where the first carries neither.
      *
      * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
      * @param  string  $currency  Its currency.
@@ -180,9 +229,6 @@ final readonly class ImportedInvoice
             } catch (\InvalidArgumentException) {
                 return new ImportRowProblem('The taxes on line '.($index + 1).' do not lie on the side of nothing its amount does.');
             }
-        }
-        if ($lines === []) {
-            return new ImportRowProblem('It has no line.');
         }
 
         return $lines;

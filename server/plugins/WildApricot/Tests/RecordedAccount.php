@@ -9,16 +9,45 @@ use Illuminate\Http\Client\Request;
 use Plugins\WildApricot\AccountApi;
 
 /**
- * The account's API as the vendor documents it, faked in Laravel's HTTP client from recorded shapes: the
- * token address answers a token for the key it holds, and the list of contacts answers synchronously:
- * with `idsOnly` every contact's id under the `ContactIdentifiers` wrapper, in one answer; with a filter
- * `Id in [...]` the contacts of those ids, at most `$top` (at most 100), under the `Contacts` wrapper;
- * any other read of the list, which the plugin does not make, is refused. Its invoices and payments are
- * listed as their documentation gives: with `idsOnly` every id under `InvoiceIdentifiers` or
- * `PaymentIdentifiers`; otherwise a page by `$skip` and `$top`, under `Invoices` or `Payments`; a voided
- * invoice only with `includeVoided`; each one by id; and a payment's allocations by its id. A contact or a
- * document can be added, changed or removed between two calls, as on a live account. Every request is
- * kept.
+ * The account's API faked in Laravel's HTTP client, answering in the shapes a read of a real account
+ * found, with sample values only. Beside each shape is what it stands on: the account's own answers, or
+ * the vendor's description of its API where the account was not asked.
+ *
+ * - The token address answers a token for the key it holds, with the account's number and its view
+ *   scopes (the account's answers).
+ * - The account itself answers its time zone, as an offset from universal time in minutes (the vendor's
+ *   description).
+ * - The list of contact fields gives each field's name, system code and type (`FieldType`) (the vendor's
+ *   description; the names and codes are the account's).
+ * - The list of contacts answers synchronously only with `$async=false`, and otherwise later (the
+ *   account's answers): with `idsOnly` every contact's id, archived ones included, in no order; with
+ *   `$count` the count; with a filter `Id in [...]` the contacts of those ids, at most `$top`, under
+ *   `Contacts`. Any other read of the list, which the plugin does not make, is refused.
+ * - A contact that never had a level carries none of the fields of a member ({@see MEMBER_FIELDS}) and
+ *   none of the properties `MembershipLevel`, `Status`, `MembershipEnabled` and `MemberRenewalType`; a
+ *   contact whose membership is switched off keeps its level and its status; `Member role` is plain text;
+ *   `Bundle ID` is a number; `ProfileLastUpdated` and `Member since` carry an offset and no fraction of a
+ *   second, and `Renewal due` carries no offset (the account's answers).
+ * - The lists of invoices and of payments are paged by `$skip` and `$top`, at most 100 a call, newest
+ *   first by their date, under `Invoices` and `Payments`, of one contact with `contactId`; they carry no
+ *   invoice's lines; a voided invoice is listed only with `includeVoided`; `$count` counts every
+ *   document, voided invoices included whether asked for or not (the account's answers).
+ * - With `idsOnly` the invoices' list gives the id of every invoice that is not voided, whatever
+ *   `includeVoided` says, and the payments' list gives a hundred ids a call, paged as the list is (the
+ *   account's answers). The plugin reads neither.
+ * - An invoice read by its id carries its lines (`OrderDetails`), each with `Value`, `OrderDetailType`,
+ *   `Notes`, `Qty` and `Taxes`; a document's date ends in `+00:00` while its moments made and changed
+ *   carry no offset; a voided invoice carries `VoidedDate`, and one that is not, none (the account's
+ *   answers).
+ * - A payment carries `Donation` as an id and an address or null, `PaymentOrigin`, `PaymentProgress`,
+ *   `RefundedAmount`, and `PaymentMethodID` empty or, on a payment by card, the card's network and last
+ *   four digits as one line of text; `PublicComment` only where it was written (the account's answers).
+ * - A payment's allocations are a list, each with `InvoiceDate`, `InvoiceNumber`, `PaymentDate` and
+ *   `PaymentType`, and one that gave money back is to a refund, with `Refund` and `RefundDate` and no
+ *   invoice; a payment allocated to nothing, or a donation's, has none (the account's answers).
+ *
+ * A contact or a document can be added, changed or removed between two calls, as on a live account, and
+ * a test can act before each answer. Every request is kept.
  */
 final class RecordedAccount
 {
@@ -28,19 +57,44 @@ final class RecordedAccount
     /** The account's number. */
     public const int ACCOUNT_ID = 412233;
 
-    /** The life of a token, in seconds, as documented. */
+    /** The life of a token, in seconds (the account's answers). */
     public const int TOKEN_SECONDS = 1800;
+
+    /** The account's offset from universal time, in minutes, a sample of the shape the vendor describes. */
+    public const int UTC_OFFSET_MINUTES = -300;
+
+    /** The most a page of a list holds, and the most ids the payments' list of ids gives at a time (the account's answers). */
+    public const int LIST_PAGE = 100;
+
+    /** The account's contact fields the tests read, each name with its system code (the account's answers). */
+    public const array FIELDS = [
+        'First name' => 'FirstName',
+        'Last name' => 'LastName',
+        'Email' => 'Email',
+        'Phone' => 'Phone',
+        'Notes' => 'Notes',
+        'Membership level ID' => 'MembershipLevelId',
+        'Membership enabled' => 'MembershipEnabled',
+        'Renewal type' => 'MemberRenewalType',
+        'Member role' => 'MemberRole',
+        'Member since' => 'MemberSince',
+        'Renewal due' => 'RenewalDue',
+        'Bundle ID' => 'BundleId',
+        'Level last changed' => 'LevelLastChanged',
+        'slackid' => 'custom-30000001',
+        'Note' => 'custom-30000002',
+    ];
+
+    /** The fields a contact that never had a level does not carry at all (the account's answers). */
+    public const array MEMBER_FIELDS = ['Membership level ID', 'Membership enabled', 'Renewal type', 'Member role', 'Member since', 'Renewal due', 'Bundle ID', 'Level last changed', 'slackid', 'Note'];
 
     /** The HTTP client, faked. */
     public readonly Factory $http;
 
-    /** The account's contact fields, which every contact carries, empty or not, as the vendor gives them. */
-    public const array FIELDS = ['Birthday', 'Bundle', 'Bundle role', 'Chat account id', 'Member since', 'Renewal due'];
-
-    /** @var list<array<string, mixed>> The contacts, in the account's order. */
+    /** @var list<array<string, mixed>> The contacts, in the order they were added. */
     private array $contacts = [];
 
-    /** @var array<int, array<string, mixed>> The invoices, by id. */
+    /** @var array<int, array<string, mixed>> The invoices, by id, each with its lines. */
     private array $invoices = [];
 
     /** @var array<int, array<string, mixed>> The payments, by id. */
@@ -58,6 +112,9 @@ final class RecordedAccount
     /** @var ?string A body every list of contacts is answered with in place of the list. */
     public ?string $contactsBody = null;
 
+    /** @var ?\Closure(Request): void What happens on the account before each request is answered, as on a live account; null for nothing. */
+    public ?\Closure $beforeAnswer = null;
+
     /**
      * Fake the client.
      */
@@ -68,22 +125,40 @@ final class RecordedAccount
     }
 
     /**
-     * A contact as the API gives one: its id, its names and email as shortcuts, when it was last
-     * changed, its level and status when it is a member, and its field values.
+     * A contact as the account gives one: its id, its names and email as shortcuts, when its profile last
+     * changed, its level, status, whether its membership is switched on and how it renews where it carries
+     * a level, and its field values; a contact that never had a level carries no field of a member.
      *
      * @param  int  $id  Its id.
      * @param  string  $firstName  Its first name.
-     * @param  \DateTimeImmutable  $changedAt  When it last changed.
-     * @param  ?int  $levelId  Its membership level's id; null for a contact who is no member.
-     * @param  array<string, string|int|bool|array<string, int|string>>  $fields  Its field values, by field name.
+     * @param  \DateTimeImmutable  $changedAt  When its profile last changed.
+     * @param  ?int  $levelId  Its membership level's id; null for a contact that never had one.
+     * @param  array<string, string|int|bool|null|array<string, int|string>>  $fields  Its field values, by field name, over the empty ones.
+     * @param  bool  $enabled  Whether its membership is switched on, where it carries a level.
+     * @param  string  $renewal  How its membership renews, `Automatic` or `Manual`, where it carries a level.
+     * @param  string  $status  Its membership's status, where it carries a level.
      * @return array<string, mixed>
      */
-    public static function contact(int $id, string $firstName, \DateTimeImmutable $changedAt, ?int $levelId = null, array $fields = []): array
+    public static function contact(int $id, string $firstName, \DateTimeImmutable $changedAt, ?int $levelId = null, array $fields = [], bool $enabled = true, string $renewal = 'Manual', string $status = 'Active'): array
     {
-        $values = [];
-        foreach ([...array_fill_keys(self::FIELDS, null), ...$fields] as $name => $value) {
-            $values[] = ['FieldName' => (string) $name, 'Value' => $value, 'SystemCode' => 'custom-'.crc32((string) $name)];
+        $given = [
+            'First name' => $firstName,
+            'Last name' => 'Sample',
+            'Email' => "contact-{$id}@example.org",
+            'Phone' => '',
+            'Notes' => '',
+        ];
+        if ($levelId !== null) {
+            $given = [...$given, 'Membership level ID' => $levelId, 'Membership enabled' => $enabled, 'Renewal type' => $renewal];
         }
+        $values = [];
+        foreach ([...array_fill_keys(array_keys(self::FIELDS), null), ...$given, ...$fields] as $name => $value) {
+            if ($levelId === null && in_array($name, self::MEMBER_FIELDS, true) && ! array_key_exists($name, $fields)) {
+                continue;
+            }
+            $values[] = ['FieldName' => (string) $name, 'Value' => $value, 'SystemCode' => self::FIELDS[$name] ?? 'custom-'.crc32((string) $name)];
+        }
+        $zone = new \DateTimeZone(sprintf('-%02d:00', intdiv(-self::UTC_OFFSET_MINUTES, 60)));
         $contact = [
             'Id' => $id,
             'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts/'.$id,
@@ -92,22 +167,43 @@ final class RecordedAccount
             'Organization' => '',
             'Email' => "contact-{$id}@example.org",
             'DisplayName' => "Sample, {$firstName}",
-            'ProfileLastUpdated' => $changedAt->format('Y-m-d\\TH:i:s.vP'),
-            'MembershipEnabled' => $levelId !== null,
+            'ProfileLastUpdated' => $changedAt->setTimezone($zone)->format('Y-m-d\\TH:i:sP'),
             'IsAccountAdministrator' => false,
             'TermsOfUseAccepted' => true,
             'FieldValues' => $values,
         ];
         if ($levelId !== null) {
             $contact['MembershipLevel'] = ['Id' => $levelId, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/membershiplevels/'.$levelId, 'Name' => 'Level '.$levelId];
-            $contact['Status'] = 'Active';
+            $contact['Status'] = $status;
+            $contact['MembershipEnabled'] = $enabled;
+            $contact['MemberRenewalType'] = $renewal;
         }
 
         return $contact;
     }
 
     /**
-     * Hold contacts, in the account's order.
+     * A day as the account writes `Member since`: midnight, with the account's offset.
+     *
+     * @param  \DateTimeImmutable  $day  The day.
+     */
+    public static function memberSince(\DateTimeImmutable $day): string
+    {
+        return $day->format('Y-m-d').sprintf('T00:00:00-%02d:00', intdiv(-self::UTC_OFFSET_MINUTES, 60));
+    }
+
+    /**
+     * A day as the account writes `Renewal due`: midnight, with no offset.
+     *
+     * @param  \DateTimeImmutable  $day  The day.
+     */
+    public static function renewalDue(\DateTimeImmutable $day): string
+    {
+        return $day->format('Y-m-d').'T00:00:00';
+    }
+
+    /**
+     * Hold contacts.
      *
      * @param  array<string, mixed>  ...$contacts  The contacts.
      */
@@ -119,34 +215,36 @@ final class RecordedAccount
     }
 
     /**
-     * Hold an invoice, as the API gives one: its id, its contact, its date, its total, what was paid of
-     * it, its kind and its lines, each with its taxes where it carries any.
+     * Hold an invoice, as the account gives one read by its id: its id, its contact, its date, its total,
+     * what was paid of it, its kind and its lines, each with its quantity and its taxes where it carries
+     * any. Its list gives it without its lines.
      *
      * @param  int  $id  Its id.
      * @param  int  $contactId  Its contact.
-     * @param  string  $date  Its date, as the account writes one.
-     * @param  list<array<string, mixed>>  $lines  Its lines, as the API gives them.
+     * @param  string  $date  Its date and time, `Y-m-d\TH:i:s`, which the account writes as its date with `+00:00` and as the moment it was made with no offset.
+     * @param  list<array<string, mixed>>  $lines  Its lines, as the account gives them; a quantity of 1 where one is not given.
      * @param  float  $paid  What was paid of it.
      */
     public function holdInvoice(int $id, int $contactId, string $date, array $lines, float $paid = 0.0): void
     {
+        $moment = substr($date, 0, 19);
         unset($this->invoices[$id]);
         $this->invoices[$id] = [
             'Id' => $id,
             'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/invoices/'.$id,
-            'Value' => array_sum(array_map(static fn (array $line): float => (float) (is_array($line['Taxes'] ?? null) ? $line['Taxes']['Amount'] : $line['Value']), $lines)),
-            'DocumentDate' => $date,
+            'Value' => (float) array_sum(array_map(static fn (array $line): float => (float) (is_array($line['Taxes'] ?? null) ? $line['Taxes']['Amount'] : $line['Value']), $lines)),
+            'DocumentDate' => $moment.'+00:00',
             'Contact' => ['Id' => $contactId, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts/'.$contactId, 'Name' => 'Sample'],
-            'CreatedDate' => $date,
-            'UpdatedDate' => null,
+            'CreatedDate' => $moment,
+            'CreatedBy' => null,
+            'UpdatedDate' => $moment,
+            'UpdatedBy' => null,
             'DocumentNumber' => (string) (1000 + $id),
             'IsPaid' => $paid > 0,
             'PaidAmount' => $paid,
             'OrderType' => 'MembershipRenewal',
-            'OrderDetails' => $lines,
+            'OrderDetails' => array_map(static fn (array $line): array => [...$line, 'Qty' => $line['Qty'] ?? 1], $lines),
             'Memo' => '',
-            'PublicMemo' => '',
-            'VoidedDate' => null,
         ];
     }
 
@@ -155,7 +253,7 @@ final class RecordedAccount
      * include what is voided.
      *
      * @param  int  $id  Its id.
-     * @param  string  $date  The day, as the account writes one.
+     * @param  string  $date  The moment, `Y-m-d\TH:i:s`.
      */
     public function voidInvoice(int $id, string $date): void
     {
@@ -167,7 +265,7 @@ final class RecordedAccount
      * Mark a payment changed at a moment, as the account does when it is edited.
      *
      * @param  int  $id  Its id.
-     * @param  string  $date  The moment, as the account writes one.
+     * @param  string  $date  The moment, `Y-m-d\TH:i:s`.
      */
     public function touchPayment(int $id, string $date): void
     {
@@ -175,47 +273,88 @@ final class RecordedAccount
     }
 
     /**
-     * Hold a payment, as the API gives one, with the invoices it was allocated to.
+     * Hold a payment, as the account gives one, with the invoices it was allocated to.
      *
      * @param  int  $id  Its id.
      * @param  int  $contactId  Its contact.
-     * @param  string  $date  Its date, as the account writes one.
+     * @param  string  $date  Its date and time, `Y-m-d\TH:i:s`.
      * @param  float  $value  Its amount.
-     * @param  string  $tender  The tender's name.
-     * @param  ?string  $methodId  What the account keeps as the method's id: a card's last digits or a check's number.
+     * @param  string  $tender  The tender's name; empty for a payment with none.
+     * @param  ?string  $methodId  What the account keeps as the method's id: on a payment by card, the card's network and last four digits as one text; empty or null for none.
      * @param  array<int, float>  $allocatedTo  What it was allocated to, by the invoice's id.
      * @param  string  $type  Its type, as the account names them: `InvoicePayment` or `DonationPayment`.
+     * @param  ?string  $publicComment  The comment its payer reads; null where none was written.
+     * @param  string  $comment  An admin's own comment on it.
      */
-    public function holdPayment(int $id, int $contactId, string $date, float $value, string $tender, ?string $methodId, array $allocatedTo, string $type = 'InvoicePayment'): void
+    public function holdPayment(int $id, int $contactId, string $date, float $value, string $tender, ?string $methodId, array $allocatedTo, string $type = 'InvoicePayment', ?string $publicComment = null, string $comment = ''): void
     {
+        $moment = substr($date, 0, 19);
         unset($this->payments[$id]);
         $this->payments[$id] = [
             'Id' => $id,
             'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/payments/'.$id,
             'Value' => $value,
-            'DocumentDate' => $date,
+            'DocumentDate' => $moment.'+00:00',
             'Contact' => ['Id' => $contactId, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts/'.$contactId, 'Name' => 'Sample'],
-            'CreatedDate' => $date,
-            'UpdatedDate' => null,
-            'Tender' => ['Id' => crc32($tender), 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/tenders/'.crc32($tender), 'Name' => $tender],
-            'Comment' => '',
-            'PublicComment' => '',
-            'AllocatedValue' => array_sum($allocatedTo),
-            'RefundedAmount' => 0,
+            'CreatedDate' => $moment,
+            'CreatedBy' => null,
+            'UpdatedDate' => $moment,
+            'UpdatedBy' => null,
+            'Tender' => $tender === '' ? null : ['Id' => crc32($tender), 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/tenders/'.crc32($tender), 'Name' => $tender],
+            'Comment' => $comment,
+            'AllocatedValue' => (float) array_sum($allocatedTo),
+            'RefundedAmount' => 0.0,
             'Type' => $type,
-            'DonationId' => $type === 'DonationPayment' ? $id * 10 : null,
-            'PaymentMethodID' => $methodId,
-            'FieldValues' => [],
+            'Donation' => $type === 'DonationPayment' ? ['Id' => $id * 10, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/donations/'.($id * 10)] : null,
+            'PaymentMethodID' => $methodId ?? '',
+            'PaymentOrigin' => 'Manual',
+            'PaymentProgress' => 'Success',
         ];
+        if ($publicComment !== null) {
+            $this->payments[$id]['PublicComment'] = $publicComment;
+        }
         $allocations = [];
         foreach ($allocatedTo as $invoice => $amount) {
-            $allocations[] = ['Id' => $id * 100 + count($allocations), 'Value' => $amount, 'Invoice' => ['Id' => $invoice, 'Url' => ''], 'Payment' => ['Id' => $id, 'Url' => ''], 'PaymentType' => 'InvoicePayment'];
+            $allocations[] = [
+                'Id' => $id * 100 + count($allocations),
+                'Value' => $amount,
+                'Invoice' => ['Id' => $invoice, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/invoices/'.$invoice],
+                'InvoiceDate' => isset($this->invoices[$invoice]) ? $this->invoices[$invoice]['DocumentDate'] : $moment.'+00:00',
+                'InvoiceNumber' => (string) (1000 + $invoice),
+                'Payment' => ['Id' => $id, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/payments/'.$id],
+                'PaymentDate' => $moment.'+00:00',
+                'PaymentType' => $type,
+            ];
         }
         $this->allocations[$id] = $allocations;
     }
 
     /**
-     * Remove an invoice, as when it is voided or deleted on the account.
+     * Give some of a payment back, as the account does: the payment says how much, and an allocation of it
+     * to the refund, with no invoice, is added to its allocations.
+     *
+     * @param  int  $paymentId  The payment.
+     * @param  float  $amount  How much.
+     * @param  string  $date  The refund's date and time, `Y-m-d\TH:i:s`.
+     */
+    public function refund(int $paymentId, float $amount, string $date): void
+    {
+        $payment = $this->payments[$paymentId];
+        $this->payments[$paymentId]['RefundedAmount'] = (float) $payment['RefundedAmount'] + $amount;
+        $refund = $paymentId * 7;
+        $this->allocations[$paymentId][] = [
+            'Id' => $paymentId * 100 + 99,
+            'Value' => $amount,
+            'Payment' => ['Id' => $paymentId, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/payments/'.$paymentId],
+            'PaymentDate' => $payment['DocumentDate'],
+            'PaymentType' => $payment['Type'],
+            'Refund' => ['Id' => $refund, 'Url' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/refunds/'.$refund],
+            'RefundDate' => substr($date, 0, 19).'+00:00',
+        ];
+    }
+
+    /**
+     * Remove an invoice, as when it is deleted on the account.
      *
      * @param  int  $id  Its id.
      */
@@ -235,7 +374,7 @@ final class RecordedAccount
     }
 
     /**
-     * Every request made, in order, with its answer.
+     * Every request made, in order.
      *
      * @return list<Request>
      */
@@ -245,12 +384,15 @@ final class RecordedAccount
     }
 
     /**
-     * The answer to one request, as the documentation gives it.
+     * The answer to one request, as the account gives it.
      *
      * @param  Request  $request  The request.
      */
     private function answer(Request $request): mixed
     {
+        if ($this->beforeAnswer !== null) {
+            ($this->beforeAnswer)($request);
+        }
         if ($request->url() === AccountApi::TOKEN_ADDRESS) {
             if ($request->method() !== 'POST' || ! $request->hasHeader('Authorization', 'Basic '.base64_encode('APIKEY:'.self::KEY)) || $request->data() !== ['grant_type' => 'client_credentials', 'scope' => 'auto']) {
                 return Factory::response(['error' => 'invalid_client'], 401);
@@ -262,18 +404,23 @@ final class RecordedAccount
                 'token_type' => 'Bearer',
                 'expires_in' => self::TOKEN_SECONDS,
                 'refresh_token' => null,
-                'Permissions' => [['AccountId' => self::ACCOUNT_ID, 'SecurityProfileId' => 1, 'AvailableScopes' => ['contacts_view', 'finances_view', 'events_view']]],
+                'Permissions' => [['AccountId' => self::ACCOUNT_ID, 'SecurityProfileId' => 1, 'AvailableScopes' => ['contacts_view', 'finances_view', 'events_view', 'membership_levels_view']]],
             ]);
         }
         $path = (string) parse_url($request->url(), PHP_URL_PATH);
-        if ($path === '/v2.3/accounts/'.self::ACCOUNT_ID.'/contactfields' && $request->method() === 'GET' && $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued)) {
-            return Factory::response(array_map(static fn (string $name): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => 'custom-'.crc32($name), 'Type' => 'String'], self::FIELDS));
+        $account = '/v2.3/accounts/'.self::ACCOUNT_ID;
+        $signed = $request->method() === 'GET' && $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued);
+        if ($signed && $path === $account) {
+            return Factory::response(['Id' => self::ACCOUNT_ID, 'Url' => 'https://api.wildapricot.org/v2.3'.$account, 'Name' => 'Sample account', 'TimeZone' => ['ZoneId' => 'Sample Standard Time', 'Name' => '(UTC-05:00) Sample', 'UtcOffset' => self::UTC_OFFSET_MINUTES]]);
+        }
+        if ($signed && $path === $account.'/contactfields') {
+            return Factory::response(array_map(static fn (string $name, string $code): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => $code, 'FieldType' => 'String', 'DisplayType' => 'SingleLine', 'IsSystem' => ! str_starts_with($code, 'custom-')], array_keys(self::FIELDS), array_values(self::FIELDS)));
         }
         $money = $this->moneyAnswer($request, $path);
         if ($money !== null) {
             return $money;
         }
-        if ($path !== '/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts' || $request->method() !== 'GET' || ! $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued)) {
+        if ($path !== $account.'/contacts' || ! $signed) {
             return Factory::response(['message' => 'Not found.'], 404);
         }
         if ($this->contactsStatus !== null || $this->contactsBody !== null) {
@@ -281,12 +428,19 @@ final class RecordedAccount
         }
         parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
         if (($query['$async'] ?? null) !== 'false') {
-            return Factory::response(['ResultId' => 'recorded-result', 'ResultUrl' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts?resultId=recorded-result', 'ProcessingState' => 'Waiting']);
+            return Factory::response(['ResultId' => 'recorded-result', 'ResultUrl' => 'https://api.wildapricot.org/v2.3'.$account.'/contacts?resultId=recorded-result', 'State' => 'Waiting']);
+        }
+        if (($query['$count'] ?? null) === 'true') {
+            return Factory::response(['Count' => count($this->contacts)]);
         }
         if (($query['idsOnly'] ?? null) === 'true') {
-            return Factory::response(['ContactIdentifiers' => array_map(static fn (array $contact): mixed => $contact['Id'], $this->contacts)]);
+            $ids = array_map(static fn (array $contact): int => $contact['Id'], $this->contacts);
+            // The account gives the ids in no order.
+            usort($ids, static fn (int $one, int $other): int => crc32((string) $one) <=> crc32((string) $other));
+
+            return Factory::response(['ContactIdentifiers' => $ids]);
         }
-        $top = min(100, max(1, (int) ($query['$top'] ?? 100)));
+        $top = min(self::LIST_PAGE, max(1, (int) ($query['$top'] ?? self::LIST_PAGE)));
         $filter = $query['$filter'] ?? null;
         if (is_string($filter)) {
             if (preg_match('/^Id in \[(\d+(?:,\d+)*)\]$/', $filter, $match) !== 1) {
@@ -302,8 +456,8 @@ final class RecordedAccount
     }
 
     /**
-     * The answer to a request for invoices, payments or allocations, as the documentation gives it; null
-     * for any other request.
+     * The answer to a request for invoices, payments or allocations, as the account gives it; null for any
+     * other request.
      *
      * @param  Request  $request  The request.
      * @param  string  $path  Its path.
@@ -329,14 +483,29 @@ final class RecordedAccount
             return $document === null ? Factory::response(['message' => 'Not found.'], 404) : Factory::response($document);
         }
         $contact = isset($query['contactId']) ? (int) $query['contactId'] : null;
-        $voided = ($query['includeVoided'] ?? null) === 'true';
-        $listed = array_values(array_filter($documents, static fn (array $document): bool => ($contact === null || $document['Contact']['Id'] === $contact) && (! $invoices || $voided || $document['VoidedDate'] === null)));
-        if (($query['idsOnly'] ?? null) === 'true') {
-            return Factory::response([$invoices ? 'InvoiceIdentifiers' : 'PaymentIdentifiers' => array_map(static fn (array $document): int => $document['Id'], $listed)]);
+        $ofContact = array_values(array_filter($documents, static fn (array $document): bool => $contact === null || $document['Contact']['Id'] === $contact));
+        // Newest first, by the document's date.
+        usort($ofContact, static fn (array $one, array $other): int => [$other['DocumentDate'], $other['Id']] <=> [$one['DocumentDate'], $one['Id']]);
+        if (($query['$count'] ?? null) === 'true') {
+            return Factory::response(['Count' => count($ofContact)]);
         }
+        $voided = static fn (array $document): bool => isset($document['VoidedDate']);
         $skip = max(0, (int) ($query['$skip'] ?? 0));
-        $top = min(100, max(1, (int) ($query['$top'] ?? 100)));
+        $top = min(self::LIST_PAGE, max(1, (int) ($query['$top'] ?? self::LIST_PAGE)));
+        if (($query['idsOnly'] ?? null) === 'true') {
+            if ($invoices) {
+                return Factory::response(['InvoiceIdentifiers' => array_map(static fn (array $document): int => $document['Id'], array_values(array_filter($ofContact, static fn (array $document): bool => ! $voided($document))))]);
+            }
 
-        return Factory::response([$invoices ? 'Invoices' : 'Payments' => array_slice($listed, $skip, $top)]);
+            return Factory::response(['PaymentIdentifiers' => array_map(static fn (array $document): int => $document['Id'], array_slice($ofContact, $skip, $top))]);
+        }
+        $listed = $invoices && ($query['includeVoided'] ?? null) !== 'true' ? array_values(array_filter($ofContact, static fn (array $document): bool => ! $voided($document))) : $ofContact;
+        $page = array_map(static function (array $document): array {
+            unset($document['OrderDetails']);
+
+            return $document;
+        }, array_slice($listed, $skip, $top));
+
+        return Factory::response([$invoices ? 'Invoices' : 'Payments' => $page]);
     }
 }

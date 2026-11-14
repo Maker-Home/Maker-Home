@@ -76,6 +76,30 @@ final readonly class ImportedPayment
     }
 
     /**
+     * What a record of payments, in full or as an outline, says was given back of it, in minor units, read
+     * whatever else it holds, since an amount is no part of a card: for the comparison alone, as nothing
+     * brings a refund yet. Null where it says nothing was, or gives no amount above nothing.
+     *
+     * @param  ImportedRecord  $record  The record.
+     */
+    public static function refundedOf(ImportedRecord $record): ?int
+    {
+        $refunded = ImportFields::amount($record->fields, ImportFields::REFUNDED_AMOUNT);
+
+        return is_int($refunded) && $refunded > 0 ? $refunded : null;
+    }
+
+    /**
+     * Whether a record of payments, in full or as an outline, says it is a donation's.
+     *
+     * @param  ImportedRecord  $record  The record.
+     */
+    public static function isDonation(ImportedRecord $record): bool
+    {
+        return ImportFields::text($record->fields, ImportFields::PAYMENT_KIND) === ImportFields::DONATION;
+    }
+
+    /**
      * Read a record of payments.
      *
      * @param  ImportedRecord  $record  The record.

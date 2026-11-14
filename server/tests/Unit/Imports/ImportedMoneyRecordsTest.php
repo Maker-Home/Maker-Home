@@ -65,6 +65,49 @@ final class ImportedMoneyRecordsTest extends TestCase
         }
     }
 
+    public function test_an_invoice_the_source_voided_is_read_without_a_line_and_one_that_stands_is_not(): void
+    {
+        $outline = [ImportFields::PERSON_REFERENCE => 'p', ImportFields::RAISED_ON => self::day(-9), ImportFields::TOTAL => 4500, ImportFields::PAID_AMOUNT => 0];
+
+        $voided = ImportedInvoice::from(new ImportedRecord(ImportKind::Invoices, '77', [...$outline, ImportFields::VOIDED_ON => self::day(-2)]), 'XTS', 'key');
+        $standing = ImportedInvoice::from(new ImportedRecord(ImportKind::Invoices, '78', $outline), 'XTS', 'key');
+
+        $this->assertInstanceOf(ImportedInvoice::class, $voided, 'A voided invoice is handled as voided, though its source gives it without its lines.');
+        $this->assertSame([self::day(-2), []], [$voided->voidedOn, $voided->lines]);
+        $this->assertInstanceOf(ImportRowProblem::class, $standing);
+        $this->assertSame('It has no line.', $standing->reason, 'One that stands is never brought without its lines.');
+    }
+
+    public function test_the_sources_own_total_is_what_an_invoice_comes_to_for_the_comparison_and_an_outline_gives_it_alone(): void
+    {
+        $fields = [
+            ImportFields::PERSON_REFERENCE => 'p',
+            ImportFields::RAISED_ON => self::day(-3),
+            ImportFields::TOTAL => 5375,
+            ImportFields::PAID_AMOUNT => 5000,
+            ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Term',
+            ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => 5000,
+        ];
+
+        $this->assertSame([5375, 375], ImportedInvoice::figuresOf(new ImportedRecord(ImportKind::Invoices, '5', $fields), 'XTS'));
+        $this->assertSame([5000, 0], ImportedInvoice::figuresOf(new ImportedRecord(ImportKind::Invoices, '5', array_diff_key($fields, [ImportFields::TOTAL => true])), 'XTS'), 'Its lines\' figure where the source gives none.');
+        $this->assertSame([5375, 375], ImportedInvoice::outlineFiguresOf(new ImportedRecord(ImportKind::Invoices, '5', [ImportFields::PERSON_REFERENCE => 'p', ImportFields::TOTAL => 5375, ImportFields::PAID_AMOUNT => 5000])));
+        $this->assertNull(ImportedInvoice::outlineFiguresOf(new ImportedRecord(ImportKind::Invoices, '5', [ImportFields::PERSON_REFERENCE => 'p'])), 'An outline with no total of its own adds to no total.');
+        $this->assertNull(ImportedInvoice::outlineFiguresOf(new ImportedRecord(ImportKind::Invoices, '5', [ImportFields::TOTAL => 100, ImportFields::VOIDED_ON => self::day(-1)])), 'Nor does a voided one.');
+        $read = ImportedInvoice::from(new ImportedRecord(ImportKind::Invoices, '5', [...$fields, ImportFields::TOTAL => '5.00']), 'XTS', 'key');
+        $this->assertInstanceOf(ImportRowProblem::class, $read);
+        $this->assertSame('What it says it comes to is not an amount.', $read->reason);
+    }
+
+    public function test_what_a_payment_says_was_refunded_and_whether_it_is_a_donations_are_read_for_the_comparison(): void
+    {
+        $refunded = new ImportedRecord(ImportKind::Payments, '41', [ImportFields::AMOUNT => 5000, ImportFields::REFUNDED_AMOUNT => 1500, ImportFields::PAYMENT_KIND => ImportFields::DONATION]);
+        $none = new ImportedRecord(ImportKind::Payments, '42', [ImportFields::AMOUNT => 5000, ImportFields::REFUNDED_AMOUNT => 0]);
+
+        $this->assertSame([1500, true], [ImportedPayment::refundedOf($refunded), ImportedPayment::isDonation($refunded)]);
+        $this->assertSame([null, false], [ImportedPayment::refundedOf($none), ImportedPayment::isDonation($none)]);
+    }
+
     public function test_a_payment_is_read_with_its_company_id_its_cards_last_digits_and_the_invoices_it_pays(): void
     {
         $payment = ImportedPayment::from(new ImportedRecord(ImportKind::Payments, '40', [

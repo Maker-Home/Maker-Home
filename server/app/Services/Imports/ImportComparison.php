@@ -36,6 +36,11 @@ use Psr\Clock\ClockInterface;
  * a standing names the person the source's record is about and says only that it differs, since standing
  * is a field of that person's account that the line's readers may not see (SEC-10). A membership is
  * counted and listed as gone only when no record read leads to it (R251).
+ *
+ * The memberships counted, by kind, by plan and by standing, are the records the source has in force, and
+ * the source's standing is read only for those. The records it keeps switched off are one line of their
+ * own, for a whole run: how many the source gives against how many of them still stand good or in grace
+ * here, each of which is listed as a difference by its person (the ruling on who is a member).
  */
 final readonly class ImportComparison
 {
@@ -68,8 +73,11 @@ final readonly class ImportComparison
             [ImportLinkKind::Household, $tally->householdsNamed()],
             [ImportLinkKind::Membership, $tally->readOf(ImportKind::Memberships)],
         ];
+        $switchedOff = $tally->switchedOffReferences();
         foreach ($kinds as [$linkKind, $read]) {
-            $rows[] = ['measure' => self::kindName($linkKind), 'source' => count(array_unique($read)), 'here' => $this->links->countLinked($pluginId, $linkKind, $read)];
+            // The memberships counted are the records in force; those the source has switched off have a line of their own.
+            $counted = $linkKind === ImportLinkKind::Membership ? array_values(array_diff($read, $switchedOff)) : $read;
+            $rows[] = ['measure' => self::kindName($linkKind), 'source' => count(array_unique($counted)), 'here' => $this->links->countLinked($pluginId, $linkKind, $counted)];
             if ($wholeRun) {
                 $gone = $this->links->notAmong($pluginId, $linkKind, $read);
                 if ($linkKind === ImportLinkKind::Membership) {
@@ -86,7 +94,40 @@ final readonly class ImportComparison
         }
 
         // A refresh counts one person, so its lines by plan and by standing would say that person's plan and standing (SEC-10).
-        return $wholeRun ? [...$rows, ...$this->byPlan($pluginId, $tally)] : $rows;
+        return $wholeRun ? [...$rows, ...$this->byPlan($pluginId, $tally), ...$this->switchedOff($pluginId, $tally)] : $rows;
+    }
+
+    /**
+     * The line of the records of memberships the source has switched off: how many it gives, against how
+     * many of them are linked to a membership here that still stands good or in grace, which should be
+     * none; each that does is listed as a difference by the person the source's record is of, saying only
+     * that it differs (SEC-10). None where the source switched none off.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportTally  $tally  What the run read.
+     * @return list<array{measure: string, source: int, here: int}>
+     */
+    private function switchedOff(int $pluginId, ImportTally $tally): array
+    {
+        $off = array_values(array_filter($tally->memberships(), static fn (array $one): bool => ! $one['inForce']));
+        if ($off === []) {
+            return [];
+        }
+        $membershipIds = array_values(array_unique(array_filter(array_map(static fn (array $one): ?int => $one['membershipId'], $off), static fn (?int $id): bool => $id !== null)));
+        /** @var list<Membership> $memberships */
+        $memberships = array_values(Membership::query()->whereIn('id', $membershipIds)->get()->all());
+        $standings = $this->standings->standingsAt($memberships, \DateTimeImmutable::createFromInterface($this->clock->now()));
+        $recordPeople = $this->recordPeople($pluginId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $off), static fn (?string $reference): bool => $reference !== null)));
+        $held = 0;
+        foreach ($off as $one) {
+            $standing = $one['membershipId'] === null ? null : ($standings[$one['membershipId']] ?? null);
+            if ($standing === Standing::Good || $standing === Standing::Grace) {
+                $held++;
+                $tally->difference(ImportKind::Memberships->value, $one['reference'], 'The source has switched it off, and its standing here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+            }
+        }
+
+        return [['measure' => 'memberships the source has switched off, against those of them good or in grace here', 'source' => count($off), 'here' => $held]];
     }
 
     /**
@@ -98,7 +139,8 @@ final readonly class ImportComparison
      */
     private function byPlan(int $pluginId, ImportTally $tally): array
     {
-        $read = $tally->memberships();
+        // Memberships are the records in force, and the source's standing is read only for those.
+        $read = array_values(array_filter($tally->memberships(), static fn (array $one): bool => $one['inForce']));
         $membershipIds = array_values(array_filter(array_map(static fn (array $one): ?int => $one['membershipId'], $read), static fn (?int $id): bool => $id !== null));
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->whereIn('id', $membershipIds)->get()->all());

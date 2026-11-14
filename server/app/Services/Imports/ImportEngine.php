@@ -22,15 +22,19 @@ use App\Models\People\Person;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Audit\Actor;
 use App\Support\Database\DatabaseFailure;
+use App\Support\Imports\ImportedInvoice;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportOutlines;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\ReadPause;
 use App\Support\Imports\SourceRefused;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Log\Context\Repository;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -51,9 +55,22 @@ use Psr\Log\LoggerInterface;
  * own rows and reports what a real run would do; that transaction lasts as long as the placing, never
  * the reading. A whole run of a source that reads only what changed since a moment reads the payments
  * changed since shortly before the newest whole run that wrote what it read began, where that run left no
- * payment to be placed; everything else, and every payment otherwise, is read whole. The pages of a kind
- * are read to their end however many there are: a source that gives a cursor it gave before in the same
- * read is endless, and the run fails. A refresh of one person is the same run, kept to the records of that person and their
+ * payment to be placed; everything else, and every payment otherwise, is read whole.
+ *
+ * A whole run of a source that gives outlines ({@see ImportSourceAbility::ReadsOutlines}) reads its people
+ * and memberships whole and its invoices and payments as outlines, whole, and is never asked for what
+ * changed since a moment. Then it reads in full, by the people who pay, only the payers placed here who
+ * have a document that is new here or changed at the source ({@see ImportedDocuments}), those whose
+ * membership is in force first, a few payers at a time and each payer's documents whole, for
+ * {@see FULL_READ_SHARE} of the run's time limit; it always reads one group, so every run brings some.
+ * What is left waits for the runs that follow, and nothing is kept between runs but what was brought and
+ * what {@see ImportedDocuments} keeps. A voided invoice is handled from its outline, and the documents of
+ * a payer not placed here are listed from theirs. So the first bring of a large source takes several runs,
+ * and a run that finds nothing new reads no document in full.
+ *
+ * The pages of a kind are read to their end however many there are: a source that gives a cursor it gave
+ * before in the same read is endless, and the run fails. A page the source refuses as unavailable is asked
+ * for again, after a wait, up to {@see UNAVAILABLE_TRIES} times, before the run fails. A refresh of one person is the same run, kept to the records of that person and their
  * memberships, every record of the source linked to them included, and of the memberships of the person
  * who pays for their household, whose records its membership's dates come from (R87); it asks the source
  * for those people alone, by their ids.
@@ -79,6 +96,21 @@ final readonly class ImportEngine
     public const float RUN_LOCK_WAIT_SECONDS = 5.0;
 
     /**
+     * The share of a run's time limit, counted from when it starts to read, after which it reads no more
+     * payers' documents in full, so the rest of the limit is left for placing what it read.
+     */
+    public const float FULL_READ_SHARE = 0.5;
+
+    /** How many payers' documents are read in full at a time, from a source that gives outlines. */
+    public const int FULL_READ_PAYERS = 25;
+
+    /** How many times a page the source refused as unavailable is asked for again before the run fails. */
+    public const int UNAVAILABLE_TRIES = 3;
+
+    /** How long it waits before it asks again for a page refused as unavailable, in seconds, times the try. */
+    public const int UNAVAILABLE_WAIT_SECONDS = 5;
+
+    /**
      * @param  ConnectionInterface  $database  The transaction a dry run rolls back.
      * @param  ActorContext  $actors  Sets the import as the actor.
      * @param  NamedLock  $locks  The run lock.
@@ -91,6 +123,9 @@ final readonly class ImportEngine
      * @param  ImportComparison  $comparison  The comparison.
      * @param  ImportedChatAccounts  $chatAccounts  The chat transport of the source's chat accounts.
      * @param  Households  $households  The household of a person refreshed, whose payer's records come too.
+     * @param  ImportedDocuments  $documents  What was read in full before, from a source that gives outlines.
+     * @param  ReadPause  $pause  The wait before a page refused as unavailable is asked for again.
+     * @param  ClockInterface  $clock  How long the run has read.
      * @param  Repository  $context  Laravel's Context: the request id the run was started under.
      * @param  LoggerInterface  $log  The log.
      */
@@ -107,6 +142,9 @@ final readonly class ImportEngine
         private ImportComparison $comparison,
         private ImportedChatAccounts $chatAccounts,
         private Households $households,
+        private ImportedDocuments $documents,
+        private ReadPause $pause,
+        private ClockInterface $clock,
         private Repository $context,
         private LoggerInterface $log,
     ) {}
@@ -189,16 +227,16 @@ final readonly class ImportEngine
         $comparison = [];
         $failure = null;
         try {
-            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole] = $this->read($run, $plugin, $plugin->recordId, $source);
+            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines] = $this->read($run, $plugin, $plugin->recordId, $source);
             if ($run->dryRun) {
                 $this->database->beginTransaction();
                 try {
-                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $tally);
+                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $tally);
                 } finally {
                     $this->database->rollBack();
                 }
             } else {
-                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $tally);
+                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $tally);
             }
         } catch (SourceRefused $refused) {
             $failure = 'The source refused a read: '.$refused->refusal->message;
@@ -216,19 +254,21 @@ final readonly class ImportEngine
     /**
      * Read every record of the kinds the mirror holds that the source reads, kept to one person for a
      * refresh: the source's ids of the one person's records, or null for a whole run; the people; the
-     * memberships; the invoices and the payments, each null where the source reads none; and whether every
-     * payment was read, not only those changed since a moment.
+     * memberships; the invoices and the payments read in full, each null where the source reads none;
+     * whether every payment was read, not only those changed since a moment; and, for a whole run of a
+     * source that gives outlines, the outlines, or null.
      *
      * @param  ImportRunRecord  $run  The run.
      * @param  InstalledPlugin  $plugin  Its source, as installed.
      * @param  int  $pluginId  Its source's plugin record.
      * @param  ImportSourceInterface  $source  Its source, guarded.
-     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool}
+     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool, 6: ?ImportOutlines}
      *
      * @throws SourceRefused When the source refuses a read, or a refresh names a person not from it.
      */
     private function read(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source): array
     {
+        $started = $this->clock->now();
         $only = null;
         if ($run->personId !== null) {
             $person = $this->runs->personOf($run);
@@ -250,6 +290,12 @@ final readonly class ImportEngine
             $memberships = array_values(array_filter($this->every($source, ImportKind::Memberships, $wanted), static fn (ImportedRecord $record): bool => $holders === null || isset($holders[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? ''])));
         }
 
+        if ($only === null && $plugin->can(ImportSourceAbility::ReadsOutlines) && $this->documents->ready()) {
+            [$invoices, $payments, $outlines] = $this->readByOutlines($plugin, $pluginId, $source, $memberships, $started);
+
+            return [null, $people, $memberships, $invoices, $payments, true, $outlines];
+        }
+
         // A person's invoices and payments are their own: a refresh reads those of the person refreshed alone.
         $payers = $only === null ? null : array_fill_keys($only, true);
         $ofPayers = static fn (ImportedRecord $record): bool => $payers === null || isset($payers[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
@@ -258,7 +304,108 @@ final readonly class ImportEngine
         $since = $since?->modify(self::CHANGED_SINCE_MARGIN);
         $payments = $plugin->can(ImportKind::Payments->ability()) ? array_values(array_filter($this->every($source, ImportKind::Payments, $only, $since), $ofPayers)) : null;
 
-        return [$only, $people, $memberships, $invoices, $payments, $since === null];
+        return [$only, $people, $memberships, $invoices, $payments, $since === null, null];
+    }
+
+    /**
+     * Read a source that gives outlines, for a whole run: every invoice and payment as an outline, then in
+     * full the documents of the payers placed here who have one new here or changed at the source, the
+     * payers whose membership is in force first, a group at a time, for {@see FULL_READ_SHARE} of the run's
+     * time limit and at least one group. Each payer's documents are kept whole: a group read is kept for
+     * every payer in it. The invoices and payments read in full, each null where the source reads none,
+     * and the outlines with what waits for a later read.
+     *
+     * @param  InstalledPlugin  $plugin  The source, as installed.
+     * @param  int  $pluginId  Its plugin record.
+     * @param  ImportSourceInterface  $source  The source, guarded.
+     * @param  list<ImportedRecord>  $memberships  The memberships read, whose holders in force come first.
+     * @param  \DateTimeImmutable  $started  When the run began to read.
+     * @return array{0: ?list<ImportedRecord>, 1: ?list<ImportedRecord>, 2: ImportOutlines}
+     *
+     * @throws SourceRefused When the source refuses a read.
+     */
+    private function readByOutlines(InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, array $memberships, \DateTimeImmutable $started): array
+    {
+        $readsInvoices = $plugin->can(ImportKind::Invoices->ability());
+        $readsPayments = $plugin->can(ImportKind::Payments->ability());
+        $outlines = [
+            ImportKind::Invoices->value => $readsInvoices ? $this->every($source, ImportKind::Invoices, null, null, true) : [],
+            ImportKind::Payments->value => $readsPayments ? $this->every($source, ImportKind::Payments, null, null, true) : [],
+        ];
+        $kept = $this->documents->keptOf($pluginId);
+        $waiting = [];
+        $wanted = [];
+        foreach ($outlines as $kindValue => $records) {
+            $kind = ImportKind::from($kindValue);
+            foreach ($records as $record) {
+                if ($kind === ImportKind::Invoices && ImportedInvoice::voidedIn($record)) {
+                    continue;
+                }
+                $key = ImportedDocuments::key($kind, $record->outsideId);
+                $moment = ImportedDocuments::momentOf($record->changedAt);
+                if ($moment !== null && array_key_exists($key, $kept) && $kept[$key] === $moment) {
+                    continue;
+                }
+                $waiting[$key] = true;
+                $payer = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
+                if ($payer !== null) {
+                    $wanted[$payer] = true;
+                }
+            }
+        }
+        $placed = $this->documents->placedPeople($pluginId, array_map(strval(...), array_keys($wanted)));
+        $inForce = [];
+        foreach ($memberships as $record) {
+            $holder = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
+            if ($holder !== null && ($record->fields[ImportFields::IN_FORCE] ?? null) !== false) {
+                $inForce[$holder] = true;
+            }
+        }
+        $payers = array_values(array_filter(array_map(strval(...), array_keys($wanted)), static fn (string $payer): bool => isset($placed[$payer])));
+        $payers = [...array_values(array_filter($payers, static fn (string $payer): bool => isset($inForce[$payer]))), ...array_values(array_filter($payers, static fn (string $payer): bool => ! isset($inForce[$payer])))];
+        $share = $this->runs->runSeconds() * self::FULL_READ_SHARE;
+        $invoices = [];
+        $payments = [];
+        $readPayers = 0;
+        foreach (array_chunk($payers, self::FULL_READ_PAYERS) as $group => $chunk) {
+            if ($group > 0 && self::secondsBetween($started, $this->clock->now()) >= $share) {
+                break;
+            }
+            $readPayers += count($chunk);
+            $mine = array_fill_keys($chunk, true);
+            $ofGroup = static fn (ImportedRecord $record): bool => isset($mine[ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE) ?? '']);
+            $read = [
+                ImportKind::Invoices->value => $readsInvoices ? array_filter($this->every($source, ImportKind::Invoices, $chunk), $ofGroup) : [],
+                ImportKind::Payments->value => $readsPayments ? array_filter($this->every($source, ImportKind::Payments, $chunk), $ofGroup) : [],
+            ];
+            foreach ($read[ImportKind::Invoices->value] as $record) {
+                $invoices[$record->outsideId] = $record;
+                unset($waiting[ImportedDocuments::key(ImportKind::Invoices, $record->outsideId)]);
+            }
+            foreach ($read[ImportKind::Payments->value] as $record) {
+                $payments[$record->outsideId] = $record;
+                unset($waiting[ImportedDocuments::key(ImportKind::Payments, $record->outsideId)]);
+            }
+        }
+
+        $this->log->info('An import run read payers in full', ['pluginId' => $pluginId, 'read' => $readPayers, 'left' => count($payers) - $readPayers]);
+
+        return [
+            $readsInvoices ? array_values($invoices) : null,
+            $readsPayments ? array_values($payments) : null,
+            new ImportOutlines($outlines[ImportKind::Invoices->value], $outlines[ImportKind::Payments->value], $waiting),
+        ];
+    }
+
+    /**
+     * The seconds from one moment to a later one.
+     *
+     * @param  \DateTimeImmutable  $from  The first.
+     * @param  \DateTimeImmutable  $to  The later.
+     */
+    private static function secondsBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): float
+    {
+        return (float) $to->format('U.u') - (float) $from->format('U.u');
     }
 
     /**
@@ -317,10 +464,11 @@ final readonly class ImportEngine
      * @param  ?list<ImportedRecord>  $invoices  The invoices read; null where the source reads none.
      * @param  ?list<ImportedRecord>  $payments  The payments read; null where the source reads none.
      * @param  bool  $paymentsWhole  Whether every payment was read, not only those changed since a moment.
+     * @param  ?ImportOutlines  $outlines  The outlines of a whole run of a source that gives them; null otherwise.
      * @param  ImportTally  $tally  What the run does.
      * @return list<array{measure: string, source: int, here: int}> The comparison.
      */
-    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ImportTally $tally): array
+    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ?ImportOutlines $outlines, ImportTally $tally): array
     {
         if ($plugin->can(ImportKind::People->ability())) {
             $chatTransport = $this->chatAccounts->transportFor($plugin->name());
@@ -333,7 +481,7 @@ final readonly class ImportEngine
             $this->memberships->placeAll($pluginId, $memberships, $this->memberships->planMap($plugin->name()), $tally);
         }
 
-        $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $only === null, $paymentsWhole, $run->dryRun);
+        $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $only === null, $paymentsWhole, $run->dryRun, $outlines);
 
         return [...$this->comparison->rows($pluginId, $tally, $only === null), ...$this->money->comparisonRows($money, $only === null)];
     }
@@ -342,23 +490,31 @@ final readonly class ImportEngine
      * Read every record of a kind, a page at a time, to the end however many pages there are, keeping the
      * first record of each source id, since a source paged by position can give one record twice when its
      * records change during the read. A cursor the source gave before in the same read goes nowhere new,
-     * so the read is endless and fails.
+     * so the read is endless and fails. A page refused as unavailable is asked for again, after a wait that
+     * grows with each try, up to {@see UNAVAILABLE_TRIES} times; any other refusal fails the read at once.
      *
      * @param  ImportSourceInterface  $source  The source, guarded.
      * @param  ImportKind  $kind  The kind.
-     * @param  ?list<string>  $onlyPeople  The source's ids of the only people a refresh wants; null for every record.
+     * @param  ?list<string>  $onlyPeople  The source's ids of the only people wanted; null for every record.
      * @param  ?\DateTimeImmutable  $changedSince  Only the records changed since then; null for every record.
+     * @param  bool  $outline  Whether each record is read as an outline.
      * @return list<ImportedRecord>
      *
      * @throws SourceRefused When the source refuses a read, or gives a cursor it gave before.
      */
-    private function every(ImportSourceInterface $source, ImportKind $kind, ?array $onlyPeople = null, ?\DateTimeImmutable $changedSince = null): array
+    private function every(ImportSourceInterface $source, ImportKind $kind, ?array $onlyPeople = null, ?\DateTimeImmutable $changedSince = null, bool $outline = false): array
     {
         $records = [];
         $cursor = null;
         $given = [];
         do {
-            $page = $source->read(new ImportRequest($kind, $cursor, $changedSince, self::PAGE, $onlyPeople));
+            $request = new ImportRequest($kind, $cursor, $changedSince, self::PAGE, $onlyPeople, $outline);
+            $page = $source->read($request);
+            for ($try = 1; $page instanceof Refusal && $page->code === RefusalCode::Unavailable && $try <= self::UNAVAILABLE_TRIES; $try++) {
+                $this->log->warning('An import source could not answer a read; it is asked again', ['kind' => $kind->value, 'try' => $try]);
+                $this->pause->wait(self::UNAVAILABLE_WAIT_SECONDS * $try);
+                $page = $source->read($request);
+            }
             if ($page instanceof Refusal) {
                 throw new SourceRefused($page);
             }

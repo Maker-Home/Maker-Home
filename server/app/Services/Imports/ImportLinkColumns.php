@@ -16,8 +16,8 @@ use Illuminate\Database\Query\Builder;
  * link reads as live, nothing can be ended, and the operations that end or settle a link by hand are
  * refused; while the person of a membership record's link is not there, it is neither written nor read,
  * a membership's link reads as naming no person, and those operations are refused too; while a link
- * cannot end for a move to another plan, a run that ends a membership for that move leaves its links
- * live.
+ * cannot end for a move to another plan, or because the source switched its record off, a run that
+ * ends a membership for that reason leaves its links live.
  *
  * A column or an end once seen is remembered for as long as this object lives; one not seen is asked
  * about again, so a migration applied while a worker runs is followed at its next read.
@@ -62,11 +62,22 @@ final class ImportLinkColumns
      */
     public function endsForMove(): bool
     {
-        $end = 'end:'.ImportLinkEnd::MovedPlan->value;
+        return $this->endsAs(ImportLinkEnd::MovedPlan);
+    }
+
+    /**
+     * Whether a link can end for a reason a later migration allowed: whether the check on a link's end
+     * names it yet.
+     *
+     * @param  ImportLinkEnd  $why  The end.
+     */
+    public function endsAs(ImportLinkEnd $why): bool
+    {
+        $end = 'end:'.$why->value;
         if (isset($this->seen[$end])) {
             return true;
         }
-        $row = $this->database->selectOne("select exists (select 1 from pg_constraint where conrelid = 'import_links'::regclass and conname = ? and position(? in pg_get_constraintdef(oid)) > 0) as present", [self::END_CHECK, "'".ImportLinkEnd::MovedPlan->value."'"]);
+        $row = $this->database->selectOne("select exists (select 1 from pg_constraint where conrelid = 'import_links'::regclass and conname = ? and position(? in pg_get_constraintdef(oid)) > 0) as present", [self::END_CHECK, "'".$why->value."'"]);
         if ($this->ends() && is_object($row) && ($row->present ?? false) === true) {
             $this->seen[$end] = true;
 

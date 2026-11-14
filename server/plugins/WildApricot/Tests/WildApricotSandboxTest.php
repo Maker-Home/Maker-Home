@@ -27,34 +27,35 @@ use Tests\TestCase;
  * that reads invoices and payments. It only reads, and changes nothing on the account. Skipped when it
  * is not set.
  *
- * No account has been tried yet. What only the account can show is built to the vendor's published
- * documentation, the recorded account answers as that documentation does, and this is the plugin's list
- * of what is still to confirm, each proven here where a case can prove it:
- * - the lists of invoices and payments page by `$skip` and `$top`, a hundred to a call, under `Invoices`
- *   and `Payments`, in an order that does not change while nothing is added;
- * - `includeVoided` lists a voided invoice, with `idsOnly` as well, and a voided invoice carries its
- *   `VoidedDate`;
- * - a payment's allocation carries the amount allocated as `Value`, in the account's units;
- * - a payment allocated to nothing answers `AllocatedValue` 0, and a donation's payment is `Type`
- *   `DonationPayment`;
- * - a payment's `UpdatedDate` moves when it is allocated to an invoice after it was made, so a read of
- *   what changed since finds it; and the time zone `UpdatedDate` and `CreatedDate` are written in;
- * - a whole read of a real account's invoices and payments, with their allocations, fits inside an
- *   import run's time limit.
+ * One account has been read, with a read-only key and by hand, and the recorded account answers in the
+ * shapes it gave. This is the plugin's list of what is still to confirm, each proven here where a case
+ * can prove it:
+ * - the lists of invoices and payments are counted by `$count` and read to their end by `$skip` and
+ *   `$top`, and what they give is the whole count, in an order that does not change while nothing is
+ *   added;
+ * - a payment's allocation carries the amount allocated as `Value`, in the account's units, and one to a
+ *   refund carries no invoice;
+ * - the account's `TimeZone.UtcOffset` is the offset its moments with none are written in, and whether
+ *   it follows daylight saving;
+ * - whether `Renewal due` is the last paid day or the first unpaid one;
+ * - a contact deleted at the account answers as not found by its id.
  */
 #[Group('sandbox')]
 final class WildApricotSandboxTest extends TestCase
 {
     /**
-     * The invoices are read from their list, each once, and every payment allocated to something is read
-     * with an amount for each invoice it pays.
+     * The invoices and payments are read in outline from their lists, each once and the lists whole, and
+     * the documents of the first person with a payment are read in full, every payment allocated to
+     * something with an amount for each invoice it pays.
      */
     public function test_invoices_and_payments_are_read_from_their_lists_with_the_amount_of_each_allocation(): void
     {
         $source = $this->source();
 
-        $invoices = $this->readAll($source, ImportKind::Invoices);
-        $payments = $this->readAll($source, ImportKind::Payments);
+        $invoices = $this->readAll($source, ImportKind::Invoices, true);
+        $outlines = $this->readAll($source, ImportKind::Payments, true);
+        $payer = $outlines === [] ? null : $outlines[0][1][ImportFields::PERSON_REFERENCE] ?? null;
+        $payments = is_string($payer) ? $this->readAll($source, ImportKind::Payments, false, [$payer]) : [];
 
         $this->assertSame(count($invoices), count(array_unique(array_map(static fn (array $record): string => $record[0], $invoices))), 'Each invoice is read once.');
         foreach ($payments as [$id, $fields]) {
@@ -69,14 +70,16 @@ final class WildApricotSandboxTest extends TestCase
      *
      * @param  WildApricotImportSource  $source  The source.
      * @param  ImportKind  $kind  The kind.
+     * @param  bool  $outline  Whether in outline.
+     * @param  ?list<string>  $onlyPeople  The only people read; null for everyone.
      * @return list<array{0: string, 1: array<string, string|int|float|bool|null>}> Each record's id and fields.
      */
-    private function readAll(WildApricotImportSource $source, ImportKind $kind): array
+    private function readAll(WildApricotImportSource $source, ImportKind $kind, bool $outline, ?array $onlyPeople = null): array
     {
         $records = [];
         $cursor = null;
         do {
-            $page = $source->read(new ImportRequest($kind, $cursor));
+            $page = $source->read(new ImportRequest($kind, $cursor, null, 100, $cursor === null ? $onlyPeople : null, $outline));
             $this->assertInstanceOf(ImportPage::class, $page);
             foreach ($page->records as $record) {
                 $records[] = [$record->outsideId, $record->fields];

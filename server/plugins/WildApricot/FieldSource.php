@@ -6,8 +6,9 @@ namespace Plugins\WildApricot;
 
 /**
  * Where one of the import's fields comes from in a contact ({@see FieldMap}): one place or several,
- * joined with spaces, and what is made of the value: the value itself, whether it is one text, or the
- * import's value for it.
+ * joined with spaces, and what is made of the value: the value itself, whether it is one text, the
+ * import's value for it, or the value only where the whole of it has a shape the entry states, and
+ * nothing otherwise.
  */
 final readonly class FieldSource
 {
@@ -15,11 +16,13 @@ final readonly class FieldSource
      * @param  list<string>  $paths  Where the value is: a property, a dotted path into one, or a field value's name or system code.
      * @param  ?string  $equals  The text that makes the value yes; null when the value is taken as it is.
      * @param  ?array<string, string>  $values  The import's value for each of the account's; null when the value is taken as it is.
+     * @param  ?string  $matches  The shape, a regular expression, the whole value must have to be given; null for any.
      */
     public function __construct(
         public array $paths,
         public ?string $equals = null,
         public ?array $values = null,
+        public ?string $matches = null,
     ) {}
 
     /**
@@ -48,6 +51,11 @@ final readonly class FieldSource
         if (is_string($entry['equals'] ?? null)) {
             return new self([$from], equals: $entry['equals']);
         }
+        if (array_key_exists('matches', $entry)) {
+            $shape = $entry['matches'];
+
+            return is_string($shape) && $shape !== '' && @preg_match(self::wholly($shape), '') !== false ? new self([$from], matches: $shape) : null;
+        }
         $values = $entry['values'] ?? null;
         if (! is_array($values) || $values === [] || array_is_list($values)) {
             return null;
@@ -73,7 +81,7 @@ final readonly class FieldSource
         $parts = [];
         foreach ($this->paths as $path) {
             $value = self::plain(self::at($contact, $path));
-            if (is_bool($value) && count($this->paths) === 1 && $this->equals === null && $this->values === null) {
+            if (is_bool($value) && count($this->paths) === 1 && $this->equals === null && $this->values === null && $this->matches === null) {
                 return $value;
             }
             if (is_string($value) && trim($value) !== '') {
@@ -87,8 +95,50 @@ final readonly class FieldSource
         if ($this->values !== null) {
             return $text === null ? null : ($this->values[$text] ?? null);
         }
+        if ($this->matches !== null && $text !== null && preg_match(self::wholly($this->matches), $text) !== 1) {
+            return null;
+        }
 
         return $text;
+    }
+
+    /**
+     * Whether the value in a contact is withheld for its shape: there is a value, and the whole of it does
+     * not have the shape the entry states. Such a value is not given at all, never given as empty.
+     *
+     * @param  array<array-key, mixed>  $contact  The contact as the API gives it.
+     */
+    public function withheldIn(array $contact): bool
+    {
+        if ($this->matches === null) {
+            return false;
+        }
+        $value = self::plain(self::at($contact, $this->paths[0]));
+
+        return is_string($value) && trim($value) !== '' && preg_match(self::wholly($this->matches), trim($value)) !== 1;
+    }
+
+    /**
+     * The text at the one place this reads, exactly as the API gives it, untrimmed; null where it is no
+     * text or this reads more than one place.
+     *
+     * @param  array<array-key, mixed>  $contact  The record as the API gives it.
+     */
+    public function textIn(array $contact): ?string
+    {
+        $value = count($this->paths) === 1 ? self::at($contact, $this->paths[0]) : null;
+
+        return is_string($value) ? $value : null;
+    }
+
+    /**
+     * A shape as a pattern the whole of a value must match.
+     *
+     * @param  string  $shape  The shape as the map states it.
+     */
+    private static function wholly(string $shape): string
+    {
+        return '~\A(?:'.str_replace('~', '\~', $shape).')\z~u';
     }
 
     /**

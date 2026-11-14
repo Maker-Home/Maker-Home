@@ -9,7 +9,8 @@ use App\Contracts\Capabilities\PluginAbility;
 
 /**
  * The optional abilities of an {@see ImportSourceInterface} (docs/design.md INT-4, MIG-2): which kinds of record
- * it reads, and whether it reads only what changed since a moment.
+ * it reads, whether it reads only what changed since a moment, and whether it gives outlines of its
+ * invoices and payments.
  */
 enum ImportSourceAbility: string implements PluginAbility
 {
@@ -33,4 +34,11 @@ enum ImportSourceAbility: string implements PluginAbility
 
     /** It reads invoices, with their lines and the taxes on each. */
     case ReadsInvoices = 'readsInvoices';
+
+    /**
+     * It gives its invoices and payments as its lists show them, at no request for each: an outline,
+     * which carries no line and nothing of what a payment pays. A source that gives outlines is never
+     * asked for only what changed since a moment.
+     */
+    case ReadsOutlines = 'readsOutlines';
 }

@@ -42,8 +42,11 @@ final class ImportTally
 
     private int $chatAccountsTied = 0;
 
-    /** @var list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string}> Each membership read. */
+    /** @var list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string, inForce: bool}> Each membership read. */
     private array $memberships = [];
+
+    /** @var array<string, true> The source's ids of the records of memberships read that the source has switched off. */
+    private array $switchedOff = [];
 
     /** @var array<int, true> The memberships this run ended because their holder's record moved to another plan, by row key. */
     private array $ended = [];
@@ -298,20 +301,43 @@ final class ImportTally
      * @param  ?int  $membershipId  The membership here it is linked to after the run; null when none.
      * @param  ?Standing  $standing  The standing the source gives it.
      * @param  ?string  $personReference  The source's id for the person the record is about; null where it names none.
+     * @param  bool  $inForce  Whether the source counts it as held now; for one it has switched off, the
+     *                         membership is the one it was linked to, ended or not.
      */
-    public function membership(string $reference, ?int $planId, ?int $membershipId, ?Standing $standing, ?string $personReference = null): void
+    public function membership(string $reference, ?int $planId, ?int $membershipId, ?Standing $standing, ?string $personReference = null, bool $inForce = true): void
     {
-        $this->memberships[] = ['reference' => $reference, 'planId' => $planId, 'membershipId' => $membershipId, 'standing' => $standing, 'personReference' => $personReference];
+        $this->memberships[] = ['reference' => $reference, 'planId' => $planId, 'membershipId' => $membershipId, 'standing' => $standing, 'personReference' => $personReference, 'inForce' => $inForce];
     }
 
     /**
      * Every membership read.
      *
-     * @return list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string}>
+     * @return list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string, inForce: bool}>
      */
     public function memberships(): array
     {
         return $this->memberships;
+    }
+
+    /**
+     * Note a record of a membership read that the source has switched off: it is counted on a line of its
+     * own, and never among the memberships in force.
+     *
+     * @param  string  $reference  The source's id for it.
+     */
+    public function switchedOff(string $reference): void
+    {
+        $this->switchedOff[$reference] = true;
+    }
+
+    /**
+     * The source's ids of the records of memberships read that the source has switched off.
+     *
+     * @return list<string>
+     */
+    public function switchedOffReferences(): array
+    {
+        return array_map(strval(...), array_keys($this->switchedOff));
     }
 
     /**

@@ -14,15 +14,18 @@ use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * The account's API, as the vendor documents it: the key is exchanged for a token at the token address,
- * and the token is sent with each read; the contacts are read synchronously, the id of every contact in
- * one call (`idsOnly`, which the vendor leaves unpaged) and then the contacts by id, at most 100 a call
- * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; the ids of its
- * invoices and payments are read the same way, every id in one call, voided invoices included
- * (`includeVoided`), and the documents then many to a call from their list (`$skip` and `$top`), or one by
- * its id, with what a payment was allocated to; the account's contact fields are read by name, for the
- * self-test; and the requests a minute are limited, lowest for the list of contacts. Only these fixed
- * addresses are called, never one from a setting.
+ * The account's API, as the vendor documents it and as the account answers: the key is exchanged for a
+ * token at the token address, and the token is sent with each read; the contacts are read synchronously,
+ * the id of every contact in one call (`idsOnly`) and then the contacts by id, at most 100 a call
+ * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; each list can be
+ * counted (`$count`), so a caller can check that what it read is the whole list; the invoices and
+ * payments are read from their lists, a page at a time by `$skip` and `$top`, newest first, of one
+ * contact where one is named (`contactId`) and voided invoices included (`includeVoided`), and one by its
+ * id, with what a payment was allocated to. No list of the ids of invoices or of payments is read: the
+ * account answers the payments' a hundred at a time and leaves voided invoices out of the invoices'. The
+ * account's contact fields are read by name and system code, and its time zone from the account itself.
+ * The requests a minute are limited, lowest for the list of contacts. Only these fixed addresses are
+ * called, never one from a setting.
  *
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
  * number is set. Each request waits first for as long as keeps it inside the documented limit of its
@@ -152,6 +155,21 @@ final class AccountApi
     }
 
     /**
+     * How many contacts the account holds, archived ones included, as the vendor documents a count of the
+     * list of contacts (`$count`), in one call.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return int|Refusal The count; a refusal with code `unavailable`.
+     */
+    public function contactCount(#[\SensitiveParameter] string $apiKey, ?int $accountId): int|Refusal
+    {
+        $answer = $this->contactList($apiKey, $accountId, ['$async' => 'false', '$count' => 'true'], 'the count of contacts');
+
+        return $answer instanceof Refusal ? $answer : self::countIn($answer, 'contacts');
+    }
+
+    /**
      * The contacts of some ids, in one call, by the filter on ids the vendor documents
      * (`$filter=Id in [...]`), read synchronously; an id the account no longer holds is not answered.
      *
@@ -197,101 +215,99 @@ final class AccountApi
     }
 
     /**
-     * The names and system codes of the account's contact fields, as the vendor documents its list of
-     * contact fields, in one call.
+     * The account's contact fields, as the vendor documents its list of contact fields, in one call: each
+     * field's name, by its name and by its system code.
      *
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
-     * @return list<string>|Refusal The names and codes; a refusal with code `unavailable`.
+     * @return array<string, string>|Refusal The name of each field, by its name and by its system code; a refusal with code `unavailable`.
      */
-    public function contactFieldNames(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
+    public function contactFields(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
     {
-        $token = $this->tokenFor($apiKey);
-        if ($token instanceof Refusal) {
-            return $token;
-        }
-        $account = $accountId ?? $token['accountId'];
-        $this->paceFor('other', self::OTHER_GAP_MICROSECONDS);
-        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get($this->apiAddress.'/accounts/'.$account.'/contactfields'));
-        $answer = $this->answerOf($response, 'the list of contact fields');
+        $answer = $this->other($apiKey, $accountId, '/contactfields', [], 'the list of contact fields');
         if ($answer instanceof Refusal) {
             return $answer;
         }
-        if (! array_is_list($answer)) {
+        if ($answer === null || ! array_is_list($answer)) {
             return self::refused('The account\'s list of contact fields is not what its documentation gives.');
         }
-        $names = [];
+        $fields = [];
         foreach ($answer as $field) {
-            foreach (['FieldName', 'SystemCode'] as $key) {
-                if (is_array($field) && is_string($field[$key] ?? null)) {
-                    $names[] = $field[$key];
-                }
+            $name = is_array($field) ? ($field['FieldName'] ?? null) : null;
+            if (! is_string($name)) {
+                return self::refused('The account\'s list of contact fields holds something that is not a field.');
+            }
+            $fields[$name] = $name;
+            if (is_string($field['SystemCode'] ?? null)) {
+                $fields[$field['SystemCode']] = $name;
             }
         }
 
-        return $names;
+        return $fields;
     }
 
     /**
-     * The ids of the account's invoices or payments, in one call, as the vendor documents each list's
-     * ids (`idsOnly`), of one contact where one is named (`contactId`).
+     * The account's offset from universal time, as the vendor documents the account's time zone
+     * (`TimeZone.UtcOffset`, in minutes), in one call. The account writes a document's moments in its own
+     * time and with no offset, so they are read in this one.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return int|Refusal The offset in minutes; a refusal with code `unavailable`.
+     */
+    public function utcOffsetMinutes(#[\SensitiveParameter] string $apiKey, ?int $accountId): int|Refusal
+    {
+        $answer = $this->other($apiKey, $accountId, '', [], 'the account');
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        $zone = $answer === null ? null : ($answer['TimeZone'] ?? null);
+        $offset = is_array($zone) ? ($zone['UtcOffset'] ?? null) : null;
+
+        return is_int($offset) && abs($offset) <= 14 * 60 ? $offset : self::refused('The account\'s time zone is not what its documentation gives.');
+    }
+
+    /**
+     * How many invoices or payments the account's list holds, voided invoices included, of one contact
+     * where one is named, as the vendor documents a count of each list (`$count`), in one call.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
+     * @param  ?int  $contactId  The one contact whose documents are counted; null for every contact's.
+     * @return int|Refusal The count; a refusal with code `unavailable`.
+     *
+     * @throws \InvalidArgumentException When the documents are neither invoices nor payments.
+     */
+    public function documentCount(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId): int|Refusal
+    {
+        $answer = $this->other($apiKey, $accountId, '/'.self::listOf($documents), [...self::listQuery($documents, $contactId), '$count' => 'true'], "the count of {$documents}");
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+
+        return $answer === null ? self::refused("The account's count of {$documents} is not what its documentation gives.") : self::countIn($answer, $documents);
+    }
+
+    /**
+     * Some invoices or payments from their list, newest first as the account lists them, as the vendor
+     * documents each list paged by `$skip` and `$top`, of one contact where one is named, voided invoices
+     * included (`includeVoided`), in one call. The list carries no invoice's lines and nothing of what a
+     * payment was allocated to. Paged by position, so a document added or removed meanwhile shifts the
+     * rest: a caller counts the list before and after, and reads it again where what it read is not the
+     * whole.
      *
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
      * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
      * @param  ?int  $contactId  The one contact whose documents are listed; null for every contact's.
-     * @return list<int>|Refusal The ids, in the account's order; a refusal with code `unavailable`.
-     *
-     * @throws \InvalidArgumentException When the documents are neither invoices nor payments.
-     */
-    public function documentIds(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId): array|Refusal
-    {
-        $list = match ($documents) {
-            self::INVOICES => 'InvoiceIdentifiers',
-            self::PAYMENTS => 'PaymentIdentifiers',
-            default => throw new \InvalidArgumentException('Only the lists of invoices and payments are read by id.'),
-        };
-        $query = ['idsOnly' => 'true'];
-        if ($documents === self::INVOICES) {
-            // A voided invoice is listed only when asked for, and the import must see it to know it was voided.
-            $query['includeVoided'] = 'true';
-        }
-        if ($contactId !== null) {
-            $query['contactId'] = $contactId;
-        }
-        $answer = $this->other($apiKey, $accountId, '/'.$documents, $query, "the list of {$documents}");
-        if ($answer instanceof Refusal) {
-            return $answer;
-        }
-        $ids = $answer === null ? null : ($answer[$list] ?? null);
-        if (! is_array($ids) || ! array_is_list($ids)) {
-            return self::refused("The account's list of {$documents} is not what its documentation gives.");
-        }
-        foreach ($ids as $id) {
-            if (! is_int($id)) {
-                return self::refused("The account's list of {$documents} holds something that is not an id.");
-            }
-        }
-
-        return $ids;
-    }
-
-    /**
-     * Some invoices or payments from their list, in the account's order, as the vendor documents each list
-     * paged by `$skip` and `$top`, voided invoices included (`includeVoided`), in one call. Paged by
-     * position, so a document added or removed meanwhile shifts the rest: a caller reads by the ids it
-     * read first, and reads by id what the list did not give.
-     *
-     * @param  string  $apiKey  The key.
-     * @param  ?int  $accountId  The account's number; the token's account when null.
-     * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
      * @param  int  $skip  How many to pass over, from 0.
      * @param  int  $top  How many to read, 1 to {@see DOCUMENT_PAGE_MAXIMUM}.
      * @return list<array<array-key, mixed>>|Refusal The documents; a refusal with code `unavailable`.
      *
      * @throws \InvalidArgumentException When the documents are neither invoices nor payments, or the page is out of range.
      */
-    public function documentPage(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, int $skip, int $top): array|Refusal
+    public function documentPage(#[\SensitiveParameter] string $apiKey, ?int $accountId, string $documents, ?int $contactId, int $skip, int $top): array|Refusal
     {
         $list = match ($documents) {
             self::INVOICES => 'Invoices',
@@ -301,11 +317,7 @@ final class AccountApi
         if ($skip < 0 || $top < 1 || $top > self::DOCUMENT_PAGE_MAXIMUM) {
             throw new \InvalidArgumentException('A page of documents passes over nothing or more and reads 1 to '.self::DOCUMENT_PAGE_MAXIMUM.'.');
         }
-        $query = ['$skip' => $skip, '$top' => $top];
-        if ($documents === self::INVOICES) {
-            $query['includeVoided'] = 'true';
-        }
-        $answer = $this->other($apiKey, $accountId, '/'.$documents, $query, "the list of {$documents}");
+        $answer = $this->other($apiKey, $accountId, '/'.$documents, [...self::listQuery($documents, $contactId), '$skip' => $skip, '$top' => $top], "the list of {$documents}");
         if ($answer instanceof Refusal) {
             return $answer;
         }
@@ -379,11 +391,58 @@ final class AccountApi
     }
 
     /**
+     * The address of a list of documents.
+     *
+     * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
+     *
+     * @throws \InvalidArgumentException When the documents are neither invoices nor payments.
+     */
+    private static function listOf(string $documents): string
+    {
+        if ($documents !== self::INVOICES && $documents !== self::PAYMENTS) {
+            throw new \InvalidArgumentException('Only the lists of invoices and payments are read.');
+        }
+
+        return $documents;
+    }
+
+    /**
+     * The query every read of a list of documents carries: voided invoices included, since a voided
+     * invoice is listed only when asked for, and the one contact where one is named.
+     *
+     * @param  string  $documents  {@see INVOICES} or {@see PAYMENTS}.
+     * @param  ?int  $contactId  The one contact; null for every contact's.
+     * @return array<string, string|int>
+     */
+    private static function listQuery(string $documents, ?int $contactId): array
+    {
+        $query = $documents === self::INVOICES ? ['includeVoided' => 'true'] : [];
+        if ($contactId !== null) {
+            $query['contactId'] = $contactId;
+        }
+
+        return $query;
+    }
+
+    /**
+     * The count in an answer to `$count`.
+     *
+     * @param  array<array-key, mixed>  $answer  The answer's body.
+     * @param  string  $what  What was counted, for the message.
+     */
+    private static function countIn(array $answer, string $what): int|Refusal
+    {
+        $count = $answer['Count'] ?? null;
+
+        return is_int($count) && $count >= 0 ? $count : self::refused("The account's count of {$what} is not what its documentation gives.");
+    }
+
+    /**
      * One call to any address but the list of contacts, paced to its limit.
      *
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
-     * @param  string  $path  The address under the account, from a fixed list.
+     * @param  string  $path  The address under the account, from a fixed list; empty for the account itself.
      * @param  array<string, string|int>  $query  The query.
      * @param  string  $what  What is asked for, for the message.
      * @return array<array-key, mixed>|Refusal|null The answer's body; null for an answer that it is not found;

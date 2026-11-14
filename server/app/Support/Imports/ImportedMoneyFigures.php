@@ -10,7 +10,10 @@ namespace App\Support\Imports;
  * to, as the source writes them, in minor units of the organization's currency, a record refused here
  * included where its amount can be read; how many records no amount could be read of; what of them is
  * brought here and what that comes to; and, for a whole read, how many brought here the source no longer
- * gives. An invoice the source voided is read and counted apart: it adds to no total.
+ * gives. An invoice the source voided is read and counted apart: it adds to no total. From a source that
+ * gives outlines, the source's figures are its outlines', and the documents that wait for a full read are
+ * counted as still to bring. A donation's payment, and what the source says was refunded of a payment, are
+ * counted apart, since neither is brought yet.
  */
 final class ImportedMoneyFigures
 {
@@ -62,14 +65,31 @@ final class ImportedMoneyFigures
     /** How many payments brought here the source no longer gives; counted only for a whole read of payments. */
     public int $paymentsGone = 0;
 
+    /** How many invoices of payers placed here wait for a full read by a later run. */
+    public int $invoicesToBring = 0;
+
+    /** How many payments of payers placed here wait for a full read by a later run. */
+    public int $paymentsToBring = 0;
+
+    /** How many payments read are a donation's, which is not brought yet. */
+    public int $donations = 0;
+
+    /** How many payments read the source says it refunded in part or whole. */
+    public int $refunded = 0;
+
+    /** What the source says it refunded of them, in minor units. */
+    public int $refundedTotal = 0;
+
     /**
      * @param  bool  $readsInvoices  Whether the source reads invoices.
      * @param  bool  $readsPayments  Whether the source reads payments.
      * @param  bool  $paymentsWhole  Whether every payment was read, not only those changed since a moment.
+     * @param  bool  $fromOutlines  Whether the source's figures are its outlines', from a source that gives them.
      */
     public function __construct(
         public readonly bool $readsInvoices,
         public readonly bool $readsPayments,
         public readonly bool $paymentsWhole = true,
+        public readonly bool $fromOutlines = false,
     ) {}
 }

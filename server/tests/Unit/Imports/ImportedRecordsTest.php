@@ -64,12 +64,46 @@ final class ImportedRecordsTest extends TestCase
         $this->assertNull($unknown->standing);
     }
 
+    public function test_a_membership_with_a_last_paid_day_and_no_first_day_is_read_with_what_the_source_says_of_it(): void
+    {
+        $through = self::day(20);
+        $since = self::day(-2000);
+        $membership = ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'm', [
+            ImportFields::PERSON_REFERENCE => '1',
+            ImportFields::PLAN_REFERENCE => 'p',
+            ImportFields::PAID_THROUGH => $through,
+            ImportFields::IN_FORCE => false,
+            ImportFields::MEMBER_SINCE => $since,
+            ImportFields::RENEWS_AUTOMATICALLY => true,
+        ]));
+        $plain = ImportedMembership::from(new ImportedRecord(ImportKind::Memberships, 'n', [ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::IN_FORCE => null, ImportFields::RENEWS_AUTOMATICALLY => 'Automatic']));
+
+        $this->assertInstanceOf(ImportedMembership::class, $membership);
+        $this->assertSame([null, $through, false, $since, true], [$membership->startsOn, $membership->paidThrough, $membership->inForce, $membership->memberSince, $membership->renewsAutomatically]);
+        $this->assertInstanceOf(ImportedMembership::class, $plain);
+        $this->assertSame([true, null, null], [$plain->inForce, $plain->memberSince, $plain->renewsAutomatically], 'A record that says nothing of being in force is in force, and a renewal that is no yes or no says nothing.');
+    }
+
+    public function test_a_tally_counts_the_records_switched_off_apart(): void
+    {
+        $tally = new ImportTally;
+        $tally->switchedOff('a');
+        $tally->switchedOff('a');
+        $tally->membership('a', 3, 9, null, 'p', false);
+        $tally->membership('b', 3, null, Standing::Good, 'q');
+
+        $this->assertSame(['a'], $tally->switchedOffReferences());
+        $this->assertSame([false, true], array_map(static fn (array $one): bool => $one['inForce'], $tally->memberships()));
+    }
+
     public function test_a_record_that_cannot_be_a_membership_says_why(): void
     {
         $cases = [
             [[ImportFields::PLAN_REFERENCE => 'p'], 'It does not name its person and its plan.'],
             [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STARTS_ON => 'soon'], 'One of its days is not a day.'],
-            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::PAID_THROUGH => self::day(0)], 'It has a last paid day and no first day.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::MEMBER_SINCE => 'long ago'], 'One of its days is not a day.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::IN_FORCE => 'Active'], 'Whether it is in force is not a yes or no.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::IN_FORCE => 1], 'Whether it is in force is not a yes or no.'],
             [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STARTS_ON => self::day(1), ImportFields::PAID_THROUGH => self::day(0)], 'Its last paid day is before its first.'],
         ];
 

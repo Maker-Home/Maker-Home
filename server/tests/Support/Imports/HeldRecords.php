@@ -6,15 +6,21 @@ namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportPage;
+use App\Contracts\Capabilities\ImportRequest;
+use App\Enums\Integrations\ImportKind;
 use App\Support\Refusal;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Integrations\FakeImportSourcePlugin;
 
 /**
  * What each test's import source holds, by the plugin's name: bound once in the container, so the
  * plugin the registry makes afresh for each hand-out reads the same records. A source can be told to
  * refuse every read, as an outside system that cannot answer does, to refuse from one read on, as one
- * that stops answering part way, to throw, as one that breaks, or to give one page for ever, as one
- * whose pages never end.
+ * that stops answering part way, to refuse some reads alone, as one busy for a moment, to throw, as one
+ * that breaks, to give one page for ever, as one whose pages never end, or to take time over each read
+ * of invoices or payments in full, as one whose documents are each asked for by id. Every request a
+ * source is asked is kept, with whether a transaction was open on the test's connection when it was.
  */
 final class HeldRecords
 {
@@ -35,6 +41,15 @@ final class HeldRecords
 
     /** @var array<string, int> How many reads each source has been asked, by plugin name. */
     private array $reads = [];
+
+    /** @var array<string, array{0: list<int>, 1: Refusal}> Which reads alone a source refuses, counted from the next, and with what, by plugin name. */
+    private array $someRefusals = [];
+
+    /** @var array<string, int> The seconds the clock moves at each read of invoices or payments in full, by plugin name. */
+    private array $slow = [];
+
+    /** @var array<string, list<array{0: ImportRequest, 1: int}>> Every request each source was asked, with the transaction level then, by plugin name. */
+    private array $requests = [];
 
     /**
      * Hold records for a plugin.
@@ -85,6 +100,53 @@ final class HeldRecords
     }
 
     /**
+     * Make a plugin refuse some reads alone, counting from the next, and answer the others.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  list<int>  $reads  The reads refused, from 1.
+     * @param  Refusal  $refusal  The refusal.
+     */
+    public function refuseReads(string $plugin, array $reads, Refusal $refusal): void
+    {
+        $this->reads[$plugin] = 0;
+        $this->someRefusals[$plugin] = [$reads, $refusal];
+    }
+
+    /**
+     * Make each read of invoices or payments in full move the test's clock on, as a source that asks for
+     * each document by id takes time over it.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  int  $seconds  How far the clock moves at each such read.
+     */
+    public function slowFullReads(string $plugin, int $seconds): void
+    {
+        $this->slow[$plugin] = $seconds;
+    }
+
+    /**
+     * Every request a plugin was asked, in order, with the transaction level open on the test's connection
+     * when it was.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @return list<array{0: ImportRequest, 1: int}>
+     */
+    public function requestsOf(string $plugin): array
+    {
+        return $this->requests[$plugin] ?? [];
+    }
+
+    /**
+     * Forget the requests a plugin was asked.
+     *
+     * @param  string  $plugin  The plugin's name.
+     */
+    public function forgetRequests(string $plugin): void
+    {
+        $this->requests[$plugin] = [];
+    }
+
+    /**
      * Make a plugin answer every read with one page, whose cursor leads back to itself.
      *
      * @param  string  $plugin  The plugin's name.
@@ -105,14 +167,19 @@ final class HeldRecords
     }
 
     /**
-     * Count one read of a plugin, and give what it answers instead of its records, if anything.
+     * Count and keep one read of a plugin, and give what it answers instead of its records, if anything.
      *
      * @param  string  $plugin  The plugin's name.
+     * @param  ImportRequest  $request  What it was asked.
      *
      * @throws \RuntimeException When the plugin is told to throw.
      */
-    public function answerInstead(string $plugin): ImportPage|Refusal|null
+    public function answerInstead(string $plugin, ImportRequest $request): ImportPage|Refusal|null
     {
+        $this->requests[$plugin][] = [$request, DB::transactionLevel()];
+        if (isset($this->slow[$plugin]) && ! $request->outline && in_array($request->kind, [ImportKind::Invoices, ImportKind::Payments], true)) {
+            Carbon::setTestNow(Carbon::now()->addSeconds($this->slow[$plugin]));
+        }
         if (isset($this->endless[$plugin])) {
             $this->reads[$plugin] = ($this->reads[$plugin] ?? 0) + 1;
 
@@ -125,6 +192,10 @@ final class HeldRecords
         $later = $this->laterRefusals[$plugin] ?? null;
         if ($later !== null && $this->reads[$plugin] >= $later[0]) {
             return $later[1];
+        }
+        $some = $this->someRefusals[$plugin] ?? null;
+        if ($some !== null && in_array($this->reads[$plugin], $some[0], true)) {
+            return $some[1];
         }
 
         return $this->refusals[$plugin] ?? null;

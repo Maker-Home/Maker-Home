@@ -29,6 +29,7 @@ use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
+use App\Support\Imports\ReadPause;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
@@ -50,6 +51,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Imports\ImportsPermissions;
+use Tests\Support\Imports\RecordingReadPause;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\StaticSettings;
 
@@ -80,6 +82,8 @@ abstract class ImportsTestCase extends ApiTestCase
 
     protected HeldRecords $held;
 
+    protected RecordingReadPause $pause;
+
     protected TestPluginFolders $folders;
 
     protected PublicIdGenerator $ids;
@@ -109,6 +113,8 @@ abstract class ImportsTestCase extends ApiTestCase
         $this->app->instance(FreshProofVerifier::class, $proofs);
         $this->held = new HeldRecords;
         $this->app->instance(HeldRecords::class, $this->held);
+        $this->pause = new RecordingReadPause;
+        $this->app->instance(ReadPause::class, $this->pause);
         $this->folders = new TestPluginFolders;
         $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);

@@ -68,6 +68,14 @@ use Illuminate\Database\Eloquent\Builder;
  * person's record leads to nobody here writes nothing and is listed; one linked to one person's
  * membership that another person holds, as after its person's link was undone and made again to the
  * right person, is placed afresh for its person (R253).
+ *
+ * Only a record the source counts as in force is a membership (the ruling on who is a member). One it
+ * has switched off opens nothing and writes no span, and is counted, never listed as not placed; one
+ * linked to a membership here that it writes is ended at once, as {@see placeNotInForce()} says, and
+ * switched on again it is placed afresh as a new membership. A record that gives its last paid day and
+ * no first day of that span is brought as what the import itself saw ({@see recordSeenSpan()}). What the
+ * source says of every record, placed or not, is kept beside it ({@see ImportedMembershipRecords}), and
+ * nothing here reads the first day joined or whether it renews automatically.
  */
 final readonly class MembershipImport
 {
@@ -79,6 +87,7 @@ final readonly class MembershipImport
      * @param  SettingsReader  $settings  The plan map.
      * @param  ImportLinks  $links  The links.
      * @param  MembershipDays  $days  Today, in the organization's days.
+     * @param  ImportedMembershipRecords  $records  What the source says of each record, kept.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -88,6 +97,7 @@ final readonly class MembershipImport
         private SettingsReader $settings,
         private ImportLinks $links,
         private MembershipDays $days,
+        private ImportedMembershipRecords $records,
     ) {}
 
     /**
@@ -125,16 +135,27 @@ final readonly class MembershipImport
      */
     public function placeAll(int $pluginId, array $records, array $planMap, ImportTally $tally): void
     {
+        $inForce = [];
+        foreach ($records as $record) {
+            $imported = ImportedMembership::from($record);
+            if (is_string($imported)) {
+                continue;
+            }
+            $this->records->keep($pluginId, $imported);
+            if ($imported->inForce) {
+                $inForce[$imported->outsideId] = true;
+            }
+        }
         $written = [];
         $placed = [];
         $members = [];
         foreach ($records as $record) {
-            if (! $this->place($pluginId, $record, $planMap, $tally, false, $written, $placed)) {
+            if (! $this->place($pluginId, $record, $planMap, $tally, false, $written, $placed, $inForce)) {
                 $members[] = $record;
             }
         }
         foreach ($members as $record) {
-            $this->place($pluginId, $record, $planMap, $tally, true, $written, $placed);
+            $this->place($pluginId, $record, $planMap, $tally, true, $written, $placed, $inForce);
         }
         $this->endMoved($pluginId, $written, $placed, $tally);
     }
@@ -149,10 +170,11 @@ final readonly class MembershipImport
      * @param  bool  $payersPlaced  Whether every payer's record has been placed already.
      * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $written  The memberships each person's records were placed on and write, with the source's id of the person's record, by the person's row key; added to.
      * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $placed  The memberships each person's records were placed on, writers or not, likewise; added to.
+     * @param  array<string, true>  $inForce  The source's ids of the records read in the run that are in force.
      * @return bool Whether it was placed or listed; false for a household member's record that waits
      *              until the payers' records are placed, of which nothing is written or counted yet.
      */
-    private function place(int $pluginId, ImportedRecord $record, array $planMap, ImportTally $tally, bool $payersPlaced, array &$written, array &$placed): bool
+    private function place(int $pluginId, ImportedRecord $record, array $planMap, ImportTally $tally, bool $payersPlaced, array &$written, array &$placed, array $inForce): bool
     {
         $imported = ImportedMembership::from($record);
         if (is_string($imported)) {
@@ -162,6 +184,11 @@ final readonly class MembershipImport
             return true;
         }
         $plan = $planMap[$imported->planReference] ?? null;
+        if (! $imported->inForce) {
+            $this->placeNotInForce($pluginId, $imported, $plan, $tally, $inForce);
+
+            return true;
+        }
         if ($imported->startsOn !== null && ! $imported->paidThroughGiven) {
             // A record that does not carry its last paid day says nothing of it, which is never read as paid with no end.
             $tally->read(ImportKind::Memberships, $record->outsideId);
@@ -180,6 +207,10 @@ final readonly class MembershipImport
         }
         if ($membership !== null && $holder !== null && $membership->household_id === null && $membership->person_id !== $holder->id) {
             // Linked to one person's membership that someone else holds, as after its person's link was undone and made again: placed afresh, and the link moved (R253).
+            $membership = null;
+        }
+        if ($membership !== null && $this->endedByImport($membership)) {
+            // Linked to a membership the import ended when the source switched the record off, as while the migration that ends its link is pending: switched on again, it is placed afresh.
             $membership = null;
         }
         $household = $membership === null && $holder !== null && $plan !== null && $plan->isFamilyPlan() ? $this->households->of($holder) : null;
@@ -249,7 +280,7 @@ final readonly class MembershipImport
         }
 
         $candidates = Membership::query()->where('person_id', $holder->id)->where('plan_id', $plan->id)->whereNull('household_id')->orderBy('id')->get()
-            ->filter(fn (Membership $candidate): bool => ! $this->links->isLinked($pluginId, ImportLinkKind::Membership, $candidate->id))->values();
+            ->filter(fn (Membership $candidate): bool => ! $this->endedByImport($candidate) && ! $this->links->isLinked($pluginId, ImportLinkKind::Membership, $candidate->id))->values();
         if ($candidates->count() > 1) {
             $tally->unplaced(ImportKind::Memberships->value, $imported->outsideId, $candidates->count().' memberships on record match it, and none is chosen for it.');
             $tally->membership($imported->outsideId, $plan->id, null, $imported->standing, $imported->personReference);
@@ -265,6 +296,114 @@ final readonly class MembershipImport
         $this->settle($tally, $plan, $imported, fn (): array => $this->open($pluginId, $imported, $holder, $plan, null), $holder, $written, $holder, $placed);
 
         return true;
+    }
+
+    /**
+     * Place a record the source has switched off (the ruling on who is a member, MIG-3, MIG-25): it is no
+     * membership in force, so it opens nothing and writes no span, and it is counted, never listed as not
+     * placed. Where it is linked to a membership here that the source bills, and it is the record that
+     * writes it, as a household's is only its payer's, that membership ends at once, as
+     * {@see endNotInForce()} says, unless another record read in the run that leads to it is in force,
+     * when nothing is ended and it is listed as a difference. One this system bills is left and listed.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportedMembership  $imported  The record, not in force.
+     * @param  ?Plan  $plan  The plan here its plan maps to; null when none does.
+     * @param  ImportTally  $tally  What the run has done.
+     * @param  array<string, true>  $inForce  The source's ids of the records read in the run that are in force.
+     */
+    private function placeNotInForce(int $pluginId, ImportedMembership $imported, ?Plan $plan, ImportTally $tally, array $inForce): void
+    {
+        $tally->read(ImportKind::Memberships, $imported->outsideId);
+        $tally->switchedOff($imported->outsideId);
+        $link = $this->links->find($pluginId, ImportLinkKind::Membership, $imported->outsideId);
+        $membership = $link === null ? null : Membership::query()->whereKey($link->localId())->first();
+        $personLink = $this->links->find($pluginId, ImportLinkKind::Person, $imported->personReference);
+        $holder = $personLink === null ? null : Person::query()->whereKey($personLink->localId())->first();
+        $outcome = ImportOutcome::Unchanged;
+        if ($membership !== null && $holder !== null && $this->writerOf($membership)?->id === $holder->id) {
+            $outcome = $this->endNotInForce($pluginId, $imported, $membership, $holder, $tally, $inForce);
+        }
+        $tally->count($outcome);
+        $tally->membership($imported->outsideId, $plan?->id, $membership?->id, null, $imported->personReference, false);
+    }
+
+    /**
+     * End a membership the source bills because the record that writes it is switched off: its last day
+     * is the day before the run, or the record's last paid day where that is earlier; every span that
+     * reads later is corrected down to that day, never below its own first day; its last day is set
+     * through the writer, so it reads ended from the day after and never in grace; and every live link
+     * that led to it ends as no longer in force, in the same transaction, so the record switched on again
+     * is placed afresh as a new membership and this one stays ended. While the migration that allows that
+     * end is pending the links stay live. Nothing is ended where another record read in the run that leads
+     * to the membership is in force, nor where this system bills it; each is listed as a difference.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportedMembership  $imported  The record, not in force.
+     * @param  Membership  $membership  The membership it is linked to and writes.
+     * @param  Person  $holder  The person the record is of, placed here.
+     * @param  ImportTally  $tally  What the run has done.
+     * @param  array<string, true>  $inForce  The source's ids of the records read in the run that are in force.
+     * @return ImportOutcome What came of the record.
+     */
+    private function endNotInForce(int $pluginId, ImportedMembership $imported, Membership $membership, Person $holder, ImportTally $tally, array $inForce): ImportOutcome
+    {
+        $links = $this->links->toMemberships($pluginId, [$membership->id]);
+        if (array_filter($links, static fn (ImportLink $link): bool => isset($inForce[$link->source_reference])) !== []) {
+            $tally->difference(ImportKind::Memberships->value, $imported->outsideId, 'The source has switched it off, but another of its records that leads to the same membership is in force, so the import ends nothing.', $holder->id);
+
+            return ImportOutcome::Unchanged;
+        }
+        if (! $membership->isInChargeElsewhere()) {
+            $tally->difference(ImportKind::Memberships->value, $imported->outsideId, 'The source has switched it off, but this system bills it, so the import leaves it.', $holder->id);
+
+            return ImportOutcome::Unchanged;
+        }
+        $yesterday = MembershipFacts::addDays($this->days->today(), -1);
+        $endsOn = $imported->paidThrough !== null && $imported->paidThrough < $yesterday ? $imported->paidThrough : $yesterday;
+        $before = $membership->ends_on;
+        try {
+            $written = $this->database->transaction(function () use ($membership, $endsOn, $links): bool {
+                $any = false;
+                foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->orderBy('id')->get() as $period) {
+                    $any = $this->shorten($period, $this->memberships->paidThrough($period), $endsOn) || $any;
+                }
+                $ended = $this->memberships->endFromImport($membership, $endsOn);
+                if ($ended instanceof Refusal) {
+                    throw new RecordRefused($ended);
+                }
+                if ($this->links->canEndNotInForce()) {
+                    foreach ($links as $link) {
+                        $this->links->end($link, ImportLinkEnd::NotInForce);
+                        $any = true;
+                    }
+                }
+
+                return $any;
+            });
+        } catch (RecordRefused $refused) {
+            $tally->refused(ImportKind::Memberships->value, $imported->outsideId, $refused->refusal->message);
+
+            return ImportOutcome::Refused;
+        }
+        if (! $written && $before === $membership->ends_on) {
+            return ImportOutcome::Unchanged;
+        }
+        // The day it ended on is a field of its holder's account that a line's readers may not see (SEC-10, API-5).
+        $tally->difference(ImportKind::Memberships->value, $imported->outsideId, 'The source has switched it off, so it was ended.', $holder->id);
+
+        return ImportOutcome::Changed;
+    }
+
+    /**
+     * Whether a membership is one the source bills that the import ended, because the source switched off
+     * the record that wrote it: its last day has come and gone.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    private function endedByImport(Membership $membership): bool
+    {
+        return $membership->isInChargeElsewhere() && $membership->ends_on !== null && $membership->ends_on < $this->days->today();
     }
 
     /**
@@ -297,14 +436,15 @@ final readonly class MembershipImport
 
     /**
      * The one membership on a plan that covers a household: one this system bills where there is one, so
-     * the import is refused it, else the oldest an import source bills.
+     * the import is refused it, else the oldest an import source bills that the import has not ended.
      *
      * @param  Household  $household  The household.
      * @param  Plan  $plan  The plan.
      */
     private function householdMembership(Household $household, Plan $plan): ?Membership
     {
-        $all = Membership::query()->where('household_id', $household->id)->where('plan_id', $plan->id)->orderBy('id')->get();
+        $all = Membership::query()->where('household_id', $household->id)->where('plan_id', $plan->id)->orderBy('id')->get()
+            ->filter(fn (Membership $membership): bool => ! $this->endedByImport($membership))->values();
 
         return $all->first(static fn (Membership $membership): bool => ! $membership->isInChargeElsewhere()) ?? $all->first();
     }
@@ -412,7 +552,7 @@ final readonly class MembershipImport
     private function recordSpan(Membership $membership, ImportedMembership $imported): bool
     {
         if ($imported->startsOn === null) {
-            return false;
+            return $imported->paidThrough !== null && $this->recordSeenSpan($membership, $imported->paidThrough);
         }
         $recorded = MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Import->value)->orderBy('id')->get();
         $ends = [];
@@ -437,6 +577,51 @@ final readonly class MembershipImport
             foreach ($recorded as $period) {
                 $written = $this->shorten($period, $ends[$period->id], $imported->paidThrough) || $written;
             }
+        }
+
+        return $written;
+    }
+
+    /**
+     * Bring a last paid day that a source gives with no first day of its span, as what the import itself
+     * saw, and say whether anything was written (the ruling on a membership's history). The first span
+     * begins on the day of the run that first brings it, and ends on the last paid day; where that day has
+     * passed already, the span is that one day, so standing is derived from it and is never claimed good.
+     * A last paid day moved later begins a span on the day after the latest one recorded ends, or on the
+     * day of the run where that is later, and never after its own last day; one moved earlier corrects
+     * every span that reads later, as {@see recordSpan()} does. So no paid day before the first run that
+     * brought the membership is claimed, no lapse is filled in, and no span is without an end.
+     *
+     * @param  Membership  $membership  The membership, which the source bills.
+     * @param  string  $paidThrough  The last paid day the source gives, `Y-m-d`.
+     *
+     * @throws RecordRefused When the writer refuses it.
+     */
+    private function recordSeenSpan(Membership $membership, string $paidThrough): bool
+    {
+        $recorded = MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Import->value)->orderBy('id')->get();
+        $ends = [];
+        foreach ($recorded as $period) {
+            $ends[$period->id] = $this->memberships->paidThrough($period);
+        }
+        $latest = self::latestOf(array_values($ends));
+        $seenFrom = min($this->days->today(), $paidThrough);
+        $startsOn = null;
+        if ($recorded->isEmpty()) {
+            $startsOn = $seenFrom;
+        } elseif ($latest !== null && $paidThrough > $latest) {
+            $startsOn = max(MembershipFacts::addDays($latest, 1), $seenFrom);
+        }
+        $written = false;
+        if ($startsOn !== null) {
+            $period = $this->memberships->recordPeriod($membership, $startsOn, $paidThrough, MembershipWriter::Import);
+            if ($period instanceof Refusal) {
+                throw new RecordRefused($period);
+            }
+            $written = true;
+        }
+        foreach ($recorded as $period) {
+            $written = $this->shorten($period, $ends[$period->id], $paidThrough) || $written;
         }
 
         return $written;
@@ -477,7 +662,7 @@ final readonly class MembershipImport
      * below the span's own first day: on the day before the earliest first day of their records placed
      * now where that day comes after the old membership began, as with a source that gives each level its
      * own first day; else on the day before the run, since a source that keeps one member-since day across
-     * a change of level says nothing of when the level changed. Every live link that led to it ends, as
+     * a change of level, or gives no first day at all, says nothing of when the level changed. Every live link that led to it ends, as
      * moved to another plan, in the transaction that corrects its spans, so later runs neither count it
      * as no longer given nor list it again; while the migration that allows that end is pending the links
      * stay live. The difference says only that it was ended, since the day a membership is paid through
@@ -497,10 +682,8 @@ final readonly class MembershipImport
             $records = [...($placed[$personId] ?? []), ...($written[$personId] ?? [])];
             $now = array_map(static fn (array $one): int => $one['membershipId'], $records);
             $days = array_values(array_filter(array_map(static fn (array $one): ?string => $one['startsOn'], $records), static fn (?string $day): bool => $day !== null));
-            if ($days === []) {
-                continue;
-            }
-            $newStart = min($days);
+            // A record that gives no first day says nothing of when the move came, so the old membership ends on the day before the run (R208).
+            $newStart = $days === [] ? null : min($days);
             $references = array_fill_keys(array_map(static fn (array $one): string => $one['personReference'], $records), true);
             $paid = isset($written[$personId]) ? Household::query()->where('payer_person_id', $personId)->pluck('id')->all() : [];
             $theirs = Membership::query()->whereNotIn('id', $now)->where(static function (Builder $query) use ($personId, $paid): void {
@@ -526,7 +709,7 @@ final readonly class MembershipImport
                 }
                 $periods = MembershipPeriod::query()->where('membership_id', $old->id)->orderBy('id')->get();
                 $began = $periods->min('starts_on');
-                $endsOn = is_string($began) && $newStart > $began ? MembershipFacts::addDays($newStart, -1) : $yesterday;
+                $endsOn = $newStart !== null && is_string($began) && $newStart > $began ? MembershipFacts::addDays($newStart, -1) : $yesterday;
                 try {
                     $ended = $this->database->transaction(function () use ($periods, $endsOn, $links): bool {
                         $any = false;

@@ -39,8 +39,8 @@ use Illuminate\Pagination\Cursor;
 
 /**
  * Memberships (docs/design.md MEM-2, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one place a
- * membership is opened, given a paid span, a span corrected, paused, resumed, ended early, handed to
- * another biller, found and listed. A paid span is never changed: one that ends earlier than recorded is
+ * membership is opened, given a paid span, a span corrected, paused, resumed, ended early, ended by the
+ * import, handed to another biller, found and listed. A paid span is never changed: one that ends earlier than recorded is
  * given a correction, and everything that reads a span's last paid day reads its latest correction.
  *
  * Every write of a membership's dates passes one guard, {@see guard()}, inside the write's transaction
@@ -224,6 +224,36 @@ final readonly class MembershipService implements Memberships
             $endedOn = MembershipFacts::addDays($endsOn, 1);
             if ($endedOn <= $today) {
                 $this->announcements->announceEnd($stored, $endedOn, $holder);
+            }
+            $membership->setRawAttributes($stored->getAttributes(), true);
+
+            return $stored;
+        });
+    }
+
+    /**
+     * End a membership the import source bills, for the import alone.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  string  $endsOn  Its last day, before today.
+     */
+    #[\Override]
+    public function endFromImport(Membership $membership, string $endsOn): Membership|Refusal
+    {
+        $writer = $this->writerOf(MembershipWriter::Import);
+        if ($endsOn >= $this->days->today()) {
+            return StandardRefusals::malformed(['endsOn' => 'The import ends a membership on a day before today.']);
+        }
+
+        return $this->database->transaction(function () use ($membership, $endsOn, $writer): Membership|Refusal {
+            $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
+            $refusal = $this->guard($stored, $writer);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            if ($stored->ends_on === null || $endsOn < $stored->ends_on) {
+                $stored->ends_on = $endsOn;
+                $stored->save();
             }
             $membership->setRawAttributes($stored->getAttributes(), true);
 

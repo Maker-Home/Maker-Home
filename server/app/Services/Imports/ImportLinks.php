@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
  * membership record's link the source's id for the record of the person it is of, so what the record
  * placed follows that person ({@see ofPersonRecords()}).
  *
- * A link ends, audited, in four ways ({@see end()}, {@see ImportLinkEnd}), and an ended link leads
+ * A link ends, audited, in five ways ({@see end()}, {@see ImportLinkEnd}), and an ended link leads
  * nowhere: every read here answers live links alone, so its record matches anew or is listed as not
  * placed, and what it led to is no longer the source's. A source's record is linked once per source and
  * kind, so linking a record whose link ended makes that row live again, naming its new record.
@@ -135,6 +135,15 @@ final readonly class ImportLinks
     public function canEndForMove(): bool
     {
         return $this->columns->endsForMove();
+    }
+
+    /**
+     * Whether a link can end because the source switched its membership record off, which it cannot
+     * while the migration that allows that end is pending.
+     */
+    public function canEndNotInForce(): bool
+    {
+        return $this->columns->endsAs(ImportLinkEnd::NotInForce);
     }
 
     /**

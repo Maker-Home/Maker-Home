@@ -21,6 +21,7 @@ use App\Support\Imports\ImportedInvoice;
 use App\Support\Imports\ImportedMoneyFigures;
 use App\Support\Imports\ImportedPayment;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportOutlines;
 use App\Support\Imports\ImportRowProblem;
 use App\Support\Imports\ImportTally;
 use App\Support\Integrations\PaymentCardDigits;
@@ -48,7 +49,9 @@ use Illuminate\Database\ConnectionInterface;
  * payment pays the invoices it names, in order, each up to what the source allocated to it where the
  * source says, and every line above nothing of it in order; what is left is a credit to the payer, as the
  * ledger keeps it. One that names an invoice not brought is listed until it is. A donation's payment is
- * listed and not brought, until donations are.
+ * not brought until donations are, and is counted on a line of its own rather than listed, so it is never
+ * a record that waits. What the source says it refunded of a payment is counted, and no refund is written:
+ * the payment is brought as the source's payment says.
  *
  * A ledger row is never changed. A record brought before that the source gives as it was is left
  * unchanged; one the source has changed since, a payment it has since allocated otherwise included, is
@@ -67,6 +70,13 @@ use Illuminate\Database\ConnectionInterface;
  * A dry run places each payer's records in a savepoint of their own, works out what is here of them, and
  * rolls the savepoint back at once, so the ledger's lock on that payer is held only while their records
  * are placed and never until the run ends.
+ *
+ * For a whole run of a source that gives outlines ({@see ImportOutlines}), the source's figures come from
+ * the outlines, which are whole: the counts, what the invoices come to by the source's own figure and what
+ * is owed of them, what the payments come to and what was refunded of them, and what is here that the
+ * source no longer gives. A voided invoice is handled from its outline. A document read in full is placed
+ * as above, and what was read of it is kept ({@see ImportedDocuments}) once its payer is placed. One that
+ * waits for a full read is listed where its payer is not placed, and otherwise counted as still to bring.
  */
 final readonly class MoneyImport
 {
@@ -79,6 +89,21 @@ final readonly class MoneyImport
     /** How many keys one query looks for at a time. */
     private const int CHUNK = 1000;
 
+    /** The comparison's line of the invoices that wait for a full read by a later run. */
+    public const string INVOICES_TO_BRING = 'invoices still to bring';
+
+    /** The comparison's line of the payments that wait for a full read by a later run. */
+    public const string PAYMENTS_TO_BRING = 'payments still to bring';
+
+    /** The comparison's line of the payments of donations, which are not brought yet. */
+    public const string DONATIONS = 'payments of donations, not brought yet';
+
+    /** The comparison's line of the payments the source says it refunded, in part or whole. */
+    public const string REFUNDED = 'payments the source refunded in part or whole';
+
+    /** The comparison's line of what the source says it refunded of them. */
+    public const string REFUNDED_TOTAL = 'refunded total';
+
     /** The words of a record the source changed after it was brought. */
     private const string CHANGED_SINCE = 'The source changed it after it was brought. A row of the ledger is never changed, so it is left as it was brought: correct it here by hand.';
 
@@ -89,6 +114,7 @@ final readonly class MoneyImport
      * @param  ImportLinks  $links  The person each record names.
      * @param  ImportedPaymentDetails  $details  What the source gives of a payment beyond the ledger's facts.
      * @param  MembershipDays  $days  The moment of the day an invoice was raised at its source.
+     * @param  ImportedDocuments  $documents  What is kept of each document read in full.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -97,6 +123,7 @@ final readonly class MoneyImport
         private ImportLinks $links,
         private ImportedPaymentDetails $details,
         private MembershipDays $days,
+        private ImportedDocuments $documents,
     ) {}
 
     /**
@@ -132,25 +159,54 @@ final readonly class MoneyImport
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @param  bool  $paymentsWhole  Whether every payment was read, not only those changed since a moment.
      * @param  bool  $dryRun  Whether the run writes nothing: each payer's records are then rolled back as soon as they are placed.
+     * @param  ?ImportOutlines  $outlines  The outlines of a whole run of a source that gives them, whose
+     *                                     figures are the source's; null where the records read are.
      *
      * @throws \LogicException When the source's plugin record is not on file.
      */
-    public function placeAll(int $pluginId, ?array $invoices, ?array $payments, ImportTally $tally, bool $wholeRun = true, bool $paymentsWhole = true, bool $dryRun = false): ImportedMoneyFigures
+    public function placeAll(int $pluginId, ?array $invoices, ?array $payments, ImportTally $tally, bool $wholeRun = true, bool $paymentsWhole = true, bool $dryRun = false, ?ImportOutlines $outlines = null): ImportedMoneyFigures
     {
         $source = self::sourceOf($pluginId);
-        $figures = new ImportedMoneyFigures($invoices !== null, $payments !== null, $paymentsWhole);
+        $fromOutlines = $outlines !== null;
+        $figures = new ImportedMoneyFigures($invoices !== null, $payments !== null, $paymentsWhole || $fromOutlines, $fromOutlines);
         $currency = $this->reader->currency();
         /** @var \ArrayObject<string, string> $companies */
         $companies = new \ArrayObject;
+        // From outlines, a voided invoice is handled from its outline alone, and the figures count only what the outlines give.
+        $voided = $fromOutlines ? array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, array_filter($outlines->invoices, ImportedInvoice::voidedIn(...))), true) : [];
+        $invoices = $invoices === null ? null : array_values(array_filter($invoices, static fn (ImportedRecord $record): bool => ! isset($voided[$record->outsideId])));
+        $outlined = $fromOutlines ? [
+            ImportKind::Invoices->value => array_diff_key(array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $outlines->invoices), true), $voided),
+            ImportKind::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $outlines->payments), true),
+        ] : [];
+        /** @var \ArrayObject<string, true> $measured */
+        $measured = new \ArrayObject;
         foreach ($this->byPayer($pluginId, $invoices ?? [], $payments ?? []) as [$payer, $ofInvoices, $ofPayments]) {
-            $place = function () use ($source, $payer, $ofInvoices, $ofPayments, $currency, $tally, $figures, $companies): void {
+            $place = function () use ($pluginId, $source, $payer, $ofInvoices, $ofPayments, $currency, $tally, $figures, $companies, $fromOutlines, $outlined, $measured): void {
                 foreach ($ofInvoices as $record) {
-                    $this->placeInvoice($source, $payer, $record, $currency, $tally, $figures);
+                    $this->placeInvoice($source, $payer, $record, $currency, $tally, $figures, ! $fromOutlines);
                 }
                 foreach ($ofPayments as $record) {
-                    $this->placePayment($source, $payer, $record, $currency, $tally, $figures, $companies);
+                    $this->placePayment($source, $payer, $record, $currency, $tally, $figures, $companies, ! $fromOutlines);
                 }
-                $this->measure($source, $ofInvoices, $ofPayments, $figures);
+                if (! $fromOutlines) {
+                    $this->measure($source, $ofInvoices, $ofPayments, $figures);
+
+                    return;
+                }
+                if ($payer !== null) {
+                    $this->database->transaction(fn (): bool => $this->keepRead($pluginId, $source, $ofInvoices, $ofPayments));
+                }
+                $ids = static fn (array $records, string $kind): array => array_values(array_filter(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $records), static fn (string $id): bool => isset($outlined[$kind][$id])));
+                $theirInvoices = $ids($ofInvoices, ImportKind::Invoices->value);
+                $theirPayments = $ids($ofPayments, ImportKind::Payments->value);
+                foreach ($theirInvoices as $id) {
+                    $measured[ImportedDocuments::key(ImportKind::Invoices, $id)] = true;
+                }
+                foreach ($theirPayments as $id) {
+                    $measured[ImportedDocuments::key(ImportKind::Payments, $id)] = true;
+                }
+                $this->measureIds($source, $theirInvoices, $theirPayments, $figures);
             };
             if (! $dryRun) {
                 $place();
@@ -164,16 +220,165 @@ final readonly class MoneyImport
                 $this->database->rollBack();
             }
         }
+        if ($outlines !== null) {
+            $read = [
+                ImportKind::Invoices->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices ?? []), true),
+                ImportKind::Payments->value => array_fill_keys(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments ?? []), true),
+            ];
+            $this->placeOutlines($pluginId, $source, $outlines, $read, $tally, $figures);
+            $this->measureIds(
+                $source,
+                array_values(array_filter(array_map(strval(...), array_keys($outlined[ImportKind::Invoices->value])), static fn (string $id): bool => ! isset($measured[ImportedDocuments::key(ImportKind::Invoices, $id)]))),
+                array_values(array_filter(array_map(strval(...), array_keys($outlined[ImportKind::Payments->value])), static fn (string $id): bool => ! isset($measured[ImportedDocuments::key(ImportKind::Payments, $id)]))),
+                $figures,
+            );
+        }
         if ($wholeRun) {
+            // A list is counted as gone from only where it was shown whole: the outlines always are.
+            $readInFull = static fn (?array $records): array => array_values(array_map(static fn (ImportedRecord $record): string => self::referenceOf($record->outsideId), $records ?? []));
             if ($invoices !== null) {
-                $figures->invoicesGone = $this->listGone($source, ImportKind::Invoices, [...$figures->invoices, ...$figures->voidedInvoices], $tally);
+                $figures->invoicesGone = $this->listGone($source, ImportKind::Invoices, [...$figures->invoices, ...$figures->voidedInvoices, ...($fromOutlines ? $readInFull($invoices) : [])], $tally);
             }
-            if ($payments !== null && $paymentsWhole) {
-                $figures->paymentsGone = $this->listGone($source, ImportKind::Payments, $figures->payments, $tally);
+            if ($payments !== null && ($paymentsWhole || $fromOutlines)) {
+                $figures->paymentsGone = $this->listGone($source, ImportKind::Payments, [...$figures->payments, ...($fromOutlines ? $readInFull($payments) : [])], $tally);
             }
         }
 
         return $figures;
+    }
+
+    /**
+     * Handle what the outlines give that was not placed from a full read: the source's figures of every
+     * document; each voided invoice, listed to void here where it was brought; and each document that
+     * waits for a full read, listed where its payer is not placed and counted as still to bring otherwise.
+     * A document whose full read matched what was kept is neither: it is here as it was brought, or was
+     * listed when it was read.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $source  The public id of the source's plugin record.
+     * @param  ImportOutlines  $outlines  The outlines.
+     * @param  array<string, array<string, true>>  $read  The source's ids read in full this run, by kind.
+     * @param  ImportTally  $tally  What the run has done.
+     * @param  ImportedMoneyFigures  $figures  Added to.
+     */
+    private function placeOutlines(int $pluginId, string $source, ImportOutlines $outlines, array $read, ImportTally $tally, ImportedMoneyFigures $figures): void
+    {
+        /** @var array<string, bool> $placed */
+        $placed = [];
+        $payerPlaced = function (?string $reference) use ($pluginId, &$placed): bool {
+            if ($reference === null) {
+                return false;
+            }
+
+            return $placed[$reference] ??= $this->payerOf($pluginId, $reference) !== null;
+        };
+        $kind = ImportKind::Invoices->value;
+        foreach ($outlines->invoices as $record) {
+            $reference = self::referenceOf($record->outsideId);
+            if (ImportedInvoice::voidedIn($record)) {
+                $tally->read(ImportKind::Invoices, $reference);
+                $figures->voidedInvoices[] = $reference;
+                $existing = Invoice::query()->where('origin_key', self::invoiceKey($source, $record->outsideId))->first();
+                if ($existing === null) {
+                    $tally->count(ImportOutcome::Unchanged);
+
+                    continue;
+                }
+                $figures->voidedHere++;
+                $tally->gone($kind, $reference, 'The source voided it after it was brought. The import changes no row of the ledger: void it here.', $existing->payer_person_id);
+
+                continue;
+            }
+            $figures->invoices[] = $reference;
+            $sourceFigures = ImportedInvoice::outlineFiguresOf($record);
+            if ($sourceFigures === null) {
+                $figures->invoicesLeftOut++;
+            } else {
+                $figures->invoiced += $sourceFigures[0];
+                $figures->owed += $sourceFigures[1];
+            }
+            if (isset($read[$kind][$record->outsideId]) || ! $outlines->waits(ImportKind::Invoices, $record->outsideId)) {
+                continue;
+            }
+            $payer = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
+            if ($payerPlaced($payer)) {
+                $figures->invoicesToBring++;
+
+                continue;
+            }
+            $tally->read(ImportKind::Invoices, $reference);
+            self::list($tally, $kind, $reference, ImportRowProblem::holdsCardNumber($record) ? ImportRowProblem::cardDetails() : new ImportRowProblem($payer === null ? 'It does not name the person who pays it.' : 'The person who pays it is not placed.'));
+        }
+        $kind = ImportKind::Payments->value;
+        foreach ($outlines->payments as $record) {
+            $reference = self::referenceOf($record->outsideId);
+            $figures->payments[] = $reference;
+            $this->countSourcePayment($record, $figures);
+            if (ImportedPayment::isDonation($record) || isset($read[$kind][$record->outsideId]) || ! $outlines->waits(ImportKind::Payments, $record->outsideId)) {
+                continue;
+            }
+            $payer = ImportFields::text($record->fields, ImportFields::PERSON_REFERENCE);
+            if ($payerPlaced($payer)) {
+                $figures->paymentsToBring++;
+
+                continue;
+            }
+            $tally->read(ImportKind::Payments, $reference);
+            self::list($tally, $kind, $reference, ImportRowProblem::holdsCardNumber($record) ? ImportRowProblem::cardDetails() : new ImportRowProblem($payer === null ? 'It does not name the person who paid.' : 'The person who paid is not placed.'));
+        }
+    }
+
+    /**
+     * Count what a payment, in full or as an outline, says of itself towards the source's figures: what it
+     * comes to, or that no amount could be read of it; whether it is a donation's; and what was refunded of
+     * it. Nothing of it is kept.
+     *
+     * @param  ImportedRecord  $record  The record.
+     * @param  ImportedMoneyFigures  $figures  Added to.
+     */
+    private function countSourcePayment(ImportedRecord $record, ImportedMoneyFigures $figures): void
+    {
+        $amount = ImportedPayment::amountOf($record);
+        if ($amount === null) {
+            $figures->paymentsLeftOut++;
+        } else {
+            $figures->paid += $amount;
+        }
+        if (ImportedPayment::isDonation($record)) {
+            $figures->donations++;
+        }
+        $refunded = ImportedPayment::refundedOf($record);
+        if ($refunded !== null) {
+            $figures->refunded++;
+            $figures->refundedTotal += $refunded;
+        }
+    }
+
+    /**
+     * Keep what was read in full of one placed payer's documents: the moment the source gave each and
+     * whether it is brought here. A document whose id could hold a card's number is kept nowhere.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $source  The public id of the source's plugin record.
+     * @param  list<ImportedRecord>  $invoices  The payer's invoices read in full.
+     * @param  list<ImportedRecord>  $payments  The payer's payments read in full.
+     * @return true Always, once kept.
+     */
+    private function keepRead(int $pluginId, string $source, array $invoices, array $payments): bool
+    {
+        $keepable = static fn (array $records): array => array_values(array_filter($records, static fn (ImportedRecord $record): bool => self::referenceOf($record->outsideId) !== self::WITHHELD_REFERENCE));
+        $invoices = $keepable($invoices);
+        $payments = $keepable($payments);
+        $broughtInvoices = array_fill_keys(array_map(static fn (Invoice $invoice): string => (string) $invoice->origin_key, $this->broughtInvoices($source, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices))), true);
+        $broughtPayments = array_fill_keys(array_map(static fn (Payment $payment): string => $payment->reference, $this->broughtPayments($source, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments))), true);
+        foreach ($invoices as $record) {
+            $this->documents->keep($pluginId, ImportKind::Invoices, $record->outsideId, $record->changedAt, isset($broughtInvoices[self::invoiceKey($source, $record->outsideId)]));
+        }
+        foreach ($payments as $record) {
+            $this->documents->keep($pluginId, ImportKind::Payments, $record->outsideId, $record->changedAt, isset($broughtPayments[self::paymentKey($source, $record->outsideId)]));
+        }
+
+        return true;
     }
 
     /**
@@ -182,7 +387,10 @@ final readonly class MoneyImport
      * voided, what the invoices come to, what is owed of them and what the payments come to, on both
      * sides, with how many records the source's totals leave out because no amount could be read of them
      * (MIG-3). Payments read only where they changed are counted, and give no total nor anything gone. A
-     * refresh of one person counts by kind alone, since its totals would be that person's account (SEC-10).
+     * whole run also counts the payments of donations, and, where every payment was read, how many the
+     * source says it refunded and what that comes to, against none here, since no refund is brought yet;
+     * from outlines, it counts how many documents of each kind are still to bring, never listed one by one.
+     * A refresh of one person counts by kind alone, since its totals would be that person's account (SEC-10).
      *
      * @param  ImportedMoneyFigures  $figures  What the run read and what is here of it.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
@@ -193,6 +401,9 @@ final readonly class MoneyImport
         $rows = [];
         if ($figures->readsInvoices) {
             $rows[] = ['measure' => 'invoices', 'source' => count(array_unique($figures->invoices)), 'here' => $figures->invoicesHere];
+            if ($wholeRun && $figures->fromOutlines) {
+                $rows[] = ['measure' => self::INVOICES_TO_BRING, 'source' => $figures->invoicesToBring, 'here' => 0];
+            }
             if ($wholeRun) {
                 $rows[] = ['measure' => 'invoices here that the source no longer gives', 'source' => 0, 'here' => $figures->invoicesGone];
                 $rows[] = ['measure' => 'invoices here that the source voided', 'source' => 0, 'here' => $figures->voidedHere];
@@ -205,9 +416,17 @@ final readonly class MoneyImport
         }
         if ($figures->readsPayments) {
             $rows[] = ['measure' => $figures->paymentsWhole ? 'payments' : 'payments changed since the last whole run', 'source' => count(array_unique($figures->payments)), 'here' => $figures->paymentsHere];
+            if ($wholeRun && $figures->fromOutlines) {
+                $rows[] = ['measure' => self::PAYMENTS_TO_BRING, 'source' => $figures->paymentsToBring, 'here' => 0];
+            }
+            if ($wholeRun) {
+                $rows[] = ['measure' => self::DONATIONS, 'source' => $figures->donations, 'here' => 0];
+            }
             if ($wholeRun && $figures->paymentsWhole) {
                 $rows[] = ['measure' => 'payments here that the source no longer gives', 'source' => 0, 'here' => $figures->paymentsGone];
                 $rows[] = ['measure' => 'paid total', 'source' => $figures->paid, 'here' => $figures->paidHere];
+                $rows[] = ['measure' => self::REFUNDED, 'source' => $figures->refunded, 'here' => 0];
+                $rows[] = ['measure' => self::REFUNDED_TOTAL, 'source' => $figures->refundedTotal, 'here' => 0];
                 if ($figures->paymentsLeftOut > 0) {
                     $rows[] = ['measure' => 'payments the totals leave out, no amount being read of them', 'source' => $figures->paymentsLeftOut, 'here' => 0];
                 }
@@ -273,8 +492,9 @@ final readonly class MoneyImport
      * @param  string  $currency  The organization's currency.
      * @param  ImportTally  $tally  What the run has done.
      * @param  ImportedMoneyFigures  $figures  What the run read; added to.
+     * @param  bool  $countsSource  Whether it adds to the source's figures; false where outlines give them.
      */
-    private function placeInvoice(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures): void
+    private function placeInvoice(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures, bool $countsSource = true): void
     {
         $kind = ImportKind::Invoices->value;
         $key = self::invoiceKey($source, $record->outsideId);
@@ -282,13 +502,15 @@ final readonly class MoneyImport
         $tally->read(ImportKind::Invoices, $reference);
         $imported = ImportedInvoice::from($record, $currency, $payer === null ? self::NO_PAYER : $payer->public_id);
         if ($imported instanceof ImportRowProblem) {
-            $figures->invoices[] = $reference;
-            $sourceFigures = ImportedInvoice::figuresOf($record, $currency);
-            if ($sourceFigures === null) {
-                $figures->invoicesLeftOut++;
-            } else {
-                $figures->invoiced += $sourceFigures[0];
-                $figures->owed += $sourceFigures[1];
+            if ($countsSource) {
+                $figures->invoices[] = $reference;
+                $sourceFigures = ImportedInvoice::figuresOf($record, $currency);
+                if ($sourceFigures === null) {
+                    $figures->invoicesLeftOut++;
+                } else {
+                    $figures->invoiced += $sourceFigures[0];
+                    $figures->owed += $sourceFigures[1];
+                }
             }
             self::list($tally, $kind, $reference, $imported);
 
@@ -307,9 +529,11 @@ final readonly class MoneyImport
 
             return;
         }
-        $figures->invoices[] = $reference;
-        $figures->invoiced += $imported->total();
-        $figures->owed += $imported->owedAtSource();
+        if ($countsSource) {
+            $figures->invoices[] = $reference;
+            $figures->invoiced += $imported->sourceTotal();
+            $figures->owed += $imported->owedAtSource();
+        }
         if ($payer === null) {
             $tally->unplaced($kind, $reference, 'The person who pays it is not placed.');
 
@@ -344,18 +568,16 @@ final readonly class MoneyImport
      * @param  ImportTally  $tally  What the run has done.
      * @param  ImportedMoneyFigures  $figures  What the run read; added to.
      * @param  \ArrayObject<string, string>  $companies  The payment company's ids of the payments this run brought, each with the source's id of its payment; added to.
+     * @param  bool  $countsSource  Whether it adds to the source's figures; false where outlines give them.
      */
-    private function placePayment(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures, \ArrayObject $companies): void
+    private function placePayment(string $source, ?Person $payer, ImportedRecord $record, string $currency, ImportTally $tally, ImportedMoneyFigures $figures, \ArrayObject $companies, bool $countsSource = true): void
     {
         $kind = ImportKind::Payments->value;
         $reference = self::referenceOf($record->outsideId);
         $tally->read(ImportKind::Payments, $reference);
-        $figures->payments[] = $reference;
-        $amount = ImportedPayment::amountOf($record);
-        if ($amount === null) {
-            $figures->paymentsLeftOut++;
-        } else {
-            $figures->paid += $amount;
+        if ($countsSource) {
+            $figures->payments[] = $reference;
+            $this->countSourcePayment($record, $figures);
         }
         $imported = ImportedPayment::from($record, $currency);
         if ($imported instanceof ImportRowProblem) {
@@ -364,8 +586,7 @@ final readonly class MoneyImport
             return;
         }
         if ($imported->donation) {
-            $tally->unplaced($kind, $reference, 'It is the payment of a donation, and donations are not brought yet, so it is not either.');
-
+            // Counted on a line of its own, never listed, so it never waits and never keeps a run reading everything.
             return;
         }
         if ($payer === null) {
@@ -478,12 +699,26 @@ final readonly class MoneyImport
     {
         $voided = array_fill_keys($figures->voidedInvoices, true);
         $live = array_values(array_filter(array_map(static fn (ImportedRecord $record): string => $record->outsideId, $invoices), static fn (string $id): bool => ! isset($voided[self::referenceOf($id)])));
-        $brought = $this->broughtInvoices($source, $live);
+        $this->measureIds($source, $live, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments), $figures);
+    }
+
+    /**
+     * Add what is here of some of the source's invoices, none of them voided, and payments to the figures:
+     * how many are brought, and what those come to.
+     *
+     * @param  string  $source  The public id of the source's plugin record.
+     * @param  list<string>  $invoices  The source's ids of the invoices.
+     * @param  list<string>  $payments  The source's ids of the payments.
+     * @param  ImportedMoneyFigures  $figures  Added to.
+     */
+    private function measureIds(string $source, array $invoices, array $payments, ImportedMoneyFigures $figures): void
+    {
+        $brought = $this->broughtInvoices($source, $invoices);
         [$invoiced, $owed] = $this->invoiceTotals($brought);
         $figures->invoicesHere += count($brought);
         $figures->invoicedHere += $invoiced;
         $figures->owedHere += $owed;
-        $paid = $this->broughtPayments($source, array_map(static fn (ImportedRecord $record): string => $record->outsideId, $payments));
+        $paid = $this->broughtPayments($source, $payments);
         $figures->paymentsHere += count($paid);
         $figures->paidHere += array_sum(array_map(static fn (Payment $payment): int => $payment->amount, $paid));
     }

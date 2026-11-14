@@ -19,8 +19,8 @@ use App\Support\Refusal;
 
 /**
  * Writing memberships (docs/design.md MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one way a
- * membership is opened, given a paid span, a paid span corrected, paused, resumed, ended early or handed
- * to another biller. Each write is audited and runs in a transaction of its own, or in the caller's. A paid
+ * membership is opened, given a paid span, a paid span corrected, paused, resumed, ended early, ended by
+ * the import or handed to another biller. Each write is audited and runs in a transaction of its own, or in the caller's. A paid
  * span is never changed once recorded: a span that ends earlier than recorded is given a correction, and is
  * read by its latest one.
  *
@@ -90,6 +90,23 @@ interface Memberships
      *                    moved to another person meanwhile.
      */
     public function end(Membership $membership, ?string $endsOn, string $reason, Person $by): Membership|Refusal;
+
+    /**
+     * End a membership the import source bills, for the import alone (MIG-3, MIG-25): the source has
+     * switched it off, so its last day is set to the day given, or kept where it already ends earlier. It
+     * then reads ended from the day after, and never in grace. Announced to nobody, since an import writes
+     * no hooks (MIG-22). The spans that read later are the caller's to correct, through
+     * {@see correctPeriod()}.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $endsOn  Its last day, `Y-m-d`, before today.
+     * @return Membership|Refusal The membership as stored after the change; a refusal: `inChargeElsewhere`
+     *                            from the biller guard on a membership this system bills, or `malformed`
+     *                            naming `endsOn` for a day that is not before today.
+     *
+     * @throws \LogicException When it is called outside an import run.
+     */
+    public function endFromImport(Membership $membership, string $endsOn): Membership|Refusal;
 
     /**
      * Record a paid span.

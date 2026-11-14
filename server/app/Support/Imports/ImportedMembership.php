@@ -9,7 +9,10 @@ use App\Enums\Memberships\Standing;
 
 /**
  * A membership as a source gives it (docs/design.md MIG-2, MIG-14), read from a record by
- * {@see ImportFields}.
+ * {@see ImportFields}. A record may give its last paid day and no first day of that span, as a source
+ * that keeps only the day the present term runs to does: the import then brings the span it saw itself.
+ * Whether it is in force is a yes or no, and a record that does not carry it is in force; a record that
+ * carries anything else there is refused, so nobody is brought as a member or as none on a guess.
  */
 final readonly class ImportedMembership
 {
@@ -22,6 +25,11 @@ final readonly class ImportedMembership
      * @param  ?Standing  $standing  The standing the source gives it, where it gives one.
      * @param  bool  $paidThroughGiven  Whether the record carries its last paid day at all: a field the
      *                                  record does not carry is not given, which is not the same as no end.
+     * @param  bool  $inForce  Whether the source counts it as held now.
+     * @param  ?string  $memberSince  The first day the person ever became a member, as the source says,
+     *                                `Y-m-d`; null where it gives none. Kept, never acted on.
+     * @param  ?bool  $renewsAutomatically  Whether the source says it renews automatically; null where it
+     *                                      says nothing. Kept, never acted on.
      */
     public function __construct(
         public string $outsideId,
@@ -31,6 +39,9 @@ final readonly class ImportedMembership
         public ?string $paidThrough,
         public ?Standing $standing,
         public bool $paidThroughGiven = true,
+        public bool $inForce = true,
+        public ?string $memberSince = null,
+        public ?bool $renewsAutomatically = null,
     ) {}
 
     /**
@@ -49,17 +60,31 @@ final readonly class ImportedMembership
         }
         $startsOn = ImportFields::day($fields, ImportFields::STARTS_ON);
         $paidThrough = ImportFields::day($fields, ImportFields::PAID_THROUGH);
-        if ($startsOn === false || $paidThrough === false) {
+        $memberSince = ImportFields::day($fields, ImportFields::MEMBER_SINCE);
+        if ($startsOn === false || $paidThrough === false || $memberSince === false) {
             return 'One of its days is not a day.';
         }
-        if ($startsOn === null && $paidThrough !== null) {
-            return 'It has a last paid day and no first day.';
+        $inForce = $fields[ImportFields::IN_FORCE] ?? true;
+        if (! is_bool($inForce)) {
+            return 'Whether it is in force is not a yes or no.';
         }
+        $renews = $fields[ImportFields::RENEWS_AUTOMATICALLY] ?? null;
         if ($startsOn !== null && $paidThrough !== null && $paidThrough < $startsOn) {
             return 'Its last paid day is before its first.';
         }
         $standing = ImportFields::text($fields, ImportFields::STANDING);
 
-        return new self($record->outsideId, $person, $plan, $startsOn, $paidThrough, $standing === null ? null : Standing::tryFrom($standing), array_key_exists(ImportFields::PAID_THROUGH, $fields));
+        return new self(
+            $record->outsideId,
+            $person,
+            $plan,
+            $startsOn,
+            $paidThrough,
+            $standing === null ? null : Standing::tryFrom($standing),
+            array_key_exists(ImportFields::PAID_THROUGH, $fields),
+            $inForce,
+            $memberSince,
+            is_bool($renews) ? $renews : null,
+        );
     }
 }

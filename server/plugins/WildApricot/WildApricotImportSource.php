@@ -18,38 +18,54 @@ use App\Support\Refusal;
 
 /**
  * The mirror's source (docs/design.md MIG-2, MIG-6, D179): the account's people and memberships, read
- * through its API ({@see AccountApi}), a page of contacts at a time, and its invoices and payments, one
- * document a page, each given to the import by the import's own field names through the account's field
- * map ({@see FieldMap}).
+ * through its API ({@see AccountApi}), a page of contacts at a time, and its invoices and payments, each
+ * given to the import by the import's own field names through the account's field map ({@see FieldMap}).
  *
  * A person is a contact, by the contact's id. A membership is the membership a contact holds on its
  * level, by the contact's id and the level's together (`<contact>:<level>`), since the account gives a
  * membership no id of its own, with the contact as its person: a contact who changes level is then a new
  * record of a membership, and the one on the old level is a record the account no longer gives (R208).
- * A contact the map finds no plan for holds none, so a page of
- * memberships may hold fewer records than it read. The first page of a kind reads the id of every
- * contact in one call and holds no record, and each later page reads the next of them by id, in the
- * order of their ids, so no one read makes more than one paced call to the list of contacts and each
- * fits inside the limit on one plugin call (INT-11); each cursor carries
- * the ids still to read, so the contacts are read as they stood when the read began, and one added or
- * removed meanwhile shifts no other: one added is read by the next run, and one removed is not answered.
- * An invoice and a payment are read by their own ids too: every id first, in one call (or those of the
- * contacts a refresh names), then many to a page from the account's list, kept to those ids, and by id
- * whatever the list did not give, a payment with what it was allocated to. A map that reads none of them
- * reads nothing of them. Where it is asked for only what changed since a moment, it answers only the
- * records the account says changed since: a contact by when its profile was last changed, an invoice or
- * a payment by when it was last changed or else made.
- * It only reads, and keeps nothing: what a record becomes is the import's decision.
+ * Every contact that carries a level gives a record, whether its membership is switched on or not, and
+ * the map's `inForce` says which. Contacts are read whole in every read, and none is passed over by the
+ * moment its profile changed, which a renewal does not move. The first page of a whole read of contacts
+ * checks the map's names once against the account's list of contact fields and counts the contacts; the
+ * next reads the id of every contact and holds them to that count, and asks again where the two differ;
+ * each later page reads the next of them by id, in the order of their ids. So no one page makes more than
+ * one paced call to the list of contacts and each fits inside the limit on one plugin call (INT-11), and
+ * each cursor carries the ids still to read, so a contact added or removed meanwhile shifts no other. A
+ * refresh names its people, and only those contacts are read, by id.
  *
- * Nothing is read while the field map is not set or cannot be read, whatever the run, since without it
- * nothing can be said of what a field holds: the refusal says so. Nor is anything read without a key,
- * nor once a contact shows that the map names a field the account does not have, which would otherwise
- * read as empty on every contact. A refresh names its people, and only those contacts are read, by id.
+ * Invoices and payments are read from the account's paged lists, newest first, voided invoices asked
+ * for, to their end, and never from a list of ids, which the account does not give whole. Each list is
+ * counted before it is read and again after, and what was read is held to both counts: where they differ
+ * the list is read again from its start, and after {@see READS_OF_A_LIST} reads a list it cannot show
+ * whole is refused, so nothing it did not give is ever taken as gone. Asked for an outline, a document is
+ * given as its list shows it: its payer, its days, its amounts, the day it was voided, and the moment it
+ * last changed, with no lines and nothing of what a payment pays, at no call for each. Otherwise each is
+ * read in full: an invoice that is not voided by its id, for its lines, and a payment allocated to
+ * something with its allocations; a refresh, or a read of the documents of named people, reads each
+ * person's lists by contact, to their end, the same way. A page makes at most {@see CALLS_PER_PAGE}
+ * calls, the count and the time zone included. The moment a document last changed is the account's
+ * last change of it, or the moment it was made where it never changed, and the account writes both in
+ * its own time with no offset: they are read in the account's own time zone, which the first page of a
+ * read asks the account for. A map that reads none of a kind reads nothing of it.
+ *
+ * It only reads, and keeps nothing: what a record becomes is the import's decision. Nothing is read
+ * while the field map is not set or cannot be read, whatever the run, since without it nothing can be
+ * said of what a field holds: the refusal says so. Nor is anything read without a key, nor where the map
+ * names a field the account does not have, which would otherwise read as empty on every contact, nor
+ * where it reads an admin's own note.
  */
 final readonly class WildApricotImportSource implements ImportSourceInterface
 {
-    /** The front of every cursor of contacts it gives. */
+    /** The front of every cursor of contacts it gives, once their ids are read. */
     private const string CURSOR = 'contacts:';
+
+    /** The front of the cursor of the page that reads the id of every contact, with the count to hold them to. */
+    private const string COUNTED_CURSOR = 'contacts-counted:';
+
+    /** The front of the cursor of the page that counts the contacts again, after a list of ids that did not agree. */
+    private const string RECOUNT_CURSOR = 'contacts-recount:';
 
     /** The front of every cursor of invoices it gives. */
     private const string INVOICE_CURSOR = 'invoices:';
@@ -57,10 +73,13 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
     /** The front of every cursor of payments it gives. */
     private const string PAYMENT_CURSOR = 'payments:';
 
-    /** The most calls one page of invoices or payments makes for documents and for allocations. */
-    private const int CALLS_PER_PAGE = 20;
+    /** The most calls one page of invoices or payments makes, besides a token. */
+    public const int CALLS_PER_PAGE = 20;
 
-    /** The most a cursor's ids may take once unpacked. */
+    /** How many times a list is read before one that cannot be shown whole is refused. */
+    public const int READS_OF_A_LIST = 3;
+
+    /** The most a cursor's contents may take once unpacked. */
     private const int CURSOR_MAXIMUM_BYTES = 10_000_000;
 
     /**
@@ -92,39 +111,59 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
         if (is_string($map)) {
             return new SelfTestOutcome(true, "The key was taken for account {$account}. {$map}");
         }
-        $fields = $this->api->contactFieldNames($key, $this->context->settings->integer('accountId'));
-        if ($fields instanceof Refusal) {
-            return new SelfTestOutcome(false, $fields->message);
+        $wrong = $this->mapAgainstFields($map, $key, $this->context->settings->integer('accountId'));
+        if ($wrong !== null) {
+            return new SelfTestOutcome(false, "The key was taken for account {$account}, but {$wrong->message}");
         }
-        $unknown = [...$map->unknownNames($fields), ...$map->unknownDocumentNames(null)];
+        $unknown = $map->unknownDocumentNames();
         if ($unknown !== []) {
-            return new SelfTestOutcome(false, "The key was taken for account {$account}, but the field map names what the account has no field for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.');
+            return new SelfTestOutcome(false, "The key was taken for account {$account}, but the field map names what the account's invoices and payments have no property for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.');
         }
 
         return new SelfTestOutcome(true, "The key was taken for account {$account}. The field map reads, and the account has every field it names.");
     }
 
     /**
-     * Read one page of people or of memberships.
+     * Read one page of people, memberships, invoices or payments.
      *
      * @param  ImportRequest  $request  What to read.
-     * @return ImportPage|Refusal A refusal with code `malformed` for a kind it does not read or a cursor it
-     *                            did not give; `unavailable` while the field map or the key is not set, or
-     *                            when the account does not answer as documented.
+     * @return ImportPage|Refusal A refusal with code `malformed` for a kind it does not read, a cursor it
+     *                            did not give, or a moment it is asked to read changes since; `unavailable`
+     *                            while the field map or the key is not set, when the map names what the
+     *                            account has no field for, when the account does not answer as documented,
+     *                            or when a list cannot be shown whole.
      */
     #[\Override]
     public function read(ImportRequest $request): ImportPage|Refusal
     {
+        if ($request->changedSince !== null) {
+            return StandardRefusals::malformed(['changedSince' => 'This source reads its lists whole and is never asked for what changed since a moment.']);
+        }
         if ($request->kind === ImportKind::Invoices || $request->kind === ImportKind::Payments) {
             return $this->readDocuments($request);
         }
         if ($request->kind !== ImportKind::People && $request->kind !== ImportKind::Memberships) {
             return StandardRefusals::malformed(['kind' => "This source does not read {$request->kind->value}."]);
         }
+
+        return $this->readContacts($request);
+    }
+
+    /**
+     * Read one page of people or of memberships.
+     *
+     * @param  ImportRequest  $request  What to read: people or memberships.
+     */
+    private function readContacts(ImportRequest $request): ImportPage|Refusal
+    {
         $remaining = null;
+        $counted = null;
+        $recount = null;
         if ($request->cursor !== null) {
-            $remaining = self::idsIn(self::CURSOR, $request->cursor);
-            if ($remaining === null) {
+            $counted = self::countedIn(self::COUNTED_CURSOR, $request->cursor);
+            $recount = self::countedIn(self::RECOUNT_CURSOR, $request->cursor);
+            $remaining = $counted === null && $recount === null ? self::idsIn(self::CURSOR, $request->cursor) : null;
+            if ($counted === null && $recount === null && $remaining === null) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
             }
         }
@@ -137,23 +176,35 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
             return new Refusal(RefusalCode::Unavailable, 'No API key is set, so nothing is read.', 'The plugin reads nothing until its apiKey setting is set.');
         }
         $accountId = $this->context->settings->integer('accountId');
-        if ($remaining === null && $request->onlyPeople !== null) {
-            // A refresh names its people: they alone are read, by id, as the later pages read the rest.
-            $wanted = array_values(array_unique(array_map(intval(...), array_filter($request->onlyPeople, static fn (string $id): bool => preg_match('/^\d{1,18}$/', $id) === 1))));
-            sort($wanted);
-            $remaining = $wanted;
-        }
-        if ($remaining === null) {
-            // The ids are a read of their own, so no one read makes more than one paced call to the list of contacts.
-            $ids = $this->api->contactIds($key, $accountId);
-            if ($ids instanceof Refusal) {
-                return $ids;
+        if ($request->cursor === null) {
+            // The map's names are checked once, at the first page, against the account's own list of fields.
+            $wrong = $this->mapAgainstFields($map, $key, $accountId);
+            if ($wrong !== null) {
+                return $wrong;
             }
-            sort($ids);
+            if ($request->onlyPeople !== null) {
+                // A refresh names its people: they alone are read, by id, as the later pages read the rest.
+                $wanted = array_values(array_unique(array_map(intval(...), array_filter($request->onlyPeople, static fn (string $id): bool => preg_match('/^\d{1,18}$/', $id) === 1))));
+                sort($wanted);
+                $remaining = $wanted;
+            } else {
+                $count = $this->api->contactCount($key, $accountId);
+                if ($count instanceof Refusal) {
+                    return $count;
+                }
 
-            return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids));
+                return new ImportPage([], self::COUNTED_CURSOR.$count.':1');
+            }
         }
-        if ($remaining === []) {
+        if ($recount !== null) {
+            $count = $this->api->contactCount($key, $accountId);
+
+            return $count instanceof Refusal ? $count : new ImportPage([], self::COUNTED_CURSOR.$count.':'.$recount[1]);
+        }
+        if ($counted !== null) {
+            return $this->contactIdsHeldTo($key, $accountId, $counted[0], $counted[1]);
+        }
+        if ($remaining === null || $remaining === []) {
             return new ImportPage([], null);
         }
         $top = min($request->limit, AccountApi::PAGE_MAXIMUM);
@@ -165,28 +216,20 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
 
         $records = [];
         foreach ($contacts as $contact) {
-            $unknown = $map->unknownNames(FieldSource::fieldNamesOf($contact));
-            if ($unknown !== []) {
-                // A name the contact neither has as a property nor as a field is a mistake in the map, never an empty value.
-                return new Refusal(RefusalCode::Unavailable, 'The field map names what the account\'s contacts have no field for: '.implode(', ', $unknown).'. Nothing is read until the map is corrected.', 'Every name in the fieldMap setting is a documented property of a contact or one of the account\'s contact fields.');
-            }
             $id = $contact['Id'] ?? null;
             if (! is_int($id) && ! (is_string($id) && $id !== '')) {
                 continue;
             }
-            $changedAt = self::moment($contact['ProfileLastUpdated'] ?? null);
-            if ($request->changedSince !== null && $changedAt !== null && $changedAt <= $request->changedSince) {
-                continue;
-            }
             if ($request->kind === ImportKind::People) {
-                $records[] = new ImportedRecord(ImportKind::People, (string) $id, $map->person($contact), $changedAt);
+                $records[] = new ImportedRecord(ImportKind::People, (string) $id, $map->person($contact), self::moment($contact['ProfileLastUpdated'] ?? null, null));
 
                 continue;
             }
             $membership = $map->membership($contact);
             if ($membership !== null) {
                 // The account gives a membership no id of its own: it is the contact's on a level, so a change of level is a new record.
-                $records[] = new ImportedRecord(ImportKind::Memberships, $id.':'.$membership[ImportFields::PLAN_REFERENCE], [...$membership, ImportFields::PERSON_REFERENCE => (string) $id], $changedAt);
+                // No moment is given: the profile's last change says nothing of a membership, since a renewal does not move it.
+                $records[] = new ImportedRecord(ImportKind::Memberships, $id.':'.$membership[ImportFields::PLAN_REFERENCE], [...$membership, ImportFields::PERSON_REFERENCE => (string) $id]);
             }
         }
 
@@ -194,16 +237,71 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
     }
 
     /**
-     * Read one page of invoices or of payments. The first page reads the id of every one in one call, or
-     * for a refresh those of the contacts it names, and holds no record. Each later page reads many of them
-     * from the account's list, by position, keeping those whose ids the first page read; once the list
-     * gives no more, what it did not give is read by id. A payment allocated to something is read with its
-     * allocations, so a page makes at most {@see CALLS_PER_PAGE} calls for documents and allocations, and
-     * fits inside the limit on one plugin call. Where only what changed since a moment is asked for, a
-     * document the account says has not changed since is passed over, and no allocation of it is read.
-     * Every page reads at least one id from the cursor, so the cursor shrinks with each page. One the
-     * account no longer holds when its page comes is not answered. A map that reads none of the kind reads
-     * nothing and makes no call.
+     * The page that reads the id of every contact, held to the count the page before read: the cursor of
+     * the ids where the two agree; where they differ, the cursor of a page that counts again, until the
+     * list has been read {@see READS_OF_A_LIST} times; and then a refusal, since a list of ids taken short
+     * would make every contact it left out read as gone.
+     *
+     * @param  string  $key  The key.
+     * @param  ?int  $accountId  The account's number.
+     * @param  int  $count  How many contacts the account counted.
+     * @param  int  $reads  How many times the list has been read, this one included.
+     */
+    private function contactIdsHeldTo(#[\SensitiveParameter] string $key, ?int $accountId, int $count, int $reads): ImportPage|Refusal
+    {
+        $ids = $this->api->contactIds($key, $accountId);
+        if ($ids instanceof Refusal) {
+            return $ids;
+        }
+        $ids = array_values(array_unique($ids));
+        if (count($ids) !== $count) {
+            if ($reads >= self::READS_OF_A_LIST) {
+                return self::notWhole('contacts', count($ids), $count);
+            }
+
+            return new ImportPage([], self::RECOUNT_CURSOR.'0:'.($reads + 1));
+        }
+        sort($ids);
+
+        return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids));
+    }
+
+    /**
+     * Where the map's names stand against the account's own list of contact fields: a refusal for a name
+     * that is neither a documented property of a contact nor one of the account's fields, or for an admin's
+     * own note read by its system code; null where the map reads. A field the account has and a contact
+     * does not carry is then not given on that contact.
+     *
+     * @param  FieldMap  $map  The map.
+     * @param  string  $key  The key.
+     * @param  ?int  $accountId  The account's number.
+     */
+    private function mapAgainstFields(FieldMap $map, #[\SensitiveParameter] string $key, ?int $accountId): ?Refusal
+    {
+        $fields = $this->api->contactFields($key, $accountId);
+        if ($fields instanceof Refusal) {
+            return $fields;
+        }
+        $unknown = $map->unknownNames(array_map(strval(...), array_keys($fields)));
+        if ($unknown !== []) {
+            return new Refusal(RefusalCode::Unavailable, 'The field map names what the account\'s contacts have no field for: '.implode(', ', $unknown).'. Nothing is read until the map is corrected.', 'Every name in the fieldMap setting is a documented property of a contact or one of the account\'s contact fields.');
+        }
+        $notes = $map->adminNotesRead($fields);
+        if ($notes !== []) {
+            return new Refusal(RefusalCode::Unavailable, 'The field map reads '.implode(', ', $notes).', which is an admin\'s own note at the account and is never shown to the person it is about, so it is never read.', 'The fieldMap setting reads no admin\'s note.');
+        }
+
+        return null;
+    }
+
+    /**
+     * Read one page of invoices or of payments, as the class header says: the first page asks the
+     * account's time zone; each list, of every contact or of one, is counted, read from its start to its
+     * end and counted again; an outline gives each document as its list shows it, and a full read gives
+     * an invoice that is not voided as read by its id and a payment allocated to something with its
+     * allocations. A page stops where its next call would pass {@see CALLS_PER_PAGE}, or where it holds
+     * as many records as were asked for, and the next page lists again from the first document it did not
+     * give. A document the account no longer holds when it is read by its id is not answered.
      *
      * @param  ImportRequest  $request  What to read: invoices or payments.
      */
@@ -211,14 +309,12 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
     {
         $invoices = $request->kind === ImportKind::Invoices;
         $front = $invoices ? self::INVOICE_CURSOR : self::PAYMENT_CURSOR;
-        $position = null;
-        $remaining = null;
+        $read = null;
         if ($request->cursor !== null) {
-            $read = self::documentCursorIn($front, $request->cursor);
+            $read = DocumentRead::fromCursor($front, $request->cursor, self::CURSOR_MAXIMUM_BYTES);
             if ($read === null) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
             }
-            [$position, $remaining] = $read;
         }
         $map = FieldMap::read($this->context->settings->text('fieldMap'));
         if (is_string($map)) {
@@ -227,191 +323,198 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
         if (! ($invoices ? $map->readsInvoices() : $map->readsPayments())) {
             return new ImportPage([], null);
         }
+        $unknown = $map->unknownDocumentNames();
+        if ($unknown !== []) {
+            $documents = $invoices ? AccountApi::INVOICES : AccountApi::PAYMENTS;
+
+            return new Refusal(RefusalCode::Unavailable, "The field map names what the account's {$documents} have no property for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.', 'Every name in the fieldMap setting is a property the account gives on what its section reads.');
+        }
         $key = $this->context->settings->text('apiKey');
         if ($key === null) {
             return new Refusal(RefusalCode::Unavailable, 'No API key is set, so nothing is read.', 'The plugin reads nothing until its apiKey setting is set.');
         }
         $accountId = $this->context->settings->integer('accountId');
         $documents = $invoices ? AccountApi::INVOICES : AccountApi::PAYMENTS;
-        if ($remaining === null) {
-            $ids = [];
-            $contacts = $request->onlyPeople === null ? [null] : array_values(array_unique(array_map(intval(...), array_filter($request->onlyPeople, static fn (string $id): bool => preg_match('/^\d{1,18}$/', $id) === 1))));
-            foreach ($contacts as $contact) {
-                $found = $this->api->documentIds($key, $accountId, $documents, $contact);
-                if ($found instanceof Refusal) {
-                    return $found;
-                }
-                $ids = [...$ids, ...$found];
-            }
-            $ids = array_values(array_unique($ids));
-            sort($ids);
-
-            // A refresh reads its few documents by id; a whole read reads them from the list, many to a call.
-            return new ImportPage([], $ids === [] ? null : self::documentCursorOf($front, $request->onlyPeople === null ? 0 : null, $ids));
-        }
-        if ($remaining === []) {
-            return new ImportPage([], null);
-        }
-        $wanted = array_fill_keys($remaining, true);
-        $records = [];
         $calls = 0;
-        if ($position !== null) {
-            $top = min($request->limit, AccountApi::DOCUMENT_PAGE_MAXIMUM);
-            $listed = $this->api->documentPage($key, $accountId, $documents, $position, $top);
+        if ($read === null) {
+            $scopes = [null];
+            if ($request->onlyPeople !== null) {
+                $scopes = array_values(array_unique(array_map(intval(...), array_filter($request->onlyPeople, static fn (string $id): bool => preg_match('/^\d{1,18}$/', $id) === 1))));
+                sort($scopes);
+                if ($scopes === []) {
+                    return new ImportPage([], null);
+                }
+            }
+            $offset = $this->api->utcOffsetMinutes($key, $accountId);
+            if ($offset instanceof Refusal) {
+                return $offset;
+            }
+            $calls++;
+            $read = DocumentRead::begin($request->outline, $offset, $scopes);
+        }
+        $zone = self::zoneOf($read->utcOffsetMinutes);
+        $top = min($request->limit, AccountApi::DOCUMENT_PAGE_MAXIMUM);
+        $records = [];
+        while ($calls < self::CALLS_PER_PAGE && count($records) < $request->limit) {
+            if ($read->current === false) {
+                if ($read->scopes === []) {
+                    return new ImportPage($records, null);
+                }
+                $read = $read->next();
+
+                continue;
+            }
+            $scope = $read->current;
+            if ($read->count === null || $read->listed) {
+                $count = $this->api->documentCount($key, $accountId, $documents, $scope);
+                if ($count instanceof Refusal) {
+                    return $count;
+                }
+                $calls++;
+                if ($read->count === null) {
+                    $read = $read->counted($count);
+
+                    continue;
+                }
+                if (count($read->seen) === $read->count && $count === $read->count) {
+                    $read = $read->done();
+
+                    continue;
+                }
+                if ($read->reads >= self::READS_OF_A_LIST) {
+                    return self::notWhole($documents, count($read->seen), $count);
+                }
+                // What was read is not the whole list as the account counts it: the list is read again from its start.
+                $read = $read->again($count);
+
+                continue;
+            }
+            $listed = $this->api->documentPage($key, $accountId, $documents, $scope, $read->position, $top);
             if ($listed instanceof Refusal) {
                 return $listed;
             }
             $calls++;
             $passed = 0;
+            $gave = [];
             foreach ($listed as $document) {
-                $id = $document['Id'];
-                if (isset($wanted[$id])) {
-                    if (self::needsAllocations($invoices, $document, $request->changedSince) && $calls >= self::CALLS_PER_PAGE) {
-                        break;
-                    }
-                    $record = $this->recordOf($request, $map, $key, $accountId, $document, $calls);
-                    if ($record instanceof Refusal) {
-                        return $record;
-                    }
-                    if ($record !== null) {
-                        $records[] = $record;
-                    }
-                    unset($wanted[$id]);
-                }
-                $passed++;
-            }
-            // The list is read to its end once it gives fewer than were asked for; what it did not give is then read by id.
-            $position = $passed === count($listed) && count($listed) < $top ? null : $position + $passed;
-        } else {
-            foreach (array_keys($wanted) as $id) {
-                if ($calls >= self::CALLS_PER_PAGE - 1) {
+                $cost = $read->outline ? 0 : self::callsToRead($invoices, $document);
+                if (count($records) >= $request->limit || $calls + $cost > self::CALLS_PER_PAGE) {
                     break;
                 }
-                $document = $this->api->document($key, $accountId, $documents, $id);
-                if ($document instanceof Refusal) {
-                    return $document;
-                }
-                $calls++;
-                unset($wanted[$id]);
-                if ($document === null) {
-                    continue;
-                }
-                $record = $this->recordOf($request, $map, $key, $accountId, $document, $calls);
+                $record = $this->recordOf($request->kind, $read->outline, $map, $key, $accountId, $document, $zone);
                 if ($record instanceof Refusal) {
                     return $record;
                 }
+                $calls += $cost;
                 if ($record !== null) {
                     $records[] = $record;
+                    $gave[] = (int) $record->outsideId;
                 }
+                $passed++;
             }
+            $read = $read->passed($passed, $passed === count($listed) && count($listed) < $top, $gave);
         }
-        $rest = array_keys($wanted);
+        if ($read->current === false && $read->scopes === []) {
+            return new ImportPage($records, null);
+        }
 
-        return new ImportPage($records, $rest === [] ? null : self::documentCursorOf($front, $position, $rest));
+        return new ImportPage($records, $read->cursor($front));
     }
 
     /**
-     * Whether reading a document as a record calls the account again: a payment allocated to something,
-     * changed since the moment asked about where one is, is read with its allocations.
+     * How many calls reading a document from its list in full takes: an invoice that is not voided is read
+     * by its id, for its lines; a payment allocated to something is read with its allocations.
      *
      * @param  bool  $invoices  Whether the document is an invoice.
-     * @param  array<array-key, mixed>  $document  The document as the API gives it.
-     * @param  ?\DateTimeImmutable  $changedSince  The moment only what changed since is asked for; null for everything.
+     * @param  array<array-key, mixed>  $document  The document as its list gives it.
      */
-    private static function needsAllocations(bool $invoices, array $document, ?\DateTimeImmutable $changedSince): bool
+    private static function callsToRead(bool $invoices, array $document): int
     {
-        if ($invoices || ! self::changedSince($document, $changedSince)) {
-            return false;
+        if ($invoices) {
+            return self::voided($document) ? 0 : 1;
         }
         $allocated = $document['AllocatedValue'] ?? null;
 
-        return ! ((is_int($allocated) || is_float($allocated)) && (float) $allocated === 0.0);
+        return (is_int($allocated) || is_float($allocated)) && (float) $allocated === 0.0 ? 0 : 1;
     }
 
     /**
-     * Whether a document changed since a moment, by when the account says it last changed or else was
-     * made: one that says neither counts as changed.
+     * Whether the account voided an invoice, by the day its list gives.
      *
-     * @param  array<array-key, mixed>  $document  The document as the API gives it.
-     * @param  ?\DateTimeImmutable  $changedSince  The moment; null for any.
+     * @param  array<array-key, mixed>  $document  The invoice as its list gives it.
      */
-    private static function changedSince(array $document, ?\DateTimeImmutable $changedSince): bool
+    private static function voided(array $document): bool
     {
-        $changedAt = self::moment($document['UpdatedDate'] ?? null) ?? self::moment($document['CreatedDate'] ?? null);
-
-        return $changedSince === null || $changedAt === null || $changedAt > $changedSince;
+        return is_string($document['VoidedDate'] ?? null) && $document['VoidedDate'] !== '';
     }
 
     /**
-     * One document as a record of the import, read with a payment's allocations where it has any; null
-     * where it has not changed since the moment asked about, or the map reads nothing of it.
+     * One document as a record of the import: as its list shows it in an outline, or read in full, a voided
+     * invoice from its list since it needs no lines; null where the account no longer holds it or the map
+     * reads nothing of it.
      *
-     * @param  ImportRequest  $request  What is read.
+     * @param  ImportKind  $kind  Invoices or payments.
+     * @param  bool  $outline  Whether it is given as its list shows it.
      * @param  FieldMap  $map  The field map.
      * @param  string  $key  The key.
      * @param  ?int  $accountId  The account's number.
-     * @param  array<array-key, mixed>  $document  The document as the API gives it.
-     * @param  int  $calls  The calls this page has made; one more for each allocation read.
+     * @param  array<array-key, mixed>  $document  The document as its list gives it.
+     * @param  \DateTimeZone  $zone  The account's time zone, which its moments are written in.
      */
-    private function recordOf(ImportRequest $request, FieldMap $map, #[\SensitiveParameter] string $key, ?int $accountId, array $document, int &$calls): ImportedRecord|Refusal|null
+    private function recordOf(ImportKind $kind, bool $outline, FieldMap $map, #[\SensitiveParameter] string $key, ?int $accountId, array $document, \DateTimeZone $zone): ImportedRecord|Refusal|null
     {
-        $invoices = $request->kind === ImportKind::Invoices;
-        if (! self::changedSince($document, $request->changedSince)) {
-            return null;
-        }
-        $unknown = $map->unknownDocumentNames($invoices ? null : FieldSource::fieldNamesOf($document));
-        if ($unknown !== []) {
-            $documents = $invoices ? AccountApi::INVOICES : AccountApi::PAYMENTS;
-
-            return new Refusal(RefusalCode::Unavailable, "The field map names what the account's {$documents} have no property for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.', 'Every name in the fieldMap setting is a documented property of what its section reads.');
-        }
         $id = (int) $document['Id'];
-        if ($invoices) {
+        if ($kind === ImportKind::Invoices) {
+            if (! $outline && ! self::voided($document)) {
+                $whole = $this->api->document($key, $accountId, AccountApi::INVOICES, $id);
+                if ($whole instanceof Refusal || $whole === null) {
+                    return $whole;
+                }
+                $document = $whole;
+            }
             $fields = $map->invoice($document);
         } else {
             $allocations = [];
-            if (self::needsAllocations(false, $document, $request->changedSince)) {
+            if (! $outline && self::callsToRead(false, $document) > 0) {
                 $allocations = $this->api->allocations($key, $accountId, $id);
                 if ($allocations instanceof Refusal) {
                     return $allocations;
                 }
-                $calls++;
             }
             $fields = $map->payment($document, $allocations);
         }
-        $changedAt = self::moment($document['UpdatedDate'] ?? null) ?? self::moment($document['CreatedDate'] ?? null);
+        $changedAt = self::moment($document['UpdatedDate'] ?? null, $zone) ?? self::moment($document['CreatedDate'] ?? null, $zone);
 
-        return $fields === null ? null : new ImportedRecord($request->kind, (string) $id, $fields, $changedAt);
+        return $fields === null ? null : new ImportedRecord($kind, (string) $id, $fields, $changedAt);
     }
 
     /**
-     * The cursor of the documents still to read: where in the list the next page starts, or none once
-     * they are read by id, and their ids, packed.
+     * The refusal of a list that could not be shown whole: the run then fails and lists nothing as gone (R117).
      *
-     * @param  string  $front  The front of a cursor of its kind.
-     * @param  ?int  $position  How many of the list the next page passes over; null to read by id.
-     * @param  non-empty-list<int>  $ids  The ids still to read.
+     * @param  string  $what  What the list holds.
+     * @param  int  $read  How many distinct ones were read.
+     * @param  int  $counted  How many the account counts.
      */
-    private static function documentCursorOf(string $front, ?int $position, array $ids): string
+    private static function notWhole(string $what, int $read, int $counted): Refusal
     {
-        return self::cursorOf($front.($position === null ? 'id' : 'at'.$position).':', $ids);
+        return new Refusal(RefusalCode::Unavailable, "The account's list of {$what} could not be shown whole: after ".self::READS_OF_A_LIST." reads it gave {$read} where the account counts {$counted}, so nothing is taken as gone.", 'A list read from the account did not hold as many as the account counted, read after read.');
     }
 
     /**
-     * Where a cursor of documents this source gave stands, or null for one it did not give.
+     * The count and the reads of a cursor of a page that counts the contacts or reads their ids, or null
+     * for any other cursor.
      *
-     * @param  string  $front  The front of a cursor of the kind read.
+     * @param  string  $front  {@see COUNTED_CURSOR} or {@see RECOUNT_CURSOR}.
      * @param  string  $cursor  The cursor.
-     * @return ?array{0: ?int, 1: list<int>} Where in the list the next page starts, or null to read by id; the ids still to read.
+     * @return ?array{0: int, 1: int} The count; how many times the list has been read, this one included.
      */
-    private static function documentCursorIn(string $front, string $cursor): ?array
+    private static function countedIn(string $front, string $cursor): ?array
     {
-        if (preg_match('/^'.preg_quote($front, '/').'(id|at(\d{1,9})):/', $cursor, $match) !== 1) {
+        if (preg_match('/^'.preg_quote($front, '/').'(\d{1,9}):([1-9])$/', $cursor, $match) !== 1) {
             return null;
         }
-        $ids = self::idsIn($match[0], $cursor);
 
-        return $ids === null ? null : [isset($match[2]) ? (int) $match[2] : null, $ids];
+        return [(int) $match[1], (int) $match[2]];
     }
 
     /**
@@ -457,17 +560,29 @@ final readonly class WildApricotImportSource implements ImportSourceInterface
     }
 
     /**
-     * A moment as the account writes one, or null.
+     * The time zone of an offset from universal time.
+     *
+     * @param  int  $minutes  The offset, in minutes.
+     */
+    private static function zoneOf(int $minutes): \DateTimeZone
+    {
+        return new \DateTimeZone(sprintf('%s%02d:%02d', $minutes < 0 ? '-' : '+', intdiv(abs($minutes), 60), abs($minutes) % 60));
+    }
+
+    /**
+     * A moment as the account writes one, or null: one that carries its offset is read by it, and one
+     * that carries none is in the account's own time zone.
      *
      * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The value as the API gives it.
+     * @param  ?\DateTimeZone  $zone  The account's time zone; null where every moment read carries its offset.
      */
-    private static function moment(string|int|float|bool|array|null $value): ?\DateTimeImmutable
+    private static function moment(string|int|float|bool|array|null $value, ?\DateTimeZone $zone): ?\DateTimeImmutable
     {
         if (! is_string($value) || $value === '') {
             return null;
         }
         try {
-            return new \DateTimeImmutable($value);
+            return new \DateTimeImmutable($value, $zone ?? new \DateTimeZone('UTC'));
         } catch (\Exception) {
             return null;
         }

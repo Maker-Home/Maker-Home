@@ -338,7 +338,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertStringNotContainsString(':'.$source->recordId.':', (string) $invoice->origin_key, 'No row key is in the key.');
     }
 
-    public function test_a_donations_payment_is_listed_and_not_brought_and_credit_an_import_brought_is_neither_spent_nor_paid_out(): void
+    public function test_a_donations_payment_is_counted_apart_and_not_brought_and_credit_an_import_brought_is_neither_spent_nor_paid_out(): void
     {
         $source = $this->moneySource();
         $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::payment('pay-gift', 'p1', 2500, $this->day(-2), [], [ImportFields::PAYMENT_KIND => ImportFields::DONATION]), self::payment('pay-over', 'p1', 700, $this->day(-1), [], [ImportFields::PAYMENT_METHOD => 'cash']));
@@ -346,7 +346,8 @@ final class ImportMoneyTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(0, $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-gift'))->count());
-        $this->assertSame([['payments', 'pay-gift']], array_map(static fn (UnplacedEntry $line): array => [$line->kind, $line->sourceReference], $this->notPlacedOf($run)));
+        $this->assertSame([], $this->notPlacedOf($run), 'A donation\'s payment is not a record that waits.');
+        $this->assertContains([MoneyImport::DONATIONS, 1, 0], $this->comparison($run), 'It is counted on a line of its own.');
         $payer = $this->personOf($source, 'p1');
         $this->assertSame(700, $this->stored(Credit::class)->where('payer_person_id', $payer->id)->sole()->amount);
         $this->assertSame([], $this->app->make(LedgerReader::class)->creditsToSpend($payer), 'Credit an import brought is spent on nothing.');
@@ -485,6 +486,39 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame([], array_values(array_filter($comparison, static fn (array $line): bool => $line[0] === 'paid total' || $line[0] === 'payments here that the source no longer gives')), 'What was not read is neither totalled nor called gone.');
     }
 
+    public function test_a_donations_payment_does_not_make_the_next_run_read_every_payment(): void
+    {
+        $source = $this->moneySource(['readsChangesSince']);
+        $old = new \DateTimeImmutable('-10 days');
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::changedAt(self::payment('pay-gift', 'p1', 2500, $this->day(-10), [], [ImportFields::PAYMENT_KIND => ImportFields::DONATION]), $old));
+        $this->importFrom($source);
+        $this->held->hold($source->name(), self::changedAt(self::payment('pay-new', 'p1', 300, $this->day(0), [], [ImportFields::PAYMENT_METHOD => 'cash']), new \DateTimeImmutable));
+
+        $second = $this->importFrom($source);
+
+        $comparison = $this->comparison($second);
+        $this->assertContains(['payments changed since the last whole run', 1, 1], $comparison, 'Only what changed since is read.');
+        $this->assertContains([MoneyImport::DONATIONS, 0, 0], $comparison);
+    }
+
+    public function test_an_invoice_the_source_voided_and_gives_without_its_lines_is_listed_to_void_here_not_as_lacking_a_line(): void
+    {
+        $source = $this->moneySource();
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Locker', 1000]]));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), new ImportedRecord(ImportKind::Invoices, 'inv-v', [ImportFields::PERSON_REFERENCE => 'p1', ImportFields::RAISED_ON => $this->day(-5), ImportFields::VOIDED_ON => $this->day(-1)]), new ImportedRecord(ImportKind::Invoices, 'inv-w', [ImportFields::PERSON_REFERENCE => 'p1', ImportFields::RAISED_ON => $this->day(-2), ImportFields::VOIDED_ON => $this->day(-1)]));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame([], $this->notPlacedOf($run), 'Neither is listed as having no line.');
+        $gone = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'invoices'));
+        $this->assertSame([['invoices', 'inv-v']], array_map(static fn (array $line): array => [$line[0], $line[1]], $gone));
+        $this->assertStringContainsString('voided it after it was brought', $gone[0][2]);
+        $this->assertContains(['invoices here that the source voided', 0, 1], $this->comparison($run));
+        $this->assertContains(['invoices here that the source no longer gives', 0, 0], $this->comparison($run));
+    }
+
     public function test_invoices_and_payments_as_the_account_writes_them_are_brought_through_its_field_map(): void
     {
         $source = $this->moneySource();
@@ -497,7 +531,7 @@ final class ImportMoneyTest extends ImportsTestCase
             ['Value' => 12.5, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Locker', 'Taxes' => null],
         ], 40.0);
         $account->holdInvoice(802, 302, $date, [['Value' => 20.0, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Workshop', 'Taxes' => null]], 20.0);
-        $account->holdPayment(901, 301, $date, 40.0, 'Credit card', '4242', [801 => 40.0]);
+        $account->holdPayment(901, 301, $date, 40.0, 'Credit card', 'Visa card ending with *4242', [801 => 40.0]);
         $account->holdPayment(902, 301, $date, 15.0, 'Check', '1001', []);
         $account->holdPayment(903, 302, $date, 20.0, 'Check', '1002', [802 => 20.0]);
         $account->holdPayment(904, 301, $date, 25.0, 'Check', '1003', [], 'DonationPayment');
@@ -525,7 +559,8 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame(4000, (int) $this->stored(PaymentAllocation::class)->where('payment_id', $byCard->id)->where('invoice_line_id', $lines->first()?->id)->sum('amount'));
         $this->assertSame('4242', $this->stored(ImportedPaymentDetail::class)->where('payment_id', $byCard->id)->sole()->card_last_digits);
         $this->assertSame(1500, $this->stored(Credit::class)->where('payer_person_id', $ada->id)->sole()->amount, 'Money allocated to nothing is a credit.');
-        $this->assertSame([['payments', '904']], array_map(static fn (UnplacedEntry $line): array => [$line->kind, $line->sourceReference], $this->notPlacedOf($run)), 'A donation\'s payment waits for donations.');
+        $this->assertSame([], $this->notPlacedOf($run), 'A donation\'s payment is not brought, and does not wait.');
+        $this->assertContains([MoneyImport::DONATIONS, 1, 0], $this->comparison($run));
         $comparison = $this->comparison($run);
         $this->assertContains(['invoices', 2, 2], $comparison);
         $this->assertContains(['invoiced total', 8625, 8625], $comparison);

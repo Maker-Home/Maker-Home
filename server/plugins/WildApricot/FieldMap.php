@@ -15,21 +15,23 @@ use App\Support\Imports\ImportFields;
  *       "people": {
  *         "name": ["FirstName", "LastName"],
  *         "email": "Email",
- *         "dateOfBirth": "Birth date",
- *         "householdRef": "Bundle Id",
- *         "householdPayer": {"from": "Member role", "equals": "<the role's label>"},
- *         "chatAccount": "<the field that holds the chat account's id>"
+ *         "householdRef": "Bundle ID",
+ *         "householdPayer": {"from": "Member role", "equals": "<the coordinator's role>"},
+ *         "chatAccount": {"from": "<the field that holds the chat account's id>", "matches": "<the id's shape>"}
  *       },
  *       "memberships": {
  *         "planRef": "MembershipLevel.Id",
- *         "startsOn": "Member since",
  *         "paidThrough": "Renewal due",
+ *         "inForce": "MembershipEnabled",
+ *         "memberSince": "Member since",
+ *         "renewsAutomatically": {"from": "MemberRenewalType", "equals": "Automatic"},
  *         "standing": {"from": "Status", "values": {"<the account's status>": "good"}}
  *       },
  *       "invoices": {
  *         "personRef": "Contact.Id",
  *         "raisedOn": "DocumentDate",
  *         "paidAmount": "PaidAmount",
+ *         "total": "Value",
  *         "invoiceKind": {"from": "OrderType", "values": {"MembershipRenewal": "renewal"}}
  *       },
  *       "invoiceLines": {
@@ -43,6 +45,8 @@ use App\Support\Imports\ImportFields;
  *         "receivedOn": "DocumentDate",
  *         "paymentMethod": {"from": "Tender.Name", "values": {"<the tender's name>": "plugin"}},
  *         "cardLastDigits": "PaymentMethodID",
+ *         "note": "PublicComment",
+ *         "refundedAmount": "RefundedAmount",
  *         "paymentKind": {"from": "Type", "values": {"DonationPayment": "donation"}}
  *       }
  *     }
@@ -50,34 +54,77 @@ use App\Support\Imports\ImportFields;
  * Each entry names where a field comes from: a property of the contact as the API gives it, a dotted path
  * into one (`MembershipLevel.Id`), or else one of its field values, by field name or by system code. A
  * list of them is joined with spaces; `equals` makes a yes or no of whether the value is that text;
- * `values` turns the account's values into the import's, and a value it does not name into none. A day
- * is taken as its date alone. `people` must say where the name comes from, and `memberships`, where it
- * is given, where the plan does; a contact with no value there holds no membership. `householdRef` is
- * the bundle a contact is in, which is a household here, and `householdPayer` whether the contact is its
- * coordinator, who pays for it (D194); a contact in no bundle is in no household.
+ * `values` turns the account's values into the import's, and a value it does not name into none;
+ * `matches` gives the value only where the whole of it has the shape stated, and a value of any other
+ * shape is not given. A day is taken as its date alone. `people` must say where the name comes from, and
+ * `memberships`, where it is given, where the plan does; a contact with no value there holds no
+ * membership. `householdRef` is the bundle a contact is in, which is a household here, and
+ * `householdPayer` whether the contact is its coordinator, who pays for it (D194); a contact in no bundle
+ * is in no household.
+ *
+ * The account gives a membership record for every contact that carries a level, and says whether it is
+ * switched on: the source counts a membership as held only while it is (`inForce`). A contact whose
+ * membership is switched off is paid for by nobody, so where the map reads both, its bundle is given as
+ * empty and it is in no household. The account gives no first day of a membership's present term:
+ * `Member since` is the first day the person ever became a member, given as `memberSince` and never as a
+ * span's first day, so the map takes no `startsOn`; nor does it take a line's term, since no day is read
+ * out of a line's words.
  *
  * `invoices`, `invoiceLines` and `payments`, where given, say the same of an invoice, of each of its
  * lines (`OrderDetails`) and of a payment, by their documented properties ({@see INVOICE_PROPERTIES},
- * {@see INVOICE_LINE_PROPERTIES}, {@see PAYMENT_PROPERTIES}) or a payment's field values. An amount is
- * taken from the account's whole units with two decimals into minor units; the taxes on a line are read
- * from its documented `Taxes` and need no entry; the day an invoice was voided is read from its documented
- * `VoidedDate` and needs no entry either; the invoices a payment pays are its allocations, each with the
- * amount allocated to it; a payment's kind says which are donations'; and a card's last digits are given
- * only for a payment made through a payment company. An invoice needs its
- * payer and its lines' words and amounts, and a payment its payer, amount, day and way of paying.
+ * {@see INVOICE_LINE_PROPERTIES}, {@see PAYMENT_PROPERTIES}). An amount is taken from the account's whole
+ * units with two decimals into minor units; the taxes on a line are read from its documented `Taxes` and
+ * need no entry; the day an invoice was voided is read from its documented `VoidedDate` and needs no
+ * entry either; the invoices a payment pays are its allocations, each with the amount allocated to it,
+ * and an allocation to a refund pays no invoice; a payment's kind says which are donations'. An invoice
+ * needs its payer and its lines' words and amounts, and a payment its payer, amount, day and way of
+ * paying.
+ *
+ * A card's last digits are read by this plugin's code and never by a pattern in the map: only for a
+ * payment made through a payment company, and only out of a text of the one shape the account writes,
+ * a word of letters, `card` or `Card`, `ending with *` and four digits ({@see CARD_TEXT}). The four digits
+ * are given and nothing else of that text, anywhere: a value of any other shape gives none, four bare
+ * digits included, since the account keeps a check's number in the same place, and the payment still
+ * comes. So the place they are read from is read by that entry alone. An admin's own note at the
+ * account is not shown to the person it is about, while a note here is read by its payer, so the map
+ * reads none of them ({@see ADMIN_NOTES}); a payment's public comment, which its payer could already
+ * read, is its note.
  *
  * A field a contact does not carry at all is left out of its record, so the import reads it as not
  * given and never as empty: a last paid day that is not given writes no span. A name that is neither one
  * of the contact's documented properties ({@see PROPERTIES}) nor one of the account's fields is a mistake
- * in the map, which {@see unknownNames()} finds, and the source then reads nothing.
+ * in the map, which {@see unknownNames()} finds against the account's list of contact fields, and the
+ * source then reads nothing.
  */
 final readonly class FieldMap
 {
     /** The import's fields that are days, taken as `Y-m-d`. */
-    private const array DAYS = [ImportFields::DATE_OF_BIRTH, ImportFields::HOUSEHOLD_SINCE, ImportFields::STARTS_ON, ImportFields::PAID_THROUGH, ImportFields::RAISED_ON, ImportFields::DUE_ON, ImportFields::RECEIVED_ON, ImportFields::LINE_STARTS_ON, ImportFields::LINE_ENDS_ON];
+    private const array DAYS = [ImportFields::DATE_OF_BIRTH, ImportFields::HOUSEHOLD_SINCE, ImportFields::MEMBER_SINCE, ImportFields::PAID_THROUGH, ImportFields::RAISED_ON, ImportFields::DUE_ON, ImportFields::RECEIVED_ON];
 
     /** The import's fields that are amounts, which the account writes in whole units with a fraction and the import takes in minor units. */
-    private const array AMOUNTS = [ImportFields::PAID_AMOUNT, ImportFields::AMOUNT, ImportFields::LINE_AMOUNT];
+    private const array AMOUNTS = [ImportFields::PAID_AMOUNT, ImportFields::TOTAL, ImportFields::AMOUNT, ImportFields::REFUNDED_AMOUNT, ImportFields::LINE_AMOUNT];
+
+    /**
+     * The one shape a card's last digits are read from: a word of letters naming the card's network,
+     * `card` or `Card`, `ending with *` and four digits, and the end, as the account writes them on a
+     * payment made through a payment company.
+     */
+    public const string CARD_TEXT = '/^[A-Za-z]+ [Cc]ard ending with \\*(\\d{4})\\z/';
+
+    /**
+     * The places, by section, that hold an admin's own note at the account, which the map never reads: a
+     * contact's notes, an invoice's memo, a payment's comment.
+     */
+    public const array ADMIN_NOTES = ['people' => ['Notes', 'Note'], 'memberships' => ['Notes', 'Note'], 'invoices' => ['Memo'], 'payments' => ['Comment']];
+
+    /** The import's fields this account has no source for, by section, with why. */
+    private const array NO_SOURCE = [
+        'memberships' => [ImportFields::STARTS_ON => 'The account gives no first day of a membership\'s present term: its first day joined is memberSince.'],
+        'invoiceLines' => [
+            ImportFields::LINE_STARTS_ON => 'The account gives no day of a line\'s term, and none is read out of its words.',
+            ImportFields::LINE_ENDS_ON => 'The account gives no day of a line\'s term, and none is read out of its words.',
+        ],
+    ];
 
     /** How many minor units make one of the account's units: its amounts are written with two decimals. */
     public const int MINOR_UNITS = 100;
@@ -85,14 +132,14 @@ final readonly class FieldMap
     /** The properties the vendor documents on an invoice. */
     public const array INVOICE_PROPERTIES = ['Id', 'Url', 'Value', 'DocumentDate', 'Contact', 'CreatedDate', 'CreatedBy', 'UpdatedDate', 'UpdatedBy', 'DocumentNumber', 'IsPaid', 'PaidAmount', 'OrderType', 'EventRegistration', 'OrderDetails', 'Memo', 'PublicMemo', 'VoidedDate'];
 
-    /** The properties the vendor documents on a line of an invoice. */
-    public const array INVOICE_LINE_PROPERTIES = ['Value', 'OrderDetailType', 'Notes', 'Taxes'];
+    /** The properties the account gives on a line of an invoice, which only an invoice read by its id carries. */
+    public const array INVOICE_LINE_PROPERTIES = ['Value', 'OrderDetailType', 'Notes', 'Qty', 'Taxes'];
 
-    /** The properties the vendor documents on a payment, beside its field values. */
-    public const array PAYMENT_PROPERTIES = ['Id', 'Url', 'Value', 'DocumentDate', 'Contact', 'CreatedDate', 'CreatedBy', 'UpdatedDate', 'UpdatedBy', 'Tender', 'Comment', 'PublicComment', 'AllocatedValue', 'RefundedAmount', 'Type', 'DonationId', 'PaymentMethodID', 'FieldValues'];
+    /** The properties the account gives on a payment, in its list and by its id. */
+    public const array PAYMENT_PROPERTIES = ['Id', 'Url', 'Value', 'DocumentDate', 'Contact', 'CreatedDate', 'CreatedBy', 'UpdatedDate', 'UpdatedBy', 'Tender', 'Comment', 'PublicComment', 'AllocatedValue', 'RefundedAmount', 'Type', 'Donation', 'PaymentMethodID', 'PaymentOrigin', 'PaymentProgress'];
 
-    /** The properties the vendor documents on a contact, beside its field values; some only on a member. */
-    public const array PROPERTIES = ['Id', 'Url', 'FirstName', 'LastName', 'Organization', 'Email', 'DisplayName', 'ProfileLastUpdated', 'MembershipLevel', 'MembershipEnabled', 'Status', 'IsAccountAdministrator', 'TermsOfUseAccepted', 'FieldValues'];
+    /** The properties the account gives on a contact, beside its field values; some only on a contact that carries a level. */
+    public const array PROPERTIES = ['Id', 'Url', 'FirstName', 'LastName', 'Organization', 'Email', 'DisplayName', 'ProfileLastUpdated', 'MembershipLevel', 'MembershipEnabled', 'MemberRenewalType', 'Status', 'IsAccountAdministrator', 'TermsOfUseAccepted', 'FieldValues'];
 
     /**
      * @param  array<string, FieldSource>  $people  Where each field of a person comes from.
@@ -165,6 +212,15 @@ final readonly class FieldMap
         if ($payments !== [] && array_diff([ImportFields::PERSON_REFERENCE, ImportFields::AMOUNT, ImportFields::RECEIVED_ON, ImportFields::PAYMENT_METHOD], array_keys($payments)) !== []) {
             return 'The field map does not say where a payment\'s person, amount, day and way of paying come from.';
         }
+        $card = $payments[ImportFields::CARD_LAST_DIGITS] ?? null;
+        if ($card !== null && (count($card->paths) !== 1 || $card->equals !== null || $card->values !== null || $card->matches !== null)) {
+            return 'The field map\'s payments says where cardLastDigits comes from as one place alone: the plugin reads the digits out of it.';
+        }
+        foreach ($payments as $name => $source) {
+            if ($card !== null && $name !== ImportFields::CARD_LAST_DIGITS && array_intersect($source->paths, $card->paths) !== []) {
+                return "The field map's payments reads where a card's digits are written for {$name}: nothing of that text but the four digits is taken.";
+            }
+        }
 
         return new self($people, $memberships, $invoices, $invoiceLines, $payments);
     }
@@ -177,12 +233,20 @@ final readonly class FieldMap
      */
     public function person(array $contact): array
     {
-        return self::fieldsOf($this->people, $contact);
+        $fields = self::fieldsOf($this->people, $contact);
+        if (array_key_exists(ImportFields::HOUSEHOLD_REFERENCE, $this->people) && ($this->membership($contact)[ImportFields::IN_FORCE] ?? null) === false) {
+            // A membership switched off is paid for by nobody: its bundle is given as empty, so the person is in no household.
+            unset($fields[ImportFields::HOUSEHOLD_PAYER], $fields[ImportFields::HOUSEHOLD_SINCE]);
+            $fields[ImportFields::HOUSEHOLD_REFERENCE] = null;
+        }
+
+        return $fields;
     }
 
     /**
-     * A contact's fields as a membership, by the import's names; null when the map reads no memberships
-     * or the contact holds none.
+     * A contact's fields as a membership, by the import's names, whether or not the membership is switched
+     * on, which `inForce` says where the map reads it; null when the map reads no memberships or the
+     * contact carries no level.
      *
      * @param  array<array-key, mixed>  $contact  The contact as the API gives it.
      * @return ?array<string, string|int|bool|null>
@@ -203,7 +267,7 @@ final readonly class FieldMap
      * `Tax2`, each with its `Name` and `Rate`, and `CalculatedTax1` and `CalculatedTax2`); null when the map
      * reads no invoices.
      *
-     * @param  array<array-key, mixed>  $invoice  The invoice as the API gives it.
+     * @param  array<array-key, mixed>  $invoice  The invoice as the API gives it: from its list, with no lines, or by its id.
      * @return ?array<string, string|int|bool|null>
      */
     public function invoice(array $invoice): ?array
@@ -216,6 +280,7 @@ final readonly class FieldMap
         if (is_string($voided) && preg_match('/^\d{4}-\d{2}-\d{2}/', $voided) === 1) {
             $fields[ImportFields::VOIDED_ON] = substr($voided, 0, 10);
         }
+        // The account's list carries no lines: only an invoice read by its id has them.
         $details = $invoice['OrderDetails'] ?? [];
         foreach (is_array($details) ? array_values($details) : [] as $index => $detail) {
             if (! is_array($detail) || $index >= ImportFields::MOST_ITEMS) {
@@ -237,9 +302,9 @@ final readonly class FieldMap
     /**
      * A payment's fields by the import's names, with the ids of the invoices it was allocated to, in the
      * order the account lists them, each with the amount allocated to it in minor units; null when the map
-     * reads no payments. A card's last digits are given
-     * only for a payment made through a payment company: the account keeps a check's number in the same
-     * place.
+     * reads no payments. A card's last digits are given only for a payment made through a payment company,
+     * and only out of a text of the one shape {@see CARD_TEXT}: the account keeps a check's number in the
+     * same place. An allocation to a refund pays no invoice.
      *
      * @param  array<array-key, mixed>  $payment  The payment as the API gives it.
      * @param  list<array<array-key, mixed>>  $allocations  What it was allocated to, as the API gives them.
@@ -251,8 +316,11 @@ final readonly class FieldMap
             return null;
         }
         $fields = self::fieldsOf($this->payments, $payment);
-        if (($fields[ImportFields::PAYMENT_METHOD] ?? null) !== 'plugin') {
-            unset($fields[ImportFields::CARD_LAST_DIGITS]);
+        // The whole text as the account gives it, untrimmed, is held to the shape.
+        $text = isset($fields[ImportFields::CARD_LAST_DIGITS]) ? $this->payments[ImportFields::CARD_LAST_DIGITS]->textIn($payment) : null;
+        unset($fields[ImportFields::CARD_LAST_DIGITS]);
+        if (($fields[ImportFields::PAYMENT_METHOD] ?? null) === 'plugin' && is_string($text) && preg_match(self::CARD_TEXT, $text, $card) === 1) {
+            $fields[ImportFields::CARD_LAST_DIGITS] = $card[1];
         }
         $index = 0;
         foreach ($allocations as $allocation) {
@@ -285,26 +353,19 @@ final readonly class FieldMap
     }
 
     /**
-     * The names the map's sections of invoices, their lines and payments read that are no documented
-     * property of what each reads, by the first step of a dotted path: of a payment, beside the field
-     * values it carries, which are named here where they are known.
+     * The names the map's sections of invoices, their lines and payments read that are no property the
+     * account gives on what each reads, by the first step of a dotted path.
      *
-     * @param  ?list<string>  $paymentFieldNames  The names and system codes of a payment's field values; null
-     *                                            where no payment is at hand, so a name in the payments'
-     *                                            section that is no property may be a field and is not named.
      * @return list<string>
      */
-    public function unknownDocumentNames(?array $paymentFieldNames): array
+    public function unknownDocumentNames(): array
     {
         $unknown = [];
-        $sections = [[$this->invoices, self::INVOICE_PROPERTIES, []], [$this->invoiceLines, self::INVOICE_LINE_PROPERTIES, []]];
-        if ($paymentFieldNames !== null) {
-            $sections[] = [$this->payments, self::PAYMENT_PROPERTIES, $paymentFieldNames];
-        }
-        foreach ($sections as [$sources, $properties, $fieldNames]) {
+        $sections = [[$this->invoices, self::INVOICE_PROPERTIES], [$this->invoiceLines, self::INVOICE_LINE_PROPERTIES], [$this->payments, self::PAYMENT_PROPERTIES]];
+        foreach ($sections as [$sources, $properties]) {
             foreach ($sources as $source) {
                 foreach ($source->paths as $path) {
-                    if (! in_array(explode('.', $path)[0], $properties, true) && ! in_array($path, $fieldNames, true)) {
+                    if (! in_array(explode('.', $path)[0], $properties, true)) {
                         $unknown[] = $path;
                     }
                 }
@@ -324,7 +385,7 @@ final readonly class FieldMap
     public function unknownNames(array $fieldNames): array
     {
         $unknown = [];
-        foreach ([...$this->people, ...$this->memberships] as $source) {
+        foreach ([...array_values($this->people), ...array_values($this->memberships)] as $source) {
             foreach ($source->paths as $path) {
                 $first = explode('.', $path)[0];
                 if (! in_array($first, self::PROPERTIES, true) && ! in_array($path, $fieldNames, true)) {
@@ -334,6 +395,27 @@ final readonly class FieldMap
         }
 
         return array_values(array_unique($unknown));
+    }
+
+    /**
+     * The names the map's people and memberships read that are an admin's own note, by the field's name or
+     * by its system code.
+     *
+     * @param  array<string, string>  $fieldNames  The name of each of the account's fields, by its name and by its system code.
+     * @return list<string>
+     */
+    public function adminNotesRead(array $fieldNames): array
+    {
+        $read = [];
+        foreach ([...array_values($this->people), ...array_values($this->memberships)] as $source) {
+            foreach ($source->paths as $path) {
+                if (in_array($fieldNames[$path] ?? $path, self::ADMIN_NOTES['people'], true)) {
+                    $read[] = $path;
+                }
+            }
+        }
+
+        return array_values(array_unique($read));
     }
 
     /**
@@ -355,9 +437,17 @@ final readonly class FieldMap
             if (! in_array($name, $names, true)) {
                 return "The field map's {$section} names {$name}, which the import does not take.";
             }
+            $none = self::NO_SOURCE[$section][$name] ?? null;
+            if ($none !== null) {
+                return "The field map's {$section} names {$name}, which this account has no source for. {$none}";
+            }
             $source = FieldSource::read($entry);
             if ($source === null) {
                 return "The field map's {$section} says where {$name} comes from in a way it cannot read.";
+            }
+            $notes = array_intersect($source->paths, self::ADMIN_NOTES[$section] ?? []);
+            if ($notes !== []) {
+                return "The field map's {$section} reads ".implode(', ', $notes)." for {$name}, which is an admin's own note at the account and is never shown to the person it is about, so it is never read.";
             }
             $sources[$name] = $source;
         }
@@ -376,7 +466,7 @@ final readonly class FieldMap
     {
         $fields = [];
         foreach ($sources as $name => $source) {
-            if (! $source->carriedBy($contact)) {
+            if (! $source->carriedBy($contact) || $source->withheldIn($contact)) {
                 continue;
             }
             $value = $source->valueIn($contact);
