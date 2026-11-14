@@ -27,22 +27,26 @@ test('an admin makes a role through a fresh proof and sees it listed with its le
     await expect(page.getByTestId('roles').getByRole('row', { name: new RegExp(name) })).toContainText('View');
 });
 
-test('an admin gives a role, sees it in the report, and ends it', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request, { path: '/admin/roles' });
+test('an admin gives a role and sees it in the report', async ({ page, request }) => {
     const role = await runFixture(request, 'securityScreens', 'role');
     const person = await runFixture(request, 'person', 'person');
-
-    await openAdminPage(page, `/admin/roles/people/${person.publicId}`);
+    // Signing in lands on the person's roles; the page is checked once, as it stands with the role held.
+    const admin = await signInAsAdmin(page, request, { path: `/admin/roles/people/${person.publicId}` });
     await page.getByTestId('giveRoleForm').getByLabel('Role').selectOption(role.publicId);
     await page.getByRole('button', { name: 'Give the role' }).click();
     await giveFreshProof(page, admin);
     await expect(page.getByTestId('done')).toHaveText('The role was given.');
+    await openAdminPage(page, `/admin/roles/people/${person.publicId}`);
     await expect(page.getByTestId('rolesHeld').getByRole('link').first()).toBeVisible();
 
     await openAdminPage(page, '/admin/roles/holdings');
     await expect(page.getByTestId('holdings')).toContainText('Never');
+});
 
-    await page.goto(`/admin/roles/people/${person.publicId}`);
+test('an admin ends a role someone holds', async ({ page, request }) => {
+    const held = await runFixture(request, 'securityScreens', 'heldRole');
+    const admin = await signInAsAdmin(page, request, { path: `/admin/roles/people/${held.person.publicId}` });
+
     await page.getByRole('button', { name: 'End it' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'End the role' }).click();
     await giveFreshProof(page, admin);

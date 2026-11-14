@@ -153,7 +153,8 @@ test('a value saved as a secret is never shown, its field left empty keeps it, a
 
     await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is saved.`);
     await expect(page.getByTestId('settingNow')).toContainText('Yes, stored encrypted and never shown');
-    await expect(page.getByTestId('settingNow')).not.toContainText(secretValue);
+    // The number as a value of its own, not as digits of the time the setting was last changed.
+    await expect(page.getByTestId('settingNow')).not.toContainText(new RegExp(`(^|[^0-9:])${secretValue}([^0-9:]|$)`));
     await expect(page.getByLabel('New value')).toHaveValue('');
 
     await page.getByRole('button', { name: 'Save the value' }).click();

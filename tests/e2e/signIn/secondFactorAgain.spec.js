@@ -9,7 +9,7 @@
 import { giveSecondFactor, openAdminPage, PASSWORD, signInAsAdmin } from '../admin/adminSession.js';
 import { runFixture } from '../helpers/fixtures.js';
 import { stage } from '../helpers/stage.js';
-import { expect, test } from '../helpers/watch.js';
+import { expect, expectErrorStatus, test } from '../helpers/watch.js';
 import { authenticatorCode } from './authenticatorCodes.js';
 import { checkSignInPage, openSignInPage, serverAddress } from './signInPages.js';
 
@@ -18,6 +18,8 @@ test('an admin whose role powers lapsed gives the second factor again and lands 
     await openAdminPage(page, '/admin/roles');
     expect(await runFixture(request, 'secondFactorPages', 'lapseRolePowers', { address: admin.address })).toBe(1);
 
+    // With the powers lapsed the API refuses the page, and the frontend answers that with its status.
+    expectErrorStatus(page, '/admin/roles', 403);
     await page.goto('/admin/roles');
     await page.getByTestId('secondFactorAgain').click();
     await expect(page.getByTestId('giveProof')).toHaveAttribute('data-kind', 'secondFactor');

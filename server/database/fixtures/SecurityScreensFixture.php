@@ -85,14 +85,17 @@ final readonly class SecurityScreensFixture
     }
 
     /**
-     * A member who signs in with a password and holds no role.
+     * A member who signs in with a password and holds no role, with their name, which is what an admin
+     * finds them by.
      *
      * @param  string  $password  Their password, long enough for any account.
-     * @return array{person: Person, address: string}
+     * @return array{person: Person, name: string, address: string}
      */
     public function member(string $password): array
     {
-        return $this->signIns->withPassword($password);
+        $made = $this->signIns->withPassword($password);
+
+        return ['person' => $made['person'], 'name' => $made['person']->name, 'address' => $made['address']];
     }
 
     /**

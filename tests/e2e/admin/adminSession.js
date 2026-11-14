@@ -199,15 +199,12 @@ async function proveOnTheServer(page, admin) {
 }
 
 /**
- * Open an admin page, make the checks every page owes, and see the admin menu. The pointer is moved off
- * the page first: left where the last press was, it can stand over a button of the page opened, which the
- * accessibility check would then read half-way through the kit's hover transition.
+ * Open an admin page, make the checks every page owes, and see the admin menu.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {string} path The page's path.
  */
 export async function openAdminPage(page, path) {
-    await page.mouse.move(0, 0);
     await openPage(page, path);
     await expect(page.getByTestId('adminNavigation')).toBeVisible();
 }

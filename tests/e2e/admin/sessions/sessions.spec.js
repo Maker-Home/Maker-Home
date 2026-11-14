@@ -38,18 +38,17 @@ test('an admin resets another person\'s second factor through a fresh proof', as
     await expect(page.getByTestId('done')).toContainText('The second factor was reset.');
 });
 
-test('a reset of a person who has no second factor is refused in the API\'s words', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request, { path: '/admin/sessions/secondFactorResets' });
+test('a person who has no second factor is found and offered no reset', async ({ page, request }) => {
+    await signInAsAdmin(page, request, { path: '/admin/sessions/secondFactorResets' });
     const member = await runFixture(request, 'securityScreens', 'member', { password: PASSWORD });
 
-    await openAdminPage(page, `/admin/sessions/secondFactorResets?search=${encodeURIComponent(member.address)}`);
-    await expect(page.getByTestId('personFound')).toHaveCount(1);
-    await page.getByTestId('peopleFound').getByRole('button', { name: /Reset the second factor/ }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
-    await giveFreshProof(page, admin);
-
-    await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'noSecondFactor');
-    await expect(page.getByTestId('done')).toHaveCount(0);
+    // The API refuses such a reset (noSecondFactor); the page reads that the person has none and offers none.
+    await openAdminPage(page, `/admin/sessions/secondFactorResets?search=${encodeURIComponent(member.name)}`);
+    const found = page.getByTestId('peopleFound');
+    await expect(found.getByTestId('personFound')).toHaveCount(1);
+    await expect(found.getByTestId('personFound')).toContainText(member.name);
+    await expect(found).toContainText('No second factor to reset');
+    await expect(found.getByRole('button', { name: /Reset the second factor/ })).toHaveCount(0);
 });
 
 test('signing out everywhere signs this browser out', async ({ page, request }) => {

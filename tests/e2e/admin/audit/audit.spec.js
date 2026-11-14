@@ -1,6 +1,7 @@
 // The audit trail's screen (docs/design.md AUD-7, AUD-2), driven as an admin does: the trail searched by
 // the person who acted, after a change they made, and a time that is not one marked on its field.
 
+import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
 import { giveFreshProof, signInAsAdmin } from '../adminSession.js';
@@ -11,15 +12,23 @@ const AS_SYSTEM_ADMIN = { fixture: 'systemScreens', method: 'admin' };
 /** A whole-number setting the spec changes and puts back. */
 const SETTING = 'backupStaleAfterHours';
 
+/** The setting's value before the spec changed it, put back after it through the setting fixture. */
+let before = null;
+
+test.afterEach(async ({ request }) => {
+    if (before !== null) {
+        await runFixture(request, 'setting', 'set', { name: SETTING, value: Number(before) });
+        before = null;
+    }
+});
+
 test('a change an admin made is found in the trail by who made it', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: `/admin/settings/${SETTING}` });
-    const before = await page.getByLabel('New value').inputValue();
-    for (const value of [String(Number(before) + 1), before]) {
-        await page.getByLabel('New value').fill(value);
-        await page.getByRole('button', { name: 'Save the value' }).click();
-        await giveFreshProof(page, admin);
-        await expect(page.getByTestId('done')).toBeVisible();
-    }
+    before = await page.getByLabel('New value').inputValue();
+    await page.getByLabel('New value').fill(String(Number(before) + 1));
+    await page.getByRole('button', { name: 'Save the value' }).click();
+    await giveFreshProof(page, admin);
+    await expect(page.getByTestId('done')).toHaveText(`The setting ${SETTING} is saved.`);
 
     await openPage(page, '/admin/audit');
     await page.getByLabel('Done by the person').fill(admin.person.publicId);

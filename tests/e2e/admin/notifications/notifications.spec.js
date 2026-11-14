@@ -56,13 +56,14 @@ test('wording saved through the fresh proof is read back, and put back as it was
     await expect(body).toHaveValue(saved);
 });
 
-test('a test asked for is answered as sent or as the API\'s refusal, never both', async ({ page, request }) => {
+test('a test asked for where no transport carries it is refused in the API\'s words', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/notifications');
     await page.getByTestId('notification').first().getByRole('link').click();
 
+    // The stage has no message transport in use, so the API refuses the test; a sent test is not seeded.
     await page.getByRole('button', { name: /^Send a test by / }).first().click();
 
-    const answer = page.getByTestId('notice').or(page.getByTestId('refusal'));
-    await expect(answer).toHaveCount(1);
+    await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'noWorkingChannel');
+    await expect(page.getByTestId('notice')).toHaveCount(0);
 });

@@ -19,18 +19,13 @@ test('the start form starts only a dry run, and offers no real run', async ({ pa
     await expect(page.getByRole('button', { name: 'Start the real run' })).toHaveCount(0);
 });
 
-test('a dry run started from the form opens its page, or the API says why not', async ({ page, request }) => {
+test('a dry run asked for with no import source in use is refused in the API\'s words', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/imports');
 
+    // The stage has no import source in use, so the API refuses the run; a run's own page is not seeded.
     await page.getByRole('button', { name: 'Start a dry run' }).click();
 
-    const started = page.getByTestId('dryRun');
-    const refused = page.getByTestId('refusal');
-    await expect(started.or(refused)).toBeVisible();
-    if (await started.isVisible()) {
-        await expect(page.getByTestId('notice')).toContainText('A dry run was started. It writes nothing.');
-        await expect(page.getByTestId('madeCount')).toBeVisible();
-        await openPage(page, new URL(page.url()).pathname);
-    }
+    await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'unknownReference');
+    await expect(page.getByTestId('dryRun')).toHaveCount(0);
 });

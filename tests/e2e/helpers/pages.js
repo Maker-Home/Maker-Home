@@ -92,7 +92,9 @@ export async function checkNoSidewaysScroll(page) {
 /**
  * Open a page of the frontend and make the checks every page owes: the policy header, axe, and no
  * sideways scrolling, at the project's own width and again at 360 pixels wide. The page is left at the
- * project's own width.
+ * project's own width. The pointer is moved off the page first: left where the last press was, it can
+ * stand over a button of the page opened, which axe would then read half-way through the kit's hover
+ * transition.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {string} address The page's path on the frontend.
@@ -101,6 +103,7 @@ export async function checkNoSidewaysScroll(page) {
  * @returns {Promise<import('@playwright/test').Response>} The page's answer.
  */
 export async function openPage(page, address, allowed = {}) {
+    await page.mouse.move(0, 0);
     const response = await page.goto(address);
     expect(response, `${address} answered`).not.toBeNull();
     expect(response.status(), `${address} answered with a page`).toBe(200);

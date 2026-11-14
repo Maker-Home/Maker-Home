@@ -10,7 +10,7 @@ import { giveFreshProof, ownWord, signInAsAdmin } from '../adminSession.js';
 /** The admin these screens are for: one who holds a role at the top level of every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
-test('a person is suspended through a fresh proof, and the suspension is lifted the same way', async ({ page, request }) => {
+test('a person is suspended through a fresh proof', async ({ page, request }) => {
     // Finding a person on the roll is the people spec's; this one starts on the person's page.
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name: ownWord('Suspended') });
     const personPage = `/admin/people/${person.publicId}`;
@@ -27,6 +27,13 @@ test('a person is suspended through a fresh proof, and the suspension is lifted 
     await expect(page.getByTestId('suspendedBadge')).toBeVisible();
     await expect(page.getByTestId('suspended')).toHaveText('Yes');
     await openPage(page, personPage);
+});
+
+test('a suspension is lifted through a fresh proof', async ({ page, request }) => {
+    const person = await runFixture(request, 'person', 'suspended');
+    const personPage = `/admin/people/${person.publicId}`;
+    const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: personPage });
+    await expect(page.getByTestId('suspended')).toHaveText('Yes');
 
     await page.getByTestId('suspensionForm').getByRole('button', { name: 'Lift the suspension' }).click();
     await giveFreshProof(page, admin);
