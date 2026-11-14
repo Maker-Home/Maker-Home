@@ -1,0 +1,28 @@
+# The stand-in server, for a bench only: it answers the reader in the member system's place and
+# allows almost anything. Never enable it on a reader at a real door or machine. etc/install.sh puts
+# it in place only when given --standin. Its flags are in /etc/default/makerhome-standin.
+[Unit]
+Description=MakerHome stand-in server (bench only)
+Before=makerhome-reader.service
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=makerhome-standin
+Environment=STANDIN_FLAGS=
+EnvironmentFile=-/etc/default/makerhome-standin
+ExecStart=/usr/local/bin/makerhome-standin -folder /var/lib/makerhome-standin $STANDIN_FLAGS
+# Sent USR1, it marks what it plays out of service, and sent it again, back in service:
+#   sudo systemctl kill -s USR1 makerhome-standin
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

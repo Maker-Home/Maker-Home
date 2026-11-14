@@ -121,7 +121,7 @@ final class StandardsChecker
     private const array APPS = ['server/', 'referenceFrontend/'];
 
     /** Folders and files whose text is read for the words. */
-    private const array TEXT_PLACES = ['server', 'referenceFrontend', 'dev', 'production', 'reader', 'tests', 'api', 'compose.yml', 'compose.override.yml', 'mh', '.gitignore'];
+    private const array TEXT_PLACES = ['server', 'referenceFrontend', 'dev', 'production', 'referenceReader', 'tests', 'api', 'compose.yml', 'compose.override.yml', 'mh', '.gitignore'];
 
     /** Paths, from the repository's root, that are never read: installed packages and what runs leave. */
     private const array SKIPPED = ['server/vendor', 'referenceFrontend/vendor', 'server/storage', 'server/bootstrap/cache', 'server/tests/coverage', 'server/tests/testLog', 'referenceFrontend/storage', 'referenceFrontend/bootstrap/cache', 'dev/certificates', 'tests/e2e/node_modules', 'tests/e2e/runs', 'tests/e2e/report', 'tests/e2e/serverLog', 'tests/e2e/frontendLog', 'referenceFrontend/tests/coverage', 'referenceFrontend/tests/testLog'];

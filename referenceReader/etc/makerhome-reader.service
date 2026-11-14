@@ -1,0 +1,45 @@
+# The MakerHome reader, run as a service of its own user. etc/install.sh puts it in place.
+[Unit]
+Description=MakerHome reader
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target
+# Keep restarting however often it exits.
+StartLimitIntervalSec=0
+
+[Service]
+Type=exec
+User=makerhome-reader
+Group=makerhome-reader
+# The serial scanner, a keyboard scanner, the pins, the panel's port and the bus its identity chip is on.
+SupplementaryGroups=dialout input gpio spi i2c
+ExecStart=/usr/local/bin/makerhome-reader -settings /etc/makerhome-reader/settings.json
+Restart=always
+RestartSec=5
+# The reader gives its outputs 75 seconds to draw the stopped screen, and a full draw with red takes
+# about 28. It must not be killed first.
+TimeoutStopSec=90
+UMask=0077
+
+# Hardening. Nothing here closes /dev, which the reader opens by path, or makes /sys read-only, which
+# the pin library may use for the pins. A service has no terminal, so the typedLines input reads
+# nothing here.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+ReadOnlyPaths=/etc/makerhome-reader
+
+[Install]
+WantedBy=multi-user.target

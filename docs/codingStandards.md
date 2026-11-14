@@ -15,7 +15,7 @@ One repository, with a folder for each part that is deployed, named for its role
 | `api/openapi.json` | The API contract. `mh api generate` writes it from the server's code, and it is never edited by hand (**API**) |
 | `server/` | The API server, a Laravel app: `app/`, `bootstrap/`, `config/`, `database/`, `routes/`, `resources/views/`, `plugins/`, `public/` (the one entry point for `/api/v1` and for the sign-in pages, `docs/design.md` API-13), `storage/`, `artisan` and `tests/` |
 | `referenceFrontend/` | The reference frontend, a second Laravel app: its own `app/`, `bootstrap/`, `config/`, `routes/`, `resources/views/`, `public/`, `artisan` and `tests/` |
-| `reader/` | The reference reader (`docs/design.md` section 10.7) |
+| `referenceReader/` | The reference reader, a Go program (`docs/design.md` section 10.7, D205). How its code is written is `referenceReader/standards.md`, and not this document |
 | `tests/e2e/` | The browser tests, which drive the frontend against a real server |
 | `dev/` | The `Dockerfile`, and the entrypoints and service configuration for the containers |
 | `production/` | How the system runs on a real host: production's compose file, its entrypoint, its site file, a template for each block of the host's environment, and the written install, `production/README.md` (**Containers**) |
@@ -369,6 +369,7 @@ The rules for writing the files:
 - A comment explains what the code cannot say (the invariant, the hazard, the unit) in the project's words.
 
 ## Hardware and network
+- The reference reader is written in Go, and the rules for its code are `referenceReader/standards.md`. This section holds there too, with **Comments, documentation and voice** and **Git**.
 - An off-the-shelf device (a scanner module, a door controller) is understood from its vendor manual first. Keep the manual under the device's docs folder with its source and version, and cite sections.
 - A reader holds one integration key, limited to a reader's own operations for what it guards, and nothing else. The key's shape is fixed in one place: all that is chosen when one is made is what it guards and which kinds of credential its hardware reads (`docs/design.md` ACC-24). No reader, and no firmware image, ever carries a key that works for another device or for the API at large.
 - A reader's key works only from the building's own network, on a connection straight to the server (`docs/design.md` SEC-60). The check is the API layer's (**API**), and nothing gives a reader a way around it.

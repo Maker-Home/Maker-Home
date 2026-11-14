@@ -1,0 +1,25 @@
+{
+  "server": "https://localhost:8443",
+  "keyFile": "/etc/makerhome-reader/key",
+  "device": "",
+  "inputs": [
+    {"kind": "serialScanner", "path": "/dev/serial/by-id/usb-Linux_4.9.84_Barcode_Scanner-if00"}
+  ],
+  "latch": {"kind": "pin", "pin": "GPIO5", "activeLow": false},
+  "outputs": [
+    {"kind": "log"},
+    {"kind": "pin", "name": "light", "pin": "GPIO6", "on": ["allowed"]},
+    {"kind": "pin", "name": "buzzer", "pin": "GPIO13", "pulse": {"allowed": 150, "refused": 600}},
+    {
+      "kind": "screen",
+      "heading": "Welcome to Makerspace",
+      "place": "Front Door",
+      "link": "https://example.org/classes",
+      "note": ["Classes", "Scan for class info", "and docs"],
+      "showAnswers": false,
+      "colours": "all",
+      "panel": {"kind": "inky", "quickDraws": 30, "quietSeconds": 60, "clearOnReturn": "shake"}
+    }
+  ],
+  "timing": {"heartbeat": 60, "misses": 2, "refusedFor": 5, "repeatGuard": 2, "keyCheck": 10, "callTimeout": 5, "openFor": 5}
+}

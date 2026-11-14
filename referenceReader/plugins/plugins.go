@@ -1,0 +1,164 @@
+// Package plugins is what the reader's plugins are built on. A plugin connects one kind of input,
+// output or latch to the reader's loop. It implements one of the three interfaces here, reads its own
+// block of the settings file, and adds itself to a list under its kind, the name the settings file
+// calls it by. The loop knows a plugin only through this package.
+//
+// A plugin decides nothing. The server's answer is the only thing that switches the latch on.
+package plugins
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"time"
+)
+
+// State is what the reader is doing, as an output shows it.
+type State int
+
+const (
+	// NotSetUp: the reader has no key, or the server refused the key it has.
+	NotSetUp State = iota
+	// Ready: waiting for a scan, with the server in reach.
+	Ready
+	// Allowed: the server said yes and the latch is on.
+	Allowed
+	// Refused: the server said no to the last scan.
+	Refused
+	// Unreachable: the server cannot be reached, so every scan is refused.
+	Unreachable
+	// OutOfService: the server says what the reader guards is out of service.
+	OutOfService
+	// Fault: the server is in reach, and a part of the reader, such as its scanner, is not answering.
+	Fault
+)
+
+// States is every state, in order.
+var States = []State{NotSetUp, Ready, Allowed, Refused, Unreachable, OutOfService, Fault}
+
+// String is the state's name, as the settings and the log use it.
+func (s State) String() string {
+	switch s {
+	case NotSetUp:
+		return "notSetUp"
+	case Ready:
+		return "ready"
+	case Allowed:
+		return "allowed"
+	case Refused:
+		return "refused"
+	case Unreachable:
+		return "unreachable"
+	case OutOfService:
+		return "outOfService"
+	case Fault:
+		return "fault"
+	}
+	return "unknown"
+}
+
+// StateNamed finds a state by the name the settings use for it.
+func StateNamed(name string) (State, bool) {
+	for _, state := range States {
+		if state.String() == name {
+			return state, true
+		}
+	}
+	return 0, false
+}
+
+// Status is what every output is told. It is comparable, so the loop never tells an output the same
+// status twice.
+//
+// Line1, Line2 and Screen are for a person to read and can name them or a class, so an output that keeps
+// what it is given, such as a log, leaves them out. Reason is a code and never words for a person.
+type Status struct {
+	State  State
+	Reason string
+	Line1  string
+	Line2  string
+	// Screen is the layout the server named and its values, for an output that draws. For ready it is
+	// the waiting screen, and is empty while the server has sent none. For allowed and refused it names
+	// the answer's layout and has no values: the answer's words are Line1 and Line2. For every other
+	// state it is empty, since what the reader shows with no server is its own.
+	Screen Screen
+	// Session is set while an allowed answer has opened a session on a device, which lasts until Done,
+	// a scan that ends it, or Until.
+	Session bool
+	// Until is when the latch goes off, set only for a session. It is a clock time to show, not a count.
+	Until time.Time
+}
+
+// Event is one thing an input reports: a scanned credential, or a press of Done.
+type Event struct {
+	Done       bool
+	Credential string
+}
+
+// Input is where scanned credentials come from. Run blocks until the context ends or the input fails,
+// and the loop starts it again after a failure. A credential is passed on as it was scanned, less its
+// line ending, and is never kept, logged or shown.
+type Input interface {
+	Name() string
+	Run(ctx context.Context, events chan<- Event) error
+}
+
+// Output tells the person what state the reader is in. Show may take as long as it needs: the loop
+// never waits for it, and an output that is busy is given only the newest status when it is free.
+type Output interface {
+	Name() string
+	Show(status Status) error
+}
+
+// Latch is what the reader switches. Off must leave what it guards locked or disabled. A latch is off
+// from the moment it is made, and is switched only by the loop.
+type Latch interface {
+	Set(on bool) error
+}
+
+// Env is what the reader hands a plugin as the plugin is made.
+type Env struct {
+	// Log is the reader's log.
+	Log *slog.Logger
+	// Terminal is what is typed at the terminal the reader was started from.
+	Terminal io.Reader
+}
+
+// MakeInput, MakeOutput and MakeLatch open the hardware a block of settings names. They are called
+// once every block has been read and checked.
+type (
+	MakeInput  func(Env) (Input, error)
+	MakeOutput func(Env) (Output, error)
+	MakeLatch  func(Env) (Latch, error)
+)
+
+// ReadInput, ReadOutput and ReadLatch read a plugin's block of the settings and check it. They open
+// nothing. A block that reads well is made later, by the function they return. A block that does not
+// is refused with every problem in it.
+type (
+	ReadInput  func(Block) (MakeInput, error)
+	ReadOutput func(Block) (MakeOutput, error)
+	ReadLatch  func(Block) (MakeLatch, error)
+)
+
+var (
+	inputs  = NewRegistry[ReadInput]("input")
+	outputs = NewRegistry[ReadOutput]("output")
+	latches = NewRegistry[ReadLatch]("latch")
+)
+
+// RegisterInput, RegisterOutput and RegisterLatch add a plugin under its kind. A plugin calls one from
+// its init function.
+func RegisterInput(kind string, read ReadInput)   { inputs.Register(kind, read) }
+func RegisterOutput(kind string, read ReadOutput) { outputs.Register(kind, read) }
+func RegisterLatch(kind string, read ReadLatch)   { latches.Register(kind, read) }
+
+// FindInput, FindOutput and FindLatch find the plugin of a kind.
+func FindInput(kind string) (ReadInput, error)   { return inputs.Find(kind) }
+func FindOutput(kind string) (ReadOutput, error) { return outputs.Find(kind) }
+func FindLatch(kind string) (ReadLatch, error)   { return latches.Find(kind) }
+
+// Faults is every mistake made in registering the plugins, such as one kind registered twice.
+func Faults() []string {
+	return append(append(inputs.Faults(), outputs.Faults()...), latches.Faults()...)
+}

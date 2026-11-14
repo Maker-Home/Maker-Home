@@ -1,0 +1,143 @@
+// Package settings reads the reader's settings file. The file says which server to call and what is
+// fitted to this Pi. It holds no secret: the key is in a file of its own.
+//
+// The reader's own settings are read here. Each input, output and latch is a block that names its
+// kind, and the plugin of that kind reads and checks the rest of its block. Every problem in the file,
+// the reader's and the plugins', is reported together.
+package settings
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+
+	"makerhome/referenceReader/plugins"
+)
+
+// Settings is the whole file, read and checked.
+type Settings struct {
+	// Server is the server's address, beginning https://.
+	Server string
+	// KeyFile is the file that holds the reader's key and nothing else.
+	KeyFile string
+	// Device is the id of the device the reader guards. It is empty for a reader at a door.
+	Device  string
+	Inputs  []Part[plugins.MakeInput]
+	Latch   Part[plugins.MakeLatch]
+	Outputs []Part[plugins.MakeOutput]
+	Timing  Timing
+}
+
+// Part is one block of the settings, read by its plugin and ready to be made.
+type Part[M any] struct {
+	Kind string
+	Make M
+}
+
+// file is the settings file as it is written. The blocks are left for their plugins.
+type file struct {
+	Server  string            `json:"server"`
+	KeyFile string            `json:"keyFile"`
+	Device  string            `json:"device"`
+	Inputs  []json.RawMessage `json:"inputs"`
+	Latch   json.RawMessage   `json:"latch"`
+	Outputs []json.RawMessage `json:"outputs"`
+	Timing  Timing            `json:"timing"`
+}
+
+// Timing is how long things take, in seconds. A value left out takes the default.
+type Timing struct {
+	Heartbeat   int `json:"heartbeat"`
+	Misses      int `json:"misses"`
+	RefusedFor  int `json:"refusedFor"`
+	RepeatGuard int `json:"repeatGuard"`
+	KeyCheck    int `json:"keyCheck"`
+	CallTimeout int `json:"callTimeout"`
+	OpenFor     int `json:"openFor"`
+}
+
+// Read reads and checks the settings file.
+func Read(path string) (Settings, error) {
+	opened, err := os.Open(path)
+	if err != nil {
+		return Settings{}, fmt.Errorf("opening the settings: %w", err)
+	}
+	defer opened.Close()
+	decoder := json.NewDecoder(opened)
+	decoder.DisallowUnknownFields()
+	var f file
+	if err := decoder.Decode(&f); err != nil {
+		return Settings{}, fmt.Errorf("reading the settings in %s: %w", path, err)
+	}
+	s, problems := f.read()
+	if err := problems.Err(); err != nil {
+		return Settings{}, fmt.Errorf("the settings in %s: %w", path, err)
+	}
+	return s, nil
+}
+
+func (f file) read() (Settings, plugins.Problems) {
+	s := Settings{Server: f.Server, KeyFile: f.KeyFile, Device: f.Device, Timing: f.Timing.withDefaults()}
+	problems := plugins.Problems(plugins.Faults())
+	if !strings.HasPrefix(f.Server, "https://") {
+		problems.Add("server must begin https://")
+	}
+	if f.KeyFile == "" {
+		problems.Add("keyFile is missing")
+	}
+	if len(f.Inputs) == 0 {
+		problems.Add("there is no input")
+	}
+	for _, raw := range f.Inputs {
+		if part, ok := read("input", raw, plugins.FindInput, &problems); ok {
+			s.Inputs = append(s.Inputs, part)
+		}
+	}
+	if part, ok := read("latch", f.Latch, plugins.FindLatch, &problems); ok {
+		s.Latch = part
+	}
+	for _, raw := range f.Outputs {
+		if part, ok := read("output", raw, plugins.FindOutput, &problems); ok {
+			s.Outputs = append(s.Outputs, part)
+		}
+	}
+	return s, problems
+}
+
+// read hands one block to the plugin of its kind. A problem is added to problems in words that say
+// which block it is in.
+func read[R ~func(plugins.Block) (M, error), M any](what string, raw json.RawMessage, find func(string) (R, error), problems *plugins.Problems) (Part[M], bool) {
+	block, err := plugins.ParseBlock(raw)
+	if err != nil {
+		problems.AddFrom("the "+what, err)
+		return Part[M]{}, false
+	}
+	readBlock, err := find(block.Kind)
+	if err != nil {
+		problems.Add("%v", err)
+		return Part[M]{}, false
+	}
+	made, err := readBlock(block)
+	if err != nil {
+		problems.AddFrom("the "+what+" "+block.Kind, err)
+		return Part[M]{}, false
+	}
+	return Part[M]{Kind: block.Kind, Make: made}, true
+}
+
+func (t Timing) withDefaults() Timing {
+	set := func(value *int, fallback int) {
+		if *value <= 0 {
+			*value = fallback
+		}
+	}
+	set(&t.Heartbeat, 60)
+	set(&t.Misses, 2)
+	set(&t.RefusedFor, 5)
+	set(&t.RepeatGuard, 2)
+	set(&t.KeyCheck, 10)
+	set(&t.CallTimeout, 5)
+	set(&t.OpenFor, 5)
+	return t
+}

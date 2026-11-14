@@ -26,9 +26,10 @@ The status line at the top of `docs/design.md` says what stage the project is at
 | `docs/codingStandards.md` | The one coding standards document: how code is written, named, logged, tested, run and reviewed | Before writing any code, test or code sample |
 | `docs/threatReview.md` | The written threat review: for each part of the system, what is protected, from whom, how, how each protection is checked, and what is left | Before a change to how something is protected, and before a phase puts new data at stake |
 | `proofOfConceptsToTestFirst/` | The tests to run first, each with a `README.md` | To run one, or to write its result into the design |
-| `api/`, `server/`, `referenceFrontend/`, `reader/`, `tests/e2e/`, `dev/` | The code folders, each with a `README.md`. `server/` and `referenceFrontend/` are two Laravel apps that share no code (`docs/design.md` D161). The layout is `docs/codingStandards.md`, Repository layout | Before adding a file to one |
+| `api/`, `server/`, `referenceFrontend/`, `referenceReader/`, `tests/e2e/`, `dev/` | The code folders, each with a `README.md`. `server/` and `referenceFrontend/` are two Laravel apps that share no code (`docs/design.md` D161). The layout is `docs/codingStandards.md`, Repository layout | Before adding a file to one |
 | `compose.yml`, `compose.override.yml`, `mh` | The containers, and the command line tool that fronts artisan (`docs/codingStandards.md`, Containers and The command line tool) | Before changing a service or adding a command |
 | `production/` | How the system runs on a real host: production's compose file and its written install, `production/README.md` (`docs/design.md` D196, OPS-19) | Before installing or updating a real host, or changing what production runs |
+| `referenceReader/standards.md` | How the reference reader, a Go program, is written, laid out and tested (`docs/design.md` D205) | Before writing or changing anything under `referenceReader/` |
 | `.claude/rules/code-standards.md` | A pointer to the coding standards that loads when code is touched. It holds no rules | It loads by itself |
 
 ## Commands and connections
@@ -51,7 +52,7 @@ docker compose up -d                Start the containers
 The web server's ports and PostgreSQL's are published on the host's loopback address by default. One Compose variable, `MH_DEV_ADDRESS`, publishes the web server's three on an address of the machine in its place (`dev/README.md`). PostgreSQL's stays on loopback whatever it says.
 
 ## Rules a session breaks unless told
-- **Coding conventions are in `docs/codingStandards.md` and nowhere else.** This file never restates one.
+- **Coding conventions are in `docs/codingStandards.md` and nowhere else.** This file never restates one. The one part with rules of its own is the reference reader, a Go program: `referenceReader/standards.md`, which the coding standards point to.
 - **Laravel's habits are not all allowed.** MakerHome is built on Laravel (`docs/design.md` D161). The naming, layout and formatting are Laravel's and the rules of substance are the project's (D166). `docs/codingStandards.md` says where the two part, and there the standards stand.
 - **The principles and the decisions bind every change:** `docs/design.md` section 3 (P1 to P14) and section 19. Only the project lead changes a decision. The principles most often at stake: no card data (P4), one decider for access (P5), derived and never stored (P6), an append-only ledger (P7), the core never names a plugin (P3), the hackerspace owns its business (P14), and every operation declares who may call it and how often (P12).
 - **The words are the vocabulary** in `docs/design.md` section 4. Check it before using or coining a term.
