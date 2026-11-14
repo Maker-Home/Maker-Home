@@ -9,11 +9,12 @@ use Tests\Unit\Api\RouteWalkTest;
 /**
  * What each operation of the tag `ledger` declares, written by hand: the table the route walk holds
  * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
- * and a declaration changed on a route is changed here too, on purpose.
+ * and a declaration changed on a route is changed here too, on purpose. A row says the answer status it
+ * declares only where it declares one.
  */
 final class Ledger
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int}> */
     public const array OPERATIONS = [
         'adjustInvoice' => [
             'permission' => 'money.invoice.adjust',
@@ -24,6 +25,7 @@ final class Ledger
             'namesPerson' => true,
             'idempotencyKey' => true,
             'refusals' => ['currencyRefused', 'nothingOwed', 'unknownReference'],
+            'answerStatus' => 201,
         ],
         'confirmCreditPayout' => [
             'permission' => 'money.credit.payOut',
@@ -34,6 +36,7 @@ final class Ledger
             'namesPerson' => true,
             'idempotencyKey' => true,
             'refusals' => ['notEnoughCredit'],
+            'answerStatus' => 201,
         ],
         'listInvoices' => [
             'permission' => 'money.invoice.list',
@@ -84,6 +87,7 @@ final class Ledger
             'namesPerson' => true,
             'idempotencyKey' => true,
             'refusals' => ['currencyRefused', 'notEnoughCredit'],
+            'answerStatus' => 201,
         ],
         'raiseInvoice' => [
             'permission' => 'money.invoice.raise',
@@ -94,6 +98,7 @@ final class Ledger
             'namesPerson' => false,
             'idempotencyKey' => true,
             'refusals' => ['currencyRefused', 'notFound', 'priceUnavailable', 'unknownReference'],
+            'answerStatus' => 201,
         ],
         'readInvoice' => [
             'permission' => 'money.invoice.view',
@@ -134,6 +139,7 @@ final class Ledger
             'namesPerson' => true,
             'idempotencyKey' => true,
             'refusals' => ['currencyRefused', 'nothingOwed'],
+            'answerStatus' => 201,
         ],
     ];
 }

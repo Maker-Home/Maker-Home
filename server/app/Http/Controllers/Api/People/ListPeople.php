@@ -23,8 +23,8 @@ use App\Support\Refusal;
  * filter or an order on any other is refused, naming the permission that would show its field, and the
  * words are looked for in the address messages go to only where the caller may see it. Each person in
  * the answer carries the fields the caller may see for that person. A refusal is counted as a security
- * event, as the API layer's permission step counts its own (SEC-28), once the operation's transaction
- * has ended, so its rollback does not take the count.
+ * event, as a refusal for a missing permission always is (SEC-28), and the count stands although the
+ * operation answers a refusal.
  */
 final readonly class ListPeople
 {

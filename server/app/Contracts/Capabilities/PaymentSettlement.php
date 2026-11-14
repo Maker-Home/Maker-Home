@@ -38,7 +38,7 @@ final readonly class PaymentSettlement
         public ?Money $returned = null,
         public ?Money $adjustments = null,
     ) {
-        if (! PaymentFields::isProviderReference($providerReference)) {
+        if (! PaymentFields::isProviderRecordId($providerReference)) {
             throw new ProviderNonsense('A payout names the provider\'s own id for it.');
         }
         $returnedAmount = $returned === null ? 0 : $returned->amount;
@@ -50,7 +50,7 @@ final readonly class PaymentSettlement
             throw new ProviderNonsense('A payout is in one currency, and pays out what its charges came to, less what it took back and its fees, with its adjustments.');
         }
         foreach ($chargeProviderReferences as $charge) {
-            if (! PaymentFields::isProviderReference($charge)) {
+            if (! PaymentFields::isProviderRecordId($charge)) {
                 throw new ProviderNonsense('A payout names each charge it carried by the provider\'s own id.');
             }
         }

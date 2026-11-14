@@ -31,11 +31,11 @@ trait ReadsDateOfBirth
      * The check that the day is not after today in the organization's zone.
      *
      * @param  PersonAges  $ages  Today, as ages count it.
-     * @return list<\Closure(Validator): void>
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(PersonAges $ages): array
     {
-        return [function (Validator $validator) use ($ages): void {
+        return ['dateOfBirth' => function (Validator $validator) use ($ages): void {
             $day = $this->input('dateOfBirth');
             if ($validator->errors()->isEmpty() && is_string($day) && $day > $ages->today()->format('Y-m-d')) {
                 $validator->errors()->add('dateOfBirth', 'A date of birth is not after today.');

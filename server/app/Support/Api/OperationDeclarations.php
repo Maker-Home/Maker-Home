@@ -171,6 +171,10 @@ final readonly class OperationDeclarations
                 AnswerStatus::class => $found['answerStatus'] = $this->status($values, $found['problems']),
             };
         }
+        // Laravel drops at run time whatever withoutMiddleware() names, so a step listed above may not run.
+        foreach ($route->excludedMiddleware() as $excluded) {
+            $found['problems'][] = 'takes the step '.(is_string($excluded) ? $excluded : get_debug_type($excluded)).' off its route, where no operation leaves out a step of the layer';
+        }
         $answered = $route->parameterNames() === [] ? [] : $this->personRecordsAnswered($route);
         if ($found['namesPathPerson'] && ! in_array(self::PERSON_PARAMETER, $route->parameterNames(), true)) {
             $found['problems'][] = 'declares that it names the person its path names, and its path names no '.self::PERSON_PARAMETER;

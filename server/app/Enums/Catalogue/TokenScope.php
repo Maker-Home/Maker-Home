@@ -73,6 +73,15 @@ enum TokenScope: string
     }
 
     /**
+     * Whether a client may ask for this scope at the authorization address, which the address checks and
+     * the contract's token flow lists: every other scope is given by the operation that issues its token.
+     */
+    public function grantedAtAuthorizationAddress(): bool
+    {
+        return $this === self::Everything;
+    }
+
+    /**
      * Whether a token of this scope can come with a fresh proof.
      */
     public function canGiveFreshProof(): bool

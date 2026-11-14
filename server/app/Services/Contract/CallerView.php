@@ -12,7 +12,8 @@ namespace App\Services\Contract;
  *
  * A schema is resolved through its references and written as its types (null among them where it may be
  * null), enum values, format, fields, required fields, extra fields, items and visibility. An input also
- * keeps its bounds and pattern, which decide what the server accepts. A person's record keeps its
+ * keeps its bounds and pattern, which decide what the server accepts, and its default, which decides what
+ * the server does with an input left out. An answer keeps the names of its headers, in lower case. A person's record keeps its
  * required fields like any other: the fields every caller who reaches it sees. `x-ownRecords` and
  * `x-namesPerson` are each read as true where it is written true and false otherwise. The security is each
  * alternative as its schemes' names joined by `+`, the empty name for no credential.
@@ -23,7 +24,7 @@ final readonly class CallerView
     private const array KEPT = ['format', 'const', 'x-visibility', 'x-personRecord'];
 
     /** The schema words kept on an input as well: what the server checks. */
-    private const array INPUT_KEPT = ['pattern', 'minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems', 'uniqueItems', 'minProperties', 'maxProperties'];
+    private const array INPUT_KEPT = ['pattern', 'minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems', 'uniqueItems', 'minProperties', 'maxProperties', 'default'];
 
     /** The HTTP methods of operations. */
     private const array METHODS = ['get', 'put', 'post', 'patch', 'delete'];
@@ -181,7 +182,9 @@ final readonly class CallerView
             $types = array_map('strval', array_keys($content));
             sort($types);
             $first = $content['application/json'] ?? ($content[$types[0] ?? ''] ?? []);
-            $view = ['content' => $types];
+            $headers = array_map(static fn (int|string $name): string => strtolower((string) $name), array_keys(is_array($response['headers'] ?? null) ? $response['headers'] : []));
+            sort($headers);
+            $view = ['content' => $types, 'headers' => $headers];
             $view['schema'] = is_array($first) && is_array($first['schema'] ?? null) ? $this->schema($contract, $first['schema'], false) : null;
             if (is_array($response['x-refusalCodes'] ?? null)) {
                 $codes = array_map('strval', $response['x-refusalCodes']);

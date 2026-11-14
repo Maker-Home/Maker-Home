@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support\Billing;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\PlanTerm;
 use App\Support\Memberships\Money;
+use App\Support\Refusal;
 
 /**
  * Proration, the one piece of arithmetic that turns part of a term into money (docs/design.md PAY-38,
@@ -20,7 +22,8 @@ use App\Support\Memberships\Money;
  * the old plan's credit and the new plan's charge, and the difference between them is what is rounded:
  * the credit is rounded up and the charge is the credit plus that difference, so the two lines add up to
  * the once-rounded difference exactly, and the charge line may read one minor unit above its own share.
- * A change of term length is made on the next billing day alone (PAY-44). A day from which nothing is
+ * A change of term length is made on the next billing day alone (PAY-44), and asked on another day of
+ * the term it is refused, an answer and not a fault. A day from which nothing is
  * left of the term, the next billing day, prorates to nothing; the first day of the term prorates to the
  * whole price.
  *
@@ -33,8 +36,9 @@ final readonly class Proration
      * A change of plan from a day of a term (PAY-38): the old plan's price for the term times the share
      * of its days from the change on, credited; the new plan's price for a term of the same length times
      * the same share, charged. A change of term length, monthly to yearly or back, takes effect on the
-     * next billing day and never part way through a term (PAY-44), so it prorates to nothing; a caller
-     * that ends a term early gives back its days with {@see unused()}.
+     * next billing day and never part way through a term (PAY-44), so it prorates to nothing there and is
+     * refused on any other day, with the code a preview and the change itself both read; a caller that
+     * ends a term early gives back its days with {@see unused()}.
      *
      * The charge line is the credit plus the difference, which is what is rounded, so it carries the
      * credit's rounding: it may read one minor unit above the new price times the days over the term's
@@ -46,19 +50,27 @@ final readonly class Proration
      * @param  Money  $oldPrice  The old plan's price for a whole term.
      * @param  Money  $newPrice  The new plan's price for a whole term of its own length.
      * @param  PlanTerm  $newLength  The new plan's term length.
+     * @return ProratedChange|Refusal A refusal with the code `termLengthChangesOnBillingDay`, naming
+     *                                `changeDay`, for a change of term length on a day of the term: it
+     *                                takes effect on the term's next billing day.
      *
-     * @throws \LogicException When the day is outside the term, the term length changes on a day that is
-     *                         not the next billing day, the currencies differ, a price is below nothing,
-     *                         or a product is too large to count.
+     * @throws \LogicException When the day is outside the term and is not the next billing day, the
+     *                         currencies differ, a price is below nothing, or a product is too large to
+     *                         count: each a caller's mistake, never an answer.
      */
-    public static function change(Term $term, string $changeDay, Money $oldPrice, Money $newPrice, PlanTerm $newLength): ProratedChange
+    public static function change(Term $term, string $changeDay, Money $oldPrice, Money $newPrice, PlanTerm $newLength): ProratedChange|Refusal
     {
         self::sameCurrency($oldPrice, $newPrice);
         self::notBelowNothing($oldPrice);
         self::notBelowNothing($newPrice);
         $days = $term->daysLeftFrom($changeDay);
         if ($newLength !== $term->length && $changeDay !== $term->nextBillingDay()) {
-            throw new \LogicException("A change of term length takes effect on the next billing day, {$term->nextBillingDay()}, and not on {$changeDay} (PAY-44).");
+            return new Refusal(
+                RefusalCode::TermLengthChangesOnBillingDay,
+                "A change between monthly and yearly takes effect on the next billing day, {$term->nextBillingDay()}.",
+                "A change of term length takes effect on the term's next billing day, {$term->nextBillingDay()}, and not on {$changeDay} (PAY-44).",
+                ['changeDay' => "is not the next billing day, {$term->nextBillingDay()}"],
+            );
         }
         $credit = self::line($term, $changeDay, $days, $oldPrice, true);
         // Both prices are for a term of the same days, so the exact difference is days * (new - old) / term days.

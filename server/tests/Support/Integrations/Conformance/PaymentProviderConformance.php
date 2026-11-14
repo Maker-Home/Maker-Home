@@ -63,6 +63,13 @@ use PHPUnit\Framework\TestCase;
  * rule: a sender that signs nothing sends an event again for days until it is answered, so the report
  * arriving long after its charge is still proven, and a repeat is stopped by the sender's id instead.
  *
+ * A checkout completed for another amount than it was begun with, or asked to save a method it was begun
+ * without, is refused and takes nothing; one completed, its method removed and completed again saves the
+ * method no second time. Where the subclass can make its outside system act on a call and give no answer
+ * ({@see losesNextAnswer()}), a charge, a completed checkout and a refund whose answer never came throw
+ * and never answer a refusal, are found by the system's own id, and taken or given back no second time
+ * when the same request is sent again.
+ *
  * The subclass says how its payer's entry and its saved methods choose an outcome, and counts what its
  * outside system took, held, took of a hold and gave back, from the recorded answers it plays or from a
  * fake company.
@@ -159,6 +166,18 @@ abstract class PaymentProviderConformance extends TestCase
      */
     abstract protected function provesByAskingBack(): bool;
 
+    /**
+     * Make its outside system act on the next call of a kind and give no answer: the money moves, and the
+     * answer is lost on the way back. False where the subclass cannot, as one that plays recorded answers
+     * that hold no such case; the cases that need it then say so and assert nothing more.
+     *
+     * @param  string  $call  The call: `completeCheckout`, `chargeSavedMethod` or `refund`.
+     */
+    protected function losesNextAnswer(string $call): bool
+    {
+        return false;
+    }
+
     public function test_its_own_test_says_what_it_found_or_why_it_could_not_test(): void
     {
         $outcome = $this->provider()->selfTest();
@@ -197,7 +216,7 @@ abstract class PaymentProviderConformance extends TestCase
         $this->assertSame(1, $this->timesTaken($request->reference));
         $this->assertNotNull($first->savedMethod, 'A checkout asked to save its method saves it.');
         $this->assertSame($first->savedMethod->token, $again->savedMethod?->token, 'The repeat answers the method the first saved, and saves no second one.');
-        $this->assertFalse(PaymentCardDigits::holdsCardNumber($first->savedMethod->token), 'A saved method is a token, never a card number (PAY-1).');
+        $this->assertFalse(PaymentCardDigits::otherText()->holds($first->savedMethod->token), 'A saved method is a token, never a card number (PAY-1).');
     }
 
     public function test_the_entry_of_one_checkout_completes_no_other_and_one_never_begun_completes_nothing(): void
@@ -219,6 +238,89 @@ abstract class PaymentProviderConformance extends TestCase
             $this->assertSame(RefusalCode::Malformed, $refused->code);
         }
         $this->assertSame([0, 0, 0], [$this->timesTaken($cheap->reference), $this->timesTaken($dear->reference), $this->timesTaken($neverBegun->reference)], 'An entry of another checkout takes nothing.');
+    }
+
+    public function test_a_checkout_completed_otherwise_than_it_was_begun_is_refused_and_takes_and_saves_nothing(): void
+    {
+        $provider = $this->provider();
+        $cheap = $this->checkout($this->reference('begun-cheap'), 500);
+        $cheapStart = $provider->beginCheckout($cheap);
+        $unsaved = $this->checkout($this->reference('begun-unsaved'), 500);
+        $unsavedStart = $provider->beginCheckout($unsaved);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $cheapStart);
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $unsavedStart);
+
+        $dearer = $provider->completeCheckout(new PaymentCheckoutCompletion($cheap->reference, $cheap->idempotencyKey, new Money(5000, self::CURRENCY), false, $cheap->description, $this->entryFor($cheapStart, PaymentOutcome::Succeeded), $cheapStart->providerReference));
+        $saving = $provider->completeCheckout(new PaymentCheckoutCompletion($unsaved->reference, $unsaved->idempotencyKey, $unsaved->amount, true, $unsaved->description, $this->entryFor($unsavedStart, PaymentOutcome::Succeeded), $unsavedStart->providerReference));
+
+        foreach (['for another amount' => $dearer, 'saving a method it was begun without' => $saving] as $how => $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused, "A checkout completed {$how} is refused.");
+            $this->assertSame(RefusalCode::Malformed, $refused->code);
+        }
+        $this->assertSame([0, 0], [$this->timesTaken($cheap->reference), $this->timesTaken($unsaved->reference)], 'A checkout completed otherwise than it was begun takes nothing.');
+        $asBegun = $provider->completeCheckout(new PaymentCheckoutCompletion($unsaved->reference, $unsaved->idempotencyKey, $unsaved->amount, false, $unsaved->description, $this->entryFor($unsavedStart, PaymentOutcome::Succeeded), $unsavedStart->providerReference));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $asBegun);
+        $this->assertNull($asBegun->savedMethod, 'The refused completion saved nothing, and the one as begun saves nothing either.');
+        $this->assertSame(1, $this->timesTaken($unsaved->reference));
+    }
+
+    public function test_a_checkout_completed_again_after_its_method_was_removed_saves_it_no_second_time(): void
+    {
+        $provider = $this->provider();
+        $request = $this->checkout($this->reference('removed-then-repeated'), 0, true);
+        $completion = $this->completion($provider, $request, PaymentOutcome::Succeeded);
+
+        $first = $provider->completeCheckout($completion);
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $first);
+        $this->assertNotNull($first->savedMethod);
+        $token = $first->savedMethod->token;
+        $this->assertTrue($provider->removeMethod($token));
+        $provider->completeCheckout($completion);
+
+        if (! in_array(PaymentProviderAbility::ChargesSavedMethod, $this->abilities(), true)) {
+            return;
+        }
+        $charge = $provider->chargeSavedMethod(new PaymentChargeRequest($this->reference('after-repeat'), $this->reference('key-after-repeat'), $token, new Money(self::CHARGED, self::CURRENCY), 'Conformance'));
+        $this->assertInstanceOf(PaymentCharge::class, $charge);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$charge->outcome, $charge->failureReason], 'A method removed stays removed when its completion is repeated: it fails for good.');
+        $this->assertSame(0, $this->timesTaken($charge->reference));
+    }
+
+    public function test_a_call_the_outside_system_acted_on_and_never_answered_throws_is_found_and_is_never_done_twice(): void
+    {
+        $provider = $this->provider();
+        if (! $this->losesNextAnswer('completeCheckout')) {
+            $this->assertFalse($this->losesNextAnswer('refund'), 'The subclass cannot lose an answer, and says so for every call.');
+
+            return;
+        }
+        $checkout = $this->completion($provider, $this->checkout($this->reference('unanswered-checkout'), self::CHARGED), PaymentOutcome::Succeeded);
+        $this->assertNull($this->answerOrThrow(fn (): mixed => $provider->completeCheckout($checkout)), 'A completed checkout whose answer never came throws, and never answers a refusal.');
+        $calls = ['completeCheckout' => [$checkout->reference, fn (): mixed => $provider->completeCheckout($checkout)]];
+        if (in_array(PaymentProviderAbility::ChargesSavedMethod, $this->abilities(), true)) {
+            $reference = $this->reference('unanswered-charge');
+            $request = new PaymentChargeRequest($reference, 'key-'.$reference, $this->savedMethod($provider, PaymentOutcome::Succeeded, null), new Money(self::CHARGED, self::CURRENCY), 'Conformance');
+            $this->assertTrue($this->losesNextAnswer('chargeSavedMethod'));
+            $this->assertNull($this->answerOrThrow(fn (): mixed => $provider->chargeSavedMethod($request)), 'A charge whose answer never came throws, and never answers a refusal.');
+            $calls['chargeSavedMethod'] = [$reference, fn (): mixed => $provider->chargeSavedMethod($request)];
+        }
+
+        foreach ($calls as $call => [$reference, $send]) {
+            $found = $provider->readCharge($reference);
+            $this->assertInstanceOf(PaymentCharge::class, $found, "The charge of {$call} whose answer never came is found by the system's own id.");
+            $this->assertSame([PaymentOutcome::Succeeded, self::CHARGED, true], [$found->outcome, $found->amount->amount, $found->captured]);
+            $repeated = $send();
+            $this->assertNotInstanceOf(Refusal::class, $repeated, "The same {$call} sent again answers what was done.");
+            $this->assertSame(1, $this->timesTaken($reference), "The same {$call} sent again after its answer never came takes nothing more.");
+        }
+
+        $refund = $this->refundOf($this->charge($provider, 'byCheckout', $this->reference('unanswered-refunded'), PaymentOutcome::Succeeded), 'unanswered', self::CHARGED);
+        $this->assertTrue($this->losesNextAnswer('refund'));
+        $this->assertNull($this->answerOrThrow(fn (): mixed => $provider->refund($refund)), 'A refund whose answer never came throws, and never answers a refusal.');
+        $again = $provider->refund($refund);
+        $this->assertInstanceOf(PaymentRefund::class, $again, 'The same refund sent again answers the refund as it stands.');
+        $this->assertSame([PaymentOutcome::Succeeded, self::CHARGED], [$again->outcome, $again->amount->amount]);
+        $this->assertSame(1, $this->timesGivenBack($refund->reference), 'The same refund sent again after its answer never came gives back nothing more.');
     }
 
     public function test_a_charge_whose_answer_was_lost_is_found_by_the_system_s_own_id(): void
@@ -580,6 +682,21 @@ abstract class PaymentProviderConformance extends TestCase
         }
 
         return $askedBack;
+    }
+
+    /**
+     * Make a call whose answer is to be lost: null when it threw, as it must; what it answered otherwise,
+     * which fails the case that asked.
+     *
+     * @param  \Closure(): mixed  $call  The call.
+     */
+    private function answerOrThrow(\Closure $call): mixed
+    {
+        try {
+            return $call();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

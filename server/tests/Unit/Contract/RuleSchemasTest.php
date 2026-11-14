@@ -4,22 +4,29 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
+use App\Contracts\SettingsReader;
+use App\Enums\Memberships\AssignmentKind;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Memberships\AssignMembershipRequest;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Services\Contract\RuleSchemas;
 use App\Services\Contract\SchemaValidator;
+use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\SchemaRegistry;
+use App\Support\System\SystemSettings;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Redirector;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Tests\Support\StaticSettings;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\CheckedAfterRequest;
+use Tests\Unit\Contract\Samples\HalfCheckedAfterRequest;
 use Tests\Unit\Contract\Samples\ListSketchesRequest;
 use Tests\Unit\Contract\Samples\MakeSketchRequest;
 use Tests\Unit\Contract\Samples\MisdescribedRequest;
@@ -27,6 +34,7 @@ use Tests\Unit\Contract\Samples\MisnamedRequest;
 use Tests\Unit\Contract\Samples\RulesHolder;
 use Tests\Unit\Contract\Samples\SampleSketches;
 use Tests\Unit\Contract\Samples\UncheckedAfterRequest;
+use Tests\Unit\Contract\Samples\UnkeyedAfterRequest;
 use Tests\Unit\Contract\Samples\UnknownNamedRequest;
 
 /**
@@ -116,7 +124,7 @@ final class RuleSchemasTest extends TestCase
             $this->app->make(RuleSchemas::class)->input(UncheckedAfterRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
             $this->fail('A check beyond the rules was left unsaid.');
         } catch (ContractError $error) {
-            $this->assertSame([UncheckedAfterRequest::class.': its after() checks its input beyond its rules, and no Describes says of a field, with checkedBeyondRules, what it checks'], $error->problems);
+            $this->assertSame([UncheckedAfterRequest::class.': its after() checks dueOn beyond its rules, and no Describes says of that field, with checkedBeyondRules, what it checks'], $error->problems);
         }
         $input = $this->app->make(RuleSchemas::class)->input(CheckedAfterRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
 
@@ -125,6 +133,36 @@ final class RuleSchemasTest extends TestCase
         $yesterday = now()->subDay()->format('Y-m-d');
         $this->assertFalse($this->formRequestAccepts(CheckedAfterRequest::class, "{\"startedOn\": \"{$today}\", \"dueOn\": \"{$yesterday}\"}"), 'The form request runs the check the words say.');
         $this->assertTrue($this->formRequestAccepts(CheckedAfterRequest::class, "{\"startedOn\": \"{$yesterday}\", \"dueOn\": \"{$today}\"}"));
+    }
+
+    public function test_every_field_a_check_beyond_the_rules_can_fail_is_said_or_it_stops(): void
+    {
+        foreach ([
+            HalfCheckedAfterRequest::class => HalfCheckedAfterRequest::class.': its after() checks title beyond its rules, and no Describes says of that field, with checkedBeyondRules, what it checks',
+            UnkeyedAfterRequest::class => UnkeyedAfterRequest::class.': its after() returns a check that is not keyed by the field it can fail',
+        ] as $request => $problem) {
+            try {
+                $this->app->make(RuleSchemas::class)->input($request, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
+                $this->fail("{$request} was written.");
+            } catch (ContractError $error) {
+                $this->assertSame([$problem], $error->problems);
+            }
+        }
+        $this->assertTrue((new \ReflectionMethod(ApiRequest::class, 'withValidator'))->isFinal(), 'No request checks its input in another hook.');
+        $this->assertTrue((new \ReflectionMethod(ApiRequest::class, 'passedValidation'))->isFinal());
+    }
+
+    public function test_an_assigned_membership_that_ends_before_today_is_refused_by_its_form_request_and_the_contract_says_so(): void
+    {
+        $this->app->instance(SettingsReader::class, new StaticSettings([SystemSettings::ORGANIZATION_TIME_ZONE => 'America/New_York']));
+        $input = $this->app->make(RuleSchemas::class)->input(AssignMembershipRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
+        $sent = static fn (string $endsOn): string => (string) json_encode(['personId' => str_repeat('a', 22), 'planId' => str_repeat('b', 22), 'kind' => AssignmentKind::cases()[0]->value, 'reason' => 'Given.', 'endsOn' => $endsOn]);
+        $today = $this->app->make(MembershipDays::class)->today();
+        $yesterday = (new \DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d');
+
+        $this->assertStringContainsString('today or later', (string) ($input['body']['properties']['endsOn']['description'] ?? ''));
+        $this->assertFalse($this->formRequestAccepts(AssignMembershipRequest::class, $sent($yesterday)));
+        $this->assertTrue($this->formRequestAccepts(AssignMembershipRequest::class, $sent($today)));
     }
 
     public function test_a_required_child_of_a_parent_that_is_surely_there_is_required_inside_it(): void
@@ -274,6 +312,23 @@ final class RuleSchemasTest extends TestCase
             '%s: the default of title is not of the field\'s type',
         ], $problems('POST'));
         $this->assertContains('%s: a description of the body as a whole is said once, of a JSON body with fields', $problems('GET'), 'A query is no body.');
+    }
+
+    public function test_required_beside_nullable_stops_it_and_a_nullable_list_of_values_takes_null(): void
+    {
+        foreach ([['required', 'nullable', 'string'], ['required_with:place', 'nullable', 'string']] as $rules) {
+            try {
+                $this->input(['note' => $rules, 'place' => ['sometimes', 'string']]);
+                $this->fail('required beside nullable was written.');
+            } catch (ContractError $error) {
+                $this->assertSame([RulesHolder::class.' field note: says '.explode(':', $rules[0])[0].' beside nullable, and '.explode(':', $rules[0])[0].' refuses the null that nullable lets in; a field that must be sent and may be null says present'], $error->problems);
+            }
+        }
+        $input = $this->input(['tone' => ['sometimes', 'nullable', 'in:low,high']]);
+
+        $this->assertSame(['type' => ['string', 'null'], 'enum' => ['low', 'high', null]], $input['body']['properties']['tone'] ?? null);
+        $this->assertSame([], (new SchemaValidator)->problems(null, $input['body']['properties']['tone'], []), 'The contract takes the null the server takes.');
+        $this->assertTrue($this->formRequestAccepts($this->requestWith(['tone' => ['sometimes', 'nullable', 'in:low,high']])::class, '{"tone": null}'));
     }
 
     public function test_a_named_input_is_an_object_and_one_name_is_one_object(): void

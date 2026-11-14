@@ -19,6 +19,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialKind;
 use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Queues\QueueRecordKind;
 use App\Enums\SignIn\SinglePurposeLinkKind;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
@@ -26,6 +27,7 @@ use App\Enums\WorkingTable;
 use App\Enums\WorkingTableWriter;
 use App\Services\Contract\CatalogueBlock;
 use App\Services\RateLimits\SourceLimiter;
+use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Permissions\LevelPermissions;
@@ -64,7 +66,7 @@ final class CatalogueAdditionsTest extends TestCase
 
     public function test_every_case_of_the_kinds_the_contract_does_not_carry_says_what_it_is(): void
     {
-        $enums = [HoldingLimitKind::class, CredentialKind::class, ActorKind::class, QueueRecordKind::class, InvoiceLineKind::class, SinglePurposeLinkKind::class, SinglePurposeLinkSubject::class];
+        $enums = [HoldingLimitKind::class, CredentialKind::class, ActorKind::class, QueueRecordKind::class, InvoiceLineKind::class, RenewalHoldReason::class, SinglePurposeLinkKind::class, SinglePurposeLinkSubject::class];
         foreach ($enums as $enum) {
             foreach ((new \ReflectionEnum($enum))->getCases() as $case) {
                 $this->assertNotFalse($case->getDocComment(), $enum.'::'.$case->getName());
@@ -107,6 +109,21 @@ final class CatalogueAdditionsTest extends TestCase
         $this->assertSame(['Membership', 'Treasurer', 'Events'], $holders);
         $this->assertNotContains('Front desk', $holders, 'The front desk changes a membership and orders no charge on a member\'s method.');
         $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'An integration key is never given it.');
+    }
+
+    public function test_holding_the_work_of_a_recovery_case_does_not_let_a_key_charge_a_saved_method(): void
+    {
+        $workers = [];
+        foreach (StartingRoles::all() as $role) {
+            if (in_array(Permission::MoneyRecoveryWork, $role->gives(), true)) {
+                $workers[] = $role->name;
+                $this->assertContains(Permission::MoneyInvoicePay, $role->gives(), "{$role->name} works a case, so it can retry the charge under the permission that charges.");
+            }
+        }
+
+        $this->assertSame(['Membership', 'Treasurer', 'Events'], $workers);
+        $this->assertFalse(Permission::MoneyRecoveryWork->personOnly(), 'A key may note a case and extend its grace.');
+        $this->assertTrue(Permission::MoneyInvoicePay->personOnly(), 'The retry asks the permission that charges, which no key may hold.');
     }
 
     public function test_running_a_report_and_the_accounting_export_read_personal_data_and_a_refund_is_for_a_person_at_manage(): void
@@ -219,15 +236,29 @@ final class CatalogueAdditionsTest extends TestCase
         $this->app->instance(SettingsReader::class, new StaticSettings($values));
         $caller = new Caller(CredentialKind::Token, PublicId::fromBits(str_repeat(chr(7), 16)), PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
 
+        $fingerprints = $this->app->make(AddressFingerprints::class);
+        $subject = 'typedAddress:'.$fingerprints->of('someone@example.org');
+
         foreach ([RateLimitClass::SignedInMember, RateLimitClass::Admin] as $class) {
             $request = Request::create('/api/v1/anything');
             (new AddressFacts('203.0.113.9'))->keepOn($request);
             $caller->keepOn($request);
-            (new RateLimitTarget('typedAddress:someone@example.org', RateLimitSettings::TYPED_ADDRESS_PER_TARGET))->keepOn($request);
+            RateLimitTarget::typedAddress(' Someone@Example.org ', $fingerprints)->keepOn($request);
 
             $counts = $this->app->make(SourceLimiter::class)->countsFor($class, $request);
 
-            $this->assertSame([CountedBy::Target, 'typedAddress:someone@example.org', 5], $counts[1] ?? null, $class->value);
+            $this->assertSame([CountedBy::Target, $subject, 5, RateLimitSettings::TYPED_ADDRESS_PER_TARGET], $counts[1] ?? null, $class->value);
         }
+    }
+
+    public function test_a_typed_address_is_a_target_only_as_its_one_maker_makes_it(): void
+    {
+        $fingerprints = $this->app->make(AddressFingerprints::class);
+        $this->assertSame(RateLimitTarget::typedAddress('someone@example.org', $fingerprints)->subject, RateLimitTarget::typedAddress("  SOMEONE@example.ORG\t", $fingerprints)->subject, 'Two spellings of one address are one target.');
+        $this->assertStringNotContainsString('someone', RateLimitTarget::typedAddress('someone@example.org', $fingerprints)->subject, 'The address is not kept in the open.');
+        $this->assertNull((new RateLimitTarget('sampleTarget'))->setting(), 'Any other target is counted by its class\'s number.');
+
+        $this->expectException(\InvalidArgumentException::class);
+        new RateLimitTarget('typedAddress:someone@example.org');
     }
 }

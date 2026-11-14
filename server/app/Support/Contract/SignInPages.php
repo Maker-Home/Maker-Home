@@ -14,7 +14,9 @@ use App\Support\SignInPages\SignInPagesAddresses;
  * The addresses a client sends a person to, which are not operations (docs/design.md API-13, API-14):
  * the two addresses of the OAuth 2 standard, where a client gets and renews a person's token, and the
  * server's own sign-in pages. The contract carries them as its root block `x-signInPages`, and this is
- * the one place they are declared.
+ * the one place they are declared. A page's `address` is a path, or the name of the field an operation
+ * answers it in; its `returnsTo` is the name of the parameter that holds the address it returns to. Words
+ * about either are in `note`, so rewording them changes no value a client depends on.
  */
 final class SignInPages
 {
@@ -58,9 +60,10 @@ final class SignInPages
             'returnsTo' => 'returnAddress',
         ],
         'freshProof' => [
-            'address' => 'Given by requestFreshProof as proofAddress.',
+            'address' => 'proofAddress',
             'purpose' => 'A client sends the person here to give a fresh proof for one operation (SEC-59). The page says in the server\'s own words what is about to be done.',
-            'returnsTo' => 'The returnAddress given to requestFreshProof, with its state. A browser that was not signed in at the server to the sign-in session that asked comes back with the state and `error=signInNeeded`, and no proof is given: the client ends its own sign-in, signs the person in again and asks again.',
+            'returnsTo' => 'returnAddress',
+            'note' => 'The address is the proofAddress that requestFreshProof answers, and the page returns to the returnAddress given to requestFreshProof, with its state. A browser that was not signed in at the server to the sign-in session that asked comes back with the state and `error=signInNeeded`, and no proof is given: the client ends its own sign-in, signs the person in again and asks again.',
         ],
         'secondFactorAgain' => [
             'address' => SecondFactorPagesAddresses::AGAIN,
@@ -70,7 +73,8 @@ final class SignInPages
                 'returnAddress' => 'The address to return to. It must be one the client registered, exactly.',
                 'state' => 'A random value of the client\'s, '.AgainRequest::LEAST_STATE.' to '.AgainRequest::GREATEST_STATE.' characters, sent back with the browser.',
             ],
-            'returnsTo' => 'returnAddress, with the state. With `error=signInNeeded`, and nothing proven, where the browser was not signed in at the sign-in pages.',
+            'returnsTo' => 'returnAddress',
+            'note' => 'The page returns with the state. It returns with `error=signInNeeded` as well, and nothing proven, where the browser was not signed in at the sign-in pages.',
         ],
     ];
 }

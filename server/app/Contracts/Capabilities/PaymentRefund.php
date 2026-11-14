@@ -33,7 +33,7 @@ final readonly class PaymentRefund
         public Money $amount,
         public \DateTimeImmutable $at,
     ) {
-        if (! PaymentFields::isReference($reference) || ($providerReference !== null && ! PaymentFields::isProviderReference($providerReference))) {
+        if (! PaymentFields::isReference($reference) || ($providerReference !== null && ! PaymentFields::isProviderRecordId($providerReference))) {
             throw new ProviderNonsense('A refund names the system\'s own id for it, and the provider\'s in printable characters.');
         }
         if (($outcome === PaymentOutcome::Failed) !== ($failureReason !== null) || ($outcome === PaymentOutcome::Succeeded && $providerReference === null)) {

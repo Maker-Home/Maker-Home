@@ -223,8 +223,9 @@ TEXT;
     ];
 
     /**
-     * How a caller proves who it is. The scopes of the person's token's flow are the catalogue's, each with
-     * its meaning, and the generator writes them in ({@see CatalogueBlock::scopeMeanings()}).
+     * How a caller proves who it is. The scopes of the person's token's flow are those of the catalogue that
+     * the authorization address grants, each with its meaning, and the generator writes them in
+     * ({@see CatalogueBlock::scopeMeanings()}).
      */
     public const array SECURITY_SCHEMES = [
         'personToken' => [

@@ -41,7 +41,7 @@ final readonly class SubscriptionReport
         public ?int $intervalMonths = null,
         public ?string $payerAddress = null,
     ) {
-        if (! PaymentFields::isProviderReference($subscriptionKey) || ($paymentReference !== null && ! PaymentFields::isProviderReference($paymentReference))) {
+        if (! PaymentFields::isProviderReference($subscriptionKey) || ($paymentReference !== null && ! PaymentFields::isProviderRecordId($paymentReference))) {
             throw new ProviderNonsense('A subscription\'s report names it, and its payment, by the provider\'s own ids.');
         }
         $aboutPayment = in_array($kind, [SubscriptionReportKind::PaymentReceived, SubscriptionReportKind::PaymentFailed, SubscriptionReportKind::Refunded], true);

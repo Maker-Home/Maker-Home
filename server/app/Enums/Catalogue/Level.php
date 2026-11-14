@@ -9,9 +9,16 @@ namespace App\Enums\Catalogue;
  */
 enum Level: string
 {
+    /** Nothing of the area. */
     case None = 'none';
+
+    /** See it (PRM-2). */
     case View = 'view';
+
+    /** Do the everyday job, and see it (PRM-2). */
     case Work = 'work';
+
+    /** Change how it runs and take the sensitive actions, and do the everyday job (PRM-2). */
     case Manage = 'manage';
 
     /**

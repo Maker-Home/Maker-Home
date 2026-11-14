@@ -39,7 +39,7 @@ use Symfony\Component\HttpFoundation\Response;
  * caller of every operation that answers it sees it. Each class is one named schema, named for the
  * class, described by its doc comment's first sentence and shown by its {@see Example}; an enum is
  * described by its header's first paragraph and a line for each value, its case's doc comment, but for a
- * catalogue's, whose values mean what `x-catalogues` says; a {@see Page} of a class is the schema
+ * catalogue whose values `x-catalogues` explains ({@see CatalogueBlock::explainsValues()}); a {@see Page} of a class is the schema
  * `<name>List`. The published contract, served whole, is a {@see ServedDocument}, and no other response
  * an operation makes itself is an answer.
  *
@@ -48,9 +48,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class TypeSchemas
 {
-    /** The namespace of the catalogue enums, whose values' meanings are the catalogues' own. */
-    private const string CATALOGUES = 'App\\Enums\\Catalogue\\';
-
     /**
      * @param  DeclaredTypes  $types  Reads doc comment types.
      * @param  CatalogueBlock  $catalogues  How an enum's field is written.
@@ -169,8 +166,8 @@ final readonly class TypeSchemas
             if ($header === null) {
                 throw new ContractError(["{$enum} has no doc comment, which says what its values are"]);
             }
-            if (str_starts_with($enum, self::CATALOGUES)) {
-                // A catalogue's values mean what its rows in `x-catalogues` say.
+            if ($this->catalogues->explainsValues($enum)) {
+                // These values mean what their rows in `x-catalogues` say.
                 $schema['description'] = $header;
 
                 return $schema;
@@ -209,6 +206,10 @@ final readonly class TypeSchemas
         }
         $type = $schema['type'] ?? null;
         $schema['type'] = is_array($type) ? [...$type, 'null'] : [$type, 'null'];
+        // A value that may be null is null or one of the values, so null is among them.
+        if (is_array($schema['enum'] ?? null) && ! in_array(null, $schema['enum'], true)) {
+            $schema['enum'][] = null;
+        }
 
         return $schema;
     }

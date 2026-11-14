@@ -51,7 +51,9 @@ use Psr\Clock\ClockInterface;
  *
  * Once the migrations have applied, `mh providers waiting` lists each provider in use that is handed to
  * nothing, which an update placed in its folder can make (INT-12, SEC-25); it is shown and never fails
- * the update.
+ * the update. So is `mh seams waiting --once-whole`, which, once the code declares its phase whole, lists
+ * each seam still at its default and each registration still missing (R312), and before then says only
+ * that nothing is checked.
  *
  * On a production host, the one that runs production's containers, the door, the scheduler and both
  * workers ({@see WRITERS}) are stopped before the backup, so nothing writes while it is taken and
@@ -342,6 +344,7 @@ final readonly class UpdateCommand
             return $this->failedAfterPull('The migrations failed; the services were not started on the new code.', $left);
         }
         $this->showWaitingProviders();
+        $this->showWaitingSeams();
 
         if ($this->workplace->productionHost) {
             $this->terminal->line('Bringing every service up on the new code.');
@@ -482,6 +485,19 @@ final readonly class UpdateCommand
         $this->terminal->line('Listing the providers waiting for an admin.');
         if ($this->workplace->artisan(['mh:providers:waiting']) !== 0) {
             $this->terminal->error('A provider is waiting for an admin, as listed above (or the list could not be read); the update goes on.');
+        }
+    }
+
+    /**
+     * Show what still waits for the part that fulfils it, as `mh seams waiting` lists it, once the new
+     * code declares its phase whole. It fails while there is one, which is said and does not fail the
+     * update.
+     */
+    private function showWaitingSeams(): void
+    {
+        $this->terminal->line('Listing the seams still at their default, once the phase is whole.');
+        if ($this->workplace->artisan(['mh:seams:waiting', '--once-whole']) !== 0) {
+            $this->terminal->error('A seam or a registration is still missing, as listed above (or the list could not be read); the update goes on.');
         }
     }
 

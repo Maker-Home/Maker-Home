@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
+use App\Support\Integrations\PaymentFields;
+
 /**
  * What a receiver did with a call (docs/design.md INT-9), and, for a payment provider, what the call
  * reports (INT-16, section 8.2): the reports are answered here and never handed to the core by the
@@ -18,15 +20,19 @@ final readonly class ProcessedCall
     public const int MAX_REPORTS = 50;
 
     /**
-     * @param  string  $summary  What it did, in words that carry no secret and nothing personal, for the log.
+     * @param  string  $summary  What it did, in words that carry no secret and nothing personal, for the log:
+     *                           short plain words that hold no card number ({@see PaymentFields::isWords()}).
      * @param  list<PaymentReport|SubscriptionReport>  $reports  What the call reports, in the order the core is to take them; none for a call of any other capability.
      *
-     * @throws ProviderNonsense When a report is not one of those, or there are too many.
+     * @throws ProviderNonsense When the summary is not short plain words, or a report is not one of those, or there are too many.
      */
     public function __construct(
         public string $summary,
         public array $reports = [],
     ) {
+        if (! PaymentFields::isWords($summary)) {
+            throw new ProviderNonsense('A processed call says what it did in at most '.PaymentFields::WORDS_MAX_LENGTH.' characters of plain words, holding no card number.');
+        }
         if (count($reports) > self::MAX_REPORTS || ! self::areReports($reports)) {
             throw new ProviderNonsense('A processed call answers at most '.self::MAX_REPORTS.' reports, each a payment\'s or a subscription\'s.');
         }

@@ -9,11 +9,12 @@ use Tests\Unit\Api\RouteWalkTest;
 /**
  * What each operation of the tag `signIn` declares, written by hand: the table the route walk holds
  * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
- * and a declaration changed on a route is changed here too, on purpose.
+ * and a declaration changed on a route is changed here too, on purpose. A row says the answer status it
+ * declares only where it declares one.
  */
 final class SignIn
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int}> */
     public const array OPERATIONS = [
         'changeClient' => [
             'permission' => 'system.client.manage',
@@ -34,6 +35,7 @@ final class SignIn
             'namesPerson' => false,
             'idempotencyKey' => true,
             'refusals' => ['ownRecord', 'roleHolder', 'unavailable'],
+            'answerStatus' => 202,
         ],
         'endAllSignInSessions' => [
             'permission' => 'members.signIn.own',
@@ -94,6 +96,7 @@ final class SignIn
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
+            'answerStatus' => 201,
         ],
         'readClient' => [
             'permission' => 'system.client.view',
@@ -124,6 +127,7 @@ final class SignIn
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['unknownReference'],
+            'answerStatus' => 201,
         ],
         'removeClient' => [
             'permission' => 'system.client.manage',
@@ -144,6 +148,7 @@ final class SignIn
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['noProofAsked', 'returnAddressRefused'],
+            'answerStatus' => 201,
         ],
         'resetSecondFactor' => [
             'permission' => 'members.secondFactor.reset',
@@ -154,6 +159,7 @@ final class SignIn
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['noSecondFactor', 'ownSecondFactor'],
+            'answerStatus' => 204,
         ],
         'revokeCurrentToken' => [
             'permission' => 'members.signIn.own',
@@ -184,6 +190,7 @@ final class SignIn
             'namesPerson' => false,
             'idempotencyKey' => true,
             'refusals' => [],
+            'answerStatus' => 202,
         ],
     ];
 }

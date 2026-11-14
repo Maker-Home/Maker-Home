@@ -19,8 +19,9 @@ use Tests\Unit\Api\Catalogue\VisibilityClasses;
  * The facts the contract's catalogues give, `x-catalogues` (docs/design.md API-10), are the ones written
  * by hand in the tables under `Catalogue/`: where each permission sits and what else gives it and marks
  * it, which relationships hold only while a person is under 18, who sees each visibility class, what each
- * scope carries, each refusal code's status, what each rate limit class counts, each queue's starting role
- * and each hook's area. So a permission moved to another level, a relationship let past a person's
+ * scope carries and whether it reaches another person's records, each refusal code's status, what each
+ * rate limit class counts, each queue's starting role and what its items tell of their person, and each
+ * hook's area. So a permission moved to another level, a relationship let past a person's
  * eighteenth birthday, a class shown to more people or a key let to a key alone fails here by name, and is changed in
  * its table in the same change, where a review sees it. A value with no row, and a row with no value,
  * fail too.
@@ -96,6 +97,7 @@ final class CatalogueTest extends TestCase
         $this->assertFacts(Scopes::ROWS, $this->catalogue('scopes'), static fn (array $entry): array => [
             'carriesRoles' => $entry['carriesRoles'],
             'canGiveFreshProof' => $entry['canGiveFreshProof'],
+            'reachesOthers' => $entry['reachesOthers'] ?? null,
         ]);
     }
 
@@ -109,9 +111,12 @@ final class CatalogueTest extends TestCase
         $this->assertFacts(RateLimitClasses::ROWS, $this->catalogue('rateLimitClasses'), static fn (array $entry): mixed => $entry['countedBy']);
     }
 
-    public function test_each_queue_starts_with_the_role_and_each_hook_is_in_the_area_its_table_gives(): void
+    public function test_each_queue_starts_with_the_role_and_tells_what_its_table_gives_and_each_hook_is_in_its_tables_area(): void
     {
-        $this->assertFacts(Queues::ROWS, $this->catalogue('queues'), static fn (array $entry): mixed => $entry['startingRole']);
+        $this->assertFacts(Queues::ROWS, $this->catalogue('queues'), static fn (array $entry): array => [
+            'startingRole' => $entry['startingRole'],
+            'tells' => $entry['tells'] ?? null,
+        ]);
         $this->assertFacts(Hooks::ROWS, $this->catalogue('hooks'), static fn (array $entry): mixed => $entry['area']);
     }
 

@@ -2,7 +2,8 @@
 
 /*
  * Routes that break the rules, for the route walk's own test: an operation declared twice, one that
- * lacks its fresh proof, a controller not named for its operation, and a path parameter nothing resolves.
+ * lacks its fresh proof, a controller not named for its operation, a path parameter nothing resolves,
+ * and one that declares itself whole and takes its permission step off again.
  */
 
 declare(strict_types=1);
@@ -35,3 +36,9 @@ Route::get('/unplanned/{unplannedId}', ReadSampleStatus::class)->middleware([
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
 ]);
+Route::get('/unguarded', ReadSampleStatus::class)->middleware([
+    CheckPermission::using(Permission::MembersPersonView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+])->withoutMiddleware(CheckPermission::class);

@@ -9,6 +9,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\PersonStanding;
 
 /**
@@ -28,6 +29,27 @@ interface MembershipStandings
      * @param  \DateTimeImmutable  $at  The moment.
      */
     public function membershipAt(Membership $membership, \DateTimeImmutable $at): Standing;
+
+    /**
+     * Where each of some memberships stands at a moment as a membership, its holder's suspension left
+     * out: the one answer to whether a membership has ended. One that is good, in grace or paused has
+     * not; one that is lapsed or ended has, whether or not its holder is suspended.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, Standing> By the memberships' row keys.
+     */
+    public function ownStandingsAt(array $memberships, \DateTimeImmutable $at): array;
+
+    /**
+     * The facts of each of some memberships, which {@see MembershipFacts} decides from: their spans,
+     * each by its latest correction, their pauses, their plan's grace, their end and the day they were
+     * canceled. The last day a membership was paid for is its facts' {@see MembershipFacts::paidThrough()}.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, MembershipFacts> By the memberships' row keys.
+     */
+    public function factsOf(array $memberships): array;
 
     /**
      * Where a person stands at a moment: the best standing of the memberships that cover them, as

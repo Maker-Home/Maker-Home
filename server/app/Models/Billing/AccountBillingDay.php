@@ -25,9 +25,10 @@ use Illuminate\Database\Eloquent\Model;
  * exactly one of the two is named. A household's day is the household's, so a change of its payer moves
  * nothing here. Rows are only added: the first when the account's first paid membership term here begins,
  * a new one when a member comes back after their membership ended, when a membership the import source
- * billed is handed over here, when a membership moved from another account carries its day across, and
+ * billed is handed over here, when a membership moved from another account carries its day across, when
+ * a membership is answered the day that stands for another, which the new row restates naming it, and
  * when a merge of two people restates the day the kept account keeps. Each names the membership it was
- * written for. The account's day is its newest row, the one with the highest key, whatever day it is
+ * written for, and a membership stands on the account's day only where a row of it names that membership. The account's day is its newest row, the one with the highest key, whatever day it is
  * counted from. Written and read only through {@see BillingDays}, which a merge of two people also moves
  * rows by.
  *

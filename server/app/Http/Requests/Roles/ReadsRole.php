@@ -38,11 +38,11 @@ trait ReadsRole
     /**
      * The check that each permission apart stands apart.
      *
-     * @return list<\Closure(Validator): void>
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [function (Validator $validator): void {
+        return ['permissionsApart' => function (Validator $validator): void {
             $apart = $this->input('permissionsApart');
             if (! $validator->errors()->isEmpty() || ! is_array($apart)) {
                 return;

@@ -12,7 +12,7 @@ final readonly class AssignMembershipRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|null|Omitted  $endsOn  An end date, where there is one.
+     * @param  string|null|Omitted  $endsOn  The last day it runs, where it has one: today or later, in the organization's days.
      */
     public function __construct(
         public string $personId,

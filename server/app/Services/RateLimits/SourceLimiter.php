@@ -107,8 +107,10 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
      * pages, so what is spent at one does not stop the other.
      *
      * @param  RateLimitClass  $class  The class the limits belong to, whose refusals are counted.
-     * @param  list<array{0: CountedBy, 1: string, 2: int}>  $counts  What each count is by, its subject, and the most calls a minute.
-     * @param  ?string  $under  The name the counts are kept under; null for the class's own.
+     * @param  list<array{0: CountedBy, 1: string, 2: int, 3?: string}>  $counts  What each count is by, its subject, the most calls a
+     *                                                                            minute, and the name it is kept under where it has
+     *                                                                            one of its own, shared by every class.
+     * @param  ?string  $under  The name the counts are kept under; null for the class's own. A count that names its own is kept under that.
      * @param  ?\Closure(\Throwable): void  $whenNotWritten  Told of a count, or a security event, that could not
      *                                                       be written, which then throws nothing; null to let it throw
      *                                                       where it is written. For a caller whose transaction may
@@ -119,8 +121,9 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
     public function limitCounts(RateLimitClass $class, array $counts, ?string $under = null, ?\Closure $whenNotWritten = null): RefusalResponse|Unlimited
     {
         $limit = $under ?? $class->value;
-        foreach ($counts as [$countedBy, $subject, $maximum]) {
-            $key = $this->key($limit, $countedBy, $subject);
+        foreach ($counts as $count) {
+            [$countedBy, $subject, $maximum] = $count;
+            $key = $this->key($count[3] ?? $limit, $countedBy, $subject);
             if ($this->limiter->tooManyAttempts($key, $maximum)) {
                 [$endsAt, $wait] = $this->waitOf($key);
                 $this->after->run(self::guarded(function () use ($class, $countedBy, $subject, $endsAt): void {
@@ -130,7 +133,7 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
                 return self::overLimitAnswer($wait);
             }
         }
-        $keys = array_map(fn (array $count): string => $this->key($limit, $count[0], $count[1]), $counts);
+        $keys = array_map(fn (array $count): string => $this->key($count[3] ?? $limit, $count[0], $count[1]), $counts);
         $this->after->run(self::guarded(function () use ($keys): void {
             foreach ($keys as $key) {
                 $this->limiter->hit($key, self::WINDOW_SECONDS);
@@ -204,21 +207,33 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
     }
 
     /**
-     * What a call is counted against: its source, and its target where the class counts one and the call
-     * names one.
+     * What a call is counted against: its source, and its target where the call names one. A target that
+     * names a setting of its own is counted by that number and kept under that setting's name, so every
+     * class aimed at it adds to one count; any other by its class's number, apart for each class.
      *
      * @param  RateLimitClass  $class  The class.
      * @param  Request  $request  The call.
-     * @return list<array{0: CountedBy, 1: string, 2: int}> What each count is by, its subject, and the most calls a minute.
+     * @return list<array{0: CountedBy, 1: string, 2: int, 3?: string}> What each count is by, its subject, the most calls a minute, and
+     *                                                                  the name it is kept under where it has one of its own.
+     *
+     * @throws \LogicException When the call names a target and its class counts none: a target an
+     *                         operation declares is never passed over in silence (SEC-7, R181).
      */
     public function countsFor(RateLimitClass $class, Request $request): array
     {
         [$countedBy, $subject] = $this->source($class, $request);
         $counts = [[$countedBy, $subject, $this->settings->integer(RateLimitSettings::perSource($class))]];
         $target = RateLimitTarget::of($request);
-        if ($target !== null && in_array(CountedBy::Target, $class->countedBy(), true)) {
-            $counts[] = [CountedBy::Target, $target->subject, $this->settings->integer($target->setting ?? RateLimitSettings::perTarget($class))];
+        if ($target === null) {
+            return $counts;
         }
+        if (! in_array(CountedBy::Target, $class->countedBy(), true)) {
+            throw new \LogicException("A call of the class {$class->value} names a target, and the class counts none: it would be passed over in silence (SEC-7).");
+        }
+        $setting = $target->setting();
+        $counts[] = $setting === null
+            ? [CountedBy::Target, $target->subject, $this->settings->integer(RateLimitSettings::perTarget($class))]
+            : [CountedBy::Target, $target->subject, $this->settings->integer($setting), $setting];
 
         return $counts;
     }
@@ -320,7 +335,8 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
     /**
      * The limiter's key of one count.
      *
-     * @param  string  $limit  The class's value, or the name of the refused credentials' limit.
+     * @param  string  $limit  The class's value, the name of the refused credentials' limit, or the
+     *                         setting a count of its own is kept under.
      * @param  CountedBy  $countedBy  What it counts.
      * @param  string  $subject  Its subject.
      */

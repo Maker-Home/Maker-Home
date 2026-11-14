@@ -43,7 +43,8 @@ final readonly class RequireS256Challenge
         if ($request->query('code_challenge_method') !== self::METHOD) {
             return self::refusal('invalid_request', 'The code challenge method is S256, and no other.');
         }
-        if ($request->query('scope') !== TokenScope::Everything->value) {
+        $scope = $request->query('scope');
+        if (! is_string($scope) || TokenScope::tryFrom($scope)?->grantedAtAuthorizationAddress() !== true) {
             return self::refusal('invalid_scope', 'A client asks for the scope everything here, and no other.');
         }
         if ($request->query->has('prompt')) {

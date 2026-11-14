@@ -67,7 +67,7 @@ final readonly class PaymentPresentation
         if (! self::arePlainSettings($settings)) {
             throw new ProviderNonsense('A checkout\'s settings are named in letters and digits, and each is short text, a whole number, yes or no, or nothing.');
         }
-        if (PaymentCardDigits::anyHoldsCardNumber($settings)) {
+        if (PaymentCardDigits::otherText()->anyHolds($settings)) {
             throw new ProviderNonsense('The settings of a checkout hold no card number.');
         }
     }

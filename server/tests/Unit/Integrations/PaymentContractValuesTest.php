@@ -16,6 +16,7 @@ use App\Contracts\Capabilities\PaymentMethodPage;
 use App\Contracts\Capabilities\PaymentOutsidePage;
 use App\Contracts\Capabilities\PaymentPresentation;
 use App\Contracts\Capabilities\PaymentProvider;
+use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
@@ -26,6 +27,7 @@ use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\ProviderNonsense;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentDisputeStatus;
@@ -40,6 +42,7 @@ use App\Services\Integrations\ProviderFolders;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
+use App\Support\Refusal;
 use Monolog\Formatter\JsonFormatter;
 use Monolog\Formatter\LineFormatter;
 use Monolog\Level;
@@ -70,7 +73,7 @@ final class PaymentContractValuesTest extends TestCase
     }
 
     /**
-     * A card's number as a text might hide it, each with how.
+     * A card's number as any text might hide it, each with how: found in either reading.
      *
      * @return array<string, array{0: string}>
      */
@@ -89,37 +92,177 @@ final class PaymentContractValuesTest extends TestCase
             'in tabs' => ["4111\t1111\t1111\t1111"],
             'in no-break spaces' => ["4111\u{00A0}1111\u{00A0}1111\u{00A0}1111"],
             'in full-width digits' => ["\u{FF14}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}\u{FF11}"],
-            'an American Express number' => ['3782 822463 10005'],
+            'an American Express number in its grouping' => ['3782 822463 10005'],
+            'a Diners number in its grouping' => ['3056 930902 5904'],
+            'nineteen digits in four fours and three' => ['4000 1234 1234 1235 005'],
+            'in single digits' => ['4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'],
+            'a twelve-digit Maestro number' => ['501800000009'],
+            'a twelve-digit Maestro number of another range' => ['679900000002'],
         ];
     }
 
     #[DataProvider('hiddenCardNumbers')]
-    public function test_a_card_number_is_found_wherever_it_sits_and_whatever_splits_it(string $text): void
+    public function test_a_card_number_is_found_in_either_reading_wherever_it_sits_and_whatever_splits_it(string $text): void
     {
-        $this->assertTrue(PaymentCardDigits::holdsCardNumber($text));
+        $this->assertTrue(PaymentCardDigits::otherText()->holds($text), 'Other text.');
+        $this->assertTrue(PaymentCardDigits::payerEntry()->holds($text), 'A payer\'s entry.');
+        $this->assertTrue(PaymentCardDigits::payerEntry()->anyHolds(['value' => $text]), 'A payer\'s entry, as a structure.');
     }
 
-    public function test_an_ordinary_numeric_id_a_timestamp_and_a_run_inside_letters_are_not_card_numbers(): void
+    /**
+     * A card's number written as a payer's browser might send it on, which only the strict reading of a
+     * payer's entry finds: in any other text each is part of an id.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function cardNumbersInAnEntry(): array
     {
-        $this->assertFalse(PaymentCardDigits::holdsCardNumber('4242424242424241'), 'A run that fails the Luhn check is no card number.');
-        $this->assertFalse(PaymentCardDigits::holdsCardNumber('42424242424242424242'), 'A run longer than any card number is an id.');
-        $this->assertFalse(PaymentCardDigits::holdsCardNumber('pm4242424242424242x'), 'A run inside letters is part of an id.');
-        $this->assertFalse(PaymentCardDigits::holdsCardNumber('1700000000004'), 'A millisecond timestamp that passes the Luhn check is no card number.');
-        $this->assertFalse(PaymentCardDigits::holdsCardNumber('7302918475612027'), 'A sixteen-digit id that passes the Luhn check, with no card network\'s first digits, is no card number.');
-        $this->assertFalse(PaymentCardDigits::holdsCardNumber('2024-01-15 10:30:00'));
+        return [
+            'against a word before it' => ['Visa4111111111111111'],
+            'in its grouping after a letter' => ['x4111 1111 1111 1111'],
+            'inside track data' => ['%B4111111111111111^DOE/J^2712'],
+            'with its security code run on' => ['4111111111111111123'],
+            'with a digit run on before it' => ['04111111111111111'],
+            'inside letters' => ['pm4242424242424242x'],
+        ];
+    }
+
+    #[DataProvider('cardNumbersInAnEntry')]
+    public function test_a_payers_entry_is_read_strictly_and_finds_a_number_any_other_text_reads_as_an_id(string $text): void
+    {
+        $this->assertTrue(PaymentCardDigits::payerEntry()->holds($text));
+        $this->assertTrue(PaymentCardDigits::payerEntry()->anyHolds(['nonce' => $text]));
+        $this->assertFalse(PaymentCardDigits::otherText()->holds($text), 'A provider\'s own id or token is read by a card\'s groupings, and a run against a letter is part of it.');
+    }
+
+    /**
+     * Ordinary text with several numbers side by side, none in a card's own grouping: never a card's
+     * number, in either reading.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function numbersSideBySide(): array
+    {
+        return [
+            'an invoice number beside a date' => ['Invoice 50002 2026-11-14'],
+            'a code beside a time' => ['code 51: 2026-11-14 03:00:02'],
+            'two numeric values side by side' => ['4500 100204 882711'],
+            'a date and a time' => ['2024-01-15 10:30:00'],
+            'a short id beside a long one' => ['12 7302918475612027'],
+        ];
+    }
+
+    #[DataProvider('numbersSideBySide')]
+    public function test_numbers_side_by_side_out_of_a_cards_grouping_are_never_a_card_number(string $text): void
+    {
+        $this->assertFalse(PaymentCardDigits::otherText()->holds($text), 'Other text.');
+        $this->assertFalse(PaymentCardDigits::payerEntry()->holds($text), 'A payer\'s entry.');
+    }
+
+    public function test_numeric_values_side_by_side_in_an_entry_and_in_settings_are_not_refused(): void
+    {
+        $entry = ['amount' => 4500, 'orderNumber' => '100204', 'customer' => '882711'];
+        $this->assertFalse(PaymentCardDigits::payerEntry()->anyHolds($entry));
+        $completion = new PaymentCheckoutCompletion('checkout-reference-1', 'checkout-key-0001', new Money(4500, 'USD'), false, 'Invoice 50002 2026-11-14', $entry);
+        $this->assertSame($entry, $completion->entry);
+        $this->assertFalse(PaymentCardDigits::otherText()->anyHolds($entry));
+        $presentation = PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), ['invoice' => '50002', 'on' => '2026-11-14', 'at' => '03:00:02', 'amount' => 4500, 'customer' => '882711']);
+        $this->assertSame('882711', $presentation->settings['customer']);
+        $this->assertTrue(PaymentFields::isWords('Invoice 50002 2026-11-14'));
+    }
+
+    public function test_a_charge_request_for_an_invoice_and_a_taken_charges_own_detail_are_never_made_nonsense_by_the_check(): void
+    {
+        $request = new PaymentChargeRequest('charge-reference-1', 'charge-key-000001', 'tok-1', new Money(1800, 'USD'), 'Invoice 50002 2026-11-14');
+        $this->assertSame('Invoice 50002 2026-11-14', $request->description);
+        $charge = new PaymentCharge('charge-reference-1', 'ch_1', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'), detail: 'code 51: 2026-11-14 03:00:02');
+        $this->assertSame('code 51: 2026-11-14 03:00:02', $charge->detail);
+    }
+
+    public function test_an_ordinary_numeric_id_and_a_timestamp_are_not_card_numbers(): void
+    {
+        foreach ([PaymentCardDigits::otherText(), PaymentCardDigits::payerEntry()] as $reading) {
+            $this->assertFalse($reading->holds('1700000000004'), 'A millisecond timestamp that passes the Luhn check is no card number.');
+            $this->assertFalse($reading->holds('7302918475612027'), 'A sixteen-digit id that passes the Luhn check, with no card network\'s first digits, is no card number.');
+            $this->assertFalse($reading->anyHolds(['testOutcome' => 'succeeded', 'last' => '4242', 'at' => 1700000000004]));
+        }
+        $this->assertFalse(PaymentCardDigits::otherText()->holds('4242424242424241'), 'A run that fails the Luhn check is no card number, read whole.');
+        $this->assertFalse(PaymentCardDigits::otherText()->holds('42424242424242424242'), 'A run longer than any card number is an id, read whole.');
+        $this->assertTrue(PaymentCardDigits::payerEntry()->holds('42424242424242424242'), 'In a payer\'s entry it is tried by its ends.');
         $this->assertTrue(PaymentFields::isProviderReference('7302918475612027'), 'A provider\'s numeric id is its id.');
-        $this->assertFalse(PaymentCardDigits::anyHoldsCardNumber(['testOutcome' => 'succeeded', 'last' => '4242', 'at' => 1700000000004]));
+    }
+
+    /**
+     * Ids a payment company gave money it moved that read as a card's number, each with how.
+     *
+     * @return array<string, array{0: string}>
+     */
+    public static function numericMoneyIds(): array
+    {
+        return [
+            'sixteen digits beginning 4' => ['4712345678901232'],
+            'digits after a prefix' => ['ch_4000000000031676'],
+            'digits in two groups' => ['60032-1794001184'],
+        ];
+    }
+
+    #[DataProvider('numericMoneyIds')]
+    public function test_the_id_a_company_gave_money_it_moved_is_its_id(string $id): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $money = new Money(1800, 'USD');
+        $charge = new PaymentCharge('charge-reference-1', $id, PaymentOutcome::Succeeded, null, $money, $at);
+        $refund = new PaymentRefund('refund-reference-1', $id, PaymentOutcome::Succeeded, null, $money, $at);
+        $payout = new PaymentSettlement($id, $at, $money, new Money(30, 'USD'), new Money(1770, 'USD'), [$id]);
+        $dispute = new PaymentReport(PaymentReportKind::Dispute, $id, $at, null, $id, null, null, $money, null, PaymentDisputeStatus::Opened);
+        $request = new PaymentRefundRequest('refund-reference-1', 'refund-key-0000001', 'charge-reference-1', $id, $money, $money);
+
+        $this->assertSame([$id, $id, $id, $id, $id], [$charge->providerReference, $refund->providerReference, $payout->providerReference, $dispute->providerReference, $request->chargeProviderReference]);
+    }
+
+    public function test_a_token_and_a_checkouts_id_are_still_held_to_the_card_check(): void
+    {
+        $this->assertFalse(PaymentFields::isProviderReference('4712345678901232'), 'A checkout\'s id, a customer\'s, a cursor and a token are still held to the card check.');
+        $this->expectException(ProviderNonsense::class);
+        new PaymentSavedMethod('4712345678901232', PaymentMethodKind::Card);
+    }
+
+    public function test_a_currency_with_a_line_feed_after_it_is_no_amount_and_a_reference_holds_no_card_number(): void
+    {
+        $this->assertTrue(PaymentFields::isAmount(new Money(100, 'USD')));
+        $this->assertFalse(PaymentFields::isAmount(new Money(100, "USD\n")));
+        $this->assertFalse(PaymentFields::isReference('4111-1111-1111-1111'));
+        $this->assertTrue(PaymentFields::isReference('charge-reference-1'));
+    }
+
+    public function test_one_decider_answers_a_refusal_for_an_entry_that_holds_too_much_something_unreadable_or_a_card_number(): void
+    {
+        $refusals = [
+            'too many values' => PaymentCheckoutCompletion::refusalOfEntry(array_fill_keys(array_map(static fn (int $index): string => 'value'.$index, range(1, PaymentCheckoutCompletion::MAX_ENTRIES + 1)), 'a')),
+            'a client\'s number with a fraction' => PaymentCheckoutCompletion::refusalOfEntry(['amount' => 45.5]),
+            'an object' => PaymentCheckoutCompletion::refusalOfEntry(['nonce' => new \ArrayObject]),
+            'a card number against a word' => PaymentCheckoutCompletion::refusalOfEntry(['nonce' => 'Visa4111111111111111']),
+            'track data' => PaymentCheckoutCompletion::refusalOfEntry(['track' => '%B4111111111111111^DOE/J^2712']),
+            'a card number with its security code run on' => PaymentCheckoutCompletion::refusalOfEntry(['number' => '4111111111111111123']),
+        ];
+        foreach ($refusals as $what => $refusal) {
+            $this->assertInstanceOf(Refusal::class, $refusal, $what);
+            $this->assertSame(RefusalCode::Malformed, $refusal->code, $what);
+            $this->assertStringNotContainsString('4111', $refusal->message.$refusal->devMessage, 'A refusal never repeats the entry.');
+        }
+        $this->assertNull(PaymentCheckoutCompletion::refusalOfEntry(['amount' => 4500, 'orderNumber' => '100204', 'customer' => '882711', 'nonce' => 'cnon:single-use-token-abc']));
     }
 
     public function test_an_entry_is_read_whole_joined_across_its_items_and_keys_and_holds_nothing_unreadable(): void
     {
-        $this->assertTrue(PaymentCardDigits::anyHoldsCardNumber(['outer' => ['inner' => '5555 5555 5555 4444']]));
-        $this->assertTrue(PaymentCardDigits::anyHoldsCardNumber(['parts' => ['4111', '1111', '1111', '1111']]), 'A number split over the items of a list is joined.');
-        $this->assertTrue(PaymentCardDigits::anyHoldsCardNumber(['first' => '4111 1111', 'second' => '1111 1111']), 'A number split over two keys is joined.');
-        $this->assertTrue(PaymentCardDigits::anyHoldsCardNumber(['number' => 4111111111111111]));
-        $this->assertTrue(PaymentCardDigits::anyHoldsCardNumber(['4111111111111111' => 'a key']));
-        $this->assertTrue(PaymentCardDigits::anyHoldsCardNumber(['number' => 4111111111111111.0]), 'A number with a fraction cannot be read, and counts as holding one.');
-        $this->assertTrue(PaymentCardDigits::anyHoldsCardNumber(['number' => new \ArrayObject(['4111111111111111'])]), 'An object cannot be read, and counts as holding one.');
+        $entry = PaymentCardDigits::payerEntry();
+        $this->assertTrue($entry->anyHolds(['outer' => ['inner' => '5555 5555 5555 4444']]));
+        $this->assertTrue($entry->anyHolds(['parts' => ['4111', '1111', '1111', '1111']]), 'A number split over the items of a list is joined.');
+        $this->assertTrue($entry->anyHolds(['first' => '4111 1111', 'second' => '1111 1111']), 'A number split over two keys is joined.');
+        $this->assertTrue($entry->anyHolds(['number' => 4111111111111111]));
+        $this->assertTrue($entry->anyHolds(['4111111111111111' => 'a key']));
+        $this->assertTrue($entry->anyHolds(['number' => 4111111111111111.0]), 'A number with a fraction cannot be read, and counts as holding one.');
+        $this->assertTrue($entry->anyHolds(['number' => new \ArrayObject(['4111111111111111'])]), 'An object cannot be read, and counts as holding one.');
         $this->assertFalse(PaymentCardDigits::isPlain(['number' => 1.5]));
         $this->assertTrue(PaymentCardDigits::isPlain(['a' => 'text', 'b' => 2, 'c' => true, 'd' => null, 'e' => ['f' => ['g']]]));
         $this->expectException(\InvalidArgumentException::class);
@@ -173,6 +316,9 @@ final class PaymentContractValuesTest extends TestCase
             'a page of another value' => [static fn (): object => new PaymentSettlementPage(self::untyped([$method]), null)],
             'a page whose cursor is a line' => [static fn (): object => new PaymentOutsidePage([], "next\npage")],
             'a processed call that answers something other than a report' => [static fn (): object => new ProcessedCall('It reports.', self::untyped([$method]))],
+            'a processed call whose summary carries a card number' => [static fn (): object => new ProcessedCall('A charge to 4111 1111 1111 1111 succeeded.')],
+            'a processed call that says nothing' => [static fn (): object => new ProcessedCall('')],
+            'a processed call whose summary runs past its length' => [static fn (): object => new ProcessedCall(str_repeat('a', PaymentFields::WORDS_MAX_LENGTH + 1))],
         ];
     }
 
@@ -229,11 +375,14 @@ final class PaymentContractValuesTest extends TestCase
             'request' => new PaymentChargeRequest('charge-reference-1', 'charge-key-000001', $token, new Money(1800, 'USD'), 'Dues'),
             'updated' => new PaymentReport(PaymentReportKind::MethodUpdated, $token, $at, null, null, null, null, null, $method),
             'removed' => new PaymentReport(PaymentReportKind::MethodRemoved, $token, $at),
+            'completion' => new PaymentCheckoutCompletion('checkout-reference-1', 'checkout-key-0001', new Money(1800, 'USD'), false, 'Dues', ['nonce' => 'cnon:single-use-token-abc']),
         ];
         $record = new LogRecord(new \DateTimeImmutable('@1800000000'), 'test', Level::Info, 'A payment value', $values);
 
         foreach (['line' => (new LineFormatter)->format($record), 'json' => (new JsonFormatter)->format($record), 'encoded' => (string) json_encode($values), 'dumped' => print_r($values, true)] as $how => $written) {
             $this->assertStringNotContainsString($token, $written, "The {$how} form shows no token.");
+            $this->assertStringNotContainsString('cnon:single-use-token-abc', $written, "The {$how} form shows no payer's entry.");
+            $this->assertStringContainsString('checkout-reference-1', $written, "The {$how} form still names the checkout.");
             $this->assertStringContainsString('(hidden)', $written);
         }
     }

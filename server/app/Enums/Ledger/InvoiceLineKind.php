@@ -37,4 +37,18 @@ enum InvoiceLineKind: string
 
     /** What the new plan costs for the rest of the term when a plan changes (PAY-38, PAY-43). */
     case PlanChangeCharge = 'planChangeCharge';
+
+    /**
+     * Whether the billing schedule bills a line of this kind when its term comes round (PAY-33, PAY-18):
+     * a term of a membership or a service, and a recurring donation. A kind billed this way is answered by
+     * one source of things to bill, and `mh seams waiting` names one no source answers. Every other kind
+     * is raised at a purchase, by hand or by a change of plan.
+     */
+    public function billedOnSchedule(): bool
+    {
+        return match ($this) {
+            self::MembershipTerm, self::ServiceTerm, self::Donation => true,
+            self::ClassSeat, self::MaterialsFee, self::NoShowFee, self::Fee, self::PlanChangeCredit, self::PlanChangeCharge => false,
+        };
+    }
 }

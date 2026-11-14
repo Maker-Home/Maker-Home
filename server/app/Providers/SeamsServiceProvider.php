@@ -21,6 +21,7 @@ use App\Support\Seams\RefusingPriceQuotes;
 use App\Support\Seams\RefusingRecoveryCases;
 use App\Support\Seams\RefusingSinglePurposeLinks;
 use App\Support\Seams\RenewalHolds;
+use App\Support\Seams\SeamDefaultsMade;
 use App\Support\Seams\SinglePurposeLinkKinds;
 use Illuminate\Support\ServiceProvider;
 
@@ -36,7 +37,10 @@ use Illuminate\Support\ServiceProvider;
  * `boot()`, is there for every caller.
  *
  * Every default carries the mark {@see SeamDefault}, and a default that guards refuses: so `mh seams
- * waiting` names a seam whose part never bound its own, and nothing is let through meanwhile.
+ * waiting` names a seam whose part never bound its own, and nothing is let through meanwhile. Each
+ * default the container makes is noted in {@see SeamDefaultsMade}, so one a wrapper holds is named too.
+ * The defaults of the reports a provider's call carries are bound by the integrations part, and carry the
+ * mark as these do.
  */
 final class SeamsServiceProvider extends ServiceProvider
 {
@@ -56,5 +60,10 @@ final class SeamsServiceProvider extends ServiceProvider
         $this->app->singleton(DueItemSources::class);
         $this->app->singleton(RenewalHolds::class);
         $this->app->singleton(SinglePurposeLinkKinds::class);
+        $this->app->singleton(SeamDefaultsMade::class);
+        // Whatever a default is made for, the seam it answers or a class that wraps it, it is noted.
+        $this->app->afterResolving(SeamDefault::class, function (SeamDefault $default): void {
+            $this->app->make(SeamDefaultsMade::class)->note($default);
+        });
     }
 }

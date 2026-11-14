@@ -5,48 +5,51 @@ declare(strict_types=1);
 namespace App\Support\Seams;
 
 use App\Contracts\Billing\RenewalHold;
+use App\Enums\Ledger\RenewalHoldReason;
 use App\Models\Memberships\Membership;
 
 /**
  * The reasons the billing schedule does not renew a membership by itself (docs/design.md PAY-33, PAY-59):
- * each part with such a reason registers its {@see RenewalHold} here once, from its own service provider's
- * `boot()`, and the schedule asks every one. A membership is held while any reason holds.
+ * the part that owns a reason registers its {@see RenewalHold} here once, under its case of
+ * {@see RenewalHoldReason}, from its own service provider's `boot()`, and the schedule asks every one. A
+ * membership is held while any reason holds. What must be held is the enum, so a reason no part has
+ * registered is known and named, where an empty list would only say that none is.
  *
  * A part registers a closure that makes its hold, so nothing it depends on is built at boot in every
  * process: the hold is made the first time the schedule asks, and once.
  */
 final class RenewalHolds
 {
-    /** @var array<string, \Closure(): RenewalHold> What makes each hold, by the hold's name. */
+    /** @var array<string, \Closure(): RenewalHold> What makes each hold, by its reason's value. */
     private array $makers = [];
 
-    /** @var array<string, RenewalHold> Each hold made so far, by its name. */
+    /** @var array<string, RenewalHold> Each hold made so far, by its reason's value. */
     private array $made = [];
 
     /**
      * Register a hold.
      *
-     * @param  string  $name  The hold's name, for the message that refuses a second one: its part's.
+     * @param  RenewalHoldReason  $reason  The reason it holds a membership for, which its part owns.
      * @param  \Closure(): RenewalHold  $make  What makes the hold, called the first time it is asked.
      *
-     * @throws \LogicException When a hold of that name is registered already.
+     * @throws \LogicException When a hold for that reason is registered already.
      */
-    public function add(string $name, \Closure $make): void
+    public function add(RenewalHoldReason $reason, \Closure $make): void
     {
-        if (isset($this->makers[$name])) {
-            throw new \LogicException("The renewal hold {$name} is registered twice.");
+        if (isset($this->makers[$reason->value])) {
+            throw new \LogicException("The renewal hold for {$reason->value} is registered twice.");
         }
-        $this->makers[$name] = $make;
+        $this->makers[$reason->value] = $make;
     }
 
     /**
-     * The names of the holds registered, in the order they were registered.
+     * The reasons a hold is registered for, in the order they were registered.
      *
-     * @return list<string>
+     * @return list<RenewalHoldReason>
      */
-    public function names(): array
+    public function reasons(): array
     {
-        return array_keys($this->makers);
+        return array_map(static fn (string $reason): RenewalHoldReason => RenewalHoldReason::from($reason), array_keys($this->makers));
     }
 
     /**
@@ -60,8 +63,8 @@ final class RenewalHolds
     public function reasonsFor(Membership $membership, string $onDay): array
     {
         $reasons = [];
-        foreach ($this->makers as $name => $make) {
-            $reason = ($this->made[$name] ??= $make())->reason($membership, $onDay);
+        foreach ($this->makers as $key => $make) {
+            $reason = ($this->made[$key] ??= $make())->reason($membership, $onDay);
             if ($reason !== null) {
                 $reasons[] = $reason;
             }

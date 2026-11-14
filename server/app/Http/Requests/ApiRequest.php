@@ -22,6 +22,11 @@ use Illuminate\Validation\ValidationException;
  * {@see ownValues()}, such as a setting's value, takes a blank as any other value. Whether the caller
  * may make the call is the API layer's question, asked before the input is looked at, so `authorize()`
  * always answers yes here. A refusal leaves as the malformed envelope, naming each field at fault.
+ *
+ * A check that no rule can make, one that compares two fields or reads the clock, is made in `after()`
+ * and nowhere else, so that the contract says it: the hook returns each check keyed by the field it can
+ * fail, and the generator stops at a field so checked that `Describes` does not say is checked beyond its
+ * rules (R260). The other hooks a form request has for checking its input are closed here.
  */
 abstract class ApiRequest extends FormRequest
 {
@@ -39,6 +44,19 @@ abstract class ApiRequest extends FormRequest
     {
         return true;
     }
+
+    /**
+     * Nothing: a check beyond the rules is made in `after()`, where the contract reads it.
+     *
+     * @param  Validator  $validator  The validation.
+     */
+    final protected function withValidator(Validator $validator): void {}
+
+    /**
+     * Nothing: the input is checked before it passes, never after.
+     */
+    #[\Override]
+    final protected function passedValidation(): void {}
 
     /**
      * Refuse the input, for the exception mapping to answer as malformed.

@@ -7,30 +7,21 @@ namespace Tests\Unit\Billing;
 use App\Enums\Memberships\PlanTerm;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
-use App\Support\CarbonClock;
 use PHPUnit\Framework\TestCase;
 
 /**
  * A term from a billing day (docs/design.md PAY-33, PAY-44): its first day is a billing day, its last the
  * day before the billing day one or twelve months on, through short months, leap days and a clock change.
- * Days are built from the first leap year after the clock's year and the common year after it, read from
- * the clock once for each test.
+ * Days are in one leap year and the common year after it, written as literals, so every case can be
+ * checked against a calendar.
  */
 final class TermTest extends TestCase
 {
-    /** The first leap year after the clock's year. */
-    private int $leapYear;
+    /** The leap year the days are in. */
+    private const int LEAP_YEAR = 2028;
 
-    #[\Override]
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $year = (int) (new CarbonClock)->now()->format('Y') + 1;
-        while (! checkdate(2, 29, $year)) {
-            $year++;
-        }
-        $this->leapYear = $year;
-    }
+    /** The leap year after it. */
+    private const int NEXT_LEAP_YEAR = 2032;
 
     public function test_a_monthly_term_from_the_31st_runs_through_february_and_back_to_the_31st(): void
     {
@@ -63,15 +54,11 @@ final class TermTest extends TestCase
         $this->assertSame($this->day('C-02-27'), $term->lastDay);
         $this->assertSame(365, $term->days);
         $this->assertSame($this->day('C-02-28'), $term->nextBillingDay());
-        $nextLeapYear = $this->leapYear + 1;
-        while (! checkdate(2, 29, $nextLeapYear)) {
-            $nextLeapYear++;
-        }
-        for ($year = $this->leapYear + 1; $year < $nextLeapYear; $year++) {
+        for ($year = self::LEAP_YEAR + 1; $year < self::NEXT_LEAP_YEAR; $year++) {
             $this->assertSame(sprintf('%04d-02-28', $year), $term->nextBillingDay(), 'A common year has no 29th.');
             $term = $term->following();
         }
-        $this->assertSame(sprintf('%04d-02-29', $nextLeapYear), $term->nextBillingDay(), 'The next leap year has it again.');
+        $this->assertSame(sprintf('%04d-02-29', self::NEXT_LEAP_YEAR), $term->nextBillingDay(), 'The next leap year has it again.');
     }
 
     public function test_a_yearly_term_runs_twelve_months_from_any_billing_day(): void
@@ -153,7 +140,7 @@ final class TermTest extends TestCase
         $asks = [
             'covers, with a time after the day' => fn (): bool => $term->covers($this->day('C-04-29').' 00:00:00'),
             'days left, with a line feed after the day' => fn (): int => $term->daysLeftFrom($this->day('C-04-29')."\n"),
-            'holding, a month of one digit' => fn (): Term => Term::holding($billingDay, PlanTerm::Monthly, $this->day('C-01-31'), sprintf('%04d-4-15', $this->leapYear + 1)),
+            'holding, a month of one digit' => fn (): Term => Term::holding($billingDay, PlanTerm::Monthly, $this->day('C-01-31'), sprintf('%04d-4-15', self::LEAP_YEAR + 1)),
             'holding, from a day with a line feed' => fn (): Term => Term::holding($billingDay, PlanTerm::Monthly, $this->day('C-01-31')."\n", $this->day('C-04-15')),
         ];
         foreach ($asks as $name => $asked) {
@@ -198,6 +185,6 @@ final class TermTest extends TestCase
      */
     private function day(string $day): string
     {
-        return str_replace(['L-', 'C-'], [sprintf('%04d-', $this->leapYear), sprintf('%04d-', $this->leapYear + 1)], $day);
+        return str_replace(['L-', 'C-'], [sprintf('%04d-', self::LEAP_YEAR), sprintf('%04d-', self::LEAP_YEAR + 1)], $day);
     }
 }

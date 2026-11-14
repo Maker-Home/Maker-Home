@@ -6,7 +6,6 @@ namespace App\Contracts\Capabilities;
 
 use App\Enums\Integrations\PaymentDisputeStatus;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentMethodKind;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportKind;
 use App\Support\Integrations\PaymentFields;
@@ -54,14 +53,14 @@ final readonly class PaymentReport implements \JsonSerializable
         public ?PaymentDisputeStatus $disputeStatus = null,
     ) {
         $aboutMethod = $kind === PaymentReportKind::MethodUpdated || $kind === PaymentReportKind::MethodRemoved;
-        if ($aboutMethod ? ! self::isToken($providerReference) : ! PaymentFields::isProviderReference($providerReference)) {
+        if ($aboutMethod ? ! PaymentSavedMethod::isToken($providerReference) : ! PaymentFields::isProviderRecordId($providerReference)) {
             throw new ProviderNonsense('A report names what it is about by the provider\'s own id, or a method by its token.');
         }
         if ($method !== null && $method->token !== $providerReference) {
             throw new ProviderNonsense('A report of a method names it by its token.');
         }
         if (($reference !== null && ! PaymentFields::isReference($reference))
-            || ($chargeProviderReference !== null && ! PaymentFields::isProviderReference($chargeProviderReference))) {
+            || ($chargeProviderReference !== null && ! PaymentFields::isProviderRecordId($chargeProviderReference))) {
             throw new ProviderNonsense('A report\'s ids are of their shapes.');
         }
         $movesMoney = $kind === PaymentReportKind::Charge || $kind === PaymentReportKind::Refund;
@@ -115,21 +114,5 @@ final readonly class PaymentReport implements \JsonSerializable
             'method' => $this->method?->jsonSerialize(),
             'disputeStatus' => $this->disputeStatus?->value,
         ];
-    }
-
-    /**
-     * Whether a text can be a saved method's token, as {@see PaymentSavedMethod} holds one.
-     *
-     * @param  string  $token  The text.
-     */
-    private static function isToken(string $token): bool
-    {
-        try {
-            new PaymentSavedMethod($token, PaymentMethodKind::Card);
-        } catch (ProviderNonsense) {
-            return false;
-        }
-
-        return true;
     }
 }

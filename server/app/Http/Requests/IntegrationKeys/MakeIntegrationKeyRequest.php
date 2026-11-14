@@ -45,11 +45,11 @@ final class MakeIntegrationKeyRequest extends ApiRequest
      * The checks the rules cannot state.
      *
      * @param  ClockInterface  $clock  The time now.
-     * @return list<\Closure(Validator): void>
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(ClockInterface $clock): array
     {
-        return [function (Validator $validator) use ($clock): void {
+        return ['endsAt' => function (Validator $validator) use ($clock): void {
             $endsAt = $this->input('endsAt');
             if ($validator->errors()->isEmpty() && is_string($endsAt) && CarbonImmutable::parse($endsAt)->lessThanOrEqualTo($clock->now())) {
                 $validator->errors()->add('endsAt', 'A key ends later than now.');

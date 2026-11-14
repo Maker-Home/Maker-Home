@@ -21,7 +21,8 @@ use App\Support\Contract\BreakingChange;
  * and the rest), which callers send and switch on; the permission, a scope, the fresh proof, the
  * credentials taken or a field's visibility made stricter, an operation that acted on the caller's
  * own records alone (`x-ownRecords`) no longer doing so, and one made to answer a person the caller may
- * not see as not found (`x-namesPerson`); a status no longer answered.
+ * not see as not found (`x-namesPerson`); a status no longer answered, or a header of an answer no longer
+ * sent; an input's default changed, gone or newly given, and an input list made to take each value once.
  *
  * Beyond the operations: a webhook the server sends removed, a header of it removed, or its body judged
  * as an answer is (a field removed, a type changed, a field made optional); a named schema removed, or
@@ -31,8 +32,11 @@ use App\Support\Contract\BreakingChange;
  * or one that reads personal data, no longer held in good standing or one whose holding may be limited
  * to another kind of record, a visibility class seen with another permission, a scope that no
  * longer carries roles or can no longer give a fresh proof, a rate limit class counted by more, a
- * refusal code answered with another status); and a sign-in page or a security scheme removed, or its
- * address, a query name, what it returns to or what it returns changed.
+ * refusal code answered with another status, a relationship made to reach only a person under 18, a hook
+ * moved to another area); and a sign-in page or a security scheme removed, or its address, a query name,
+ * what it returns to or what it returns changed. A sign-in page's address and what it returns to are
+ * compared only where each is an address or a parameter's name: its words are in `purpose` and `note`,
+ * which a client does not depend on.
  *
  * An input may grow (another type, value or optional field) and an answer may grow (another field or
  * value) without breaking anyone, and so may a new operation, webhook, schema or catalogue key, and an
@@ -147,7 +151,7 @@ final readonly class BreakingChanges
     private function catalogueFacts(array $released, array $generated): array
     {
         $changes = [];
-        foreach (['permissions', 'visibilityClasses', 'scopes', 'rateLimitClasses', 'refusalCodes'] as $name) {
+        foreach (['permissions', 'visibilityClasses', 'scopes', 'rateLimitClasses', 'refusalCodes', 'relationships', 'hooks'] as $name) {
             $before = self::entries($released, $name);
             $after = self::entries($generated, $name);
             foreach ($before as $key => $was) {
@@ -167,6 +171,8 @@ final readonly class BreakingChanges
                         ...$this->turnedOff($where.'.canGiveFreshProof', $was['canGiveFreshProof'] ?? false, $is['canGiveFreshProof'] ?? false),
                     ],
                     'rateLimitClasses' => $this->lost($where.'.countedBy', $was['countedBy'] ?? [], $is['countedBy'] ?? [], true),
+                    'relationships' => $this->turnedOn($where.'.onlyUnder18', $was['onlyUnder18'] ?? false, $is['onlyUnder18'] ?? false),
+                    'hooks' => $this->differs(BreakingKind::Stricter, $where.'.area', $was['area'] ?? null, $is['area'] ?? null),
                     default => $this->differs(BreakingKind::TypeChanged, $where.'.status', $was['status'] ?? null, $is['status'] ?? null),
                 }];
             }
@@ -269,14 +275,25 @@ final readonly class BreakingChanges
             }
             $changes = [
                 ...$changes,
-                ...$this->differs(BreakingKind::TypeChanged, $where.'.address', $page['address'] ?? null, $is['address'] ?? null, 'x-signInPages'),
-                ...$this->differs(BreakingKind::TypeChanged, $where.'.returnsTo', $page['returnsTo'] ?? null, $is['returnsTo'] ?? null, 'x-signInPages'),
+                ...$this->differs(BreakingKind::TypeChanged, $where.'.address', self::addressOrName($page['address'] ?? null), self::addressOrName($is['address'] ?? null), 'x-signInPages'),
+                ...$this->differs(BreakingKind::TypeChanged, $where.'.returnsTo', self::addressOrName($page['returnsTo'] ?? null), self::addressOrName($is['returnsTo'] ?? null), 'x-signInPages'),
                 ...$this->keysLost('x-signInPages', $where.'.query', $page['query'] ?? [], $is['query'] ?? []),
                 ...$this->keysLost('x-signInPages', $where.'.returns', $page['returns'] ?? [], $is['returns'] ?? []),
             ];
         }
 
         return $changes;
+    }
+
+    /**
+     * A sign-in page's address or what it returns to, where it is an address (`/signIn/security`) or a
+     * parameter's name (`returnAddress`); null for words, which a client does not depend on.
+     *
+     * @param  array<mixed>|scalar|null  $value  The page's `address` or `returnsTo`.
+     */
+    private static function addressOrName(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('#^(/[^\s]*|[A-Za-z_][A-Za-z0-9_]*)$#', $value) === 1 ? $value : null;
     }
 
     /**
@@ -634,9 +651,9 @@ final readonly class BreakingChanges
     private function answers(string $label, array $was, array $is): array
     {
         $changes = [];
-        /** @var array<string, array{content: list<string>, schema: ?array<string, mixed>}> $before */
+        /** @var array<string, array{content: list<string>, headers?: list<string>, schema: ?array<string, mixed>}> $before */
         $before = $was['responses'];
-        /** @var array<string, array{content: list<string>, schema: ?array<string, mixed>}> $after */
+        /** @var array<string, array{content: list<string>, headers?: list<string>, schema: ?array<string, mixed>}> $after */
         $after = $is['responses'];
         foreach ($before as $status => $response) {
             $where = 'responses.'.$status;
@@ -645,6 +662,13 @@ final readonly class BreakingChanges
                 $changes[] = $this->change(BreakingKind::StatusRemoved, $label, $where, $status, null);
 
                 continue;
+            }
+            /** @var list<string> $headers */
+            $headers = $response['headers'] ?? [];
+            /** @var list<string> $newHeaders */
+            $newHeaders = $answer['headers'] ?? [];
+            foreach (array_diff($headers, $newHeaders) as $header) {
+                $changes[] = $this->change(BreakingKind::Removed, $label, $where.'.headers.'.$header, $header, null);
             }
             if ((int) $status >= 400) {
                 continue;
@@ -802,7 +826,7 @@ final readonly class BreakingChanges
     }
 
     /**
-     * Where an input's bounds accept less than they did.
+     * Where an input's bounds accept less than they did, or its default is not what it was.
      *
      * @param  string  $label  The operation.
      * @param  string  $where  Where the input is.
@@ -822,6 +846,17 @@ final readonly class BreakingChanges
         }
         if (isset($is['pattern']) && ($was['pattern'] ?? null) !== $is['pattern']) {
             $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.pattern', $was['pattern'] ?? null, $is['pattern']);
+        }
+        if (($is['uniqueItems'] ?? false) === true && ($was['uniqueItems'] ?? false) !== true) {
+            $changes[] = $this->change(BreakingKind::Stricter, $label, $where.'.uniqueItems', $was['uniqueItems'] ?? null, true);
+        }
+        // A default is what the server does for a caller who leaves the input out.
+        if (array_key_exists('default', $was) !== array_key_exists('default', $is) || ($was['default'] ?? null) !== ($is['default'] ?? null)) {
+            /** @var array<mixed>|scalar|null $default */
+            $default = $was['default'] ?? null;
+            /** @var array<mixed>|scalar|null $newDefault */
+            $newDefault = $is['default'] ?? null;
+            $changes[] = $this->change(BreakingKind::DefaultChanged, $label, $where.'.default', $default, $newDefault);
         }
 
         return $changes;

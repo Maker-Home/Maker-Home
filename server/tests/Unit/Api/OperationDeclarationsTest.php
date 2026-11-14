@@ -153,6 +153,19 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertContains('declares that it names the person its path names, which its answer, one person\'s record, says already', (new OperationDeclarations)->problems($marked));
     }
 
+    public function test_a_route_that_takes_a_step_off_is_a_problem_and_is_not_read(): void
+    {
+        $route = $this->route([CheckPermission::using(Permission::MembersPersonView), RateLimit::using(RateLimitClass::Admin), CheckFreshProof::using(FreshProof::None), CheckScope::using(TokenScope::Everything)])
+            ->withoutMiddleware([CheckPermission::class, CheckScope::class]);
+
+        $this->assertContains('takes the step '.CheckPermission::class.' off its route, where no operation leaves out a step of the layer', (new OperationDeclarations)->problems($route));
+        $this->assertContains('takes the step '.CheckScope::class.' off its route, where no operation leaves out a step of the layer', (new OperationDeclarations)->problems($route));
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('takes the step '.CheckPermission::class.' off its route');
+
+        (new OperationDeclarations)->read($route);
+    }
+
     /**
      * The problems of a route with these declarations.
      *

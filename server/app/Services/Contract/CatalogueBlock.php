@@ -19,14 +19,19 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\ListedCapability;
 use App\Support\Api\RefusalResponse;
+use App\Support\Contract\ContractError;
 
 /**
  * The catalogues as the contract carries them (docs/design.md API-10): the root block `x-catalogues`,
  * written from the catalogue enums, and how a field typed by one of those enums is written.
  *
- * A value's meaning is its case's doc comment. A field typed by an enum is a reference to a schema named
- * for the enum; the catalogues of permissions, rate limit classes and refusal codes are long and grow, so
- * a field of one is text that names the catalogue, and the catalogue lists the values.
+ * A value's meaning is its case's doc comment, and a case with none stops the generator: no meaning is
+ * written empty. The block says what each value means for the catalogues {@see self::EXPLAINED} lists, and
+ * this class is the one that answers which those are; the schema of any other catalogue enum (the areas,
+ * the levels, what a limit is counted by, the hook names) says it value by value, as every other enum's
+ * does. A field typed by an enum is a reference to a schema named for the enum; the catalogues of
+ * permissions, rate limit classes and refusal codes are long and grow, so a field of one is text that
+ * names the catalogue, and the catalogue lists the values.
  */
 final readonly class CatalogueBlock
 {
@@ -42,6 +47,18 @@ final readonly class CatalogueBlock
         Permission::class => 'permissions',
         RateLimitClass::class => 'rateLimitClasses',
         RefusalCode::class => 'refusalCodes',
+    ];
+
+    /** The catalogues whose entries in the block say what each value means (a queue's as its `item`). */
+    private const array EXPLAINED = [
+        Relationship::class,
+        Permission::class,
+        RateLimitClass::class,
+        FreshProof::class,
+        TokenScope::class,
+        VisibilityClass::class,
+        QueueKey::class,
+        RefusalCode::class,
     ];
 
     /** The pattern every permission key keeps. */
@@ -89,42 +106,79 @@ final readonly class CatalogueBlock
     }
 
     /**
+     * Whether the block says what each value of an enum means, so the enum's schema need not.
+     *
+     * @param  class-string<\BackedEnum>  $enum  The enum.
+     */
+    public function explainsValues(string $enum): bool
+    {
+        return in_array($enum, self::EXPLAINED, true);
+    }
+
+    /**
      * The root block `x-catalogues`.
      *
      * @return array<string, mixed>
+     *
+     * @throws ContractError Naming every value of a catalogue it explains whose case has no doc comment.
      */
     public function block(): array
     {
+        $problems = [];
+        $block = [];
+        foreach ($this->catalogues() as $name => $build) {
+            try {
+                $block[$name] = $build();
+            } catch (ContractError $error) {
+                $problems = [...$problems, ...$error->problems];
+            }
+        }
+        if ($problems !== []) {
+            throw new ContractError($problems);
+        }
+
+        return $block;
+    }
+
+    /**
+     * How each catalogue of the block is written, in the block's order.
+     *
+     * @return array<string, \Closure(): array<mixed>>
+     */
+    private function catalogues(): array
+    {
         return [
-            'areas' => array_map(static fn (Area $area): string => $area->value, Area::cases()),
-            'relationships' => $this->each(Relationship::class, static fn (Relationship $relationship): array => $relationship->onlyUnder18() ? ['onlyUnder18' => true] : []),
-            'permissions' => $this->permissions(),
-            'rateLimitClasses' => $this->each(RateLimitClass::class, static fn (RateLimitClass $class): array => [
+            'areas' => static fn (): array => array_map(static fn (Area $area): string => $area->value, Area::cases()),
+            'relationships' => fn (): array => $this->each(Relationship::class, static fn (Relationship $relationship): array => $relationship->onlyUnder18() ? ['onlyUnder18' => true] : []),
+            'permissions' => $this->permissions(...),
+            'rateLimitClasses' => fn (): array => $this->each(RateLimitClass::class, static fn (RateLimitClass $class): array => [
                 'countedBy' => array_map(static fn (CountedBy $counted): string => $counted->value, $class->countedBy()),
                 'limits' => self::LIMITS,
             ]),
-            'freshProof' => $this->meanings(FreshProof::class),
-            'scopes' => $this->each(TokenScope::class, static fn (TokenScope $scope): array => [
+            'freshProof' => fn (): array => $this->meanings(FreshProof::class),
+            'scopes' => fn (): array => $this->each(TokenScope::class, static fn (TokenScope $scope): array => [
                 'carriesRoles' => $scope->carriesRoles(),
                 'canGiveFreshProof' => $scope->canGiveFreshProof(),
+                'reachesOthers' => $scope->reachesOthers(),
             ]),
-            'visibilityClasses' => $this->each(VisibilityClass::class, static fn (VisibilityClass $class): array => [
+            'visibilityClasses' => fn (): array => $this->each(VisibilityClass::class, static fn (VisibilityClass $class): array => [
                 'seenBy' => [
                     'relationships' => array_map(static fn (Relationship $relationship): string => $relationship->value, $class->seenThrough()),
                     'permission' => $class->seenWith()->value,
                 ],
             ]),
-            'hooks' => $this->each(HookName::class, static fn (HookName $hook): array => ['area' => $hook->area()->value], false),
-            'queues' => $this->queues(),
-            'refusalCodes' => $this->each(RefusalCode::class, static fn (RefusalCode $code): array => [
+            'hooks' => fn (): array => $this->each(HookName::class, static fn (HookName $hook): array => ['area' => $hook->area()->value]),
+            'queues' => $this->queues(...),
+            'refusalCodes' => fn (): array => $this->each(RefusalCode::class, static fn (RefusalCode $code): array => [
                 'status' => RefusalResponse::statusOf($code->kind()),
             ]),
         ];
     }
 
     /**
-     * The scopes a person's token may carry, each with its meaning: the scopes of the token's flow in the
-     * security schemes, so they are always the catalogue's.
+     * The scopes a client may ask for at the authorization address, each with its meaning: the scopes of
+     * the token's flow in the security schemes. The address reads the same method of the catalogue
+     * ({@see TokenScope::grantedAtAuthorizationAddress()}), so the flow names what it grants and no more.
      *
      * @return array<string, string> The meaning, by scope.
      */
@@ -132,7 +186,9 @@ final readonly class CatalogueBlock
     {
         $meanings = [];
         foreach (TokenScope::cases() as $scope) {
-            $meanings[$scope->value] = $this->meaningOf(TokenScope::class, $scope);
+            if ($scope->grantedAtAuthorizationAddress()) {
+                $meanings[$scope->value] = $this->meaning(TokenScope::class, $scope);
+            }
         }
 
         return $meanings;
@@ -170,7 +226,9 @@ final readonly class CatalogueBlock
     }
 
     /**
-     * The queues, each with the role it starts with and what its items are.
+     * The queues, each with the role it starts with, the visibility classes its items tell of the person
+     * each is about (a caller who may not see all of them for that person is not given the item), and what
+     * its items are.
      *
      * @return array<string, array<string, mixed>>
      */
@@ -178,7 +236,11 @@ final readonly class CatalogueBlock
     {
         $queues = [];
         foreach (QueueKey::cases() as $queue) {
-            $queues[$queue->value] = ['startingRole' => $queue->startingRole(), 'item' => $this->meaningOf(QueueKey::class, $queue)];
+            $queues[$queue->value] = [
+                'startingRole' => $queue->startingRole(),
+                'tells' => array_map(static fn (VisibilityClass $class): string => $class->value, $queue->tells()),
+                'item' => $this->meaning(QueueKey::class, $queue),
+            ];
         }
 
         return $queues;
@@ -196,24 +258,33 @@ final readonly class CatalogueBlock
     }
 
     /**
-     * A catalogue: each case's facts, then its meaning.
+     * A catalogue: each case's facts, then its meaning where the block explains the catalogue's values.
      *
      * @template TCase of \BackedEnum
      *
      * @param  class-string<TCase>  $enum  The enum.
      * @param  \Closure(TCase): array<string, mixed>  $facts  The facts of one case.
-     * @param  bool  $withMeaning  Whether each entry carries its meaning.
      * @return array<string, array<string, mixed>>
+     *
+     * @throws ContractError Naming every case with no doc comment.
      */
-    private function each(string $enum, \Closure $facts, bool $withMeaning = true): array
+    private function each(string $enum, \Closure $facts): array
     {
         $entries = [];
+        $problems = [];
         foreach ($enum::cases() as $case) {
             $entry = $facts($case);
-            if ($withMeaning) {
-                $entry['meaning'] = $this->meaningOf($enum, $case);
+            if ($this->explainsValues($enum)) {
+                try {
+                    $entry['meaning'] = $this->meaning($enum, $case);
+                } catch (ContractError $error) {
+                    $problems = [...$problems, ...$error->problems];
+                }
             }
             $entries[(string) $case->value] = $entry;
+        }
+        if ($problems !== []) {
+            throw new ContractError($problems);
         }
 
         return $entries;
@@ -224,9 +295,16 @@ final readonly class CatalogueBlock
      *
      * @param  class-string<\BackedEnum>  $enum  The enum.
      * @param  \BackedEnum  $case  The case.
+     *
+     * @throws ContractError When the case has no doc comment, so the meaning would be written empty.
      */
-    private function meaningOf(string $enum, \BackedEnum $case): string
+    public function meaning(string $enum, \BackedEnum $case): string
     {
-        return $this->types->meaning(new \ReflectionEnumBackedCase($enum, $case->name)) ?? '';
+        $meaning = $this->types->meaning(new \ReflectionEnumBackedCase($enum, $case->name));
+        if ($meaning === null) {
+            throw new ContractError(["{$enum}::{$case->name} has no doc comment, which says what its value means"]);
+        }
+
+        return $meaning;
     }
 }

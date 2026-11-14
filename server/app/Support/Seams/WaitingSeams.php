@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Seams;
 
+use App\Contracts\Capabilities\PaymentReports;
+use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Donations\DonationOffers;
 use App\Contracts\Memberships\GraceExtensions;
 use App\Contracts\Memberships\TermPlans;
@@ -12,18 +14,29 @@ use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Seams\SeamDefault;
 use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Enums\Catalogue\QueueKey;
+use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Support\Queues\QueueDeclarations;
 
 /**
  * What still waits for the part that fulfils it: each seam still answered by its default
- * ({@see SeamDefault}), and each registry with nothing in it, or a kind of link nobody owns. It is given
- * every seam as the container binds it, so what it reads is what every caller is handed. `mh seams
- * waiting` prints it and fails while anything is listed.
+ * ({@see SeamDefault}), each default made that still answers behind a class that wraps it, each kind of
+ * line the schedule bills that no source answers, each reason a renewal is held that no hold is
+ * registered for, each kind of link nobody owns, and each queue of the catalogue no part declares. It is
+ * given every seam as the container binds it, so what it reads is what every caller is handed; and since
+ * every seam is resolved before it is made, every default made by then is in the record it reads. `mh
+ * seams waiting` prints it and fails while anything is listed.
+ *
+ * What must be there is named, never counted: a registry with one entry still lacks the others. Every
+ * class that carries the mark of a default answers a contract this reads, and a test fails one that does
+ * not.
  *
  * While the phase is being built most seams wait, and that is no fault. The change that closes the phase
- * sets {@see self::PHASE_WHOLE}, and from then on a test fails while anything is listed, naming it: a
- * fulfilling part that never bound its class, or bound it under another contract, is caught there and does
- * not leave a default serving for good.
+ * sets {@see self::PHASE_WHOLE}, and from then on a test fails while anything is listed, naming it, and
+ * `mh update` shows the list: a fulfilling part that never bound its class, or bound it under another
+ * contract, is caught there and does not leave a default serving for good.
  */
 final readonly class WaitingSeams
 {
@@ -38,9 +51,15 @@ final readonly class WaitingSeams
      * @param  GraceExtensions  $grace  Grace extensions as bound.
      * @param  TermPlans  $termPlans  The plan of a term as bound.
      * @param  DonationOffers  $donations  Donations added to a purchase as bound.
+     * @param  PaymentReports  $paymentReports  The taker of a payment provider's reports as bound.
+     * @param  SubscriptionReports  $subscriptionReports  The taker of reports of subscriptions a provider runs, as bound.
      * @param  DueItemSources  $dueItems  The sources of things to bill.
      * @param  RenewalHolds  $holds  The reasons a renewal is held.
      * @param  SinglePurposeLinkKinds  $linkKinds  Who owns each kind of link.
+     * @param  QueueDeclarations  $queues  The queues the parts declared.
+     * @param  SeamDefaultsMade  $made  Every default made so far.
+     * @param  bool  $whole  Whether the phase is declared whole: the tree's {@see self::PHASE_WHOLE}, which
+     *                       only a test of what follows from it gives otherwise.
      */
     public function __construct(
         private CheckoutGuard $checkoutGuard,
@@ -50,20 +69,35 @@ final readonly class WaitingSeams
         private GraceExtensions $grace,
         private TermPlans $termPlans,
         private DonationOffers $donations,
+        private PaymentReports $paymentReports,
+        private SubscriptionReports $subscriptionReports,
         private DueItemSources $dueItems,
         private RenewalHolds $holds,
         private SinglePurposeLinkKinds $linkKinds,
+        private QueueDeclarations $queues,
+        private SeamDefaultsMade $made,
+        private bool $whole = self::PHASE_WHOLE,
     ) {}
 
     /**
-     * Each thing still waiting, one line each, in a fixed order: the seams by their contract, then the
-     * registries. Empty when every seam is fulfilled and every registry holds what it is for.
+     * Whether the phase is declared whole, so that nothing may wait any longer.
+     */
+    public function phaseWhole(): bool
+    {
+        return $this->whole;
+    }
+
+    /**
+     * Each thing still waiting, one line each, in a fixed order: the seams by their contract, the defaults
+     * behind a wrapper, then the registries and the queues. Empty when every seam is fulfilled and every
+     * registry and queue holds what it is for.
      *
      * @return list<string>
      */
     public function waiting(): array
     {
         $waiting = [];
+        $named = [];
         foreach ([
             CheckoutGuard::class => $this->checkoutGuard,
             SinglePurposeLinks::class => $this->links,
@@ -72,20 +106,39 @@ final readonly class WaitingSeams
             GraceExtensions::class => $this->grace,
             TermPlans::class => $this->termPlans,
             DonationOffers::class => $this->donations,
+            PaymentReports::class => $this->paymentReports,
+            SubscriptionReports::class => $this->subscriptionReports,
         ] as $seam => $bound) {
             if ($bound instanceof SeamDefault) {
                 $waiting[] = "The seam {$seam} is still answered by its default, ".$bound::class.'.';
+                $named[] = $bound::class;
             }
         }
-        if ($this->dueItems->all() === []) {
-            $waiting[] = 'No source of things to bill is registered, so the schedule bills nothing.';
+        foreach ($this->made->classes() as $default) {
+            if (! in_array($default, $named, true)) {
+                $waiting[] = "The default {$default} was made and answers behind a class that wraps it.";
+            }
         }
-        if ($this->holds->names() === []) {
-            $waiting[] = 'No reason a renewal is held is registered, so the schedule holds nothing.';
+        $answered = $this->dueItems->kinds();
+        foreach (InvoiceLineKind::cases() as $kind) {
+            if ($kind->billedOnSchedule() && ! in_array($kind, $answered, true)) {
+                $waiting[] = "No source of things to bill answers the kind of line {$kind->value}, so the schedule never bills it.";
+            }
+        }
+        $held = $this->holds->reasons();
+        foreach (RenewalHoldReason::cases() as $reason) {
+            if (! in_array($reason, $held, true)) {
+                $waiting[] = "No hold is registered for the reason {$reason->value}, so the schedule renews a membership it should hold.";
+            }
         }
         foreach (SinglePurposeLinkKind::cases() as $kind) {
             if (! $this->linkKinds->isOwned($kind)) {
                 $waiting[] = "No part owns the kind of link {$kind->value}, so a link of it works for no record.";
+            }
+        }
+        foreach (QueueKey::cases() as $key) {
+            if ($this->queues->find($key) === null) {
+                $waiting[] = "No part declares the queue {$key->value}, so what belongs in it reaches nobody.";
             }
         }
 

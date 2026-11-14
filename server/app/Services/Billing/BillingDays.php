@@ -23,6 +23,8 @@ use App\Support\Audit\RecordGone;
 use App\Support\Billing\BillingAccount;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
+use App\Support\Memberships\MembershipFacts;
+use App\Support\Memberships\PaidSpan;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
@@ -37,20 +39,28 @@ use Illuminate\Database\Eloquent\Builder;
  * live membership they pay for.
  *
  * The account's day is its newest row, the one with the highest key, and every read and every guard goes
- * through {@see newestRow()}. Each row names the membership it was written for. A row is written:
+ * through {@see newestRow()}. Each row names the membership it was written for, and a membership stands on
+ * the account's day only where a row of the account names it: one the system never billed, such as one
+ * assigned without charge, holds no day. Whether a membership has ended is its own standing, its holder's
+ * suspension left out ({@see MembershipStandings::ownStandingsAt()}): good, in grace or paused, it has not;
+ * lapsed or ended, it has. A row is written:
  *
- * - by {@see begin()}, at a membership's first paid term here, from the day given: unless the membership
- *   has a row on the account already, or another membership billed here that has not ended stands on the
- *   account's day, which it then answers (PAY-33: the caller bills the part term into step). A membership
- *   moved from another account carries the day it was billed on there across (PAY-44). Where the account
- *   has a day only from memberships that have ended, the day given begins a new one (PAY-29);
- * - by {@see beginAgain()}, when a member comes back after their membership ended (PAY-29): from the day
- *   they come back, which is after the last day the account's memberships were paid for;
+ * - by {@see begin()}, the one entry for a paid term here, which decides from what is stored whether the
+ *   term starts the account's day or falls on the one it has: where another membership the account's rows
+ *   name has not ended, the account keeps its day (PAY-33: the caller bills the part term into step);
+ *   where the membership's own row stands and it had not ended on the eve of the term, its day stands;
+ *   where it had ended, the member comes back and the day given begins a new day, after the last day the
+ *   account's memberships were paid for (PAY-29); a membership moved from another account carries the day
+ *   it was billed on there across (PAY-44); and otherwise the day given begins the account's day;
  * - by {@see takeOver()}, when a membership the import source billed is handed over here (MIG-14,
  *   MIG-17), from the mirror: the day after the import's last paid-through day, or the first day of that
  *   span where it gives the same billing day, so a member the source billed on the 31st is billed on the
  *   31st again from the next long month. Run again it changes nothing;
  * - by a merge of two people ({@see moveReferences()}), restating the day the kept account keeps.
+ *
+ * Where a write answers a membership the account's day that stands for another, it adds a row restating
+ * that day and naming this membership, so a later call for it finds its own row and never moves the day,
+ * and a move of it to another account carries the day across.
  *
  * For a membership the import source bills no row is read: its day is the mirror's, read through
  * {@see Memberships::paidThrough()}, so it follows the latest correction of a span, and shadow billing
@@ -59,10 +69,9 @@ use Illuminate\Database\Eloquent\Builder;
  * Every write is made inside the transaction of the paid term or the change of biller it belongs to, and
  * throws outside one, so a day is never left behind by a term that was not recorded. Inside it, a write
  * holds the person whose account it is (a merged person's write throws {@see RecordGone}), reads the
- * membership again under a shared lock and decides the account from what is stored, then takes the
- * account's named lock, so a day begun twice at once is one row. A merge already holds both people's rows,
- * so no write of their accounts runs beside it. Reads of a membership are a moment's: "has not ended" is
- * its standing now, good, grace, paused or suspended.
+ * membership again under a lock and decides the account from what is stored, then takes the account's
+ * named lock, so a day begun twice at once is one row. A merge already holds both people's rows, so no
+ * write of their accounts runs beside it.
  *
  * The code survives a pending migration: while the table, or its column naming the membership, is not
  * there, every account reads as having no day and a merge moves nothing.
@@ -72,14 +81,17 @@ final readonly class BillingDays implements PersonReferenceHolder
     /** The start of each account's lock name; the rest is {@see lockName()}. */
     public const string LOCK = 'billing.day';
 
-    /** The standings of a membership that has not ended. */
-    private const array RUNNING = [Standing::Good, Standing::Grace, Standing::Paused, Standing::Suspended];
+    /** The standings of a membership, its holder's suspension left out, that has not ended. */
+    private const array NOT_ENDED = [Standing::Good, Standing::Grace, Standing::Paused];
+
+    /** The standings of a membership, its holder's suspension left out, that has ended. */
+    private const array ENDED = [Standing::Lapsed, Standing::Ended];
 
     /**
      * @param  ConnectionInterface  $database  The transaction every write runs in.
      * @param  NamedLock  $locks  The account's lock.
      * @param  Memberships  $memberships  A span's paid-through day as read now.
-     * @param  MembershipStandings  $standings  Whether a membership has ended.
+     * @param  MembershipStandings  $standings  Whether a membership has ended, and its facts.
      * @param  StandingPeople  $people  The person whose account a write is, held.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  float  $lockWaitSeconds  How long a write waits for another write of the same account, in seconds.
@@ -122,17 +134,30 @@ final readonly class BillingDays implements PersonReferenceHolder
     }
 
     /**
-     * Begin the billing day of a membership's account at its first paid term here, inside that term's
-     * transaction: counted from the day given, unless the account's day stands already for this
-     * membership or for another that has not ended, which is then answered and nothing is written. A
-     * membership with a row on another account carries that account's day across (PAY-44). So a day
-     * begun twice is one row.
+     * The billing day a paid term here is charged on, decided here and written where it is new, inside
+     * that term's transaction, before anything in it locks the membership; the term may be recorded
+     * before or after, since its own days are left out of what is decided: the membership's standing is
+     * read on the eve of the term, and the last day paid for leaves out its spans that start on the term's
+     * first day. In this order:
      *
-     * @param  Membership  $membership  The membership whose first paid term it is.
+     * - another membership the account's rows name has not ended: the account's day, restated by a row
+     *   naming this membership where none does;
+     * - the account has a day and no row of it names any membership: that day, restated for this one;
+     * - no row of the account names this membership: the day it was billed on on another account where it
+     *   was moved from one (PAY-44), and otherwise the day given;
+     * - this membership had not ended on the eve of the term, or the account's day is the day given: the
+     *   account's day, and nothing is written;
+     * - it had ended: the member comes back (PAY-29), and the day given begins a new day.
+     *
+     * So a day begun twice is one row.
+     *
+     * @param  Membership  $membership  The membership whose paid term it is.
      * @param  ?string  $day  The term's first day, `Y-m-d`; today when null.
-     * @return BillingDay|Refusal A refusal with code `inChargeElsewhere` for a membership the import
-     *                            source bills, whose day is the mirror's; `unavailable` when another
-     *                            write of the account holds it past the wait.
+     * @return BillingDay|Refusal A refusal: `inChargeElsewhere` for a membership the import source bills,
+     *                            whose day is the mirror's; `malformed` naming `day` for a member who
+     *                            comes back on or before the last day the account's memberships were
+     *                            paid for; `unavailable` when another write of the account holds it past
+     *                            the wait.
      *
      * @throws \LogicException When no transaction is open, or the day is not `Y-m-d`.
      * @throws RecordGone When the person who pays was merged into another.
@@ -141,7 +166,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     {
         $this->inTransaction();
         $day = $this->dayOrToday($day);
-        $stored = $this->held($membership);
+        $stored = $this->held($membership, false);
         if ($stored->isInChargeElsewhere()) {
             return $this->inChargeElsewhere();
         }
@@ -150,47 +175,22 @@ final readonly class BillingDays implements PersonReferenceHolder
             return $this->busy();
         }
         $newest = $this->newestRow($account);
-        if ($newest !== null && ($this->namesOnAccount($account, $stored) || $this->anotherRunning($account, $stored))) {
+        if ($newest === null) {
+            return $this->write($account, $this->carriedDay($account, $stored) ?? $day, $stored->id);
+        }
+        $eve = $this->days->momentOf(Term::addDays($day, -1));
+        $named = $this->namedOn($account);
+        $isNamed = in_array($stored->id, $named, true);
+        if ($this->anotherRunning($account, $stored, $named, $eve) || $named === []) {
+            return $isNamed ? new BillingDay($newest->counted_from) : $this->write($account, $newest->counted_from, $stored->id);
+        }
+        if (! $isNamed) {
+            return $this->write($account, $this->carriedDay($account, $stored) ?? $day, $stored->id);
+        }
+        if ($newest->counted_from === $day || ! in_array($this->standings->ownStandingsAt([$stored], $eve)[$stored->id], self::ENDED, true)) {
             return new BillingDay($newest->counted_from);
         }
-
-        return $this->write($account, $this->carriedDay($account, $stored) ?? $day, $stored);
-    }
-
-    /**
-     * Begin a new billing day for a member who comes back after their membership ended (PAY-29), inside
-     * the transaction of the term they come back on: their new term starts that day, and that day
-     * becomes their billing day. Asked again for the day the account has, it changes nothing. Where
-     * another membership billed here on the account has not ended, the account keeps its day, which is
-     * answered.
-     *
-     * @param  Membership  $membership  The membership the member comes back on.
-     * @param  ?string  $day  The new term's first day, `Y-m-d`; today when null.
-     * @return BillingDay|Refusal A refusal: `inChargeElsewhere` for a membership the import source bills;
-     *                            `malformed` naming `day` for a day on or before the last day the
-     *                            account's memberships were paid for; `unavailable` when another write
-     *                            of the account holds it past the wait.
-     *
-     * @throws \LogicException When no transaction is open, or the day is not `Y-m-d`.
-     * @throws RecordGone When the person who pays was merged into another.
-     */
-    public function beginAgain(Membership $membership, ?string $day = null): BillingDay|Refusal
-    {
-        $this->inTransaction();
-        $day = $this->dayOrToday($day);
-        $stored = $this->held($membership);
-        if ($stored->isInChargeElsewhere()) {
-            return $this->inChargeElsewhere();
-        }
-        $account = BillingAccount::of($stored);
-        if (! $this->lock($account)) {
-            return $this->busy();
-        }
-        $newest = $this->newestRow($account);
-        if ($newest !== null && ($newest->counted_from === $day || $this->anotherRunning($account, $stored))) {
-            return new BillingDay($newest->counted_from);
-        }
-        $paid = $this->lastPaid($this->membershipsOn($account));
+        $paid = $this->lastPaid($this->billedOn($account, $named), $stored, $day);
         if ($paid['open'] || ($paid['last'] !== null && $day <= $paid['last'])) {
             $through = $paid['open'] ? 'with no last day' : "through {$paid['last']}";
 
@@ -202,16 +202,18 @@ final readonly class BillingDays implements PersonReferenceHolder
             );
         }
 
-        return $this->write($account, $day, $stored);
+        return $this->write($account, $day, $stored->id);
     }
 
     /**
      * Write the billing day of a membership handed over from the import source (MIG-14, MIG-17), inside
-     * the step that changes the biller, before or after the biller changes: from the spans the import
-     * recorded, the day after the last paid-through day, or that span's first day where it gives the same
-     * billing day (R186). Run again, or after a term paid here, it answers the day it wrote. Where another
-     * membership billed here on the account has not ended, or the account has that day already, it writes
-     * nothing and answers the account's day.
+     * the step that changes the biller and before the biller changes, before anything in that
+     * transaction locks the membership: it takes the membership's row for update itself, so a span the
+     * import records meanwhile waits and is then refused. From the spans the import recorded, the day
+     * after the last paid-through day, or that span's first day where it gives the same billing day
+     * (R186). Run again, or after a term paid here, it answers the account's day. Where another
+     * membership the account's rows name has not ended, or the account has that day already, it answers
+     * the account's day, restated by a row naming this membership.
      *
      * @param  Membership  $membership  The membership handed over.
      * @return BillingDay|Refusal A refusal: `malformed` naming `membership` where the import recorded no
@@ -224,7 +226,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     public function takeOver(Membership $membership): BillingDay|Refusal
     {
         $this->inTransaction();
-        $stored = $this->held($membership);
+        $stored = $this->held($membership, true);
         $mirrored = $this->fromMirror($stored);
         if ($mirrored === null) {
             return new Refusal(
@@ -239,17 +241,24 @@ final readonly class BillingDays implements PersonReferenceHolder
             return $this->busy();
         }
         $newest = $this->newestRow($account);
-        if ($newest !== null && ($this->handedOverAlready($account, $stored) || $this->anotherRunning($account, $stored) || $newest->counted_from === $mirrored->countedFrom)) {
+        if ($newest === null) {
+            return $this->write($account, $mirrored->countedFrom, $stored->id);
+        }
+        if ($this->handedOverAlready($account, $stored)) {
             return new BillingDay($newest->counted_from);
         }
+        if ($newest->counted_from === $mirrored->countedFrom || $this->anotherRunning($account, $stored, $this->namedOn($account), $this->days->now())) {
+            return $this->write($account, $newest->counted_from, $stored->id);
+        }
 
-        return $this->write($account, $mirrored->countedFrom, $stored);
+        return $this->write($account, $mirrored->countedFrom, $stored->id);
     }
 
     /**
-     * A merge of two people who each pay for a membership billed here that has not ended, on accounts
-     * with different billing days, is refused: an admin first ends the membership made by mistake, as two
-     * people in different households are first taken out of one.
+     * A merge of two people who each pay for a membership that a row of their account names and that
+     * has not ended, on accounts charged on different days of the month, is refused: an admin first ends
+     * the membership made by mistake, as two people in different households are first taken out of one.
+     * Two days counted from different months on the same day of the month are one billing day.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -261,7 +270,8 @@ final readonly class BillingDays implements PersonReferenceHolder
         }
         $from = $this->sideOf($merge->from, $merge);
         $to = $this->sideOf($merge->to, $merge);
-        if ($from['running'] !== null && $to['running'] !== null && $from['day'] !== null && $to['day'] !== null && $from['day'] !== $to['day']) {
+        if ($from['running'] !== null && $to['running'] !== null && $from['day'] !== null && $to['day'] !== null
+            && (new BillingDay($from['day']))->dayOfMonth !== (new BillingDay($to['day']))->dayOfMonth) {
             return new Refusal(
                 RefusalCode::BillingDayConflict,
                 'Both records pay for a running membership, each on its own billing day. End the one made by mistake, then merge.',
@@ -275,9 +285,10 @@ final readonly class BillingDays implements PersonReferenceHolder
     /**
      * Move every billing day of the person merged to the person kept, each row through its audit path,
      * and where both had a day, restate the one the kept account keeps by a new row, whatever order the
-     * rows were written in: the day of the one of them that pays for a membership billed here that has
-     * not ended; where neither does, the day of the one whose membership was paid for last. Runs before
-     * the memberships part moves the people's memberships, its service provider being earlier by name.
+     * rows were written in: the day of the one of them that pays for a membership their rows name that
+     * has not ended; where neither does, the day of the one whose membership was paid for last. Runs
+     * before the memberships part moves the people's memberships, its service provider being earlier by
+     * name.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -304,7 +315,34 @@ final readonly class BillingDays implements PersonReferenceHolder
             $from['paid']['last'] !== null && ($to['paid']['last'] === null || $from['paid']['last'] > $to['paid']['last']) => $from,
             default => $to,
         };
-        $this->write(BillingAccount::person($merge->to->id), $kept['day'], $kept['running'] ?? $kept['paid']['membership']);
+        $membership = $kept['running'] ?? $kept['paid']['membership'];
+        $this->write(BillingAccount::person($merge->to->id), $kept['day'], $membership !== null ? $membership->id : $kept['dayFor']);
+    }
+
+    /**
+     * Name the membership of each row written before rows named one, where its account has exactly one
+     * membership billed here or handed over that it could be; a row of an account with several, or
+     * none, is left as it is. For the migration that names them, run as the system's doing.
+     *
+     * @return int How many rows were named.
+     */
+    public function nameEarlierRows(): int
+    {
+        if (! $this->present()) {
+            return 0;
+        }
+        $named = 0;
+        foreach (AccountBillingDay::query()->whereNull('membership_id')->orderBy('id')->get() as $row) {
+            $account = $row->household_id !== null ? BillingAccount::household($row->household_id) : BillingAccount::person((int) $row->person_id);
+            $candidates = array_values(array_filter($this->membershipsOn($account), static fn (Membership $membership): bool => ! $membership->isInChargeElsewhere()));
+            if (count($candidates) === 1) {
+                $row->membership_id = $candidates[0]->id;
+                $row->save();
+                $named++;
+            }
+        }
+
+        return $named;
     }
 
     /**
@@ -318,33 +356,36 @@ final readonly class BillingDays implements PersonReferenceHolder
     }
 
     /**
-     * What one side of a merge brings to the kept account: its day, a membership of its own account that
-     * is billed here and has not ended, and the last day its memberships were paid for. A membership is
-     * on the side's account when it covers no household and its payer is the person, or when a row of the
-     * side's names it and its payer is either of the two, since the memberships part may have moved it.
+     * What one side of a merge brings to the kept account: its day and the membership its newest row
+     * names, a membership its rows name that is billed here and has not ended now, and the last day those
+     * memberships were paid for. A membership is on the side's account when it covers no household and a
+     * row of the side names it, and its payer is the person or, since the memberships part may have moved
+     * it, the other of the two.
      *
      * @param  Person  $person  The person of that side.
      * @param  PersonMerge  $merge  The merge.
-     * @return array{day: ?string, running: ?Membership, paid: array{open: bool, last: ?string, membership: ?Membership}}
+     * @return array{day: ?string, dayFor: ?int, running: ?Membership, paid: array{open: bool, last: ?string, membership: ?Membership}}
      */
     private function sideOf(Person $person, PersonMerge $merge): array
     {
         $account = BillingAccount::person($person->id);
-        $named = AccountBillingDay::query()->where('person_id', $person->id)->whereNotNull('membership_id')->pluck('membership_id')->all();
-        $memberships = array_values(Membership::query()->whereNull('household_id')->where(static function (Builder $query) use ($person, $named, $merge): void {
-            $query->where('payer_person_id', $person->id)->orWhere(static function (Builder $query) use ($named, $merge): void {
-                $query->whereKey($named)->whereIn('payer_person_id', [$merge->from->id, $merge->to->id]);
-            });
-        })->orderBy('id')->get()->all());
+        $named = $this->namedOn($account);
+        $memberships = $named === [] ? [] : array_values(Membership::query()->whereNull('household_id')->whereKey($named)
+            ->whereIn('payer_person_id', [$merge->from->id, $merge->to->id])
+            ->where('billed_by', MembershipBiller::Here)->orderBy('id')->get()->all());
         $running = null;
-        foreach ($memberships as $membership) {
-            if ($this->isRunningHere($membership)) {
-                $running = $membership;
+        foreach ($this->standings->ownStandingsAt($memberships, $this->days->now()) as $id => $standing) {
+            if (in_array($standing, self::NOT_ENDED, true)) {
+                foreach ($memberships as $membership) {
+                    if ($membership->id === $id) {
+                        $running = $membership;
+                    }
+                }
             }
         }
         $newest = $this->newestRow($account);
 
-        return ['day' => $newest?->counted_from, 'running' => $running, 'paid' => $this->lastPaid($memberships)];
+        return ['day' => $newest?->counted_from, 'dayFor' => $newest?->membership_id, 'running' => $running, 'paid' => $this->lastPaid($memberships, null, null)];
     }
 
     /**
@@ -400,14 +441,17 @@ final readonly class BillingDays implements PersonReferenceHolder
     }
 
     /**
-     * Whether a row of the account names a membership.
+     * The row keys of the memberships the account's rows name.
      *
      * @param  BillingAccount  $account  The account.
-     * @param  Membership  $membership  The membership.
+     * @return list<int>
      */
-    private function namesOnAccount(BillingAccount $account, Membership $membership): bool
+    private function namedOn(BillingAccount $account): array
     {
-        return AccountBillingDay::query()->where($account->column(), $account->id)->where('membership_id', $membership->id)->exists();
+        /** @var list<int> $named */
+        $named = array_values(array_unique(array_map('intval', AccountBillingDay::query()->where($account->column(), $account->id)->whereNotNull('membership_id')->pluck('membership_id')->all())));
+
+        return $named;
     }
 
     /**
@@ -449,16 +493,19 @@ final readonly class BillingDays implements PersonReferenceHolder
     }
 
     /**
-     * Whether another membership on the account is billed here and has not ended, so the account's day
-     * stands for it.
+     * Whether another membership on the account that its rows name is billed here and had not ended at a
+     * moment, so the account's day stands for it.
      *
      * @param  BillingAccount  $account  The account.
      * @param  Membership  $membership  The membership the write is for.
+     * @param  list<int>  $named  The memberships the account's rows name.
+     * @param  \DateTimeImmutable  $at  The moment.
      */
-    private function anotherRunning(BillingAccount $account, Membership $membership): bool
+    private function anotherRunning(BillingAccount $account, Membership $membership, array $named, \DateTimeImmutable $at): bool
     {
-        foreach ($this->membershipsOn($account) as $other) {
-            if ($other->id !== $membership->id && $this->isRunningHere($other)) {
+        $others = array_values(array_filter($this->billedOn($account, $named), static fn (Membership $other): bool => $other->id !== $membership->id));
+        foreach ($this->standings->ownStandingsAt($others, $at) as $standing) {
+            if (in_array($standing, self::NOT_ENDED, true)) {
                 return true;
             }
         }
@@ -467,13 +514,15 @@ final readonly class BillingDays implements PersonReferenceHolder
     }
 
     /**
-     * Whether a membership is billed here and has not ended: good, in grace, paused or suspended now.
+     * The memberships on an account that its rows name and that are billed here.
      *
-     * @param  Membership  $membership  The membership.
+     * @param  BillingAccount  $account  The account.
+     * @param  list<int>  $named  The memberships the account's rows name.
+     * @return list<Membership>
      */
-    private function isRunningHere(Membership $membership): bool
+    private function billedOn(BillingAccount $account, array $named): array
     {
-        return $membership->billed_by === MembershipBiller::Here && in_array($this->standings->membershipAt($membership, $this->days->now()), self::RUNNING, true);
+        return array_values(array_filter($this->membershipsOn($account), static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here && in_array($membership->id, $named, true)));
     }
 
     /**
@@ -492,25 +541,35 @@ final readonly class BillingDays implements PersonReferenceHolder
     }
 
     /**
-     * The last day some memberships were paid for, each span read by its latest correction, and the
-     * membership of that day.
+     * The last day some memberships were paid for, each the memberships part's one answer
+     * ({@see MembershipFacts::paidThrough()}, which stops at a membership's end), and the membership of
+     * that day. The spans of one membership that start on a day are left out where both are given: a
+     * term being begun is not a day paid for before it.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @return array{open: bool, last: ?string, membership: ?Membership} `open` where a span has no last
-     *                                                                   day, so it is paid for still.
+     * @param  ?Membership  $leaveOutOf  The membership whose spans from the day are left out; null for none.
+     * @param  ?string  $fromDay  The first day of those spans, `Y-m-d`; null for none.
+     * @return array{open: bool, last: ?string, membership: ?Membership} `open` where one is paid for with
+     *                                                                   no last day, so it is paid for still.
      */
-    private function lastPaid(array $memberships): array
+    private function lastPaid(array $memberships, ?Membership $leaveOutOf, ?string $fromDay): array
     {
         $answer = ['open' => false, 'last' => null, 'membership' => null];
+        $facts = $this->standings->factsOf($memberships);
         foreach ($memberships as $membership) {
-            foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->orderBy('id')->get() as $period) {
-                $paidThrough = $this->memberships->paidThrough($period);
-                if ($paidThrough === null) {
-                    return ['open' => true, 'last' => null, 'membership' => $membership];
-                }
-                if ($answer['last'] === null || $paidThrough > $answer['last']) {
-                    $answer = ['open' => false, 'last' => $paidThrough, 'membership' => $membership];
-                }
+            $own = $facts[$membership->id];
+            if ($leaveOutOf !== null && $fromDay !== null && $membership->id === $leaveOutOf->id) {
+                $own = new MembershipFacts(array_values(array_filter($own->spans, static fn (PaidSpan $span): bool => $span->startsOn !== $fromDay)), $own->pauses, $own->grace, $own->endsOn, $own->canceledOn);
+            }
+            if ($own->spans === []) {
+                continue;
+            }
+            $paidThrough = $own->paidThrough();
+            if ($paidThrough === null) {
+                return ['open' => true, 'last' => null, 'membership' => $membership];
+            }
+            if ($answer['last'] === null || $paidThrough > $answer['last']) {
+                $answer = ['open' => false, 'last' => $paidThrough, 'membership' => $membership];
             }
         }
 
@@ -519,21 +578,23 @@ final readonly class BillingDays implements PersonReferenceHolder
 
     /**
      * Hold the person whose account a write is, where it is a person's, then read the membership again
-     * under a shared lock, so the account and the biller are decided from what is stored and a merge
-     * that committed meanwhile is seen.
+     * under a lock, so the account and the biller are decided from what is stored and a merge that
+     * committed meanwhile is seen. The person is held before the membership, the order a merge takes.
      *
      * @param  Membership  $membership  The membership as the caller has it.
+     * @param  bool  $forUpdate  Whether the membership's row is taken for update; under a shared lock otherwise.
      *
      * @throws RecordGone When the membership is not stored, or the person who pays was merged.
      */
-    private function held(Membership $membership): Membership
+    private function held(Membership $membership, bool $forUpdate): Membership
     {
         $stored = Membership::query()->whereKey($membership->id)->first() ?? throw new RecordGone('The membership is not stored.');
         if ($stored->household_id === null) {
             $this->people->hold(Person::query()->whereKey($stored->payer_person_id)->first() ?? throw new RecordGone('The person who pays is not stored.'));
         }
+        $query = Membership::query()->whereKey($membership->id);
 
-        return Membership::query()->whereKey($membership->id)->sharedLock()->first() ?? throw new RecordGone('The membership is not stored.');
+        return ($forUpdate ? $query->lockForUpdate() : $query->sharedLock())->first() ?? throw new RecordGone('The membership is not stored.');
     }
 
     /**
@@ -541,15 +602,15 @@ final readonly class BillingDays implements PersonReferenceHolder
      *
      * @param  BillingAccount  $account  The account.
      * @param  string  $day  The day it is counted from, `Y-m-d`.
-     * @param  ?Membership  $membership  The membership it is written for; null where no membership of a
-     *                                   merged account is known.
+     * @param  ?int  $membershipId  The row key of the membership it is written for; null where no
+     *                              membership of a merged account is known.
      */
-    private function write(BillingAccount $account, string $day, ?Membership $membership): BillingDay
+    private function write(BillingAccount $account, string $day, ?int $membershipId): BillingDay
     {
         $row = new AccountBillingDay([
             'person_id' => $account->household ? null : $account->id,
             'household_id' => $account->household ? $account->id : null,
-            'membership_id' => $membership?->id,
+            'membership_id' => $membershipId,
             'counted_from' => $day,
         ]);
         $row->save();

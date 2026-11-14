@@ -10,9 +10,10 @@ use App\Support\Memberships\Money;
  * A thing to bill as the price quote priced it (docs/design.md INT-10, PAY-70): the item, each adjustment
  * of a price rule with its reason, and each tax by name. The ledger raises an invoice only from these. Its
  * price before tax and its total are worked out from its parts and never stored. Every amount is in the
- * item's currency, and a line keeps one sign: its adjustments never take its price before tax past
- * nothing to the other side, so a rule caps its own discount at the price, and each tax has the sign of
- * the price it is on, so a credit line gives its tax back (D103, PAY-69).
+ * item's currency, and a line keeps one sign: the price before tax of an item at nothing or above is
+ * never below nothing, so a rule caps its own discount at the price and a free item takes no discount;
+ * that of a credit lies between the credit and nothing, so a rule never makes a credit larger; and each
+ * tax has the sign of the price it is on, so a credit line gives its tax back (D103, PAY-69).
  */
 final readonly class PricedLine
 {
@@ -21,9 +22,10 @@ final readonly class PricedLine
      * @param  list<PriceAdjustment>  $adjustments  What the price rules changed, in the order they ran.
      * @param  list<LineTax>  $taxes  The taxes on it, worked out after the adjustments.
      *
-     * @throws \InvalidArgumentException When an amount is in another currency, the price before tax has the
-     *                                   other sign from the item's, or a tax has the other sign from the
-     *                                   price before tax.
+     * @throws \InvalidArgumentException When an amount is in another currency, the price before tax is below
+     *                                   nothing for an item that is not, or outside the credit and nothing
+     *                                   for one that is, or a tax has the other sign from the price before
+     *                                   tax.
      */
     public function __construct(
         public DueItem $item,
@@ -38,8 +40,8 @@ final readonly class PricedLine
         }
         $listPrice = $item->amount->amount;
         $beforeTax = $this->beforeTax()->amount;
-        if (self::signsDiffer($listPrice, $beforeTax)) {
-            throw new \InvalidArgumentException("The adjustments take a line of {$listPrice} to {$beforeTax}, past nothing: a rule caps its adjustment at the price.");
+        if ($listPrice >= 0 ? $beforeTax < 0 : ($beforeTax < $listPrice || $beforeTax > 0)) {
+            throw new \InvalidArgumentException("The adjustments take a line of {$listPrice} to {$beforeTax}, outside the line's own side of nothing: a rule caps its adjustment at the price, and never enlarges a credit.");
         }
         foreach ($taxes as $tax) {
             if (self::signsDiffer($beforeTax, $tax->amount->amount) || ($beforeTax === 0 && $tax->amount->amount !== 0)) {

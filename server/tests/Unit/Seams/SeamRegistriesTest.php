@@ -7,6 +7,7 @@ namespace Tests\Unit\Seams;
 use App\Contracts\Billing\BilledThing;
 use App\Contracts\Billing\RenewalHold;
 use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\SignIn\SinglePurposeLinkKind;
 use App\Models\Memberships\Membership;
@@ -94,7 +95,7 @@ final class SeamRegistriesTest extends TestCase
         $membership = new Membership;
         $this->assertSame([], $holds->reasonsFor($membership, now()->toDateString()));
 
-        $holds->add('sampleHold', static fn (): RenewalHold => new class implements RenewalHold
+        $holds->add(RenewalHoldReason::LegacySubscription, static fn (): RenewalHold => new class implements RenewalHold
         {
             /**
              * Held on every day.
@@ -109,7 +110,7 @@ final class SeamRegistriesTest extends TestCase
             }
         });
 
-        $this->assertSame(['sampleHold'], $holds->names());
+        $this->assertSame([RenewalHoldReason::LegacySubscription], $holds->reasons());
         $this->assertSame(['A sample hold.'], $holds->reasonsFor($membership, now()->toDateString()));
     }
 
@@ -117,7 +118,7 @@ final class SeamRegistriesTest extends TestCase
     {
         $holds = new RenewalHolds;
         $made = 0;
-        $holds->add('sampleHold', static function () use (&$made): RenewalHold {
+        $holds->add(RenewalHoldReason::LegacySubscription, static function () use (&$made): RenewalHold {
             $made++;
 
             return new class implements RenewalHold
@@ -141,7 +142,7 @@ final class SeamRegistriesTest extends TestCase
         $this->assertSame(1, $made);
 
         $this->expectException(\LogicException::class);
-        $holds->add('sampleHold', static fn (): RenewalHold => throw new \LogicException('Never made.'));
+        $holds->add(RenewalHoldReason::LegacySubscription, static fn (): RenewalHold => throw new \LogicException('Never made.'));
     }
 
     public function test_a_link_works_only_for_a_record_its_kinds_owner_says_still_stands(): void

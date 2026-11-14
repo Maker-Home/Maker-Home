@@ -28,28 +28,44 @@ final class PaymentFields
     /**
      * Whether a text is the system's own id for something, as the provider keeps it as its reference, or
      * the key a call is made under: {@see REFERENCE_MIN_LENGTH} to {@see REFERENCE_MAX_LENGTH} letters,
-     * digits, dots, dashes, underscores and colons, and never digits alone. It is made from a row's random
-     * public id, which is twenty-two characters, so a row's key, a counter, is refused where the request
-     * is built and never reaches the payment company (SEC-10).
+     * digits, dots, dashes, underscores and colons, never digits alone, and holding no card number. It is
+     * made from a row's random public id, which is twenty-two characters, so a row's key, a counter, is
+     * refused where the request is built and never reaches the payment company (SEC-10).
      *
      * @param  string  $value  The text.
      */
     public static function isReference(string $value): bool
     {
         return preg_match('/^[A-Za-z0-9._:\-]{'.self::REFERENCE_MIN_LENGTH.','.self::REFERENCE_MAX_LENGTH.'}\z/', $value) === 1
-            && preg_match('/^\d+\z/', $value) !== 1;
+            && preg_match('/^\d+\z/', $value) !== 1 && ! PaymentCardDigits::otherText()->holds($value);
     }
 
     /**
-     * Whether a text can be a provider's own id for something, or a token it gave: 1 to
-     * {@see REFERENCE_MAX_LENGTH} printable characters with no space at either end, holding no card number.
+     * Whether a text can be a provider's own id for something that is not money it moved, or a token it
+     * gave: 1 to {@see REFERENCE_MAX_LENGTH} printable characters with no space at either end, holding no
+     * card number. A checkout's id, a saved customer's, a subscription's and a page's cursor are held so.
      *
      * @param  string  $value  The text.
      */
     public static function isProviderReference(string $value): bool
     {
+        return self::isProviderRecordId($value) && ! PaymentCardDigits::otherText()->holds($value);
+    }
+
+    /**
+     * Whether a text can be the id a payment company gave money it moved: a charge, a hold, a refund, a
+     * dispute, a payout or a payment taken outside this system. It is 1 to {@see REFERENCE_MAX_LENGTH}
+     * printable characters with no space at either end, and is not held to the card check: the company
+     * numbers what it did as it does, a numeric id in a card network's range included, and refusing one
+     * would make a charge that was taken nonsense on its call and on every read of it. What a payer
+     * enters, a token, a description and a detail stay held to it.
+     *
+     * @param  string  $value  The text.
+     */
+    public static function isProviderRecordId(string $value): bool
+    {
         return trim($value) === $value && $value !== '' && mb_strlen($value) <= self::REFERENCE_MAX_LENGTH
-            && preg_match('/[\x00-\x1F\x7F]/', $value) === 0 && ! PaymentCardDigits::holdsCardNumber($value);
+            && preg_match('/[\x00-\x1F\x7F]/', $value) === 0;
     }
 
     /**
@@ -61,7 +77,7 @@ final class PaymentFields
     public static function isWords(?string $value): bool
     {
         return $value === null || (trim($value) !== '' && mb_strlen($value) <= self::WORDS_MAX_LENGTH
-            && preg_match('/[\x00-\x1F\x7F]/', $value) === 0 && ! PaymentCardDigits::holdsCardNumber($value));
+            && preg_match('/[\x00-\x1F\x7F]/', $value) === 0 && ! PaymentCardDigits::otherText()->holds($value));
     }
 
     /**
@@ -93,7 +109,7 @@ final class PaymentFields
      */
     public static function isAmount(Money $money): bool
     {
-        return $money->amount >= 0 && preg_match('/^[A-Z]{3}$/', $money->currency) === 1;
+        return $money->amount >= 0 && preg_match('/^[A-Z]{3}\z/', $money->currency) === 1;
     }
 
     /**

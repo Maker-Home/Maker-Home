@@ -43,11 +43,11 @@ final class RecordOutsidePaymentRequest extends ApiRequest
      * The check the rules cannot state: a payment is received today or earlier.
      *
      * @param  MembershipDays  $days  Today, in the organization's time zone.
-     * @return list<\Closure(Validator): void>
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(MembershipDays $days): array
     {
-        return [function (Validator $validator) use ($days): void {
+        return ['receivedOn' => function (Validator $validator) use ($days): void {
             if ($validator->errors()->isEmpty() && (string) $this->input('receivedOn') > $days->today()) {
                 $validator->errors()->add('receivedOn', 'A payment is received today or earlier.');
             }

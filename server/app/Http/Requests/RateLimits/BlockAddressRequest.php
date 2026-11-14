@@ -55,25 +55,23 @@ final class BlockAddressRequest extends ApiRequest
      * The checks the rules cannot state.
      *
      * @param  ClockInterface  $clock  The time now.
-     * @return list<\Closure(Validator): void>
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail, in the order they are made.
      */
     public function after(ClockInterface $clock): array
     {
-        return [function (Validator $validator) use ($clock): void {
-            if ($validator->errors()->isNotEmpty()) {
-                return;
-            }
-            $range = IpRange::parse((string) $this->input('range'));
-            if ($range === null) {
-                $validator->errors()->add('range', 'This is not an address or a range in CIDR form.');
-
-                return;
-            }
-            $endsAt = $this->input('endsAt');
-            if (is_string($endsAt) && CarbonImmutable::parse($endsAt)->lessThanOrEqualTo($clock->now())) {
-                $validator->errors()->add('endsAt', 'A block ends later than now.');
-            }
-        }];
+        return [
+            'range' => function (Validator $validator): void {
+                if ($validator->errors()->isEmpty() && IpRange::parse((string) $this->input('range')) === null) {
+                    $validator->errors()->add('range', 'This is not an address or a range in CIDR form.');
+                }
+            },
+            'endsAt' => function (Validator $validator) use ($clock): void {
+                $endsAt = $this->input('endsAt');
+                if ($validator->errors()->isEmpty() && is_string($endsAt) && CarbonImmutable::parse($endsAt)->lessThanOrEqualTo($clock->now())) {
+                    $validator->errors()->add('endsAt', 'A block ends later than now.');
+                }
+            },
+        ];
     }
 
     /**

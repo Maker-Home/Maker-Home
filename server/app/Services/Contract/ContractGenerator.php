@@ -22,7 +22,9 @@ use Illuminate\Routing\Route;
  *
  * The order is fixed, so the same code always gives the same bytes: paths by their tag's place in the
  * frame and then by path, methods as GET, PUT, POST, PATCH, DELETE, and every component by name. Each
- * problem found on the way is gathered, and the generator stops with all of them at once.
+ * problem found on the way is gathered, and the generator stops with all of them at once. A path
+ * parameter is written into `components.parameters` under its own name, so one named like a shared
+ * parameter of the frame (`cursor`, `limit`) is a problem: it would replace the one every list refers to.
  */
 final readonly class ContractGenerator
 {
@@ -82,6 +84,9 @@ final readonly class ContractGenerator
                 $problems[] = "{$label}: the operation id {$operation['operationId']} is also {$ids[$operation['operationId']]}";
             }
             $ids[$operation['operationId']] = $label;
+            foreach (array_keys(array_intersect_key($operation['pathParameters'], ContractFrame::PARAMETERS)) as $shared) {
+                $problems[] = "{$label}: the path parameter {$shared} has the name of the shared parameter {$shared}, which every list refers to";
+            }
             $described[] = $operation;
         }
         $webhooks = [];
@@ -119,13 +124,11 @@ final readonly class ContractGenerator
                 'responses' => ['2XX' => ['description' => $webhook->answered]],
             ]];
         }
-        $catalogues = $this->catalogues->block();
-        foreach ($catalogues as $catalogue => $entries) {
-            foreach (is_array($entries) ? $entries : [] as $value => $entry) {
-                if (is_array($entry) && ($entry['meaning'] ?? null) === '') {
-                    $problems[] = "x-catalogues.{$catalogue}: the value {$value} has no doc comment on its case, which says what it means";
-                }
-            }
+        $catalogues = [];
+        try {
+            $catalogues = $this->catalogues->block();
+        } catch (ContractError $error) {
+            $problems = [...$problems, ...$error->problems];
         }
         if ($problems !== []) {
             throw new ContractError($problems);

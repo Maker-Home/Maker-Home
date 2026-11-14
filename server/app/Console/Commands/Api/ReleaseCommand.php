@@ -74,7 +74,11 @@ final class ReleaseCommand extends Command
 
             return self::FAILURE;
         }
-        file_put_contents($files->releasedPath(), $contract);
+        if (@file_put_contents($files->releasedPath(), $contract) !== strlen($contract)) {
+            $this->error('api/openapi.released.json cannot be written, and the contract was not released.');
+
+            return self::FAILURE;
+        }
         $this->info('Released the contract as api/openapi.released.json.');
         if (! $files->released()) {
             $this->line('This is the first release: set ContractFiles::RELEASED to true in the commit that adds the file.');

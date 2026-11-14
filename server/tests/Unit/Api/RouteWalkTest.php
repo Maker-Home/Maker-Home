@@ -28,10 +28,16 @@ use Tests\TestCase;
  * names whom the caller may not see as not found, whether it takes an `Idempotency-Key`,
  * and the refusal codes its own code can answer beyond the layer's. An operation added adds its row.
  *
- * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}
+ * A row says one more fact only where it holds, and one that leaves it out reads as the default written
+ * in {@see self::LEFT_OUT}: the answer status it declares beyond 200 and 204.
+ *
+ * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int}
  */
 final class RouteWalkTest extends TestCase
 {
+    /** What a row that leaves a fact out says of it. */
+    private const array LEFT_OUT = ['answerStatus' => null];
+
     /** The sign-in pages, each by its method and path (routes/signIn/pages.php and secondFactor.php). */
     private const array SIGN_IN_PAGES = [
         'GET signIn',
@@ -133,6 +139,50 @@ final class RouteWalkTest extends TestCase
         );
     }
 
+    public function test_the_tables_find_each_fact_that_differs_from_its_row(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $routes = $walk->load(base_path('routes/api'));
+        $changed = [
+            'permission' => ['system.roleView', '"system.globalAdmin"', '"system.roleView"'],
+            'rateLimitClass' => ['publicReading', '"admin"', '"publicReading"'],
+            'freshProof' => ['none', '"each"', '"none"'],
+            'scopes' => [['personalToken'], '["everything"]', '["personalToken"]'],
+            'ownRecords' => [true, 'false', 'true'],
+            'idempotencyKey' => [true, 'false', 'true'],
+            'refusals' => [['ownRoles'], '["ownRoles","roleAlreadyHeld","unknownReference"]', '["ownRoles"]'],
+            'namesPerson' => [false, 'true', 'false'],
+            'answerStatus' => [null, '201', 'null'],
+        ];
+        foreach ($changed as $fact => [$value, $declared, $said]) {
+            $tables = self::tables();
+            /** @var Row $row */
+            $row = [...$tables['giveRole'], $fact => $value];
+            $tables['giveRole'] = $row;
+
+            $this->assertSame(["giveRole: {$fact} is {$declared}, where its row says {$said}"], $this->differences($routes, $tables), $fact);
+        }
+    }
+
+    public function test_the_operations_the_application_serves_are_the_ones_the_walk_loads(): void
+    {
+        $operations = $this->app->make(OperationDeclarations::class);
+        $place = static fn (Route $route): string => $route->methods()[0].' '.$route->uri().' '.$route->getControllerClass();
+        $served = [];
+        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
+            /** @var Route $route */
+            if ($operations->isOperation($route)) {
+                $served[] = $place($route);
+            }
+        }
+        $walked = array_map($place, (new RouteWalk($this->app))->load(base_path('routes/api')));
+        sort($served);
+        sort($walked);
+
+        $this->assertNotSame([], $walked);
+        $this->assertSame($walked, $served, 'An operation registered anywhere but a route file has no row and is walked by nothing.');
+    }
+
     public function test_the_walk_finds_an_operation_declared_twice_a_missing_declaration_a_misnamed_controller_and_an_unresolved_parameter(): void
     {
         $walk = new RouteWalk($this->app);
@@ -143,6 +193,15 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('GET|HEAD api/v1/health: declares no fresh proof', $findings);
         $this->assertContains('GET|HEAD api/v1/unplanned/{unplannedId}: nothing resolves the path parameter unplannedId', $findings);
         $this->assertContains('GET|HEAD api/v1/health: names the controller Tests\\Support\\Api\\Operations\\ReadSampleStatus, which is not App\\Http\\Controllers\\Api\\<Tag>\\<OperationId>', $findings);
+    }
+
+    public function test_the_walk_finds_an_operation_that_takes_a_step_off_its_route(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('GET|HEAD api/v1/unguarded: takes the step '.CheckPermission::class.' off its route, where no operation leaves out a step of the layer', $findings);
     }
 
     public function test_every_route_on_the_server_is_one_the_plan_accounts_for(): void
@@ -197,8 +256,9 @@ final class RouteWalkTest extends TestCase
                 $differences[] = "{$id}: has its row in Declarations/{$row['table']}.php, where its tag's table is {$tag}.php";
             }
             foreach (self::facts($declared) as $fact => $value) {
-                if ($row[$fact] !== $value) {
-                    $differences[] = "{$id}: {$fact} is ".self::text($value).', where its row says '.self::text($row[$fact]);
+                $said = array_key_exists($fact, $row) ? $row[$fact] : self::LEFT_OUT[$fact] ?? null;
+                if ($said !== $value) {
+                    $differences[] = "{$id}: {$fact} is ".self::text($value).', where its row says '.self::text($said);
                 }
             }
         }
@@ -213,7 +273,7 @@ final class RouteWalkTest extends TestCase
      * What an operation declares, as its row writes it.
      *
      * @param  OperationDeclaration  $declared  The operation's declarations, read from its route.
-     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}
+     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int}
      */
     private static function facts(OperationDeclaration $declared): array
     {
@@ -231,6 +291,7 @@ final class RouteWalkTest extends TestCase
             'namesPerson' => $declared->namesPathPerson,
             'idempotencyKey' => $declared->takesIdempotencyKey,
             'refusals' => $refusals,
+            'answerStatus' => $declared->answerStatus,
         ];
     }
 
@@ -274,9 +335,9 @@ final class RouteWalkTest extends TestCase
     /**
      * A value as a difference shows it.
      *
-     * @param  array<mixed>|bool|string|null  $value  A row's value: text, a flag, a list of text, or null for none.
+     * @param  array<mixed>|bool|int|string|null  $value  A row's value: text, a flag, a status, a list of text, or null for none.
      */
-    private static function text(array|bool|string|null $value): string
+    private static function text(array|bool|int|string|null $value): string
     {
         return (string) json_encode($value, JSON_UNESCAPED_SLASHES);
     }

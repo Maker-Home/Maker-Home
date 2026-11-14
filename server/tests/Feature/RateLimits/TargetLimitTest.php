@@ -6,10 +6,13 @@ namespace Tests\Feature\RateLimits;
 
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\RateLimits\SourceLimiter;
+use App\Services\SignInPages\AddressFingerprints;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
@@ -22,7 +25,8 @@ use Tests\Support\StaticSettings;
 /**
  * The limit by target (docs/design.md SEC-7): a caller who moves from address to address is still
  * refused once the target they aim at is over its number, the refusal is counted against the target,
- * and the address that was refused is not counted for it.
+ * and the address that was refused is not counted for it. An address a member typed has one count for
+ * every class that mails it (SEC-14).
  */
 final class TargetLimitTest extends RateLimitsTestCase
 {
@@ -63,6 +67,41 @@ final class TargetLimitTest extends RateLimitsTestCase
 
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 1);
         $this->assertInstanceOf(Unlimited::class, $limiter->limit(RateLimitClass::SignIn, $this->requestFrom($fresh)), 'The refused address was not counted.');
+    }
+
+    public function test_every_class_that_mails_one_typed_address_adds_to_one_count(): void
+    {
+        $this->settings->set(RateLimitSettings::TYPED_ADDRESS_PER_TARGET, 2);
+        $fingerprints = $this->app->make(AddressFingerprints::class);
+        $address = 'typed'.$this->ids->next()->value.'@example.org';
+        $limiter = $this->app->make(SourceLimiter::class);
+        $member = new Caller(CredentialKind::Token, $this->ids->next(), $this->ids->next(), [TokenScope::Everything]);
+        $admin = new Caller(CredentialKind::Token, $this->ids->next(), $this->ids->next(), [TokenScope::Everything]);
+
+        $first = $limiter->limit(RateLimitClass::SignedInMember, $this->requestBy($member, RateLimitTarget::typedAddress($address, $fingerprints)));
+        $second = $limiter->limit(RateLimitClass::Admin, $this->requestBy($admin, RateLimitTarget::typedAddress(strtoupper($address), $fingerprints)));
+        $third = $limiter->limit(RateLimitClass::SignedInMember, $this->requestBy($member, RateLimitTarget::typedAddress($address, $fingerprints)));
+
+        $this->assertInstanceOf(Unlimited::class, $first);
+        $this->assertInstanceOf(Unlimited::class, $second);
+        $this->assertInstanceOf(RefusalResponse::class, $third, 'The member\'s second message is the address\'s third: the admin\'s counted too.');
+        $this->assertSame(RefusalCode::OverLimit, $third->refusal->code);
+    }
+
+    /**
+     * A call by a person's token from an address of the test's own, aimed at a target.
+     *
+     * @param  Caller  $caller  The caller.
+     * @param  RateLimitTarget  $target  The target.
+     */
+    private function requestBy(Caller $caller, RateLimitTarget $target): Request
+    {
+        $request = Request::create('/api/v1/anything', 'POST');
+        (new AddressFacts($this->ownAddress()))->keepOn($request);
+        $caller->keepOn($request);
+        $target->keepOn($request);
+
+        return $request;
     }
 
     /**

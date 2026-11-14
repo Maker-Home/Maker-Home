@@ -9,11 +9,12 @@ use Tests\Unit\Api\RouteWalkTest;
 /**
  * What each operation of the tag `roles` declares, written by hand: the table the route walk holds
  * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
- * and a declaration changed on a route is changed here too, on purpose.
+ * and a declaration changed on a route is changed here too, on purpose. A row says the answer status it
+ * declares only where it declares one.
  */
 final class Roles
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int}> */
     public const array OPERATIONS = [
         'changeGivenRole' => [
             'permission' => 'system.globalAdmin',
@@ -44,6 +45,7 @@ final class Roles
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
+            'answerStatus' => 201,
         ],
         'endGivenRole' => [
             'permission' => 'system.globalAdmin',
@@ -64,6 +66,7 @@ final class Roles
             'namesPerson' => true,
             'idempotencyKey' => false,
             'refusals' => ['ownRoles', 'roleAlreadyHeld', 'unknownReference'],
+            'answerStatus' => 201,
         ],
         'listGivenRoles' => [
             'permission' => 'system.role.view',

@@ -24,8 +24,9 @@ use Illuminate\Routing\Router;
  * Nothing is written unless both the contract and the client were built: each thing the code does not
  * declare, or that the client cannot carry, is printed, and the command fails. Each file is written
  * under a name of its own beside its place, and only once every one is written are they renamed into
- * place, so a file that cannot be written leaves every file as it was. It takes no option: the test that the committed files are what this
- * command writes is the check that writes nothing.
+ * place, so a file that cannot be written leaves every file as it was. A rename that fails after others
+ * succeeded is said, with each file in place and each not, and the command fails. It takes no option:
+ * the test that the committed files are what this command writes is the check that writes nothing.
  *
  *     mh api generate
  */
@@ -66,8 +67,15 @@ final class GenerateCommand extends Command
         if (is_string($staged)) {
             return $this->nothingWritten('The files cannot be written, and nothing was:', [$staged]);
         }
-        foreach ($staged as $temporary => $path) {
-            rename($temporary, $path);
+        $unplaced = $this->place($staged);
+        if ($unplaced !== []) {
+            $this->error('Not every file could be put in place:');
+            foreach ($staged as $path) {
+                $this->line(in_array($path, $unplaced, true) ? "  Not in place: {$path}" : "  In place: {$path}");
+            }
+            $this->line('  Run mh api generate again once the files that are not in place can be written.');
+
+            return self::FAILURE;
         }
         foreach (glob($folder.'/*.php') ?: [] as $existing) {
             if (! isset($clientFiles[basename($existing)])) {
@@ -78,6 +86,25 @@ final class GenerateCommand extends Command
         $this->info("Wrote api/openapi.json and the client's {$written} files under referenceFrontend/app/ApiClient.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Rename each written file into its place, and take away the temporary file of each that cannot be.
+     *
+     * @param  array<string, string>  $staged  Each temporary path to the path it becomes.
+     * @return list<string> The paths not put in place; none when every one was.
+     */
+    private function place(array $staged): array
+    {
+        $unplaced = [];
+        foreach ($staged as $temporary => $path) {
+            if (! @rename($temporary, $path)) {
+                $unplaced[] = $path;
+                @unlink($temporary);
+            }
+        }
+
+        return $unplaced;
     }
 
     /**

@@ -6,28 +6,49 @@ namespace App\Support\Integrations;
 
 /**
  * The check that keeps card numbers out of the payment contract (docs/design.md PAY-1): no value a
- * payment provider answers or is handed holds what could be a card's number, wherever it sits in a text
- * and whatever breaks it up.
+ * payment provider answers or is handed holds what could be a card's number. It reads two kinds of text
+ * in two ways, and every caller names which.
  *
  * A text is read in stretches, each ended by a letter. Within a stretch every mark that is not a digit
- * is a separator and is dropped (a space of any kind, a dash, a dot, a slash, an underscore, a tab), and
- * a digit of any script, such as a full-width one, is read as its value. The digits run on across the
- * separators, and every window of 13 to 19 of them that begins where a group of digits begins and ends
- * where one ends is tried: so a number with its expiry after it, or beside an order's number, is found.
- * A group that starts against a letter is part of an id and begins no window.
+ * is a separator (a space of any kind, a dash, a dot, a slash, an underscore, a tab), and a digit of any
+ * script, such as a full-width one, is read as its value, so a stretch is a row of groups of digits.
+ * Several groups count as one number only in a card's own grouping: four groups of four, that with a
+ * group of three after it, four, six and five, four, six and four, or single digits. Otherwise each group
+ * is judged alone, so an invoice number beside a date, a code beside a time and two numeric values side
+ * by side are never a card's number.
  *
- * A window is a card's number when it passes the Luhn check and its first digits and its length are
+ * {@see payerEntry()} reads strictly what came from a payer's browser on its way to a provider: a group
+ * may begin a number against a letter, so a number after a word or inside track data is found, and a
+ * group longer than a card's number is tried by its first and its last 12 to 19 digits, so a number with
+ * its security code run on, or a digit put before it, is found too. {@see otherText()} reads anything
+ * else (a provider's own ids and tokens, a description, a detail, a setting): a group that starts
+ * against a letter is part of an id and begins no number, and a group is tried whole.
+ *
+ * A number is a card's number when it passes the Luhn check and its first digits and its length are
  * those of a card network ({@see NETWORKS}), so an ordinary numeric id or a timestamp is not refused one
  * time in ten: a millisecond timestamp, and an id beginning 0, 1 or 7, are never a card's number. What it
  * finds is never written anywhere: a caller refuses the value and says only that it held one.
  */
-final class PaymentCardDigits
+final readonly class PaymentCardDigits
 {
     /** The fewest digits a card's number has. */
-    private const int FEWEST = 13;
+    private const int FEWEST = 12;
 
     /** The most digits a card's number has. */
     private const int MOST = 19;
+
+    /**
+     * The groupings in which a card's number is written in several groups, each the lengths of its
+     * groups in order. Single digits, one group to a digit, are a grouping too, and are not listed.
+     *
+     * @var list<list<int>>
+     */
+    private const array GROUPINGS = [
+        [4, 4, 4, 4],
+        [4, 4, 4, 4, 3],
+        [4, 6, 5],
+        [4, 6, 4],
+    ];
 
     /**
      * The card networks' first digits and lengths: each row is the lowest and the highest first digits of
@@ -39,6 +60,8 @@ final class PaymentCardDigits
         ['4', '4', 13, 19],
         ['5', '5', 13, 19],
         ['6', '6', 13, 19],
+        ['50', '50', 12, 12],
+        ['56', '69', 12, 12],
         ['2200', '2204', 16, 19],
         ['2221', '2720', 16, 16],
         ['300', '305', 14, 19],
@@ -53,17 +76,39 @@ final class PaymentCardDigits
     ];
 
     /**
-     * Whether a text holds what could be a card's number.
+     * @param  bool  $strict  Whether it reads a payer's entry: a group may begin against a letter, and a long group is tried by its ends.
+     */
+    private function __construct(private bool $strict) {}
+
+    /**
+     * The strict reading, of a payer's entry: anything that came from a payer's browser on its way to a
+     * provider.
+     */
+    public static function payerEntry(): self
+    {
+        return new self(true);
+    }
+
+    /**
+     * The reading of any other text: a provider's own ids and tokens, a description, a detail, a setting.
+     */
+    public static function otherText(): self
+    {
+        return new self(false);
+    }
+
+    /**
+     * Whether a text holds what could be a card's number, in this reading.
      *
      * @param  string  $text  The text.
      */
-    public static function holdsCardNumber(string $text): bool
+    public function holds(string $text): bool
     {
         if (preg_match('/\d/', $text) !== 1 && preg_match('/\p{Nd}/u', $text) !== 1) {
             return false;
         }
         foreach (self::stretches($text) as $groups) {
-            if (self::stretchHoldsCardNumber($groups)) {
+            if ($this->stretchHolds($groups)) {
                 return true;
             }
         }
@@ -72,15 +117,15 @@ final class PaymentCardDigits
     }
 
     /**
-     * Whether a payer's entry or a checkout's settings hold what could be a card's number: each key and
-     * each value alone, and every value at any depth joined in order, so a number split over the items of
-     * a list or over two keys is found. An entry holds text, whole numbers, yes or no, nothing, and lists
-     * and maps of them; anything else (a number with a fraction, an object) cannot be read as text, and
-     * counts as holding one.
+     * Whether a structure holds what could be a card's number, in this reading: each key and each value
+     * alone, and every value at any depth joined in order, so a number split over the items of a list or
+     * over two keys is found. A structure of a payer's entry or a checkout's settings holds text, whole
+     * numbers, yes or no, nothing, and lists and maps of them; anything else (a number with a fraction,
+     * an object) cannot be read as text, and counts as holding one.
      *
      * @param  array<array-key, mixed>  $values  The structure.
      */
-    public static function anyHoldsCardNumber(array $values): bool
+    public function anyHolds(array $values): bool
     {
         $keys = [];
         $texts = [];
@@ -88,12 +133,12 @@ final class PaymentCardDigits
             return true;
         }
         foreach ($keys as $key) {
-            if (self::holdsCardNumber($key)) {
+            if ($this->holds($key)) {
                 return true;
             }
         }
 
-        return self::holdsCardNumber(implode(' ', $texts));
+        return $this->holds(implode(' ', $texts));
     }
 
     /**
@@ -140,7 +185,7 @@ final class PaymentCardDigits
 
     /**
      * The stretches of a text, each a list of its groups of digits as ASCII digits, with whether each
-     * group may begin a window: one that starts against a letter may not.
+     * group starts against a letter.
      *
      * @param  string  $text  The text.
      * @return list<list<array{0: string, 1: bool}>>
@@ -152,13 +197,13 @@ final class PaymentCardDigits
         $stretches = [];
         $groups = [];
         $digits = '';
-        $startsFree = true;
+        $againstLetter = false;
         $previousLetter = false;
         foreach ($characters as $character) {
             $digit = self::digitOf($character, $unicode);
             if ($digit !== null) {
                 if ($digits === '') {
-                    $startsFree = ! $previousLetter;
+                    $againstLetter = $previousLetter;
                 }
                 $digits .= $digit;
                 $previousLetter = false;
@@ -166,7 +211,7 @@ final class PaymentCardDigits
                 continue;
             }
             if ($digits !== '') {
-                $groups[] = [$digits, $startsFree];
+                $groups[] = [$digits, $againstLetter];
                 $digits = '';
             }
             $previousLetter = $unicode ? preg_match('/^\p{L}$/u', $character) === 1 : ctype_alpha($character);
@@ -176,7 +221,7 @@ final class PaymentCardDigits
             }
         }
         if ($digits !== '') {
-            $groups[] = [$digits, $startsFree];
+            $groups[] = [$digits, $againstLetter];
         }
         if ($groups !== []) {
             $stretches[] = $groups;
@@ -186,27 +231,69 @@ final class PaymentCardDigits
     }
 
     /**
-     * Whether a stretch's digits hold a card's number in a window that begins where a group begins and
-     * ends where a group ends.
+     * Whether a stretch's groups hold a card's number: one group alone, or several in a card's own
+     * grouping, beginning at a group this reading lets begin one.
      *
      * @param  list<array{0: string, 1: bool}>  $groups  The stretch's groups.
      */
-    private static function stretchHoldsCardNumber(array $groups): bool
+    private function stretchHolds(array $groups): bool
     {
-        foreach ($groups as $first => [, $mayBegin]) {
-            if (! $mayBegin) {
+        foreach ($groups as $first => [$digits, $againstLetter]) {
+            if ($againstLetter && ! $this->strict) {
                 continue;
             }
-            $window = '';
-            for ($last = $first; $last < count($groups) && strlen($window) < self::MOST; $last++) {
+            if ($this->groupHolds($digits)) {
+                return true;
+            }
+            $window = $digits;
+            $lengths = [strlen($digits)];
+            for ($last = $first + 1; $last < count($groups) && strlen($window) < self::MOST; $last++) {
                 $window .= $groups[$last][0];
-                if (strlen($window) >= self::FEWEST && strlen($window) <= self::MOST && self::isCardNumber($window)) {
+                $lengths[] = strlen($groups[$last][0]);
+                if (self::isGrouping($lengths) && self::isCardNumber($window)) {
                     return true;
                 }
             }
         }
 
         return false;
+    }
+
+    /**
+     * Whether one group of digits alone holds a card's number: the whole of it, and in the strict
+     * reading its first and its last 12 to 19 digits too.
+     *
+     * @param  string  $digits  The group.
+     */
+    private function groupHolds(string $digits): bool
+    {
+        if (self::isCardNumber($digits)) {
+            return true;
+        }
+        if (! $this->strict || strlen($digits) <= self::FEWEST) {
+            return false;
+        }
+        for ($length = self::FEWEST; $length <= min(self::MOST, strlen($digits) - 1); $length++) {
+            if (self::isCardNumber(substr($digits, 0, $length)) || self::isCardNumber(substr($digits, -$length))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the lengths of several groups, in order, are a card's own grouping.
+     *
+     * @param  list<int>  $lengths  The lengths.
+     */
+    private static function isGrouping(array $lengths): bool
+    {
+        if (count($lengths) >= self::FEWEST && array_unique($lengths) === [1]) {
+            return true;
+        }
+
+        return in_array($lengths, self::GROUPINGS, true);
     }
 
     /**

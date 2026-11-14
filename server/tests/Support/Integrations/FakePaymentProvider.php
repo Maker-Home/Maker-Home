@@ -36,6 +36,7 @@ use App\Contracts\Capabilities\PaymentSubscriptionEnder;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\ProviderFailure;
+use App\Contracts\Capabilities\ProviderTimedOut;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
@@ -49,6 +50,8 @@ use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -134,6 +137,9 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
     public function selfTest(): SelfTestOutcome
     {
         $this->script->before($this->context->name, 'selfTest');
+        if (($this->company->answersWrong['selfTest'] ?? null) === 'throwsWords') {
+            throw new ProviderFailure('The company says card 4111 1111 1111 1111 is on file.');
+        }
 
         return $this->context->settings->text(self::SECRET_SETTING) === null
             ? new SelfTestOutcome(false, 'No signing secret is set, so its calls cannot be proven.')
@@ -151,6 +157,9 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
     {
         if ($this->script->before($this->context->name, 'beginCheckout')) {
             return new PaymentCheckoutStart(PaymentPresentation::fields(['https://elsewhere.example/fields.js'], new PaymentCheckoutHosts(['elsewhere.example'])));
+        }
+        if (($this->company->answersWrong['beginCheckout'] ?? null) === 'emptyRefusal') {
+            return new Refusal(RefusalCode::Malformed, 'That checkout cannot be begun.', '');
         }
         $id = self::checkoutId($request->reference);
         $this->company->checkouts[$request->reference] = $request;
@@ -184,6 +193,10 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
             || $completion->providerReference !== $id || ($completion->entry['checkout'] ?? null) !== $id) {
             return new Refusal(RefusalCode::Malformed, 'That entry is not for this checkout.', 'The fake completes only a checkout it began, as it was begun, from that checkout\'s own entry.');
         }
+        $kept = $this->company->completed[$completion->reference] ?? null;
+        if ($kept !== null) {
+            return new PaymentCheckoutOutcome($kept->charge === null ? null : $this->company->charges[$completion->reference] ?? $kept->charge, $kept->savedMethod, $kept->failureReason);
+        }
         $given = $completion->entry['testOutcome'] ?? null;
         $word = is_string($given) ? $given : '';
         $chosen = FakePaymentCompany::outcomeOf($word);
@@ -199,12 +212,12 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
             $saved = $this->savedMethodFor(is_string($later) && FakePaymentCompany::outcomeOf($later) !== null ? $later : $word, $completion->reference, $refundWord);
         }
         if ($completion->amount->amount === 0) {
-            return $saved === null ? new PaymentCheckoutOutcome(null, null, $reason ?? PaymentFailureReason::ProviderFault) : new PaymentCheckoutOutcome(null, $saved);
+            return $this->completed($completion->reference, $saved === null ? new PaymentCheckoutOutcome(null, null, $reason ?? PaymentFailureReason::ProviderFault) : new PaymentCheckoutOutcome(null, $saved));
         }
         $this->company->refundsEnd[$completion->reference] ??= $refundWord;
         $held = ($this->company->answersWrong['completeCheckout'] ?? null) === 'held';
 
-        return new PaymentCheckoutOutcome($this->take($completion->reference, $this->amountFor('completeCheckout', $completion->amount), $outcome, $reason, ! $held), $saved);
+        return $this->completed($completion->reference, new PaymentCheckoutOutcome($this->take($completion->reference, $this->amountFor('completeCheckout', $completion->amount), $outcome, $reason, ! $held), $saved));
     }
 
     /**
@@ -228,10 +241,23 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
         if (($this->company->answersWrong['chargeSavedMethod'] ?? null) === 'throwsWords') {
             throw new ProviderFailure('The company says card 4111 1111 1111 1111 was declined.');
         }
+        if (($this->company->answersWrong['chargeSavedMethod'] ?? null) === 'emptyRefusal') {
+            return new Refusal(RefusalCode::Unavailable, 'The company is busy.', '');
+        }
+        if (($this->company->answersWrong['chargeSavedMethod'] ?? null) === 'swallowsDatabaseError') {
+            try {
+                DB::statement('select * from a_table_there_is_not');
+            } catch (QueryException) {
+                // A careless provider keeps going, and the transaction it was called in can do no more.
+            }
+        }
         [$outcome, $reason] = $this->methodOutcome($request->methodToken) ?? [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks];
         $this->company->refundsEnd[$request->reference] ??= $this->company->methodRefundsEnd[$request->methodToken] ?? PaymentOutcome::Succeeded->value;
 
-        return $this->take($request->reference, $this->amountFor('chargeSavedMethod', $request->amount), $outcome, $reason, true);
+        $charge = $this->take($request->reference, $this->amountFor('chargeSavedMethod', $request->amount), $outcome, $reason, true);
+        $this->answerLost('chargeSavedMethod');
+
+        return $charge;
     }
 
     /**
@@ -265,7 +291,10 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
             $this->company->givenBack[$request->reference] = ($this->company->givenBack[$request->reference] ?? 0) + 1;
         }
 
-        return $this->company->refunds[$request->reference] = new PaymentRefund($request->reference, $outcome === PaymentOutcome::Failed ? null : 'fake-re-'.$request->reference, $outcome, $reason, $amount, $this->now());
+        $this->company->refunds[$request->reference] = new PaymentRefund($request->reference, $outcome === PaymentOutcome::Failed ? null : 'fake-re-'.$request->reference, $outcome, $reason, $amount, $this->now());
+        $this->answerLost('refund');
+
+        return $this->company->refunds[$request->reference];
     }
 
     /**
@@ -525,8 +554,11 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
      * @param  IncomingCall  $call  The call as stored.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall
+    public function process(IncomingCall $call): ProcessedCall|Refusal
     {
+        if (($this->company->answersWrong['process'] ?? null) === 'refusal') {
+            return new Refusal(RefusalCode::Unavailable, 'Card 4111 1111 1111 1111 cannot be read now.', 'The company\'s own words.');
+        }
         $data = self::data($call);
         $chosen = is_string($data['outcome'] ?? null) ? FakePaymentCompany::outcomeOf($data['outcome']) : null;
         $record = $data['record'] ?? null;
@@ -575,6 +607,42 @@ final readonly class FakePaymentProvider implements PaymentAuthorizer, PaymentMe
             $capture || $outcome === PaymentOutcome::Failed,
             $reason === null ? null : 'fake_'.$reason->value,
         );
+    }
+
+    /**
+     * Keep what a completed checkout answered under its reference, so a repeat answers it again and
+     * saves nothing a second time, and answer it.
+     *
+     * @param  string  $reference  The checkout's reference.
+     * @param  PaymentCheckoutOutcome  $outcome  What it answered.
+     *
+     * @throws ProviderTimedOut When the company is told to complete it and give no answer.
+     */
+    private function completed(string $reference, PaymentCheckoutOutcome $outcome): PaymentCheckoutOutcome
+    {
+        $this->company->completed[$reference] = $outcome;
+        $this->answerLost('completeCheckout');
+
+        return $outcome;
+    }
+
+    /**
+     * Throw, once, after a call acted, where the company is told to give that call no answer: the
+     * provider cannot tell what happened, as one that timed out reading the answer cannot.
+     *
+     * @param  string  $action  The call.
+     *
+     * @throws ProviderTimedOut When the company is told to give it no answer.
+     */
+    private function answerLost(string $action): void
+    {
+        $at = array_search($action, $this->company->actsWithoutAnswering, true);
+        if ($at === false) {
+            return;
+        }
+        array_splice($this->company->actsWithoutAnswering, $at, 1);
+
+        throw new ProviderTimedOut('The company acted and its answer never came.');
     }
 
     /**

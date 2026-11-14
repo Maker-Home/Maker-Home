@@ -30,7 +30,7 @@ final readonly class PaymentCaptureRequest
         public Money $amount,
         public Money $held,
     ) {
-        if (! PaymentFields::isReference($reference) || ! PaymentFields::isReference($idempotencyKey) || ! PaymentFields::isProviderReference($providerReference)) {
+        if (! PaymentFields::isReference($reference) || ! PaymentFields::isReference($idempotencyKey) || ! PaymentFields::isProviderRecordId($providerReference)) {
             throw new \InvalidArgumentException('A capture names its reference, its key and the provider\'s id for the hold.');
         }
         if (! PaymentFields::isAmount($amount) || $amount->amount === 0 || $amount->currency !== $held->currency || $amount->amount > $held->amount) {

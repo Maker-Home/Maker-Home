@@ -40,11 +40,11 @@ final class AddTaxRateRequest extends ApiRequest
      * on the same day is the tax table's to answer.
      *
      * @param  MembershipDays  $days  Today, in the organization's days.
-     * @return list<\Closure(Validator): void>
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(MembershipDays $days): array
     {
-        return [function (Validator $validator) use ($days): void {
+        return ['startsOn' => function (Validator $validator) use ($days): void {
             $startsOn = $this->input('startsOn');
             if ($validator->errors()->isEmpty() && is_string($startsOn) && $startsOn < $days->today()) {
                 $validator->errors()->add('startsOn', 'A rate starts today or later: a price already worked out never changes.');

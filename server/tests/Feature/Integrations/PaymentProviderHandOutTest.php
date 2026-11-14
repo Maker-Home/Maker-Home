@@ -35,6 +35,7 @@ use App\Enums\Integrations\ProviderState;
 use App\Enums\Integrations\ProviderWork;
 use App\Enums\Integrations\SubscriptionReportKind;
 use App\Services\Integrations\GuardedPaymentProvider;
+use App\Services\Integrations\PaymentProviderWords;
 use App\Services\Integrations\ProviderLog;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Integrations\InstalledProvider;
@@ -220,7 +221,9 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
         unset($this->company->answersWrong['chargeSavedMethod']);
         $own = $payments->refund(new PaymentRefundRequest($this->reference('refund-of-none'), $this->reference('key-refund-of-none'), $this->reference('no-such-charge'), 'fake-ch-none', new Money(100, 'USD'), new Money(100, 'USD')));
 
-        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $refused, 'A refusal in words that hold a card number is nonsense.');
+        $this->assertInstanceOf(Refusal::class, $refused, 'A refusal given in time says nothing was done, whatever its words.');
+        $this->assertSame(RefusalCode::Malformed, $refused->code, 'It keeps its code.');
+        $this->assertStringNotContainsString('4111', $refused->message.$refused->devMessage, 'Its words are replaced by fixed ones.');
         $this->assertInstanceOf(PaymentOutcomeUnknown::class, $thrown);
         $summaries = DB::table('provider_faults')->where('provider_id', $provider->recordId)->orderBy('id')->pluck('summary')->all();
         $this->assertCount(2, $summaries);
@@ -230,6 +233,114 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
         $this->assertSame(DB::table('provider_faults')->where('provider_id', $provider->recordId)->orderBy('id')->pluck('kind')->all(), ['nonsense', 'threw']);
         $this->assertInstanceOf(Refusal::class, $own, 'A provider\'s own plain refusal passes through as itself.');
         $this->assertSame(RefusalCode::NotFound, $own->code);
+    }
+
+    public function test_a_refusal_with_no_words_for_a_developer_keeps_its_code_on_a_call_that_acts_and_on_beginning_a_checkout(): void
+    {
+        $name = $this->placePayments();
+        $provider = $this->enable($name);
+        $payments = $this->handed($provider);
+        $token = $this->savedToken($payments);
+        $this->company->answersWrong['chargeSavedMethod'] = 'emptyRefusal';
+        $this->company->answersWrong['beginCheckout'] = 'emptyRefusal';
+
+        $charged = $payments->chargeSavedMethod($this->chargeRequest('empty-refusal', $token));
+        $begun = $payments->beginCheckout($this->checkout($this->reference('empty-begin'), 900));
+
+        $this->assertInstanceOf(Refusal::class, $charged, 'The provider said nothing was done, in time: that is a refusal, not an outcome not known.');
+        $this->assertSame(RefusalCode::Unavailable, $charged->code);
+        $this->assertInstanceOf(Refusal::class, $begun);
+        $this->assertSame(RefusalCode::Malformed, $begun->code, 'Beginning keeps the provider\'s own code, never the core\'s unavailable.');
+        $this->assertNotSame('', $begun->devMessage);
+        $this->assertSame(['nonsense', 'nonsense'], DB::table('provider_faults')->where('provider_id', $provider->recordId)->orderBy('id')->pluck('kind')->all(), 'Each refusal whose words were held back is a fault.');
+        $this->assertSame([], $this->company->taken, 'Nothing was charged.');
+    }
+
+    public function test_a_throw_from_the_guard_itself_after_the_provider_was_asked_is_an_outcome_unknown(): void
+    {
+        $name = $this->placePayments();
+        $provider = $this->enable($name);
+        $payments = $this->handed($provider);
+        $token = $this->savedToken($payments);
+        $this->company->answersWrong['chargeSavedMethod'] = 'swallowsDatabaseError';
+        $this->script->misbehave($name, 'chargeSavedMethod', 'slow');
+
+        $request = $this->chargeRequest('guard-throws', $token);
+        DB::beginTransaction();
+        try {
+            $answer = $payments->chargeSavedMethod($request);
+        } finally {
+            DB::rollBack();
+        }
+
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $answer, 'The late answer\'s fault could not be written, and the company may have acted.');
+        $this->assertSame('paymentProvider.chargeSavedMethod', $answer->action);
+        $this->assertArrayHasKey($request->reference, $this->company->taken);
+    }
+
+    public function test_a_reference_or_a_token_not_of_its_shape_is_refused_before_the_provider_is_asked(): void
+    {
+        $name = $this->placePayments();
+        $provider = $this->enable($name);
+        $payments = $this->handed($provider);
+        $before = $this->company->taken;
+
+        $answers = [
+            'a counter read' => $payments->readCharge('17'),
+            'a card number read' => $payments->readCharge('4111-1111-1111-1111'),
+            'a card number charged as a token' => $payments->chargeSavedMethod(new PaymentChargeRequest($this->reference('card-token'), $this->reference('key-card-token'), '4111111111111111', new Money(900, 'USD'), 'Dues')),
+            'a card number removed as a token' => $payments->removeMethod('4111111111111111'),
+            'a counter let go' => $payments->release('17', 'fake-hold-1'),
+        ];
+
+        foreach ($answers as $what => $answer) {
+            $this->assertInstanceOf(Refusal::class, $answer, $what);
+            $this->assertSame(RefusalCode::Malformed, $answer->code, $what);
+        }
+        $this->assertSame($before, $this->company->taken);
+        $this->assertSame(0, DB::table('provider_faults')->where('provider_id', $provider->recordId)->count(), 'A refusal before asking records no fault.');
+    }
+
+    public function test_the_read_that_settles_an_outcome_not_known_is_held_to_what_was_asked(): void
+    {
+        $name = $this->placePayments();
+        $provider = $this->enable($name);
+        $payments = $this->handed($provider);
+        $token = $this->savedToken($payments);
+        $this->company->answersWrong['chargeSavedMethod'] = 'amount';
+        $request = $this->chargeRequest('settled-wrong', $token);
+        $unknown = $payments->chargeSavedMethod($request);
+        unset($this->company->answersWrong['chargeSavedMethod']);
+        $this->company->answersWrong['completeCheckout'] = 'held';
+        $completion = $this->completion($payments, 'settled-held', 1200);
+        $heldUnknown = $payments->completeCheckout($completion);
+        unset($this->company->answersWrong['completeCheckout']);
+        $right = $this->chargeRequest('settled-right', $token);
+        $payments->chargeSavedMethod($right);
+
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $unknown, 'A charge for another amount answers not known on the call.');
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $heldUnknown, 'A checkout\'s charge only held answers not known on the call.');
+        $this->assertInstanceOf(PaymentCharge::class, $payments->readCharge($request->reference), 'A read by the reference alone finds the charge, for reconciliation.');
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $payments->settleCharge($request), 'The read that settles it holds it to the amount asked, and settles nothing.');
+        $this->assertInstanceOf(PaymentOutcomeUnknown::class, $payments->settleCharge($completion), 'The read that settles a checkout holds its charge to being taken.');
+        $settled = $payments->settleCharge($right);
+        $this->assertInstanceOf(PaymentCharge::class, $settled);
+        $this->assertSame($right->reference, $settled->reference);
+        $this->assertNull($payments->settleCharge($this->chargeRequest('never-charged', $token)));
+    }
+
+    public function test_a_payment_providers_own_test_runs_through_its_wrapper_and_its_words_are_held(): void
+    {
+        $name = $this->placePayments();
+        $provider = $this->enable($name);
+        $this->company->answersWrong['selfTest'] = 'throwsWords';
+
+        $outcome = $this->app->make(ProviderRegistry::class)->selfTest($provider);
+
+        $this->assertInstanceOf(Refusal::class, $outcome);
+        $this->assertSame(RefusalCode::Unavailable, $outcome->code);
+        $summaries = DB::table('provider_faults')->where('provider_id', $provider->recordId)->pluck('summary')->all();
+        $this->assertSame(['paymentProvider.selfTest: '.PaymentProviderWords::HELD_BACK], $summaries, 'A payment company\'s own words never reach the fault record unheld, from its own test either.');
     }
 
     public function test_a_history_only_provider_refunds_and_reads_and_is_refused_every_other_call_that_acts(): void
@@ -457,6 +568,23 @@ final class PaymentProviderHandOutTest extends IntegrationsTestCase
         $this->assertCount(1, $reports->reports, 'The second arrival carries the same id of its sender, and is neither stored nor worked again.');
         $this->assertSame([$provider->name()], $reports->providers, 'The worker names the provider whose proven call carried the report.');
         $this->assertSame(['reported-charge-1', 'fake-ch-reported', PaymentOutcome::Succeeded, 1800000000], [$reports->reports[0]->reference, $reports->reports[0]->providerReference, $reports->reports[0]->outcome, $reports->reports[0]->at->getTimestamp()]);
+    }
+
+    public function test_a_payment_providers_refusal_of_an_incoming_call_keeps_nothing_of_a_card_on_the_calls_row(): void
+    {
+        $provider = $this->enable($this->placePayments());
+        $charge = new PaymentCharge('reported-charge-2', 'fake-ch-reported-2', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $body = FakePaymentProvider::chargeCallBody('event-refused', $charge);
+        $headers = FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp());
+        $this->company->answersWrong['process'] = 'refusal';
+
+        $this->sendCall($provider->id, $body, $headers)->assertStatus(204);
+        $this->workCalls($provider->id);
+
+        $row = DB::table('incoming_webhooks')->where('provider_id', $provider->recordId)->sole();
+        $this->assertSame(IncomingWebhookState::Failed->value, $row->state, 'A refusal keeps its code\'s meaning: the call is failed and tried again.');
+        $this->assertSame(PaymentProviderWords::REFUSED, $row->last_error, 'The payment company\'s own words are held before the row keeps them.');
+        $this->assertStringNotContainsString('4111', (string) json_encode(DB::table('provider_faults')->where('provider_id', $provider->recordId)->pluck('summary')->all()));
     }
 
     public function test_a_report_the_core_cannot_take_leaves_its_call_failed_and_holding_its_record(): void

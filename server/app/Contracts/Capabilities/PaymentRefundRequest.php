@@ -37,7 +37,7 @@ final readonly class PaymentRefundRequest
         if (! PaymentFields::isReference($reference) || ! PaymentFields::isReference($idempotencyKey) || ! PaymentFields::isReference($chargeReference)) {
             throw new \InvalidArgumentException('A refund names its reference, its key and its charge in letters, digits and . _ : -.');
         }
-        if (! PaymentFields::isProviderReference($chargeProviderReference)) {
+        if (! PaymentFields::isProviderRecordId($chargeProviderReference)) {
             throw new \InvalidArgumentException('A refund names the provider\'s own id for its charge.');
         }
         if (! PaymentFields::isAmount($amount) || $amount->amount === 0 || $amount->currency !== $charged->currency || $amount->amount > $charged->amount) {

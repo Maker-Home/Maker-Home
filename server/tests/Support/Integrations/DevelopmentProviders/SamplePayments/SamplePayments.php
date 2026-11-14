@@ -103,7 +103,7 @@ final readonly class SamplePayments implements PaymentProvider
     #[\Override]
     public function completeCheckout(PaymentCheckoutCompletion $completion): PaymentCheckoutOutcome|Refusal
     {
-        if (PaymentCardDigits::anyHoldsCardNumber($completion->entry)) {
+        if (PaymentCardDigits::payerEntry()->anyHolds($completion->entry)) {
             return new Refusal(RefusalCode::Malformed, 'The sample fields take no card.', 'The entry holds what could be a card\'s number.');
         }
         $kept = $this->context->cache->get('checkout:'.$completion->reference);
@@ -176,9 +176,12 @@ final readonly class SamplePayments implements PaymentProvider
             $this->context->cache->put('refunded:'.$request->chargeReference, (string) ($given + $request->amount->amount), self::KEEP_SECONDS);
             $this->context->cache->put('givenBack:'.$request->reference, (string) ($this->timesGivenBack($request->reference) + 1), self::KEEP_SECONDS);
         }
-        $this->context->cache->put('refund:'.$request->reference, json_encode(['outcome' => $outcome->value, 'reason' => $reason?->value, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'at' => $this->now()->getTimestamp()], JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
+        $record = ['outcome' => $outcome->value, 'reason' => $reason?->value, 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'at' => $this->now()->getTimestamp()];
+        $this->context->cache->put('refund:'.$request->reference, json_encode($record, JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
 
-        return $this->readRefund($request->reference) ?? throw new \LogicException('A refund it has just kept is read back.');
+        // Its memory keeps a value once the transaction it was asked in has ended, so the refund is
+        // answered as it was just made, never read back.
+        return $this->refundFrom($request->reference, $record);
     }
 
     /**
@@ -204,9 +207,18 @@ final readonly class SamplePayments implements PaymentProvider
     public function readCharge(string $reference): ?PaymentCharge
     {
         $data = $this->kept('charge:'.$reference);
-        if ($data === null) {
-            return null;
-        }
+
+        return $data === null ? null : $this->chargeFrom($reference, $data);
+    }
+
+    /**
+     * A charge as its record says it stands now.
+     *
+     * @param  string  $reference  The reference.
+     * @param  array{outcome: string, reason: ?string, amount: int, currency: string, at: int, refunds?: string}  $data  Its record.
+     */
+    private function chargeFrom(string $reference, array $data): PaymentCharge
+    {
         [$outcome, $reason, $at] = $this->standing($data);
 
         return new PaymentCharge($reference, $outcome === PaymentOutcome::Failed ? null : 'sample-ch-'.$reference, $outcome, $reason, new Money((int) $data['amount'], (string) $data['currency']), $at, true, $reason === null ? null : 'sample_'.$reason->value);
@@ -240,9 +252,18 @@ final readonly class SamplePayments implements PaymentProvider
     private function readRefund(string $reference): ?PaymentRefund
     {
         $data = $this->kept('refund:'.$reference);
-        if ($data === null) {
-            return null;
-        }
+
+        return $data === null ? null : $this->refundFrom($reference, $data);
+    }
+
+    /**
+     * A refund as its record says it stands now.
+     *
+     * @param  string  $reference  The refund's reference.
+     * @param  array{outcome: string, reason: ?string, amount: int, currency: string, at: int, refunds?: string}  $data  Its record.
+     */
+    private function refundFrom(string $reference, array $data): PaymentRefund
+    {
         [$outcome, $reason, $at] = $this->standing($data);
 
         return new PaymentRefund($reference, $outcome === PaymentOutcome::Failed ? null : 'sample-re-'.$reference, $outcome, $reason, new Money((int) $data['amount'], (string) $data['currency']), $at);
@@ -300,12 +321,15 @@ final readonly class SamplePayments implements PaymentProvider
         if ($held !== null) {
             return $held;
         }
-        $this->context->cache->put('charge:'.$reference, json_encode(['outcome' => $outcome->value, 'reason' => $reason?->value, 'amount' => $amount->amount, 'currency' => $amount->currency, 'at' => $this->now()->getTimestamp(), 'refunds' => $refundWord], JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
+        $record = ['outcome' => $outcome->value, 'reason' => $reason?->value, 'amount' => $amount->amount, 'currency' => $amount->currency, 'at' => $this->now()->getTimestamp(), 'refunds' => $refundWord];
+        $this->context->cache->put('charge:'.$reference, json_encode($record, JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
         if ($outcome !== PaymentOutcome::Failed) {
             $this->context->cache->put('taken:'.$reference, (string) ($this->timesTaken($reference) + 1), self::KEEP_SECONDS);
         }
 
-        return $this->readCharge($reference) ?? throw new \LogicException('A charge it has just kept is read back.');
+        // Its memory keeps a value once the transaction it was asked in has ended, so the charge is
+        // answered as it was just made, never read back.
+        return $this->chargeFrom($reference, $record);
     }
 
     /**

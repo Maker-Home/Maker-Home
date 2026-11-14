@@ -9,11 +9,12 @@ use Tests\Unit\Api\RouteWalkTest;
 /**
  * What each operation of the tag `imports` declares, written by hand: the table the route walk holds
  * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
- * and a declaration changed on a route is changed here too, on purpose.
+ * and a declaration changed on a route is changed here too, on purpose. A row says the answer status it
+ * declares only where it declares one.
  */
 final class Imports
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int}> */
     public const array OPERATIONS = [
         'linkImportedRecord' => [
             'permission' => 'system.import.run',
@@ -24,6 +25,7 @@ final class Imports
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['runInProgress', 'unavailable', 'unknownReference'],
+            'answerStatus' => 201,
         ],
         'listImportRuns' => [
             'permission' => 'system.import.view',
@@ -74,6 +76,7 @@ final class Imports
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['runInProgress'],
+            'answerStatus' => 202,
         ],
         'settleGoneImportRecord' => [
             'permission' => 'system.import.run',
@@ -94,6 +97,7 @@ final class Imports
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['runInProgress', 'unknownReference'],
+            'answerStatus' => 202,
         ],
         'unlinkImportedRecord' => [
             'permission' => 'system.import.run',

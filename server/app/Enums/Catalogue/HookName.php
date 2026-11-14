@@ -10,36 +10,97 @@ namespace App\Enums\Catalogue;
  */
 enum HookName: string
 {
+    /** A person's record was made. It carries the id and the names of the fields it was made with (R152). */
     case PersonCreated = 'person.created';
+
+    /** A person's record changed. It carries the id and the names of the fields that changed (R152). */
     case PersonUpdated = 'person.updated';
+
+    /** Two records of one person were merged into one. It carries the id kept and the id merged (MEM-14, R152). */
     case PersonMerged = 'person.merged';
+
+    /** A membership began (MEM-4, MEM-5). */
     case MembershipStarted = 'membership.started';
+
+    /** A membership was paid for another term. */
     case MembershipRenewed = 'membership.renewed';
+
+    /** A membership moved to another plan (MEM-7). */
     case MembershipPlanChanged = 'membership.planChanged';
+
+    /** A membership that was not paid went into its grace period (MEM-6). */
     case MembershipGraceStarted = 'membership.graceStarted';
+
+    /** The grace period of a membership that was not paid ended (MEM-6). */
     case MembershipLapsed = 'membership.lapsed';
+
+    /** A membership was paused (MEM-8). */
     case MembershipPaused = 'membership.paused';
+
+    /** A paused membership runs again (MEM-8). */
     case MembershipResumed = 'membership.resumed';
+
+    /** A membership was canceled, while its paid time still runs (MEM-9). */
     case MembershipCanceled = 'membership.canceled';
+
+    /** A membership reached its end: an assigned one its end date, or a canceled one its last paid day (MEM-9, MEM-11). */
     case MembershipEnded = 'membership.ended';
+
+    /** A member was suspended (MEM-10). */
     case MembershipSuspended = 'membership.suspended';
+
+    /** A suspension was lifted (MEM-10). */
     case MembershipReinstated = 'membership.reinstated';
+
+    /** An integration key that should call regularly has not (INT-14). */
     case IntegrationQuiet = 'integration.quiet';
+
+    /** An integration key that had gone quiet called again (INT-14). */
     case IntegrationHeard = 'integration.heard';
+
+    /** A provider was first recorded, or its state or its settings changed (INT-6, INT-15). */
     case ProviderChanged = 'provider.changed';
+
+    /** A message to an address failed (MSG-6). */
     case MessageBounced = 'message.bounced';
+
+    /** A recipient marked a message as unwanted (MSG-6). */
     case MessageComplained = 'message.complained';
+
+    /** A person signed in from a device not seen before (MSG-2, NTF-9). */
     case SignInNewDevice = 'signIn.newDevice';
+
+    /** A person's password changed (MSG-2, NTF-9). */
     case PasswordChanged = 'password.changed';
+
+    /** A person's sign-in address changed. It carries the ids of the change (MEM-21, R152). */
     case SignInAddressChanged = 'signInAddress.changed';
+
+    /** A person set up a second factor (MSG-2, NTF-9). */
     case SecondFactorSetUp = 'secondFactor.setUp';
+
+    /** A person removed a second factor (MSG-2, NTF-9). */
     case SecondFactorRemoved = 'secondFactor.removed';
+
+    /** A person's second factor was reset (MSG-2, NTF-9). */
     case SecondFactorReset = 'secondFactor.reset';
+
+    /** A person was given a role (PRM-7). */
     case RoleGranted = 'role.granted';
+
+    /** A person's holding of a role ended (PRM-6, PRM-7). */
     case RoleEnded = 'role.ended';
+
+    /** An integration key was made (SEC-28). */
     case IntegrationKeyCreated = 'integrationKey.created';
+
+    /** An integration key was revoked (SEC-28). */
     case IntegrationKeyRevoked = 'integrationKey.revoked';
+
+    /** An integration key was replaced by a new one (SEC-28, R72). */
     case IntegrationKeyReplaced = 'integrationKey.replaced';
+
+    /** An outgoing webhook subscription was added, changed or removed (INT-8, R143, R219). */
     case WebhookSubscriptionChanged = 'webhookSubscription.changed';
 
     // The agreements part.

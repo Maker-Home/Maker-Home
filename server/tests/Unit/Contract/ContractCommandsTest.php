@@ -143,6 +143,32 @@ final class ContractCommandsTest extends TestCase
         $this->assertSame([], [...glob(dirname($this->files->contractPath()).'/*.writing') ?: [], ...glob($this->files->clientFolder().'/*.writing') ?: []]);
     }
 
+    public function test_generate_fails_and_says_which_files_are_in_place_when_one_cannot_be_put_in_place(): void
+    {
+        mkdir($this->files->clientFolder().'/SketchAnswer.php/held', 0o777, true);
+
+        [$exitCode, $printed] = $this->runCommand('mh:api:generate');
+
+        $this->assertSame(1, $exitCode, $printed);
+        $this->assertStringContainsString('Not every file could be put in place:', $printed);
+        $this->assertStringContainsString('In place: '.$this->files->contractPath(), $printed);
+        $this->assertStringContainsString('Not in place: '.$this->files->clientFolder().'/SketchAnswer.php', $printed);
+        $this->assertStringNotContainsString('Wrote api/openapi.json', $printed);
+        $this->assertSame([], [...glob(dirname($this->files->contractPath()).'/*.writing') ?: [], ...glob($this->files->clientFolder().'/*.writing') ?: []]);
+    }
+
+    public function test_release_fails_when_the_released_file_cannot_be_written(): void
+    {
+        $this->runCommand('mh:api:generate');
+        mkdir($this->files->releasedPath().'/held', 0o777, true);
+
+        [$exitCode, $printed] = $this->runCommand('mh:api:release', ['--confirm' => true]);
+
+        $this->assertSame(1, $exitCode, $printed);
+        $this->assertStringContainsString('api/openapi.released.json cannot be written, and the contract was not released', $printed);
+        $this->assertStringNotContainsString('Released the contract', $printed);
+    }
+
     public function test_release_refuses_without_its_confirmation_and_a_contract_that_is_not_committed(): void
     {
         [$exitCode, $printed] = $this->runCommand('mh:api:release');

@@ -67,6 +67,7 @@ final readonly class ProviderRegistry
      * @param  UnfitProviderReports  $unfit  Reports, once while it holds, a provider in use that is
      *                                       handed to nothing.
      * @param  ProviderClaims  $claims  Where a provider's claims are taken, at once.
+     * @param  ProviderFaults  $faults  Records a payment provider's refusal whose own words were held back.
      */
     public function __construct(
         private ProviderFolders $folders,
@@ -82,6 +83,7 @@ final readonly class ProviderRegistry
         private AfterTransactions $after,
         private UnfitProviderReports $unfit,
         private ProviderClaims $claims,
+        private ProviderFaults $faults,
     ) {}
 
     /**
@@ -257,7 +259,7 @@ final readonly class ProviderRegistry
             return $this->refusalOf($made);
         }
 
-        return new GuardedPaymentProvider($this->guard, $provider, $made, $this->log, $this->secretsOf($provider));
+        return $this->guardedPayments($provider, $made);
     }
 
     /**
@@ -274,7 +276,9 @@ final readonly class ProviderRegistry
         }
         $made = $this->make($provider, null, ProviderWork::Past);
 
-        return $made instanceof WebhookReceiver ? new GuardedWebhookReceiver($this->guard, $provider, $made) : $this->refusalOf($made);
+        $words = $made instanceof PaymentProvider ? new PaymentProviderWords($this->faults, $provider) : null;
+
+        return $made instanceof WebhookReceiver ? new GuardedWebhookReceiver($this->guard, $provider, $made, $words) : $this->refusalOf($made);
     }
 
     /**
@@ -291,9 +295,23 @@ final readonly class ProviderRegistry
         if (! $made instanceof Provider) {
             return $this->refusalOf($made);
         }
+        if ($made instanceof PaymentProvider) {
+            return $this->guardedPayments($provider, $made)->selfTest();
+        }
         $capability = $provider->manifest->capability->value;
 
         return $this->guard->call($provider, $capability.'.selfTest', static fn (): SelfTestOutcome|Refusal => $made->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+    }
+
+    /**
+     * A payment provider in its guarded wrapper, the one way the core is handed one.
+     *
+     * @param  InstalledProvider  $provider  Which provider it is.
+     * @param  PaymentProvider  $made  The provider itself.
+     */
+    private function guardedPayments(InstalledProvider $provider, PaymentProvider $made): GuardedPaymentProvider
+    {
+        return new GuardedPaymentProvider($this->guard, $provider, $made, $this->log, new PaymentProviderWords($this->faults, $provider), $this->secretsOf($provider));
     }
 
     /**

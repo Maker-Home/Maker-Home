@@ -33,4 +33,7 @@ enum BreakingKind: string
 
     /** A status the operation answered is no longer answered. */
     case StatusRemoved = 'statusRemoved';
+
+    /** An input's default is another, or is gone, or is given where there was none: a caller who leaves the input out is answered otherwise. */
+    case DefaultChanged = 'defaultChanged';
 }

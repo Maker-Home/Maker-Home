@@ -41,7 +41,7 @@ final readonly class PaymentSavedMethod implements \JsonSerializable
         public ?int $expiryMonth = null,
         public ?int $expiryYear = null,
     ) {
-        if ($token === '' || strlen($token) > self::TOKEN_MAX_LENGTH || preg_match('/[\x00-\x20\x7F]/', $token) === 1 || PaymentCardDigits::holdsCardNumber($token)) {
+        if (! self::isToken($token)) {
             throw new ProviderNonsense('A saved method\'s token has 1 to '.self::TOKEN_MAX_LENGTH.' printable characters, no space and no card number.');
         }
         if ($brand !== null && (! PaymentFields::isWords($brand) || mb_strlen($brand) > self::BRAND_MAX_LENGTH || preg_match('/\d{5,}/', $brand) === 1)) {
@@ -55,6 +55,19 @@ final readonly class PaymentSavedMethod implements \JsonSerializable
             || ($expiryYear !== null && ($expiryYear < 1000 || $expiryYear > 9999))) {
             throw new ProviderNonsense('A saved method expires in a month from 1 to 12 of a four-digit year, or is given no expiry.');
         }
+    }
+
+    /**
+     * Whether a text can be a saved method's token: 1 to {@see TOKEN_MAX_LENGTH} printable characters, no
+     * space, and no card number. The core holds a token it sends to one, so a card number is never sent
+     * as a token.
+     *
+     * @param  string  $token  The text.
+     */
+    public static function isToken(#[\SensitiveParameter] string $token): bool
+    {
+        return $token !== '' && strlen($token) <= self::TOKEN_MAX_LENGTH && preg_match('/[\x00-\x20\x7F]/', $token) !== 1
+            && ! PaymentCardDigits::otherText()->holds($token);
     }
 
     /**

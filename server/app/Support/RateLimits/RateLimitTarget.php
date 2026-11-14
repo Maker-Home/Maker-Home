@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\RateLimits;
 
+use App\Services\SignInPages\AddressFingerprints;
 use Illuminate\Http\Request;
 
 /**
@@ -12,29 +13,59 @@ use Illuminate\Http\Request;
  *
  * No operation declares a target yet (API-10, R47); the sign-in pages are where the target is known.
  * Code that knows it keeps it on the request before the limiter counts, and the limiter then counts the
- * call against that target as well as against its source.
+ * call against that target as well as against its source. A target on a class that counts none is a
+ * fault the limiter throws for, never a target passed over.
+ *
+ * A target is counted by its class's number, but for an address a member typed for their own messages,
+ * made only by {@see self::typedAddress()}: that one is counted by its own setting, under the setting's
+ * name, so every class that mails the address adds to one count and the class's allowance never loosens
+ * the brake on mail to a stranger's address (SEC-14). Nothing else names a setting.
  */
 final readonly class RateLimitTarget
 {
     /** The request attribute it is kept under. */
     private const string ATTRIBUTE = 'mh.rateLimitTarget';
 
+    /** How the subject of a typed address begins; the address's fingerprint follows. */
+    private const string TYPED_ADDRESS = 'typedAddress:';
+
     /**
      * @param  string  $subject  A few words naming the target, the same for every call at it, such as
-     *                           `signInAddress:someone@example.org`.
-     * @param  ?string  $setting  The setting that holds how many calls at this target a minute are let
-     *                            through, where the target is not counted by its class's number: an
-     *                            address a member typed is counted by its own, so the class's allowance
-     *                            never loosens the brake on mail to a stranger's address (SEC-14). Null for
-     *                            the class's own.
+     *                           `signInLink:` and a session's id.
      *
-     * @throws \InvalidArgumentException When it is empty.
+     * @throws \InvalidArgumentException When it is empty, or names a typed address made by hand.
      */
-    public function __construct(public string $subject, public ?string $setting = null)
+    public function __construct(public string $subject)
     {
         if ($subject === '') {
             throw new \InvalidArgumentException('A target names what it is.');
         }
+        if (str_starts_with($subject, self::TYPED_ADDRESS) && preg_match('/^'.self::TYPED_ADDRESS.'[0-9a-f]{64}$/', $subject) !== 1) {
+            throw new \InvalidArgumentException('A typed address is a target made by RateLimitTarget::typedAddress(), from its fingerprint.');
+        }
+    }
+
+    /**
+     * The target of mail to an address a person typed for their own messages (SEC-14): the address by the
+     * one form it is counted in, trimmed, in lower case and hashed under its key, so two spellings of one
+     * address are one count and no address is kept in the open.
+     *
+     * @param  string  $address  The address, as typed or stored.
+     * @param  AddressFingerprints  $fingerprints  The one form an address is counted by.
+     */
+    public static function typedAddress(string $address, AddressFingerprints $fingerprints): self
+    {
+        return new self(self::TYPED_ADDRESS.$fingerprints->of($address));
+    }
+
+    /**
+     * The setting that holds how many calls at this target a minute are let through, where the target is
+     * not counted by its class's number; the count is then kept under the setting's name, shared by every
+     * class. Null for a target counted by its class's own number, apart for each class.
+     */
+    public function setting(): ?string
+    {
+        return str_starts_with($this->subject, self::TYPED_ADDRESS) ? RateLimitSettings::TYPED_ADDRESS_PER_TARGET : null;
     }
 
     /**

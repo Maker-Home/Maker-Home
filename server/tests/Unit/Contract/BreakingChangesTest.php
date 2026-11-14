@@ -319,6 +319,45 @@ final class BreakingChangesTest extends TestCase
 
                 return $contract;
             }, ['removed  components  components.securitySchemes.integrationKey  released "integrationKey"  generated (none)']],
+            'an input\'s default changed, removed or newly given' => [static function (array $contract): array {
+                $body = &$contract['paths']['/api/v1/notes']['post']['requestBody']['content']['application/json']['schema']['properties'];
+                $body['draft']['default'] = false;
+                $body['colour']['default'] = 'red';
+                unset($body, $contract['paths']['/api/v1/notes']['get']['parameters'][1]['schema']['default']);
+
+                return $contract;
+            }, [
+                'defaultChanged  listNotes (GET /api/v1/notes)  parameters.query:limit.default  released 50  generated (none)',
+                'defaultChanged  addNote (POST /api/v1/notes)  body.colour.default  released (none)  generated "red"',
+                'defaultChanged  addNote (POST /api/v1/notes)  body.draft.default  released true  generated false',
+            ]],
+            'an input list made distinct, and an answer\'s header removed' => [static function (array $contract): array {
+                $contract['paths']['/api/v1/notes']['post']['requestBody']['content']['application/json']['schema']['properties']['labels']['uniqueItems'] = true;
+                unset($contract['paths']['/api/v1/notes']['get']['responses']['429']['headers']['Retry-After']);
+
+                return $contract;
+            }, [
+                'removed  listNotes (GET /api/v1/notes)  responses.429.headers.retry-after  released "retry-after"  generated (none)',
+                'stricter  addNote (POST /api/v1/notes)  body.labels.uniqueItems  released (none)  generated true',
+            ]],
+            'a relationship made under-18 only, and a hook moved to another area' => [static function (array $contract): array {
+                $contract['x-catalogues']['relationships']['payer']['onlyUnder18'] = true;
+                $contract['x-catalogues']['hooks']['note.added']['area'] = 'money';
+
+                return $contract;
+            }, [
+                'stricter  x-catalogues  x-catalogues.relationships.payer.onlyUnder18  released false  generated true',
+                'stricter  x-catalogues  x-catalogues.hooks.note.added.area  released "members"  generated "money"',
+            ]],
+            'a sign-in page returning to another parameter' => [static function (array $contract): array {
+                $contract['x-signInPages']['proof']['returnsTo'] = 'backTo';
+                $contract['x-signInPages']['proof']['address'] = 'pageAddress';
+
+                return $contract;
+            }, [
+                'typeChanged  x-signInPages  x-signInPages.proof.address  released "proofAddress"  generated "pageAddress"',
+                'typeChanged  x-signInPages  x-signInPages.proof.returnsTo  released "returnAddress"  generated "backTo"',
+            ]],
             'the items of a list changed' => [static function (array $contract): array {
                 $contract['components']['schemas']['note']['properties']['items']['items']['type'] = 'integer';
 
@@ -383,6 +422,13 @@ final class BreakingChangesTest extends TestCase
         $grown['x-signInPages']['signIn']['query']['scope'] = 'everything';
         $grown['x-signInPages']['token'] = ['address' => '/oauth/token'];
         $grown['components']['securitySchemes']['personToken']['flows']['authorizationCode']['scopes']['integration'] = 'Another.';
+        // Words reworded, beside a value that is a sentence in a contract released before the words had a key of their own.
+        $grown['x-signInPages']['proof']['note'] = 'The page\'s address is the proofAddress the operation answers.';
+        $grown['x-signInPages']['older']['returnsTo'] = 'The address the client gave, and its state with it.';
+        $grown['x-catalogues']['relationships']['guardian']['onlyUnder18'] = false;
+        $grown['x-catalogues']['relationships']['guardian']['meaning'] = 'The caller is a guardian on record.';
+        $grown['x-catalogues']['hooks']['note.removed'] = ['area' => 'members'];
+        $grown['paths']['/api/v1/notes']['get']['responses']['429']['headers']['X-Other'] = ['schema' => ['type' => 'string']];
 
         $this->assertSame([], $this->find(self::released(), $grown));
     }
@@ -434,22 +480,28 @@ final class BreakingChangesTest extends TestCase
                 'scopes' => ['everything' => ['carriesRoles' => true, 'canGiveFreshProof' => true]],
                 'visibilityClasses' => ['profile' => ['seenBy' => ['relationships' => ['own', 'guardian'], 'permission' => 'members.person.view']]],
                 'refusalCodes' => ['notFound' => ['status' => 404], 'takenByAnother' => ['status' => 409]],
+                'relationships' => ['own' => ['meaning' => 'The caller\'s own.'], 'payer' => ['meaning' => 'The caller pays.'], 'guardian' => ['onlyUnder18' => true, 'meaning' => 'The caller is a guardian.']],
+                'hooks' => ['note.added' => ['area' => 'members']],
             ],
             'x-signInPages' => [
                 'signIn' => ['address' => '/oauth/authorize', 'query' => ['client_id' => 'The client.', 'state' => 'A value of the client\'s.'], 'returnsTo' => 'redirect_uri', 'returns' => ['code' => 'The code.', 'state' => 'The value sent.']],
                 'security' => ['address' => '/signIn/security', 'query' => ['client' => 'The client.'], 'returnsTo' => 'returnAddress'],
+                'proof' => ['address' => 'proofAddress', 'returnsTo' => 'returnAddress', 'note' => 'The address is the proofAddress an operation answers.'],
+                'older' => ['address' => '/signIn/older', 'returnsTo' => 'The address the client gave, with its state.'],
             ],
             'paths' => [
                 '/api/v1/notes' => [
                     'get' => ['operationId' => 'listNotes', 'tags' => ['notes'], 'x-permission' => 'public', 'x-rateLimitClass' => 'publicReading', 'x-freshProof' => 'none', 'x-scopes' => [],
-                        'parameters' => [['name' => 'search', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']]],
-                        'responses' => ['200' => $ok('noteList'), '429' => ['description' => 'Over.', 'x-refusalCodes' => ['overLimit']]]],
+                        'parameters' => [['name' => 'search', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string']], ['name' => 'limit', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'integer', 'default' => 50]]],
+                        'responses' => ['200' => $ok('noteList'), '429' => ['description' => 'Over.', 'x-refusalCodes' => ['overLimit'], 'headers' => ['Retry-After' => ['schema' => ['type' => 'integer']]]]]],
                     'post' => ['operationId' => 'addNote', 'tags' => ['notes'], 'x-permission' => 'members.person.create', 'x-rateLimitClass' => 'admin', 'x-freshProof' => 'recent', 'x-scopes' => ['everything'],
                         'requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['text'], 'properties' => [
                             'text' => ['type' => 'string', 'maxLength' => 100],
                             'colour' => ['type' => 'string', 'maxLength' => 20],
                             'tags' => ['type' => 'object', 'additionalProperties' => ['type' => 'string']],
                             'extras' => ['type' => 'object', 'additionalProperties' => true],
+                            'draft' => ['type' => 'boolean', 'default' => true],
+                            'labels' => ['type' => 'array', 'items' => ['type' => 'string']],
                         ]]]]],
                         'responses' => ['201' => $ok('note'), '400' => ['description' => 'Malformed.', 'x-refusalCodes' => ['malformed']]]],
                 ],

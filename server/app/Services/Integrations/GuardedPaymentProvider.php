@@ -28,9 +28,6 @@ use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSettlementReporter;
 use App\Contracts\Capabilities\PaymentSubscriptionEnder;
-use App\Contracts\Capabilities\ProviderFailure;
-use App\Contracts\Capabilities\ProviderNonsense;
-use App\Contracts\Capabilities\ProviderTimedOut;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentOutcome;
@@ -38,7 +35,6 @@ use App\Enums\Integrations\PaymentPresentationKind;
 use App\Enums\Integrations\PaymentProviderAbility;
 use App\Enums\Integrations\ProviderWork;
 use App\Support\Integrations\InstalledProvider;
-use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
@@ -65,29 +61,31 @@ use Psr\Log\LoggerInterface;
  * (PAY-49). It refuses before the provider is asked what its manifest does not let it do: a charge to a
  * saved method without {@see PaymentProviderAbility::ChargesSavedMethod}, a part refund without
  * {@see PaymentProviderAbility::RefundsInPart}, a checkout that sends the payer away and gives no way
- * back, and a payer's entry that holds what could be a card's number (PAY-1), which it says at warning
- * with the provider's name and the checkout's reference and never the entry. A call of an ability the
- * provider does not declare is never made: the core asks first.
+ * back, a payer's entry that {@see PaymentCheckoutCompletion::refusalOfEntry()} refuses, as one that holds
+ * what could be a card's number (PAY-1), which it says at warning with the provider's name and the
+ * checkout's reference and never the entry, a reference that is not the system's own and a token that is
+ * not a saved method's (SEC-10). A call of an ability the provider does not declare is never made: the
+ * core asks first. A throw of the guard itself after the provider was asked is an outcome not known too.
  *
  * An answer is held to what was asked, so one that names another charge, another amount, a method nobody
  * asked to save, a checkout's charge that was only held, or more than its manifest lets a checkout page
  * allow is nonsense, recorded as a fault: a presentation of the kind the manifest presents, whose hosts
  * are among the manifest's under each directive, whose redirect goes to a host the manifest names, and
- * which carries the value of none of the provider's secret settings. A provider's own words are held as
- * well: a refusal whose texts are not short plain words, or that carry what could be a card's number, is
- * nonsense, and the message of a contract exception it throws is replaced by fixed words before the
- * fault record and the log see it (LOG-3).
+ * which carries the value of none of the provider's secret settings. The read that settles an outcome
+ * not known ({@see settleCharge()}) holds the charge it reads to what was asked in the same way, so the
+ * charge a call could not answer is never handed on by the read. A provider's own words are held on every
+ * call, its own test included ({@see PaymentProviderWords}): a refusal keeps its code with fixed words in
+ * place of words that are not short plain text, and the message of a contract exception it throws is
+ * replaced by fixed words before the fault record and the log see it (LOG-3).
  */
 final readonly class GuardedPaymentProvider
 {
-    /** What the fault record says in place of a provider's own words that are not held to be safe. */
-    private const string WORDS_HELD_BACK = 'Its own words were held back: they were not short plain text, or held what could be a card\'s number.';
-
     /**
      * @param  ProviderGuard  $guard  The boundary.
      * @param  InstalledProvider  $provider  Which provider it is.
      * @param  PaymentProvider  $inner  The provider itself.
      * @param  LoggerInterface  $log  The log.
+     * @param  PaymentProviderWords  $words  Holds the provider's own words on every call.
      * @param  list<string>  $secrets  The values of its secret settings, which nothing it hands a payer's browser carries.
      */
     public function __construct(
@@ -95,6 +93,7 @@ final readonly class GuardedPaymentProvider
         private InstalledProvider $provider,
         private PaymentProvider $inner,
         private LoggerInterface $log,
+        private PaymentProviderWords $words,
         #[\SensitiveParameter] private array $secrets = [],
     ) {}
 
@@ -150,10 +149,11 @@ final readonly class GuardedPaymentProvider
         if ($refused !== null) {
             return $refused;
         }
-        if (PaymentCardDigits::anyHoldsCardNumber($completion->entry)) {
+        $entryRefused = PaymentCheckoutCompletion::refusalOfEntry($completion->entry);
+        if ($entryRefused !== null) {
             $this->log->warning('A payer\'s entry that holds what could be a card number was refused', ['provider' => $this->provider->name(), 'reference' => $completion->reference]);
 
-            return new Refusal(RefusalCode::Malformed, 'Card details are typed only into the payment company\'s own fields, never sent here.', 'The payer\'s entry holds what could be a card\'s number, which this system never takes (PAY-1).');
+            return $entryRefused;
         }
 
         /** @var PaymentCheckoutOutcome|PaymentOutcomeUnknown|Refusal */
@@ -175,6 +175,9 @@ final readonly class GuardedPaymentProvider
     {
         if (! $this->provider->can(PaymentProviderAbility::ChargesSavedMethod)) {
             return $this->undeclared(PaymentProviderAbility::ChargesSavedMethod);
+        }
+        if (! PaymentSavedMethod::isToken($request->methodToken)) {
+            return self::notAToken();
         }
 
         /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal */
@@ -212,6 +215,10 @@ final readonly class GuardedPaymentProvider
      */
     public function removeMethod(#[\SensitiveParameter] string $token): true|PaymentOutcomeUnknown|Refusal
     {
+        if (! PaymentSavedMethod::isToken($token)) {
+            return self::notAToken();
+        }
+
         /** @var true|PaymentOutcomeUnknown|Refusal */
         return $this->guard->refuseActing($this->provider, 'paymentProvider.removeMethod') ?? $this->acting(
             'paymentProvider.removeMethod',
@@ -227,12 +234,43 @@ final readonly class GuardedPaymentProvider
      */
     public function readCharge(string $reference): PaymentCharge|Refusal|null
     {
+        if (! PaymentFields::isReference($reference)) {
+            return self::notAReference();
+        }
+
         /** @var PaymentCharge|Refusal|null */
         return $this->asked(
             'paymentProvider.readCharge',
             fn (): PaymentCharge|Refusal|null => $this->inner->readCharge($reference),
             static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentCharge && $answer->reference === $reference),
         );
+    }
+
+    /**
+     * Read the charge of a call whose outcome is not known, to settle it (PAY-16), guarded, of a provider
+     * that is history only too. The charge read is held to what was asked as the call's own answer is:
+     * one under the same reference for another amount, or a checkout's charge only held, settles nothing,
+     * and is answered as not known again, with its fault recorded.
+     *
+     * @param  PaymentChargeRequest|PaymentCheckoutCompletion  $asked  The charge or the completion whose outcome is not known.
+     * @return PaymentCharge|PaymentOutcomeUnknown|Refusal|null The charge as it stands; null when the provider
+     *                                                          has none under that reference; a refusal
+     *                                                          with code `unavailable` when it cannot be asked now.
+     */
+    public function settleCharge(PaymentChargeRequest|PaymentCheckoutCompletion $asked): PaymentCharge|PaymentOutcomeUnknown|Refusal|null
+    {
+        $reference = $asked->reference;
+        $called = false;
+        $own = null;
+        $answer = $this->guard->call(
+            $this->provider,
+            'paymentProvider.readCharge',
+            $this->held('paymentProvider.readCharge', fn (): PaymentCharge|Refusal|null => $this->inner->readCharge($reference), $called, $own),
+            static fn (mixed $answer): bool => $answer === null || ($answer instanceof PaymentCharge && self::takes($answer, $reference, $asked)),
+        );
+
+        /** @var PaymentCharge|PaymentOutcomeUnknown|Refusal|null */
+        return $own instanceof PaymentCharge && $answer !== $own ? new PaymentOutcomeUnknown('paymentProvider.readCharge') : $answer;
     }
 
     /**
@@ -304,6 +342,12 @@ final readonly class GuardedPaymentProvider
     public function release(string $reference, string $providerReference): true|PaymentOutcomeUnknown|Refusal
     {
         $inner = $this->demand(PaymentProviderAbility::AuthorizesWithoutCapture, PaymentAuthorizer::class);
+        if (! PaymentFields::isReference($reference)) {
+            return self::notAReference();
+        }
+        if (! PaymentFields::isProviderRecordId($providerReference)) {
+            return new Refusal(RefusalCode::Malformed, 'That hold cannot be let go.', 'A hold is named by the provider\'s own id for it, in printable characters.');
+        }
 
         /** @var true|PaymentOutcomeUnknown|Refusal */
         return $this->guard->refuseActing($this->provider, 'paymentProvider.release') ?? $this->acting(
@@ -323,6 +367,9 @@ final readonly class GuardedPaymentProvider
     public function readHandedOverMethod(#[\SensitiveParameter] string $token): PaymentSavedMethod|Refusal|null
     {
         $inner = $this->demand(PaymentProviderAbility::ReceivesHandedOverMethods, PaymentMethodReceiver::class);
+        if (! PaymentSavedMethod::isToken($token)) {
+            return self::notAToken();
+        }
 
         /** @var PaymentSavedMethod|Refusal|null */
         return $this->asked(
@@ -450,7 +497,18 @@ final readonly class GuardedPaymentProvider
     {
         $asked = false;
         $own = null;
-        $answer = $this->guard->call($this->provider, $action, $this->held($call, $asked, $own), $allowed, keepLateAnswer: true);
+        try {
+            $answer = $this->guard->call($this->provider, $action, $this->held($action, $call, $asked, $own), $allowed, keepLateAnswer: true);
+        } catch (\Throwable $thrown) {
+            if (! $asked) {
+                throw $thrown;
+            }
+            // The guard itself failed after the provider was asked (its fault could not be written, or its
+            // savepoint could not be let go), so what the provider did is not known.
+            $this->log->error('A payment call\'s guard failed after the provider was asked', ['provider' => $this->provider->name(), 'action' => $action, 'thrown' => $thrown::class]);
+
+            return new PaymentOutcomeUnknown($action);
+        }
 
         return $asked && $answer instanceof Refusal && $answer !== $own ? new PaymentOutcomeUnknown($action) : $answer;
     }
@@ -468,58 +526,30 @@ final readonly class GuardedPaymentProvider
         $asked = false;
         $own = null;
 
-        return $this->guard->call($this->provider, $action, $this->held($call, $asked, $own), $allowed);
+        return $this->guard->call($this->provider, $action, $this->held($action, $call, $asked, $own), $allowed);
     }
 
     /**
-     * The call as the guard makes it: it notes that the provider was asked and what it answered, holds
-     * a refusal it gives to short plain words, and puts fixed words in place of the message of a contract
-     * exception it throws when that message is not such words.
+     * The call as the guard makes it: it notes that the provider was asked and what it answered, with its
+     * own words held ({@see PaymentProviderWords}), so a refusal it gives keeps its code.
      *
+     * @param  string  $action  What it is asked to do, as `paymentProvider.<call>`.
      * @param  \Closure(): mixed  $call  The call.
      * @param  bool  $asked  Set once the provider is asked.
-     * @param  object|bool|null  $own  Set to what the provider answered: a value, true, or none.
+     * @param  object|bool|null  $own  Set to what the provider answered, its words held: a value, true, or none.
      * @return \Closure(): mixed
      */
-    private function held(\Closure $call, bool &$asked, mixed &$own): \Closure
+    private function held(string $action, \Closure $call, bool &$asked, mixed &$own): \Closure
     {
-        return static function () use ($call, &$asked, &$own): mixed {
+        $words = $this->words;
+
+        return static function () use ($action, $call, $words, &$asked, &$own): mixed {
             $asked = true;
-            try {
-                $answer = $call();
-            } catch (ProviderFailure|ProviderTimedOut|ProviderNonsense $thrown) {
-                if (PaymentFields::isWords($thrown->getMessage())) {
-                    throw $thrown;
-                }
-                throw match (true) {
-                    $thrown instanceof ProviderFailure => new ProviderFailure(self::WORDS_HELD_BACK),
-                    $thrown instanceof ProviderTimedOut => new ProviderTimedOut(self::WORDS_HELD_BACK),
-                    default => new ProviderNonsense(self::WORDS_HELD_BACK),
-                };
-            }
-            if ($answer instanceof Refusal && ! self::isPlainRefusal($answer)) {
-                throw new ProviderNonsense('It refused in words that are not short plain text, or that hold what could be a card\'s number.');
-            }
+            $answer = $words->call($action, $call);
             $own = $answer;
 
             return $answer;
         };
-    }
-
-    /**
-     * Whether every text of a provider's own refusal is short plain words.
-     *
-     * @param  Refusal  $refusal  The refusal.
-     */
-    private static function isPlainRefusal(Refusal $refusal): bool
-    {
-        foreach ([$refusal->message, $refusal->devMessage, ...array_keys($refusal->fields), ...array_values($refusal->fields)] as $text) {
-            if (! PaymentFields::isWords((string) $text)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /**
@@ -541,6 +571,24 @@ final readonly class GuardedPaymentProvider
             "The {$this->provider->name()} provider is being wound down and saves no new method.",
             "A provider that is {$this->provider->state->value} goes on charging what it has and saves nothing new (INT-15).",
         );
+    }
+
+    /**
+     * The refusal of a call that names a saved method by what cannot be a token, a card number included,
+     * made before the provider is asked.
+     */
+    private static function notAToken(): Refusal
+    {
+        return new Refusal(RefusalCode::Malformed, 'That saved payment method cannot be used.', 'A saved method is named by its token: 1 to '.PaymentSavedMethod::TOKEN_MAX_LENGTH.' printable characters, no space and no card number (PAY-1).');
+    }
+
+    /**
+     * The refusal of a call that names a charge by what cannot be the system's own id for it, a counter
+     * or a card number included, made before the provider is asked (SEC-10).
+     */
+    private static function notAReference(): Refusal
+    {
+        return new Refusal(RefusalCode::Malformed, 'That payment cannot be looked up.', 'A charge is named by the system\'s own id for it: '.PaymentFields::REFERENCE_MIN_LENGTH.' to '.PaymentFields::REFERENCE_MAX_LENGTH.' letters, digits and . _ : -, never digits alone and never a card number.');
     }
 
     /**

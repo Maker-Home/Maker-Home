@@ -9,11 +9,12 @@ use Tests\Unit\Api\RouteWalkTest;
 /**
  * What each operation of the tag `hooks` declares, written by hand: the table the route walk holds
  * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
- * and a declaration changed on a route is changed here too, on purpose.
+ * and a declaration changed on a route is changed here too, on purpose. A row says the answer status it
+ * declares only where it declares one.
  */
 final class Hooks
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int}> */
     public const array OPERATIONS = [
         'addWebhookSubscription' => [
             'permission' => 'system.webhookSubscription.manage',
@@ -24,6 +25,7 @@ final class Hooks
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => ['addressRefused', 'exportPermissionNeeded'],
+            'answerStatus' => 201,
         ],
         'changeWebhookSubscription' => [
             'permission' => 'system.webhookSubscription.manage',
@@ -134,6 +136,7 @@ final class Hooks
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
+            'answerStatus' => 202,
         ],
         'replayWebhookDelivery' => [
             'permission' => 'system.webhookDelivery.replay',
@@ -144,6 +147,7 @@ final class Hooks
             'namesPerson' => false,
             'idempotencyKey' => false,
             'refusals' => [],
+            'answerStatus' => 202,
         ],
     ];
 }

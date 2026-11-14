@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract;
 
+use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
 use App\Services\Contract\CatalogueBlock;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
+use App\Services\Contract\TypeSchemas;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
+use App\Support\Contract\SchemaRegistry;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SampleSketches;
 
@@ -106,6 +111,30 @@ final class ContractGeneratorTest extends TestCase
         $this->assertTrue(Permission::MembersDirectorySearch->personOnly());
         $this->assertTrue(Permission::MembersSecondFactorReset->personOnly());
         $this->assertFalse(Permission::MembersPersonView->personOnly());
+
+        $list = $this->contract()['paths']['/api/v1/sketches']['get'];
+        $this->assertTrue(Permission::MembersSignInOwn->personOnly(), 'The sample list asks for a permission only a person holds.');
+        $this->assertSame('none', $list['x-freshProof'], 'It asks no fresh proof, so only the permission keeps a key alone off it.');
+        $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []]], $list['security'], 'A key alone does not call it.');
+    }
+
+    public function test_a_catalogue_whose_values_the_catalogue_block_does_not_explain_says_each_in_its_schema(): void
+    {
+        $schemas = $this->app->make(TypeSchemas::class);
+        $registry = new SchemaRegistry;
+        $schemas->enum(Level::class, $registry);
+        $schemas->enum(Relationship::class, $registry);
+        $schemas->enum(HookName::class, $registry);
+        $written = $registry->all();
+
+        $this->assertStringContainsString("\n\n- `none`: ", $written['level']['description']);
+        $this->assertSame(count(Level::cases()), substr_count($written['level']['description'], "\n- `"));
+        $this->assertSame(count(HookName::cases()), substr_count($written['hookName']['description'], "\n- `"), 'Each hook says what it marks.');
+        $this->assertStringNotContainsString("\n- `", $written['relationship']['description'], 'The catalogue block says what each relationship means.');
+        $block = $this->app->make(CatalogueBlock::class)->block();
+        $this->assertArrayHasKey('meaning', $block['relationships']['own']);
+        $this->assertArrayNotHasKey('meaning', $block['hooks']['person.created']);
+        $this->assertNotSame('', $block['queues']['disputes']['item']);
     }
 
     public function test_the_body_is_the_form_requests_rules_translated_one_by_one(): void

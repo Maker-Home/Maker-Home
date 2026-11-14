@@ -36,11 +36,11 @@ final class ChangeTaxClassRequest extends ApiRequest
     /**
      * The check the rules cannot state: a taxed class says on whose advice.
      *
-     * @return list<\Closure(Validator): void>
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [function (Validator $validator): void {
+        return ['advisedBy' => function (Validator $validator): void {
             if ($this->input('taxed') === true && ! $this->has('advisedBy')) {
                 $validator->errors()->add('advisedBy', 'A class is taxed on somebody\'s advice: say whose.');
             }

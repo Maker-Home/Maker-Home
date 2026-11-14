@@ -48,11 +48,11 @@ final class ChangeDiscountCodeRequest extends ApiRequest
      * The check the rules can state for the days sent together: the last on or after the first. Against
      * the days kept, the change itself is checked.
      *
-     * @return list<\Closure(Validator): void>
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [function (Validator $validator): void {
+        return ['endsOn' => function (Validator $validator): void {
             [$startsOn, $endsOn] = [$this->input('startsOn'), $this->input('endsOn')];
             if ($validator->errors()->isEmpty() && is_string($startsOn) && is_string($endsOn) && $endsOn < $startsOn) {
                 $validator->errors()->add('endsOn', 'A code ends on or after the day it starts.');

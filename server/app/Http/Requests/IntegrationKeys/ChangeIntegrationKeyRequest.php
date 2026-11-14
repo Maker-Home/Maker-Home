@@ -40,11 +40,11 @@ final class ChangeIntegrationKeyRequest extends ApiRequest
     /**
      * The checks the rules cannot state: a name sent is not empty.
      *
-     * @return list<\Closure(Validator): void>
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [function (Validator $validator): void {
+        return ['name' => function (Validator $validator): void {
             if ($this->input('name') === '') {
                 $validator->errors()->add('name', 'A key has a name.');
             }

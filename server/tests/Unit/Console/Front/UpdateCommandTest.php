@@ -86,6 +86,7 @@ final class UpdateCommandTest extends TestCase
             self::COMPOSE.' exec -T --user 1000:1000 -e HOME=/tmp -w /srv/makerhome/referenceFrontend mh-frontend php artisan package:discover',
             self::SERVER.' php artisan mh:db:upgrade',
             self::SERVER.' php artisan mh:providers:waiting',
+            self::SERVER.' php artisan mh:seams:waiting --once-whole',
             self::COMPOSE.' up -d --build',
         ], $processes->commandLines(), 'No container is asked which environment this is: the host\'s own file says.');
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->output());
@@ -199,8 +200,8 @@ final class UpdateCommandTest extends TestCase
 
     public function test_a_last_step_that_half_starts_the_services_stops_them_again_and_the_rerun_finishes_the_one_line(): void
     {
-        // tunnel stop, stop, backup, pull, up, install, trim, both discoveries, migrations, the waiting providers, then the last up fails.
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        // tunnel stop, stop, backup, pull, up, install, trim, both discoveries, migrations, the waiting providers and seams, then the last up fails.
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failed, new FixedHostFacts([], '1000:1000'), $terminal, true)->run(['--for='.self::PERSON]));
         $lines = $failed->commandLines();
@@ -282,6 +283,7 @@ final class UpdateCommandTest extends TestCase
             'composer install --no-dev --no-interaction',
             'php artisan mh:db:upgrade',
             'php artisan mh:providers:waiting',
+            'php artisan mh:seams:waiting --once-whole',
             'php artisan queue:restart',
         ], $again->commandLines(), 'Nothing here says whether the update before is still under way, so this one takes a backup of its own.');
         $this->assertStringStartsWith(self::BACKED_UP."; abandoned\n", (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
@@ -378,6 +380,18 @@ final class UpdateCommandTest extends TestCase
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
 
+    public function test_a_seam_still_at_its_default_once_the_phase_is_whole_is_shown_and_does_not_fail_the_update(): void
+    {
+        // The backup, the pull, the install, the migrations and the waiting providers work; the list of waiting seams fails.
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), new ProcessOutput(0, self::REACHED)]);
+        $terminal = new MemoryTerminal;
+
+        $this->assertSame(0, $this->update($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['--for='.self::PERSON]));
+        $this->assertSame('php artisan mh:seams:waiting --once-whole', $processes->commandLines()[10]);
+        $this->assertStringContainsString('A seam or a registration is still missing', $terminal->errors());
+        $this->assertStringContainsString('Update complete', $terminal->output());
+    }
+
     public function test_a_pull_that_fails_on_a_first_run_takes_its_line_out_again(): void
     {
         file_put_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE, '2030-05-01 10:00:00 UTC left '.self::REACHED.' for '.self::LEFT.', after a backup made for '.self::OTHER."\n");
@@ -409,6 +423,7 @@ final class UpdateCommandTest extends TestCase
             'composer install --no-dev --no-interaction',
             'php artisan mh:db:upgrade',
             'php artisan mh:providers:waiting',
+            'php artisan mh:seams:waiting --once-whole',
             'php artisan queue:restart',
         ], $processes->commandLines());
     }

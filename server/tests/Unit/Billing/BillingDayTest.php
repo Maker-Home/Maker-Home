@@ -5,35 +5,22 @@ declare(strict_types=1);
 namespace Tests\Unit\Billing;
 
 use App\Support\Billing\BillingDay;
-use App\Support\CarbonClock;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
  * The billing day's rule (docs/design.md PAY-33, D78): the same day each month, the month's last day in a
  * month too short to have it, and the day itself again in the next month that has it. Every day here is
- * built from the first leap year after the clock's year and the common year after it, read from the
- * clock once for each test, so no case rests on which day the run falls on.
+ * in one leap year or the common year after it, written as literals, so every case can be checked
+ * against a calendar and none rests on which day the run falls on.
  */
 final class BillingDayTest extends TestCase
 {
-    /** The first leap year after the clock's year. */
-    private int $leapYear;
+    /** The leap year the days are in. */
+    private const int LEAP_YEAR = 2028;
 
     /** The common year after it. */
-    private int $commonYear;
-
-    #[\Override]
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $year = (int) (new CarbonClock)->now()->format('Y') + 1;
-        while (! checkdate(2, 29, $year)) {
-            $year++;
-        }
-        $this->leapYear = $year;
-        $this->commonYear = $year + 1;
-    }
+    private const int COMMON_YEAR = 2029;
 
     /**
      * Days of a month counted from, a month asked about, and the billing day in it, with `L` for the
@@ -85,8 +72,8 @@ final class BillingDayTest extends TestCase
     {
         $billingDay = new BillingDay($this->day('L-02-29'));
 
-        $this->assertSame($this->day('C-02-28'), $billingDay->monthsAfter($this->day('L-02-29'), 12 * ($this->commonYear - $this->leapYear)));
-        $this->assertSame(sprintf('%04d-12-29', $this->leapYear - 1), $billingDay->monthsAfter($this->day('L-01-29'), -1));
+        $this->assertSame($this->day('C-02-28'), $billingDay->monthsAfter($this->day('L-02-29'), 12 * (self::COMMON_YEAR - self::LEAP_YEAR)));
+        $this->assertSame(sprintf('%04d-12-29', self::LEAP_YEAR - 1), $billingDay->monthsAfter($this->day('L-01-29'), -1));
         $this->assertSame($this->day('L-02-29'), $billingDay->monthsAfter($this->day('L-03-29'), -1));
     }
 
@@ -109,8 +96,8 @@ final class BillingDayTest extends TestCase
         $this->assertSame($this->day('C-03-15'), $billingDay->onOrBefore($this->day('C-03-15')));
         $this->assertSame($this->day('C-04-15'), $billingDay->onOrAfter($this->day('C-03-16')));
         $this->assertSame($this->day('C-03-15'), $billingDay->onOrBefore($this->day('C-04-14')));
-        $this->assertSame(sprintf('%04d-01-15', $this->commonYear + 1), $billingDay->onOrAfter($this->day('C-12-16')));
-        $this->assertSame(sprintf('%04d-12-15', $this->commonYear - 1), $billingDay->onOrBefore($this->day('C-01-14')));
+        $this->assertSame(sprintf('%04d-01-15', self::COMMON_YEAR + 1), $billingDay->onOrAfter($this->day('C-12-16')));
+        $this->assertSame(sprintf('%04d-12-15', self::COMMON_YEAR - 1), $billingDay->onOrBefore($this->day('C-01-14')));
     }
 
     public function test_the_day_after_a_short_months_last_day_looks_to_the_next_month(): void
@@ -124,8 +111,8 @@ final class BillingDayTest extends TestCase
 
     public function test_a_day_not_written_as_a_day_is_refused(): void
     {
-        $day = sprintf('%04d-01-31', $this->commonYear);
-        foreach (['the first of March', sprintf('%04d-02-30', $this->commonYear), sprintf('%04d-2-1', $this->commonYear), '', "{$day}\n", "\n{$day}", "{$day} "] as $notADay) {
+        $day = sprintf('%04d-01-31', self::COMMON_YEAR);
+        foreach (['the first of March', sprintf('%04d-02-30', self::COMMON_YEAR), sprintf('%04d-2-1', self::COMMON_YEAR), '', "{$day}\n", "\n{$day}", "{$day} "] as $notADay) {
             try {
                 new BillingDay($notADay);
                 $this->fail("{$notADay} was taken for a day.");
@@ -139,7 +126,7 @@ final class BillingDayTest extends TestCase
     {
         $this->expectException(\LogicException::class);
 
-        (new BillingDay($this->day('C-01-01')))->inMonth($this->commonYear, 13);
+        (new BillingDay($this->day('C-01-01')))->inMonth(self::COMMON_YEAR, 13);
     }
 
     /**
@@ -149,6 +136,6 @@ final class BillingDayTest extends TestCase
      */
     private function day(string $day): string
     {
-        return str_replace(['L-', 'C-'], [sprintf('%04d-', $this->leapYear), sprintf('%04d-', $this->commonYear)], $day);
+        return str_replace(['L-', 'C-'], [sprintf('%04d-', self::LEAP_YEAR), sprintf('%04d-', self::COMMON_YEAR)], $day);
     }
 }

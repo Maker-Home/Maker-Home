@@ -17,7 +17,10 @@ use App\Support\Refusal;
  * A webhook receiver as the core is handed it (docs/design.md INT-11, SEC-26, R103): every call goes
  * through the guard. Asking back is never asked of a receiver that does not declare it, and a receiver
  * that answers "ask back" without declaring it, or answers it to an ask-back, is answering nonsense; so is
- * one that gives a text to answer a call with without declaring that it answers so.
+ * one that gives a text to answer a call with without declaring that it answers so. Of a payment
+ * provider, its own words are held on every call as its payment calls hold them
+ * ({@see PaymentProviderWords}), so a refusal or a thrown message of its keeps nothing of a card on the
+ * call's row, in the fault record or in the log.
  */
 final readonly class GuardedWebhookReceiver implements WebhookReceiver
 {
@@ -25,11 +28,13 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
      * @param  ProviderGuard  $guard  The boundary.
      * @param  InstalledProvider  $provider  Which provider it is.
      * @param  WebhookReceiver  $inner  The provider itself.
+     * @param  ?PaymentProviderWords  $words  Holds its own words, for a payment provider; none for any other.
      */
     public function __construct(
         private ProviderGuard $guard,
         private InstalledProvider $provider,
         private WebhookReceiver $inner,
+        private ?PaymentProviderWords $words = null,
     ) {}
 
     /**
@@ -46,7 +51,7 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
         return $this->guard->call(
             $this->provider,
             'webhookReceiver.prove',
-            fn (): CallProof|Refusal => $this->inner->prove($call),
+            $this->held('webhookReceiver.prove', fn (): CallProof|Refusal => $this->inner->prove($call)),
             static fn (mixed $answer): bool => $answer instanceof CallProof && ($asksBack || $answer->verdict !== CallProofVerdict::AskBack) && ($answersWithText || $answer->answer === null),
         );
     }
@@ -68,7 +73,7 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
         return $this->guard->call(
             $this->provider,
             'webhookReceiver.askBack',
-            fn (): CallProof|Refusal => $this->inner->askBack($call),
+            $this->held('webhookReceiver.askBack', fn (): CallProof|Refusal => $this->inner->askBack($call)),
             static fn (mixed $answer): bool => $answer instanceof CallProof && $answer->verdict !== CallProofVerdict::AskBack && $answer->answer === null,
         );
     }
@@ -81,6 +86,20 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
     #[\Override]
     public function process(IncomingCall $call): ProcessedCall|Refusal
     {
-        return $this->guard->call($this->provider, 'webhookReceiver.process', fn (): ProcessedCall|Refusal => $this->inner->process($call), fn (mixed $answer): bool => $answer instanceof ProcessedCall && PaymentReportHandOver::fits($this->provider, $answer));
+        return $this->guard->call($this->provider, 'webhookReceiver.process', $this->held('webhookReceiver.process', fn (): ProcessedCall|Refusal => $this->inner->process($call)), fn (mixed $answer): bool => $answer instanceof ProcessedCall && PaymentReportHandOver::fits($this->provider, $answer));
+    }
+
+    /**
+     * The call as the guard makes it: with a payment provider's own words held, and as it is for any other.
+     *
+     * @param  string  $action  What it is asked to do, as `webhookReceiver.<call>`.
+     * @param  \Closure(): mixed  $call  The call.
+     * @return \Closure(): mixed
+     */
+    private function held(string $action, \Closure $call): \Closure
+    {
+        $words = $this->words;
+
+        return $words === null ? $call : static fn (): mixed => $words->call($action, $call);
     }
 }

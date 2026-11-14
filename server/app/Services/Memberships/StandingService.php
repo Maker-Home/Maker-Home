@@ -249,6 +249,7 @@ final readonly class StandingService implements MembershipStandings
      * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, Standing>
      */
+    #[\Override]
     public function ownStandingsAt(array $memberships, \DateTimeImmutable $at): array
     {
         $facts = $this->factsOf($memberships);
@@ -268,6 +269,7 @@ final readonly class StandingService implements MembershipStandings
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipFacts>
      */
+    #[\Override]
     public function factsOf(array $memberships): array
     {
         if ($memberships === []) {

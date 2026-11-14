@@ -76,7 +76,12 @@ final class SourceLimiterTest extends TestCase
             [[CountedBy::Address, '203.0.113.9', 10], [CountedBy::Target, 'signInAddress:someone@example.org', 3]],
             $this->countsFor(RateLimitClass::SignIn, Caller::nobody(), '203.0.113.9', $target),
         );
-        $this->assertSame([[CountedBy::Address, '203.0.113.9', 120]], $this->countsFor(RateLimitClass::PublicReading, Caller::nobody(), '203.0.113.9', $target));
+    }
+
+    public function test_a_target_named_on_a_call_of_a_class_that_counts_none_is_a_fault_and_never_passed_over(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->countsFor(RateLimitClass::PublicReading, Caller::nobody(), '203.0.113.9', new RateLimitTarget('signInAddress:someone@example.org'));
     }
 
     public function test_a_call_that_is_not_an_operation_has_no_caller_and_is_counted_by_address(): void
@@ -94,7 +99,7 @@ final class SourceLimiterTest extends TestCase
      * @param  Caller  $caller  The caller.
      * @param  string  $address  The caller's address.
      * @param  ?RateLimitTarget  $target  The call's target, if named.
-     * @return list<array{0: CountedBy, 1: string, 2: int}>
+     * @return list<array{0: CountedBy, 1: string, 2: int, 3?: string}>
      */
     private function countsFor(RateLimitClass $class, Caller $caller, string $address = '198.51.100.7', ?RateLimitTarget $target = null): array
     {

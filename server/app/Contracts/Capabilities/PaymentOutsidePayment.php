@@ -36,7 +36,7 @@ final readonly class PaymentOutsidePayment
         public ?string $payerAddress = null,
         public ?string $providerCustomerReference = null,
     ) {
-        if (! PaymentFields::isProviderReference($providerReference) || ($reference !== null && ! PaymentFields::isReference($reference))
+        if (! PaymentFields::isProviderRecordId($providerReference) || ($reference !== null && ! PaymentFields::isReference($reference))
             || ($providerCustomerReference !== null && ! PaymentFields::isProviderReference($providerCustomerReference))) {
             throw new ProviderNonsense('An outside payment names the provider\'s own id for it, and the system\'s where it started it.');
         }

@@ -13,10 +13,12 @@ use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
+use App\Services\Contract\CatalogueBlock;
 use App\Services\Contract\ContractGenerator;
 use App\Services\Contract\TypeSchemas;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractError;
+use App\Support\Contract\PathParameterSchemas;
 use App\Support\Contract\SchemaRegistry;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -80,6 +82,16 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
         );
     }
 
+    public function test_a_path_parameter_named_like_a_shared_parameter_stops_it(): void
+    {
+        $this->app->make(PathParameterSchemas::class)->declare('limit', 'A sample\'s own limit.', pattern: '^[a-z]+$');
+
+        $this->assertSame(
+            ['readSketch (GET /api/v1/badLimits/{limit}/{sketchId}): the path parameter limit has the name of the shared parameter limit, which every list refers to'],
+            $this->problemsOf('get', '/badLimits/{limit}/{sketchId}', ReadSketch::class),
+        );
+    }
+
     public function test_a_declaration_the_layer_does_not_know_stops_it(): void
     {
         $route = Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->get('/badDeclarations', ReturnsArray::class)
@@ -113,6 +125,19 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
         try {
             $this->app->make(TypeSchemas::class)->enum(HalfDocumentedKind::class, new SchemaRegistry);
             $this->fail('The enum was written.');
+        } catch (ContractError $error) {
+            $this->assertSame([HalfDocumentedKind::class.'::Unsaid has no doc comment, which says what its value means'], $error->problems);
+        }
+    }
+
+    public function test_a_catalogue_value_whose_case_says_nothing_of_what_it_means_stops_it(): void
+    {
+        $catalogues = $this->app->make(CatalogueBlock::class);
+        $this->assertSame('Said.', $catalogues->meaning(HalfDocumentedKind::class, HalfDocumentedKind::Said));
+
+        try {
+            $catalogues->meaning(HalfDocumentedKind::class, HalfDocumentedKind::Unsaid);
+            $this->fail('The empty meaning was written.');
         } catch (ContractError $error) {
             $this->assertSame([HalfDocumentedKind::class.'::Unsaid has no doc comment, which says what its value means'], $error->problems);
         }

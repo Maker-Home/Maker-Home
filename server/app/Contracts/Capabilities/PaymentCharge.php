@@ -45,8 +45,8 @@ final readonly class PaymentCharge
         if (! PaymentFields::isReference($reference)) {
             throw new ProviderNonsense('A charge names the system\'s own id for it.');
         }
-        if ($providerReference !== null && ! PaymentFields::isProviderReference($providerReference)) {
-            throw new ProviderNonsense('A charge\'s id at the provider has 1 to '.PaymentFields::REFERENCE_MAX_LENGTH.' printable characters and no card number.');
+        if ($providerReference !== null && ! PaymentFields::isProviderRecordId($providerReference)) {
+            throw new ProviderNonsense('A charge\'s id at the provider has 1 to '.PaymentFields::REFERENCE_MAX_LENGTH.' printable characters.');
         }
         if (($outcome === PaymentOutcome::Failed) !== ($failureReason !== null)) {
             throw new ProviderNonsense('A failed charge says why, and only a failed one.');

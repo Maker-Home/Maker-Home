@@ -15,6 +15,7 @@ use App\Support\Contract\NamedInput;
 use App\Support\Contract\OpaqueBodyRequest;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Contract\SchemaRegistry;
+use Illuminate\Contracts\Container\Container;
 use Illuminate\Validation\Rules\Enum;
 
 /**
@@ -25,7 +26,8 @@ use Illuminate\Validation\Rules\Enum;
  * with the field and the rule, so the contract never says less than the validator checks.
  *
  * - Presence: `required`, `present` (there, though it may be empty), `sometimes`, `nullable`; `bail`
- *   says nothing a caller sees. Both `required` and `present` are a required field. Laravel reads
+ *   says nothing a caller sees. `required` and `required_with` refuse null, so either beside `nullable`
+ *   stops the generator; a list of values that may be null takes null among its values. Both `required` and `present` are a required field. Laravel reads
  *   `required` on a named child as required whatever its parent, so it is taken only where the parent
  *   is surely there; under a parent that may be left out or null, a field that must be there whenever
  *   its parent is says `required_with:<its parent>`, and the parent says `min:1`, since an empty parent
@@ -46,7 +48,8 @@ use Illuminate\Validation\Rules\Enum;
  *   a least length, number of items or number of fields of one. `sometimes` beside `required` stops it.
  * - Words: what a field means, which no rule can say, is {@see Describes} on the form request, for a
  *   field of the query or the body, a key inside it, or the body as a whole. A request that checks its
- *   input in `after()` says what it checks of each field it can fail, or stops the generator.
+ *   input in `after()` keys each check by the field it can fail, and says what it checks of each such
+ *   field, or stops the generator.
  * - Defaults and examples: {@see InputDefault} is a field's `default`, and {@see Example} the body's
  *   `examples`.
  * - Names: an object the request names with {@see NamedInput} is written once as a named schema, and
@@ -69,8 +72,9 @@ final readonly class RuleSchemas
 
     /**
      * @param  TypeSchemas  $types  Writes an enum's schema.
+     * @param  Container  $container  Laravel's container, which hands a form request's `after()` what it takes, as it does when the request is checked.
      */
-    public function __construct(private TypeSchemas $types) {}
+    public function __construct(private TypeSchemas $types, private Container $container) {}
 
     /**
      * An operation's input.
@@ -270,7 +274,8 @@ final readonly class RuleSchemas
 
     /**
      * Where a form request checks its input beyond its rules, in an `after()` hook, which no schema
-     * can say: what is wrong with how it says so ({@see Describes::$checkedBeyondRules}).
+     * can say: what is wrong with how it says so ({@see Describes::$checkedBeyondRules}). The hook keys
+     * each check by the field it can fail, so each such field is said, and only those.
      *
      * @param  class-string<ApiRequest>  $request  The form request.
      * @return list<string>
@@ -284,15 +289,30 @@ final readonly class RuleSchemas
                 $said[] = $described->field ?? '';
             }
         }
-        $checks = method_exists($request, 'after');
-        if ($checks && $said === []) {
-            return ["{$request}: its after() checks its input beyond its rules, and no Describes says of a field, with checkedBeyondRules, what it checks"];
+        if (in_array('', $said, true)) {
+            return ["{$request}: a check beyond the rules is said of a field, never of the body as a whole"];
         }
-        if (! $checks && $said !== []) {
-            return ["{$request}: a description says a field is checked beyond the rules, and the request has no after() that checks one"];
+        if (! method_exists($request, 'after')) {
+            return $said === [] ? [] : ["{$request}: a description says a field is checked beyond the rules, and the request has no after() that checks one"];
+        }
+        $after = [(new \ReflectionClass($request))->newInstance(), 'after'];
+        $checks = is_callable($after) ? $this->container->call($after) : [];
+        $checked = [];
+        foreach (is_array($checks) ? $checks : [] as $field => $check) {
+            if (! is_string($field)) {
+                return ["{$request}: its after() returns a check that is not keyed by the field it can fail"];
+            }
+            $checked[] = $field;
+        }
+        $problems = [];
+        foreach (array_diff($checked, $said) as $field) {
+            $problems[] = "{$request}: its after() checks {$field} beyond its rules, and no Describes says of that field, with checkedBeyondRules, what it checks";
+        }
+        foreach (array_diff($said, $checked) as $field) {
+            $problems[] = "{$request}: a description says {$field} is checked beyond the rules, and no check of its after() is keyed by it";
         }
 
-        return in_array('', $said, true) ? ["{$request}: a check beyond the rules is said of a field, never of the body as a whole"] : [];
+        return $problems;
     }
 
     /**
@@ -424,6 +444,10 @@ final readonly class RuleSchemas
         }
         if ($sometimes && $required) {
             throw new ContractError(["{$where}: says both sometimes and required, so whether it may be left out is not declared"]);
+        }
+        $refusing = array_values(array_intersect(['required', 'required_with'], array_map(static fn (mixed $rule): string => is_string($rule) ? explode(':', $rule, 2)[0] : '', $node['rules'])));
+        if ($nullable && $refusing !== []) {
+            throw new ContractError(["{$where}: says {$refusing[0]} beside nullable, and {$refusing[0]} refuses the null that nullable lets in; a field that must be sent and may be null says present"]);
         }
         if ($requiredWith !== null) {
             $this->checkRequiredWith($requiredWith, $required, $path, $where);

@@ -7,6 +7,7 @@ namespace App\Http\Requests\Pricing;
 use App\Enums\Ledger\InvoiceLineKind;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Services\Memberships\MembershipDays;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
@@ -64,17 +65,28 @@ final class CreateDiscountCodeRequest extends ApiRequest
     }
 
     /**
-     * The check the rules cannot state: exactly one way of taking something off.
+     * The checks the rules cannot state: exactly one way of taking something off, and the last day on or
+     * after the first, which is today where none is sent.
      *
-     * @return list<\Closure(Validator): void>
+     * @param  MembershipDays  $days  Today, in the organization's days.
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
-    public function after(): array
+    public function after(MembershipDays $days): array
     {
-        return [function (Validator $validator): void {
-            if ($this->has('amountOff') === $this->has('shareOffMillionths')) {
-                $validator->errors()->add('shareOffMillionths', 'A code takes off an amount or a share: send exactly one.');
-            }
-        }];
+        return [
+            'shareOffMillionths' => function (Validator $validator): void {
+                if ($this->has('amountOff') === $this->has('shareOffMillionths')) {
+                    $validator->errors()->add('shareOffMillionths', 'A code takes off an amount or a share: send exactly one.');
+                }
+            },
+            'endsOn' => function (Validator $validator) use ($days): void {
+                $startsOn = $this->input('startsOn', $days->today());
+                $endsOn = $this->input('endsOn');
+                if ($validator->errors()->isEmpty() && is_string($startsOn) && is_string($endsOn) && $endsOn < $startsOn) {
+                    $validator->errors()->add('endsOn', 'A code ends on or after the day it starts.');
+                }
+            },
+        ];
     }
 
     /**

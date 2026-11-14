@@ -63,6 +63,19 @@ class FakePaymentProviderTest extends PaymentProviderConformance
     }
 
     /**
+     * Tell its company to act on the next call of a kind and give no answer.
+     *
+     * @param  string  $call  The call.
+     */
+    #[\Override]
+    protected function losesNextAnswer(string $call): bool
+    {
+        $this->company->actsWithoutAnswering[] = $call;
+
+        return true;
+    }
+
+    /**
      * The company the fake works over in this test.
      */
     protected function company(): FakePaymentCompany

@@ -5,12 +5,23 @@ declare(strict_types=1);
 namespace Tests\Unit\Seams;
 
 use App\Contracts\Billing\RenewalHold;
+use App\Contracts\Capabilities\PaymentReports;
+use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Memberships\TermPlans;
+use App\Contracts\Pricing\PriceQuotes;
+use App\Contracts\Queues\QueueReader;
+use App\Contracts\Seams\SeamDefault;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineKind;
+use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\SignIn\SinglePurposeLinkKind;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Services\Seams\PlanOnRecordTermPlans;
+use App\Support\Integrations\RefusingPaymentReports;
+use App\Support\Integrations\RefusingSubscriptionReports;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use App\Support\Seams\DueItemSources;
 use App\Support\Seams\NoGraceExtensions;
 use App\Support\Seams\PausedCheckoutGuard;
@@ -19,8 +30,11 @@ use App\Support\Seams\RefusingPriceQuotes;
 use App\Support\Seams\RefusingRecoveryCases;
 use App\Support\Seams\RefusingSinglePurposeLinks;
 use App\Support\Seams\RenewalHolds;
+use App\Support\Seams\SeamDefaultsMade;
 use App\Support\Seams\SinglePurposeLinkKinds;
 use App\Support\Seams\WaitingSeams;
+use Tests\Support\Integrations\RecordingPaymentReports;
+use Tests\Support\Integrations\RecordingSubscriptionReports;
 use Tests\Support\Seams\FakeCheckoutGuard;
 use Tests\Support\Seams\FakeDonationOffers;
 use Tests\Support\Seams\FakeGraceExtensions;
@@ -33,37 +47,121 @@ use Tests\TestCase;
 
 /**
  * What still waits for the part that fulfils it, since a seam is bound before it is fulfilled: each seam
- * still at its default and each registry with nothing in it is named, and `mh seams waiting` fails while
- * any is. Once the tree declares its phase whole, nothing may wait.
+ * still at its default, each default a wrapper still holds, and each kind of line, reason for a hold, kind
+ * of link and queue that no part has registered is named, and `mh seams waiting` fails while any is. Once
+ * the tree declares its phase whole, nothing may wait.
+ *
+ * Every reader here but the last test's is built from values of its own, so a part that fulfils a seam or
+ * registers an entry edits none of this.
  */
 final class WaitingSeamsTest extends TestCase
 {
-    public function test_every_seam_at_its_default_and_every_empty_registry_is_named(): void
+    public function test_every_seam_at_its_default_and_everything_not_registered_is_named(): void
     {
-        $waiting = new WaitingSeams(new PausedCheckoutGuard, new RefusingSinglePurposeLinks, new RefusingPriceQuotes, new RefusingRecoveryCases, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers, new DueItemSources, new RenewalHolds, new SinglePurposeLinkKinds)->waiting();
+        $waiting = $this->atDefaults()->waiting();
 
-        $this->assertCount(7 + 2 + count(SinglePurposeLinkKind::cases()), $waiting);
+        $this->assertCount(9 + 3 + count(RenewalHoldReason::cases()) + count(SinglePurposeLinkKind::cases()) + count(QueueKey::cases()), $waiting);
         $this->assertSame('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting[0]);
-        $this->assertContains('No source of things to bill is registered, so the schedule bills nothing.', $waiting);
+        $this->assertContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting);
+        $this->assertContains('The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.', $waiting);
+        $this->assertContains('No source of things to bill answers the kind of line membershipTerm, so the schedule never bills it.', $waiting);
+        $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
         $this->assertContains('No part owns the kind of link stopDonation, so a link of it works for no record.', $waiting);
+        $this->assertContains('No part declares the queue disputes, so what belongs in it reaches nobody.', $waiting);
     }
 
-    public function test_nothing_waits_once_every_seam_is_bound_and_every_registry_holds_an_entry(): void
+    public function test_nothing_waits_once_every_seam_is_bound_and_everything_is_registered(): void
     {
         $this->assertSame([], $this->whole()->waiting());
     }
 
     public function test_a_seam_left_at_its_default_is_named_alone(): void
     {
-        $sources = new DueItemSources;
-        $sources->add('sampleSource', [InvoiceLineKind::Fee], static fn (): SampleDueItemSource => new SampleDueItemSource);
-        $waiting = new WaitingSeams(new FakeCheckoutGuard, new FakeSinglePurposeLinks, new RefusingPriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $this->termPlans(), new FakeDonationOffers, $sources, $this->holds(), $this->linkKinds())->waiting();
+        $waiting = $this->whole(prices: new RefusingPriceQuotes)->waiting();
 
         $this->assertSame(['The seam App\Contracts\Pricing\PriceQuotes is still answered by its default, App\Support\Seams\RefusingPriceQuotes.'], $waiting);
     }
 
+    public function test_a_taker_of_reports_left_at_its_default_is_named(): void
+    {
+        $this->assertSame(
+            ['The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.'],
+            $this->whole(paymentReports: new RefusingPaymentReports)->waiting(),
+        );
+        $this->assertSame(
+            ['The seam App\Contracts\Capabilities\SubscriptionReports is still answered by its default, App\Support\Integrations\RefusingSubscriptionReports.'],
+            $this->whole(subscriptionReports: new RefusingSubscriptionReports)->waiting(),
+        );
+    }
+
+    public function test_a_registry_with_one_entry_still_names_each_kind_it_lacks(): void
+    {
+        $sources = new DueItemSources;
+        $sources->add('sampleSource', [InvoiceLineKind::MembershipTerm, InvoiceLineKind::Fee], static fn (): SampleDueItemSource => new SampleDueItemSource);
+
+        $this->assertSame([
+            'No source of things to bill answers the kind of line serviceTerm, so the schedule never bills it.',
+            'No source of things to bill answers the kind of line donation, so the schedule never bills it.',
+        ], $this->whole(dueItems: $sources)->waiting());
+        $this->assertSame(
+            ['No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.'],
+            $this->whole(holds: new RenewalHolds)->waiting(),
+        );
+    }
+
+    public function test_a_queue_of_the_catalogue_no_part_declares_is_named(): void
+    {
+        $queues = $this->queues(except: QueueKey::PaymentsWithNoMember);
+
+        $this->assertSame(['No part declares the queue paymentsWithNoMember, so what belongs in it reaches nobody.'], $this->whole(queues: $queues)->waiting());
+    }
+
+    public function test_a_default_the_container_makes_for_a_class_that_wraps_it_is_named(): void
+    {
+        $this->app->singleton(TermPlans::class, fn (): FakeTermPlans => new FakeTermPlans($this->app->make(PlanOnRecordTermPlans::class)));
+        $bound = $this->app->make(TermPlans::class);
+        $made = $this->app->make(SeamDefaultsMade::class);
+
+        $this->assertInstanceOf(FakeTermPlans::class, $bound, 'The seam is answered by a class with no mark.');
+        $this->assertContains(PlanOnRecordTermPlans::class, $made->classes(), 'The default inside it was noted as it was made.');
+        $this->assertSame(
+            ['The default App\Services\Seams\PlanOnRecordTermPlans was made and answers behind a class that wraps it.'],
+            $this->whole(termPlans: $bound, made: $made)->waiting(),
+        );
+    }
+
+    public function test_every_class_that_carries_the_mark_of_a_default_answers_a_seam_the_reader_reads(): void
+    {
+        $read = array_map(
+            static fn (\ReflectionParameter $parameter): string => (string) $parameter->getType(),
+            (new \ReflectionMethod(WaitingSeams::class, '__construct'))->getParameters(),
+        );
+        $found = [];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS));
+        foreach ($files as $file) {
+            if (! $file instanceof \SplFileInfo || $file->getExtension() !== 'php') {
+                continue;
+            }
+            $class = 'App\\'.str_replace(['/', '.php'], ['\\', ''], substr($file->getPathname(), strlen(app_path()) + 1));
+            if (! class_exists($class) || ! is_subclass_of($class, SeamDefault::class)) {
+                continue;
+            }
+            $found[] = $class;
+            $contracts = array_values(array_diff((new \ReflectionClass($class))->getInterfaceNames(), [SeamDefault::class]));
+            $this->assertNotSame([], $contracts, "{$class} answers a seam.");
+            foreach ($contracts as $contract) {
+                $this->assertContains($contract, $read, "{$class} is a default of {$contract}, which the reader of waiting seams does not read.");
+            }
+        }
+
+        $this->assertContains(RefusingPaymentReports::class, $found);
+        $this->assertContains(RefusingSubscriptionReports::class, $found);
+        $this->assertContains(PausedCheckoutGuard::class, $found);
+    }
+
     public function test_the_command_names_what_waits_and_fails_while_anything_does(): void
     {
+        $this->app->instance(WaitingSeams::class, $this->atDefaults());
         [$exit, $output] = $this->runCommand('mh:seams:waiting');
         $this->assertSame(1, $exit, $output);
         $this->assertStringContainsString('still answered by its default', $output);
@@ -71,7 +169,21 @@ final class WaitingSeamsTest extends TestCase
         $this->app->instance(WaitingSeams::class, $this->whole());
         [$exit, $output] = $this->runCommand('mh:seams:waiting');
         $this->assertSame(0, $exit, $output);
-        $this->assertStringContainsString('Every seam is fulfilled and every registry holds an entry.', $output);
+        $this->assertStringContainsString('Every seam is fulfilled and nothing is missing.', $output);
+    }
+
+    public function test_the_check_mh_update_runs_waits_for_the_phase_to_be_declared_whole(): void
+    {
+        $this->app->instance(WaitingSeams::class, $this->atDefaults());
+        [$exit, $output] = $this->runCommand('mh:seams:waiting', ['--once-whole' => true]);
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString('The phase is not declared whole yet, so no seam is checked.', $output);
+        $this->assertStringNotContainsString('still answered by its default', $output);
+
+        $this->app->instance(WaitingSeams::class, $this->atDefaults(whole: true));
+        [$exit, $output] = $this->runCommand('mh:seams:waiting', ['--once-whole' => true]);
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('still answered by its default', $output);
     }
 
     public function test_a_seam_a_part_of_this_tree_fulfils_waits_no_longer(): void
@@ -83,9 +195,11 @@ final class WaitingSeamsTest extends TestCase
 
     public function test_a_tree_that_declares_its_phase_whole_has_nothing_waiting(): void
     {
-        $waiting = $this->app->make(WaitingSeams::class)->waiting();
+        $seams = $this->app->make(WaitingSeams::class);
+        $waiting = $seams->waiting();
         $whole = (new \ReflectionClassConstant(WaitingSeams::class, 'PHASE_WHOLE'))->getValue() === true;
 
+        $this->assertSame($whole, $seams->phaseWhole(), 'The application reads the tree\'s own declaration.');
         if ($whole) {
             $this->assertSame([], $waiting, implode("\n", $waiting));
         } else {
@@ -94,14 +208,51 @@ final class WaitingSeamsTest extends TestCase
     }
 
     /**
-     * A reader of seams every one of which is fulfilled.
+     * A reader of seams each at its default, with nothing registered.
+     *
+     * @param  bool  $whole  Whether the phase is declared whole.
      */
-    private function whole(): WaitingSeams
+    private function atDefaults(bool $whole = false): WaitingSeams
     {
-        $sources = new DueItemSources;
-        $sources->add('sampleSource', [InvoiceLineKind::Fee], static fn (): SampleDueItemSource => new SampleDueItemSource);
+        return new WaitingSeams(
+            new PausedCheckoutGuard, new RefusingSinglePurposeLinks, new RefusingPriceQuotes, new RefusingRecoveryCases, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
+            new RefusingPaymentReports, new RefusingSubscriptionReports,
+            new DueItemSources, new RenewalHolds, new SinglePurposeLinkKinds, new QueueDeclarations, new SeamDefaultsMade, $whole,
+        );
+    }
 
-        return new WaitingSeams(new FakeCheckoutGuard, new FakeSinglePurposeLinks, new FakePriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $this->termPlans(), new FakeDonationOffers, $sources, $this->holds(), $this->linkKinds());
+    /**
+     * A reader of seams every one of which is fulfilled, but for what a test gives in its place.
+     *
+     * @param  ?PriceQuotes  $prices  The price quote, else a fake.
+     * @param  ?TermPlans  $termPlans  The plan of a term, else one that is no default.
+     * @param  ?PaymentReports  $paymentReports  The taker of payment reports, else one that records.
+     * @param  ?SubscriptionReports  $subscriptionReports  The taker of subscription reports, else one that records.
+     * @param  ?DueItemSources  $dueItems  The sources, else one answering every kind the schedule bills.
+     * @param  ?RenewalHolds  $holds  The holds, else one for every reason.
+     * @param  ?QueueDeclarations  $queues  The queues, else every one declared.
+     * @param  ?SeamDefaultsMade  $made  The defaults made, else none.
+     */
+    private function whole(
+        ?PriceQuotes $prices = null,
+        ?TermPlans $termPlans = null,
+        ?PaymentReports $paymentReports = null,
+        ?SubscriptionReports $subscriptionReports = null,
+        ?DueItemSources $dueItems = null,
+        ?RenewalHolds $holds = null,
+        ?QueueDeclarations $queues = null,
+        ?SeamDefaultsMade $made = null,
+    ): WaitingSeams {
+        if ($dueItems === null) {
+            $dueItems = new DueItemSources;
+            $dueItems->add('sampleSource', [InvoiceLineKind::MembershipTerm, InvoiceLineKind::ServiceTerm, InvoiceLineKind::Donation], static fn (): SampleDueItemSource => new SampleDueItemSource);
+        }
+
+        return new WaitingSeams(
+            new FakeCheckoutGuard, new FakeSinglePurposeLinks, $prices ?? new FakePriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
+            $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports,
+            $dueItems, $holds ?? $this->holds(), $this->linkKinds(), $queues ?? $this->queues(), $made ?? new SeamDefaultsMade,
+        );
     }
 
     /**
@@ -126,12 +277,14 @@ final class WaitingSeamsTest extends TestCase
     }
 
     /**
-     * Renewal holds with one entry.
+     * Renewal holds with one for every reason.
      */
     private function holds(): RenewalHolds
     {
         $holds = new RenewalHolds;
-        $holds->add('sampleHold', static fn (): RenewalHold => throw new \LogicException('Never made here.'));
+        foreach (RenewalHoldReason::cases() as $reason) {
+            $holds->add($reason, static fn (): RenewalHold => throw new \LogicException('Never made here.'));
+        }
 
         return $holds;
     }
@@ -147,5 +300,22 @@ final class WaitingSeamsTest extends TestCase
         }
 
         return $kinds;
+    }
+
+    /**
+     * Every queue of the catalogue declared, but one a test leaves out.
+     *
+     * @param  ?QueueKey  $except  The one left out, if any.
+     */
+    private function queues(?QueueKey $except = null): QueueDeclarations
+    {
+        $queues = new QueueDeclarations;
+        foreach (QueueKey::cases() as $key) {
+            if ($key !== $except) {
+                $queues->declare(new QueueDeclaration($key, 'Sample queue', [$key->startingRole()], static fn (): QueueReader => throw new \LogicException('Never read here.')));
+            }
+        }
+
+        return $queues;
     }
 }

@@ -27,8 +27,9 @@ use App\Support\Refusal;
  * are calls of this contract that a provider without them refuses, and each ability that adds calls is an
  * interface of its own, which a provider that declares it also implements. Verifying and reading its
  * incoming calls is {@see WebhookReceiver}, which a provider that receives calls implements beside this;
- * what those calls report is handed to the core's {@see PaymentReports} and {@see SubscriptionReports},
- * which the provider takes by its constructor where its manifest names them.
+ * a provider answers what those calls report in the {@see ProcessedCall} its processing returns, and the
+ * worker hands them to the core's {@see PaymentReports} and {@see SubscriptionReports}. A provider is
+ * handed neither seam, and one whose manifest names either is unfit.
  *
  * A refusal says the provider did nothing: it answers `unavailable` only when nothing was sent to the
  * payment company, or the company did nothing, and never when it cannot tell. A call it cannot tell the

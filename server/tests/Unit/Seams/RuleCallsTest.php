@@ -17,18 +17,27 @@ use App\Support\Ledger\LineTax;
 use App\Support\Ledger\PriceAdjustment;
 use App\Support\Memberships\Money;
 use App\Support\Seams\RuleCalls;
+use Illuminate\Database\ConnectionInterface;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
  * A price rule or a tax rule is asked only through the one caller (docs/design.md INT-10, D103): its
- * answer passes through, and a rule that throws has denied the price with a reason of its own, so it is
- * never skipped; its fault is logged at error, by its class and never its message (LOG-3).
+ * answer passes through, and a rule that throws, or answers that it failed, has denied the price with a
+ * reason of its own, so it is never skipped; its fault is logged at error, by its class and never its
+ * message (LOG-3). Each rule is asked under a transaction of the caller's own, so the connection here only
+ * counts the levels; what a rolled-back write leaves is in the integration suite.
  */
 final class RuleCallsTest extends TestCase
 {
     private MemoryLogger $log;
+
+    /** The level of transactions the counting connection is at. */
+    private int $level = 0;
+
+    /** @var list<string> Each call made to the counting connection, in order. */
+    private array $calls = [];
 
     #[\Override]
     protected function setUp(): void
@@ -36,6 +45,21 @@ final class RuleCallsTest extends TestCase
         parent::setUp();
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
+        $database = $this->createStub(ConnectionInterface::class);
+        $database->method('transactionLevel')->willReturnCallback(fn (): int => $this->level);
+        $database->method('beginTransaction')->willReturnCallback(function (): void {
+            $this->calls[] = 'begin';
+            $this->level++;
+        });
+        $database->method('rollBack')->willReturnCallback(function (): void {
+            $this->calls[] = 'rollBack';
+            $this->level--;
+        });
+        $database->method('commit')->willReturnCallback(function (): void {
+            $this->calls[] = 'commit';
+            $this->level--;
+        });
+        $this->app->instance(ConnectionInterface::class, $database);
     }
 
     public function test_a_rule_that_answers_is_passed_through(): void
@@ -52,6 +76,52 @@ final class RuleCallsTest extends TestCase
         $this->assertFalse($taxed->isDenied());
         $this->assertSame([$tax], $taxed->taxes);
         $this->assertSame([], $this->log->entries());
+        $this->assertSame(['begin', 'rollBack', 'begin', 'rollBack'], $this->calls, 'Each rule is asked under a transaction of its own, rolled back though it answered.');
+        $this->assertSame(0, $this->level);
+    }
+
+    public function test_a_rule_that_answers_that_it_failed_is_a_fault_logged_at_error(): void
+    {
+        $calls = $this->app->make(RuleCalls::class);
+
+        $priced = $calls->price(self::priceRule(static fn (): PriceVerdict => PriceVerdict::failed('A rule saying it failed.')), $this->item(), $this->request());
+        $taxed = $calls->tax(self::taxRule(static fn (): TaxVerdict => TaxVerdict::failed('A rule saying it failed.')), $this->item(), new Money(500, 'USD'), $this->request());
+
+        $this->assertSame(PriceDenialReason::RuleFailed, $priced->reason);
+        $this->assertSame('The price rule samplePriceRule failed, so the price is denied.', $priced->denial, 'The caller\'s own failure, not the rule\'s words.');
+        $this->assertSame(PriceDenialReason::RuleFailed, $taxed->reason);
+        $this->assertSame('The tax rule sampleTaxRule failed, so the price is denied.', $taxed->denial);
+        $entries = $this->log->entries();
+        $this->assertSame(['error', 'error'], array_column($entries, 'level'), 'Somebody is told, as for a throw.');
+        $this->assertSame('samplePriceRule', $entries[0]['context']['rule'] ?? null);
+    }
+
+    public function test_a_rule_that_leaves_a_transaction_open_has_failed_and_the_level_is_put_back(): void
+    {
+        $this->level = 1;
+        $priced = $this->app->make(RuleCalls::class)->price(self::priceRule(function (): PriceVerdict {
+            $this->level++;
+
+            return PriceVerdict::priced();
+        }), $this->item(), $this->request());
+
+        $this->assertSame(PriceDenialReason::RuleFailed, $priced->reason);
+        $this->assertSame(1, $this->level, 'The caller\'s level, as it was.');
+        $this->assertSame(['error'], array_column($this->log->entries(), 'level'));
+        $this->assertSame(3, $this->log->entries()[0]['context']['levelLeft'] ?? null);
+    }
+
+    public function test_a_rule_that_closes_a_transaction_it_did_not_open_has_failed(): void
+    {
+        $this->level = 1;
+        $priced = $this->app->make(RuleCalls::class)->price(self::priceRule(function (): PriceVerdict {
+            $this->level--;
+
+            return PriceVerdict::priced();
+        }), $this->item(), $this->request());
+
+        $this->assertSame(PriceDenialReason::RuleFailed, $priced->reason);
+        $this->assertSame(['error'], array_column($this->log->entries(), 'level'));
     }
 
     public function test_a_rule_that_denies_is_a_denial(): void

@@ -57,7 +57,8 @@ final class RateLimitSettings
     /**
      * How many messages a minute may be sent to one address a member typed, whatever the class of the call
      * that sends them (SEC-14): a target of its own, so a signed-in member's or an admin's allowance for
-     * one target never loosens the brake on mail to an address that may be anyone's.
+     * one target never loosens the brake on mail to an address that may be anyone's. Only
+     * {@see RateLimitTarget::typedAddress()} names it, and the count is one for every class.
      */
     public const string TYPED_ADDRESS_PER_TARGET = 'rateLimitTypedAddressPerTargetPerMinute';
 

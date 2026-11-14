@@ -6,6 +6,7 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\PaymentAdoptableMethod;
 use App\Contracts\Capabilities\PaymentCharge;
+use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Contracts\Capabilities\PaymentRefund;
@@ -100,10 +101,24 @@ final class FakePaymentCompany
      * @var array<string, string> What a call of its provider answers wrongly, by the call's name, for a
      *                            test of the guard: `amount` (another amount), `held` (a checkout's
      *                            charge held and not taken), `method` (a method saved that nobody asked
-     *                            to save), `refusal` (a refusal whose words hold a card's number) or
-     *                            `throwsWords` (a contract exception whose message holds one).
+     *                            to save), `refusal` (a refusal whose words hold a card's number, of a
+     *                            charge or of processing an incoming call),
+     *                            `emptyRefusal` (a refusal with no words for a developer),
+     *                            `throwsWords` (a contract exception whose message holds one, of a charge or its own test) or
+     *                            `swallowsDatabaseError` (it answers rightly after a statement of the
+     *                            database failed under it and it kept going, as a careless provider might).
      */
     public array $answersWrong = [];
+
+    /** @var array<string, PaymentCheckoutOutcome> What each checkout it completed answered, by its reference, so a repeat answers it again. */
+    public array $completed = [];
+
+    /**
+     * @var list<string> The calls of its provider that are to act and then give no answer, each once:
+     *                   `completeCheckout`, `chargeSavedMethod` or `refund`. The money moves, and the
+     *                   provider throws as one does that timed out reading the answer.
+     */
+    public array $actsWithoutAnswering = [];
 
     /** Whether it signs the calls it sends; one that signs nothing is asked back for each. */
     public bool $signsCalls = true;

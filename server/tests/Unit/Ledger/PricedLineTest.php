@@ -71,6 +71,33 @@ final class PricedLineTest extends TestCase
         new PricedLine(self::item(500), [new PriceAdjustment(new Money(-600, 'USD'), 'A sample code', 'sampleCodes')]);
     }
 
+    public function test_a_discount_on_a_free_item_is_refused_and_a_surcharge_on_it_stands(): void
+    {
+        $this->assertSame(200, (new PricedLine(self::item(0), [new PriceAdjustment(new Money(200, 'USD'), 'A sample surcharge', 'sampleSurcharges')]))->total()->amount);
+        $this->assertSame(0, (new PricedLine(self::item(0), [new PriceAdjustment(new Money(0, 'USD'), 'A sample code', 'sampleCodes')]))->total()->amount);
+
+        $this->expectException(\InvalidArgumentException::class);
+        new PricedLine(self::item(0), [new PriceAdjustment(new Money(-500, 'USD'), 'A sample code', 'sampleCodes')]);
+    }
+
+    public function test_a_credit_line_is_adjusted_only_between_its_amount_and_nothing(): void
+    {
+        $credit = new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1000, 'USD'));
+        $this->assertSame(-800, (new PricedLine($credit, [new PriceAdjustment(new Money(200, 'USD'), 'A sample rule', 'sampleRules')]))->total()->amount);
+        $this->assertSame(0, (new PricedLine($credit, [new PriceAdjustment(new Money(1000, 'USD'), 'A sample rule', 'sampleRules')]))->total()->amount);
+
+        $this->expectException(\InvalidArgumentException::class);
+        new PricedLine($credit, [new PriceAdjustment(new Money(-200, 'USD'), 'A sample code', 'sampleCodes')]);
+    }
+
+    public function test_a_credit_line_is_never_taken_past_nothing(): void
+    {
+        $credit = new DueItem(InvoiceLineKind::PlanChangeCredit, 'sampleMembership', 'The unused days of the old plan', new Money(-1000, 'USD'));
+
+        $this->expectException(\InvalidArgumentException::class);
+        new PricedLine($credit, [new PriceAdjustment(new Money(1500, 'USD'), 'A sample rule', 'sampleRules')]);
+    }
+
     public function test_a_tax_rate_below_nothing_is_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
