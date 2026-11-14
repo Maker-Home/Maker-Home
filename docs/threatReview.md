@@ -51,7 +51,7 @@ Section 17 gathers everything that is left into one table, and says for each wha
 - **Procedure.** It depends on people and not on code.
 - **Independent test.** Only the independent security test can show it.
 
-**The reviews of the code.** Three independent reviews read the code of phase 1, part by part, for security and for correctness. Most of what they found is fixed. The fixes from the last of the three are in hand, and are not in the code this review read. Where a defect that a review rated high is still in that code, the section it belongs to says so. The reviews rated many more defects medium or low. Those of the last review that weaken a protection named here are marked Reported in their sections. This review checked none of the medium and low findings against the code one by one (section 17). The design also holds rules that were proposed while those reviews were settled (R91 to R109), and the code that follows some of them is in the same fix round.
+**The reviews of the code.** Three independent reviews read the code of phase 1, part by part, for security and for correctness. Most of what they found is fixed. The fixes from the last of the three are in hand, and are not in the code this review read. Where a defect that a review rated high is still in that code, the section it belongs to says so. The reviews rated many more defects medium or low. Those of the last review that weaken a protection named here are marked Reported in their sections. This review checked none of the medium and low findings against the code one by one (section 17). The design also holds rules that were proposed while those reviews were settled (R91 to R109), and the code that follows some of them is in the same fix round. Two rounds of work came after the code this review read: that fix round, and one that closes gaps this review lists as not built. What they chose is in the design as R134 to R160. This review's lists of what is left, and rows 1 to 4, 6, 7, 10, 12 to 15 and 22 of its closing table, are read again against that code before the sign-off.
 
 ## 3. The public side
 
@@ -230,7 +230,7 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 
 **What is left**
 
-- **Not built.** A copy of a person's data, and the removal of their details (SEC-5). Both are phase 2 (R121). Until then a request to be forgotten cannot be carried out here. While the mirror runs, Wild Apricot is in charge of the record.
+- **Not built.** A copy of a person's data, and the removal of their details (SEC-5). Both are built once every kind of record exists, after phase 4 (R200). Until then a request to be forgotten cannot be carried out here. While the mirror runs, Wild Apricot is in charge of the record.
 - **Not built.** Export of a list (R113). Until it is, no list leaves through a screen.
 - **Not built.** Stored identity documents, the access record and the member directory (SEC-35, SEC-8, SEC-9). They are later phases, and the first of them is the most sensitive thing the system will hold.
 - **Open defect.** A list of people filtered by standing and sorted by when each was made can repeat or skip a row from page to page. Nothing leaks by it.
@@ -412,7 +412,6 @@ In phase 1 the public side is small. It is the public pages of the reference fro
 - **Not built.** Anything that runs the system on a real host: a production arrangement, the environment it needs, and written steps to install from nothing (OPS-19, R110, question 69).
 - **Not built.** The command line does not yet reset a lost second factor (SEC-61, OPS-31). A sole system admin who loses theirs cannot be let back in.
 - **Not built.** `mh update` cannot restore the version it replaced. The health address cannot say that the server is failing, and nothing reports a scheduler or a worker that has stopped.
-- **Not built.** The command list in `codingStandards.md` leaves out the commands that replace the keys.
 - **To confirm.** On the real host, that it is not named a development machine: signing in as the sample admin is refused, the fixture address does not exist, and errors show no detail.
 - **Procedure.** The enclosure and who holds its key. The encrypted disk. The list of who has a shell, and taking it from a person who leaves the role. The firewall and the part of the network the server sits on.
 - **Independent test.** The host and the building's network are outside the code. The test should take them in.

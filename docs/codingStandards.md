@@ -18,6 +18,7 @@ One repository, with a folder for each part that is deployed, named for its role
 | `reader/` | The reference reader (`docs/design.md` section 10.7) |
 | `tests/e2e/` | The browser tests, which drive the frontend against a real server |
 | `dev/` | The `Dockerfile`, and the entrypoints and service configuration for the containers |
+| `production/` | How the system runs on a real host: production's compose file, its entrypoint, its site file, a template for each block of the host's environment, and the written install, `production/README.md` (**Containers**) |
 | `compose.yml`, `compose.override.yml` | The containers (**Containers**) |
 | `mh` | The command line tool, run from the root |
 | `LICENSE` | The text of the GNU Affero General Public License, which the code is under (`docs/design.md` D181). It is the license's own text and is never edited: the date and the names in it are the license's |
@@ -100,7 +101,7 @@ One repository, with a folder for each part that is deployed, named for its role
 - **Every outside system is reached through a capability contract** under `server/app/Contracts/Capabilities/`. Each capability interface of `docs/design.md` section 6 is one contract there, named in StudlyCase: `PaymentProvider`, `MessageTransport`, `EventPublisher`, `AccessController`, `ImportSource` and the rest. A contract is for a capability, never for one product: Slack is a `MessageTransport` beside email and text, and a reader at a door is an ordinary API caller with an integration key. Dispatch through the contract, never `method_exists()` or `instanceof` against a concrete provider.
 - **The core never names a provider.** No `if ($providerName === 'paypal')`. What a provider can optionally do is a declared ability the core asks about (`docs/design.md` INT-4). The core knows no product's markup either: it hands a message transport plain text, and the transport escapes what its own product would read as markup or as a mention (MSG-1, R82).
 - **A provider acts when told and decides nothing.** It carries out one action at a time: take this payment, send this message, publish this event. It holds no schedule, no rule and no status that the system runs on. When a renewal is due, what is owed and who is in good standing are worked out by the core and never read back from a provider, so a provider can be swapped with nothing else changing (`docs/design.md` P14).
-- **A provider is a self-contained directory** under `server/providers/`, with a manifest, in its own namespace. It reads and writes core data only through the services handed to it, keeps its own state in the store the core gives it, and declares in its manifest every setting and secret it needs, with the least authority its key needs at the outside system (`docs/design.md` INT-6). It never opens its own database connection to core tables.
+- **A provider is a self-contained directory** under `server/providers/`, with a manifest, in its own namespace. It reads and writes core data only through the services handed to it, which are those its manifest names from one fixed list (`docs/design.md` SEC-25). It keeps its own state in the store the core gives it and its working memory in the cache the core gives it, writes its log through the log it is handed, and declares in its manifest every setting and secret it needs, with the least authority its key needs at the outside system (`docs/design.md` INT-6). It never opens its own database connection to core tables.
 - **A provider is accepted when it passes the conformance suite for its contract.** Each contract ships with that suite and with a fake implementation under `server/tests/Support/`.
 - **Every provider call that can be repeated carries an idempotency key** made from the row it serves, so a retry never charges twice, sends twice or publishes twice. For a message, whether it was handed over and the outside system's id for it are kept on the message's record and nowhere else. The core holds a lock on the message while it hands it over, and a transport passes the key to an outside system that takes one and keeps no answer of its own (`docs/design.md` MSG-8, R101).
 - **A call out checks who it reaches** (`docs/design.md` SEC-65). Every call to an outside system verifies the other side's certificate, and no code and no setting turns that off. A call to an address that came from a setting (an outgoing webhook, a provider's settings, a calendar publisher) goes through the one function that makes the checks of SEC-65 at the time of each call. No provider makes such a call around it.
@@ -164,7 +165,7 @@ One repository, with a folder for each part that is deployed, named for its role
 - **Never log a secret.** The list is `docs/design.md` LOG-3, and it holds more than passwords, keys and tokens: a link that carries a secret, a pass code, a private feed's address, a second factor's code, a scanned credential, an identity document and the body of an incoming notification are all on it. A card number never reaches the server (**Database and data**). Log the credential's kind and the person it resolved to.
 - **The request log records which operation was called,** never the query string and never a secret that travels in an address (`docs/design.md` LOG-1). The web server's own log, set in its site file under `dev/`, keeps the same rule.
 - **The log is not the audit trail.** A change is recorded by the audit path. A log line about it is extra, and nothing reads the log to find out what happened to a record.
-- **An alert is one more log channel** at `error`: a push message, a chat channel. It is attached only in web and worker processes, and never in a test run.
+- **An alert is one more log channel** at `error`: a push message, a chat channel. It is attached only in web, worker and scheduler processes, and never in a test run. It posts straight to a shared place at a message transport, both named by settings, and sends nothing while they are empty (`docs/design.md` LOG-5, R145).
 - **The log an admin searches is one more channel too:** a table, the stored log, added beside the configured one and never in its place (`docs/design.md` LOG-4).
 - **A test run has its own log.** The test bootstrap sets `MH_LOG_WRITE=file` and points `MH_LOG_FILE` inside that run's temp directory. When the run ends the file is copied to `server/tests/testLog`, so the last run's log is always in one known place. A test that asserts on logging is given a logger that records in memory. It never reads a log file from disk.
 
@@ -209,7 +210,7 @@ A database change is a Laravel migration. Deferred steps, a free-disk guard and 
 - **A migration with slow work declares its deferred steps** by implementing `HasDeferredSteps`. A step is SQL, or a closure for work that needs logic. The file returns one anonymous class, as Laravel writes a migration, and its methods and each step's closure are fully declared as a function is (**Functions**).
 - **A deferred step must be safe to run again,** runs outside any transaction, and writes a large table in chunks of a few seconds each, so that each chunk's locks are released as it finishes. It never opens a long transaction of its own. A statement PostgreSQL will not run inside a transaction, such as building an index without locking the table, is a deferred step.
 - **A deferred step says how much free disk it needs,** as its `needsFreeBytes`: `3GB`. Units are `B K KB M MB G GB T TB`, and a bare number is bytes. A step that gives none says the standing safety margin is enough, which is right for a step that only writes rows. The largest figure across a migration's steps is the requirement, since they run one at a time. A figure that cannot be read refuses the run; it is never ignored.
-- **The disk guard fails closed.** Free space is what the database host itself reports, never an estimate worked out from table sizes. The host reports it through one function in the database, which a database superuser installs once. When it cannot be read, every deferred step refuses. A refusal shows the migration as failed, and its steps are run again once there is room.
+- **The disk guard fails closed.** Free space is what the database host itself reports, never an estimate worked out from table sizes. The host reports it through one function in the database, which a database superuser installs once, from the statements that `mh db disk-probe` prints. When it cannot be read, every deferred step refuses. A refusal shows the migration as failed, and its steps are run again once there is room.
 - **The commands,** each an artisan command under `mh:db:` (**The command line tool**):
 
   ```
@@ -221,6 +222,7 @@ A database change is a Laravel migration. Deferred steps, a free-disk guard and 
   mh db reapply [name]                   Run one migration again. For development only
   mh db redefer [name]                   Schedule a migration's deferred steps again, for the next tick
   mh db run-deferred [name]              Run a migration's deferred steps now, in the foreground, disk guard waived
+  mh db disk-probe                       Print the statements a database superuser runs once to install the disk probe and let the server's account use it. It writes nothing (proposed, R156)
   mh db release                          Fold the migrations into a new base file
   ```
 
@@ -234,7 +236,7 @@ A database change is a Laravel migration. Deferred steps, a free-disk guard and 
 ## Scheduled jobs and background work
 Scheduled jobs run on Laravel's scheduler, with two additions of this project's own: a row for every run, and jobs that a person schedules (`docs/design.md` D163, OPS-12).
 
-- **The scheduler fires what is due once a minute, and each firing is a tick.** In its container it is one long-running command, `artisan schedule:work`. On a host without containers, one line in the system crontab runs `artisan schedule:run` every minute.
+- **The scheduler fires what is due once a minute, and each firing is a tick.** In its container it is one long-running command, `artisan schedule:work`, in development and in production alike (**Containers**). No cron fires it.
 - **Built-in jobs are added to Laravel's schedule by the part that owns them,** in that part's service provider and nowhere else (**Repository layout**). A built-in job may use any frequency Laravel offers. The scheduler, the admin page and the command line all read that one schedule.
 - **Jobs a person schedules are rows,** made on the admin page: a job with its parameters, to run once at a given time or on one of the named schedules below. Each tick adds the rows to the schedule. A migration's deferred steps are scheduled this way. The page offers only a class that declares itself a schedulable job, by implementing `SchedulableJob`, and checks the parameters against what that job declares (`docs/design.md` OPS-12). The row names who scheduled it, so that the run is audited as the system's doing at that person's request (AUD-4).
 
@@ -250,12 +252,12 @@ Scheduled jobs run on Laravel's scheduler, with two additions of this project's 
   | `weekly` | On Sunday at 00:00 UTC |
 
 - **Every run is logged as a row:** which job, its status, the process id, the host, the start and the end. The admin page shows each job's history and its last successful run. Rows older than a week are purged.
-- **The commands,** which are Laravel's own behind `mh`:
+- **The commands.** The first two are Laravel's own behind `mh`, and the third is the project's:
 
   ```
-  mh cron tick       Run every job that is due now (artisan schedule:run)
-  mh cron list       Show the schedule (artisan schedule:list)
-  mh cron run-job    Run one built-in job now (artisan schedule:test)
+  mh cron tick             Run every job that is due now (artisan schedule:run)
+  mh cron list             Show the schedule (artisan schedule:list)
+  mh cron run-job <job>    Run one built-in job now, by its key as mh cron list shows it, with the run row a tick writes (artisan mh:scheduling:run-job)
   ```
 
 - **A scheduled job announces and collects; it never decides a derived state.** Standing, expiry and age are right whether or not the job has run.
@@ -271,31 +273,33 @@ Scheduled jobs run on Laravel's scheduler, with two additions of this project's 
 - A script changes records through the same audit path as everything else (**Answers, failures and guards**), and names the person the change is made for with `--for` (**The command line tool**).
 
 ## The command line tool
-- **`mh` is the short front, and artisan is underneath** (`docs/design.md` D165). Every command of MakerHome's own is an artisan command in the server app, named under `mh:`, and `mh a b` runs `artisan mh:a:b`. `mh` runs artisan directly where the host's own PHP can run the server, which takes the PostgreSQL driver, and in the server's container everywhere else. It keeps the menu and the two commands that drive the containers, `mh update` and `mh test`.
+- **`mh` is the short front, and artisan is underneath** (`docs/design.md` D165). Every command of MakerHome's own is an artisan command in the server app, named under `mh:`, and `mh a b` runs `artisan mh:a:b`. `mh` runs artisan directly where the host's own PHP can run the server, which takes the PostgreSQL driver, and in the server's container everywhere else. On a production host it names production's compose files itself, so the development file never reaches production (**Containers**). It keeps the menu and the two commands that drive the containers, `mh update` and `mh test`.
 - So one tool runs everything a developer or a system admin does from a terminal: the database commands, the tests, the lint, the scheduler, one-off scripts, and these:
 
   ```
-  mh config generate-key       Generate the master encryption key for the environment
-  mh api generate              Write api/openapi.json from the code, then the reference frontend's client from it
-  mh api release               Make the current contract the released one. Run only when the project lead asks
-  mh update                    Pull the code, apply pending migrations and restart the services
-  mh admin add <email>         Add a system admin and print their one-time sign-in link (the first one, a new one, or to restore access, which resets a second factor the person has)
-  mh admin sign-everyone-out   Sign everyone out and end every personal token. Run on the server after a breach
-  mh client add                Register a client and print its id and its secret once (the first client, and the development client)
-  mh dev check-sign-in         Walk the sign-in round trip on the development site as the sample admin and say which step fails. Refused outside development
-  mh backup run                Make a backup now and send it to the destination
-  mh backup restore-test       Restore a backup into a scratch database and check it
-  mh backup status             Show the last good backup and the last tested restore
-  mh backup restore <name>     Restore a backup into a named empty database, never the live one (proposed, R84)
-  mh backup decrypt <name>     Write a backup's decrypted contents to standard output (proposed, R84)
+  mh config generate-key                 Generate the master encryption key for the environment
+  mh signIn make-signing-key [--replace] Make the key pair that signs people's tokens. With --replace, replace it: every token and personal token stops at once
+  mh api generate [--write]              Generate the contract from the code and compare it with api/openapi.json. With --write, write that file and then the reference frontend's client from it
+  mh api release                         Make the current contract the released one. Run only when the project lead asks
+  mh update [--for=<id>]                 Pull the code, install the packages, apply pending migrations and restart the workers. In production it is made for a person, and first takes a backup and records the version it leaves (proposed, R124, R157)
+  mh admin add <email>                   Add a system admin and print their one-time sign-in link (the first one, a new one, or to restore access, which resets a second factor the person has)
+  mh admin sign-everyone-out             Sign everyone out and end every personal token. Run on the server after a breach
+  mh client add [--frontend-key]         Register a client and print its id and its secret once (the first client, and the development client). With --frontend-key, also make that frontend's key and print it once (proposed, R111)
+  mh dev check-sign-in                   Walk the sign-in round trip on the development site as the sample admin and say which step fails. Refused outside development
+  mh backup run                          Make a backup now and send it to the destination
+  mh backup restore-test [name]          Restore a backup into a scratch database and check it
+  mh backup status                       Show the last good backup and the last tested restore
+  mh backup restore <name>               Restore a backup into a named empty database, never the live one (proposed, R84)
+  mh backup decrypt <name>               Write a backup's decrypted contents to standard output (proposed, R84)
+  mh oneoff reencrypt-secrets            Encrypt every stored secret again under the current keys, after a key was replaced. A one-off script, so a dry run unless told otherwise
   ```
 
-- **What each maps to.** `mh db`, `mh api`, `mh lint`, `mh config`, `mh admin`, `mh client`, `mh dev`, `mh backup` and `mh oneoff` are artisan commands under `mh:db:`, `mh:api:`, `mh:lint:`, `mh:config:`, `mh:admin:`, `mh:client:`, `mh:dev:`, `mh:backup:` and `mh:oneoff:`. `mh cron` is Laravel's own scheduler commands (**Scheduled jobs and background work**). `mh update` and `mh test` are `mh`'s own.
+- **What each maps to.** `mh db`, `mh api`, `mh lint`, `mh config`, `mh signIn`, `mh admin`, `mh client`, `mh dev`, `mh backup` and `mh oneoff` are artisan commands under `mh:db:`, `mh:api:`, `mh:lint:`, `mh:config:`, `mh:signIn:`, `mh:admin:`, `mh:client:`, `mh:dev:`, `mh:backup:` and `mh:oneoff:`. `mh cron` is Laravel's own scheduler commands for the tick and the list, and the project's `mh:scheduling:run-job` for one job (**Scheduled jobs and background work**). `mh update` and `mh test` are `mh`'s own. Two artisan commands are started by the system and never typed: `mh:scheduling:run-scheduled-job`, by which the scheduler runs a job a person scheduled, and `mh:test:stage`, which `mh test e2e` starts to hold a browser stage.
 - Run with no arguments on a terminal, it shows a menu, made from artisan's own list of commands.
 - **A write from the command line names the person it is made for** (`docs/design.md` OPS-31). A command or a one-off script that changes a record takes that person as a parameter, `--for`, and writes nothing without one. The audit path records the entry as the command line's, with the host and the operating-system account, for that person.
 - **The first system admin is made by the tool, on the server, and in no other way** (`docs/design.md` OPS-31). No page that can be opened without signing in sets the system up or makes an admin (OPS-9). The same tool is the only way to restore access when no system admin can sign in (SEC-61).
 - **Signing everyone out is one command, `mh admin sign-everyone-out`, and nothing else** (`docs/design.md` SEC-29, D160). No operation, no page and no permission key is written for it, so nothing on the internet can trigger it. It ends every sign-in session and every personal token (D177).
-- Services (the workers, any long-running process) are defined by unit files kept in the repository and linked into place, never copied, so that they update with the code.
+- Services (the workers, the scheduler, any long-running process) are containers, in production as in development. They are defined in the compose files kept in the repository, so that they update with the code, and no unit file is written for them (**Containers**). This is proposed (`docs/design.md` R110).
 
 ## Settings
 - Settings live in the database and are read through one class. A process reads them once and keeps that snapshot.
@@ -304,15 +308,19 @@ Scheduled jobs run on Laravel's scheduler, with two additions of this project's 
 - **A shared structured setting is changed in place,** through the one method that patches it. Never read it, change it and write it back: a process holding an older snapshot would overwrite every edit made since it started.
 
 ## Containers
-The arrangement is `docs/design.md` section 17.2 (OPS-19 to OPS-28): which services there are, the two compose files (`compose.yml` and `compose.override.yml`), the shared environment block, the mounts, the restarts and the ports. A fresh checkout becomes a working system with two commands: `docker compose up -d`, then `mh db install --load-samples`. `docker compose logs` shows every service's log in one place. The rules for writing the files:
+The arrangement is `docs/design.md` section 17.2 (OPS-19 to OPS-28): which services there are, the two compose files (`compose.yml` and `compose.override.yml`), the shared environment block, the mounts, the restarts and the ports. A fresh checkout becomes a working system with two commands: `docker compose up -d`, then `mh db install --load-samples`. `docker compose logs` shows every service's log in one place.
+
+Production runs the same containers, from the same pinned images, under `production/compose.yml`, which is merged on top of `compose.yml` in place of the development file. The folder `production/` holds that file, the entrypoint of its PHP services, the web server's site file, a template for each block of the host's environment with no secret in it, and `production/README.md`. The install on a real host, updating it and going back to the version an update left are written there and nowhere else. The production file opens with what it changes from `compose.yml` and why: the checkout mounted read-only, secrets from the host's environment folder, no debugger, no published database port, HTTPS only, the logs sent to the host's journal, and a project name of its own, so that a command typed without the production file reaches none of production's containers. This is proposed (`docs/design.md` OPS-19, R110, R160).
+
+The rules for writing the files:
 
 - **A setting every server process needs goes in the shared environment block** and nowhere else. The frontend's service gets none of it.
 - **The frontend is one service with a short environment block of its own:** the API's address, its own key, its client id and client secret, the key that encrypts its session store and its own log settings, and nothing of the server's (`docs/design.md` OPS-20, OPS-21). One service serves every face, the public pages, the portal and the admin screens, on the frontend's domain name. The API and the server's sign-in pages are served on the back end's (D138).
 - **The scheduler and the worker run artisan,** in the server's image: `schedule:work` and `queue:work` (**Scheduled jobs and background work**). No cron runs in a container.
-- **Each PHP service keeps Laravel's storage folder on a volume of its own,** and never in the mounted checkout, which the account PHP runs as does not own. `LARAVEL_STORAGE_PATH` names it, and Laravel's own variables put its cache files inside it. Those names are Laravel's, so they do not begin with `MH_`. One block in `compose.yml` holds them, and every PHP service takes it, the frontend included.
+- **Each PHP service keeps Laravel's storage folder on a volume of its own,** and never in the mounted checkout, which the account PHP runs as does not own. `LARAVEL_STORAGE_PATH` names it, and Laravel's own variables put its cache files inside it. Those names are Laravel's, so they do not begin with `MH_`. One block in `compose.yml` holds them, and every PHP service takes it, the frontend included. In production the server's four services share one storage volume: they run as one account, the one that owns the checkout, so the key pair that signs tokens is one copy for all of them.
 - **The tunnel's connector reaches the web server on a listener of its own,** which no other service and no published port can reach (`docs/design.md` OPS-28). That listener is the only place the front's address header is believed (**API**). Development and the tests run with no connector.
-- **The debugger and other development tools live in the Dockerfile's development stage** and never reach a production image.
-- **Entrypoints and service configuration live under `dev/`:** the web server's site file, and an entrypoint script for any service that needs more than a single command.
+- **The debugger and other development tools live in the Dockerfile's development stage** and never reach a production image. Composer has a stage of its own. In production it is a tool service that is started only to install packages, by the install and by `mh update`, and it is in no service that runs.
+- **Entrypoints and service configuration live under `dev/`:** the web server's site file, and an entrypoint script for any service that needs more than a single command. Production's own are under `production/`.
 - **Service names are lowercase and begin with the project's short name,** because Docker makes image names from them.
 - **Published ports are written down** in `CLAUDE.md`: the web server (HTTP and HTTPS), the database and the debugger.
 - **Every service is commented.** Each service in a compose file, each entrypoint and each Dockerfile stage opens with a comment saying why it exists, what it depends on, and what would trip up a newcomer, including what the production equivalent is. The compose file is where a new developer learns how the pieces fit.
@@ -381,11 +389,12 @@ mh test e2e                    Every browser test, with an HTML report
 mh test e2e portal             One browser project
 mh test stage                  The test that brings a real browser stage up and takes it down. Left out of the default runs
 mh test sandbox                The provider sandboxes. Run on purpose, never as part of a gate
-mh lint                        The formatter, the code checker and the standards test, on demand
+mh lint                        The formatter, the code checker, the standards test and the check of the dependencies, on demand
 mh lint --fix                  The same, with the formatter rewriting the files
 mh lint pint                   The formatter alone. It takes --fix as well
 mh lint larastan               The code checker alone
 mh lint standards              The standards test alone
+mh lint dependencies           The check of the dependencies alone (proposed, R155)
 ```
 
 - Whatever follows `mh test phpunit`, or its suite word, goes to PHPUnit unchanged: `mh test phpunit unit --filter PublicIdTest`.
@@ -433,16 +442,17 @@ mh lint standards              The standards test alone
 - **Evidence is kept on failure only:** a screenshot and a trace for a failed test, and the HTML report for the run.
 
 ## Enforcement and review
-- **`mh lint` runs three checks, and all three are clean before a change is done.**
+- **`mh lint` runs four checks, and all four are clean before a change is done.** The fourth is proposed (`docs/design.md` SEC-27, R155).
 
   | Check | What it is | What it checks |
   |---|---|---|
   | The formatter | Pint, with Laravel's preset and `declare(strict_types=1)` added | Formatting and layout as Laravel's conventions have them, and strict types in every file |
   | The code checker | Larastan at level 8, with no baseline | Types: every parameter, return and property is declared, the declared type is what is really returned, nothing is called on a value that may not be there, and a method that replaces another carries `#[\Override]` |
   | The standards test | A unit test that walks every PHP file with a parser | `declare(strict_types=1)` in every file. A declared type on every parameter, return, property and class constant, with an untyped property only as **Functions** allows, and the real type in the doc comment of a parameter declared `mixed`. A doc comment on every function. Facades and helper functions in wiring only, the environment read only where **Settings** allows, and a model's static query methods only in services. The database driver touched only in the audit part (`docs/design.md` R51). No `encrypted` cast. No policy class. None of the organization's words. Nothing under `referenceFrontend/` reaching `server/` |
+  | The dependency check | Composer's audit of each app's committed lock file, and npm's audit of the browser tests' | Known vulnerabilities in the pinned dependencies. Each advisory reported fails the check, unless the project has accepted it: the accepted ones are one list in the code, each for one package and with its reason, and an acceptance that matches nothing is reported, to be removed. A check that could not look fails |
 
 - **The other two rules of R51 have checks of their own** (**Database and data**). The census, a test in the integration suite that reads every record table from the database, fails a foreign key that cascades or sets null. The connection refuses a schema statement outside a migration, and a test proves that it does.
-- No finding is set aside. The code checker has no baseline, so a finding is fixed and never recorded as accepted.
+- No finding is set aside. The code checker has no baseline, so a finding is fixed and never recorded as accepted. The one list of accepted findings is the dependency check's, for a vulnerability in a package the project cannot yet move off, and adding to it is a review point, as adding a package is (**Dependencies, providers and hooks**).
 - The standards test holds the organization's words as hashes, so that the list itself names nothing (**Naming and words**).
 - The standards test runs with the unit tests as well as in `mh lint`, and prints file, function and rule for each finding.
 - A standards review of a change runs `mh lint`, then reads the changed functions against every section above, and names each finding as file, function and rule.
