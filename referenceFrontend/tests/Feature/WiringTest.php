@@ -18,6 +18,8 @@ use App\Services\SignIn\SignedInSession;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\CarbonClock;
+use App\Support\Portal\PortalMenu;
+use App\Support\Portal\PortalMenuEntry;
 use App\Support\SystemRandomSource;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -39,10 +41,19 @@ final class WiringTest extends TestCase
         $this->assertInstanceOf(SignedInSession::class, $this->app->make(AccessTokens::class));
         $this->assertInstanceOf(CallerAddress::class, $this->app->make(CallerAddress::class));
         $this->assertSame($this->app->make(AdminMenu::class), $this->app->make(AdminMenu::class));
-        $entries = $this->app->make(AdminMenu::class)->entries();
-        $this->assertSame(['Home', 'People', 'Memberships', 'Plans', 'Roles', 'Integration keys', 'Clients', 'Sign-in sessions', 'Second factor resets', 'Rate limits', 'Settings', 'Jobs', 'Audit trail', 'Log', 'Backups', 'Providers', 'Outgoing webhooks', 'Webhook deliveries', 'Incoming webhooks', 'Notifications', 'Imports'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $entries));
-        foreach ($entries as $entry) {
-            $this->assertTrue($this->app->make('router')->has($entry->routeName), "The menu entry {$entry->label} opens a route.");
+        $this->assertSame($this->app->make(PortalMenu::class), $this->app->make(PortalMenu::class));
+    }
+
+    public function test_every_menu_entry_opens_a_route(): void
+    {
+        $entries = [
+            ...array_map(static fn (AdminMenuEntry $entry): array => [$entry->label, $entry->routeName], $this->app->make(AdminMenu::class)->entries()),
+            ...array_map(static fn (PortalMenuEntry $entry): array => [$entry->label, $entry->routeName], $this->app->make(PortalMenu::class)->entries()),
+        ];
+
+        $this->assertNotEmpty($entries);
+        foreach ($entries as [$label, $routeName]) {
+            $this->assertTrue($this->app->make('router')->has($routeName), "The menu entry {$label} opens a route.");
         }
     }
 

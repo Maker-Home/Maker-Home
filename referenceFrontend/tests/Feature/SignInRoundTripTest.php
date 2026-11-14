@@ -44,7 +44,7 @@ final class SignInRoundTripTest extends TestCase
 
     public function test_the_return_exchanges_the_code_and_signs_the_person_in_under_a_new_session_id(): void
     {
-        Http::fake([self::TOKEN_ADDRESS => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
+        Http::fake([self::TOKEN_ADDRESS => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue']), 'https://api.mh.test/api/v1/*' => Http::response(['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]], 403)]);
         $start = $this->get('/signIn?returnTo=/admin');
         $query = $this->queryOf((string) $start->headers->get('Location'));
         $before = $this->sessionId($start);
@@ -157,7 +157,7 @@ final class SignInRoundTripTest extends TestCase
 
     public function test_on_the_connectors_listener_every_address_the_frontend_makes_is_https(): void
     {
-        Http::fake([self::TOKEN_ADDRESS => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue'])]);
+        Http::fake([self::TOKEN_ADDRESS => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'personToken', 'refresh_token' => 'renewalValue']), 'https://api.mh.test/api/v1/*' => Http::response(['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]], 403)]);
         $connector = ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:'];
 
         $start = $this->call('GET', '/signIn', ['returnTo' => '/portal'], server: $connector);

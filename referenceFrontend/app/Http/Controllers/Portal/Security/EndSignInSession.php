@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Portal\Security;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\CurrentToken;
+use App\ApiClient\Refusal;
+use App\Contracts\AccessTokens;
+use App\Services\Admin\FormOutcome;
+use App\Services\Portal\PortalPerson;
+use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `DELETE /portal/security/sessions/{signInSessionId}`: end one of the person's sign-in sessions, and every
+ * token issued under it (docs/design.md POR-16, SEC-21, `endSignInSession`). Ending the session this
+ * browser is signed in with signs this browser out too, and goes to the public home page; the portal's
+ * script forgets what it kept on the phone as the form is sent (POR-3).
+ */
+final readonly class EndSignInSession
+{
+    /** The form's name on the security page. */
+    public const string FORM = 'sessions';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PortalPerson  $person  Whose session it is, and which is this browser's.
+     * @param  AccessTokens  $tokens  Signs this browser out when its own session ends.
+     * @param  FormOutcome  $outcome  Back to the security page.
+     * @param  UrlGenerator  $urls  The security page and the home page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PortalPerson $person,
+        private AccessTokens $tokens,
+        private FormOutcome $outcome,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * End the session.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $signInSessionId  The session's id.
+     */
+    public function __invoke(Request $request, string $signInSessionId): RedirectResponse
+    {
+        $backTo = $this->urls->route('portal.security');
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
+        }
+        $ended = $this->api->endSignInSession($token->personId, $signInSessionId);
+        if ($ended instanceof Refusal) {
+            return $this->outcome->refused($request, $ended, 'endSignInSession', self::FORM, $backTo, ['personId' => $token->personId, 'signInSessionId' => $signInSessionId]);
+        }
+        if ($token->signInSessionId === $signInSessionId) {
+            $this->tokens->refused();
+
+            return new RedirectResponse($this->urls->route('public.home'), 303);
+        }
+
+        return $this->outcome->done($request, $backTo, 'The session was ended. That device is signed out.');
+    }
+}

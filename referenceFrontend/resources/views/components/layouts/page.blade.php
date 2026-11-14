@@ -4,9 +4,10 @@
     Every page shows the kit's dark theme (D190), chosen here on the root element; there is no switcher,
     and no choice is kept in the browser.
     Each file's address carries its modification time, so a changed file is fetched again. No inline
-    script and no style attribute (SEC-18).
+    script and no style attribute (SEC-18). A face adds to the head with the `head` slot (a manifest
+    link) and its own script files with the `scripts` slot, each a file of the frontend's own origin.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => ''])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null])
 @php
     $assets = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js'];
     $versioned = [];
@@ -23,6 +24,8 @@
     <link rel="stylesheet" href="{{ $versioned['assets/vendor/tabler/tabler.min.css'] }}">
     <link rel="stylesheet" href="{{ $versioned['assets/app.css'] }}">
     <script src="{{ $versioned['assets/vendor/tabler/tabler.min.js'] }}" defer></script>
+    {{ $head }}
+    {{ $scripts }}
 </head>
 <body class="{{ $bodyClass }}">
     <a class="visually-hidden-focusable mh-skip-link" href="#main">Skip to the page</a>

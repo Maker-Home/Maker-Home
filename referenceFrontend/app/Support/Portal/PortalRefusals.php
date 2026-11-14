@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Portal;
+
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\RefusalError;
+
+/**
+ * The refusals the portal makes itself, each read as the API's of the same code reads: the signed-in
+ * person's record could not be read, so whose page to show is not known; and a person named in a path is
+ * not among the signed-in person's children, so their page is not offered (docs/design.md SEC-10).
+ */
+final class PortalRefusals
+{
+    /**
+     * The token in use, or the person's record, came back in a shape this frontend cannot read.
+     */
+    public static function unreadable(): Refusal
+    {
+        return new Refusal(new RefusalError(
+            RefusalCode::Unexpected->value,
+            'The member system gave an answer this page cannot read. Try again in a minute.',
+            'The frontend could not read the token in use or the person\'s record, so it does not know whose page to show.',
+            [],
+        ));
+    }
+
+    /**
+     * The person named is not one of the signed-in person's children.
+     */
+    public static function notAChild(): Refusal
+    {
+        return new Refusal(new RefusalError(
+            RefusalCode::NotFound->value,
+            'There is no such person among your children.',
+            'The person named is not among those the signed-in person is a guardian of.',
+            [],
+        ));
+    }
+}
