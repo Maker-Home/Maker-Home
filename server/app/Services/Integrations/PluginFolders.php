@@ -7,6 +7,7 @@ namespace App\Services\Integrations;
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Integrations\PaymentAbility;
@@ -49,6 +50,7 @@ final class PluginFolders
         ApplicationFolders::class,
         DeliveryReports::class,
         Mailers::class,
+        TextReplies::class,
     ];
 
     /**

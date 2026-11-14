@@ -11,8 +11,8 @@ use App\Models\SignIn\SignInSession;
 
 /**
  * Resolves `signInSessionId` in a path (docs/design.md SEC-10, SEC-21): a browser's live sign-in session
- * of the person the path named before it. A session of anyone else, a personal token's, one that has
- * ended, like one that never was, is not found.
+ * of the person the path named before it. A session of anyone else, a personal token's or a link's, one
+ * that has ended, like one that never was, is not found.
  */
 final readonly class SignInSessionPathResolver implements PathRecordResolver
 {
@@ -36,6 +36,6 @@ final readonly class SignInSessionPathResolver implements PathRecordResolver
         }
         $session = $this->sessions->live($value);
 
-        return $session !== null && $session->person_id === $person->id && ! $session->isPersonalToken() ? $session : null;
+        return $session !== null && $session->person_id === $person->id && $session->isBrowser() ? $session : null;
     }
 }

@@ -295,6 +295,11 @@ enum RefusalCode: string
     /** The service hands out no numbered units, so it has none to add (SVC-1). */
     case ServiceNotNumbered = 'serviceNotNumbered';
 
+    // The reports part.
+
+    /** The person has a saved view of that report under that name already (REP-3). */
+    case SavedViewNameTaken = 'savedViewNameTaken';
+
     // The membership changes part.
 
     /** This is for a person in good standing (SVC-5, DIR-2). */
@@ -317,6 +322,9 @@ enum RefusalCode: string
     /** The file is of a kind or a size that is not taken (CNT-3). */
     case FileRefused = 'fileRefused';
 
+    /** The page is retired, so it is changed no more and takes no file (CNT-4). */
+    case PageRetired = 'pageRetired';
+
     // The notifications part.
 
     /** The person has no channel this can be sent by (NTF-6). */
@@ -324,6 +332,12 @@ enum RefusalCode: string
 
     /** The person has not given consent to be sent this by text (MSG-9). */
     case ConsentNeeded = 'consentNeeded';
+
+    /** The phone number is not the person's own number for messages, confirmed as theirs, so nothing is texted to it (MSG-9). */
+    case PhoneNotConfirmed = 'phoneNotConfirmed';
+
+    /** The wording of the consent to texts was changed since it was shown: show the current wording and ask again (MSG-9). */
+    case ConsentWordingChanged = 'consentWordingChanged';
 
     // The blasts part.
 
@@ -505,6 +519,8 @@ enum RefusalCode: string
             self::UnitNumberTaken,
             self::UnitHeld => RefusalKind::Conflict,
             self::ServiceNotNumbered => RefusalKind::Rule,
+            // The reports part.
+            self::SavedViewNameTaken => RefusalKind::Conflict,
             // The membership changes part.
             self::NotInGoodStanding => RefusalKind::Rule,
             self::HouseholdFull,
@@ -513,9 +529,12 @@ enum RefusalCode: string
             // The pages part.
             self::AudienceExcludes => RefusalKind::Forbidden,
             self::FileRefused => RefusalKind::Rule,
+            self::PageRetired => RefusalKind::Conflict,
             // The notifications part.
             self::ChannelNeeded,
-            self::ConsentNeeded => RefusalKind::Rule,
+            self::ConsentNeeded,
+            self::PhoneNotConfirmed => RefusalKind::Rule,
+            self::ConsentWordingChanged => RefusalKind::Conflict,
             // The blasts part.
             self::AlreadySent => RefusalKind::Conflict,
             // The permissions part.

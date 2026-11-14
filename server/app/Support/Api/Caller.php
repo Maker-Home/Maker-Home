@@ -13,9 +13,11 @@ use Illuminate\Http\Request;
  * Who is calling one request (docs/design.md section 5.3, API-17, API-24): what the API layer's first
  * step after routing found, kept on the request for every later step.
  *
- * A person comes with a token (from signing in, or a personal one), named by the sign-in session it
- * belongs to and carrying its scopes. A key comes alone, or beside a person's token when a frontend calls
- * for a person. Nobody is a call that sent no credential. Every id is a public id.
+ * A token is named by the sign-in session it belongs to and carries its scopes: a person's from signing
+ * in, a personal one, a hand-over's, or a single-purpose link's (API-19, API-20). Every token names its
+ * person but a link's that went to an address belonging to no person on record, which names its session
+ * and no person (R56). A key comes alone, or beside a person's token when a frontend calls for a person.
+ * Nobody is a call that sent no credential. Every id is a public id.
  */
 final readonly class Caller
 {
@@ -23,8 +25,9 @@ final readonly class Caller
     private const string ATTRIBUTE = 'mh.caller';
 
     /**
-     * @param  CredentialKind  $credential  The person's token kind, a key alone, or none.
-     * @param  ?PublicId  $personId  The person, when a token came.
+     * @param  CredentialKind  $credential  The token's kind, a key alone, or none.
+     * @param  ?PublicId  $personId  The person, when a token came; none for a link's token that stands
+     *                               for an address.
      * @param  ?PublicId  $signInSessionId  The sign-in session the token belongs to, when a token came.
      * @param  list<TokenScope>  $scopes  The token's scopes; none without a token.
      * @param  ?PublicId  $integrationKeyId  The key, when one came, alone or beside a token.
@@ -38,9 +41,12 @@ final readonly class Caller
         public array $scopes = [],
         public ?PublicId $integrationKeyId = null,
     ) {
-        $isToken = $credential === CredentialKind::Token || $credential === CredentialKind::PersonalToken;
-        if ($isToken !== ($personId !== null && $signInSessionId !== null)) {
-            throw new \InvalidArgumentException('A token names its person and its sign-in session, and only a token does.');
+        $isToken = in_array($credential, [CredentialKind::Token, CredentialKind::PersonalToken, CredentialKind::Link, CredentialKind::HandOver], true);
+        if ($isToken !== ($signInSessionId !== null) || ($personId !== null && ! $isToken)) {
+            throw new \InvalidArgumentException('A token names its sign-in session, and only a token names a session or a person.');
+        }
+        if ($isToken && $personId === null && $credential !== CredentialKind::Link) {
+            throw new \InvalidArgumentException('Only a link\'s token may name no person (R56).');
         }
         if ($isToken !== ($scopes !== [])) {
             throw new \InvalidArgumentException('A token carries its scopes, and only a token does.');
@@ -100,20 +106,22 @@ final readonly class Caller
     }
 
     /**
-     * Whether a person's token came, alone or beside a key.
+     * Whether a token came, alone or beside a key: a person's, or a link's that names no person.
      */
     public function hasToken(): bool
     {
-        return $this->personId !== null;
+        return $this->signInSessionId !== null;
     }
 
     /**
-     * The caller as the log names it: the person, or the key alone, or nobody.
+     * The caller as the log names it: the person, or the link's session that stands for an address, or the
+     * key alone, or nobody.
      */
     public function logName(): string
     {
         return match (true) {
             $this->personId !== null => 'person:'.$this->personId->value,
+            $this->signInSessionId !== null => 'link:'.$this->signInSessionId->value,
             $this->integrationKeyId !== null => 'integrationKey:'.$this->integrationKeyId->value,
             default => 'nobody',
         };

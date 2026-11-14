@@ -89,7 +89,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        $person = $session->person;
+        $person = $session->signedInPerson();
         $setUp = $this->factors->isSetUp($person);
 
         return $this->page('signIn.secondFactor.factors', [
@@ -118,7 +118,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        WaitingSetUp::authenticator($form->session(), $session, $this->factors->newAuthenticator($session->person), $this->factors->isSetUp($session->person), $this->now());
+        WaitingSetUp::authenticator($form->session(), $session, $this->factors->newAuthenticator($session->signedInPerson()), $this->factors->isSetUp($session->signedInPerson()), $this->now());
         AgainReturn::keepOn($form->session(), $session, $this->now());
         SetUpReturn::keepOn($form->session(), $session, $this->now());
 
@@ -158,7 +158,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        $none = $this->factors->recoveryCodesRefusal($session->person);
+        $none = $this->factors->recoveryCodesRefusal($session->signedInPerson());
         if ($none !== null) {
             return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['recoveryCodes' => $none->message]);
         }
@@ -166,7 +166,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        $codes = $this->factors->ownRecoveryCodes($session->person);
+        $codes = $this->factors->ownRecoveryCodes($session->signedInPerson());
         if ($codes instanceof Refusal) {
             return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['recoveryCodes' => $codes->message]);
         }
@@ -230,7 +230,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        $authenticator = $this->factors->findAuthenticator($session->person, $authenticatorId);
+        $authenticator = $this->factors->findAuthenticator($session->signedInPerson(), $authenticatorId);
         if ($authenticator === null) {
             return $this->removedAlready($form, $session, $authenticatorId);
         }
@@ -255,7 +255,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        $passkey = $this->factors->findPasskey($session->person, $passkeyId);
+        $passkey = $this->factors->findPasskey($session->signedInPerson(), $passkeyId);
         if ($passkey === null) {
             return $this->removedAlready($form, $session, $passkeyId);
         }
@@ -278,7 +278,7 @@ final readonly class FactorsPage extends SignInPageController
      */
     private function removed(ChangeFactorRequest $form, SignInSession $session, string $factorId): RedirectResponse
     {
-        $person = $session->person;
+        $person = $session->signedInPerson();
         $status = match (true) {
             $this->factors->isSetUp($person) => 'It is removed.',
             $this->step->forSetUp($person) !== null => 'It is removed. You have no second factor now, so your role\'s powers are off until you set one up.',
@@ -324,7 +324,7 @@ final readonly class FactorsPage extends SignInPageController
         if ($step !== null) {
             return $this->onTo($step);
         }
-        $person = $session->person;
+        $person = $session->signedInPerson();
         if ($this->factors->isSetUp($person)) {
             return null;
         }

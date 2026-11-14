@@ -63,11 +63,11 @@ final readonly class SessionRolePowers implements RolePowers
             return false;
         }
         $session = $this->sessions->live($caller->signInSessionId->value);
-        if ($session === null || $session->isPersonalToken() || $session->person->public_id !== $caller->personId->value) {
+        if ($session === null || $session->isPersonalToken() || $session->signedInPerson()->public_id !== $caller->personId->value) {
             return false;
         }
 
-        $proven = $this->development->counts($session) || ($this->factors->isSetUp($session->person) && $session->secondFactorProvenAt() !== null);
+        $proven = $this->development->counts($session) || ($this->factors->isSetUp($session->signedInPerson()) && $session->secondFactorProvenAt() !== null);
 
         return $proven && $this->sessions->rolePowersUntil($session) !== null;
     }

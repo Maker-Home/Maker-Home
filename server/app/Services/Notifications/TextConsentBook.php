@@ -1,0 +1,288 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Notifications;
+
+use App\Contracts\NamedLock;
+use App\Contracts\Notifications\TextConsents;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Notifications\NotificationTextConsentEnding;
+use App\Enums\Notifications\NotificationTextConsentPlace;
+use App\Models\Notifications\TextConsent;
+use App\Models\People\Person;
+use App\Support\Notifications\PhoneNumbers;
+use App\Support\Notifications\TextSettings;
+use App\Support\People\PersonMerge;
+use App\Support\Refusal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\ConnectionInterface;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+
+/**
+ * People's consent to texts (docs/design.md MSG-9, NTF-2): the one writer of `text_consents` and the
+ * reader of whether a person may be texted now ({@see TextConsents}).
+ *
+ * A consent is given at the person's own number for messages, which must have been confirmed as theirs,
+ * and with the version of the wording they were shown, which must be the current one; the wording is kept
+ * on the consent as it was shown. A person holds at most one consent that is not withdrawn: giving one at
+ * another number, or for another wording, withdraws the one they held first, and giving the same one
+ * again changes nothing. A withdrawal, by the person or an admin or by a reply that said stop from the
+ * number, ends it and changes nothing else, so the record stays as evidence. A person may be texted while
+ * their consent stands at the number that is still their confirmed number for messages: a number changed
+ * since is not texted, and its consent is not given again by itself.
+ *
+ * Every write is made under a lock named for the person, in a transaction, so two at once for one person
+ * end as one standing consent.
+ */
+final readonly class TextConsentBook implements TextConsents
+{
+    /** The front of the name of the lock a person's consent is written under, before their row key. */
+    private const string LOCK = 'textConsent.person.';
+
+    /** How long a write waits for another one for the same person. */
+    private const float LOCK_WAIT_SECONDS = 5.0;
+
+    /**
+     * @param  ConnectionInterface  $database  The transaction a write is made in.
+     * @param  NamedLock  $locks  The lock a person's consent is written under.
+     * @param  PersonRecords  $people  The person's number for messages.
+     * @param  SettingsReader  $settings  The wording.
+     * @param  ClockInterface  $clock  When it was given or withdrawn.
+     * @param  LoggerInterface  $log  The log.
+     */
+    public function __construct(
+        private ConnectionInterface $database,
+        private NamedLock $locks,
+        private PersonRecords $people,
+        private SettingsReader $settings,
+        private ClockInterface $clock,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * The wording a person is shown when they consent, as it stands now.
+     */
+    public function wording(): string
+    {
+        return $this->settings->text(TextSettings::CONSENT_WORDING);
+    }
+
+    /**
+     * The version of the wording as it stands now.
+     */
+    public function wordingVersion(): string
+    {
+        return TextSettings::versionOf($this->wording());
+    }
+
+    /**
+     * The person's consent that is not withdrawn; null when they hold none.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function standing(Person $person): ?TextConsent
+    {
+        return TextConsent::query()->where('person_id', $person->id)->whereNull('withdrawn_at')->first();
+    }
+
+    /**
+     * The number the person may be texted at now.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function numberFor(Person $person): ?string
+    {
+        $consent = $this->standing($person);
+        if ($consent === null) {
+            return null;
+        }
+        $confirmed = $this->confirmedNumber($person);
+
+        return $confirmed !== null && $confirmed === $consent->phone ? $confirmed : null;
+    }
+
+    /**
+     * Record that a person consents to texts at a number, with the wording they were shown.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $phone  The number, as typed.
+     * @param  string  $wordingVersion  The version of the wording they were shown.
+     * @param  NotificationTextConsentPlace  $place  Where they gave it.
+     * @return TextConsent|Refusal The consent that stands; a refusal with code `phoneNotConfirmed`, naming
+     *                             `phone`, for a number that is not their own number for messages
+     *                             confirmed as theirs; `consentWordingChanged`, naming `wordingVersion`,
+     *                             for a version that is not the wording's current one.
+     */
+    public function give(Person $person, string $phone, string $wordingVersion, NotificationTextConsentPlace $place): TextConsent|Refusal
+    {
+        $number = PhoneNumbers::normalized($phone);
+        if ($number === null || $number !== $this->confirmedNumber($person)) {
+            return new Refusal(RefusalCode::PhoneNotConfirmed, 'Texts go only to your own number, once it is confirmed as yours.', 'phone is not the person\'s number for messages, or that number was not confirmed.', ['phone' => 'This is not the person\'s confirmed number for messages.']);
+        }
+        $wording = $this->wording();
+        if ($wordingVersion !== TextSettings::versionOf($wording)) {
+            return new Refusal(RefusalCode::ConsentWordingChanged, 'The wording of the consent was changed. Read it again before you agree.', 'wordingVersion is not the version of the current consent wording.', ['wordingVersion' => 'This is not the current wording\'s version.']);
+        }
+
+        return $this->database->transaction(function () use ($person, $number, $wording, $wordingVersion, $place): TextConsent {
+            $this->lock($person);
+            $standing = $this->standing($person);
+            if ($standing !== null && $standing->phone === $number && $standing->wording_version === $wordingVersion) {
+                return $standing;
+            }
+            if ($standing !== null) {
+                $this->end($standing, NotificationTextConsentEnding::Withdrawn);
+            }
+            $consent = new TextConsent([
+                'person_id' => $person->id,
+                'phone' => $number,
+                'wording' => $wording,
+                'wording_version' => $wordingVersion,
+                'place' => $place,
+                'given_at' => $this->now(),
+            ]);
+            $consent->save();
+            $this->log->info('Consent to texts given', ['personId' => $person->public_id, 'consentId' => $consent->public_id, 'place' => $place->value]);
+
+            return $consent;
+        });
+    }
+
+    /**
+     * Withdraw the person's consent.
+     *
+     * @param  Person  $person  The person.
+     * @param  NotificationTextConsentEnding  $ending  How it was withdrawn.
+     * @return ?TextConsent The consent withdrawn; null when they held none.
+     */
+    public function withdraw(Person $person, NotificationTextConsentEnding $ending): ?TextConsent
+    {
+        return $this->database->transaction(function () use ($person, $ending): ?TextConsent {
+            $this->lock($person);
+            $standing = $this->standing($person);
+            if ($standing === null) {
+                return null;
+            }
+            $this->end($standing, $ending);
+
+            return $standing;
+        });
+    }
+
+    /**
+     * Withdraw every standing consent at a number, as a reply that said stop from it asks (MSG-9): the
+     * person whose number it is is texted nothing more there. A number nobody consented at changes
+     * nothing.
+     *
+     * @param  string  $from  The number the reply came from, in the transport's own form.
+     * @return int How many consents were withdrawn.
+     */
+    public function stopAt(string $from): int
+    {
+        $number = PhoneNumbers::normalized($from);
+        if ($number === null) {
+            return 0;
+        }
+        $digits = ltrim($number, '+');
+
+        return $this->database->transaction(function () use ($digits): int {
+            $ended = 0;
+            $standing = TextConsent::query()->whereNull('withdrawn_at')->whereIn('phone', [$digits, '+'.$digits])->orderBy('id')->get();
+            foreach ($standing as $consent) {
+                $person = Person::query()->whereKey($consent->person_id)->first();
+                if ($person !== null && $this->withdraw($person, NotificationTextConsentEnding::StopReply) !== null) {
+                    $ended++;
+                }
+            }
+
+            return $ended;
+        });
+    }
+
+    /**
+     * Every consent the person gave, the newest first.
+     *
+     * @param  Person  $person  The person.
+     * @return list<TextConsent>
+     */
+    public function historyOf(Person $person): array
+    {
+        return array_values(TextConsent::query()->where('person_id', $person->id)->orderByDesc('given_at')->orderByDesc('id')->get()->all());
+    }
+
+    /**
+     * Move the consents of a person merged to the person kept (MEM-14). Where both hold one that stands,
+     * the merged person's is withdrawn first, so the kept person holds one; every consent stays, as
+     * evidence.
+     *
+     * @param  PersonMerge  $merge  The merge.
+     */
+    public function moveForMerge(PersonMerge $merge): void
+    {
+        $merged = $this->standing($merge->from);
+        if ($merged !== null && $this->standing($merge->to) !== null) {
+            $this->end($merged, NotificationTextConsentEnding::Withdrawn);
+        }
+        foreach (TextConsent::query()->where('person_id', $merge->from->id)->orderBy('id')->get() as $consent) {
+            $consent->person_id = $merge->to->id;
+            $consent->save();
+        }
+    }
+
+    /**
+     * The person's number for messages, as its digits, where it was confirmed as theirs and still works;
+     * null otherwise.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function confirmedNumber(Person $person): ?string
+    {
+        $point = $this->people->phone($person);
+        if ($point === null || $point->confirmed_at === null || $point->not_working_reason !== null) {
+            return null;
+        }
+
+        return PhoneNumbers::normalized($point->value);
+    }
+
+    /**
+     * End one consent.
+     *
+     * @param  TextConsent  $consent  The consent, standing.
+     * @param  NotificationTextConsentEnding  $ending  How.
+     */
+    private function end(TextConsent $consent, NotificationTextConsentEnding $ending): void
+    {
+        $consent->withdrawn_at = $this->now();
+        $consent->ending = $ending;
+        $consent->save();
+        $this->log->info('Consent to texts withdrawn', ['consentId' => $consent->public_id, 'ending' => $ending->value]);
+    }
+
+    /**
+     * Take the lock a person's consent is written under.
+     *
+     * @param  Person  $person  The person.
+     *
+     * @throws \RuntimeException When another write for the person holds it past the wait.
+     */
+    private function lock(Person $person): void
+    {
+        if (! $this->locks->takeForTransaction(self::LOCK.$person->id, self::LOCK_WAIT_SECONDS)) {
+            throw new \RuntimeException('Another write of the person\'s consent to texts held its lock.');
+        }
+    }
+
+    /**
+     * The moment now, in UTC.
+     */
+    private function now(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc();
+    }
+}

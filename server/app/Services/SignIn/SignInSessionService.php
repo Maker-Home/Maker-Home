@@ -21,6 +21,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\SignIn\SignInSessionKinds;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\SampleAdmin;
 use Carbon\CarbonImmutable;
@@ -34,13 +35,17 @@ use Psr\Clock\ClockInterface;
  * Sign-in sessions (docs/design.md SEC-21, API-15, API-18, SSO-13, D177): the one decider of whether a
  * session is live, and the one place one is made, proven, stamped and ended.
  *
- * Live is derived at the moment asked from the record, the stamp and the clock: not ended; for a
- * browser, used within the idle limit and younger than the greatest age; for a personal token, before
- * its end; its person standing and not suspended; and made after their latest suspension began, so a
- * session that a suspension ended stays ended though the listener that records the end never ran; and,
- * for a browser, made after the person's latest change of sign-in address that ends sessions, unless it
- * is the session that change was made in, so a change whose listener failed for good still ends the
- * others (SEC-21).
+ * Live is derived at the moment asked from the record, the stamp and the clock, by the rule of the
+ * session's kind ({@see SignInSessionKinds}): not ended; before its end, where it has one; used within
+ * the kind's idle limit and younger than its greatest age, where the kind has them (a browser has both, a
+ * personal token and a link's token end at their end, a link's also when idle); its person, where it
+ * names one, standing and not suspended; and made after their latest suspension began, so a session that
+ * a suspension ended stays ended though the listener that records the end never ran; and, for a browser,
+ * made after the person's latest change of sign-in address that ends sessions, unless it is the session
+ * that change was made in, so a change whose listener failed for good still ends the others (SEC-21). A
+ * kind with no rule has no live session. A link's session that stands for an address names no person,
+ * and only its own limits end it (R56). Only a browser's session is listed as where a person is signed
+ * in, and only a browser's ends with a change of sign-in address.
  * Ending writes the end on the record, through the audit path, and in the same transaction revokes
  * every token, renewal value and one-time code Passport issued under the session, by their subject, so
  * the guard refuses each at its next use. The last-used
@@ -68,6 +73,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  SignInAddresses  $addresses  The person's latest change of sign-in address.
      * @param  SampleAdmin  $sampleAdmin  Whether a development sign-in starts the timers here.
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine or a test run, where role powers may be lapsed by hand.
+     * @param  SignInSessionKinds  $kinds  What keeps each kind of session alive.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -79,6 +85,7 @@ final readonly class SignInSessionService implements SignInSessions
         private SignInAddresses $addresses,
         private SampleAdmin $sampleAdmin,
         private RuntimeEnvironment $environment,
+        private SignInSessionKinds $kinds,
     ) {}
 
     /**
@@ -135,6 +142,7 @@ final readonly class SignInSessionService implements SignInSessions
                 'expires_at' => null,
                 'ended_at' => null,
                 'end_reason' => null,
+                'address' => null,
             ]);
             $session->setAttribute($factor->column(), $this->now());
             $session->save();
@@ -151,13 +159,14 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  SignInSession  $session  The session.
      * @param  SignInFactor  $factor  The factor.
      *
-     * @throws \LogicException For a personal token's session.
+     * @throws \LogicException For a session of a kind where no factor is ever proven: a personal
+     *                         token's, a link's.
      */
     #[\Override]
     public function prove(SignInSession $session, SignInFactor $factor): SignInSession
     {
-        if ($session->isPersonalToken()) {
-            throw new \LogicException('No factor is ever proven in a personal token\'s session (API-18).');
+        if (! ($this->kinds->ruleOf($session->kind)->provesFactors ?? false)) {
+            throw new \LogicException('No factor is ever proven in a session of this kind (API-18, API-19).');
         }
 
         return $this->database->transaction(function () use ($session, $factor): SignInSession {
@@ -219,21 +228,23 @@ final readonly class SignInSessionService implements SignInSessions
     #[\Override]
     public function isLive(SignInSession $session): bool
     {
-        if ($session->ended_at !== null) {
+        $rule = $this->kinds->ruleOf($session->kind);
+        if ($session->ended_at !== null || $rule === null) {
             return false;
         }
         $now = $this->now();
-        if ($session->isPersonalToken()) {
-            if ($session->expires_at === null || ! $session->expires_at->greaterThan($now)) {
-                return false;
-            }
-        } else {
-            if (! $this->lastUsedAt($session)->addSeconds($this->settings->integer(SignInSettings::IDLE_SECONDS))->greaterThan($now)) {
-                return false;
-            }
-            if (! $session->created_at->addSeconds($this->settings->integer(SignInSettings::GREATEST_AGE_SECONDS))->greaterThan($now)) {
-                return false;
-            }
+        // A kind with no idle limit and no greatest age lives only to the end set when it was made.
+        if ($session->expires_at === null ? $rule->idleSetting === null && $rule->greatestAgeSetting === null : ! $session->expires_at->greaterThan($now)) {
+            return false;
+        }
+        if ($rule->idleSetting !== null && ! $this->lastUsedAt($session)->addSeconds($this->settings->integer($rule->idleSetting))->greaterThan($now)) {
+            return false;
+        }
+        if ($rule->greatestAgeSetting !== null && ! $session->created_at->addSeconds($this->settings->integer($rule->greatestAgeSetting))->greaterThan($now)) {
+            return false;
+        }
+        if ($session->person_id === null) {
+            return $session->address !== null;
         }
         $person = $session->relationLoaded('person') ? $session->person : Person::query()->whereKey($session->person_id)->first();
         if (! $person instanceof Person || $person->isMerged() || $this->suspensions->isSuspended($person)) {
@@ -246,7 +257,7 @@ final readonly class SignInSessionService implements SignInSessions
         }
         // A browser made before a change of the sign-in address ends with it, all but the one it was made in.
         // One made in the same moment is taken as made after it, as a session can be only when time stands still.
-        if (! $session->isPersonalToken()) {
+        if ($session->isBrowser()) {
             $change = $this->addresses->latestChangeEndingSessions($person);
             if ($change !== null && $change->sign_in_session_id !== $session->id && $session->created_at->lessThan($change->created_at)) {
                 return false;
@@ -313,7 +324,7 @@ final readonly class SignInSessionService implements SignInSessions
     {
         $secondFactor = $session->secondFactorProvenAt()
             ?? ($this->sampleAdmin->isOffered() ? $session->provenAt(SignInFactor::DevelopmentSignIn) : null);
-        if ($secondFactor === null || $session->isPersonalToken()) {
+        if ($secondFactor === null || ! $session->isBrowser()) {
             return null;
         }
         $stamp = $this->stamp($session);

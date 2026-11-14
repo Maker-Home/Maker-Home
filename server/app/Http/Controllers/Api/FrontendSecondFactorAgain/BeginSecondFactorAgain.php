@@ -66,7 +66,7 @@ final readonly class BeginSecondFactorAgain
             return new SecondFactorAgain(SecondFactorAgainState::Ask, $begun->ways, null, false);
         }
         $browser = $this->signIns->current() ?? throw new \LogicException('The flow asked the person of a browser that is signed in to no session.');
-        $offer = StepOffer::make($this->checks, $request->session(), AgainFlows::STEP, $browser->person);
+        $offer = StepOffer::make($this->checks, $request->session(), AgainFlows::STEP, $browser->signedInPerson());
         $options = [];
         foreach ($offer->passkeyOptions ?? [] as $name => $value) {
             $options[(string) $name] = $value;

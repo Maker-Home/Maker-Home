@@ -47,6 +47,10 @@ use Symfony\Component\HttpFoundation\Response;
  * people's records is an export, written on the audit path in the same transaction before it commits:
  * the key, the operation, how many people and the address the answer went to (REP-7, AUD-2, PRM-12).
  *
+ * A caller with a person is the person acting, through the token it came with, named by its sign-in
+ * session. A link's token that stands for an address and no person is the link acting (R56): the entry
+ * names the link's sign-in session, which names the link, and no person.
+ *
  * An operation that keeps its own transactions ({@see KeepsOwnTransactions}) is run with the actor set
  * and no transaction opened: it claims no proof and keeps no answer, since it may declare neither, and
  * its service opens its own after its check. An operation that is first-party only
@@ -186,7 +190,8 @@ final readonly class WrapInTransaction
         $requestId = $this->context->get(LogContextKey::RequestId->value);
         $passedOn = $route instanceof Route && FirstPartyOnly::isDeclaredOn($route) && ! $caller->hasToken();
         $kind = match (true) {
-            $caller->hasToken() => ActorKind::Person,
+            $caller->personId !== null => ActorKind::Person,
+            $caller->hasToken() => ActorKind::Link,
             $passedOn => ActorKind::System,
             $caller->credential === CredentialKind::IntegrationKey => ActorKind::IntegrationKey,
             default => ActorKind::System,
@@ -206,7 +211,7 @@ final readonly class WrapInTransaction
             connectionAddress: $address->connectionAddress,
             addressVouchedBy: $address->vouchedBy,
             vouchingIntegrationKeyId: $address->vouchingIntegrationKeyId?->value,
-            signInSessionId: $kind === ActorKind::Person ? $caller->signInSessionId?->value : null,
+            signInSessionId: $kind === ActorKind::Person || $kind === ActorKind::Link ? $caller->signInSessionId?->value : null,
         );
     }
 }

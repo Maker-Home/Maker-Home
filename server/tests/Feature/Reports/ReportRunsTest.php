@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Reports;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Reports\ExportPath;
+use App\Enums\Reports\ReportPeriodKind;
+use App\Jobs\Reports\RunHeavyReport;
+use App\Models\Reports\Export;
+use App\Services\Reports\ReportNotices;
+use App\Support\Reports\ReportQuery;
+use App\Support\Reports\ReportRowValues;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Running a report, reading its run, and the catalogue (docs/design.md REP-1, REP-2, REP-4, REP-6,
+ * REP-7, REP-8, REP-9, AUD-2), through the whole API layer.
+ */
+final class ReportRunsTest extends ReportsTestCase
+{
+    public function test_the_catalogue_lists_only_the_reports_the_caller_may_run_each_with_its_definitions(): void
+    {
+        [, $reports] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+
+        $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $reports)->assertStatus(200)->json('items'), 'key'));
+        $this->callOperation('GET', '/api/v1/reports/peopleList', null, $reports)->assertStatus(403)->assertJsonPath('error.permission', 'members.person.list');
+
+        $response = $this->callOperation('GET', '/api/v1/reports', null, $admin)->assertStatus(200);
+        $this->assertAnswersAsDeclared($response);
+        $keys = array_column((array) $response->json('items'), 'key');
+        $this->assertContains('peopleList', $keys);
+        $this->assertNotSame([], $response->json('items.'.array_search('peopleList', $keys, true).'.numbers'));
+        $this->assertAnswersAsDeclared($this->callOperation('GET', '/api/v1/reports/peopleList', null, $admin)->assertStatus(200));
+        $this->callOperation('GET', '/api/v1/reports/noSuchReport', null, $admin)->assertStatus(404);
+    }
+
+    public function test_a_report_run_for_a_past_day_gives_what_was_true_then(): void
+    {
+        $before = $this->people->person(name: 'Early Person '.$this->ids->next()->value);
+        $this->travel(3)->days();
+        $after = $this->people->person(name: 'Late Person '.$this->ids->next()->value);
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        $yesterday = now()->subDay()->format('Y-m-d');
+
+        $response = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => $yesterday], $admin)->assertStatus(202);
+        $this->assertAnswersAsDeclared($response);
+        $this->assertSame('done', $response->json('state'));
+        $people = array_column((array) $response->json('result.rows'), 'personId');
+        $this->assertContains($before->public_id, $people);
+        $this->assertNotContains($after->public_id, $people);
+
+        $today = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $admin)->assertStatus(202);
+        $this->assertContains($after->public_id, array_column((array) $today->json('result.rows'), 'personId'));
+    }
+
+    public function test_a_caller_without_the_reports_own_permission_cannot_run_it(): void
+    {
+        [, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $caller)
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.list');
+    }
+
+    public function test_a_field_the_run_does_not_declare_and_a_day_after_today_are_refused(): void
+    {
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['colour' => 'red'], $admin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['on' => now()->addDays(2)->format('Y-m-d')], $admin)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['on']]]);
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => ['standing' => 'nonsense']], $admin)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['parameters']]]);
+    }
+
+    public function test_a_run_is_read_only_by_its_caller_and_another_callers_run_is_not_found(): void
+    {
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        [, $other] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $admin)->assertStatus(202)->json('id');
+
+        $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $admin)->assertStatus(200);
+        $this->assertAnswersAsDeclared($read);
+        $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/reportRuns/'.$this->unknownId()->value, null, $admin)->assertStatus(404);
+    }
+
+    public function test_a_person_the_caller_may_not_be_given_is_in_no_row_and_no_total(): void
+    {
+        [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        $stranger = $this->people->person();
+        $sample = $this->sample(static fn (ReportQuery $query): array => [
+            new ReportRowValues($member->publicId(), ['name' => $member->name, 'group' => 'a', 'count' => 2, 'dateOfBirth' => '1990-01-01']),
+            new ReportRowValues($stranger->publicId(), ['name' => $stranger->name, 'group' => 'a', 'count' => 5, 'dateOfBirth' => '1980-01-01']),
+            new ReportRowValues(null, ['name' => null, 'group' => 'b', 'count' => 1]),
+        ], Permission::MoneyAccountView);
+
+        $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
+        $this->assertAnswersAsDeclared($response);
+
+        $this->assertSame([$member->public_id, null], array_column((array) $response->json('result.rows'), 'personId'));
+        $this->assertSame([['column' => 'count', 'value' => 3]], $response->json('result.totals'));
+        $this->assertStringNotContainsString($stranger->name, (string) $response->getContent());
+    }
+
+    public function test_a_cell_of_a_class_the_caller_does_not_see_is_empty_and_the_reading_is_recorded(): void
+    {
+        $person = $this->people->person();
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        $sample = $this->sample(static fn (ReportQuery $query): array => [
+            new ReportRowValues($person->publicId(), ['name' => $person->name, 'group' => 'a', 'count' => 1, 'dateOfBirth' => '1990-01-01']),
+        ]);
+
+        $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $admin)->assertStatus(202);
+
+        $cells = array_column((array) $response->json('result.rows.0.cells'), 'value', 'column');
+        $this->assertSame($person->name, $cells['name']);
+        $this->assertNull($cells['dateOfBirth'], 'A role at the members view level does not see a person\'s age.');
+        $shown = $this->stored(Export::class)->where('report_run', (string) $response->json('id'))->firstOrFail();
+        $this->assertSame([ExportPath::Shown, 1, 1], [$shown->path, $shown->row_count, $shown->people_count]);
+        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $shown->public_id)->where('kind', 'sensitiveRead')->count());
+    }
+
+    public function test_a_period_is_set_beside_the_one_before_and_rows_are_grouped(): void
+    {
+        [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        $sample = $this->sample(static fn (ReportQuery $query): array => [
+            new ReportRowValues($member->publicId(), ['name' => $member->name, 'group' => 'a', 'count' => $query->to === now()->subDay()->format('Y-m-d') ? 4 : 7]),
+            new ReportRowValues(null, ['group' => 'a', 'count' => 1]),
+            new ReportRowValues(null, ['group' => 'b', 'count' => 2]),
+        ], Permission::MoneyAccountView, ReportPeriodKind::Period);
+        $from = now()->subDays(7)->format('Y-m-d');
+        $to = now()->subDay()->format('Y-m-d');
+
+        $response = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', ['from' => $from, 'to' => $to, 'comparePrevious' => true, 'groupBy' => 'group'], $caller)->assertStatus(202);
+        $this->assertAnswersAsDeclared($response);
+
+        $this->assertSame([['column' => 'count', 'value' => 7]], $response->json('result.totals'));
+        $this->assertSame([['column' => 'count', 'value' => 10]], $response->json('result.previousTotals'));
+        $this->assertSame([now()->subDays(14)->format('Y-m-d'), now()->subDays(8)->format('Y-m-d')], [$sample->asked[1]->from, $sample->asked[1]->to]);
+        $groups = array_map(static fn (array $row): array => array_column($row['cells'], 'value', 'column'), (array) $response->json('result.rows'));
+        $this->assertSame([['a', 5], ['b', 2]], array_map(static fn (array $cells): array => [$cells['group'], $cells['count']], $groups));
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['comparePrevious' => true], $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList])[1])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['comparePrevious']]]);
+    }
+
+    public function test_a_heavy_report_is_worked_by_the_worker_and_its_person_is_told(): void
+    {
+        [$member, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        $sample = $this->sample(static fn (ReportQuery $query): array => [
+            new ReportRowValues($member->publicId(), ['name' => $member->name, 'group' => 'a', 'count' => 3]),
+        ], Permission::MoneyAccountView, heavy: true);
+
+        $started = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
+        $this->assertAnswersAsDeclared($started);
+        $this->assertSame(['waiting', null], [$started->json('state'), $started->json('result')]);
+        $this->assertSame([], $sample->asked, 'A heavy report is not worked in the call.');
+        $runId = (string) $started->json('id');
+
+        $this->app->call([new RunHeavyReport($runId), 'handle']);
+        $this->app->call([new RunHeavyReport($runId), 'handle']);
+
+        $this->assertCount(1, $sample->asked, 'A job tried again works nothing twice.');
+        $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $caller)->assertStatus(200);
+        $this->assertSame(['done', 3], [$read->json('state'), $read->json('result.totals.0.value')]);
+        $this->assertSame(ReportNotices::RUN_READY, $this->notifier->sent[ReportNotices::RUN_READY.'.'.$runId]['key']);
+    }
+
+    public function test_a_key_without_the_export_permission_is_refused_a_personal_report_and_one_with_it_leaves_an_export(): void
+    {
+        $person = $this->people->person();
+        $without = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList]);
+        $with = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList, VisibilityClass::Name->seenWith(), Permission::ReportsPersonalDataExport]);
+
+        $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $without)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
+        $this->assertNotContains('peopleList', array_column((array) $this->callOperation('GET', '/api/v1/reports', null, $without)->json('items'), 'key'));
+
+        $exportsBefore = $this->stored(Export::class)->where('path', ExportPath::KeyPull->value)->count();
+        $response = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $with)->assertStatus(202);
+        $this->assertContains($person->public_id, array_column((array) $response->json('result.rows'), 'personId'));
+        $export = $this->stored(Export::class)->where('path', ExportPath::KeyPull->value)->where('report_run', (string) $response->json('id'))->firstOrFail();
+        $this->assertSame($exportsBefore + 1, $this->stored(Export::class)->where('path', ExportPath::KeyPull->value)->count());
+        $this->assertSame(count((array) $response->json('result.rows')), $export->row_count);
+        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'exported')->count());
+    }
+}

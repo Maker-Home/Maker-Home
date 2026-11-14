@@ -21,10 +21,10 @@ use Illuminate\Support\Facades\Event;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\ChainLockRefusedOnce;
-use Tests\Support\Audit\TableText;
 use Tests\Support\Audit\Things;
 use Tests\Support\Audit\UndeclaredThing;
 use Tests\Support\FakeActorContext;
+use Tests\Support\TableText;
 use Tests\TestCase;
 
 /**
@@ -193,7 +193,7 @@ final class AuditedWriteTest extends TestCase
         });
         DB::transaction(fn (): ?bool => $thing->delete());
 
-        $this->assertFalse(TableText::holds(['audit_entries'], $secret));
+        $this->assertFalse(TableText::anyHolds(['audit_entries'], $secret));
         $keyring = $this->app->make(Keyring::class);
         foreach (DB::table('audit_sensitive_values')->pluck('encrypted_values') as $encrypted) {
             $this->assertIsString($encrypted);
@@ -213,7 +213,7 @@ final class AuditedWriteTest extends TestCase
         $stored = DB::table('audit_sensitive_values')->where('public_id', $valueId)->value('encrypted_values');
         $this->assertIsString($stored);
         $this->assertStringStartsWith('{enc:', $stored);
-        $this->assertFalse(TableText::holds(['audit_entries'], $email));
+        $this->assertFalse(TableText::anyHolds(['audit_entries'], $email));
         $plain = $this->app->make(Keyring::class)->decrypt(AuditChainWriter::sensitiveValuePurpose(), $stored);
         $this->assertSame(['after' => $email], json_decode($plain, true));
 

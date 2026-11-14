@@ -16,8 +16,8 @@ use Laravel\Passport\PersonalAccessTokenFactory;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\ResourceServer;
 use Psr\Log\LoggerInterface;
-use Tests\Support\Audit\TableText;
 use Tests\Support\MemoryLogger;
+use Tests\Support\TableText;
 
 /**
  * The key pair that signs people's tokens (docs/design.md API-15, SEC-29, SEC-64): replaced in one step,
@@ -80,7 +80,7 @@ final class SigningKeysTest extends SignInTestCase
 
         $this->assertNotSame('', $marker);
         $this->assertStringNotContainsString($marker, json_encode($log->entries(), JSON_THROW_ON_ERROR));
-        $this->assertFalse(TableText::holds(['audit_entries', 'audit_sensitive_values', 'settings'], $marker));
+        $this->assertFalse(TableText::anyHolds(['audit_entries', 'audit_sensitive_values', 'settings'], $marker));
         $this->assertStringNotContainsString($marker, implode("\n", array_map('strval', $answers)));
         $this->assertSame([], $log->messages('error'), 'A token refused is an expected answer, not an error.');
     }

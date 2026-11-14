@@ -1,0 +1,270 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\CheckoutGuard;
+
+use App\Contracts\ActorContext;
+use App\Contracts\CallerIdentifier;
+use App\Contracts\Payments\CheckoutAttempt;
+use App\Contracts\Payments\CheckoutGuard;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\SettingsReader;
+use App\Contracts\System\Alerts;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
+use App\Enums\Integrations\PluginState;
+use App\Http\Requests\CheckoutGuard\PausePublicCheckoutRequest;
+use App\Http\Requests\PagedListRequest;
+use App\Services\CheckoutGuard\CheckoutPauses;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
+use App\Support\Api\Caller;
+use App\Support\CheckoutGuard\CheckoutChallengeAnswer;
+use App\Support\CheckoutGuard\CheckoutGuardSettings;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\PublicId;
+use App\Support\PublicIdGenerator;
+use App\Support\Refusal;
+use App\Support\SettingDeclarations;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
+use Tests\Support\Api\ScriptedCallerIdentifier;
+use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\CheckoutGuard\TestChallengePlugin;
+use Tests\Support\FakeActorContext;
+use Tests\Support\MemoryLogger;
+use Tests\Support\StaticSettings;
+use Tests\Support\System\RecordingAlerts;
+
+/**
+ * The base of the checkout guard's tests. The guard's state is global, one for the whole server, so each
+ * test begins with no pause holding and in an hour of its own, hours later than any test before it in
+ * the run, so no count of another test is in its window. Each has a challenge plugin of its own,
+ * installed and turned on as an admin would and named in the settings, every setting at its default as a
+ * value it can change, alerts recorded, a log in memory, and callers named by bearer token with the
+ * permissions the test gives them. Addresses, email addresses and events are its own.
+ */
+abstract class CheckoutGuardTestCase extends ApiTestCase
+{
+    protected StaticSettings $settings;
+
+    protected RecordingAlerts $alerts;
+
+    protected MemoryLogger $log;
+
+    protected ScriptedCallerIdentifier $callers;
+
+    protected ScriptedPermissionAnswer $permissions;
+
+    protected PublicIdGenerator $ids;
+
+    /** The test's challenge plugin, as installed. */
+    protected InstalledPlugin $challengePlugin;
+
+    /** The first hour the run's tests are set in. */
+    private static ?CarbonImmutable $firstHour = null;
+
+    /** How many tests of the run have taken an hour. */
+    private static int $hoursTaken = 0;
+
+    /** How many addresses the run has handed out. */
+    private static int $addresses = 0;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        self::$firstHour ??= CarbonImmutable::now()->utc()->addYear()->startOfHour();
+        $this->travelTo(self::$firstHour->addHours(3 * self::$hoursTaken++)->addMinutes(5));
+
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $this->settings = new StaticSettings($values);
+        $this->app->instance(SettingsReader::class, $this->settings);
+        $this->alerts = new RecordingAlerts;
+        $this->app->instance(Alerts::class, $this->alerts);
+        $this->log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $this->log);
+        $this->callers = new ScriptedCallerIdentifier;
+        $this->app->instance(CallerIdentifier::class, $this->callers);
+        $this->permissions = new ScriptedPermissionAnswer;
+        $this->app->instance(PermissionAnswer::class, $this->permissions);
+        $this->ids = $this->app->make(PublicIdGenerator::class);
+        TestChallengePlugin::$refusing = false;
+        TestChallengePlugin::$lastAddress = null;
+
+        $this->challengePlugin = $this->placeChallengePlugin();
+        $this->settings->set(CheckoutGuardSettings::CHALLENGE_PLUGIN, $this->challengePlugin->id->value);
+        $this->asAdmin(fn (): null => $this->app->make(CheckoutPauses::class)->resume());
+        // A decline in the minute of a resume does not count toward a new pause, so the test starts after it.
+        $this->travel(2)->minutes();
+    }
+
+    /**
+     * Call an operation, as the base class does, and then forget the form request the call bound, so a
+     * second call to the same operation in one test is handed its own input.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        foreach ([PagedListRequest::class, PausePublicCheckoutRequest::class] as $formRequest) {
+            $this->app->forgetInstance($formRequest);
+        }
+
+        return $response;
+    }
+
+    /**
+     * The guard as the application binds it.
+     */
+    protected function guard(): CheckoutGuard
+    {
+        return $this->app->make(CheckoutGuard::class);
+    }
+
+    /**
+     * A public checkout attempt from an address of the test's own.
+     *
+     * @param  ?string  $email  The email address typed; null for none.
+     * @param  ?string  $address  The address; null for one of the test's own.
+     * @param  ?string  $eventId  The event; null for none.
+     */
+    protected function checkoutAttempt(?string $email = null, ?string $address = null, ?string $eventId = null): CheckoutAttempt
+    {
+        return new CheckoutAttempt($address ?? $this->ownAddress(), $email, null, $eventId);
+    }
+
+    /**
+     * Note some declines, each outside any transaction.
+     *
+     * @param  int  $count  How many.
+     * @param  \Closure(int): CheckoutAttempt  $attempt  The attempt of each, by its number from 0.
+     * @param  ?\Closure(int): ?string  $fingerprint  The method's fingerprint of each; null for none.
+     */
+    protected function decline(int $count, \Closure $attempt, ?\Closure $fingerprint = null): void
+    {
+        for ($i = 0; $i < $count; $i++) {
+            $this->guard()->noteOutcome($attempt($i), $fingerprint === null ? null : $fingerprint($i), false);
+        }
+    }
+
+    /**
+     * An email address of the test's own.
+     */
+    protected function ownEmail(): string
+    {
+        return 'payer-'.$this->ids->next()->value.'@example.org';
+    }
+
+    /**
+     * An IPv4 address no other test of the run uses, in the half of the range kept for benchmarks that
+     * holds single addresses.
+     *
+     * @throws \LogicException When the run has used them all.
+     */
+    protected function ownAddress(): string
+    {
+        $n = self::$addresses++;
+        if ($n >= 254 * 256) {
+            throw new \LogicException('The run has used every address kept for these tests.');
+        }
+
+        return '198.18.'.intdiv($n, 254).'.'.($n % 254 + 1);
+    }
+
+    /**
+     * The answer that passes a challenge the guard gave.
+     *
+     * @param  string  $challengeId  The challenge's id, as the guard gave it.
+     */
+    protected function passingAnswer(string $challengeId): string
+    {
+        $read = CheckoutChallengeAnswer::read($challengeId.'.x');
+        $this->assertNotNull($read);
+
+        return $challengeId.'.'.TestChallengePlugin::passingResponse($read->challengeId);
+    }
+
+    /**
+     * A person signed in with a token of the given scope; the token is the person's id.
+     *
+     * @param  TokenScope  $scope  The token's scope.
+     * @return array{0: PublicId, 1: array<string, string>} The person, and the header that names them.
+     */
+    protected function person(TokenScope $scope = TokenScope::Everything): array
+    {
+        $personId = $this->ids->next();
+        $credential = $scope === TokenScope::PersonalToken ? CredentialKind::PersonalToken : CredentialKind::Token;
+        $this->callers->accept($personId->value, new Caller($credential, $personId, $this->ids->next(), [$scope]));
+
+        return [$personId, ['Authorization' => 'Bearer '.$personId->value]];
+    }
+
+    /**
+     * Run some work in a transaction, as an admin acting.
+     *
+     * @template TResult
+     *
+     * @param  \Closure(): TResult  $work  The work.
+     * @return TResult
+     */
+    protected function asAdmin(\Closure $work): mixed
+    {
+        return $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction($work));
+    }
+
+    /**
+     * Install the test's challenge plugin in a folder of its own and put it in use as an admin would.
+     */
+    private function placeChallengePlugin(): InstalledPlugin
+    {
+        $root = sys_get_temp_dir().'/checkoutGuardPlugins-'.$this->ids->next()->value;
+        $name = 'Challenge'.$this->ids->next()->value;
+        mkdir($root.'/'.$name, 0o700, true);
+        file_put_contents($root.'/'.$name.'/manifest.json', json_encode([
+            'name' => $name,
+            'version' => '1.0.0',
+            'description' => 'A challenge for the checkout guard\'s tests.',
+            'capability' => 'challengeInterface',
+            'contractVersion' => '1',
+            'class' => TestChallengePlugin::class,
+            'abilities' => [],
+            'settings' => [],
+            'leastAuthority' => 'Nothing outside this process.',
+            'services' => [],
+            'listensTo' => [],
+            'local' => true,
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        $this->app->instance(PluginFolders::class, new PluginFolders([$root], $this->log));
+        $this->app->forgetInstance(PluginRegistry::class);
+        $this->app->forgetInstance(CheckoutGuard::class);
+        $registry = $this->app->make(PluginRegistry::class);
+        $found = null;
+        foreach ($registry->installed() as $plugin) {
+            if ($plugin->name() === $name) {
+                $found = $plugin;
+            }
+        }
+        $this->assertInstanceOf(InstalledPlugin::class, $found);
+        $administration = $this->app->make(PluginAdministration::class);
+        $inUse = $this->asAdmin(static fn (): InstalledPlugin|Refusal => $administration->changeState($found, PluginState::InUse));
+        $this->assertInstanceOf(InstalledPlugin::class, $inUse);
+
+        return $inUse;
+    }
+}

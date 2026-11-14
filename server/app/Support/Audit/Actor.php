@@ -21,7 +21,9 @@ use App\Support\Refusal;
  * request came from, which is three facts (the address stated, the connection's own address, and what
  * vouched for the first, with the frontend key that did). A command-line actor also names the host and
  * the operating-system account. A person acting with a token names the sign-in session it belongs to, or
- * the personal token (its own session), so one token's writes can be told from another's (API-18).
+ * the personal token (its own session), so one token's writes can be told from another's (API-18). A
+ * single-purpose link that stands for an address and no person acts as the link, named by the sign-in
+ * session its token belongs to, which names the link, and no person (R56).
  *
  * The constructor refuses a combination the trail could not answer for, by throwing: setting an actor
  * is wiring, so a wrong one is a bug, not an answer. Every id is a public id; no row key is ever here.
@@ -45,7 +47,8 @@ final readonly class Actor
      * @param  ?string  $vouchingIntegrationKeyId  The frontend key that vouched, when one did.
      * @param  ?string  $host  The host a command ran on; required for the command line.
      * @param  ?string  $systemAccount  The operating-system account it ran as; required for the command line.
-     * @param  ?string  $signInSessionId  The sign-in session or personal token a person's token belongs to.
+     * @param  ?string  $signInSessionId  The sign-in session or personal token a person's token belongs to;
+     *                                    required for a link, whose token's session names it.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -95,8 +98,14 @@ final readonly class Actor
                 throw new \InvalidArgumentException('A request that no person or key made came with no credential.');
             }
         }
-        if ($signInSessionId !== null && $kind !== ActorKind::Person) {
-            throw new \InvalidArgumentException('Only a person acting with a token names a sign-in session.');
+        if ($signInSessionId !== null && $kind !== ActorKind::Person && $kind !== ActorKind::Link) {
+            throw new \InvalidArgumentException('Only a person or a link acting with a token names a sign-in session.');
+        }
+        if ($kind === ActorKind::Link) {
+            $this->requireFor(true, $signInSessionId, 'A link acting names the sign-in session its token belongs to (R56).');
+            if ($credentialKind !== CredentialKind::Link || $personId !== null) {
+                throw new \InvalidArgumentException('A link acts through its own token and for no person (R56).');
+            }
         }
         if (($origin === ActorOrigin::Job || $origin === ActorOrigin::Import) && $kind !== ActorKind::System) {
             throw new \InvalidArgumentException('A job or an import is the system acting (AUD-4).');

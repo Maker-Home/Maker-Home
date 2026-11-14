@@ -59,7 +59,7 @@ final readonly class DevelopmentSignIns
     {
         return ! $session->isPersonalToken()
             && $session->provenAt(SignInFactor::DevelopmentSignIn) !== null
-            && $this->isSampleAdminHere($session->person);
+            && $this->isSampleAdminHere($session->signedInPerson());
     }
 
     /**

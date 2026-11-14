@@ -25,9 +25,13 @@ use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 
 /**
- * One sign-in session (docs/design.md SEC-21, API-15, API-18, R54): a browser signed in as one person
- * at the server's sign-in pages, or a personal token, which is a session of its own kind where no
- * factor is ever proven. Made, proven and ended only through {@see SignInSessionService}.
+ * One sign-in session (docs/design.md SEC-21, API-15, API-18, API-19, R54, R56): a browser signed in as
+ * one person at the server's sign-in pages, or the record of a token that was issued and not signed in
+ * for, where no factor is ever proven: a personal token, or a single-purpose link's token
+ * ({@see SignInSessionKind}). Made, proven and ended only through {@see SignInSessionService}, but a
+ * link's, which its exchange makes. A link's session names the person the link was sent to or, where it
+ * went to an address that belongs to no person on record, that address and no person; every other kind
+ * names its person.
  *
  * It is what Passport signs in, not the person: both guards' user provider finds it, a token's subject is its
  * public id, and the person is read through it. It holds when each factor was last proven, the address
@@ -39,7 +43,8 @@ use Laravel\Passport\HasApiTokens;
  *
  * @property int $id
  * @property string $public_id
- * @property int $person_id
+ * @property ?int $person_id Null only for a link's session that stands for an address.
+ * @property ?string $address The address a link's session stands for, where it names no person (R56).
  * @property SignInSessionKind $kind
  * @property ?string $name A personal token's name; null for a browser.
  * @property string $device A few words naming the device and browser, or that it is a personal token.
@@ -54,13 +59,13 @@ use Laravel\Passport\HasApiTokens;
  * @property ?SignInSessionEnd $end_reason
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
- * @property-read Person $person
+ * @property-read ?Person $person Null only for a link's session that stands for an address.
  */
 #[Table('sign_in_sessions')]
 #[Fillable([
     'person_id', 'kind', 'name', 'device', 'made_from_address',
     'password_proven_at', 'emailed_link_proven_at', 'authenticator_code_proven_at', 'passkey_proven_at',
-    'development_sign_in_proven_at', 'expires_at', 'ended_at', 'end_reason',
+    'development_sign_in_proven_at', 'expires_at', 'ended_at', 'end_reason', 'address',
 ])]
 final class SignInSession extends Model implements AuditedRecord, OAuthenticatable, RecordOfPerson
 {
@@ -95,6 +100,7 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
             'expires_at' => AuditClass::Ordinary,
             'ended_at' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Ordinary,
+            'address' => AuditClass::Sensitive,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -155,6 +161,15 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     public function isPersonalToken(): bool
     {
         return $this->kind === SignInSessionKind::PersonalToken;
+    }
+
+    /**
+     * Whether this is a browser's session, signed in at the sign-in pages: the one kind where a factor
+     * is proven and that is listed as where its person is signed in.
+     */
+    public function isBrowser(): bool
+    {
+        return $this->kind === SignInSessionKind::Browser;
     }
 
     /**
@@ -254,11 +269,23 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
 
     /**
      * The person it signs in: the permission function reads the caller's relationship to them
-     * (docs/design.md PRM-15).
+     * (docs/design.md PRM-15). A path names only a browser's session, which always names its person.
+     *
+     * @throws \LogicException For a link's session that stands for an address and no person.
      */
     #[\Override]
     public function personKey(): int
     {
-        return $this->person_id;
+        return $this->person_id ?? throw new \LogicException('A session that stands for an address names no person, and no path names it.');
+    }
+
+    /**
+     * The person a session of a kind that always names one signs in.
+     *
+     * @throws \LogicException For a link's session that stands for an address and no person.
+     */
+    public function signedInPerson(): Person
+    {
+        return $this->person ?? throw new \LogicException('A session that stands for an address names no person.');
     }
 }

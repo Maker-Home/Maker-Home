@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\People;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Enums\People\ProfileFieldVisibility;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Services\People\ProfileFields;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A field the organization defines for people's profiles (docs/design.md MEM-13): its key, its name, who
+ * sees a person's value of it, and whether a member may show their value in the directory and be found
+ * by it there (DIR-1, DIR-3). A field is retired, never removed: a retired field takes no value, shows
+ * none and keeps its key, and the values written before stay as they were. Written only through
+ * {@see ProfileFields}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $key Chosen by an admin, lowerCamelCase, never changed.
+ * @property string $name
+ * @property ProfileFieldVisibility $visibility
+ * @property bool $in_directory Whether a member may show their value in the directory.
+ * @property ?CarbonImmutable $retired_at When it was retired; null while it is in use.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('profile_fields')]
+#[Fillable(['key', 'name', 'visibility', 'in_directory', 'retired_at'])]
+final class ProfileField extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class: nothing of a field's definition is a person's.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'key' => AuditClass::Ordinary,
+            'name' => AuditClass::Ordinary,
+            'visibility' => AuditClass::Ordinary,
+            'in_directory' => AuditClass::Ordinary,
+            'retired_at' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * The key names the field in every entry, where its public id does not.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['key'];
+    }
+
+    /**
+     * Whether a member may show a value of it in the directory now: it is in use, offered there, and of a
+     * class that may be shown there.
+     */
+    public function showsInDirectory(): bool
+    {
+        return $this->retired_at === null && $this->in_directory && $this->visibility->mayBeShownInDirectory();
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'visibility' => ProfileFieldVisibility::class,
+            'in_directory' => 'boolean',
+            'retired_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

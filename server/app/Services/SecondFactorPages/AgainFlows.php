@@ -131,7 +131,7 @@ final readonly class AgainFlows
         if ($gate instanceof AgainOutcome) {
             return $gate;
         }
-        $person = $gate[0]->person;
+        $person = $gate[0]->signedInPerson();
         if ($this->development->isSampleAdminHere($person)) {
             return AgainOutcome::ask([ProofWay::Password]);
         }
@@ -177,7 +177,7 @@ final readonly class AgainFlows
         [$session, $back] = $gate;
         $checked = $this->step->check($session, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return AgainOutcome::back($checked, SecondFactorPagesAddresses::AGAIN, $this->wrongAnswers->waitOf($checked, $session->person, $session));
+            return AgainOutcome::back($checked, SecondFactorPagesAddresses::AGAIN, $this->wrongAnswers->waitOf($checked, $session->signedInPerson(), $session));
         }
         $this->takeWayBack($request, $session);
         SetUpReturn::forget($request->session());
@@ -206,7 +206,7 @@ final readonly class AgainFlows
             return $gate;
         }
         $session = $gate[0];
-        $person = $session->person;
+        $person = $session->signedInPerson();
         if (! $this->development->isSampleAdminHere($person)) {
             return AgainOutcome::onTo(StandardRefusals::notFound(), SignInPagesAddresses::LINK_NOT_WORKING);
         }

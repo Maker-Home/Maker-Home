@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Reports;
+
+use App\Enums\Reports\ExportPath;
+use App\Services\Reports\ReportRunAnswers;
+use App\Support\Api\AddressFacts;
+use App\Support\Api\Caller;
+use App\Support\Files\StoredFileDownload;
+use App\Support\Refusal;
+use App\Support\Reports\KeptReportRun;
+use Illuminate\Http\Request;
+
+/**
+ * Export a done run of any report as a CSV file, the personal data of more than one person included
+ * (docs/design.md REP-7, AUD-2, SEC-59): with the permission to export personal data and a proof each
+ * time. Its rows are as the caller may see them; the export is recorded with its row count and how
+ * many people it held, and its file is kept a short time with it.
+ */
+final readonly class ExportPersonalReportRun
+{
+    /**
+     * @param  ReportRunAnswers  $answers  Exports the run.
+     */
+    public function __construct(private ReportRunAnswers $answers) {}
+
+    /**
+     * The file.
+     *
+     * @param  Request  $request  The request, which names the caller.
+     * @param  KeptReportRun  $reportRunId  The run the path names.
+     * @return StoredFileDownload|Refusal `notFound` for another caller's run, `unavailable` for a run not
+     *                                    done or where no file can be kept now.
+     */
+    public function __invoke(Request $request, KeptReportRun $reportRunId): StoredFileDownload|Refusal
+    {
+        return $this->answers->export(Caller::of($request), $reportRunId, ExportPath::PersonalDownload, AddressFacts::of($request)->callerAddress());
+    }
+}

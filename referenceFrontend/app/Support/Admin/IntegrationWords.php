@@ -176,6 +176,7 @@ final readonly class IntegrationWords
             Channel::Email => 'Email',
             Channel::ChatDirectMessage => 'Chat direct message',
             Channel::ChatChannel => 'Chat channel',
+            Channel::Text => 'Text message',
             default => $channel,
         };
     }

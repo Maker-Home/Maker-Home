@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Payments\CheckoutGuard;
+use App\Jobs\CheckoutGuard\PurgeCheckoutAttemptCounts;
+use App\Services\CheckoutGuard\CheckoutChallenges;
+use App\Services\CheckoutGuard\CountingCheckoutGuard;
+use App\Services\Integrations\PluginDependents;
+use App\Support\CheckoutGuard\CheckoutGuardSettings;
+use App\Support\Integrations\InstalledPlugin;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The checkout guard part (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63): it fulfils the seam
+ * {@see CheckoutGuard} with {@see CountingCheckoutGuard}, which replaces the default that pauses every
+ * checkout, and declares the guard's settings, among them the challenge plugin checkouts are asked
+ * through, which is not wound down while it names one ({@see PluginDependents::namedBySetting()}) and is
+ * checked as it is saved. It schedules the purge of the counts the guard has done with.
+ */
+final class CheckoutGuardServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the guard in the seam's place.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(CheckoutGuard::class, CountingCheckoutGuard::class);
+    }
+
+    /**
+     * Declare the settings, the challenge plugin's dependent and the purge.
+     */
+    public function boot(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (CheckoutGuardSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(CheckoutGuardSettings::WINDOW_MINUTES, SettingChecks::between(1, 1440));
+        $checks->add(CheckoutGuardSettings::CHALLENGE_DECLINES, SettingChecks::atLeast(1));
+        $checks->add(CheckoutGuardSettings::PAUSE_DECLINES, SettingChecks::atLeast(2));
+
+        $dependents = $this->app->make(PluginDependents::class);
+        // A checkout's challenge is asked through the plugin the setting names, or the one in use (INT-15, R213).
+        $dependents->namedBySetting(
+            CheckoutGuardSettings::CHALLENGE_PLUGIN,
+            static fn (InstalledPlugin $plugin): bool => CheckoutChallenges::serves($plugin),
+            'that a checkout\'s challenge is asked through',
+        );
+        $dependents->choosingSetting(CheckoutGuardSettings::CHALLENGE_PLUGIN, fn (string $value): ?string => $this->app->make(CheckoutChallenges::class)->settingProblem($value));
+
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(PurgeCheckoutAttemptCounts::class)->hourly();
+        });
+    }
+}

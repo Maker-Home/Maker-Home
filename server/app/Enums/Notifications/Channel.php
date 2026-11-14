@@ -8,9 +8,10 @@ use App\Enums\Integrations\MessageChannel;
 
 /**
  * What a message travels on, as a notification names it (docs/design.md NTF-2): email to a person, a
- * direct message at a chat transport, or a post to a shared place at a chat transport. Text, the portal
- * and the reader's display are channels the design names that have no transport here yet; each is one
- * more case when it has.
+ * direct message at a chat transport, a post to a shared place at a chat transport, or a text to a
+ * person's phone. The portal and the reader's display are channels the design names that have no
+ * transport here yet; each is one more case when it has. A text goes only to a number its owner
+ * confirmed and consented to texts at, and only for the notices D94 names (MSG-9).
  */
 enum Channel: string
 {
@@ -23,6 +24,9 @@ enum Channel: string
     /** A post to a shared place at a chat transport. */
     case ChatChannel = 'chatChannel';
 
+    /** A text message to a person's phone, for the few notices that may use one (MSG-9, D94). */
+    case Text = 'text';
+
     /**
      * How a transport carries a message on this channel.
      */
@@ -31,6 +35,7 @@ enum Channel: string
         return match ($this) {
             self::Email => MessageChannel::Email,
             self::ChatDirectMessage, self::ChatChannel => MessageChannel::Chat,
+            self::Text => MessageChannel::Text,
         };
     }
 
@@ -42,7 +47,7 @@ enum Channel: string
     {
         return match ($this) {
             self::Email => WordingVersion::Long,
-            self::ChatDirectMessage, self::ChatChannel => WordingVersion::Short,
+            self::ChatDirectMessage, self::ChatChannel, self::Text => WordingVersion::Short,
         };
     }
 

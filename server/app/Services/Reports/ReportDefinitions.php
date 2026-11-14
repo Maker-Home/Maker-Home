@@ -1,0 +1,109 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reports;
+
+use App\Contracts\Reports\ReportDefinition;
+use App\Enums\Reports\ReportPeriodKind;
+use App\Support\Reports\ReportColumn;
+use App\Support\Reports\ReportParameter;
+use Closure;
+
+/**
+ * The catalogue of reports (docs/design.md REP-3, REP-4): each part adds its definitions from its own
+ * service provider, as a closure that makes the definition when the catalogue is first read, so that
+ * adding one builds nothing at boot. It holds only what was added.
+ *
+ * A definition is checked as it is first read: a key no other report has, columns and parameters each
+ * with a key of their own, a report with a column of a person's field marked as holding personal data,
+ * and periods compared only by a report of a period. One that fails is a mistake in its part's code,
+ * and reading the catalogue throws.
+ */
+final class ReportDefinitions
+{
+    /** @var list<Closure(): ReportDefinition> What was added, not yet made. */
+    private array $added = [];
+
+    /** @var ?array<string, ReportDefinition> The definitions by key, once made. */
+    private ?array $made = null;
+
+    /**
+     * Add a definition.
+     *
+     * @param  Closure(): ReportDefinition  $definition  Makes it.
+     */
+    public function add(Closure $definition): void
+    {
+        $this->added[] = $definition;
+        $this->made = null;
+    }
+
+    /**
+     * Every definition, by key, in the order of their keys.
+     *
+     * @return array<string, ReportDefinition>
+     *
+     * @throws \LogicException For a definition that fails its checks.
+     */
+    public function all(): array
+    {
+        if ($this->made !== null) {
+            return $this->made;
+        }
+        $made = [];
+        foreach ($this->added as $make) {
+            $definition = $make();
+            $key = $definition->key();
+            if (isset($made[$key])) {
+                throw new \LogicException("Two reports have the key {$key}.");
+            }
+            self::check($definition);
+            $made[$key] = $definition;
+        }
+        ksort($made);
+
+        return $this->made = $made;
+    }
+
+    /**
+     * The definition a key names; null for none.
+     *
+     * @param  string  $key  Its key.
+     */
+    public function find(string $key): ?ReportDefinition
+    {
+        return $this->all()[$key] ?? null;
+    }
+
+    /**
+     * Check one definition.
+     *
+     * @param  ReportDefinition  $definition  The definition.
+     *
+     * @throws \LogicException Where it fails.
+     */
+    private static function check(ReportDefinition $definition): void
+    {
+        $key = $definition->key();
+        if (preg_match('/^[a-z][A-Za-z0-9]{0,39}$/', $key) !== 1) {
+            throw new \LogicException("A report's key is lowerCamelCase: {$key}.");
+        }
+        $columns = array_map(static fn (ReportColumn $column): string => $column->key, $definition->columns());
+        $parameters = array_map(static fn (ReportParameter $parameter): string => $parameter->name, $definition->parameters());
+        if ($columns === [] || count(array_unique($columns)) !== count($columns) || count(array_unique($parameters)) !== count($parameters)) {
+            throw new \LogicException("The report {$key} has no column, or two columns or parameters of one name.");
+        }
+        foreach ($definition->columns() as $column) {
+            if ($column->visibility !== null && ! $definition->holdsPersonalData()) {
+                throw new \LogicException("The report {$key} shows a person's field in {$column->key} and says it holds no personal data.");
+            }
+        }
+        if ($definition->comparesPeriods() && $definition->period() !== ReportPeriodKind::Period) {
+            throw new \LogicException("The report {$key} compares periods and is run for one day.");
+        }
+        if ($definition->numbers() === []) {
+            throw new \LogicException("The report {$key} defines nothing it shows (REP-1).");
+        }
+    }
+}

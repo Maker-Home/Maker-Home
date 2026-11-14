@@ -182,7 +182,7 @@ final class CallerFixture
      */
     public function proveSecondFactor(SignInSession $session): SignInSession
     {
-        $proven = $this->checks->checkCode($session, $this->nextCode($session->person));
+        $proven = $this->checks->checkCode($session, $this->nextCode($session->signedInPerson()));
         if ($proven !== true) {
             throw new \LogicException('The code of the fixture\'s authenticator app was refused: '.$proven->devMessage);
         }

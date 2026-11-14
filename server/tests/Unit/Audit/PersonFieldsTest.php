@@ -30,6 +30,8 @@ final class PersonFieldsTest extends TestCase
         'App\Models\People\SignInAddressChange' => ['previous_address' => 'the sign-in part\'s record of a change, whose addresses the contact point\'s own history carries', 'address' => 'as the previous address'],
         'App\Models\People\SignInAddressCheck' => ['new_address' => 'an address an admin checked against an ID before it was given, kept as the check\'s evidence'],
         'App\Models\SignInPages\SignInLink' => ['new_address' => 'the address a link was sent to confirm, which the contact point carries once confirmed'],
+        'App\Models\SignIn\SinglePurposeLink' => ['address' => 'the address a link went to where it is no person\'s on record, which no answer gives'],
+        'App\Models\SignIn\SignInSession' => ['address' => 'the address a link\'s session stands for where it names no person, which no answer gives'],
         'App\Models\Queues\QueueItemNote' => ['text' => 'a note by the person who wrote it, about a queue item, not a field of a person'],
         'App\Models\Memberships\MembershipPause' => ['reason' => 'why an admin paused a membership, which no answer gives'],
         'App\Models\Imports\ImportLink' => ['tied_chat_account' => 'the transport\'s id of the chat account an import last tied, kept so an untie by hand is not undone, which no answer gives'],

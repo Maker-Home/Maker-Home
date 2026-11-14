@@ -86,10 +86,10 @@ final class NotificationEntryTest extends TestCase
         $this->assertFalse($entry->uses(Channel::ChatChannel));
     }
 
-    public function test_email_carries_the_long_version_and_a_chat_message_the_short_one(): void
+    public function test_email_carries_the_long_version_and_a_chat_message_and_a_text_the_short_one(): void
     {
         $this->assertSame([Channel::Email], array_values(array_filter(Channel::cases(), static fn (Channel $channel): bool => $channel->carries() === WordingVersion::Long)));
-        $this->assertSame([Channel::ChatDirectMessage, Channel::ChatChannel], array_values(array_filter(Channel::cases(), static fn (Channel $channel): bool => $channel->carries() === WordingVersion::Short)));
+        $this->assertSame([Channel::ChatDirectMessage, Channel::ChatChannel, Channel::Text], array_values(array_filter(Channel::cases(), static fn (Channel $channel): bool => $channel->carries() === WordingVersion::Short)));
         $this->assertTrue(WordingVersion::Long->hasSubject());
         $this->assertFalse(WordingVersion::Short->hasSubject());
     }

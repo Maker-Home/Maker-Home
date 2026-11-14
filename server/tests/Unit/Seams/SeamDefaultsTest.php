@@ -107,11 +107,12 @@ final class SeamDefaultsTest extends TestCase
         $guard->askForChallenge('sampleAnswer');
         $this->assertRefused(RefusalCode::ChallengeNeeded, $guard->mayStart($public, null));
         $this->assertTrue($guard->mayStart($public, 'sampleAnswer'));
+        $this->assertTrue($guard->mayStart($signedIn, null), 'A signed-in payer paying their own invoice is not challenged.');
         $guard->pause();
         $this->assertRefused(RefusalCode::CheckoutPaused, $guard->mayStart($public, 'sampleAnswer'));
         $this->assertTrue($guard->mayStart($signedIn, null), 'A signed-in payer paying their own invoice is not paused.');
 
-        $this->assertCount(5, $guard->attempts);
+        $this->assertCount(6, $guard->attempts);
         $this->assertSame([['attempt' => $public, 'methodFingerprint' => 'sampleFingerprint', 'paid' => false]], $guard->outcomes);
     }
 

@@ -14,8 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Step four, and one of the four declarations (docs/design.md API-24, API-10): the scopes of token that
- * include the operation. A token must carry one of them. A public operation consults no scope and lists
- * none, and a call made with a key alone consults none.
+ * include the operation. A token must carry one of them, whether it names a person or, as a link's may,
+ * only an address (R56). A public operation consults no scope and lists none, and a call made with a key
+ * alone consults none.
  *
  * Declared on a route as `CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken)`, or
  * `CheckScope::none()` for a public operation.

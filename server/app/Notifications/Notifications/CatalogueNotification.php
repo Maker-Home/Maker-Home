@@ -105,6 +105,7 @@ final class CatalogueNotification extends Notification
             Channel::Email => SendByEmail::class,
             Channel::ChatDirectMessage => SendByChatDirectMessage::class,
             Channel::ChatChannel => SendToChatChannel::class,
+            Channel::Text => SendByText::class,
         };
     }
 

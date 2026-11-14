@@ -6,6 +6,7 @@ namespace Tests;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Contract\AnswerSchemaCheck;
 use App\Support\Api\OpaqueAnswer;
@@ -113,10 +114,19 @@ abstract class ApiTestCase extends TestCase
         $error = $envelope->error;
         $this->assertInstanceOf(\stdClass::class, $error);
         $code = RefusalCode::tryFrom((string) $error->code);
-        $fields = $code === RefusalCode::PermissionMissing ? ['code', 'message', 'devMessage', 'fields', 'permission'] : ['code', 'message', 'devMessage', 'fields'];
-        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, and a missing permission names it in a fifth.');
+        $fields = match ($code) {
+            RefusalCode::PermissionMissing => ['code', 'message', 'devMessage', 'fields', 'permission'],
+            RefusalCode::AudienceExcludes => ['code', 'message', 'devMessage', 'fields', 'audience'],
+            default => ['code', 'message', 'devMessage', 'fields'],
+        };
+        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, a missing permission names it in a fifth, and a set the caller is not in names it in a fifth.');
         if ($code === RefusalCode::PermissionMissing) {
             $this->assertNotNull(Permission::tryFrom((string) $error->permission), 'The missing permission is a key of the catalogue.');
+        }
+        if ($code === RefusalCode::AudienceExcludes) {
+            $this->assertInstanceOf(\stdClass::class, $error->audience, 'The set is an object.');
+            $this->assertSame(['set', 'recordId'], array_keys((array) $error->audience), 'The set names its key and the record it names, or null.');
+            $this->assertNotNull(PeopleSetKey::tryFrom((string) $error->audience->set), 'The set is a key of the catalogue.');
         }
         $this->assertIsString($error->message);
         $this->assertIsString($error->devMessage);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
+use App\Contracts\Notifications\TextConsents;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\ContactPointKind;
@@ -15,7 +16,8 @@ use App\Support\Notifications\Recipient;
  * Where a message to a recipient goes on one channel (docs/design.md MSG-1, SLK-2, SEC-14): by email,
  * the address the recipient names or else the one the person's messages go to; by direct message, the
  * person's account at the first transport in use that carries chat; to a shared place, the place at its
- * transport. An email address is known to be the person's when it is one of their contact points that
+ * transport; by text, the number the person may be texted at now, which they confirmed and consented to
+ * texts at ({@see TextConsents}), by the transport texts go by. An email address is known to be the person's when it is one of their contact points that
  * was confirmed or that they sign in with; any other, an address named that is no longer on file among
  * them, is not (R80). It is the one decider of that, for the address a chat account is matched by too.
  * Whether the address is on the do-not-send list is not asked here.
@@ -26,11 +28,13 @@ final readonly class Destinations
      * @param  PersonRecords  $people  A person's email address.
      * @param  ChatAccountService  $chatAccounts  A person's chat accounts.
      * @param  MessageTransports  $transports  Which transports are in use.
+     * @param  TextConsents  $textConsents  The number a person may be texted at.
      */
     public function __construct(
         private PersonRecords $people,
         private ChatAccountService $chatAccounts,
         private MessageTransports $transports,
+        private TextConsents $textConsents,
     ) {}
 
     /**
@@ -59,6 +63,11 @@ final readonly class Destinations
         if ($recipient->email !== null) {
             // A notice to one address of the person's goes to that address alone.
             return null;
+        }
+        if ($channel === Channel::Text) {
+            $number = $this->textConsents->numberFor($person);
+
+            return $number === null ? null : new Destination($number, null, null);
         }
         foreach ($this->chatAccounts->of($person) as $account) {
             if ($this->transports->onByRecord($account->plugin_id, $channel) !== null) {

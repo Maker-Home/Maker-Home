@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Reports;
+
+use App\Enums\Reports\ReportScheduleFrequency;
+use App\Http\Requests\ApiRequest;
+use App\Services\Reports\ReportKeyPathResolver;
+use App\Support\Contract\Describes;
+use App\Support\Notifications\SharedPlace;
+use App\Support\PublicId;
+use App\Support\Refusal;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+/**
+ * The input of scheduling a report (docs/design.md REP-5, SLK-10): the report, or a saved view of it,
+ * how often, and where it goes: a role, whose holders are worked out each time it is sent, or a shared
+ * place, one and not both.
+ */
+#[Describes('The key of the report it sends, one the caller may run.', field: 'reportKey')]
+#[Describes('A saved view of the report that is the caller\'s own, whose parameters it is run with; left out, the report with none.', field: 'savedViewId')]
+#[Describes('How often it is sent.', field: 'frequency')]
+#[Describes('The role whose holders, as they are when it is sent, are each given the run; given where no place is.', field: 'roleId', checkedBeyondRules: true)]
+#[Describes('The shared place it is posted to, where only the report\'s name, its day and how many rows it found are posted; given where no role is.', field: 'place')]
+#[Describes('The message transport that reaches the place.', field: 'place.pluginId')]
+#[Describes('The transport\'s own name or id for the place.', field: 'place.place')]
+final class CreateReportScheduleRequest extends ApiRequest
+{
+    /**
+     * The fields.
+     *
+     * @return array<string, list<mixed>>
+     */
+    #[\Override]
+    public function rules(): array
+    {
+        return [
+            'reportKey' => ['required', 'string', 'max:'.ReportKeyPathResolver::KEY_MAX_LENGTH, 'regex:/'.ReportKeyPathResolver::KEY_PATTERN.'/'],
+            'savedViewId' => ['sometimes', 'string', 'regex:/^[0-9A-Za-z]{22}$/'],
+            'frequency' => ['required', Rule::enum(ReportScheduleFrequency::class)],
+            'roleId' => ['sometimes', 'string', 'regex:/^[0-9A-Za-z]{22}$/'],
+            'place' => ['sometimes', 'array', 'min:1'],
+            'place.pluginId' => ['required_with:place', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'place.place' => ['required_with:place', 'string', 'min:1', 'max:200'],
+        ];
+    }
+
+    /**
+     * The check the rules cannot state: a role or a place, one and not both.
+     *
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
+     */
+    public function after(): array
+    {
+        return ['roleId' => function (Validator $validator): void {
+            if ($this->has('roleId') === $this->has('place')) {
+                $validator->errors()->add('roleId', 'A schedule goes to a role or to a place, one and not both.');
+            }
+        }];
+    }
+
+    /**
+     * The report's key.
+     */
+    public function reportKey(): string
+    {
+        return (string) $this->validated('reportKey');
+    }
+
+    /**
+     * The saved view's id; null for none.
+     */
+    public function savedViewId(): ?string
+    {
+        $id = $this->validated('savedViewId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * How often.
+     */
+    public function frequency(): ReportScheduleFrequency
+    {
+        return ReportScheduleFrequency::from((string) $this->validated('frequency'));
+    }
+
+    /**
+     * The role's id; null for a place.
+     */
+    public function roleId(): ?string
+    {
+        $id = $this->validated('roleId');
+
+        return is_string($id) ? $id : null;
+    }
+
+    /**
+     * The place; null for a role.
+     *
+     * @throws \LogicException When a plugin id passed the rules and is not an id, which the rules prevent.
+     */
+    public function place(): ?SharedPlace
+    {
+        $place = $this->validated('place');
+        if (! is_array($place)) {
+            return null;
+        }
+        $pluginId = PublicId::fromText((string) $place['pluginId']);
+        if ($pluginId instanceof Refusal) {
+            throw new \LogicException('A place\'s plugin id is checked by the rules.');
+        }
+
+        return new SharedPlace($pluginId, (string) $place['place']);
+    }
+}

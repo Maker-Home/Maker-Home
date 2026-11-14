@@ -134,7 +134,7 @@ final readonly class FrontendCodes
      */
     private function setUpDue(SignInSession $session): bool
     {
-        return $session->provenAt(SignInFactor::DevelopmentSignIn) === null && $this->secondFactor->forSetUp($session->person) !== null;
+        return $session->provenAt(SignInFactor::DevelopmentSignIn) === null && $this->secondFactor->forSetUp($session->signedInPerson()) !== null;
     }
 
     /**

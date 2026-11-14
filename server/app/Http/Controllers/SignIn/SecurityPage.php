@@ -115,7 +115,7 @@ final readonly class SecurityPage extends SignInPageController
                 : null;
             $form->session()->put(self::RETURN_KEY, $back);
         }
-        $person = $session->person;
+        $person = $session->signedInPerson();
 
         return $this->page('signIn.security', [
             'name' => $person->name,
@@ -142,7 +142,7 @@ final readonly class SecurityPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        $person = $session->person;
+        $person = $session->signedInPerson();
         $password = $form->password();
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {
@@ -170,7 +170,7 @@ final readonly class SecurityPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
-        $person = $session->person;
+        $person = $session->signedInPerson();
         $pending = $this->undos->ownChangeRefusal($person);
         if ($pending !== null) {
             return $this->backTo(SignInPagesAddresses::SECURITY, ['address' => $pending->message]);
@@ -200,10 +200,10 @@ final readonly class SecurityPage extends SignInPageController
         }
         $change = $form->change();
         $back = $change === SecurityChange::SecondFactor ? SecondFactorPagesAddresses::FACTORS : SignInPagesAddresses::SECURITY;
-        if ($this->secondFactors->isSetUp($session->person)) {
+        if ($this->secondFactors->isSetUp($session->signedInPerson())) {
             return $this->backTo($back, ['change' => 'You confirm it is you with your second factor.']);
         }
-        $this->messages->sendSecurityProof($session->person, $session, $change);
+        $this->messages->sendSecurityProof($session->signedInPerson(), $session, $change);
         $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it in this browser to go on.');
 
         return $this->onTo($back);

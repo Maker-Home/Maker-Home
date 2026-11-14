@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Reports;
+
+use App\Enums\SettingType;
+use App\Support\SettingDeclaration;
+
+/**
+ * The settings the reports part reads (docs/design.md REP-8, API-5).
+ *
+ * `reportRunKeepHours` is how long a run's kept result, and the file of an export made from it, stand
+ * before they are purged; `reportRowLimit` is the most rows one run keeps, so no run costs more than
+ * that, and a run that found more says so.
+ */
+final class ReportsSettings
+{
+    /** How long a run is kept, in hours. */
+    public const string RUN_KEEP_HOURS = 'reportRunKeepHours';
+
+    /** The most rows one run keeps. */
+    public const string ROW_LIMIT = 'reportRowLimit';
+
+    /**
+     * The settings this part declares.
+     *
+     * @return list<SettingDeclaration>
+     */
+    public static function declarations(): array
+    {
+        return [
+            new SettingDeclaration(self::RUN_KEEP_HOURS, SettingType::Integer, 24),
+            new SettingDeclaration(self::ROW_LIMIT, SettingType::Integer, 10_000),
+        ];
+    }
+
+    /**
+     * What each setting must be beyond its type, by name: given a value, what is wrong with it, or null.
+     *
+     * @return array<string, \Closure(string|int|bool|array<array-key, mixed>): ?string>
+     */
+    public static function checks(): array
+    {
+        return [
+            self::RUN_KEEP_HOURS => static fn (string|int|bool|array $hours): ?string => is_int($hours) && $hours >= 1 && $hours <= 24 * 31 ? null : 'From 1 to 744 hours.',
+            self::ROW_LIMIT => static fn (string|int|bool|array $rows): ?string => is_int($rows) && $rows >= 1 && $rows <= 100_000 ? null : 'From 1 to 100000 rows.',
+        ];
+    }
+}

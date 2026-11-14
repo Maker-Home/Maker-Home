@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\SignIn;
+
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
+use App\Enums\SignIn\SignInSessionKind;
+use App\Enums\SignIn\SinglePurposeLinkKind;
+use App\Enums\SignIn\SinglePurposeLinkSubject;
+use App\Models\People\Person;
+use App\Models\SignIn\SignInSession;
+use App\Support\SettingDeclaration;
+use App\Support\SignIn\LinkSubject;
+use App\Support\SignIn\LinkSubjects;
+use App\Support\SignIn\SessionKindRule;
+use App\Support\SignIn\SignInSessionKinds;
+use App\Support\SignIn\SignInSettings;
+use App\Support\SignIn\SinglePurposeLinkSettings;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The registries and the settings of single-purpose links (docs/design.md SEC-32, R33, R56): each kind of
+ * sign-in session has one rule, and a kind with none answers none; each kind of subject has one finder,
+ * and one nobody registered finds nothing; a link goes to a person or an address and never to both or
+ * neither; and every kind of link has a lifetime and a works-once setting, starting from SEC-32's table.
+ */
+final class SinglePurposeLinkRegistriesTest extends TestCase
+{
+    public function test_each_kind_of_session_has_one_rule_and_a_kind_with_none_answers_none(): void
+    {
+        $kinds = new SignInSessionKinds;
+        $rule = new SessionKindRule(CredentialKind::Token, static fn (SignInSession $session): array => [TokenScope::Everything], SignInSettings::IDLE_SECONDS, null, true);
+        $kinds->add(SignInSessionKind::Browser, $rule);
+
+        $this->assertSame($rule, $kinds->ruleOf(SignInSessionKind::Browser));
+        $this->assertNull($kinds->ruleOf(SignInSessionKind::HandOver), 'The hand-over\'s rule is its own part\'s to add.');
+        $this->assertNull($rule->subjectOf(new SignInSession), 'A kind whose tokens are for no record has no subject.');
+        $this->expectException(\LogicException::class);
+        $kinds->add(SignInSessionKind::Browser, $rule);
+    }
+
+    public function test_each_kind_of_subject_has_one_finder_and_one_nobody_added_finds_nothing(): void
+    {
+        $subjects = new LinkSubjects;
+        $person = new Person;
+        $subjects->add(SinglePurposeLinkSubject::Donation, static fn (string $id): ?LinkSubject => $id === 'found' ? new LinkSubject($person, $person) : null);
+
+        $this->assertTrue($subjects->isAdded(SinglePurposeLinkSubject::Donation));
+        $this->assertFalse($subjects->isAdded(SinglePurposeLinkSubject::RecoveryCase));
+        $this->assertSame($person, $subjects->find(SinglePurposeLinkSubject::Donation, 'found')?->record);
+        $this->assertNull($subjects->find(SinglePurposeLinkSubject::Donation, 'missing'));
+        $this->assertNull($subjects->find(SinglePurposeLinkSubject::RecoveryCase, 'found'));
+        $this->expectException(\LogicException::class);
+        $subjects->add(SinglePurposeLinkSubject::Donation, static fn (string $id): ?LinkSubject => null);
+    }
+
+    public function test_a_link_goes_to_a_person_or_an_address_and_never_to_both_or_neither(): void
+    {
+        $record = new Person;
+        $this->assertSame('someone@example.org', (new LinkSubject($record, null, 'someone@example.org'))->address);
+        foreach ([[$record, 'someone@example.org'], [null, null], [null, '']] as [$person, $address]) {
+            try {
+                new LinkSubject($record, $person, $address);
+                $this->fail('A link to both or neither was taken.');
+            } catch (\InvalidArgumentException) {
+            }
+        }
+    }
+
+    public function test_every_kind_of_link_has_its_settings_starting_from_the_table(): void
+    {
+        $declared = [];
+        foreach (SinglePurposeLinkSettings::declarations() as $declaration) {
+            $this->assertInstanceOf(SettingDeclaration::class, $declaration);
+            $declared[$declaration->name] = $declaration->default;
+        }
+        $this->assertSame([
+            'payOverdue' => [3_888_000, false],
+            'confirmSubscription' => [604_800, true],
+            'manageSubscriptions' => [31_536_000, false],
+            'stopDonation' => [31_536_000, true],
+        ], array_combine(
+            array_map(static fn (SinglePurposeLinkKind $kind): string => $kind->value, SinglePurposeLinkKind::cases()),
+            array_map(static fn (SinglePurposeLinkKind $kind): array => [$declared[SinglePurposeLinkSettings::lifetime($kind)], $declared[SinglePurposeLinkSettings::worksOnce($kind)]], SinglePurposeLinkKind::cases()),
+        ));
+        $this->assertSame([3_600, 1_800], [$declared[SinglePurposeLinkSettings::TOKEN_SECONDS], $declared[SinglePurposeLinkSettings::IDLE_SECONDS]]);
+        $checks = SinglePurposeLinkSettings::checks();
+        $this->assertNotNull($checks[SinglePurposeLinkSettings::lifetime(SinglePurposeLinkKind::PayOverdue)](60));
+        $this->assertNull($checks[SinglePurposeLinkSettings::lifetime(SinglePurposeLinkKind::PayOverdue)](3_600));
+        $this->assertNotNull($checks[SinglePurposeLinkSettings::TOKEN_SECONDS](10));
+    }
+}

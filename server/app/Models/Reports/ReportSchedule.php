@@ -1,0 +1,102 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Reports;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
+use App\Enums\Reports\ReportScheduleFrequency;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\People\Person;
+use App\Models\People\WritesMoments;
+use App\Models\Permissions\Role;
+use App\Services\Reports\ReportSchedules;
+use App\Support\Audit\AuditReference;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * A report sent on a schedule (docs/design.md REP-5, SLK-10): the report, or a saved view of it, how
+ * often, and where it goes: to the holders of a role, worked out each time it is sent, or to a shared
+ * place, where only the report's name, its day and how many rows it found are posted. It names who made
+ * it. It is never changed, only removed. Written only through {@see ReportSchedules}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property string $report_key
+ * @property ?int $saved_view_id The view it sends; null for the report with no parameters.
+ * @property int $made_by_person_id Who made it.
+ * @property ReportScheduleFrequency $frequency
+ * @property ?int $role_id The role whose holders it goes to; null for a shared place.
+ * @property ?string $place_plugin The public id of the message transport that reaches the place.
+ * @property ?string $place The transport's own name for the place; null for a role.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('report_schedules')]
+#[Fillable(['report_key', 'saved_view_id', 'made_by_person_id', 'frequency', 'role_id', 'place_plugin', 'place'])]
+final class ReportSchedule extends Model implements AuditedRecord
+{
+    use Audited;
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class: nothing of a schedule is a person's field.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'report_key' => AuditClass::Ordinary,
+            'saved_view_id' => AuditClass::Ordinary,
+            'made_by_person_id' => AuditClass::Ordinary,
+            'frequency' => AuditClass::Ordinary,
+            'role_id' => AuditClass::Ordinary,
+            'place_plugin' => AuditClass::Ordinary,
+            'place' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'saved_view_id' => AuditReference::toRecord(SavedView::class),
+            'made_by_person_id' => AuditReference::toRecord(Person::class),
+            'role_id' => AuditReference::toRecord(Role::class),
+        ];
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'saved_view_id' => 'integer',
+            'made_by_person_id' => 'integer',
+            'role_id' => 'integer',
+            'frequency' => ReportScheduleFrequency::class,
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

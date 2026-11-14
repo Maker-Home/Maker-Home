@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Messages;
+
+use App\Contracts\PersonRecordAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Notifications\NotificationTextConsentPlace;
+use App\Models\Notifications\TextConsent;
+use App\Support\Api\Visibility;
+use App\Support\Contract\AlwaysPresent;
+use App\Support\PublicId;
+
+/**
+ * A person's consent to texts, as the API gives it (docs/design.md MSG-9, POR-9): the wording a person is
+ * shown before they agree, with its version, which agreeing names; whether they hold a consent, and if so
+ * at which number, with which version of the wording, where and when; and whether they may be texted now,
+ * which they may only while the number consented at is still their own number for messages, confirmed.
+ */
+final readonly class NotificationTextConsent implements PersonRecordAnswer
+{
+    /**
+     * @param  PublicId  $personId  Whose consent it is; not a field.
+     * @param  string  $wording  The wording shown before a person agrees, as it stands now.
+     * @param  string  $wordingVersion  The version of that wording, which agreeing names.
+     * @param  bool  $consented  Whether they hold a consent that is not withdrawn.
+     * @param  ?string  $phone  The number consented at, as its digits; null with no consent.
+     * @param  ?string  $consentedWordingVersion  The version of the wording they agreed to; null with no consent.
+     * @param  ?NotificationTextConsentPlace  $place  Where they agreed; null with no consent.
+     * @param  ?\DateTimeInterface  $givenAt  When they agreed; null with no consent.
+     * @param  bool  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number.
+     */
+    public function __construct(
+        private PublicId $personId,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public string $wording,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public string $wordingVersion,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $consented,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?string $phone,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?string $consentedWordingVersion,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?NotificationTextConsentPlace $place,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public ?\DateTimeInterface $givenAt,
+        #[Visibility(VisibilityClass::Profile)] #[AlwaysPresent] public bool $mayBeTexted,
+    ) {}
+
+    /**
+     * The answer for a person's consent.
+     *
+     * @param  PublicId  $personId  Whose it is.
+     * @param  string  $wording  The wording as it stands now.
+     * @param  string  $wordingVersion  Its version.
+     * @param  ?TextConsent  $consent  Their standing consent; null where they hold none.
+     * @param  bool  $mayBeTexted  Whether they may be texted now.
+     */
+    public static function of(PublicId $personId, string $wording, string $wordingVersion, ?TextConsent $consent, bool $mayBeTexted): self
+    {
+        return new self($personId, $wording, $wordingVersion, $consent !== null, $consent?->phone, $consent?->wording_version, $consent?->place, $consent?->given_at, $mayBeTexted);
+    }
+
+    /**
+     * The person whose consent it is.
+     */
+    #[\Override]
+    public function belongsTo(): PublicId
+    {
+        return $this->personId;
+    }
+}

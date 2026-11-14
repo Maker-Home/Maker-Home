@@ -79,6 +79,7 @@ final readonly class PersonalTokenService
                 'expires_at' => $this->now()->addSeconds($this->settings->integer(SignInSettings::PERSONAL_TOKEN_SECONDS)),
                 'ended_at' => null,
                 'end_reason' => null,
+                'address' => null,
             ]);
             $session->save();
             $session->setRelation('person', $person);

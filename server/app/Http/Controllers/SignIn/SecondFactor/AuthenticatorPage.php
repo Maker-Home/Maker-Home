@@ -115,7 +115,7 @@ final readonly class AuthenticatorPage extends SignInPageController
         if ($waiting === null) {
             return $this->onTo(SecondFactorPagesAddresses::FACTORS);
         }
-        $setUp = $this->factors->setUpAuthenticator($session->person, $form->name(), $waiting->secret, $form->code(), $session, $hadSecondFactor);
+        $setUp = $this->factors->setUpAuthenticator($session->signedInPerson(), $form->name(), $waiting->secret, $form->code(), $session, $hadSecondFactor);
         if ($setUp instanceof Refusal && $setUp->code === RefusalCode::FreshProofNeeded) {
             return $this->givenFirst($form, $session);
         }

@@ -11,8 +11,8 @@ use App\Support\Refusal;
 
 /**
  * A checkout guard a test sets: open until told to ask for a challenge or to pause, and keeping every
- * attempt and outcome it is told of. A test that needs checkout open binds this, since the default is
- * paused.
+ * attempt and outcome it is told of. A signed-in payer paying their own invoice always starts, as the
+ * guard lets them. A test that needs checkout open binds this, since the default is paused.
  */
 final class FakeCheckoutGuard implements CheckoutGuard
 {
@@ -29,7 +29,8 @@ final class FakeCheckoutGuard implements CheckoutGuard
     public array $outcomes = [];
 
     /**
-     * Ask for a challenge before any checkout starts, and accept this answer to it.
+     * Ask for a challenge before any checkout but a signed-in payer's own starts, and accept this answer
+     * to it.
      *
      * @param  string  $answer  The answer that passes.
      */
@@ -49,7 +50,7 @@ final class FakeCheckoutGuard implements CheckoutGuard
     }
 
     /**
-     * Start as set.
+     * Start as set, and always for a signed-in payer paying their own invoice, as the guard does.
      *
      * @param  CheckoutAttempt  $attempt  Who starts it.
      * @param  ?string  $challengeAnswer  The answer to the challenge.
@@ -58,10 +59,7 @@ final class FakeCheckoutGuard implements CheckoutGuard
     public function mayStart(CheckoutAttempt $attempt, ?string $challengeAnswer): true|Refusal
     {
         $this->attempts[] = $attempt;
-        if ($this->refusing === null) {
-            return true;
-        }
-        if ($this->refusing === RefusalCode::CheckoutPaused && $attempt->payerPersonId !== null) {
+        if ($this->refusing === null || $attempt->payerPersonId !== null) {
             return true;
         }
         if ($this->refusing === RefusalCode::ChallengeNeeded && $challengeAnswer !== null && $challengeAnswer === $this->acceptedAnswer) {

@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Reports;
+
+use App\Contracts\Notifications\Notifier;
+use App\Contracts\SettingsReader;
+use App\Enums\Notifications\Audience;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\Timing;
+use App\Models\People\Person;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Recipient;
+use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\Wording;
+use App\Support\Reports\KeptReportRun;
+use App\Support\System\SystemSettings;
+
+/**
+ * The reports part's two notices (docs/design.md REP-5, REP-8, SLK-10, MSG-2): a run is ready, to the
+ * person it was run for, once a heavy one is done or a schedule ran it for them; and a schedule's post
+ * to a shared place. Neither carries a row: the person opens the run, which shows them only what they
+ * may see, and the post says the report's name, its day and how many rows it found, since nothing
+ * personal goes to a shared place (SLK-9). Each is sent outside any transaction, once for one run or
+ * one schedule's day, the notifier sending nothing twice for one origin.
+ */
+final readonly class ReportNotices
+{
+    /** A run is ready, to its person. */
+    public const string RUN_READY = 'report.ready';
+
+    /** A schedule's post to a shared place. */
+    public const string POSTED = 'report.posted';
+
+    /**
+     * @param  Notifier  $notifier  Sends them.
+     * @param  SettingsReader  $settings  The frontend's address.
+     */
+    public function __construct(
+        private Notifier $notifier,
+        private SettingsReader $settings,
+    ) {}
+
+    /**
+     * The two, as the catalogue of notifications holds them.
+     *
+     * @return list<NotificationEntry>
+     */
+    public static function entries(): array
+    {
+        return [
+            new NotificationEntry(
+                key: self::RUN_READY,
+                hook: null,
+                receivers: null,
+                audience: Audience::Person,
+                channels: [Channel::Email, Channel::ChatDirectMessage],
+                canBeTurnedOff: true,
+                everywhere: false,
+                timing: Timing::AtOnce,
+                defaults: [Wording::long('{reportName} is ready', 'The report {reportName} for {day} is ready. Open it at {link}.'), Wording::short('The report {reportName} for {day} is ready: {link}')],
+                samples: ['reportName' => 'Sample report', 'day' => 'the day it is for', 'link' => 'the address of the run'],
+            ),
+            new NotificationEntry(
+                key: self::POSTED,
+                hook: null,
+                receivers: null,
+                audience: Audience::Channel,
+                channels: [Channel::ChatChannel],
+                canBeTurnedOff: false,
+                everywhere: false,
+                timing: Timing::AtOnce,
+                defaults: [Wording::short('{reportName} for {day}: {rowCount} rows. {link}')],
+                samples: ['reportName' => 'Sample report', 'day' => 'the day it is for', 'rowCount' => '12', 'link' => 'the address of the reports'],
+            ),
+        ];
+    }
+
+    /**
+     * Tell a person a run of theirs is ready.
+     *
+     * @param  Person  $person  Whom it was run for.
+     * @param  string  $reportName  The report's name.
+     * @param  KeptReportRun  $run  The run, done.
+     *
+     * @throws \LogicException Inside a transaction.
+     */
+    public function runReady(Person $person, string $reportName, KeptReportRun $run): void
+    {
+        $this->notifier->send(self::RUN_READY, new NotificationTarget(Recipient::person($person), [
+            'reportName' => $reportName,
+            'day' => self::days($run),
+            'link' => $this->frontend().'/admin/reportRuns/'.$run->publicId->value,
+        ]), self::RUN_READY.'.'.$run->publicId->value);
+    }
+
+    /**
+     * Post a schedule's report to its shared place.
+     *
+     * @param  SharedPlace  $place  Where.
+     * @param  string  $reportName  The report's name.
+     * @param  KeptReportRun  $run  The run the schedule made, done.
+     * @param  int  $rowCount  How many rows it found.
+     * @param  string  $origin  The schedule and its day, so a second send that day posts nothing.
+     *
+     * @throws \LogicException Inside a transaction.
+     */
+    public function posted(SharedPlace $place, string $reportName, KeptReportRun $run, int $rowCount, string $origin): void
+    {
+        $this->notifier->send(self::POSTED, new NotificationTarget(Recipient::place($place), [
+            'reportName' => $reportName,
+            'day' => self::days($run),
+            'rowCount' => (string) $rowCount,
+            'link' => $this->frontend().'/admin/reports',
+        ]), self::POSTED.'.'.$origin);
+    }
+
+    /**
+     * The day or the period a run is for, as words.
+     *
+     * @param  KeptReportRun  $run  The run.
+     */
+    private static function days(KeptReportRun $run): string
+    {
+        return $run->from === $run->to ? $run->from : $run->from.' to '.$run->to;
+    }
+
+    /**
+     * The frontend's address, with no slash at its end.
+     */
+    private function frontend(): string
+    {
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+    }
+}

@@ -225,7 +225,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
             throw new \LogicException('No factor is ever proven in a personal token\'s session (API-18).');
         }
 
-        return $this->sessions->isLive($prover) ? $prover->person : StandardRefusals::noCredential();
+        return $this->sessions->isLive($prover) ? $prover->signedInPerson() : StandardRefusals::noCredential();
     }
 
     /**

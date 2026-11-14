@@ -104,7 +104,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     #[\Override]
     public function forProof(FreshProof $proof): ?string
     {
-        $person = SignInSession::query()->whereKey($proof->sign_in_session_id)->first()?->person;
+        $person = SignInSession::query()->whereKey($proof->sign_in_session_id)->first()?->signedInPerson();
 
         return $person instanceof Person && ! $person->isMerged() && ! $this->factors->isSetUp($person)
             ? null
@@ -122,7 +122,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     #[\Override]
     public function forChange(SignInSession $session, string $change): ?string
     {
-        $person = $session->person;
+        $person = $session->signedInPerson();
         if (! $person->isMerged() && ! $this->factors->isSetUp($person)) {
             return null;
         }

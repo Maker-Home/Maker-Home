@@ -269,7 +269,7 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
             if ($stored === null || ! $this->isWaitingFor($stored, $browser)) {
                 return StandardRefusals::notFound();
             }
-            if (! $factor->isSecondFactor() && $this->secondFactors->isSetUp($browser->person)) {
+            if (! $factor->isSecondFactor() && $this->secondFactors->isSetUp($browser->signedInPerson())) {
                 return new Refusal(
                     RefusalCode::SecondFactorNeeded,
                     'Please confirm it is you with your second factor.',

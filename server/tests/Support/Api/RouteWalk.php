@@ -163,12 +163,18 @@ final readonly class RouteWalk
 
     /**
      * The operations given the person their path names that do not name that person, each with its
-     * reason. None is: an operation added here is a review point.
+     * reason, and each with a test that a person it must not give is answered as an id that names nobody.
+     * An operation added here is a review point.
      *
      * @return array<string, string> The operation's id to its reason.
      */
     public static function notNamingPerson(): array
     {
-        return [];
+        return [
+            'readDirectoryEntry' => 'The directory shows a listed member to every member in good standing, who may see no one\'s name by a role, so the directory itself decides whom it gives (DIR-1 to DIR-4).',
+            'readDirectoryPhoto' => 'The directory shows a listed member\'s photo to every member in good standing, who may see no one\'s name by a role, so the directory itself decides whose photo it gives (DIR-1 to DIR-4).',
+            'changeSavedView' => 'A saved view is reached only by the person who saved it, by the relationship own, so the step for records answers anyone else\'s view as not found and its maker always sees their own name.',
+            'removeSavedView' => 'A saved view is reached only by the person who saved it, by the relationship own, so the step for records answers anyone else\'s view as not found and its maker always sees their own name.',
+        ];
     }
 }

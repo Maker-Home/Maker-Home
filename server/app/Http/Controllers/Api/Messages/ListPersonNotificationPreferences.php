@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Messages;
+
+use App\Http\Requests\PagedListRequest;
+use App\Http\Resources\Messages\NotificationPreference;
+use App\Http\Resources\Messages\NotificationPreferenceList;
+use App\Models\People\Person;
+use App\Services\Notifications\NotificationPreferenceBook;
+use App\Services\Notifications\PersonalNotificationListing;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Refusal;
+
+/**
+ * List what a person chose for each kind of notification (docs/design.md NTF-3, NTF-9, POR-9): for every
+ * notification that tells people one by one, in key order, the channels it may go on, whether it can be
+ * switched off, whether it goes everywhere whatever was chosen, and the person's choice, or the
+ * notification's own where they made none. A person reads their own; who else may is the permission
+ * function's.
+ */
+final readonly class ListPersonNotificationPreferences
+{
+    /**
+     * @param  PersonalNotificationListing  $listing  The notifications, paged.
+     * @param  NotificationPreferenceBook  $book  The person's choices.
+     */
+    public function __construct(
+        private PersonalNotificationListing $listing,
+        private NotificationPreferenceBook $book,
+    ) {}
+
+    /**
+     * One page of the person's choices.
+     *
+     * @param  PagedListRequest  $request  The page.
+     * @param  Person  $personId  The person the path named.
+     * @return NotificationPreferenceList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(PagedListRequest $request, Person $personId): NotificationPreferenceList|Refusal
+    {
+        $page = $this->listing->page($request->page());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+        $choices = $this->book->choicesOf($personId);
+        $owner = $personId->publicId();
+
+        return new NotificationPreferenceList(
+            array_map(static fn (NotificationEntry $entry): NotificationPreference => NotificationPreference::of($owner, $entry, $choices[$entry->key] ?? null), $page->items),
+            $page->nextCursor,
+        );
+    }
+}

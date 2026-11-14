@@ -69,13 +69,13 @@ final readonly class ChangeStepPage extends StepPageController
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
         $change = ChangeProof::asked($request->session(), $session, $this->now());
-        if ($change === null || ! $this->factors->isSetUp($session->person)) {
+        if ($change === null || ! $this->factors->isSetUp($session->signedInPerson())) {
             return $this->onTo(SignInPagesAddresses::SECURITY);
         }
 
         return $this->stepPage(
             $request->session(),
-            $session->person,
+            $session->signedInPerson(),
             'Confirm it is you',
             'Give your second factor before you make a change to how you sign in. It counts for this one change:',
             SecondFactorPagesAddresses::CHANGE_STEP,

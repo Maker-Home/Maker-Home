@@ -65,7 +65,7 @@ final readonly class SecurityProofs
         if ($password === '') {
             return SecurityLinkMark::take($request->session(), $session, $change, $this->markSince()) ? PasswordCheck::Right : PasswordCheck::Wrong;
         }
-        $person = $session->person;
+        $person = $session->signedInPerson();
         $this->signIns->knowAsSignedIn($request, $person);
         $checked = $this->passwords->check($request, $person, $this->countedAs($person), $password);
         if ($checked === PasswordCheck::Right) {
@@ -83,7 +83,7 @@ final readonly class SecurityProofs
      */
     public function heldWords(Request $request, SignInSession $session): string
     {
-        return $this->passwords->heldWords($request, $this->countedAs($session->person));
+        return $this->passwords->heldWords($request, $this->countedAs($session->signedInPerson()));
     }
 
     /**

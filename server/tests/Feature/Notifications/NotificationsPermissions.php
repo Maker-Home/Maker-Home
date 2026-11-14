@@ -12,13 +12,15 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\PersonNotification;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
  * The permission function for the notifications part's tests: the test says which permissions a person
  * holds and which people they reach beyond themselves. A notification of the catalogue and a plugin are
- * anyone's who passed the operation's permission; a person is their own and the test's named ones. A
+ * anyone's who passed the operation's permission; a person is their own and the test's named ones, and so
+ * is a notification as that person has it. A
  * person sees every field of themselves and of the people they reach, and nothing of anyone else.
  */
 final class NotificationsPermissions implements PermissionAnswer
@@ -93,6 +95,9 @@ final class NotificationsPermissions implements PermissionAnswer
             return true;
         }
         $callerId = $caller->personId->value ?? '';
+        if ($record instanceof PersonNotification) {
+            $record = $record->person;
+        }
 
         return $record instanceof Person && ($record->public_id === $callerId || in_array($record->public_id, $this->reached[$callerId] ?? [], true));
     }

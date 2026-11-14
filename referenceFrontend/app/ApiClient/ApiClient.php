@@ -2181,6 +2181,113 @@ final readonly class ApiClient
     }
 
     /**
+     * List what a person chose for each kind of notification.
+     *
+     * `GET /api/v1/people/{personId}/notificationPreferences`, permission messages.preference.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonNotificationPreferences(string $personId, ?string $cursor = null, ?int $limit = null): NotificationPreferenceList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/notificationPreferences', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NotificationPreferenceList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change what a person chose for one notification.
+     *
+     * `PUT /api/v1/people/{personId}/notificationPreferences/{notificationKey}`, permission messages.preference.change.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
+     * @param  ChangePersonNotificationPreferenceRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changePersonNotificationPreference(string $personId, string $notificationKey, ChangePersonNotificationPreferenceRequest $body): NotificationPreference|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/notificationPreferences/{notificationKey}', ['{personId}' => rawurlencode((string) $personId), '{notificationKey}' => rawurlencode((string) $notificationKey)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NotificationPreference::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a person's consent to texts.
+     *
+     * `GET /api/v1/people/{personId}/textConsent`, permission messages.preference.view.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonTextConsent(string $personId): NotificationTextConsent|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/textConsent', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NotificationTextConsent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record a person's consent to texts.
+     *
+     * `PUT /api/v1/people/{personId}/textConsent`, permission messages.textConsent.give.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  GiveTextConsentRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function giveTextConsent(string $personId, GiveTextConsentRequest $body): NotificationTextConsent|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/textConsent', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NotificationTextConsent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Withdraw a person's consent to texts.
+     *
+     * `DELETE /api/v1/people/{personId}/textConsent`, permission messages.textConsent.withdraw.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function withdrawTextConsent(string $personId): NotificationTextConsent|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/textConsent', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NotificationTextConsent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the integration keys.
      *
      * `GET /api/v1/integrationKeys`, permission system.integrationKey.view.
@@ -4464,6 +4571,980 @@ final readonly class ApiClient
     public function removePaymentMethod(string $personId, string $paymentMethodId): true|Refusal
     {
         $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/paymentMethods/{paymentMethodId}', ['{personId}' => rawurlencode((string) $personId), '{paymentMethodId}' => rawurlencode((string) $paymentMethodId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * List the checkout guard's alerts.
+     *
+     * `GET /api/v1/checkoutAlerts`, permission system.checkout.view.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listCheckoutAlerts(?string $cursor = null, ?int $limit = null): CheckoutAlertList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/checkoutAlerts', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CheckoutAlertList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read how public checkout stands.
+     *
+     * `GET /api/v1/checkoutState`, public.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCheckoutState(): CheckoutState|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/checkoutState', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CheckoutState::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Pause public checkout, in one step.
+     *
+     * `PUT /api/v1/checkoutState/pause`, permission system.checkout.manage.
+     *
+     * @param  PausePublicCheckoutRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function pausePublicCheckout(PausePublicCheckoutRequest $body): CheckoutPause|Refusal
+    {
+        $response = $this->transport->send('PUT', '/api/v1/checkoutState/pause', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CheckoutPause::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Resume public checkout, in one step.
+     *
+     * `DELETE /api/v1/checkoutState/pause`, permission system.checkout.manage.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function resumePublicCheckout(): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', '/api/v1/checkoutState/pause', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Exchange a single-purpose link's secret for a token of its kind's scope.
+     *
+     * `POST /api/v1/linkExchanges`, public.
+     *
+     * @param  ExchangeSinglePurposeLinkRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function exchangeSinglePurposeLink(ExchangeSinglePurposeLinkRequest $body): ExchangedLinkToken|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/linkExchanges', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ExchangedLinkToken::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Search the member directory by name and by the values people show, such as their interests and skills, in small pages, in name order.
+     *
+     * `GET /api/v1/directoryListings`, permission members.directory.search.
+     *
+     * @param  string|null  $words  Words to find, separated by spaces, of which the first five are searched for: a person is found whose name, or a value they show, holds every one, ignoring case. Left out, everyone the directory shows is found.
+     * @param  string|null  $cursor  The nextCursor of the page before; left out for the first page.
+     * @param  int|null  $limit  The most people a page holds. A page may hold fewer and still have a next one.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function searchDirectory(?string $words = null, ?string $cursor = null, ?int $limit = null): DirectoryEntryList|Refusal
+    {
+        $query = [];
+        if ($words !== null) {
+            $query['words'] = $words;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/directoryListings', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DirectoryEntryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one person's entry in the member directory.
+     *
+     * `GET /api/v1/directoryListings/{personId}`, permission members.directory.search.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDirectoryEntry(string $personId): DirectoryEntry|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/directoryListings/{personId}', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DirectoryEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read the photo of a person in the member directory, as the file.
+     *
+     * `GET /api/v1/directoryListings/{personId}/photo`, permission members.directory.search.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDirectoryPhoto(string $personId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/directoryListings/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Read a person's own choices for the member directory, and whether it shows them now.
+     *
+     * `GET /api/v1/people/{personId}/directoryListing`, permission members.directory.own.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDirectoryListing(string $personId): DirectoryListing|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/directoryListing', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DirectoryListing::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a person's own choices for the member directory, in place of those they had.
+     *
+     * `PUT /api/v1/people/{personId}/directoryListing`, permission members.directory.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  ChangeDirectoryListingRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeDirectoryListing(string $personId, ChangeDirectoryListingRequest $body): DirectoryListing|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/directoryListing', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DirectoryListing::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a person's photo, as the file.
+     *
+     * `GET /api/v1/people/{personId}/photo`, permission members.person.view.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonPhoto(string $personId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Keep a person's photo, in place of the one they had.
+     *
+     * `PUT /api/v1/people/{personId}/photo`, permission members.person.update.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function putPersonPhoto(string $personId, string $file): PersonPhoto|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonPhoto::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove a person's photo.
+     *
+     * `DELETE /api/v1/people/{personId}/photo`, permission members.person.update.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removePersonPhoto(string $personId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Read a person's values of the fields the organization defines.
+     *
+     * `GET /api/v1/people/{personId}/profileFields`, permission members.person.view.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonProfileFields(string $personId): PersonProfileFields|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/profileFields', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonProfileFields::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set or clear some of a person's values of the fields the organization defines.
+     *
+     * `PUT /api/v1/people/{personId}/profileFields`, permission members.person.update.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  SetPersonProfileFieldsRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPersonProfileFields(string $personId, SetPersonProfileFieldsRequest $body): PersonProfileFields|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/profileFields', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonProfileFields::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the fields the organization defines for people's profiles.
+     *
+     * `GET /api/v1/profileFields`, public.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listProfileFields(?string $cursor = null, ?int $limit = null): ProfileFieldList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/profileFields', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ProfileFieldList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a field the organization defines for people's profiles, with who sees a person's value of it and whether a member may show their value in the directory.
+     *
+     * `POST /api/v1/profileFields`, permission members.profileField.manage.
+     *
+     * @param  CreateProfileFieldRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createProfileField(CreateProfileFieldRequest $body, string $idempotencyKey): ProfileField|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/profileFields', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ProfileField::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a field the organization defines.
+     *
+     * `PATCH /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.manage.
+     *
+     * @param  string  $profileFieldKey  The key of a field in use.
+     * @param  ChangeProfileFieldRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeProfileField(string $profileFieldKey, ChangeProfileFieldRequest $body): ProfileField|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/profileFields/{profileFieldKey}', ['{profileFieldKey}' => rawurlencode((string) $profileFieldKey)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ProfileField::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a field the organization defines.
+     *
+     * `DELETE /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.manage.
+     *
+     * @param  string  $profileFieldKey  The key of a field in use.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireProfileField(string $profileFieldKey): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/profileFields/{profileFieldKey}', ['{profileFieldKey}' => rawurlencode((string) $profileFieldKey)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * List every page, for the admins who look after them.
+     *
+     * `GET /api/v1/managedPages`, permission messages.page.viewAll.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listManagedPages(?string $cursor = null, ?int $limit = null): PageHeadingList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/managedPages', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageHeadingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the pages for a set of people that the caller may see.
+     *
+     * `GET /api/v1/pages`, permission messages.page.read.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPages(?string $cursor = null, ?int $limit = null): PageHeadingList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/pages', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageHeadingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a page.
+     *
+     * `POST /api/v1/pages`, permission messages.page.manage.
+     *
+     * @param  CreatePageRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createPage(CreatePageRequest $body, string $idempotencyKey): PageContent|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/pages', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageContent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a page for a set of people.
+     *
+     * `GET /api/v1/pages/{pageId}`, permission messages.page.read.
+     *
+     * @param  string  $pageId  The page's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPage(string $pageId): PageContent|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/pages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageContent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a page.
+     *
+     * `PATCH /api/v1/pages/{pageId}`, permission messages.page.manage.
+     *
+     * @param  string  $pageId  The page's id.
+     * @param  ChangePageRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changePage(string $pageId, ChangePageRequest $body): PageContent|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/pages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageContent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a page.
+     *
+     * `DELETE /api/v1/pages/{pageId}`, permission messages.page.manage.
+     *
+     * @param  string  $pageId  The page's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retirePage(string $pageId): PageContent|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/pages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageContent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Fetch a file of a page for a set of people.
+     *
+     * `GET /api/v1/pages/{pageId}/files/{pageFileId}`, permission messages.page.read.
+     *
+     * @param  string  $pageId  The page's id.
+     * @param  string  $pageFileId  The page file's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPageFile(string $pageId, string $pageFileId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/pages/{pageId}/files/{pageFileId}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileId}' => rawurlencode((string) $pageFileId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Remove a file from a page.
+     *
+     * `DELETE /api/v1/pages/{pageId}/files/{pageFileId}`, permission messages.page.manage.
+     *
+     * @param  string  $pageId  The page's id.
+     * @param  string  $pageFileId  The page file's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removePageFile(string $pageId, string $pageFileId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/pages/{pageId}/files/{pageFileId}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileId}' => rawurlencode((string) $pageFileId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Put a file on a page at a name.
+     *
+     * `PUT /api/v1/pages/{pageId}/files/{pageFileName}`, permission messages.page.manage.
+     *
+     * @param  string  $pageId  The page's id.
+     * @param  string  $pageFileName  The name the file is put at on the page: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function addPageFile(string $pageId, string $pageFileName, string $file): PageFile|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/pages/{pageId}/files/{pageFileName}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileName}' => rawurlencode((string) $pageFileName)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageFile::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a page's versions.
+     *
+     * `GET /api/v1/pages/{pageId}/versions`, permission messages.page.viewAll.
+     *
+     * @param  string  $pageId  The page's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPageVersions(string $pageId, ?string $cursor = null, ?int $limit = null): PageVersionList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/pages/{pageId}/versions', ['{pageId}' => rawurlencode((string) $pageId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageVersionList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one version of a page.
+     *
+     * `GET /api/v1/pages/{pageId}/versions/{pageVersionNumber}`, permission messages.page.viewAll.
+     *
+     * @param  string  $pageId  The page's id.
+     * @param  string  $pageVersionNumber  The number of a version of the page, from 1.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPageVersion(string $pageId, string $pageVersionNumber): PageVersion|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/pages/{pageId}/versions/{pageVersionNumber}', ['{pageId}' => rawurlencode((string) $pageId), '{pageVersionNumber}' => rawurlencode((string) $pageVersionNumber)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageVersion::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the pages for everyone.
+     *
+     * `GET /api/v1/publicPages`, public.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPublicPages(?string $cursor = null, ?int $limit = null): PageHeadingList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/publicPages', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageHeadingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a page for everyone.
+     *
+     * `GET /api/v1/publicPages/{pageId}`, public.
+     *
+     * @param  string  $pageId  The page's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPublicPage(string $pageId): PageContent|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/publicPages/{pageId}', ['{pageId}' => rawurlencode((string) $pageId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PageContent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Fetch a file of a page for everyone.
+     *
+     * `GET /api/v1/publicPages/{pageId}/files/{pageFileId}`, public.
+     *
+     * @param  string  $pageId  The page's id.
+     * @param  string  $pageFileId  The page file's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPublicPageFile(string $pageId, string $pageFileId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/publicPages/{pageId}/files/{pageFileId}', ['{pageId}' => rawurlencode((string) $pageId), '{pageFileId}' => rawurlencode((string) $pageFileId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Read a run of a report.
+     *
+     * `GET /api/v1/reportRuns/{reportRunId}`, permission reports.report.run.
+     *
+     * @param  string  $reportRunId  The report run's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readReportRun(string $reportRunId): ReportRun|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/reportRuns/{reportRunId}', ['{reportRunId}' => rawurlencode((string) $reportRunId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReportRun::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Export a done run of a report that holds no personal data as a CSV file.
+     *
+     * `POST /api/v1/reportRuns/{reportRunId}/exports`, permission reports.report.run.
+     *
+     * @param  string  $reportRunId  The report run's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function exportReportRun(string $reportRunId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/reportRuns/{reportRunId}/exports', ['{reportRunId}' => rawurlencode((string) $reportRunId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Export a done run of any report as a CSV file, the personal data of more than one person included.
+     *
+     * `POST /api/v1/reportRuns/{reportRunId}/personalExports`, permission reports.personalData.export.
+     *
+     * @param  string  $reportRunId  The report run's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function exportPersonalReportRun(string $reportRunId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/reportRuns/{reportRunId}/personalExports', ['{reportRunId}' => rawurlencode((string) $reportRunId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * List the reports sent on a schedule, the oldest first.
+     *
+     * `GET /api/v1/reportSchedules`, permission reports.schedule.manage.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listReportSchedules(?string $cursor = null, ?int $limit = null): ReportScheduleList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/reportSchedules', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReportScheduleList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly, to the holders of a role, worked out each time it is sent, or to a shared place, with a proof each time.
+     *
+     * `POST /api/v1/reportSchedules`, permission reports.schedule.manage.
+     *
+     * @param  CreateReportScheduleRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createReportSchedule(CreateReportScheduleRequest $body, string $idempotencyKey): ReportSchedule|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/reportSchedules', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReportSchedule::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Stop a report schedule.
+     *
+     * `DELETE /api/v1/reportSchedules/{reportScheduleId}`, permission reports.schedule.manage.
+     *
+     * @param  string  $reportScheduleId  The report schedule's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeReportSchedule(string $reportScheduleId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/reportSchedules/{reportScheduleId}', ['{reportScheduleId}' => rawurlencode((string) $reportScheduleId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * List the reports the caller may run.
+     *
+     * `GET /api/v1/reports`, permission reports.report.run.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listReports(): ReportList|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/reports', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReportList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one report of the catalogue.
+     *
+     * `GET /api/v1/reports/{reportKey}`, permission reports.report.run.
+     *
+     * @param  string  $reportKey  The report's key.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readReport(string $reportKey): Report|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/reports/{reportKey}', ['{reportKey}' => rawurlencode((string) $reportKey)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Report::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Run a report for a day or a period, any day up to today, with the period before beside it where the report compares periods.
+     *
+     * `POST /api/v1/reports/{reportKey}/runs`, permission reports.report.run.
+     *
+     * @param  string  $reportKey  The report's key.
+     * @param  RunReportRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function runReport(string $reportKey, RunReportRequest $body): ReportRun|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/reports/{reportKey}/runs', ['{reportKey}' => rawurlencode((string) $reportKey)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReportRun::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the caller's own saved views, of every report, the oldest first.
+     *
+     * `GET /api/v1/savedViews`, permission reports.savedView.own.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listSavedViews(?string $cursor = null, ?int $limit = null): SavedViewList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/savedViews', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SavedViewList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Save a view of a report.
+     *
+     * `POST /api/v1/savedViews`, permission reports.savedView.own.
+     *
+     * @param  CreateSavedViewRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createSavedView(CreateSavedViewRequest $body, string $idempotencyKey): SavedView|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/savedViews', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SavedView::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change one of the caller's saved views.
+     *
+     * `PATCH /api/v1/savedViews/{savedViewId}`, permission reports.savedView.own.
+     *
+     * @param  string  $savedViewId  The saved view's id.
+     * @param  ChangeSavedViewRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeSavedView(string $savedViewId, ChangeSavedViewRequest $body): SavedView|Refusal
+    {
+        $response = $this->transport->send('PATCH', strtr('/api/v1/savedViews/{savedViewId}', ['{savedViewId}' => rawurlencode((string) $savedViewId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SavedView::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove one of the caller's saved views.
+     *
+     * `DELETE /api/v1/savedViews/{savedViewId}`, permission reports.savedView.own.
+     *
+     * @param  string  $savedViewId  The saved view's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeSavedView(string $savedViewId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/savedViews/{savedViewId}', ['{savedViewId}' => rawurlencode((string) $savedViewId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

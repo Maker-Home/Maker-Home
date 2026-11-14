@@ -55,7 +55,7 @@ final readonly class ReadCurrentToken
         $clientId = $personal || $token->clientId === null ? null : PublicId::fromText($token->clientId);
 
         return new CurrentToken(
-            $session->person->publicId(),
+            $session->signedInPerson()->publicId(),
             $clientId instanceof PublicId ? $clientId : null,
             $personal ? $session->publicId() : null,
             $token->scopes[0],

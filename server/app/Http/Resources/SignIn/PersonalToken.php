@@ -48,7 +48,7 @@ final readonly class PersonalToken implements PersonRecordAnswer
             throw new \LogicException('A personal token is a session of the personal token kind, with an end.');
         }
 
-        return new self($token->publicId(), (string) $token->name, $token->created_at, $lastUsedAt, $token->expires_at, $token->person->publicId());
+        return new self($token->publicId(), (string) $token->name, $token->created_at, $lastUsedAt, $token->expires_at, $token->signedInPerson()->publicId());
     }
 
     /**

@@ -203,6 +203,9 @@ final class WaitingSeamsTest extends TestCase
         $waiting = $this->app->make(WaitingSeams::class)->waiting();
 
         $this->assertNotContains('The seam App\Contracts\Pricing\PriceQuotes is still answered by its default, App\Support\Seams\RefusingPriceQuotes.', $waiting, 'The pricing part fulfils the price quote.');
+        $this->assertNotContains('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting, 'The checkout guard part fulfils the checkout guard.');
+        $this->assertNotContains('The seam App\Contracts\SignIn\SinglePurposeLinks is still answered by its default, App\Support\Seams\RefusingSinglePurposeLinks.', $waiting, 'The links part fulfils the single-purpose links.');
+        $this->assertNotContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting, 'The links part fulfils the subjects of a scope.');
     }
 
     public function test_a_tree_that_declares_its_phase_whole_has_nothing_waiting(): void

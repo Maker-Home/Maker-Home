@@ -86,7 +86,7 @@ final readonly class PasskeySetUpFlows
      */
     public function note(Request $request, SignInSession $session): void
     {
-        WaitingSetUp::passkey($request->session(), $session, $this->factors->isSetUp($session->person), $this->now());
+        WaitingSetUp::passkey($request->session(), $session, $this->factors->isSetUp($session->signedInPerson()), $this->now());
     }
 
     /**
@@ -104,7 +104,7 @@ final readonly class PasskeySetUpFlows
         if (! WaitingSetUp::passkeyWaits($browser, $session, $this->now())) {
             return null;
         }
-        $ceremony = $this->factors->beginPasskey($session->person);
+        $ceremony = $this->factors->beginPasskey($session->signedInPerson());
         KeptInBrowser::keepCeremony($browser, self::STEP, $ceremony->kept);
 
         return $ceremony;
@@ -157,7 +157,7 @@ final readonly class PasskeySetUpFlows
         }
         $hadSecondFactor = ! WaitingSetUp::begunWithoutSecondFactor($browser, $session, $now);
         $kept = KeptInBrowser::takeCeremony($browser, self::STEP) ?? '';
-        $setUp = $this->factors->registerPasskey($session->person, $name, $kept, $answer, $session, $hadSecondFactor);
+        $setUp = $this->factors->registerPasskey($session->signedInPerson(), $name, $kept, $answer, $session, $hadSecondFactor);
         if ($setUp instanceof Refusal && $setUp->code === RefusalCode::FreshProofNeeded) {
             WaitingSetUp::forget($browser);
 

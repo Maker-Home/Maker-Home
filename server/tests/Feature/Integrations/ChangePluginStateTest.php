@@ -199,6 +199,8 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $dependency = $this->settingDependency();
         $named = $this->enable($this->placePlugin(['abilities' => ['carriesText']]));
         $other = $this->enable($this->placePlugin(['abilities' => ['carriesText']]));
+        // A third transport that carries text, so the notifications part's own setting for texts holds neither.
+        $this->enable($this->placePlugin(['abilities' => ['carriesText']]));
         $this->settings->set($dependency->setting, $named->id->value);
         [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
         $this->permissions->reach($adminId, $named->id);

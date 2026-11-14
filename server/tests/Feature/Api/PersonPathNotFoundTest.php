@@ -14,6 +14,10 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Notifications\Audience;
+use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\Timing;
+use App\Http\Requests\Messages\ChangePersonNotificationPreferenceRequest;
 use App\Http\Resources\Memberships\Membership as MembershipAnswer;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
@@ -23,6 +27,9 @@ use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\Contract\FieldPresence;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\Wording;
 use App\Support\People\NewPerson;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
@@ -372,6 +379,66 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($hidden), 'The suspension still holds.');
     }
 
+    public function test_the_profile_photo_and_notification_operations_an_admin_calls_about_a_hidden_person_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
+    {
+        $admin = $this->people->withSignIn();
+        $as = $this->person([], [Area::Members->value => Level::Work, Area::Messages->value => Level::Work], person: $admin);
+        $hidden = $this->people->person();
+        $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
+        $calls = [
+            'readPersonProfileFields' => ['GET', '/profileFields', null],
+            'setPersonProfileFields' => ['PUT', '/profileFields', ['values' => [['fieldKey' => 'skills', 'value' => 'Welding']]]],
+            'removePersonPhoto' => ['DELETE', '/photo', null],
+            'readPersonPhoto' => ['GET', '/photo', null],
+            'listPersonNotificationPreferences' => ['GET', '/notificationPreferences?limit=1', null],
+            'readPersonTextConsent' => ['GET', '/textConsent', null],
+            'withdrawTextConsent' => ['DELETE', '/textConsent', null],
+        ];
+        foreach ($calls as $operation => [$method, $tail, $body]) {
+            $this->assertAnsweredAsForNobody($operation, $method, $hidden, $tail, $body, $as, $admin);
+        }
+
+        $rows = $this->rowCounts();
+        $picture = "\x89PNG\r\n\x1A\n\0\0\0\rIHDR".random_bytes(200);
+        $put = $this->callOperationWithBody('PUT', '/api/v1/people/'.$hidden->public_id.'/photo', $picture, 'image/png', $as);
+        $unknown = $this->callOperationWithBody('PUT', '/api/v1/people/'.$this->ids->next()->value.'/photo', $picture, 'image/png', $as);
+        $this->assertSame($unknown->assertStatus(404)->getContent(), $put->getContent(), 'putPersonPhoto answers a hidden person as for nobody.');
+        $this->assertSame($rows, $this->rowCounts(), 'putPersonPhoto leaves no row, file, job, hook or kept answer.');
+    }
+
+    public function test_the_operations_on_a_persons_own_choices_answer_them_as_an_unknown_id_where_their_own_fields_are_hidden_and_leave_nothing(): void
+    {
+        $self = $this->people->withSignIn();
+        $as = $this->callers->signedIn($self)['headers'];
+        $notification = 'test.hiddenChoice'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop'));
+        $this->app->make(NotificationCatalogue::class)->declare(new NotificationEntry(
+            key: $notification,
+            hook: null,
+            receivers: null,
+            audience: Audience::Person,
+            channels: [Channel::Email, Channel::ChatDirectMessage],
+            canBeTurnedOff: true,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [Wording::long('About {name}', 'Hello {name}.'), Wording::short('Hello {name}.')],
+            samples: ['name' => 'Sample Person'],
+        ));
+        $path = '/api/v1/people/'.$self->public_id.'/notificationPreferences/'.$notification;
+        $this->callOperation('PUT', $path, ['channels' => ['email']], $as)->assertStatus(200);
+        $this->app->forgetInstance(ChangePersonNotificationPreferenceRequest::class);
+        $this->hiding()->hide($self->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
+        $calls = [
+            'readDirectoryListing' => ['GET', '/directoryListing', null],
+            'changeDirectoryListing' => ['PUT', '/directoryListing', ['listed' => true, 'showPhoto' => true, 'showEmail' => true, 'shownFields' => []]],
+            'changePersonNotificationPreference' => ['PUT', '/notificationPreferences/'.$notification, ['channels' => ['chatDirectMessage']]],
+            'giveTextConsent' => ['PUT', '/textConsent', ['phone' => '+1 555 010 4477', 'wordingVersion' => '3f9a0c1d2b4e5f60']],
+        ];
+        foreach ($calls as $operation => [$method, $tail, $body]) {
+            $this->assertAnsweredAsForNobody($operation, $method, $self, $tail, $body, $as, $self);
+        }
+        $this->assertSame(0, DB::table('directory_listings')->where('person_id', $self->id)->count(), 'The person was not listed.');
+    }
+
     public function test_a_merge_with_a_sign_in_into_a_person_the_caller_may_not_name_is_answered_as_for_an_unknown_id_and_merges_nothing(): void
     {
         $as = $this->person([Permission::MembersPersonMergeWithSignIn]);
@@ -545,6 +612,38 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     }
 
     /**
+     * Assert that a call about a person, with bad input and with good, is answered exactly as the same
+     * call about an id that names nobody, leaves no row behind, and counts one refusal for each call.
+     *
+     * @param  string  $operation  The operation, for the messages.
+     * @param  string  $method  The HTTP method.
+     * @param  Person  $person  The person the caller may not be given.
+     * @param  string  $tail  What follows the person's id in the path, with any query.
+     * @param  ?array<string, mixed>  $body  The good body; null for none.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @param  Person  $caller  The person calling.
+     */
+    private function assertAnsweredAsForNobody(string $operation, string $method, Person $person, string $tail, ?array $body, array $as, Person $caller): void
+    {
+        $rows = $this->rowCounts();
+        $subject = 'person:'.$caller->public_id;
+        $before = $this->refusals($subject);
+        $badTail = $method === 'GET' ? $tail.(str_contains($tail, '?') ? '&' : '?').'undeclared=1' : $tail;
+        $badBody = $method === 'GET' ? null : ['undeclared' => true];
+
+        $badInput = $this->callOperation($method, '/api/v1/people/'.$person->public_id.$badTail, $badBody, $as);
+        $written = $this->callOperation($method, '/api/v1/people/'.$person->public_id.$tail, $body, $as);
+        $afterHidden = $this->refusals($subject);
+        $unknown = $this->callOperation($method, '/api/v1/people/'.$this->ids->next()->value.$badTail, $badBody, $as);
+
+        $this->assertSame($unknown->assertStatus(404)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
+        $this->assertSame($unknown->getContent(), $written->getContent(), "{$operation} answers a call about a hidden person as for nobody.");
+        $this->assertStringNotContainsString($person->name, (string) $written->getContent(), "{$operation} gives nothing of the hidden person.");
+        $this->assertSame([$before + 2, $afterHidden + 1], [$afterHidden, $this->refusals($subject)], "{$operation} counts one refusal for each call, as an unknown id is counted.");
+        $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, file, job, hook or kept answer.");
+    }
+
+    /**
      * How many rows the tables hold that a write about a person, or of the ledger, leaves behind.
      *
      * @return array<string, int> By table.
@@ -552,7 +651,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     private function rowCounts(): array
     {
         $counts = [];
-        foreach (['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'credit_payout_orders', 'credit_payouts', 'guardianships', 'suspensions', 'sign_in_address_checks', 'sign_in_links', 'messages', 'hook_outbox', 'jobs', 'idempotency_keys', 'audit_entries'] as $table) {
+        foreach (['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'credit_payout_orders', 'credit_payouts', 'guardianships', 'suspensions', 'sign_in_address_checks', 'sign_in_links', 'messages', 'hook_outbox', 'jobs', 'idempotency_keys', 'audit_entries', 'profile_field_values', 'stored_files', 'directory_listings', 'notification_preferences', 'text_consents'] as $table) {
             $counts[$table] = DB::table($table)->count();
         }
 

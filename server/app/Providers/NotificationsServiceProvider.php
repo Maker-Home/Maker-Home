@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Capabilities\DeliveryReports;
+use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
+use App\Contracts\Notifications\TextConsents;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ChatAccounts as PeopleChatAccounts;
 use App\Contracts\People\PersonReferenceHolder;
@@ -18,24 +20,29 @@ use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Channel;
 use App\Jobs\Notifications\MatchChatAccounts;
+use App\Jobs\Notifications\SendDueSequenceSteps;
 use App\Listeners\Notifications\MatchChatAccountsOnSignInAddress;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Listeners\Notifications\SendInsteadOfBounced;
 use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\Message;
+use App\Models\Notifications\TextConsent;
 use App\Models\Notifications\UntiedChatAccount;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountMatches;
 use App\Services\Notifications\ChatAccountPoints;
 use App\Services\Notifications\ChatAccountService;
-use App\Services\Notifications\DefaultNotificationPreferences;
 use App\Services\Notifications\DeliveryReportService;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\Notifications\MessageTransports;
+use App\Services\Notifications\NotificationChoicesReferenceHolder;
 use App\Services\Notifications\NotificationPathResolver;
 use App\Services\Notifications\NotificationReferenceHolder;
 use App\Services\Notifications\QueuedJobTries;
+use App\Services\Notifications\RecordedNotificationPreferences;
+use App\Services\Notifications\TextConsentBook;
+use App\Services\Notifications\TextReplyService;
 use App\Services\Notifications\WordingVersionColumn;
 use App\Services\Queues\Facts\Unreachable;
 use App\Support\Api\PathRecords;
@@ -45,9 +52,13 @@ use App\Support\Hooks\HookListeners;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationSequences;
 use App\Support\Notifications\NotificationSettings;
 use App\Support\Notifications\RecordNames;
 use App\Support\Notifications\SecurityNotices;
+use App\Support\Notifications\SequenceStepChannels;
+use App\Support\Notifications\TextNoticeGuard;
+use App\Support\Notifications\TextSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
@@ -81,6 +92,13 @@ use Illuminate\Support\ServiceProvider;
  * ({@see ChatAccountMatches}). Each queued job a worker starts tells
  * {@see QueuedJobTries} whether it has a try left, so a message it cannot hand over is given up on its
  * last try.
+ *
+ * Here too what people choose: their preferences for each notification, read in place of the defaults,
+ * and their consent to texts, with the settings of texts, the transport texts go by among the things a
+ * plugin serves, and the taker of the replies a text transport hears of; the sequences of notifications,
+ * whose steps a run every ten minutes sends ({@see SendDueSequenceSteps}); and, once every part has
+ * booted, the guard that only the notices D94 names go by text, and the check of every sequence's
+ * default steps, either of which stops the application at its start.
  */
 final class NotificationsServiceProvider extends ServiceProvider
 {
@@ -92,7 +110,11 @@ final class NotificationsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(NotificationCatalogue::class);
         $this->app->singleton(RecordNames::class);
-        $this->app->singleton(NotificationPreferences::class, DefaultNotificationPreferences::class);
+        $this->app->singleton(NotificationPreferences::class, RecordedNotificationPreferences::class);
+        $this->app->singleton(NotificationSequences::class);
+        $this->app->singleton(SequenceStepChannels::class);
+        $this->app->singleton(TextConsents::class, TextConsentBook::class);
+        $this->app->singleton(TextReplies::class, TextReplyService::class);
         $this->app->singleton(Notifier::class, CatalogueNotifier::class);
         $this->app->singleton(DoNotSend::class, DoNotSendList::class);
         $this->app->singleton(ChatAccounts::class, ChatAccountService::class);
@@ -166,6 +188,56 @@ final class NotificationsServiceProvider extends ServiceProvider
             $listeners->listen(MatchChatAccountsOnSignInAddress::HOOK, MatchChatAccountsOnSignInAddress::class);
         });
 
+        $this->bootChoicesAndTexts();
+
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Unreachable, 'Unreachable', [QueueKey::Unreachable->startingRole()], fn (): QueueReader => $this->app->make(Unreachable::class)));
+    }
+
+    /**
+     * Declare the settings of texts and their checks, schedule the steps of sequences, register the holder
+     * of the references the choices and consents make to people and the consents' person fields, say what
+     * depends on the transport texts go by, and, once every part has booted, hold the catalogue to the
+     * guard of texts and every sequence's default steps to their check.
+     */
+    private function bootChoicesAndTexts(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (TextSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(TextSettings::TRANSPORT, fn (string|int|bool|array $value): ?string => TextSettings::transportProblem($value)
+            ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Text) : null));
+        foreach ([TextSettings::CONSENT_WORDING, TextSettings::HELP_REPLY, TextSettings::STOP_REPLY] as $words) {
+            $checks->add($words, TextSettings::wordsProblem(...));
+        }
+        $checks->add(TextSettings::DECENT_FROM, SettingChecks::between(0, 23));
+        $checks->add(TextSettings::DECENT_UNTIL, SettingChecks::between(1, 24));
+
+        $this->app->make(SchedulableJobs::class)->register(SendDueSequenceSteps::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(SendDueSequenceSteps::class)->name(SendDueSequenceSteps::key())->everyTenMinutes();
+        });
+
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NotificationChoicesReferenceHolder::class));
+        $this->app->make(PersonFieldRecords::class)->add(TextConsent::class);
+        // The transport texts go by still serves every text the system sends (INT-13, INT-15): the one the
+        // setting names, or, while it names none, the one transport in use that carries text.
+        $this->app->make(PluginDependents::class)->namedBySetting(
+            TextSettings::TRANSPORT,
+            static fn (InstalledPlugin $plugin): bool => MessageTransports::carries($plugin, Channel::Text),
+            'that carries text',
+        );
+        $this->app->make(PluginDependents::class)->choosingSetting(TextSettings::TRANSPORT, fn (string $value): ?string => $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Text));
+
+        $this->app->booted(function (): void {
+            $problems = [
+                ...TextNoticeGuard::problems($this->app->make(NotificationCatalogue::class)),
+                ...$this->app->make(NotificationSequences::class)->defaultProblems(),
+            ];
+            if ($problems !== []) {
+                throw new \LogicException(implode(' ', $problems));
+            }
+        });
     }
 }

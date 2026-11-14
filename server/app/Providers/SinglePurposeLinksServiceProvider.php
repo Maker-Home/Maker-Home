@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Permissions\ScopeSubjects;
+use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
+use App\Enums\SignIn\SignInSessionKind;
+use App\Models\SignIn\SignInSession;
+use App\Services\SignIn\LinkReferenceHolder;
+use App\Services\SignIn\SinglePurposeLinkService;
+use App\Services\SignIn\TokenScopeSubjects;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
+use App\Support\SignIn\LinkSubjects;
+use App\Support\SignIn\SessionKindRule;
+use App\Support\SignIn\SignInSessionKinds;
+use App\Support\SignIn\SignInSettings;
+use App\Support\SignIn\SinglePurposeLinkSettings;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * The sign-in part's single-purpose links (docs/design.md SEC-32, API-19, API-24, R56): it fulfils the
+ * seams `SinglePurposeLinks` and `ScopeSubjects`, binds the registry of the kinds of sign-in session with
+ * the rules of its own three kinds and the registry of the records links are for, declares the links'
+ * settings, and registers the links' references to people for a merge. The operation that exchanges a
+ * link is in `routes/api/links.php`.
+ */
+final class SinglePurposeLinksServiceProvider extends ServiceProvider
+{
+    /**
+     * Bind the registries and the two seams this part fulfils.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(SignInSessionKinds::class, fn (): SignInSessionKinds => $this->signInKinds());
+        $this->app->singleton(LinkSubjects::class);
+        $this->app->singleton(SinglePurposeLinkService::class);
+        $this->app->singleton(SinglePurposeLinks::class, SinglePurposeLinkService::class);
+        $this->app->singleton(ScopeSubjects::class, TokenScopeSubjects::class);
+    }
+
+    /**
+     * Declare the settings and register the references to people.
+     */
+    public function boot(): void
+    {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (SinglePurposeLinkSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $checks = $this->app->make(SettingChecks::class);
+        foreach (SinglePurposeLinkSettings::checks() as $name => $check) {
+            $checks->add($name, $check);
+        }
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LinkReferenceHolder::class));
+    }
+
+    /**
+     * The registry with the sign-in part's own kinds: a browser's session, which lives while it is used
+     * and up to its greatest age and carries everything; a personal token's, which lives to its end and
+     * carries its own scope; and a link's, which lives to its end and while it is used, carries its link's
+     * kind's scope and was issued for its link's record.
+     */
+    private function signInKinds(): SignInSessionKinds
+    {
+        $kinds = new SignInSessionKinds;
+        $kinds->add(SignInSessionKind::Browser, new SessionKindRule(
+            CredentialKind::Token,
+            static fn (SignInSession $session): array => [TokenScope::Everything],
+            SignInSettings::IDLE_SECONDS,
+            SignInSettings::GREATEST_AGE_SECONDS,
+            true,
+        ));
+        $kinds->add(SignInSessionKind::PersonalToken, new SessionKindRule(
+            CredentialKind::PersonalToken,
+            static fn (SignInSession $session): array => [TokenScope::PersonalToken],
+            null,
+            null,
+            false,
+        ));
+        $kinds->add(SignInSessionKind::Link, new SessionKindRule(
+            CredentialKind::Link,
+            fn (SignInSession $session): array => ($link = $this->app->make(SinglePurposeLinkService::class)->linkOf($session)) === null ? [] : [$link->kind->scope()],
+            SinglePurposeLinkSettings::IDLE_SECONDS,
+            null,
+            false,
+            fn (SignInSession $session): ?Model => $this->app->make(SinglePurposeLinkService::class)->subjectOf($session),
+        ));
+
+        return $kinds;
+    }
+}

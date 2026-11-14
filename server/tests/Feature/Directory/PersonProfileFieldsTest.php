@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Directory;
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\People\ProfileFieldVisibility;
+use App\Models\People\ProfileFieldValue;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * A person's values of the fields the organization defines, through the operations (docs/design.md MEM-13,
+ * PRM-15, SEC-10, D187): each caller reads only the values of the classes they see of the person and
+ * sets only those, all of a call or none; another person's id is not found; a retired field gives and
+ * takes nothing; a person under 18 on a household's account reads only the values seen with another's
+ * name.
+ */
+final class PersonProfileFieldsTest extends DirectoryTestCase
+{
+    public function test_a_person_sets_and_reads_their_own_values_audited_and_cleared_with_null(): void
+    {
+        [$person, $as] = $this->signedIn();
+        $pronouns = $this->field(ProfileFieldVisibility::Name);
+        $skills = $this->field(ProfileFieldVisibility::Profile);
+        $path = $this->personPath($person, 'profileFields');
+
+        $set = $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding'], ['fieldKey' => $pronouns->key, 'value' => 'they']]], $as)->assertStatus(200);
+
+        $this->assertSame(['personId', 'nameFields', 'profileFields'], array_keys((array) $set->json()), 'A person does not see the class admins keep for their own work.');
+        $set->assertJsonPath('nameFields.0.value', 'they')->assertJsonPath('profileFields.0.value', 'Welding')->assertJsonPath('profileFields.0.shownInDirectory', false);
+        $value = $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->where('profile_field_id', $skills->id)->sole();
+        $this->assertSame(['actor_person_id' => $person->public_id, 'operation_id' => 'setPersonProfileFields'], (array) DB::table('audit_entries')->where('record_kind', 'profileFieldValue')->where('record_public_id', $value->public_id)->select('actor_person_id', 'operation_id')->sole());
+
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => null]]], $as)->assertStatus(200)->assertJsonPath('profileFields', [])->assertJsonPath('nameFields.0.value', 'they');
+        $this->assertSame(0, $this->stored(ProfileFieldValue::class)->whereKey($value->id)->count());
+        $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
+        $this->assertSame('no-store', $read->headers->get('Cache-Control'));
+        $read->assertJsonPath('nameFields.0.fieldKey', $pronouns->key);
+    }
+
+    public function test_a_member_never_sets_a_value_only_admins_see_and_a_refused_call_sets_nothing(): void
+    {
+        [$person, $as] = $this->signedIn();
+        $notes = $this->field(ProfileFieldVisibility::Admin, inDirectory: false);
+        $skills = $this->field();
+        $retired = $this->field();
+        $this->fields->retire($retired);
+        $path = $this->personPath($person, 'profileFields');
+
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding'], ['fieldKey' => $notes->key, 'value' => 'An admin note']]], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.1.fieldKey']]]);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $retired->key, 'value' => 'Late']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.0.fieldKey']]]);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'One'], ['fieldKey' => $skills->key, 'value' => 'Two']]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.1.fieldKey']]]);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding', 'shown' => true]]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['values.0.shown']]]);
+        $this->callOperation('PUT', $path, ['values' => [['fieldKey' => $skills->key, 'value' => 'Welding']], 'everything' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['everything']]]);
+
+        $this->assertSame(0, $this->stored(ProfileFieldValue::class)->where('person_id', $person->id)->count());
+    }
+
+    public function test_another_persons_values_are_not_found_and_nothing_is_set_on_them(): void
+    {
+        [, $as] = $this->signedIn();
+        $other = $this->people->person();
+        $skills = $this->field();
+        $this->setValue($other, $skills, 'Their own words');
+
+        $this->callOperation('GET', $this->personPath($other, 'profileFields'), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('PUT', $this->personPath($other, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Changed']]], $as)->assertStatus(404);
+
+        $this->assertSame('Their own words', $this->stored(ProfileFieldValue::class)->where('person_id', $other->id)->value('value'));
+    }
+
+    public function test_an_admin_reads_and_sets_the_values_only_admins_see(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonViewProfile, Permission::MembersPersonViewAdmin, Permission::MembersPersonUpdate]);
+        $person = $this->people->person();
+        $notes = $this->field(ProfileFieldVisibility::Admin, inDirectory: false);
+
+        $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $notes->key, 'value' => 'Prefers mornings']]], $as)
+            ->assertStatus(200)->assertJsonPath('adminFields.0.value', 'Prefers mornings');
+
+        [, $own] = $this->signedIn(person: $person);
+        $read = $this->callOperation('GET', $this->personPath($person, 'profileFields'), headers: $own)->assertStatus(200);
+        $this->assertArrayNotHasKey('adminFields', (array) $read->json(), 'A person does not read what admins keep about them for their own work.');
+    }
+
+    public function test_another_adult_on_a_household_reads_only_the_values_seen_with_the_name_and_a_person_under_18_on_it_reads_none(): void
+    {
+        ['adult' => $adult, 'minor' => $minor, 'payer' => $payer] = $this->fixture->family();
+        $pronouns = $this->field(ProfileFieldVisibility::Name);
+        $skills = $this->field(ProfileFieldVisibility::Profile);
+        $this->setValue($payer, $pronouns, 'she');
+        $this->setValue($payer, $skills, 'Soldering');
+        [, $asAdult] = $this->signedIn(person: $adult);
+        [, $asMinor] = $this->signedIn(person: $minor);
+
+        $read = $this->callOperation('GET', $this->personPath($payer, 'profileFields'), headers: $asAdult)->assertStatus(200);
+
+        $this->assertSame(['personId', 'nameFields'], array_keys((array) $read->json()));
+        $read->assertJsonPath('nameFields.0.value', 'she');
+        $this->callOperation('GET', $this->personPath($payer, 'profileFields'), headers: $asMinor)->assertStatus(404);
+    }
+
+    public function test_a_personal_token_reads_and_sets_its_persons_own_values(): void
+    {
+        ['person' => $person, 'headers' => $as] = $this->callers->withPersonalToken();
+        $skills = $this->field();
+
+        $this->callOperation('PUT', $this->personPath($person, 'profileFields'), ['values' => [['fieldKey' => $skills->key, 'value' => 'Lathe']]], $as)->assertStatus(200);
+        $this->callOperation('GET', $this->personPath($person, 'profileFields'), headers: $as)->assertStatus(200)->assertJsonPath('profileFields.0.value', 'Lathe');
+        $this->callOperation('GET', $this->personPath($this->people->person(), 'profileFields'), headers: $as)->assertStatus(404);
+    }
+}

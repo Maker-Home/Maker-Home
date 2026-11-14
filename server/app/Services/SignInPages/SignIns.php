@@ -178,13 +178,13 @@ final readonly class SignIns
         }
         $this->guard()->login($session);
         $request->session()->regenerateToken();
-        $address = $this->signInAddresses->of($session->person)?->value;
+        $address = $this->signInAddresses->of($session->signedInPerson())?->value;
         if ($address === null) {
             return;
         }
         if (! $this->known->hasSignedInAs($request, $address)) {
             $this->database->transaction(function () use ($session): void {
-                $this->hooks->announce(HookName::SignInNewDevice, ['personId' => $session->person->public_id]);
+                $this->hooks->announce(HookName::SignInNewDevice, ['personId' => $session->signedInPerson()->public_id]);
             });
         }
         $this->known->remember($request->session(), $address);
@@ -210,7 +210,7 @@ final readonly class SignIns
             $this->guard()->login($session);
             $request->session()->regenerateToken();
         }
-        $address = $this->signInAddresses->of($session->person)?->value;
+        $address = $this->signInAddresses->of($session->signedInPerson())?->value;
         if ($address !== null) {
             $this->known->remember($request->session(), $address);
         }

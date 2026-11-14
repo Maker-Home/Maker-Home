@@ -225,7 +225,7 @@ final readonly class ProofGiving
         }
         $checked = $this->step->check($session, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return ProofOutcome::back($checked, $form, $this->wrongAnswers->waitOf($checked, $session->person, $session));
+            return ProofOutcome::back($checked, $form, $this->wrongAnswers->waitOf($checked, $session->signedInPerson(), $session));
         }
         $given = $this->step->finishProof($proof, $session, $way->signInFactor());
         if ($given instanceof Refusal) {
@@ -439,7 +439,7 @@ final readonly class ProofGiving
         }
         $checked = $this->security->check($request, $session, $change, $passwordInUse);
 
-        return $checked === PasswordCheck::Right ? null : $this->passwordRefused($request, $checked, self::PASSWORD_IN_USE_FIELD, $this->security->countedAs($session->person));
+        return $checked === PasswordCheck::Right ? null : $this->passwordRefused($request, $checked, self::PASSWORD_IN_USE_FIELD, $this->security->countedAs($session->signedInPerson()));
     }
 
     /**

@@ -63,7 +63,7 @@ final readonly class ActOnSignInPage
             $session === null ? ActorKind::System : ActorKind::Person,
             CredentialKind::None,
             is_string($requestId) ? $requestId : null,
-            personId: $session?->person->public_id,
+            personId: $session?->signedInPerson()->public_id,
             cause: self::CAUSE,
             connectionAddress: AddressFacts::of($request)->connectionAddress,
             signInSessionId: $session?->public_id,

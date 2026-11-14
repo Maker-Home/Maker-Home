@@ -56,7 +56,7 @@ final readonly class RegisterPasskey
         if ($setUp instanceof Refusal) {
             return $setUp;
         }
-        $passkey = $this->factors->findPasskey($session->person, $setUp->id->value) ?? throw new \LogicException('A passkey just stored is read back.');
+        $passkey = $this->factors->findPasskey($session->signedInPerson(), $setUp->id->value) ?? throw new \LogicException('A passkey just stored is read back.');
 
         return RegisteredPasskey::of($passkey, $setUp->recoveryCodes);
     }

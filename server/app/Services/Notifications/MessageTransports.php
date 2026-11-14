@@ -15,6 +15,7 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\HandedTransport;
 use App\Support\Notifications\NotificationSettings;
+use App\Support\Notifications\TextSettings;
 use App\Support\PublicId;
 
 /**
@@ -23,7 +24,8 @@ use App\Support\PublicId;
  * transport, in name order, that carries email, unless a setting chooses one; a direct message or a post goes by the transport the
  * account or the place is at. A transport is handed only inside its guard, and only while it is on.
  * Where the setting names the transport that sends email (INT-13), email goes by that one alone, and by
- * none while it is off or carries no email.
+ * none while it is off or carries no email; texts go the same way by the transport their own setting
+ * names, or the first that carries text.
  */
 final readonly class MessageTransports
 {
@@ -44,7 +46,11 @@ final readonly class MessageTransports
      */
     public function for(Channel $channel, Destination $destination): ?HandedTransport
     {
-        $chosen = $channel === Channel::Email && $destination->pluginRecordId === null ? $this->settings->text(NotificationSettings::EMAIL_TRANSPORT) : '';
+        $chosen = $destination->pluginRecordId !== null ? '' : match ($channel) {
+            Channel::Email => $this->settings->text(NotificationSettings::EMAIL_TRANSPORT),
+            Channel::Text => $this->settings->text(TextSettings::TRANSPORT),
+            Channel::ChatDirectMessage, Channel::ChatChannel => '',
+        };
         foreach ($this->registry->ofCapability(Capability::MessageTransportInterface) as $plugin) {
             if ($destination->pluginRecordId !== null && $plugin->recordId !== $destination->pluginRecordId) {
                 continue;

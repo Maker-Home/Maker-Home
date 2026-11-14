@@ -85,7 +85,7 @@ final readonly class LimitSignInPage
             $session = $this->signIns->current();
             $counted = $session === null
                 ? $this->overSource($source)
-                : $this->linkLimits->byOwnSession($request, $session, $this->signInAddresses->of($session->person)?->value, $source);
+                : $this->linkLimits->byOwnSession($request, $session, $this->signInAddresses->of($session->signedInPerson())?->value, $source);
         } else {
             $address = $targetField !== '' ? $request->input($targetField) : null;
             $counted = is_string($address) && trim($address) !== ''

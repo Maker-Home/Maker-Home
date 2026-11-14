@@ -1,0 +1,81 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Reports;
+
+use App\Contracts\Reports\ReportDefinition;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Reports\ReportPeriodKind;
+use App\Support\Reports\ReportColumn;
+use App\Support\Reports\ReportNumber;
+use App\Support\Reports\ReportParameter;
+
+/**
+ * A report of the catalogue (docs/design.md REP-1, REP-4): what it shows, the written definition of each
+ * thing it counts, its parameters and columns, what it is run for, and what running it needs.
+ */
+final readonly class Report
+{
+    /**
+     * @param  string  $key  Its key.
+     * @param  string  $name  Its name.
+     * @param  string  $description  What it shows.
+     * @param  list<ReportNumberDefinition>  $numbers  The definition of every thing it counts or shows.
+     * @param  list<ReportParameterDefinition>  $parameters  Its own parameters.
+     * @param  list<ReportColumnDefinition>  $columns  Its columns, in order.
+     * @param  ReportPeriodKind  $period  Whether it is run for a day or over a period.
+     * @param  bool  $comparesPeriods  Whether a run may set the period before beside its own.
+     * @param  Permission  $permission  The permission it needs beside `reports.report.run`.
+     * @param  bool  $holdsPersonalData  Whether it holds the personal data of more than one person, so a
+     *                                   key needs the permission to export personal data to run it and a
+     *                                   download of it is a personal export.
+     * @param  bool  $heavy  Whether it is worked in the background, its run read once it is done.
+     */
+    public function __construct(
+        public string $key,
+        public string $name,
+        public string $description,
+        public array $numbers,
+        public array $parameters,
+        public array $columns,
+        public ReportPeriodKind $period,
+        public bool $comparesPeriods,
+        public Permission $permission,
+        public bool $holdsPersonalData,
+        public bool $heavy,
+    ) {}
+
+    /**
+     * The answer for a definition.
+     *
+     * @param  ReportDefinition  $definition  The definition.
+     */
+    public static function of(ReportDefinition $definition): self
+    {
+        return new self(
+            $definition->key(),
+            $definition->name(),
+            $definition->description(),
+            array_map(static fn (ReportNumber $number): ReportNumberDefinition => new ReportNumberDefinition($number->name, $number->definition), $definition->numbers()),
+            array_map(static fn (ReportParameter $parameter): ReportParameterDefinition => new ReportParameterDefinition($parameter->name, $parameter->description, $parameter->choices, $parameter->required), $definition->parameters()),
+            self::columns($definition->columns()),
+            $definition->period(),
+            $definition->comparesPeriods(),
+            $definition->permission(),
+            $definition->holdsPersonalData(),
+            $definition->isHeavy(),
+        );
+    }
+
+    /**
+     * The answers for columns.
+     *
+     * @param  list<ReportColumn>  $columns  The columns.
+     * @return list<ReportColumnDefinition>
+     */
+    public static function columns(array $columns): array
+    {
+        return array_map(static fn (ReportColumn $column): ReportColumnDefinition => new ReportColumnDefinition($column->key, $column->title, $column->type, $column->visibility, $column->totaled), $columns);
+    }
+}
