@@ -72,7 +72,14 @@ final class RolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($this->admin());
         $role = $this->role(['events' => 'work'], [Permission::MembersPersonSuspend]);
 
-        $all = (array) $this->callOperation('GET', '/api/v1/roles?limit=200', headers: $as)->assertStatus(200)->json('items');
+        // Other classes leave roles of their own, so the role is looked for on every page.
+        $all = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/roles?limit=200'.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $all = [...$all, ...(array) $page->json('items')];
+            $cursor = $page->json('nextCursor');
+        } while (is_string($cursor));
         $found = array_values(array_filter($all, static fn (array $item): bool => $item['id'] === $role->public_id));
 
         $this->assertCount(1, $found);

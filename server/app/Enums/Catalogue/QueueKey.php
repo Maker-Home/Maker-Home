@@ -22,6 +22,9 @@ enum QueueKey: string
     /** A failed job, a failed hook delivery or a provider fault (LOG-5). */
     case SystemFaults = 'systemFaults';
 
+    /** A security event counted past the number its kind's setting gives, or a key calling from a new address (SEC-28). */
+    case SecurityEvents = 'securityEvents';
+
     /**
      * The name of the role the queue is given to when the system starts (QUE-3).
      */
@@ -32,6 +35,7 @@ enum QueueKey: string
             self::Unreachable => 'Membership',
             self::GoneQuiet => 'System admin',
             self::SystemFaults => 'System admin',
+            self::SecurityEvents => 'System admin',
         };
     }
 }

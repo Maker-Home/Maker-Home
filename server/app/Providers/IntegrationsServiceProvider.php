@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\PathRecordResolver;
+use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
 use App\Jobs\Integrations\PurgeProviderFaults;
 use App\Services\Integrations\ProviderDependents;
@@ -15,6 +16,7 @@ use App\Services\Integrations\ProviderRegistry;
 use App\Services\Integrations\ProviderResumption;
 use App\Services\Integrations\ProviderSecrets;
 use App\Support\Api\PathRecords;
+use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\IncomingWebhookAddresses;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\RefusingDeliveryReports;
@@ -28,12 +30,19 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The integrations part (docs/design.md section 6.1, INT-1 to INT-6, INT-11 to INT-13, INT-15): the
- * provider registry over the folders in `server/providers`, the guard every provider call goes through,
- * the faults it records and their daily purge, the providers' settings and secrets, and what still
- * depends on a provider.
+ * provider registry over the folders in `server/providers` (and, on a developer's machine, the
+ * development providers' folder), the guard every provider call goes through, the faults it records and
+ * their daily purge, the providers' settings and secrets, and what still depends on a provider.
  */
 final class IntegrationsServiceProvider extends ServiceProvider
 {
+    /**
+     * The folder of the development providers, read after `server/providers` on a developer's machine and
+     * nowhere else (docs/design.md INT-5, OPS-6): fakes that reach nothing outside the machine, such as a
+     * message transport that writes each message to a folder.
+     */
+    public const string DEVELOPMENT_PROVIDERS = 'tests/Support/Integrations/DevelopmentProviders';
+
     /**
      * Bind the registry and the folders it reads, the lists of what depends on a provider and of what
      * goes on once it is handed out again, and the stand-in taker of delivery reports until the messages
@@ -42,7 +51,12 @@ final class IntegrationsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(ProviderFolders::class, static fn (Application $app): ProviderFolders => new ProviderFolders([$app->basePath('providers')], $app->make(LoggerInterface::class)));
+        $this->app->singleton(ProviderFolders::class, static fn (Application $app): ProviderFolders => new ProviderFolders(
+            $app->make(RuntimeEnvironment::class)->name === EnvironmentName::Local
+                ? [$app->basePath('providers'), $app->basePath(self::DEVELOPMENT_PROVIDERS)]
+                : [$app->basePath('providers')],
+            $app->make(LoggerInterface::class),
+        ));
         $this->app->singleton(ProviderRegistry::class);
         $this->app->singleton(ProviderDependents::class);
         $this->app->singleton(ProviderResumption::class);

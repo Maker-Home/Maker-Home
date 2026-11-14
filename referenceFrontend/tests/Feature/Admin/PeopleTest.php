@@ -114,7 +114,7 @@ final class PeopleTest extends AdminTestCase
             'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedByPersonId' => self::ME],
         ]));
         $this->api->answer('GET', $person.'/possibleDuplicates', 200, self::page([['id' => self::THIRD, 'name' => 'Near Twin']]));
-        $this->api->answer('GET', '/api/v1/households/HouseHouseHouseHouse01', 200, ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::THIRD, 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person'], ['id' => self::THIRD, 'name' => 'The Payer']]]);
+        $this->api->answer('GET', '/api/v1/households/HouseHouseHouseHouse01', 200, ['id' => 'HouseHouseHouseHouse01', 'payer' => ['id' => self::THIRD, 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'name' => 'Sample Person'], ['id' => self::THIRD, 'name' => 'The Payer']], 'plan' => null]);
         $this->api->answer('GET', $person.'/memberships', 200, self::page([self::membership('MemberMemberMember0001')], 'moreMemberships'));
         $this->api->answer('GET', $person.'/givenRoles', 403, self::refusal('secondFactorNeeded', 'Give your second factor again to see roles.'));
         $this->api->answer('GET', $person.'/messages', 200, self::page([['id' => 'MessageMessageMessag01', 'notificationKey' => 'membership.lapsed', 'channel' => 'email', 'sentAt' => self::at('-4 days'), 'state' => 'bounced', 'test' => false]]));
@@ -137,15 +137,28 @@ final class PeopleTest extends AdminTestCase
         $this->get('/admin/people/'.self::OTHER)->assertNotFound()->assertSee('That was not found.')->assertDontSee('A developer message');
     }
 
-    public function test_details_the_import_source_is_in_charge_of_are_read_only_with_the_reason(): void
+    public function test_what_the_import_source_is_in_charge_of_is_read_only_with_the_reason_and_the_rest_is_entered(): void
     {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
-        $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['inChargeElsewhere' => true]));
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPersonCorrect);
+        $path = self::PEOPLE.'/'.self::OTHER;
+        $this->api->answer('GET', $path, 200, self::person(self::OTHER, ['inChargeElsewhere' => true, 'email' => 'kept@example.org']));
+        $this->api->answer('PATCH', $path, 200, self::person(self::OTHER, ['inChargeElsewhere' => true]));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
+        $this->post('/admin/people/'.self::OTHER.'/details', [
+            'postalAddress' => ['lines' => ['1 Sample Street', '', ''], 'city' => 'Sampleton', 'region' => 'SR', 'postalCode' => '00000', 'country' => 'US'],
+            'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => ''],
+        ])->assertSessionHas('adminDone', 'The details were saved.');
 
         $page->assertSee('data-testid="inChargeElsewhere"', false)->assertSee('read-only here');
-        $page->assertSee('<fieldset disabled>', false)->assertDontSee('Save the details');
+        $page->assertSee('data-testid="importedDetails"', false)->assertSee('kept@example.org');
+        $page->assertDontSee('name="email"', false)->assertDontSee('name="phone"', false)->assertDontSee('<fieldset disabled>', false);
+        $page->assertSee('name="postalAddress[city]"', false)->assertSee('name="emergencyContact[name]"', false)->assertSee('Save the details');
+        $page->assertSee('data-testid="correctImported"', false)->assertDontSee('Change the name')->assertDontSee('Change the date of birth');
+        $this->assertSame([
+            'postalAddress' => ['lines' => ['1 Sample Street'], 'city' => 'Sampleton', 'region' => 'SR', 'postalCode' => '00000', 'country' => 'US'],
+            'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199'],
+        ], $this->api->callsTo('PATCH', $path)[0]['body'], 'The email address and the phone the import keeps are not sent.');
     }
 
     public function test_changed_details_are_sent_whole_and_a_refusal_is_shown_in_the_apis_words(): void

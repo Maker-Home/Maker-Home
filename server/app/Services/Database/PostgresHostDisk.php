@@ -62,9 +62,9 @@ final readonly class PostgresHostDisk implements DatabaseHostDisk
         $function = DatabaseHostDiskProbe::FUNCTION_NAME.'()';
 
         return match ((string) $failure->getCode()) {
-            self::UNDEFINED_FUNCTION => "the probe {$function} is not installed in this database. A database superuser runs the statements of "
-                .DatabaseHostDiskProbe::class.'::installStatements(), then grants this account EXECUTE on it.',
-            self::NO_PRIVILEGE => "this account may not execute the probe {$function}. A database superuser grants it EXECUTE on it.",
+            self::UNDEFINED_FUNCTION => "the probe {$function} is not installed in this database. A database superuser runs the statements "
+                .'mh db disk-probe prints, which install it and let this account execute it.',
+            self::NO_PRIVILEGE => "this account may not execute the probe {$function}. A database superuser runs the statements mh db disk-probe prints.",
             default => "the probe {$function} failed: ".$failure->getPrevious()?->getMessage(),
         };
     }

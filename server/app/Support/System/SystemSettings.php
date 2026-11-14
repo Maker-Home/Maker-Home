@@ -6,11 +6,14 @@ namespace App\Support\System;
 
 use App\Enums\SettingType;
 use App\Enums\System\LogLevel;
+use App\Support\PublicId;
 use App\Support\SettingDeclaration;
 
 /**
- * The settings of the system part (docs/design.md OPS-9, LOG-4, LOG-6): what the organization calls
- * itself and how it counts time and money, and the stored log's level and how long it is kept.
+ * The settings of the system part (docs/design.md OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31): what the
+ * organization calls itself and how it counts time and money, where a security problem is reported, the
+ * stored log's level and how long it is kept, the address of the frontend people open from a message, and
+ * where an error's alert is posted.
  *
  * Nothing about the organization is a default: a fresh install has a plain placeholder for its name, the
  * zone of UTC, and the currency code ISO 4217 keeps for no currency, until a system admin sets them.
@@ -47,6 +50,51 @@ final class SystemSettings
     /** The days kept until it is set: long enough to look into what is reported weeks later. */
     public const int DEFAULT_STORED_LOG_KEEP_DAYS = 90;
 
+    /**
+     * The seconds since the scheduler last started a run, past which the health address answers failing
+     * (OPS-4, OPS-10): a job runs every minute, so a scheduler quiet for longer has stopped.
+     */
+    public const string HEALTH_SCHEDULER_QUIET_SECONDS = 'healthSchedulerQuietSeconds';
+
+    /** Its default: five minutes. */
+    public const int DEFAULT_HEALTH_SCHEDULER_QUIET_SECONDS = 300;
+
+    /**
+     * The seconds a job may wait on the queue, due and taken by no worker, past which the health address
+     * answers failing (OPS-4, OPS-10): no worker is taking work.
+     */
+    public const string HEALTH_WORKER_WAIT_SECONDS = 'healthWorkerWaitSeconds';
+
+    /** Its default: five minutes. */
+    public const int DEFAULT_HEALTH_WORKER_WAIT_SECONDS = 300;
+
+    /** The fewest seconds either health setting may be: a minute, the scheduler's tick. */
+    private const int LEAST_HEALTH_SECONDS = 60;
+
+    /**
+     * The address of the frontend a link in a message opens (SLK-8), such as `https://members.example.org`;
+     * empty while none is set, and a message then carries no link.
+     */
+    public const string FRONTEND_ADDRESS = 'frontendAddress';
+
+    /** The frontend's address until it is set. */
+    public const string DEFAULT_FRONTEND_ADDRESS = '';
+
+    /** The id of the message transport an error's alert is posted at (LOG-5); empty for no alert. */
+    public const string ALERT_TRANSPORT = 'alertTransport';
+
+    /** The shared place at that transport an error's alert is posted to, by the transport's own name for it. */
+    public const string ALERT_PLACE = 'alertPlace';
+
+    /** Where a problem with the system's security is reported (SEC-31): an email address or an https address. */
+    public const string SECURITY_CONTACT = 'securityContact';
+
+    /** The contact until it is set: none, and nothing is published. */
+    public const string DEFAULT_SECURITY_CONTACT = '';
+
+    /** The longest security contact. */
+    private const int CONTACT_MAX_LENGTH = 500;
+
     /** The longest name an organization is given. */
     private const int NAME_MAX_LENGTH = 200;
 
@@ -61,8 +109,14 @@ final class SystemSettings
             new SettingDeclaration(self::ORGANIZATION_NAME, SettingType::Text, self::DEFAULT_ORGANIZATION_NAME),
             new SettingDeclaration(self::ORGANIZATION_TIME_ZONE, SettingType::Text, self::DEFAULT_ORGANIZATION_TIME_ZONE),
             new SettingDeclaration(self::ORGANIZATION_CURRENCY, SettingType::Text, self::DEFAULT_ORGANIZATION_CURRENCY),
+            new SettingDeclaration(self::SECURITY_CONTACT, SettingType::Text, self::DEFAULT_SECURITY_CONTACT),
             new SettingDeclaration(self::STORED_LOG_LEVEL, SettingType::Text, self::DEFAULT_STORED_LOG_LEVEL),
             new SettingDeclaration(self::STORED_LOG_KEEP_DAYS, SettingType::Integer, self::DEFAULT_STORED_LOG_KEEP_DAYS),
+            new SettingDeclaration(self::HEALTH_SCHEDULER_QUIET_SECONDS, SettingType::Integer, self::DEFAULT_HEALTH_SCHEDULER_QUIET_SECONDS),
+            new SettingDeclaration(self::HEALTH_WORKER_WAIT_SECONDS, SettingType::Integer, self::DEFAULT_HEALTH_WORKER_WAIT_SECONDS),
+            new SettingDeclaration(self::FRONTEND_ADDRESS, SettingType::Text, self::DEFAULT_FRONTEND_ADDRESS),
+            new SettingDeclaration(self::ALERT_TRANSPORT, SettingType::Text, ''),
+            new SettingDeclaration(self::ALERT_PLACE, SettingType::Text, ''),
         ];
     }
 
@@ -80,10 +134,63 @@ final class SystemSettings
                 ? null : 'This is not an IANA time zone, such as America/New_York.',
             self::ORGANIZATION_CURRENCY => static fn (string|int|bool|array $code): ?string => is_string($code) && preg_match('/^[A-Z]{3}$/', $code) === 1
                 ? null : 'A currency is its three-letter ISO 4217 code, such as USD.',
+            self::SECURITY_CONTACT => static fn (string|int|bool|array $contact): ?string => is_string($contact) && mb_strlen($contact) <= self::CONTACT_MAX_LENGTH && ($contact === '' || self::contactAddress($contact) !== null)
+                ? null : 'A security contact is an email address or an https address, or nothing; at most '.self::CONTACT_MAX_LENGTH.' characters.',
             self::STORED_LOG_LEVEL => static fn (string|int|bool|array $level): ?string => is_string($level) && LogLevel::tryFrom($level) !== null
                 ? null : 'The level is debug, info, warning or error.',
             self::STORED_LOG_KEEP_DAYS => static fn (string|int|bool|array $days): ?string => is_int($days) && $days >= 1
                 ? null : 'Lines are kept for at least one day.',
+            self::HEALTH_SCHEDULER_QUIET_SECONDS => self::atLeastATick(...),
+            self::HEALTH_WORKER_WAIT_SECONDS => self::atLeastATick(...),
+            self::FRONTEND_ADDRESS => static fn (string|int|bool|array $address): ?string => is_string($address) && ($address === '' || self::isWebAddress($address))
+                ? null : 'This is the address a person opens, such as https://members.example.org, with no query, or empty.',
+            self::ALERT_TRANSPORT => static fn (string|int|bool|array $id): ?string => is_string($id) && ($id === '' || PublicId::fromText($id) instanceof PublicId)
+                ? null : 'This is a message transport\'s id, or empty for no alert.',
+            self::ALERT_PLACE => static fn (string|int|bool|array $place): ?string => is_string($place) && mb_strlen($place) <= self::NAME_MAX_LENGTH && preg_match('/[\r\n]/', $place) !== 1
+                ? null : 'A place is one line of up to '.self::NAME_MAX_LENGTH.' characters, or empty for no alert.',
         ];
+    }
+
+    /**
+     * What is wrong with a health setting's value: it is a whole number of seconds, a minute or more.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $seconds  The value.
+     */
+    private static function atLeastATick(string|int|bool|array $seconds): ?string
+    {
+        return is_int($seconds) && $seconds >= self::LEAST_HEALTH_SECONDS
+            ? null : 'This is a whole number of seconds, at least '.self::LEAST_HEALTH_SECONDS.'.';
+    }
+
+    /**
+     * Whether a text is an absolute https or http address with a host, and no query, fragment or account.
+     *
+     * @param  string  $address  The text.
+     */
+    private static function isWebAddress(string $address): bool
+    {
+        $parts = parse_url($address);
+
+        return is_array($parts) && in_array($parts['scheme'] ?? '', ['https', 'http'], true) && ($parts['host'] ?? '') !== ''
+            && array_intersect_key($parts, array_flip(['query', 'fragment', 'user', 'pass'])) === [] && preg_match('/\s/', $address) !== 1;
+    }
+
+    /**
+     * The security contact as the address it is published at (SEC-31, RFC 9116): `mailto:` and the
+     * email address, or the https address as it is.
+     *
+     * @param  string  $contact  The setting's value.
+     * @return ?string Null when the value is neither, the empty value of no contact included.
+     */
+    public static function contactAddress(string $contact): ?string
+    {
+        if (filter_var($contact, FILTER_VALIDATE_EMAIL) !== false) {
+            return 'mailto:'.$contact;
+        }
+        if (filter_var($contact, FILTER_VALIDATE_URL) !== false && strtolower((string) parse_url($contact, PHP_URL_SCHEME)) === 'https' && preg_match('/\s/', $contact) !== 1) {
+            return $contact;
+        }
+
+        return null;
     }
 }

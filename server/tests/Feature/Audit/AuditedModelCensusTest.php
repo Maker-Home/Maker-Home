@@ -8,6 +8,7 @@ use App\Services\Audit\MigrationWindow;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedLink;
 use Tests\Support\Audit\AuditedModelCensus;
+use Tests\Support\Audit\AuditedNote;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\UndeclaredThing;
@@ -28,7 +29,7 @@ final class AuditedModelCensusTest extends TestCase
 
     public function test_every_record_model_declares_every_column(): void
     {
-        $models = [...AuditedModelCensus::applicationModels(), AuditedThing::class, AuditedLink::class];
+        $models = [...AuditedModelCensus::applicationModels(), AuditedThing::class, AuditedLink::class, AuditedNote::class];
 
         $this->assertSame([], AuditedModelCensus::findings($models));
     }

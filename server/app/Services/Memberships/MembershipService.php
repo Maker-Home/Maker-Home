@@ -25,6 +25,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\MembershipFilter;
 use App\Support\Memberships\MembershipView;
 use App\Support\Memberships\NewMembership;
@@ -35,7 +36,8 @@ use Illuminate\Pagination\Cursor;
 
 /**
  * Memberships (docs/design.md MEM-2, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one place a
- * membership is opened, given a paid span, paused, resumed, handed to another biller, found and listed.
+ * membership is opened, given a paid span, paused, resumed, ended early, handed to another biller,
+ * found and listed.
  *
  * Every write of a membership's dates passes one guard, {@see guard()}, inside the write's transaction
  * and on the membership's row read again there under a shared lock, so it judges who bills the
@@ -152,6 +154,57 @@ final readonly class MembershipService implements Memberships
             $this->announcements->announceStart($membership, $today, $holder);
 
             return $membership;
+        });
+    }
+
+    /**
+     * End an assigned membership early.
+     *
+     * @param  Membership  $membership  The membership; it is given the stored values after the change.
+     * @param  ?string  $endsOn  Its new last day, or null for yesterday.
+     * @param  string  $reason  Why.
+     * @param  Person  $by  The admin.
+     */
+    #[\Override]
+    public function end(Membership $membership, ?string $endsOn, string $reason, Person $by): Membership|Refusal
+    {
+        $today = $this->days->today();
+        $yesterday = MembershipFacts::addDays($today, -1);
+        $endsOn ??= $yesterday;
+        if ($endsOn < $yesterday) {
+            return StandardRefusals::malformed(['endsOn' => 'A membership is ended from yesterday on: its last day is yesterday or later.']);
+        }
+
+        return $this->database->transaction(function () use ($membership, $endsOn, $reason, $by, $today): Membership|Refusal {
+            $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
+            $holder = Person::query()->whereKey($stored->person_id)->firstOrFail();
+            $this->people->hold($holder, $by);
+            $refusal = $this->guard($stored, $this->writerOf(MembershipWriter::Assignment));
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            if ($stored->assignment_kind === null) {
+                return new Refusal(RefusalCode::NotAssigned, 'Only a membership an admin assigned is ended here.', 'endMembership ends a membership assignMembership made (MEM-11); a paid one is canceled (MEM-9).');
+            }
+            if ($stored->ends_on !== null && $endsOn > $stored->ends_on) {
+                $ended = $stored->ends_on < $today;
+
+                return StandardRefusals::malformed(['endsOn' => $ended
+                    ? 'This membership ended already, its last day '.$stored->ends_on.'.'
+                    : 'An end moves earlier, never later: this membership\'s last day is '.$stored->ends_on.'.']);
+            }
+            $stored->ends_on = $endsOn;
+            $stored->end_reason = $reason;
+            if ($stored->isDirty()) {
+                $stored->save();
+            }
+            $endedOn = MembershipFacts::addDays($endsOn, 1);
+            if ($endedOn <= $today) {
+                $this->announcements->announceEnd($stored, $endedOn, $holder);
+            }
+            $membership->setRawAttributes($stored->getAttributes(), true);
+
+            return $stored;
         });
     }
 
@@ -500,6 +553,7 @@ final readonly class MembershipService implements Memberships
             'assignment_kind' => null,
             'assignment_reason' => null,
             'assigned_by_person_id' => null,
+            'end_reason' => null,
             ...$assignment,
         ]);
         $membership->save();

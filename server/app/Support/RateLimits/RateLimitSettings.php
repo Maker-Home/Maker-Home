@@ -6,13 +6,16 @@ namespace App\Support\RateLimits;
 
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\RateLimits\SecurityEventKind;
 use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
  * The settings of the rate limits part, by name, with their defaults (docs/design.md SEC-7, SEC-28,
  * SEC-54). The numbers of every limit are settings, never code: one setting a class for its sources, and
- * one more for a class that is also counted by target. Each counts calls a minute.
+ * one more for a class that is also counted by target. Each counts calls a minute. So are the numbers at
+ * which a security event reaches a person: one setting a kind, the count in one window, and how long it
+ * stays in its queue.
  */
 final class RateLimitSettings
 {
@@ -38,6 +41,39 @@ final class RateLimitSettings
 
     /** The days a security event is kept until the setting is changed. */
     public const int DEFAULT_SECURITY_EVENT_KEEP_DAYS = 90;
+
+    /** How many hours a security event past its number stays in the security events queue (SEC-28). */
+    public const string SECURITY_ALERT_HOURS = 'securityAlertHours';
+
+    /** The hours it stays until the setting is changed: long enough to be seen after a weekend. */
+    public const int DEFAULT_SECURITY_ALERT_HOURS = 72;
+
+    /**
+     * The name of a kind's setting for the count of one window at which it reaches the security events
+     * queue (SEC-28).
+     *
+     * @param  SecurityEventKind  $kind  The kind.
+     */
+    public static function alertAt(SecurityEventKind $kind): string
+    {
+        return 'securityAlertAt'.ucfirst($kind->value);
+    }
+
+    /**
+     * The count at which a kind reaches the queue until its setting is changed: a key calling from a new
+     * address at once, since each alerts; the rest when a window holds more than a mistake would make.
+     *
+     * @param  SecurityEventKind  $kind  The kind.
+     */
+    public static function defaultAlertAt(SecurityEventKind $kind): int
+    {
+        return match ($kind) {
+            SecurityEventKind::KeyNewAddress => 1,
+            SecurityEventKind::PermissionRefused => 10,
+            SecurityEventKind::OverLimit, SecurityEventKind::BadCredential => 20,
+            SecurityEventKind::AddressBlocked => 100,
+        };
+    }
 
     /**
      * The name of a class's setting for one source a minute.
@@ -70,7 +106,11 @@ final class RateLimitSettings
             new SettingDeclaration(self::FRONT_ADDRESS_HEADER, SettingType::Text, self::DEFAULT_FRONT_ADDRESS_HEADER),
             new SettingDeclaration(self::SECURITY_EVENT_KEEP_DAYS, SettingType::Integer, self::DEFAULT_SECURITY_EVENT_KEEP_DAYS),
             new SettingDeclaration(self::BAD_CREDENTIAL_PER_MINUTE, SettingType::Integer, self::DEFAULT_BAD_CREDENTIAL_PER_MINUTE),
+            new SettingDeclaration(self::SECURITY_ALERT_HOURS, SettingType::Integer, self::DEFAULT_SECURITY_ALERT_HOURS),
         ];
+        foreach (SecurityEventKind::cases() as $kind) {
+            $declarations[] = new SettingDeclaration(self::alertAt($kind), SettingType::Integer, self::defaultAlertAt($kind));
+        }
         foreach (RateLimitClass::cases() as $class) {
             $declarations[] = new SettingDeclaration(self::perSource($class), SettingType::Integer, self::defaultPerSource($class));
             if (in_array(CountedBy::Target, $class->countedBy(), true)) {

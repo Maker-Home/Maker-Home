@@ -16,4 +16,5 @@ enum QueueItemRecordKind: string
     case WebhookDelivery = 'webhookDelivery';
     case ProviderFault = 'providerFault';
     case LogEntry = 'logEntry';
+    case SecurityEvent = 'securityEvent';
 }

@@ -7,6 +7,7 @@ namespace App\Services\Integrations;
 use App\Contracts\Capabilities\ProviderFailure;
 use App\Contracts\Capabilities\ProviderNonsense;
 use App\Contracts\Capabilities\ProviderTimedOut;
+use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ProviderFaultKind;
@@ -17,6 +18,7 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * The boundary of every provider call (docs/design.md INT-11): a throw, a call past its time, or an
@@ -32,6 +34,11 @@ use Psr\Clock\ClockInterface;
  * names a setting of its own: storing a backup and giving one back move a whole backup, and are held to
  * `backupTransferSeconds` (OPS-34, R83).
  *
+ * A call that answers is one log line at info (LOG-1): which provider, what for, the outcome (answered,
+ * or the code of the refusal it gave), how long it took and, for a message it carried, its own id for it.
+ * Making a provider is not a call out, and is logged only when it faults. A fault is logged where it is
+ * recorded ({@see ProviderFaults}).
+ *
  * Inside a transaction each call runs under a savepoint of its own, and a call that faults is rolled back
  * to it before its fault is recorded: nothing a faulting provider wrote is kept, and a database error it
  * caused (a deadlock, two first writes of one store key) leaves the caller's transaction usable, so the
@@ -39,17 +46,22 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class ProviderGuard
 {
+    /** The end of the action that makes a provider, which is not a call out. */
+    private const string MAKE = '.make';
+
     /**
      * @param  ProviderFaults  $faults  Records each fault.
      * @param  SettingsReader  $settings  How long a call may take.
      * @param  ClockInterface  $clock  Times each call.
      * @param  ConnectionInterface  $database  The transaction each call is given a savepoint in.
+     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ProviderFaults $faults,
         private SettingsReader $settings,
         private ClockInterface $clock,
         private ConnectionInterface $database,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -93,6 +105,15 @@ final readonly class ProviderGuard
         }
         if ($savepoint && $this->database->transactionLevel() === $level) {
             $this->database->commit();
+        }
+        if (! str_ends_with($action, self::MAKE)) {
+            $this->log->info('Provider called', [
+                'provider' => $provider->name(),
+                'action' => $action,
+                'outcome' => $answer instanceof Refusal ? $answer->code->value : 'answered',
+                'durationMs' => (int) round($seconds * 1000),
+                'reference' => $answer instanceof SentMessage ? $answer->providerMessageId : null,
+            ]);
         }
 
         return $answer;

@@ -20,4 +20,14 @@ interface ContactDetailsCharge
      * @param  Person  $person  The person.
      */
     public function isInChargeElsewhere(Person $person): bool;
+
+    /**
+     * When the import source last brought the person's details (MIG-29): the end of the last run of a
+     * source in charge of them that read them, a run of the whole source or one that brought this person
+     * up to date. A dry run brought nothing.
+     *
+     * @param  Person  $person  The person.
+     * @return ?\DateTimeImmutable Null while no import source is in charge of them, or none has brought them yet.
+     */
+    public function lastBroughtAt(Person $person): ?\DateTimeImmutable;
 }

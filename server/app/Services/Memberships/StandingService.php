@@ -138,6 +138,34 @@ final readonly class StandingService implements MembershipStandings
     }
 
     /**
+     * The plan a household's account is on now.
+     *
+     * @param  Household  $household  The household.
+     */
+    #[\Override]
+    public function householdPlanNow(Household $household): ?Plan
+    {
+        $memberships = array_values(Membership::query()->where('household_id', $household->id)->orderBy('id')->get()->all());
+        $best = null;
+        $bestStanding = null;
+        foreach ($this->standingsAt($memberships, $this->days->now()) as $id => $standing) {
+            if ($standing !== Standing::Ended && ($bestStanding === null || $standing->rank() >= $bestStanding->rank())) {
+                [$best, $bestStanding] = [$id, $standing];
+            }
+        }
+        if ($best === null) {
+            return null;
+        }
+        foreach ($memberships as $membership) {
+            if ($membership->id === $best) {
+                return Plan::query()->whereKey($membership->plan_id)->first();
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The standing of each of some memberships at one moment, by their row keys.
      *
      * @param  list<Membership>  $memberships  The memberships.

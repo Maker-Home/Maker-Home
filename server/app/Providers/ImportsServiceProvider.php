@@ -11,9 +11,12 @@ use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
 use App\Services\Imports\ImportedDetailsCharge;
 use App\Services\Imports\ImportRunPathResolver;
+use App\Services\Imports\ImportRuns;
 use App\Services\Imports\ImportsReferenceHolder;
+use App\Services\Integrations\ProviderDependents;
 use App\Support\Api\PathRecords;
 use App\Support\Imports\ImportSettings;
+use App\Support\Integrations\InstalledProvider;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
@@ -60,6 +63,10 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('importRunId', fn (): PathRecordResolver => $this->app->make(ImportRunPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ImportsReferenceHolder::class));
         $this->app->make(SchedulableJobs::class)->register(MirrorImport::class);
+        // A source with a run under way is still at work (INT-15).
+        $this->app->make(ProviderDependents::class)->add(fn (InstalledProvider $provider): ?string => $provider->recordId !== null && $this->app->make(ImportRuns::class)->underWay($provider->recordId)
+            ? 'An import run from it is waiting or running; let it end first.'
+            : null);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeImportRuns::class)->daily();
         });

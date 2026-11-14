@@ -10,6 +10,7 @@ use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditPath;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonFields;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -36,6 +37,15 @@ trait Audited
     public static function auditReferences(): array
     {
         return [];
+    }
+
+    /**
+     * No field of the record is a person's, unless the model declares them.
+     */
+    #[\Override]
+    public static function auditPersonFields(): ?PersonFields
+    {
+        return null;
     }
 
     /**

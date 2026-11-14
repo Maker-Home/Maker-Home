@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Production;
+
+use App\Console\Front\UpdateCommand;
+use App\Console\Front\Workplace;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * What can be known of production's files without a host (production/): no secret is committed, each
+ * block of the environment carries every variable development's does, every service is set up as the
+ * production file says, and the site file fills in only the host names.
+ */
+final class ProductionFilesTest extends TestCase
+{
+    /** Each variable whose value is a secret has a name that ends in one of these. */
+    private const array SECRET_ENDINGS = ['_KEY', '_PASSWORD', '_SECRET', '_TOKEN'];
+
+    /** The services production runs, whose PHP starts through production's entrypoint. */
+    private const array PHP_SERVICES = ['mh-server', 'mh-frontend', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker', 'mh-composer'];
+
+    /** The server's services, which share one storage volume and get the server's block. */
+    private const array SERVER_SERVICES = ['mh-server', 'mh-scheduler', 'mh-worker', 'mh-webhook-worker'];
+
+    public function test_no_template_of_the_environment_holds_a_secret(): void
+    {
+        $templates = glob(self::root().'/production/environment/*.env.template') ?: [];
+        $this->assertCount(5, $templates);
+        foreach ($templates as $template) {
+            foreach (self::assignments((string) file_get_contents($template)) as $variable => $value) {
+                foreach (self::SECRET_ENDINGS as $ending) {
+                    if (str_ends_with($variable, $ending)) {
+                        $this->assertSame('', $value, basename($template).' gives '.$variable.' a value.');
+                    }
+                }
+            }
+        }
+    }
+
+    public function test_the_servers_and_the_frontends_blocks_carry_every_variable_development_gives_them(): void
+    {
+        $override = (string) file_get_contents(self::root().'/compose.override.yml');
+        if (preg_match('/^x-serverEnvironment: &serverEnvironment\n((?:    .*\n)+)/m', $override, $serverBlock) !== 1
+            || preg_match('/^    mh-frontend:\n(?:        .*\n)*?        environment:\n((?:            .*\n)+)/m', $override, $frontendBlock) !== 1) {
+            $this->fail('compose.override.yml has no server block or no frontend block.');
+        }
+
+        $this->assertSame(self::names($serverBlock[1]), self::templateNames('server'));
+        $this->assertSame(self::names($frontendBlock[1]), self::templateNames('frontend'));
+        $this->assertSame('production', self::assignments(self::template('server'))['MH_ENVIRONMENT']);
+        $this->assertSame('production', self::assignments(self::template('frontend'))['MH_ENVIRONMENT']);
+    }
+
+    public function test_every_service_is_set_up_for_a_real_host(): void
+    {
+        $compose = (string) file_get_contents(self::root().'/'.Workplace::PRODUCTION_COMPOSE_FILES[1]);
+        $services = self::services($compose);
+
+        $this->assertStringNotContainsString('development', implode("\n", $services), 'No service takes the development stage.');
+        $this->assertStringNotContainsString('ports:', $services['mh-db'], 'The database publishes no port.');
+        $this->assertSame(1, preg_match_all('/^        ports:$/m', $compose), 'The web server alone publishes a port.');
+        $this->assertStringContainsString('- "443:443"', $services['mh-web']);
+        foreach ($services as $service => $text) {
+            $this->assertStringContainsString('logging: *journal', $text, "{$service} logs to the host's journal.");
+            if (preg_match_all('#env_file: (\S+)#', $text, $files) > 0) {
+                foreach ($files[1] as $file) {
+                    $this->assertStringStartsWith('/etc/makerhome/', $file, "{$service} takes its environment from the host.");
+                }
+            }
+        }
+        foreach (self::PHP_SERVICES as $service) {
+            $this->assertStringContainsString('entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]', $services[$service], $service);
+        }
+        foreach (self::SERVER_SERVICES as $service) {
+            $this->assertStringContainsString('env_file: /etc/makerhome/server.env', $services[$service], $service);
+            $this->assertStringContainsString('- serverStorage:/var/lib/makerhome/storage', $services[$service], $service);
+            $this->assertStringContainsString('- .:/srv/makerhome:ro', $services[$service], "{$service} cannot write into the checkout.");
+        }
+        $this->assertStringContainsString('env_file: /etc/makerhome/frontend.env', $services['mh-frontend']);
+        $this->assertStringNotContainsString('server.env', $services['mh-frontend'], 'The frontend gets nothing of the server\'s.');
+        $this->assertStringContainsString('"schedule:work"', $services['mh-scheduler']);
+        $this->assertStringContainsString('"queue:work"', $services['mh-worker']);
+        $this->assertStringNotContainsString('--queue=', $services['mh-worker']);
+        $this->assertStringContainsString('"--queue=webhookDeliveries"', $services['mh-webhook-worker']);
+        $this->assertStringContainsString('profiles: ["tools"]', $services[Workplace::COMPOSER_SERVICE], 'The tool never starts with the rest.');
+        $this->assertStringContainsString('target: composer', $services[Workplace::COMPOSER_SERVICE]);
+        $this->assertStringContainsString('FROM base AS composer', (string) file_get_contents(self::root().'/dev/Dockerfile'));
+        $this->assertStringContainsString(Workplace::PRODUCTION_ENVIRONMENT_FILE, $services['mh-server'], 'mh knows a production host by the file the server reads.');
+    }
+
+    public function test_the_site_file_fills_in_only_the_host_names_web_env_gives_and_logs_no_query_string(): void
+    {
+        $site = (string) file_get_contents(self::root().'/production/site.conf.template');
+        preg_match_all('/\$\{([A-Z_]+)\}/', $site, $filled);
+
+        $this->assertSame(['MH_FRONTEND_HOST', 'MH_SERVER_HOST'], array_values(array_unique(self::sorted($filled[1]))));
+        $this->assertSame(['MH_FRONTEND_HOST', 'MH_SERVER_HOST'], self::templateNames('web'));
+        if (preg_match("/^log_format makerHome '([^']*)';$/m", $site, $format) !== 1) {
+            $this->fail('The site file has no log format.');
+        }
+        foreach (['$request_uri', '$args', '$query_string', '$request '] as $withQuery) {
+            $this->assertStringNotContainsString($withQuery, $format[1]);
+        }
+        $this->assertStringNotContainsString('listen 80 ssl', $site);
+    }
+
+    public function test_the_entrypoint_runs_and_the_update_record_is_kept_out_of_git(): void
+    {
+        $this->assertTrue(is_executable(self::root().'/production/phpEntrypoint.sh'));
+        $ignored = (string) file_get_contents(self::root().'/production/.gitignore');
+        $this->assertContains('/'.basename(UpdateCommand::HISTORY_FILE), explode("\n", $ignored));
+        $this->assertSame('production', dirname(UpdateCommand::HISTORY_FILE));
+    }
+
+    /**
+     * The checkout's root.
+     */
+    private static function root(): string
+    {
+        return dirname(__DIR__, 4);
+    }
+
+    /**
+     * One template of the environment's text.
+     *
+     * @param  string  $block  Its block: server, frontend, database, web or tunnel.
+     */
+    private static function template(string $block): string
+    {
+        return (string) file_get_contents(self::root().'/production/environment/'.$block.'.env.template');
+    }
+
+    /**
+     * The variables one template names, in order of name.
+     *
+     * @param  string  $block  Its block.
+     * @return list<string>
+     */
+    private static function templateNames(string $block): array
+    {
+        return self::sorted(array_keys(self::assignments(self::template($block))));
+    }
+
+    /**
+     * Each `NAME=value` line of an environment file, comments left out.
+     *
+     * @param  string  $text  The file.
+     * @return array<string, string>
+     */
+    private static function assignments(string $text): array
+    {
+        preg_match_all('/^([A-Z][A-Z0-9_]*)=(.*)$/m', $text, $lines, PREG_SET_ORDER);
+        $assigned = [];
+        foreach ($lines as $line) {
+            $assigned[$line[1]] = $line[2];
+        }
+
+        return $assigned;
+    }
+
+    /**
+     * The variables a block of the development file names, in order of name.
+     *
+     * @param  string  $block  The block's lines.
+     * @return list<string>
+     */
+    private static function names(string $block): array
+    {
+        preg_match_all('/^\s+(MH_[A-Z0-9_]+):/m', $block, $found);
+
+        return self::sorted($found[1]);
+    }
+
+    /**
+     * A list of names in order.
+     *
+     * @param  list<string>  $names  The names.
+     * @return list<string>
+     */
+    private static function sorted(array $names): array
+    {
+        sort($names);
+
+        return $names;
+    }
+
+    /**
+     * Each service of a compose file, with its lines: from its name to the next service or the end of
+     * the services.
+     *
+     * @param  string  $compose  The file.
+     * @return array<string, string>
+     */
+    private static function services(string $compose): array
+    {
+        preg_match_all('/^    (mh-[a-z-]+):\n((?:(?:        .*)?\n)+)/m', $compose, $found, PREG_SET_ORDER);
+        $services = [];
+        foreach ($found as $service) {
+            $services[$service[1]] = $service[2];
+        }
+
+        return $services;
+    }
+}

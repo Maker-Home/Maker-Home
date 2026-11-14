@@ -19,9 +19,18 @@ use Symfony\Component\HttpFoundation\Response;
  * Step two of an operation (docs/design.md SEC-54): the caller's address, now that the caller is known,
  * so that an address stated by a frontend's key can be believed. Asked of the one caller-address
  * function; the facts replace the connection's on the request and in Laravel's Context.
+ *
+ * The same key's word is taken for one more fact (LOG-2): the id the frontend gave its own request, sent
+ * in `MH-Request-Id`, is kept in the Context as a log field beside the server's own id, so one click is
+ * followed from the frontend's log into the server's. It is believed only where the stated address is,
+ * from a frontend's key, only in the shape of an id, and it replaces nothing: the server's id is still
+ * the one every log line, job, hook and audit entry carries.
  */
 final readonly class ResolveCallerAddress
 {
+    /** The shape of a request id a frontend may state: the shape of the server's own ids. */
+    private const string REQUEST_ID_PATTERN = '/^[A-Za-z0-9]{22,64}$/';
+
     /**
      * @param  CallerAddress  $addresses  The caller-address function.
      * @param  Context  $context  Laravel's Context.
@@ -47,6 +56,10 @@ final readonly class ResolveCallerAddress
         $this->context->add(LogContextKey::StatedAddress->value, $facts->statedAddress);
         $this->context->add(LogContextKey::AddressVouchedBy->value, $facts->vouchedBy->value);
         $this->context->add(LogContextKey::VouchingIntegrationKeyId->value, $facts->vouchingIntegrationKeyId?->value);
+        $stated = $request->headers->get(TraceRequest::HEADER);
+        if ($facts->vouchingIntegrationKeyId !== null && is_string($stated) && preg_match(self::REQUEST_ID_PATTERN, $stated) === 1) {
+            $this->context->add(LogContextKey::FrontendRequestId->value, $stated);
+        }
 
         return $next($request);
     }

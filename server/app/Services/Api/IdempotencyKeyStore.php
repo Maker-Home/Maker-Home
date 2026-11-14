@@ -69,7 +69,7 @@ final readonly class IdempotencyKeyStore
             (string) $row->request_fingerprint,
             (int) $row->status,
             $row->content_type === null ? null : (string) $row->content_type,
-            $this->keyring->decrypt($this->purpose(), (string) $row->body),
+            $this->keyring->decrypt(self::purpose(), (string) $row->body),
         );
     }
 
@@ -90,7 +90,7 @@ final readonly class IdempotencyKeyStore
             'request_fingerprint' => $claim->requestFingerprint,
             'status' => $response->getStatusCode(),
             'content_type' => $contentType,
-            'body' => $this->keyring->encrypt($this->purpose(), (string) $response->getContent()),
+            'body' => $this->keyring->encrypt(self::purpose(), (string) $response->getContent()),
             'created_at' => $this->clock->now()->format('Y-m-d H:i:s.uP'),
         ];
         $this->working->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->upsert(
@@ -113,7 +113,7 @@ final readonly class IdempotencyKeyStore
     /**
      * The key purpose of kept answers.
      */
-    private function purpose(): KeyPurpose
+    public static function purpose(): KeyPurpose
     {
         return new KeyPurpose(self::PURPOSE_NAME, 1);
     }

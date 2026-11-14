@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\SignInAddresses;
-use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
+use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\People\PersonMerge;
@@ -28,7 +27,7 @@ use Illuminate\Database\ConnectionInterface;
  * written as a sign-in address change of the kept person holding the released address, where no later
  * edit of a contact point reaches it, so that address can be told. Then each holder moves its
  * references, the merged person names the one kept, and `person.merged` is announced naming that
- * change, if there was one.
+ * change, if there was one, and the kept record's fields the merge filled ({@see PeopleAnnouncements}).
  */
 final readonly class PersonMergeService implements PersonMerger
 {
@@ -36,13 +35,13 @@ final readonly class PersonMergeService implements PersonMerger
      * @param  ConnectionInterface  $database  The merge's transaction.
      * @param  PersonReferenceHolders  $holders  Every part's references to people.
      * @param  SignInAddresses  $signIns  Each person's sign-in address.
-     * @param  HookAnnouncer  $hooks  Announces the merge.
+     * @param  PeopleAnnouncements  $hooks  Announces the merge.
      */
     public function __construct(
         private ConnectionInterface $database,
         private PersonReferenceHolders $holders,
         private SignInAddresses $signIns,
-        private HookAnnouncer $hooks,
+        private PeopleAnnouncements $hooks,
     ) {}
 
     /**
@@ -101,16 +100,16 @@ final readonly class PersonMergeService implements PersonMerger
                 [$lost, $chosen] = $keepSignInOf->id === $kept->id ? [$mergedSignIn, $keptSignIn] : [$keptSignIn, $mergedSignIn];
                 $released = $this->signIns->releaseForMerge($lost, $chosen, $kept);
             }
+            $keptBefore = $kept->getAttributes();
+            $pointsMove = ContactPoint::query()->where('person_id', $merged->id)->exists();
             foreach ($this->holders->all() as $holder) {
                 $holder->moveReferences($merge);
             }
             $merged->merged_into_person_id = $kept->id;
             $merged->save();
-            $this->hooks->announce(HookName::PersonMerged, [
-                'personId' => $kept->publicId()->value,
-                'mergedPersonId' => $merged->publicId()->value,
-                'signInAddressChangeId' => $released?->publicId()->value,
-            ]);
+            $kept->refresh();
+            $filled = PeopleAnnouncements::changedFields($keptBefore, $kept->getAttributes());
+            $this->hooks->merged($kept, $merged, $pointsMove ? [...$filled, 'contactPoints'] : $filled, $released);
 
             return $kept;
         });

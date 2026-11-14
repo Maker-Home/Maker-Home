@@ -16,7 +16,7 @@ use App\Support\SettingDeclaration;
 /**
  * The permission function for the settings and system parts' tests: the test says which permissions a
  * person holds and which settings they reach.
- * Anything not said is refused, and no field of a person is shown.
+ * Anything not said is refused, and no field of a person is shown unless the test says which.
  */
 final class SystemPermissions implements PermissionAnswer
 {
@@ -29,6 +29,9 @@ final class SystemPermissions implements PermissionAnswer
     /** @var list<array{Permission, string}> Each record question asked: the permission and the record. */
     public array $asked = [];
 
+    /** @var array<string, list<VisibilityClass>> A caller's and a person's ids, as `<caller>:<person>`, to the classes shown. */
+    private array $seen = [];
+
     /**
      * Give a person a permission.
      *
@@ -38,6 +41,18 @@ final class SystemPermissions implements PermissionAnswer
     public function hold(PublicId $personId, Permission $permission): void
     {
         $this->held[$personId->value][] = $permission;
+    }
+
+    /**
+     * Let a caller see some classes of one person's fields.
+     *
+     * @param  PublicId  $callerId  The caller's person.
+     * @param  PublicId  $personId  Whose fields.
+     * @param  VisibilityClass  ...$classes  The classes.
+     */
+    public function see(PublicId $callerId, PublicId $personId, VisibilityClass ...$classes): void
+    {
+        $this->seen[$callerId->value.':'.$personId->value] = array_values($classes);
     }
 
     /**
@@ -118,7 +133,7 @@ final class SystemPermissions implements PermissionAnswer
     }
 
     /**
-     * No field of a person is shown.
+     * The classes the test let the caller see of the person's fields; none unless it said.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  Whose fields.
@@ -127,6 +142,6 @@ final class SystemPermissions implements PermissionAnswer
     #[\Override]
     public function visibleClasses(Caller $caller, PublicId $personId): array
     {
-        return [];
+        return $this->seen[($caller->personId->value ?? '').':'.$personId->value] ?? [];
     }
 }

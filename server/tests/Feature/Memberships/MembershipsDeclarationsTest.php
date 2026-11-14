@@ -33,6 +33,7 @@ final class MembershipsDeclarationsTest extends TestCase
             'listMemberships' => ['listMemberships'],
             'assignMembership' => ['assignMembership'],
             'readMembership' => ['readMembership'],
+            'endMembership' => ['endMembership'],
             'listPersonMemberships' => ['listPersonMemberships'],
         ];
     }

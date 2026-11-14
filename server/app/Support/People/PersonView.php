@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\People;
 
+use App\Enums\Memberships\Standing;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
 use App\Support\PublicId;
@@ -11,8 +12,8 @@ use App\Support\PublicId;
 /**
  * Everything an answer says about one person (docs/design.md MEM-1, MEM-13, SEC-10), read together when
  * asked and never stored: the record, the ways to reach them, their guardians with the ways to reach
- * each, the children they are a guardian of, how they sign in, their household and the suspension that holds. The people named
- * in it are only those whose name the caller may see.
+ * each, the children they are a guardian of, how they sign in, their household, the suspension that
+ * holds and where they stand now. The people named in it are only those whose name the caller may see.
  */
 final readonly class PersonView
 {
@@ -24,11 +25,13 @@ final readonly class PersonView
      * @param  list<GuardianView>  $guardians  Their guardians whom the caller may name.
      * @param  list<Person>  $guardianOf  The children they are a guardian of whom the caller may name.
      * @param  bool  $inChargeElsewhere  Whether the import source is in charge of their contact details.
+     * @param  ?\DateTimeImmutable  $importedAt  When the import source last brought them; null while none is in charge, or none has.
      * @param  ?string  $signInAddress  The address they sign in with; null with no sign-in.
      * @param  bool  $secondFactorSetUp  Whether they have a second factor set up.
      * @param  ?PublicId  $householdId  The household they are in.
      * @param  ?Suspension  $suspension  The suspension that holds now.
      * @param  ?PublicId  $suspendedById  Who made that suspension.
+     * @param  ?Standing  $standing  Where they stand now; null where no membership covers them.
      */
     public function __construct(
         public Person $person,
@@ -38,10 +41,12 @@ final readonly class PersonView
         public array $guardians,
         public array $guardianOf,
         public bool $inChargeElsewhere,
+        public ?\DateTimeImmutable $importedAt,
         public ?string $signInAddress,
         public bool $secondFactorSetUp,
         public ?PublicId $householdId,
         public ?Suspension $suspension,
         public ?PublicId $suspendedById,
+        public ?Standing $standing,
     ) {}
 }

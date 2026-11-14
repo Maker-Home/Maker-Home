@@ -157,6 +157,17 @@ final readonly class ImportRuns
     }
 
     /**
+     * Whether a run of a source is waiting or running: while one is, the source is still at work and is
+     * not switched off (INT-15).
+     *
+     * @param  int  $providerId  The source's row key.
+     */
+    public function underWay(int $providerId): bool
+    {
+        return $this->rows()->where('provider_id', $providerId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists();
+    }
+
+    /**
      * Fail every run of a source that nobody works: one left running, or left waiting past its time limit,
      * while nobody holds the source's run lock, which this connection proves by taking it. A starter that
      * works its run at once holds the lock already and is working no run yet, so it may fail them too.

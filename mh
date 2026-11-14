@@ -21,6 +21,7 @@ use App\Console\Front\Terminal;
 use App\Console\Front\TestCommand;
 use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
+use App\Support\CarbonClock;
 
 $autoloader = __DIR__.'/server/vendor/autoload.php';
 if (! is_file($autoloader)) {
@@ -33,7 +34,8 @@ $environment = getenv();
 $host = new SystemHostFacts($environment);
 $processes = new SystemProcessRunner($environment);
 $terminal = new Terminal(STDOUT, STDERR);
-$workplace = new Workplace($host, $processes, __DIR__);
+// A host that has production's environment file runs production's containers (production/README.md).
+$workplace = new Workplace($host, $processes, __DIR__, is_file(Workplace::PRODUCTION_ENVIRONMENT_FILE));
 $catalogue = new CommandCatalogue($workplace);
 $browserStage = 'App\\Console\\Front\\E2e\\BrowserStage';
 $browserTests = class_exists($browserStage) ? new $browserStage($workplace, $processes, $terminal) : null;
@@ -42,7 +44,7 @@ $front = new Front(
     $catalogue,
     $workplace,
     new Menu(new PromptsPrompter),
-    new UpdateCommand($workplace, $processes, $terminal),
+    new UpdateCommand($workplace, $processes, $terminal, new CarbonClock),
     new TestCommand($workplace, $host, $terminal, $browserTests),
     $host,
     $terminal,

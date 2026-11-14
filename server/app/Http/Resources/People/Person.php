@@ -7,6 +7,7 @@ namespace App\Http\Resources\People;
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
+use App\Enums\Memberships\Standing;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -34,11 +35,13 @@ final readonly class Person implements PersonRecordAnswer
      * @param  list<Guardian>  $guardians  The guardians on record for this person while they are under 18, with each one's contact details (AGE-8, D186).
      * @param  list<PersonSummary>  $guardianOf  The children under 18 this person is a guardian of.
      * @param  bool  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
+     * @param  ?\DateTimeInterface  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
      * @param  ?string  $dateOfBirth  The day of birth.
      * @param  ?string  $signInAddress  The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20).
      * @param  bool  $secondFactorSetUp  Whether the person has a second factor set up.
      * @param  ?PublicId  $householdId  The household the person is in.
      * @param  bool  $suspended  Whether the person is suspended now.
+     * @param  ?Standing  $standing  Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
      * @param  ?Suspension  $suspension  The suspension that holds now.
      * @param  \DateTimeInterface  $createdAt  When the record was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
@@ -54,11 +57,13 @@ final readonly class Person implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Profile)] public array $guardians,
         #[Visibility(VisibilityClass::Profile)] public array $guardianOf,
         #[Visibility(VisibilityClass::Profile)] public bool $inChargeElsewhere,
+        #[Visibility(VisibilityClass::Profile)] public ?\DateTimeInterface $importedAt,
         #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)] public ?string $dateOfBirth,
         #[Visibility(VisibilityClass::SignIn)] #[Format(StringFormat::Email)] public ?string $signInAddress,
         #[Visibility(VisibilityClass::SignIn)] public bool $secondFactorSetUp,
         #[Visibility(VisibilityClass::Account)] public ?PublicId $householdId,
         #[Visibility(VisibilityClass::Account)] public bool $suspended,
+        #[Visibility(VisibilityClass::Account)] public ?Standing $standing,
         #[Visibility(VisibilityClass::Admin)] public ?Suspension $suspension,
         #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Admin)] public \DateTimeInterface $updatedAt,
@@ -84,11 +89,13 @@ final readonly class Person implements PersonRecordAnswer
             array_map(Guardian::of(...), $view->guardians),
             array_map(PersonSummary::of(...), $view->guardianOf),
             $view->inChargeElsewhere,
+            $view->importedAt,
             $person->date_of_birth,
             $view->signInAddress,
             $view->secondFactorSetUp,
             $view->householdId,
             $view->suspension !== null,
+            $view->standing,
             Suspension::of($view->suspension, $view->suspendedById),
             $person->created_at,
             $person->updated_at,

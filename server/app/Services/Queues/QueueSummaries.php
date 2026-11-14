@@ -6,6 +6,7 @@ namespace App\Services\Queues;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
@@ -32,6 +33,10 @@ use Psr\Clock\ClockInterface;
  * the item or a person, once for each item that came since posting was set: the origin is the queue, the
  * item and the moment its fact began, so a run that comes again posts nothing more, and an item that
  * leaves and comes back is new again.
+ *
+ * Each post ends with a link to the queue's page at the frontend (SLK-8): it carries no authority, so
+ * whoever opens it signs in and acts under their own permission. It is the frontend's address, a setting,
+ * and the reference frontend's path to the queue; while no address is set the post carries no link.
  */
 final readonly class QueueSummaries
 {
@@ -41,11 +46,17 @@ final readonly class QueueSummaries
     /** The key of the post of one new item in the catalogue of notifications. */
     public const string NEW_ITEM_KEY = 'queues.newItem';
 
+    /** The path of a queue's page at the frontend, before the queue's key. */
+    public const string QUEUE_PAGE_PATH = '/admin/queues/';
+
+    /** The made-up link a preview and a test send show. */
+    private const string SAMPLE_LINK = 'https://members.example.org/admin/queues/sampleQueue';
+
     /**
      * @param  QueueSettings  $settings  The queues and where each posts.
      * @param  QueueItems  $items  Counts each queue's items.
      * @param  Notifier  $notifier  Sends the posts.
-     * @param  SettingsReader  $readSettings  The organization's time zone.
+     * @param  SettingsReader  $readSettings  The organization's time zone and the frontend's address.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
@@ -71,8 +82,8 @@ final readonly class QueueSummaries
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::DailySummary,
-            defaults: [new Wording(Channel::ChatChannel, null, '{queueName}: {count} waiting.')],
-            samples: ['queueName' => 'Sample queue', 'count' => '3'],
+            defaults: [new Wording(Channel::ChatChannel, null, '{queueName}: {count} waiting. {link}')],
+            samples: ['queueName' => 'Sample queue', 'count' => '3', 'link' => self::SAMPLE_LINK],
         );
     }
 
@@ -91,8 +102,8 @@ final readonly class QueueSummaries
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [new Wording(Channel::ChatChannel, null, '{queueName}: a new item is waiting.')],
-            samples: ['queueName' => 'Sample queue'],
+            defaults: [new Wording(Channel::ChatChannel, null, '{queueName}: a new item is waiting. {link}')],
+            samples: ['queueName' => 'Sample queue', 'link' => self::SAMPLE_LINK],
         );
     }
 
@@ -116,7 +127,7 @@ final readonly class QueueSummaries
                 }
                 $origin = 'queueItem.'.$queue->declaration->key->value.'.'.$fact->kind->value.'.'.$fact->recordId->value.'.'.$since;
                 foreach ($queue->posting->places as $place) {
-                    $this->notifier->send(self::NEW_ITEM_KEY, new NotificationTarget(Recipient::place($place), ['queueName' => $queue->declaration->name]), $origin);
+                    $this->notifier->send(self::NEW_ITEM_KEY, new NotificationTarget(Recipient::place($place), ['queueName' => $queue->declaration->name, 'link' => $this->link($queue->declaration->key)]), $origin);
                     $handed++;
                 }
             }
@@ -143,7 +154,7 @@ final readonly class QueueSummaries
             if ($count === 0) {
                 continue;
             }
-            $parameters = ['queueName' => $queue->declaration->name, 'count' => (string) $count];
+            $parameters = ['queueName' => $queue->declaration->name, 'count' => (string) $count, 'link' => $this->link($queue->declaration->key)];
             foreach ($queue->posting->places as $place) {
                 $this->notifier->send(self::NOTIFICATION_KEY, new NotificationTarget(Recipient::place($place), $parameters), 'queueSummary.'.$queue->declaration->key->value.'.'.$day);
                 $handed++;
@@ -151,6 +162,18 @@ final readonly class QueueSummaries
         }
 
         return $handed;
+    }
+
+    /**
+     * The link to a queue's page at the frontend; empty while the frontend's address is not set.
+     *
+     * @param  QueueKey  $key  The queue.
+     */
+    public function link(QueueKey $key): string
+    {
+        $address = rtrim($this->readSettings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+
+        return $address === '' ? '' : $address.self::QUEUE_PAGE_PATH.$key->value;
     }
 
     /**

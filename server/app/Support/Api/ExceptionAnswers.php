@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\System\HealthStatus;
+use App\Services\System\Health;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +24,10 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * (503), and anything else unexpected is `unexpected` (500), a failure that says nothing of what went
  * wrong. Laravel has already logged an unexpected one, with the request id.
  *
- * Only a request under `/api/` is answered here; a sign-in page keeps Laravel's own pages.
+ * Only a request under `/api/` is answered here; a sign-in page keeps Laravel's own pages. The health
+ * address is the one exception within it (OPS-4): a failure that is not the caller's doing, a database
+ * that does not answer in any step of the layer among them, or maintenance, is answered as the address's
+ * own failing answer, so a monitor reads that the server is failing from the address itself.
  */
 final readonly class ExceptionAnswers
 {
@@ -45,6 +51,13 @@ final readonly class ExceptionAnswers
         }
         if ($exception instanceof RecordGone) {
             return new RefusalResponse(StandardRefusals::notFound());
+        }
+        $failing = ! $exception instanceof HttpExceptionInterface || $exception->getStatusCode() >= 500;
+        if ($failing && $request->is(Health::ADDRESS)) {
+            $answer = new JsonResponse(['status' => HealthStatus::Failing->value]);
+            NoStoreHeaders::apply($answer);
+
+            return $answer;
         }
         if (! $exception instanceof HttpExceptionInterface) {
             return new FailureResponse;

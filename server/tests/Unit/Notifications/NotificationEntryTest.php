@@ -113,7 +113,7 @@ final class NotificationEntryTest extends TestCase
             $catalogue->declare($entry);
         }
 
-        $this->assertCount(14, $catalogue->all());
+        $this->assertCount(16, $catalogue->all());
         $this->assertSame([], array_filter($entries, static fn (NotificationEntry $entry): bool => $entry->canBeTurnedOff));
         $this->assertSame(['security.secondFactorReset', 'security.signInAddressChanged'], array_values(array_map(static fn (NotificationEntry $entry): string => $entry->key, array_filter($catalogue->all(), static fn (NotificationEntry $entry): bool => $entry->everywhere))));
         foreach ($entries as $entry) {

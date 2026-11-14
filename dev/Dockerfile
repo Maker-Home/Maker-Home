@@ -11,7 +11,7 @@
 # PHP runs on php.ini-production with phpIni.ini on top: no call's arguments in a trace, errors logged
 # and never shown, and no version in an answer's headers (LOG-3).
 # Trips a newcomer: this stage has no Composer and no debugger. vendor/ is installed by the server
-# container's entrypoint in development and by mh update in production.
+# container's entrypoint in development and, in production, by the composer stage's tool service.
 FROM php:8.5.12-fpm-trixie AS base
 
 RUN apt-get update \
@@ -32,6 +32,22 @@ COPY phpFpm.conf /usr/local/etc/php-fpm.d/zz-makerhome.conf
 RUN mkdir -p /etc/makerhome && echo 'MakerHome PHP image' > /etc/makerhome/serverContainer
 
 CMD ["php-fpm"]
+
+# ---------------- composer ----------------
+# The base stage plus Composer and unzip, and nothing else: the image of production's one-shot tool
+# service, mh-composer (production/compose.yml), which installs both vendor/ folders when mh update or
+# the written install asks for it. The services that run never carry Composer, and this stage never
+# carries the debugger.
+# Trips a newcomer: Composer's own scripts boot artisan, so the tool runs with the server's environment;
+# what they write into Laravel's cache is thrown away with the container, and mh update has each running
+# service find its packages again afterwards (artisan package:discover).
+FROM base AS composer
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2.11.2 /usr/bin/composer /usr/local/bin/composer
 
 # ---------------- development ----------------
 # The base stage plus what a developer needs and production never carries: the debugger (Xdebug,

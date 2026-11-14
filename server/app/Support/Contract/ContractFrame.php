@@ -64,6 +64,10 @@ field or changing what one means is a new version (API-2). So a client ignores a
 an enum value it does not know. Names are lowerCamelCase. A primary id travels in the path.
 A GET never changes state.
 
+**How long a version keeps working** (APP-2, API-2). When a new version is announced, the
+version it replaces keeps working, unchanged, for twelve months from the day of that
+announcement. Only then is it switched off.
+
 **Formats.** JSON. Times are UTC in ISO 8601. A day is an ISO 8601 date. Money is an integer
 count of minor units with an ISO 4217 currency code. Durations are seconds (API-6).
 
@@ -115,7 +119,14 @@ an `Idempotency-Key` header and answers a repeat with the first result (API-4).
 
 **Nothing private is stored along the way.** Every answer to a signed-in caller or a key
 carries `Cache-Control: no-store` (SEC-62). Every answer carries `MH-Request-Id`, the id that
-ties the request to its log lines and audit entries (LOG-2).
+ties the request to its log lines and audit entries (LOG-2). A frontend may send the id of its
+own request in the same header: from a frontend's key, and in the shape of an id, the server
+keeps it in its log beside its own, so one click can be followed through both logs.
+
+**Origins** (SEC-49). The origin rule is a courtesy to browsers and stops no request. Any
+origin may read the answer of a public operation, which carries `Access-Control-Allow-Origin: *`
+(EVT-16). The answer of an operation that takes a credential carries no such header, so no
+page of another site can read it (API-16).
 
 TEXT;
 
@@ -198,7 +209,7 @@ TEXT;
             ],
         ],
         'requestId' => [
-            'description' => 'The id that ties this request to every log line, provider call, hook, job and audit entry it led to (LOG-2).',
+            'description' => 'The id that ties this request to every log line, provider call, hook, job and audit entry it led to (LOG-2). A frontend may send its own request\'s id in this header; from a frontend\'s key it is kept in the log beside the server\'s.',
             'schema' => [
                 '$ref' => '#/components/schemas/id',
             ],

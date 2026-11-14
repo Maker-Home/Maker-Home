@@ -91,11 +91,15 @@ final class FrontendLintTest extends TestCase
     public function test_before_the_frontend_is_an_app_only_the_server_is_checked(): void
     {
         unlink($this->frontend.'/composer.json');
-        Process::fake();
+        Process::fake([
+            '*composer*audit*' => Process::result(output: '{"advisories":[],"abandoned":[]}'),
+            '*npm*audit*' => Process::result(output: '{"vulnerabilities":{}}'),
+            '*' => Process::result(),
+        ]);
 
-        [$exitCode] = $this->runCommand('mh:lint');
+        [$exitCode, $printed] = $this->runCommand('mh:lint');
 
-        $this->assertSame(0, $exitCode);
+        $this->assertSame(0, $exitCode, $printed);
         Process::assertDidntRun(fn (PendingProcess $process): bool => $process->path === $this->frontend);
     }
 

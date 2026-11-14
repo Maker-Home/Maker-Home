@@ -33,6 +33,12 @@ enum LogContextKey: string
     /** The frontend's key that vouched for the stated address, when one did. */
     case VouchingIntegrationKeyId = 'vouchingIntegrationKeyId';
 
+    /**
+     * The id a frontend gave its own request when it made this call, as the frontend's key stated it, so a
+     * click is followed from the frontend's log into the server's (LOG-2).
+     */
+    case FrontendRequestId = 'frontendRequestId';
+
     /** The job being worked. */
     case Job = 'job';
 

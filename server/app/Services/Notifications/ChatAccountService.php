@@ -50,6 +50,17 @@ final readonly class ChatAccountService implements ChatAccounts
     }
 
     /**
+     * How many people have an account tied at one transport: while any has, the transport still has
+     * something to serve and is not switched off (INT-15).
+     *
+     * @param  int  $providerRecordId  The transport's row key.
+     */
+    public function countAt(int $providerRecordId): int
+    {
+        return ChatAccount::query()->where('provider_id', $providerRecordId)->count();
+    }
+
+    /**
      * The person's account at one transport, by the row key of its record.
      *
      * @param  Person  $person  The person.

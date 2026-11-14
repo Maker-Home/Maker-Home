@@ -23,4 +23,15 @@ final readonly class NoContactDetailsCharge implements ContactDetailsCharge
     {
         return false;
     }
+
+    /**
+     * Never, since nothing has been imported.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function lastBroughtAt(Person $person): ?\DateTimeImmutable
+    {
+        return null;
+    }
 }

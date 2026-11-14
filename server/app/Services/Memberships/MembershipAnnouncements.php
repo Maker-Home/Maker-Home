@@ -115,6 +115,20 @@ final readonly class MembershipAnnouncements
     }
 
     /**
+     * Announce the end of a membership, once: the end an admin made, which the job then does not
+     * announce again.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $day  The first day it stood ended, `Y-m-d`.
+     * @param  Person  $holder  The holder.
+     * @return bool Whether it was announced now.
+     */
+    public function announceEnd(Membership $membership, string $day, Person $holder): bool
+    {
+        return $this->announceOnce($membership, HookName::MembershipEnded, $day, self::FOLLOWS_MEMBERSHIP, $holder);
+    }
+
+    /**
      * Announce every change of standing not announced yet, from each membership's starting point to today.
      *
      * @return int How many were announced now.

@@ -9,14 +9,15 @@ use App\Models\People\Person;
 
 /**
  * The import source's charge for a test: it is in charge of the people the test names, by row key, and
- * of nobody else.
+ * of nobody else, and last brought each of them at the moment the test gives.
  */
 final readonly class ChargedPeople implements ContactDetailsCharge
 {
     /**
      * @param  list<int>  $personKeys  The row keys of the people the import source keeps.
+     * @param  ?\DateTimeImmutable  $broughtAt  When it last brought them; null for never.
      */
-    public function __construct(private array $personKeys) {}
+    public function __construct(private array $personKeys, private ?\DateTimeImmutable $broughtAt = null) {}
 
     /**
      * Whether the test named the person.
@@ -27,5 +28,16 @@ final readonly class ChargedPeople implements ContactDetailsCharge
     public function isInChargeElsewhere(Person $person): bool
     {
         return in_array($person->id, $this->personKeys, true);
+    }
+
+    /**
+     * The moment the test gave, for a person the test named.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function lastBroughtAt(Person $person): ?\DateTimeImmutable
+    {
+        return $this->isInChargeElsewhere($person) ? $this->broughtAt : null;
     }
 }

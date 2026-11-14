@@ -4,26 +4,54 @@ declare(strict_types=1);
 
 namespace App\Services\System;
 
+use App\Contracts\SettingsReader;
 use App\Enums\System\HealthStatus;
+use App\Services\JobQueue\JobQueueItems;
+use App\Services\Scheduling\SchedulerRuns;
+use App\Support\Api\ExceptionAnswers;
+use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 /**
- * Whether the server can do its work, for the health address (docs/design.md OPS-4): the database
- * answers a statement. What failed is not said: the address is public, and the log has the reason.
+ * Whether the server can do its work, for the health address (docs/design.md OPS-4, OPS-10): its database
+ * answers, its scheduler is ticking, and work waiting on the job queue is being taken by a worker.
  *
- * Not yet true of a database that is down: the API layer's steps before the operation (the blocked
- * address, the settings, the rate limit's store and the transaction) need the database, so such a
- * request fails before it reaches here and is answered as an unexpected failure. Whether the health
- * address is answered without those steps, or the failing answer is taken out of the contract, is the
- * project lead's to decide; until then this answers failing only for a database that fails between
- * those steps and this statement.
+ * Every watch the system keeps runs inside the scheduler, so a stopped scheduler is seen only from
+ * outside: the health address says failing once the scheduler has started no run for longer than a
+ * setting allows (a job runs every minute), and once a job has been due on the queue for longer than
+ * another setting allows with no worker taking it. A queue with nothing waiting says nothing of the
+ * workers, since an idle worker leaves no trace and none is needed. A scheduler that has never run, on a
+ * fresh install or a stage that runs none, says nothing either: what is watched is one that has stopped.
+ *
+ * What failed is not said in the answer: the address is public. The log says it, at warning, each time it
+ * is asked. A database that does not answer fails the request before it reaches here, in the API layer's
+ * own steps; that request is answered failing where the layer's failures are answered
+ * ({@see ExceptionAnswers}), so the address says failing itself either way.
  */
 final readonly class Health
 {
+    /** The health address, as a request's path is matched before the API layer has found its route. */
+    public const string ADDRESS = 'api/v1/health';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The database.
+     * @param  SettingsReader  $settings  How long the scheduler may be quiet and a job may wait.
+     * @param  SchedulerRuns  $runs  When the scheduler last started a run.
+     * @param  JobQueueItems  $queue  Since when a job has waited.
+     * @param  ClockInterface  $clock  The time now.
+     * @param  LoggerInterface  $log  Where what failed is said.
      */
-    public function __construct(private ConnectionResolverInterface $connections) {}
+    public function __construct(
+        private ConnectionResolverInterface $connections,
+        private SettingsReader $settings,
+        private SchedulerRuns $runs,
+        private JobQueueItems $queue,
+        private ClockInterface $clock,
+        private LoggerInterface $log,
+    ) {}
 
     /**
      * The server's health now.
@@ -32,10 +60,38 @@ final readonly class Health
     {
         try {
             $this->connections->connection()->select('SELECT 1');
+            $failures = $this->failures(CarbonImmutable::instance($this->clock->now()));
         } catch (\Throwable) {
-            return HealthStatus::Failing;
+            $failures = ['The database does not answer.'];
+        }
+        if ($failures === []) {
+            return HealthStatus::Ok;
+        }
+        $this->log->warning('The health address answers failing', ['reasons' => $failures]);
+
+        return HealthStatus::Failing;
+    }
+
+    /**
+     * What keeps the server from its work, in words for the log; none when nothing does.
+     *
+     * @param  CarbonImmutable  $now  The time now.
+     * @return list<string>
+     */
+    private function failures(CarbonImmutable $now): array
+    {
+        $failures = [];
+        $quiet = $this->settings->integer(SystemSettings::HEALTH_SCHEDULER_QUIET_SECONDS);
+        $ticked = $this->runs->lastStartedAt();
+        if ($ticked !== null && $ticked->lessThan($now->subSeconds($quiet))) {
+            $failures[] = 'The scheduler has started no run since '.$ticked->utc()->toIso8601ZuluString().', past the '.$quiet.' seconds allowed.';
+        }
+        $wait = $this->settings->integer(SystemSettings::HEALTH_WORKER_WAIT_SECONDS);
+        $waiting = $this->queue->oldestWaitingSince();
+        if ($waiting !== null && $waiting->lessThan($now->subSeconds($wait))) {
+            $failures[] = 'A job has been due on the queue since '.$waiting->utc()->toIso8601ZuluString().' and no worker has taken it, past the '.$wait.' seconds allowed.';
         }
 
-        return HealthStatus::Ok;
+        return $failures;
     }
 }

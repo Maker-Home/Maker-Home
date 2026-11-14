@@ -21,6 +21,8 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
 use App\Services\People\GuardianshipService;
 use App\Services\People\HouseholdPathResolver;
 use App\Services\People\HouseholdService;
@@ -39,6 +41,7 @@ use App\Services\People\SuspensionService;
 use App\Services\People\UnavailableSignInAddressConfirmations;
 use App\Services\Queues\Facts\GuardianMissing;
 use App\Support\Api\PathRecords;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\People\PeopleSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
@@ -84,8 +87,8 @@ final class PeopleServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and their checks, resolve the part's path parameters, and register the
-     * part's own holder.
+     * Declare the settings and their checks, resolve the part's path parameters, register the part's own
+     * holder, and name the records whose kept-apart values in the trail are a person's fields.
      */
     public function boot(): void
     {
@@ -102,6 +105,8 @@ final class PeopleServiceProvider extends ServiceProvider
         $paths->register('personId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
         $paths->register('guardianPersonId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
         $paths->register('householdId', fn (): PathRecordResolver => $this->app->make(HouseholdPathResolver::class));
+
+        $this->app->make(PersonFieldRecords::class)->add(Person::class, ContactPoint::class);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PeopleReferenceHolder::class));
 

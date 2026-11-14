@@ -13,9 +13,11 @@ use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ProviderState;
 use App\Enums\Integrations\ProviderWork;
+use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 use Illuminate\Contracts\Container\Container;
@@ -34,6 +36,11 @@ use Illuminate\Contracts\Container\Container;
  * its settings as saved, secrets decrypted, and its own store. Its own test can be run in any state, so an
  * admin can test it before enabling it. A provider's incoming calls are taken in any state but off, since
  * a call about the past is one a provider winding down still answers.
+ *
+ * On a developer's machine a provider that reaches an outside system
+ * ({@see ProviderFolders::reachesOutside()}) does not fit, whatever an admin gave it: it is listed with
+ * the reason, cannot be given a state it is handed in, and is handed to nothing, so no worker there sends
+ * through it (OPS-6). The machine runs on the development providers instead.
  */
 final readonly class ProviderRegistry
 {
@@ -45,6 +52,7 @@ final readonly class ProviderRegistry
      * @param  ProviderStores  $stores  Their own stores.
      * @param  ProviderGuard  $guard  The boundary of every call.
      * @param  Container  $container  Makes a provider of the class its manifest names.
+     * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine.
      */
     public function __construct(
         private ProviderFolders $folders,
@@ -54,6 +62,7 @@ final readonly class ProviderRegistry
         private ProviderStores $stores,
         private ProviderGuard $guard,
         private Container $container,
+        private RuntimeEnvironment $environment,
     ) {}
 
     /**
@@ -64,19 +73,22 @@ final readonly class ProviderRegistry
     public function installed(): array
     {
         $records = $this->records->byName();
+        $development = $this->environment->name === EnvironmentName::Local;
         $installed = [];
         foreach ($this->folders->found() as $found) {
+            $held = $development && $found->unfit === null && ProviderFolders::reachesOutside($found->manifest);
+            $heldReason = $held ? 'It reaches an outside system, and this is a developer\'s machine, which runs on fake providers (OPS-6).' : null;
             $record = $records[$found->manifest->name] ?? null;
             if ($record === null) {
-                $installed[] = new InstalledProvider($found->manifest, $this->ids->forName($found->manifest->name), ProviderState::Off, null, $found->unfit, $found->manifestHash);
+                $installed[] = new InstalledProvider($found->manifest, $this->ids->forName($found->manifest->name), ProviderState::Off, null, $heldReason ?? $found->unfit, $found->manifestHash, false, $held);
 
                 continue;
             }
-            $changed = $found->unfit === null && $record->state->isHanded() && $record->manifest_hash !== $found->manifestHash;
+            $changed = ! $held && $found->unfit === null && $record->state->isHanded() && $record->manifest_hash !== $found->manifestHash;
             $unfit = $changed
                 ? "Its folder is not the one an admin accepted (version {$record->manifest_version} then, {$found->manifest->version} now): give it its state again to accept it."
-                : $found->unfit;
-            $installed[] = new InstalledProvider($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed);
+                : $heldReason ?? $found->unfit;
+            $installed[] = new InstalledProvider($found->manifest, $record->publicId(), $record->state, $record->id, $unfit, $found->manifestHash, $changed, $held);
         }
 
         return $installed;

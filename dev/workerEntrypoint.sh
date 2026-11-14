@@ -7,8 +7,8 @@
 # Depends on: the repository mounted at /srv/makerhome, server/vendor installed, and the jobs and cache
 # tables, since `queue:work` reads the cache to know whether it is paused (dev/waitForServer.sh waits
 # for all three).
-# Production: several workers under unit files, with the same limits; their number is how fast the queue
-# drains.
+# Production: the same command, with the same limits, started by production/phpEntrypoint.sh; more
+# workers drain the queue faster.
 # Arguments given to it are passed on to `queue:work`: mh-webhook-worker gives `--queue=webhookDeliveries`.
 set -euo pipefail
 

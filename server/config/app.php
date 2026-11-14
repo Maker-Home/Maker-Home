@@ -9,6 +9,43 @@
  * the one reader of the value). The keyring block is the master key and the retired ones, read here and
  * nowhere else; Laravel's own key is derived from it (App\Support\Secrets\FrameworkKeys), and
  * key:generate is never used.
+ *
+ * Replacing the master key (docs/design.md SEC-64, SEC-29, OPS-30), one step after another:
+ *
+ * 1. mh config generate-key prints a new key with the next version. Keep a sealed copy of it where the
+ *    sealed copy of the old one is kept, off the premises (OPS-30), before it is used.
+ * 2. In the environment every server process shares (the server, the worker and the scheduler), put the
+ *    new key in MH_ENCRYPTION_KEY and move the old one into MH_ENCRYPTION_KEY_PREVIOUS (comma-separated
+ *    after any already there). Restart every one of those processes, so that none still encrypts under
+ *    the old key. From then on every new value is made under the new key, and every old one still reads.
+ * 3. mh oneoff reencrypt-secrets lists what is still under the old key; with --dry-run=no and
+ *    --for=<the system admin's person id> it encrypts all of it again, in one transaction, through the
+ *    audit path. Every store of values kept under the master key is registered with it: settings, the
+ *    providers' settings and stores, authenticator secrets, webhook signing secrets, the token signing
+ *    pair, the audit trail's kept-apart values and the kept idempotent answers. Run the dry run once more:
+ *    it must list nothing and say that nothing is under a retired key.
+ * 4. Take the old key out of MH_ENCRYPTION_KEY_PREVIOUS and restart every server process again. A
+ *    process that still holds a retired key it no longer needs is harmless; a process that lacks one a
+ *    stored value names fails loudly on reading that value, and nothing falls back.
+ * 5. Keep the sealed copy of the old key until no kept backup was made before step 3, since a backup
+ *    holds the database as it was, values under the old key included (after the setting
+ *    backupKeepCount's worth of nights, or when the destination lists none). Then destroy it. The
+ *    off-server copy of the audit trail holds no kept-apart value and needs no master key.
+ *
+ * What a replacement ends, by design, and nothing brings back: every refresh token and one-time code of
+ * the OAuth server, whose own encryption names no key version (SEC-64), so each client signs its people
+ * in again; the ids derived from the master key that no record keeps (an item of the system faults queue
+ * for a stored log line, a provider not yet recorded); and at step 4, the browser sessions of the
+ * sign-in pages, which Laravel's key protects, and every cursor of a list handed out before step 2. A passkey made after
+ * the replacement carries a handle made under the new key, and every passkey still verifies. Access
+ * tokens are signed by the token pair, not the master key, and go on until they run out.
+ *
+ * Replacing one derived key alone, where only one purpose is in question: raise that purpose's version
+ * in the code that declares it (App\Support\Secrets\KeyPurpose), deploy, and run step 3. The master key
+ * and every other purpose stay as they are, and nothing leaves the environment.
+ *
+ * Replacing the token signing pair is a step of its own (mh signIn make-signing-key --replace). The
+ * backup key is replaced as config/backups.php says.
  */
 
 declare(strict_types=1);

@@ -9,7 +9,7 @@
 # both).
 # Trips a newcomer: it runs as root inside the container, with the container's environment; there is no
 # cron and no environment file.
-# Production: `artisan schedule:run` from the system crontab, every minute.
+# Production: the same `artisan schedule:work`, started by production/phpEntrypoint.sh.
 set -euo pipefail
 
 source /srv/makerhome/dev/waitForServer.sh

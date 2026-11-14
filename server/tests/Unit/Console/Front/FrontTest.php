@@ -12,6 +12,7 @@ use App\Console\Front\TestCommand;
 use App\Console\Front\UpdateCommand;
 use App\Console\Front\Workplace;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Clock\MockClock;
 use Tests\Support\FixedHostFacts;
 use Tests\Support\MemoryTerminal;
 use Tests\Support\RecordingProcessRunner;
@@ -123,7 +124,7 @@ final class FrontTest extends TestCase
             'php -r echo (string) getenv("MH_ENVIRONMENT");',
             'git pull --ff-only',
             'php artisan mh:db:upgrade',
-            'docker compose restart mh-worker',
+            'docker compose restart mh-worker mh-webhook-worker',
         ], $this->processes->commandLines());
         $this->assertStringContainsString('Update complete.', $this->terminal->output());
     }
@@ -166,7 +167,7 @@ final class FrontTest extends TestCase
             $catalogue,
             $workplace,
             new Menu($prompter ?? new ScriptedPrompter([])),
-            new UpdateCommand($workplace, $this->processes, $terminal),
+            new UpdateCommand($workplace, $this->processes, $terminal, new MockClock('2030-06-01 12:00:00', 'UTC')),
             new TestCommand($workplace, $host, $terminal, null),
             $host,
             $terminal,

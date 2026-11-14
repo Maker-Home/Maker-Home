@@ -15,6 +15,7 @@ use App\Support\Refusal;
  * state an admin gave it, and whether it fits the contracts this server has. A provider that does not
  * fit is still listed, so an admin sees why it is refused, and the registry hands it to nobody. So is one
  * whose folder has changed since an admin last accepted it (SEC-25): giving it a state again accepts it.
+ * So is one that reaches an outside system, on a developer's machine (OPS-6): it fits nowhere there.
  */
 final readonly class InstalledProvider
 {
@@ -27,6 +28,8 @@ final readonly class InstalledProvider
      * @param  string  $manifestHash  The SHA-256 of the manifest in its folder now, in hex.
      * @param  bool  $updateWaiting  Whether the only reason it does not fit is that its folder changed
      *                               since an admin accepted it.
+     * @param  bool  $heldOnDevelopment  Whether it does not fit because it reaches an outside system and
+     *                                   this is a developer's machine.
      */
     public function __construct(
         public ProviderManifest $manifest,
@@ -36,6 +39,7 @@ final readonly class InstalledProvider
         public ?string $unfit,
         public string $manifestHash = '',
         public bool $updateWaiting = false,
+        public bool $heldOnDevelopment = false,
     ) {}
 
     /**
@@ -49,12 +53,20 @@ final readonly class InstalledProvider
     /**
      * Whether it fits the contracts it names (INT-12).
      *
-     * @return true|Refusal A refusal with code `interfaceVersionMismatch` that says why not.
+     * @return true|Refusal A refusal with code `interfaceVersionMismatch` that says why not, or
+     *                      `realSystemInDevelopment` for one held back on a developer's machine.
      */
     public function fits(): true|Refusal
     {
         if ($this->unfit === null) {
             return true;
+        }
+        if ($this->heldOnDevelopment) {
+            return new Refusal(
+                RefusalCode::RealSystemInDevelopment,
+                "The provider {$this->manifest->name} reaches an outside system, and this is a developer's machine, which runs on fake providers.",
+                $this->unfit,
+            );
         }
 
         return new Refusal(
@@ -103,6 +115,6 @@ final readonly class InstalledProvider
     {
         $waiting = $this->updateWaiting && ! $accepted;
 
-        return new self($this->manifest, $this->id, $state, $recordId, $this->updateWaiting && ! $waiting ? null : $this->unfit, $this->manifestHash, $waiting);
+        return new self($this->manifest, $this->id, $state, $recordId, $this->updateWaiting && ! $waiting ? null : $this->unfit, $this->manifestHash, $waiting, $this->heldOnDevelopment);
     }
 }

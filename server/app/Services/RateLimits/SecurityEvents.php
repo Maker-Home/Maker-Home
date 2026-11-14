@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\RateLimits;
 
+use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RateLimits\SecurityEventKind;
@@ -26,9 +27,10 @@ use Psr\Clock\ClockInterface;
  * that grows and not a row each. For a limit, the window is the wait the limiter gave, and a row whose
  * window has not ended is a source or target that is over its limit now; for any other kind it is the
  * hour. Rows are purged by age. While the table's migration is pending nothing is counted, so a refusal
- * still leaves as it should.
+ * still leaves as it should. The security events queue reads the rows whose count reached its kind's
+ * number ({@see SecurityAlerts}).
  */
-final readonly class SecurityEvents
+final readonly class SecurityEvents implements RefusedPermissions
 {
     /** PostgreSQL's code for a table that does not exist. */
     private const string UNDEFINED_TABLE = '42P01';
@@ -73,6 +75,52 @@ final readonly class SecurityEvents
         }
         $now = $this->now();
         $this->count($kind, $subject, null, null, $now, $now->startOfHour()->addHour());
+    }
+
+    /**
+     * Count a caller refused an operation by the permission function, within the hour.
+     *
+     * @param  string  $caller  The caller as the log names it.
+     */
+    #[\Override]
+    public function refusedPermission(string $caller): void
+    {
+        $this->countRefusal(SecurityEventKind::PermissionRefused, $caller);
+    }
+
+    /**
+     * The rows of the kinds given last counted since a moment, that reached a count, in the order they
+     * were made.
+     *
+     * @param  array<string, int>  $countAtLeast  The least count, by kind.
+     * @param  \DateTimeInterface  $since  The earliest a row may have been last counted.
+     * @return list<\stdClass> Each row with `id`, `kind`, `subject`, `count`, `first_at` and `last_at`.
+     */
+    public function pastCounts(array $countAtLeast, \DateTimeInterface $since): array
+    {
+        if ($countAtLeast === []) {
+            return [];
+        }
+        try {
+            $rows = $this->store->table(WorkingTable::SecurityEvents)
+                ->select(['id', 'kind', 'subject', 'count', 'first_at', 'last_at'])
+                ->where('last_at', '>', self::stamp(CarbonImmutable::instance($since)->utc()))
+                ->where(static function (Builder $query) use ($countAtLeast): void {
+                    foreach ($countAtLeast as $kind => $least) {
+                        $query->orWhere(static fn (Builder $one): Builder => $one->where('kind', $kind)->where('count', '>=', $least));
+                    }
+                })
+                ->orderBy('id')->get();
+        } catch (QueryException $exception) {
+            if ($exception->getCode() !== self::UNDEFINED_TABLE) {
+                throw $exception;
+            }
+
+            return [];
+        }
+
+        /** @var list<\stdClass> */
+        return array_values($rows->all());
     }
 
     /**

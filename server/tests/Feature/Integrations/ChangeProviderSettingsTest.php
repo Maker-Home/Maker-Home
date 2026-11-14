@@ -43,7 +43,7 @@ final class ChangeProviderSettingsTest extends IntegrationsTestCase
             'signingSecret' => $secret, 'fromName' => 'Front desk', 'endpoint' => 'https://api.example.com/send', 'retries' => 2,
         ]], $as);
 
-        $response->assertStatus(200)->assertJsonPath('settings.0', ['key' => 'signingSecret', 'secret' => true, 'isSet' => true, 'value' => null])
+        $response->assertStatus(200)->assertJsonPath('settings.0', ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null])
             ->assertJsonPath('settings.1.value', 'Front desk')->assertJsonPath('settings.3.value', 2);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertStringNotContainsString($secret, (string) $response->getContent());
@@ -112,7 +112,7 @@ final class ChangeProviderSettingsTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $provider->id);
 
         $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/settings', ['settings' => ['fromName' => null]], $as)
-            ->assertStatus(200)->assertJsonPath('settings.1', ['key' => 'fromName', 'secret' => false, 'isSet' => false, 'value' => null]);
+            ->assertStatus(200)->assertJsonPath('settings.1', ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => false, 'value' => null]);
     }
 
     public function test_a_key_the_manifest_does_not_declare_or_a_value_of_another_type_is_refused_and_nothing_is_stored(): void

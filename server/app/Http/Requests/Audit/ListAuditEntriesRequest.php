@@ -12,7 +12,8 @@ use Carbon\CarbonImmutable;
 
 /**
  * The input of searching the audit trail (docs/design.md AUD-7): a span of time, who acted, the record,
- * the kind of entry, the operation and the request, each optional, and the page.
+ * the kind of entry, the operation, the request and the person the entries are about, each optional,
+ * and the page.
  */
 final class ListAuditEntriesRequest extends ApiRequest
 {
@@ -42,14 +43,28 @@ final class ListAuditEntriesRequest extends ApiRequest
             'kind' => ['sometimes', 'in:'.implode(',', array_map(static fn (AuditEntryKind $kind): string => $kind->value, AuditEntryKind::cases()))],
             'operationId' => ['sometimes', 'string', 'max:80'],
             'requestId' => ['sometimes', 'string', self::ID_PATTERN],
+            'aboutPersonId' => ['sometimes', 'string', self::ID_PATTERN],
             ...$this->pageRules(),
         ];
     }
 
     /**
-     * The entries asked for.
+     * The person the entries asked for are about, as sent.
+     *
+     * @return ?string Null when no person was named.
      */
-    public function filter(): AuditFilter
+    public function aboutPersonId(): ?string
+    {
+        return $this->text('aboutPersonId');
+    }
+
+    /**
+     * The entries asked for.
+     *
+     * @param  list<string>  $mergedPersonIds  The ids of the records merged into the person the entries
+     *                                         are about, whose entries are theirs too (MEM-14, R73).
+     */
+    public function filter(array $mergedPersonIds = []): AuditFilter
     {
         $kind = $this->text('kind');
 
@@ -63,6 +78,8 @@ final class ListAuditEntriesRequest extends ApiRequest
             kind: $kind === null ? null : AuditEntryKind::from($kind),
             operationId: $this->text('operationId'),
             requestId: $this->text('requestId'),
+            aboutPersonId: $this->aboutPersonId(),
+            mergedPersonIds: $mergedPersonIds,
         );
     }
 

@@ -132,7 +132,7 @@ abstract class HooksTestCase extends ApiTestCase
 
     /**
      * Subscribe an address through the operation, as a person who may manage subscriptions and reaches
-     * the subscription made.
+     * the subscription made, and work the jobs its announcement left.
      *
      * @param  PublicId  $adminId  The person, who holds the permission to manage subscriptions.
      * @param  array<string, string>  $as  Their header.
@@ -154,6 +154,8 @@ abstract class HooksTestCase extends ApiTestCase
         ], $as)->assertStatus(201);
         $id = (string) $response->json('webhookSubscription.id');
         $this->permissions->reach($adminId, $id);
+        // Making it is announced; its jobs are worked now, so the test's own hooks are the only work waiting.
+        $this->workAll();
 
         return [$id, (string) $response->json('signingSecret')];
     }

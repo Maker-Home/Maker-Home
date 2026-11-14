@@ -35,10 +35,10 @@ final class ListProvidersTest extends IntegrationsTestCase
         $this->assertSame(['messageTransport', '1', 'inUse', ['carriesEmail'], 'A key that can only send.', [], 0],
             [$mine['capability'], $mine['interfaceVersion'], $mine['state'], $mine['abilities'], $mine['leastAuthority'], $mine['listensTo'], $mine['recentFaultCount']]);
         $this->assertSame([
-            ['key' => 'signingSecret', 'secret' => true, 'isSet' => true, 'value' => null],
-            ['key' => 'fromName', 'secret' => false, 'isSet' => true, 'value' => 'The front desk'],
-            ['key' => 'endpoint', 'secret' => false, 'isSet' => false, 'value' => null],
-            ['key' => 'retries', 'secret' => false, 'isSet' => false, 'value' => null],
+            ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null],
+            ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => true, 'value' => 'The front desk'],
+            ['key' => 'endpoint', 'type' => 'address', 'description' => 'Where it sends.', 'secret' => false, 'isSet' => false, 'value' => null],
+            ['key' => 'retries', 'type' => 'integer', 'description' => 'How often it tries.', 'secret' => false, 'isSet' => false, 'value' => null],
         ], $mine['settings']);
         $this->assertStringEndsWith('/api/v1/providers/'.$mine['id'].'/incomingWebhooks', (string) $mine['incomingWebhookAddress']);
         $tiny = $items->firstWhere('name', 'TinyEcho');

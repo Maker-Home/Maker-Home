@@ -6,6 +6,8 @@ namespace App\Contracts\Memberships;
 
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
+use App\Models\Memberships\Plan;
+use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\Memberships\PersonStanding;
 
@@ -51,4 +53,14 @@ interface MembershipStandings
      * @param  Person  $person  The person.
      */
     public function personNow(Person $person): PersonStanding;
+
+    /**
+     * The plan a household's account is on now (MEM-2, D187): the plan of the membership that covers
+     * the household and stands best now, the newest among equals. A membership that has ended covers it
+     * no longer.
+     *
+     * @param  Household  $household  The household.
+     * @return ?Plan The plan; null where no membership covers the household now.
+     */
+    public function householdPlanNow(Household $household): ?Plan;
 }

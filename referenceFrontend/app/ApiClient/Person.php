@@ -19,7 +19,9 @@ final readonly class Person
      * @param  list<Guardian>|null  $guardians  The guardians on record for this person while they are under 18, each with their contact details (AGE-8, D186).
      * @param  list<PersonSummary>|null  $guardianOf  The children under 18 this person is a guardian of.
      * @param  bool|null  $inChargeElsewhere  True while the import source is in charge of this person's contact details, which are then read-only here (MIG-25).
+     * @param  \DateTimeImmutable|null  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
      * @param  string|null  $signInAddress  The email address the person signs in with. It is theirs alone. Null where the person has no sign-in (MEM-20).
+     * @param  Standing|string|null  $standing  Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
      */
     public function __construct(
         public string $id,
@@ -32,11 +34,13 @@ final readonly class Person
         public ?array $guardians,
         public ?array $guardianOf,
         public ?bool $inChargeElsewhere,
+        public ?\DateTimeImmutable $importedAt,
         public ?string $dateOfBirth,
         public ?string $signInAddress,
         public ?bool $secondFactorSetUp,
         public ?string $householdId,
         public ?bool $suspended,
+        public Standing|string|null $standing,
         public ?Suspension $suspension,
         public ?\DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $updatedAt,
@@ -62,11 +66,13 @@ final readonly class Person
             guardians: ($data['guardians'] ?? null) === null ? null : array_map(static fn (mixed $item): Guardian => Guardian::fromArray(Decode::asObject($item)), Decode::asList($data['guardians'] ?? null)),
             guardianOf: ($data['guardianOf'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonSummary => PersonSummary::fromArray(Decode::asObject($item)), Decode::asList($data['guardianOf'] ?? null)),
             inChargeElsewhere: ($data['inChargeElsewhere'] ?? null) === null ? null : Decode::asBool($data['inChargeElsewhere'] ?? null),
+            importedAt: ($data['importedAt'] ?? null) === null ? null : Decode::asMoment($data['importedAt'] ?? null),
             dateOfBirth: ($data['dateOfBirth'] ?? null) === null ? null : Decode::asString($data['dateOfBirth'] ?? null),
             signInAddress: ($data['signInAddress'] ?? null) === null ? null : Decode::asString($data['signInAddress'] ?? null),
             secondFactorSetUp: ($data['secondFactorSetUp'] ?? null) === null ? null : Decode::asBool($data['secondFactorSetUp'] ?? null),
             householdId: ($data['householdId'] ?? null) === null ? null : Decode::asString($data['householdId'] ?? null),
             suspended: ($data['suspended'] ?? null) === null ? null : Decode::asBool($data['suspended'] ?? null),
+            standing: ($data['standing'] ?? null) === null ? null : Decode::caseOrValue(Standing::class, Decode::asString($data['standing'] ?? null)),
             suspension: ($data['suspension'] ?? null) === null ? null : Suspension::fromArray(Decode::asObject($data['suspension'] ?? null)),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             updatedAt: ($data['updatedAt'] ?? null) === null ? null : Decode::asMoment($data['updatedAt'] ?? null),
@@ -91,11 +97,13 @@ final readonly class Person
         $fields['guardians'] = $this->guardians === null ? null : array_map(static fn (Guardian $item): array => $item->toArray(), $this->guardians);
         $fields['guardianOf'] = $this->guardianOf === null ? null : array_map(static fn (PersonSummary $item): array => $item->toArray(), $this->guardianOf);
         $fields['inChargeElsewhere'] = $this->inChargeElsewhere;
+        $fields['importedAt'] = $this->importedAt === null ? null : Decode::moment($this->importedAt);
         $fields['dateOfBirth'] = $this->dateOfBirth;
         $fields['signInAddress'] = $this->signInAddress;
         $fields['secondFactorSetUp'] = $this->secondFactorSetUp;
         $fields['householdId'] = $this->householdId;
         $fields['suspended'] = $this->suspended;
+        $fields['standing'] = $this->standing === null ? null : ($this->standing instanceof Standing ? $this->standing->value : $this->standing);
         $fields['suspension'] = $this->suspension === null ? null : $this->suspension->toArray();
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);

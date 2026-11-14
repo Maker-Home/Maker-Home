@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Hooks;
 
+use App\Contracts\HookAnnouncer;
 use App\Contracts\RandomSource;
 use App\Enums\Catalogue\HookName;
 use App\Models\Hooks\WebhookSubscription;
@@ -30,23 +31,35 @@ use Psr\Clock\ClockInterface;
  * subscription that holds is found, listed or changed: one that was removed is history, read in the audit
  * trail and its delivery log. Whether a caller may mark a subscription as carrying personal data, and
  * whether its address may be called, are asked before these are; they only write.
+ *
+ * Making a subscription, and each change that changes something, is announced as
+ * `webhookSubscription.changed` in the same transaction (D127, INT-8): the subscription's id, whether it
+ * was just made, whether it carries personal data now, and whether personal data now goes to an address
+ * it did not go to before, which is when the board is told. That is a new subscription that carries it,
+ * a new address for one that carries it, and one that starts to carry it. The fields that changed are
+ * named as the API names them.
  */
 final readonly class WebhookSubscriptions
 {
     /** The bytes of a signing secret. */
     private const int SECRET_BYTES = 32;
 
+    /** The API's name of each column a change can change, as a hook names the fields that changed. */
+    private const array CHANGED_FIELDS = ['address' => 'address', 'hooks' => 'hooks', 'carries_personal_data' => 'carriesPersonalData'];
+
     /**
      * @param  Keyring  $keyring  Encrypts and decrypts each signing secret.
      * @param  RandomSource  $random  Makes each signing secret.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
+     * @param  HookAnnouncer  $hooks  Announces a subscription made or changed.
      */
     public function __construct(
         private Keyring $keyring,
         private RandomSource $random,
         private ClockInterface $clock,
         private CursorPager $pager,
+        private HookAnnouncer $hooks,
     ) {}
 
     /**
@@ -75,6 +88,7 @@ final readonly class WebhookSubscriptions
             'removed_at' => null,
         ]);
         $subscription->save();
+        $this->announce($subscription, true, $carriesPersonalData, []);
 
         return new AddedSubscription($subscription, $secret);
     }
@@ -92,6 +106,7 @@ final readonly class WebhookSubscriptions
     public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks, ?bool $carriesPersonalData): ChangedSubscription
     {
         $secret = null;
+        $carriedBefore = $subscription->carries_personal_data;
         if ($address !== null && $address !== $subscription->address) {
             $subscription->address = $address;
             $secret = bin2hex($this->random->bytes(self::SECRET_BYTES));
@@ -104,7 +119,9 @@ final readonly class WebhookSubscriptions
             $subscription->carries_personal_data = $carriesPersonalData;
         }
         if ($subscription->isDirty()) {
+            $changed = array_values(array_intersect_key(self::CHANGED_FIELDS, $subscription->getDirty()));
             $subscription->save();
+            $this->announce($subscription, false, $subscription->carries_personal_data && (! $carriedBefore || $secret !== null), $changed);
         }
 
         return new ChangedSubscription($subscription, $secret);
@@ -224,6 +241,24 @@ final readonly class WebhookSubscriptions
         $subscription->save();
 
         return true;
+    }
+
+    /**
+     * Announce a subscription made or changed.
+     *
+     * @param  WebhookSubscription  $subscription  The subscription, saved.
+     * @param  bool  $added  Whether it was just made.
+     * @param  bool  $personalDataToNewAddress  Whether personal data now goes to an address it did not go to before.
+     * @param  list<string>  $changedFields  The API's names of the fields that changed.
+     */
+    private function announce(WebhookSubscription $subscription, bool $added, bool $personalDataToNewAddress, array $changedFields): void
+    {
+        $this->hooks->announce(HookName::WebhookSubscriptionChanged, [
+            'webhookSubscriptionId' => $subscription->public_id,
+            'added' => $added,
+            'carriesPersonalData' => $subscription->carries_personal_data,
+            'personalDataToNewAddress' => $personalDataToNewAddress,
+        ], $changedFields);
     }
 
     /**

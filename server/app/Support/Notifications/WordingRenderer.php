@@ -15,7 +15,8 @@ use App\Enums\Notifications\Channel;
  * with every character that means something in HTML escaped, the wording an admin wrote as well as
  * each parameter's value, and line breaks kept. A subject is one line: line breaks in it are spaces. A
  * parameter the wording names and the values do not hold is left as written, which changing the
- * wording refuses first.
+ * wording refuses first. A text never ends in white space, so a parameter that is empty at the end of a
+ * wording, such as a link not given, leaves nothing behind.
  */
 final readonly class WordingRenderer
 {
@@ -28,7 +29,7 @@ final readonly class WordingRenderer
     public function render(Wording $wording, #[\SensitiveParameter] array $values): RenderedMessage
     {
         $subject = $wording->subject === null ? null : trim((string) preg_replace('/\s*[\r\n]+\s*/', ' ', $this->fill($wording->subject, $values)));
-        $text = $this->fill($wording->body, $values);
+        $text = rtrim($this->fill($wording->body, $values));
 
         return match ($wording->channel) {
             Channel::Email => new RenderedMessage($subject, $text, nl2br(htmlspecialchars($text, ENT_QUOTES | ENT_HTML5 | ENT_SUBSTITUTE, 'UTF-8'), false)),

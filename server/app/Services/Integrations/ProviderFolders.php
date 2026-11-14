@@ -46,12 +46,23 @@ final class ProviderFolders
         MailManager::class,
     ];
 
+    /**
+     * The services through which a provider reaches an outside system: the only ways out it may be given,
+     * so a provider whose manifest names none of them reaches nothing beyond this machine.
+     */
+    public const array OUTSIDE_SERVICES = [
+        OutboundHttp::class,
+        Factory::class,
+        MailManager::class,
+    ];
+
     /** @var ?list<FoundProvider> The folders, once read. */
     private ?array $found = null;
 
     /**
-     * @param  list<string>  $roots  The folders that hold provider folders: `server/providers`, and in a
-     *                               test the test's own.
+     * @param  list<string>  $roots  The folders that hold provider folders: `server/providers`, on a
+     *                               developer's machine the development providers' folder after it, and
+     *                               in a test the test's own.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -99,6 +110,17 @@ final class ProviderFolders
     public function readAgain(): void
     {
         $this->found = null;
+    }
+
+    /**
+     * Whether a provider reaches an outside system: its manifest names a service of
+     * {@see OUTSIDE_SERVICES}.
+     *
+     * @param  ProviderManifest  $manifest  Its manifest.
+     */
+    public static function reachesOutside(ProviderManifest $manifest): bool
+    {
+        return array_intersect($manifest->services, self::OUTSIDE_SERVICES) !== [];
     }
 
     /**

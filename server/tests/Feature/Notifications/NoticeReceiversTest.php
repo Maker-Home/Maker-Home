@@ -18,6 +18,7 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\NotificationWordings;
+use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\Notifications\NotificationCatalogue;
@@ -36,7 +37,8 @@ use Illuminate\Support\Facades\DB;
  * person's security notice reaches their sign-in address as well as the address their messages go to,
  * which a session can change unconfirmed, and a changed message address is told there; a notice about a
  * key reaches its maker, never whoever caused the hook; a merge tells both sign-in addresses whichever is
- * kept; the board's role is told of a new system admin and of a key that reads personal data; and a post
+ * kept; the board's role is told of a new system admin, a key that reads personal data, a provider's
+ * settings changed and personal data sent to a new outside address; and a post
  * reaches the shared places an admin set, while a notice to people never reaches one.
  */
 final class NoticeReceiversTest extends NotificationsTestCase
@@ -163,6 +165,40 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame(['board.personalDataKeyMade'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
     }
 
+    public function test_the_board_is_told_who_changed_a_providers_keys_and_of_no_other_change(): void
+    {
+        $this->transport();
+        $boardMember = $this->boardMember();
+        $changer = $this->people->person(name: 'Sample Provider Admin');
+
+        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => false], causedBy: $changer));
+        $this->assertSame([], $this->boardMessages($boardMember), 'A change that leaves the keys alone is not told.');
+        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $changer));
+        $this->travelTo(now()->addMinutes(2));
+        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true]));
+
+        $this->assertSame(['board.providerSettingsChanged', 'board.providerSettingsChanged'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
+        $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->emailOf($boardMember)));
+        $this->assertStringContainsString('Sample Provider Admin changed the keys of a provider', $texts[0]);
+        $this->assertStringContainsString(RoleHoldersOfEntry::NOBODY_NAMED.' changed the keys of a provider', $texts[1], 'A change no person made still names a doer.');
+        $this->assertSame([], $this->messagesOf($changer), 'The person who changed it is not told as the board is.');
+    }
+
+    public function test_the_board_is_told_when_a_webhook_sends_personal_data_to_a_new_address_and_of_no_other_change(): void
+    {
+        $this->transport();
+        $boardMember = $this->boardMember();
+        $admin = $this->people->person(name: 'Sample Webhook Admin');
+        $about = fn (bool $toNewAddress): array => ['webhookSubscriptionId' => $this->ids->next()->value, 'added' => false, 'carriesPersonalData' => true, 'personalDataToNewAddress' => $toNewAddress];
+
+        $this->listen($this->hook(HookName::WebhookSubscriptionChanged, $about(false), ['hooks'], causedBy: $admin));
+        $this->assertSame([], $this->boardMessages($boardMember), 'A change that sends nothing to a new address tells the board nothing.');
+        $this->listen($this->hook(HookName::WebhookSubscriptionChanged, $about(true), ['address'], causedBy: $admin));
+
+        $this->assertSame(['board.personalDataToNewAddress'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
+        $this->assertStringContainsString('Sample Webhook Admin set an outgoing webhook', $this->outbox->to($this->emailOf($boardMember))[0]->text);
+    }
+
     public function test_a_post_reaches_the_shared_places_set_for_it_and_a_notice_to_people_never_reaches_one(): void
     {
         $posting = $this->transport(['carriesChat', 'toSharedPlace']);
@@ -215,6 +251,18 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame(HookName::PersonMerged, $hook);
 
         return $about;
+    }
+
+    /**
+     * A person whose sign-in address is known, given the board's role.
+     */
+    private function boardMember(): Person
+    {
+        $person = $this->knownPerson();
+        $board = (new Role)->newQuery()->where('name', StartingRoles::BOARD)->whereNull('retired_at')->firstOrFail();
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $board, null, null));
+
+        return $person;
     }
 
     /**

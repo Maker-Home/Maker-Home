@@ -15,11 +15,13 @@ final readonly class Household
      * The fields, as the contract names them.
      *
      * @param  list<PersonSummary>  $people  Everyone in the household, the payer included.
+     * @param  PlanSummary|null  $plan  The plan the household's account is on now. Null where no membership covers it now (D187).
      */
     public function __construct(
         public string $id,
         public PersonSummary $payer,
         public array $people,
+        public ?PlanSummary $plan,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class Household
             id: Decode::asString(Decode::field($data, 'id')),
             payer: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             people: array_map(static fn (mixed $item): PersonSummary => PersonSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'people'))),
+            plan: (Decode::field($data, 'plan')) === null ? null : PlanSummary::fromArray(Decode::asObject(Decode::field($data, 'plan'))),
         );
     }
 
@@ -49,6 +52,7 @@ final readonly class Household
         $fields['id'] = $this->id;
         $fields['payer'] = $this->payer->toArray();
         $fields['people'] = array_map(static fn (PersonSummary $item): array => $item->toArray(), $this->people);
+        $fields['plan'] = $this->plan === null ? null : $this->plan->toArray();
 
         return $fields;
     }

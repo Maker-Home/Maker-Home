@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
-use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\ContactPointKind;
 use App\Enums\People\SignInAddressOutcome;
@@ -60,7 +58,7 @@ final readonly class SignInAddressService implements SignInAddresses
 
     /**
      * @param  ConnectionInterface  $database  The transaction every change runs in.
-     * @param  HookAnnouncer  $hooks  Announces each change.
+     * @param  PeopleAnnouncements  $hooks  Announces each change.
      * @param  ClockInterface  $clock  When the address was confirmed.
      * @param  NamedLock  $locks  Holds an address while it is given.
      * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
@@ -69,7 +67,7 @@ final readonly class SignInAddressService implements SignInAddresses
      */
     public function __construct(
         private ConnectionInterface $database,
-        private HookAnnouncer $hooks,
+        private PeopleAnnouncements $hooks,
         private ClockInterface $clock,
         private NamedLock $locks,
         private StandingPeople $standing,
@@ -282,12 +280,7 @@ final readonly class SignInAddressService implements SignInAddresses
             : null;
         // A first sign-in address replaces none, so no browser could be signed in with the one before.
         $change = $this->record($person, $old?->value, $address, $check, is_int($session) ? $session : null, $old !== null);
-        $this->hooks->announce(HookName::SignInAddressChanged, [
-            'personId' => $person->publicId()->value,
-            'contactPointId' => $point->publicId()->value,
-            'signInAddressChangeId' => $change->publicId()->value,
-            'idCheckId' => $check?->publicId()->value,
-        ]);
+        $this->hooks->signInAddressChanged($person, $point, $change, $check, ! $hasMessageEmail);
 
         return SignInAddressOutcome::Changed;
     }

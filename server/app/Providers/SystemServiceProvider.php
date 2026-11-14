@@ -6,8 +6,10 @@ namespace App\Providers;
 
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
+use App\Contracts\System\Alerts;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Http\Controllers\System\SecurityContactFile;
 use App\Http\Controllers\System\SpecificationPage;
 use App\Http\Middleware\IdentifyCaller;
 use App\Http\Middleware\RateLimit;
@@ -15,12 +17,15 @@ use App\Http\Middleware\ResolveCallerAddress;
 use App\Jobs\System\PurgeLogEntries;
 use App\Services\Audit\WorkingStore;
 use App\Services\Queues\Facts\SystemFaults;
+use App\Services\System\ChannelAlerts;
 use App\Services\System\StoredLog;
 use App\Support\Api\CursorPager;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\System\AlertHandler;
+use App\Support\System\AttachAlert;
 use App\Support\System\AttachStoredLog;
 use App\Support\System\NamedConnectionResolver;
 use App\Support\System\StoredLogHandler;
@@ -34,22 +39,27 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The system part (docs/design.md OPS-4, OPS-9, API-9, LOG-4, LOG-6): what the organization calls
- * itself, the health address, the published specification and its page, and the stored log with its
- * daily purge.
+ * The system part (docs/design.md OPS-4, OPS-9, API-9, LOG-4, LOG-6, SEC-31): what the organization
+ * calls itself, the health address, the published specification and its page, the security contact at
+ * its well-known address, and the stored log with its daily purge.
  *
  * The stored log is one more destination of the configured log channel, added as a tap on it, so the
  * channel and where it writes stay as the environment says (LOG-7). It writes on a connection of its
  * own, a copy of the default one's configuration, so its lines are kept whether or not the request's
- * transaction commits.
+ * transaction commits. The alert is another tap (LOG-5), added only in a web process and in the worker
+ * and the scheduler, and never in a test run: it posts each error to the place the settings name.
  */
 final class SystemServiceProvider extends ServiceProvider
 {
     /** Where the specification's page is served. */
     public const string SPECIFICATION_PAGE = '/specification';
 
+    /** The artisan commands whose process carries the alert: the worker and the scheduler. */
+    public const array ALERTED_COMMANDS = ['queue:work', 'schedule:work', 'schedule:run'];
+
     /**
-     * Add the stored log's connection and its tap on the configured channel, and bind the part's services.
+     * Add the stored log's connection, its tap and the alert's on the configured channel, and bind the
+     * part's services.
      */
     #[\Override]
     public function register(): void
@@ -59,8 +69,16 @@ final class SystemServiceProvider extends ServiceProvider
         $channel = config('logging.default');
         if (is_string($channel)) {
             $taps = config("logging.channels.{$channel}.tap");
-            config(["logging.channels.{$channel}.tap" => [...(is_array($taps) ? $taps : []), AttachStoredLog::class]]);
+            $alerted = ! $this->app->runningUnitTests() && (! $this->app->runningInConsole() || $this->app->runningConsoleCommand(self::ALERTED_COMMANDS));
+            config(["logging.channels.{$channel}.tap" => [...(is_array($taps) ? $taps : []), AttachStoredLog::class, ...($alerted ? [AttachAlert::class] : [])]]);
         }
+        $this->app->singleton(Alerts::class, ChannelAlerts::class);
+        $this->app->singleton(AlertHandler::class, static fn (Application $app): AlertHandler => new AlertHandler(
+            static fn (): SettingsReader => $app->make(SettingsReader::class),
+            static fn (): Alerts => $app->make(Alerts::class),
+            $app->make(ClockInterface::class),
+            static fn (): LoggerInterface => $app->make(LoggerInterface::class),
+        ));
 
         $this->app->singleton(StoredLog::class, static fn (Application $app): StoredLog => new StoredLog(
             new WorkingStore(new NamedConnectionResolver($app->make(ConnectionResolverInterface::class), StoredLog::CONNECTION)),
@@ -77,8 +95,8 @@ final class SystemServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and their checks, serve the specification's page, and schedule the purge of the
-     * stored log.
+     * Declare the settings and their checks, serve the specification's page and the security contact, and
+     * schedule the purge of the stored log.
      */
     public function boot(): void
     {
@@ -91,9 +109,14 @@ final class SystemServiceProvider extends ServiceProvider
             $checks->add($name, $check);
         }
 
-        // Outside the api group, so it is given the steps a public operation has before its work: who calls,
-        // from where (a blocked address is refused), and the public reading rate limit.
+        // Outside the api group, so each is given the steps a public operation has before its work: who
+        // calls, from where (a blocked address is refused), and the public reading rate limit.
         Route::get(self::SPECIFICATION_PAGE, SpecificationPage::class)->middleware([
+            IdentifyCaller::class,
+            ResolveCallerAddress::class,
+            RateLimit::using(RateLimitClass::PublicReading),
+        ]);
+        Route::get(SecurityContactFile::ADDRESS, SecurityContactFile::class)->middleware([
             IdentifyCaller::class,
             ResolveCallerAddress::class,
             RateLimit::using(RateLimitClass::PublicReading),

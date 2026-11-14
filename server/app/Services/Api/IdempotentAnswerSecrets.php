@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Api;
+
+use App\Contracts\Settings\ReencryptableStore;
+use App\Enums\WorkingTable;
+use App\Services\Audit\WorkingStore;
+use App\Support\Secrets\Keyring;
+use App\Support\Settings\StoredSecret;
+use Illuminate\Database\Query\Builder;
+
+/**
+ * The kept first answers to idempotency keys, as a re-encryptable store (docs/design.md SEC-64, API-4):
+ * an answer's body can carry a secret shown once, so it is kept encrypted, and it is encrypted again
+ * under the current keys so that a retired master key can leave the environment. Each is named by its
+ * row's key; the table is working state, written through the working store, so no audit entry is made.
+ *
+ * Every kept answer is encrypted again, also one older than `idempotencyKeyHours` that no repeat is
+ * answered from any more, since the retired key would still be needed to read it.
+ */
+final readonly class IdempotentAnswerSecrets implements ReencryptableStore
+{
+    /**
+     * @param  WorkingStore  $working  The one way a working table is written.
+     * @param  Keyring  $keyring  Says which keys made a body, and encrypts it again.
+     */
+    public function __construct(
+        private WorkingStore $working,
+        private Keyring $keyring,
+    ) {}
+
+    /**
+     * What the store holds.
+     */
+    #[\Override]
+    public function name(): string
+    {
+        return 'Kept idempotent answers';
+    }
+
+    /**
+     * The kept answers under keys other than the current ones, by row.
+     *
+     * @return list<StoredSecret>
+     *
+     * @throws \RuntimeException When a body is not in the encrypted form.
+     */
+    #[\Override]
+    public function underOldKeys(): array
+    {
+        $found = [];
+        foreach ($this->working->table(WorkingTable::IdempotencyKeys)->orderBy('id')->get(['id', 'body']) as $row) {
+            /** @var object{id: int|string, body: string} $row */
+            if ($this->keyring->needsReencryption(IdempotencyKeyStore::purpose(), $row->body)) {
+                $found[] = new StoredSecret((string) $row->id, StoredSecret::keysOf($row->body));
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * It can.
+     */
+    #[\Override]
+    public function canReencrypt(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Encrypt one kept answer again, read under its row's lock, so a new first answer written to the
+     * same row meanwhile is not overwritten.
+     *
+     * @param  StoredSecret  $secret  A row {@see underOldKeys()} named.
+     * @return bool False when the row is gone or already under the current keys.
+     *
+     * @throws \RuntimeException When it does not decrypt with the keys this process holds.
+     */
+    #[\Override]
+    public function reencrypt(StoredSecret $secret): bool
+    {
+        $purpose = IdempotencyKeyStore::purpose();
+        $id = (int) $secret->id;
+        $body = $this->working->table(WorkingTable::IdempotencyKeys)->where('id', $id)->lockForUpdate()->value('body');
+        if (! is_string($body) || ! $this->keyring->needsReencryption($purpose, $body)) {
+            return false;
+        }
+        $again = $this->keyring->encrypt($purpose, $this->keyring->decrypt($purpose, $body));
+        $this->working->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->where('id', $id)->update(['body' => $again]));
+
+        return true;
+    }
+}

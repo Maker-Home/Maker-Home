@@ -18,7 +18,7 @@ use App\Support\Refusal;
 
 /**
  * Writing memberships (docs/design.md MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one way a
- * membership is opened, given a paid span, paused, resumed or handed to another biller. Each write is
+ * membership is opened, given a paid span, paused, resumed, ended early or handed to another biller. Each write is
  * audited and runs in a transaction of its own, or in the caller's.
  *
  * One biller per membership: while the import source bills a membership, its dates are written here only
@@ -63,6 +63,28 @@ interface Memberships
      * @throws RecordGone When either person was merged into another.
      */
     public function assign(Person $holder, Plan $plan, AssignmentKind $kind, string $reason, ?string $endsOn, Person $by): Membership|Refusal;
+
+    /**
+     * End a membership an admin assigned before the end it has (MEM-11): its last day moves to the day
+     * given, and the admin's reason is kept beside it, for admins only. A wrong assignment is ended so
+     * and assigned again. With no day it ends at once: its last day is yesterday, so it stands ended
+     * today. An end that comes true today or before is announced as `membership.ended` in the same
+     * change; a later one is announced by the daily job when its day comes, once either way. Ending it
+     * again on the same day with the same reason changes nothing.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  ?string  $endsOn  Its new last day, `Y-m-d`, from yesterday on and no later than the end
+     *                           it has; null for yesterday.
+     * @param  string  $reason  Why, as the admin wrote it.
+     * @param  Person  $by  The admin who ends it.
+     * @return Membership|Refusal A refusal: `malformed` naming `endsOn` for a day before yesterday or
+     *                            after the end it has (one that has ended already among them),
+     *                            `notAssigned` for a membership no admin assigned, or
+     *                            `inChargeElsewhere` from the biller guard.
+     *
+     * @throws RecordGone When the holder or the admin was merged into another.
+     */
+    public function end(Membership $membership, ?string $endsOn, string $reason, Person $by): Membership|Refusal;
 
     /**
      * Record a paid span.

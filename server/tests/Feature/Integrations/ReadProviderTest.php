@@ -23,8 +23,11 @@ final class ReadProviderTest extends IntegrationsTestCase
 
         $response = $this->callOperation('GET', '/api/v1/providers/'.$provider->id->value, headers: $as);
 
+        // A setting with no value still says its type, so a screen can give a number or a yes or no its first value.
         $response->assertStatus(200)->assertJsonPath('name', $name)->assertJsonPath('state', 'historyOnly')
-            ->assertJsonPath('settings.0.isSet', true)->assertJsonPath('settings.0.value', null)->assertJsonPath('settings.3.value', 3);
+            ->assertJsonPath('settings.0.isSet', true)->assertJsonPath('settings.0.value', null)->assertJsonPath('settings.3.value', 3)
+            ->assertJsonPath('settings.3.type', 'integer')->assertJsonPath('settings.3.description', 'How often it tries.')
+            ->assertJsonPath('settings.2.type', 'address');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertStringNotContainsString('read-secret-value', (string) $response->getContent());
     }

@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\Household;
+use App\ApiClient\Capability;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\Person;
 use App\ApiClient\PersonSummary;
+use App\ApiClient\Provider;
+use App\ApiClient\ProviderList;
+use App\ApiClient\ProviderState;
 use App\ApiClient\Refusal;
+use App\Contracts\RandomSource;
 use App\Services\Admin\AdminPages;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -27,9 +32,17 @@ use Illuminate\Http\Response;
  *
  * The actions are offered as the person's permissions allow: their details changed, their name and date
  * of birth changed, suspending and reinstating, guardians added and removed, a merge reviewed and a
- * membership assigned. The API still answers each. Details the import source is in charge of are shown
- * read-only with the reason (MIG-25). `find` in the query searches the roll (listPeople) for a guardian
- * to add or a record to merge.
+ * membership assigned, a sign-in address given after a photo ID is checked (MEM-21), with the
+ * idempotency key the page draws, a chat account tied and untied (SLK-2), and the person brought up to
+ * date from the import source (MIG-29). The API still answers each. What the import source is in charge
+ * of (the name, the date of birth, the email address and the phone) is shown read-only with the reason,
+ * and the postal address and the emergency contact are still entered (MIG-25). `find` in the query
+ * searches the roll (listPeople) for a guardian to add or a record to merge.
+ *
+ * The page leads to what is kept on other screens (ADM-2, AUD-7): the newest entries of the record's
+ * audit trail (listAuditEntries on the person's record) with the way to the whole of it and to what the
+ * person did, their roles, and resetting their second factor. The chat transports a tie can name are the
+ * message transports in use that carry chat (listProviders), asked only of a person who may see providers.
  */
 final readonly class ShowPerson
 {
@@ -39,11 +52,24 @@ final readonly class ShowPerson
     /** How many people the duplicates and the search show. */
     private const int FEW = 10;
 
+    /** How many of the newest audit entries the page shows. */
+    public const int HISTORY = 5;
+
+    /** The kind of record a person is in the audit trail. */
+    public const string PERSON_RECORD = 'person';
+
+    /** The ability a message transport declares when it carries chat. */
+    public const string CARRIES_CHAT = 'carriesChat';
+
+    /** How many random bytes an idempotency key is made of. */
+    private const int IDEMPOTENCY_BYTES = 16;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminPages  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes a part's refusal fit to show.
+     * @param  RandomSource  $random  The idempotency key of the sign-in address form.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -51,6 +77,7 @@ final readonly class ShowPerson
         private CurrentPerson $access,
         private AdminPages $pages,
         private RefusalsForPeople $refusals,
+        private RandomSource $random,
         private Factory $views,
     ) {}
 
@@ -98,7 +125,35 @@ final readonly class ShowPerson
                 ? $this->part($this->api->listPersonGivenRoles($personId, $cursors['roles']), 'listPersonGivenRoles') : null,
             'messages' => $this->access->holds(PermissionKey::MessagesRecordView)
                 ? $this->part($this->api->listPersonMessages($personId, $cursors['messages']), 'listPersonMessages') : null,
+            'history' => $this->access->holds(PermissionKey::SystemAuditView)
+                ? $this->part($this->api->listAuditEntries(aboutPersonId: $personId, limit: self::HISTORY), 'listAuditEntries') : null,
+            'chatTransports' => $this->chatTransports($person),
+            'signInKey' => bin2hex($this->random->bytes(self::IDEMPOTENCY_BYTES)),
         ])->render());
+    }
+
+    /**
+     * The chat transports a tie can name: null when the person may not tie one or cannot see the
+     * person's contact points, and otherwise the message transports in use that carry chat, as far as the
+     * person may see providers.
+     *
+     * @param  Person  $person  The person as read.
+     * @return list<Provider>|ShownRefusal|null
+     */
+    private function chatTransports(Person $person): array|ShownRefusal|null
+    {
+        if ($person->contactPoints === null || ! $this->access->holds(PermissionKey::MessagesChatAccountTie)) {
+            return null;
+        }
+        if (! $this->access->holds(PermissionKey::SystemProviderView)) {
+            return [];
+        }
+        $listed = $this->part($this->api->listProviders(Capability::MessageTransport, ProviderState::InUse), 'listProviders');
+        if (! $listed instanceof ProviderList) {
+            return $listed;
+        }
+
+        return array_values(array_filter($listed->items, static fn (Provider $provider): bool => in_array(self::CARRIES_CHAT, $provider->abilities, true)));
     }
 
     /**

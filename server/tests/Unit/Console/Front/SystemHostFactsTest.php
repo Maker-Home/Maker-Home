@@ -25,4 +25,16 @@ final class SystemHostFactsTest extends TestCase
 
         $this->assertSame(extension_loaded('pdo_pgsql'), $facts->canRunServer());
     }
+
+    public function test_a_command_run_through_sudo_names_the_person_who_signed_in_and_the_account_it_ran_as(): void
+    {
+        $plain = (new SystemHostFacts([]))->accountName();
+        if ($plain === null) {
+            $this->markTestSkipped('This PHP has no posix extension.');
+        }
+
+        $this->assertSame('someAdmin as '.$plain, (new SystemHostFacts(['SUDO_USER' => 'someAdmin']))->accountName());
+        $this->assertSame($plain, (new SystemHostFacts(['SUDO_USER' => $plain]))->accountName(), 'sudo to one\'s own account names it once.');
+        $this->assertSame($plain, (new SystemHostFacts(['SUDO_USER' => '']))->accountName());
+    }
 }

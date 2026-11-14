@@ -2,8 +2,8 @@
 
 /*
  * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-11, PRM-15, D175): plans,
- * memberships with their standing derived when read, and an admin's assignment without charge. Loaded
- * under /api/v1 in the api group.
+ * memberships with their standing derived when read, and an admin's assignment without charge and its
+ * end. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -16,6 +16,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Memberships\AssignMembership;
 use App\Http\Controllers\Api\Memberships\ChangePlan;
 use App\Http\Controllers\Api\Memberships\CreatePlan;
+use App\Http\Controllers\Api\Memberships\EndMembership;
 use App\Http\Controllers\Api\Memberships\ListMemberships;
 use App\Http\Controllers\Api\Memberships\ListPersonMemberships;
 use App\Http\Controllers\Api\Memberships\ListPlans;
@@ -74,6 +75,13 @@ Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
+]);
+Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipAssign),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::NotAssigned, RefusalCode::InChargeElsewhere),
 ]);
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipView),

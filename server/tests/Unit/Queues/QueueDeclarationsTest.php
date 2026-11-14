@@ -23,7 +23,7 @@ final class QueueDeclarationsTest extends TestCase
         $declared = $this->app->make(QueueDeclarations::class)->all();
 
         $this->assertSame(QueueKey::cases(), array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declared));
-        $this->assertSame(['Guardian missing', 'Unreachable', 'Gone quiet', 'System faults'], array_map(static fn (QueueDeclaration $declaration): string => $declaration->name, $declared));
+        $this->assertSame(['Guardian missing', 'Unreachable', 'Gone quiet', 'System faults', 'Security events'], array_map(static fn (QueueDeclaration $declaration): string => $declaration->name, $declared));
         foreach ($declared as $declaration) {
             $this->assertSame([$declaration->key->startingRole()], $declaration->startingRoles);
         }

@@ -51,7 +51,7 @@ Route::put('/providers/{providerId}/state', [ChangeProviderState::class, '__invo
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch),
+    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::InterfaceVersionMismatch, RefusalCode::RealSystemInDevelopment),
 ]);
 Route::post('/providers/{providerId}/tests', [TestProvider::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemProviderManage),

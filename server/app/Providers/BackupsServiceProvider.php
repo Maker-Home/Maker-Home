@@ -21,10 +21,12 @@ use App\Services\Backups\BackupStatus;
 use App\Services\Backups\BackupWatch;
 use App\Services\Backups\BackupWork;
 use App\Services\Backups\RestoreTester;
+use App\Services\Integrations\ProviderDependents;
 use App\Support\Backups\ApplicationFolders;
 use App\Support\Backups\BackupKeyRules;
 use App\Support\Backups\BackupSettings;
 use App\Support\Backups\PostgresTools;
+use App\Support\Integrations\InstalledProvider;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
@@ -106,6 +108,11 @@ final class BackupsServiceProvider extends ServiceProvider
                 $checks->add($declaration->name, SettingChecks::atLeast(1));
             }
         }
+
+        // The destination backups go to is depended on by every backup to come (INT-15).
+        $this->app->make(ProviderDependents::class)->add(fn (InstalledProvider $provider): ?string => $this->app->make(BackupDestinations::class)->dependsOn($provider)
+            ? 'Backups go to it; name another destination in the setting '.BackupSettings::DESTINATION.' first.'
+            : null);
 
         $jobs = $this->app->make(SchedulableJobs::class);
         $jobs->register(RunBackup::class);

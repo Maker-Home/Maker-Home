@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
+use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Households;
 use App\Http\Resources\People\Household;
 use App\Models\People\Household as HouseholdRecord;
@@ -13,8 +14,8 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Read one household (docs/design.md MEM-2, PRM-15, D142, D187): the payer and the people paid for
- * together. Every person on the household's account reads it, a person under 18 on it among them, and
+ * Read one household (docs/design.md MEM-2, PRM-15, D142, D187): the payer, the people paid for
+ * together and the plan the account is on now, derived as it is read. Every person on the household's account reads it, a person under 18 on it among them, and
  * an admin who may see every account; who reaches it is the permission function's alone. The answer is
  * the account of the caller where they are one of its people, and the payer's otherwise.
  */
@@ -24,11 +25,13 @@ final readonly class ReadHousehold
      * @param  Households  $households  The household's people.
      * @param  CallingPerson  $callers  The caller's person, where there is one.
      * @param  PersonViews  $views  Whose names the caller may see.
+     * @param  MembershipStandings  $standings  The plan the account is on now.
      */
     public function __construct(
         private Households $households,
         private CallingPerson $callers,
         private PersonViews $views,
+        private MembershipStandings $standings,
     ) {}
 
     /**
@@ -50,6 +53,6 @@ final readonly class ReadHousehold
             }
         }
 
-        return Household::of($householdId->publicId(), $payer, $this->views->nameable($people, $caller), $seenThrough);
+        return Household::of($householdId->publicId(), $payer, $this->views->nameable($people, $caller), $this->standings->householdPlanNow($householdId), $seenThrough);
     }
 }

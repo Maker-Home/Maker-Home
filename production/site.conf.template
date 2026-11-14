@@ -1,0 +1,92 @@
+# The web server's site file in production. nginx's image fills it in at start from web.env
+# (MH_SERVER_HOST and MH_FRONTEND_HOST, the two real host names, D138) and writes it as its default site;
+# only variables beginning MH_ are filled in, so nginx's own $-variables are left as they are.
+#
+# The same arrangement as dev/site.conf: the API and the sign-in pages on the server's name, the
+# reference frontend on its own, each from its app's public/ folder; the tunnel's connector on its own
+# unix sockets, the one listener where the front's address header is believed (MH_LISTENER, OPS-28,
+# SEC-54). What differs: HTTPS only on the published port, with the certificates the host keeps in
+# /etc/makerhome/certificates (server.crt and server.key, frontend.crt and frontend.key; one certificate
+# naming both hosts may be both pairs), and a name this file does not know is refused at the handshake.
+# Port 80 is not published: it serves the API to the frontend inside the stack, as http://mh-web.
+#
+# The request log records the method, the path and the status, never the query string (LOG-1).
+
+log_format makerHome '$remote_addr [$time_local] "$request_method $uri" $status $body_bytes_sent $request_time';
+
+error_log /dev/stderr crit;
+client_max_body_size 10m;
+client_body_timeout 30s;
+fastcgi_read_timeout 60s;
+server_tokens off;
+ssl_protocols TLSv1.2 TLSv1.3;
+
+# A host name this file does not know: no certificate is shown, and plain HTTP is answered 404.
+server {
+    listen 80 default_server;
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+    access_log /dev/stdout makerHome;
+    return 404;
+}
+
+# The API and the sign-in pages: the server's host name over HTTPS and through the connector, and the
+# web server's own service name over HTTP for the frontend inside the stack.
+server {
+    listen 443 ssl;
+    listen 80;
+    listen unix:/run/mhTunnel/server.sock;
+    server_name ${MH_SERVER_HOST} mh-web;
+    ssl_certificate /etc/nginx/certificates/server.crt;
+    ssl_certificate_key /etc/nginx/certificates/server.key;
+    root /srv/makerhome/server/public;
+    access_log /dev/stdout makerHome;
+
+    set $listener direct;
+    if ($remote_addr = "unix:") {
+        set $listener connector;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    location / {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /srv/makerhome/server/public/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param MH_LISTENER $listener;
+        fastcgi_param HTTP_PROXY "";
+        fastcgi_pass mh-server:9000;
+    }
+}
+
+# The reference frontend: the public pages, the portal and the admin screens.
+server {
+    listen 443 ssl;
+    listen unix:/run/mhTunnel/frontend.sock;
+    server_name ${MH_FRONTEND_HOST};
+    ssl_certificate /etc/nginx/certificates/frontend.crt;
+    ssl_certificate_key /etc/nginx/certificates/frontend.key;
+    root /srv/makerhome/referenceFrontend/public;
+    access_log /dev/stdout makerHome;
+
+    set $listener direct;
+    if ($remote_addr = "unix:") {
+        set $listener connector;
+    }
+
+    location /assets/ {
+        try_files $uri =404;
+    }
+
+    location / {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME /srv/makerhome/referenceFrontend/public/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param MH_LISTENER $listener;
+        fastcgi_param HTTP_PROXY "";
+        fastcgi_pass mh-frontend:9000;
+    }
+}

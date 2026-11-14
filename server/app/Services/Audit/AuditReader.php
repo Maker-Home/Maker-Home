@@ -18,6 +18,7 @@ use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\Refusal;
 use App\Support\Secrets\Keyring;
 use Carbon\CarbonImmutable;
@@ -30,9 +31,10 @@ use Illuminate\Database\Query\Builder;
  *
  * A page ends where the next begins: the caller passes back the position the page gave (the API layer
  * seals it into its cursor). The reader decides nothing about permission. The operation's permission
- * has already let the caller read the trail, and the allowance it is handed says whose kept-apart values
- * the caller may see: those are decrypted and shown, and every other sensitive change is shown without
- * values, as one whose values were removed is. A secret field never has values to show.
+ * has already let the caller read the trail. A sensitive field's kept-apart values are shown only where
+ * the field is a person's ({@see PersonFieldRecords}) and the allowance it is handed says the caller may
+ * see that field on that person: those are decrypted and shown, and every other sensitive change is
+ * shown without values, as one whose values were removed is. A secret field never has values to show.
  */
 final readonly class AuditReader
 {
@@ -45,10 +47,12 @@ final readonly class AuditReader
     /**
      * @param  ConnectionResolverInterface  $connections  The database.
      * @param  Keyring  $keyring  Decrypts the values kept apart.
+     * @param  PersonFieldRecords  $personFields  Which kept-apart values are a person's, and whose.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Keyring $keyring,
+        private PersonFieldRecords $personFields,
     ) {}
 
     /**
@@ -151,32 +155,45 @@ final readonly class AuditReader
     }
 
     /**
-     * The kept-apart values of a page's entries that the caller may see, decrypted, by value id.
+     * The kept-apart values of a page's entries that the caller may see, decrypted, by value id: those of
+     * a field that is a person's, where the caller may see every visibility class the field is answered
+     * under on the person it belonged to at that entry. No other value is decrypted.
      *
      * @param  list<object>  $rows  The page's entries.
      * @param  AuditReadAllowance  $allowance  What the caller may see.
      * @return array<string, array<string, string|int|bool|null>> Value id to its `before` and `after`.
      *
      * @throws \RuntimeException When a value does not decrypt.
-     * @throws \JsonException When a decrypted value is not JSON.
+     * @throws \JsonException When a decrypted value or an entry's changes are not JSON.
      */
     private function keptApartValues(array $rows, AuditReadAllowance $allowance): array
     {
-        $entryKeys = [];
+        $sequences = [];
         foreach ($rows as $row) {
-            /** @var object{id: int, record_kind: string, record_public_id: string} $row */
-            if ($allowance->maySeeSensitiveValues($row->record_kind, $row->record_public_id)) {
-                $entryKeys[] = $row->id;
-            }
+            /** @var object{id: int|string, sequence: int|string} $row */
+            $sequences[(int) $row->id] = (int) $row->sequence;
         }
-        if ($entryKeys === []) {
+        if ($sequences === []) {
             return [];
         }
+        /** @var list<object{public_id: string, audit_entry_id: int|string, record_kind: string, record_public_id: string, field: string, encrypted_values: string}> $kept */
+        $kept = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)
+            ->whereIn('audit_entry_id', array_keys($sequences))
+            ->get(['public_id', 'audit_entry_id', 'record_kind', 'record_public_id', 'field', 'encrypted_values'])->all();
+        $owners = $this->ownersOf($kept, $sequences);
+
         $values = [];
-        $found = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)
-            ->whereIn('audit_entry_id', $entryKeys)->get(['public_id', 'encrypted_values']);
-        foreach ($found as $value) {
-            /** @var object{public_id: string, encrypted_values: string} $value */
+        foreach ($kept as $value) {
+            $owner = $owners[$value->public_id] ?? null;
+            $classes = $this->personFields->forKind($value->record_kind)?->classesOf($value->field) ?? [];
+            if ($owner === null || $classes === []) {
+                continue;
+            }
+            foreach ($classes as $class) {
+                if (! $allowance->maySee($owner, $class)) {
+                    continue 2;
+                }
+            }
             $plain = $this->keyring->decrypt(AuditChainWriter::sensitiveValuePurpose(), $value->encrypted_values);
             /** @var array<string, string|int|bool|null> $decoded */
             $decoded = json_decode($plain, true, 4, JSON_THROW_ON_ERROR);
@@ -184,6 +201,71 @@ final readonly class AuditReader
         }
 
         return $values;
+    }
+
+    /**
+     * The person each kept-apart value belonged to at its entry, by value id: the record itself for a
+     * person's own record, or the person the record's reference field named at that entry, as the trail
+     * holds it (the last value the field was given at or before the entry, or the value it had when the
+     * record was removed). A value of a record whose fields are no person's, or whose person the trail
+     * does not name, is not in the answer.
+     *
+     * @param  list<object{public_id: string, audit_entry_id: int|string, record_kind: string, record_public_id: string, field: string, encrypted_values: string}>  $kept  The values.
+     * @param  array<int, int>  $sequences  Each entry's row key to its place in the chain.
+     * @return array<string, string> Value id to the person's public id.
+     *
+     * @throws \JsonException When an entry's changes are not JSON.
+     */
+    private function ownersOf(array $kept, array $sequences): array
+    {
+        $owners = [];
+        $referred = [];
+        $latest = [];
+        foreach ($kept as $value) {
+            $declared = $this->personFields->forKind($value->record_kind);
+            if ($declared === null) {
+                continue;
+            }
+            $field = $declared->personField();
+            if ($field === null) {
+                $owners[$value->public_id] = $value->record_public_id;
+            } else {
+                $sequence = $sequences[(int) $value->audit_entry_id] ?? 0;
+                $referred[$value->record_kind][$field][$value->record_public_id][] = [$value->public_id, $sequence];
+                $latest[$value->record_kind] = max($latest[$value->record_kind] ?? 0, $sequence);
+            }
+        }
+        foreach ($referred as $kind => $byField) {
+            foreach ($byField as $field => $byRecord) {
+                $history = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+                    ->where('record_kind', $kind)->whereIn('record_public_id', array_map('strval', array_keys($byRecord)))
+                    ->where('sequence', '<=', $latest[$kind])->orderBy('sequence')->get(['record_public_id', 'sequence', 'changes']);
+                $named = [];
+                foreach ($history as $entry) {
+                    /** @var object{record_public_id: string, sequence: int|string, changes: string} $entry */
+                    /** @var list<array{field: string, before?: mixed, after?: mixed}> $changes */
+                    $changes = json_decode($entry->changes, true, 8, JSON_THROW_ON_ERROR);
+                    foreach ($changes as $change) {
+                        $person = $change['after'] ?? $change['before'] ?? null;
+                        if ($change['field'] === $field && is_string($person)) {
+                            $named[$entry->record_public_id][] = [(int) $entry->sequence, $person];
+                        }
+                    }
+                }
+                foreach ($byRecord as $recordId => $wanted) {
+                    foreach ($wanted as [$valueId, $sequence]) {
+                        foreach ($named[(string) $recordId] ?? [] as [$at, $person]) {
+                            if ($at > $sequence) {
+                                break;
+                            }
+                            $owners[$valueId] = $person;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $owners;
     }
 
     /**

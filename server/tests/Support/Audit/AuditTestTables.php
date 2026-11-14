@@ -48,6 +48,15 @@ final class AuditTestTables
                 $table->timestampsTz(6);
             });
         }
+        if (! Schema::hasTable('audit_test_notes')) {
+            Schema::create('audit_test_notes', function (Blueprint $table): void {
+                $table->id();
+                $table->text('public_id')->unique();
+                $table->foreignId('audited_thing_id')->constrained('audit_test_things');
+                $table->text('text');
+                $table->timestampsTz(6);
+            });
+        }
         if (! Schema::hasTable('audit_test_undeclared')) {
             Schema::create('audit_test_undeclared', function (Blueprint $table): void {
                 $table->id();

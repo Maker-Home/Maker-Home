@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests\Support\Audit;
 
 use App\Contracts\AuditReadAllowance;
+use App\Enums\Catalogue\VisibilityClass;
 
 /**
- * An allowance that is the same for every record: a caller who may see every kept-apart value, or none.
+ * An allowance that is the same for every person and class: a caller who may see every field of every
+ * person, or none.
  */
 final readonly class FixedAuditReadAllowance implements AuditReadAllowance
 {
@@ -17,13 +19,13 @@ final readonly class FixedAuditReadAllowance implements AuditReadAllowance
     public function __construct(private bool $sensitiveValues) {}
 
     /**
-     * The same answer for every record.
+     * The same answer for every person and class.
      *
-     * @param  string  $recordKind  The kind of record.
-     * @param  string  $recordPublicId  The record's public id.
+     * @param  string  $personId  The person.
+     * @param  VisibilityClass  $class  The class.
      */
     #[\Override]
-    public function maySeeSensitiveValues(string $recordKind, string $recordPublicId): bool
+    public function maySee(string $personId, VisibilityClass $class): bool
     {
         return $this->sensitiveValues;
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\Capabilities\MessageTransport;
+use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Notifications\Channel;
@@ -12,20 +13,27 @@ use App\Services\Integrations\ProviderRegistry;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\HandedTransport;
+use App\Support\Notifications\NotificationSettings;
 use App\Support\PublicId;
 
 /**
  * The message transports a notification can be handed to (docs/design.md MSG-1, INT-4, INT-11): asked of
  * the provider registry, by what each declares it carries, never by its name. Email goes by the first
- * transport, in name order, that carries email; a direct message or a post goes by the transport the
+ * transport, in name order, that carries email, unless a setting chooses one; a direct message or a post goes by the transport the
  * account or the place is at. A transport is handed only inside its guard, and only while it is on.
+ * Where the setting names the transport that sends email (INT-13), email goes by that one alone, and by
+ * none while it is off or carries no email.
  */
 final readonly class MessageTransports
 {
     /**
      * @param  ProviderRegistry  $registry  The providers.
+     * @param  SettingsReader  $settings  Which transport sends email.
      */
-    public function __construct(private ProviderRegistry $registry) {}
+    public function __construct(
+        private ProviderRegistry $registry,
+        private SettingsReader $settings,
+    ) {}
 
     /**
      * The transport for one message, guarded; null when none is on that carries it.
@@ -35,8 +43,12 @@ final readonly class MessageTransports
      */
     public function for(Channel $channel, Destination $destination): ?HandedTransport
     {
+        $chosen = $channel === Channel::Email && $destination->providerRecordId === null ? $this->settings->text(NotificationSettings::EMAIL_TRANSPORT) : '';
         foreach ($this->registry->ofCapability(Capability::MessageTransport) as $provider) {
             if ($destination->providerRecordId !== null && $provider->recordId !== $destination->providerRecordId) {
+                continue;
+            }
+            if ($chosen !== '' && $provider->id->value !== $chosen) {
                 continue;
             }
             if (! self::carries($provider, $channel)) {

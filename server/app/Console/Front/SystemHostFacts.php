@@ -65,6 +65,11 @@ final readonly class SystemHostFacts implements HostFacts
     /**
      * The running account's login name, or its numeric id when the account has no entry of its own.
      *
+     * A command run through sudo as another account, as a named system admin runs `mh` as production's
+     * service account (production/README.md), is named for both: the admin who signed in, then the
+     * account it ran as (`admin as makerhome`), so the audit trail keeps the person's own account
+     * (OPS-31). sudo states the first in `SUDO_USER`.
+     *
      * @return ?string Null without the posix extension.
      */
     #[\Override]
@@ -76,8 +81,10 @@ final readonly class SystemHostFacts implements HostFacts
         $id = posix_geteuid();
         $entry = posix_getpwuid($id);
         $name = is_array($entry) ? $entry['name'] : null;
+        $account = is_string($name) && $name !== '' ? $name : (string) $id;
+        $signedIn = $this->variable('SUDO_USER');
 
-        return is_string($name) && $name !== '' ? $name : (string) $id;
+        return $signedIn !== null && $signedIn !== $account ? $signedIn.' as '.$account : $account;
     }
 
     /**

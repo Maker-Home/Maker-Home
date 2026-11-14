@@ -129,6 +129,12 @@ enum RefusalCode: string
     case StillDependedOn = 'stillDependedOn';
 
     /**
+     * This is a developer's machine, and the provider reaches an outside system: a developer's machine
+     * runs on fake providers (OPS-6).
+     */
+    case RealSystemInDevelopment = 'realSystemInDevelopment';
+
+    /**
      * The address is not one the server may call: it is not HTTPS, or it resolves to a private, loopback
      * or link-local address (SEC-65).
      */
@@ -175,6 +181,9 @@ enum RefusalCode: string
     /** The chat account is tied to another person already (SLK-2, R78). */
     case ChatAccountTaken = 'chatAccountTaken';
 
+    /** Only a membership an admin assigned is ended this way; one that is paid for is canceled (MEM-11, MEM-9). */
+    case NotAssigned = 'notAssigned';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -209,13 +218,15 @@ enum RefusalCode: string
             self::ExportPermissionNeeded,
             self::EndDateNeeded,
             self::InterfaceVersionMismatch,
+            self::RealSystemInDevelopment,
             self::AddressRefused,
             self::NotSchedulable,
             self::NoWorkingChannel,
             self::NotStructured,
             self::OwnAddress,
             self::PauseNotAllowed,
-            self::OwnRecord => RefusalKind::Rule,
+            self::OwnRecord,
+            self::NotAssigned => RefusalKind::Rule,
             self::IdempotencyKeyReused,
             self::IdempotencyKeyInFlight,
             self::LastSystemAdmin,

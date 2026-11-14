@@ -15,4 +15,5 @@ enum QueueKey: string
     case Unreachable = 'unreachable';
     case GoneQuiet = 'goneQuiet';
     case SystemFaults = 'systemFaults';
+    case SecurityEvents = 'securityEvents';
 }

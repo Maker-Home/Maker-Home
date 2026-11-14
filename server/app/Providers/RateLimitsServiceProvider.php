@@ -6,17 +6,23 @@ namespace App\Providers;
 
 use App\Contracts\CallerAddress;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\Queues\QueueReader;
 use App\Contracts\RateLimits\RefusedCredentialLimit;
+use App\Contracts\RateLimits\RefusedPermissions;
+use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\SettingType;
 use App\Jobs\RateLimits\PurgeSecurityEvents;
 use App\Services\RateLimits\BlockedAddresses;
 use App\Services\RateLimits\BlockedAddressPathResolver;
+use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Support\Api\PathRecords;
 use App\Support\Api\RefusalResponse;
+use App\Support\Queues\QueueDeclaration;
+use App\Support\Queues\QueueDeclarations;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
@@ -29,7 +35,8 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The rate limits part (docs/design.md SEC-7, SEC-28, SEC-54, SEC-55, SEC-63): the one caller-address
  * function, a named limiter for every rate limit class, the limit on refused credentials, the blocked
- * addresses, the security events and their daily purge, and the settings that give every number.
+ * addresses, the security events with their daily purge and the queue a person reads them in, and the
+ * settings that give every number.
  */
 final class RateLimitsServiceProvider extends ServiceProvider
 {
@@ -43,12 +50,13 @@ final class RateLimitsServiceProvider extends ServiceProvider
         $this->app->singleton(SecurityEvents::class);
         $this->app->singleton(SourceLimiter::class);
         $this->app->singleton(RefusedCredentialLimit::class, SourceLimiter::class);
+        $this->app->singleton(RefusedPermissions::class, SecurityEvents::class);
         $this->app->singleton(CallerAddress::class, TrustedCallerAddress::class);
     }
 
     /**
-     * Declare the settings, each whole number with a floor of 1, resolve `blockedAddressId`, give every class its limiter, and schedule the
-     * purge of the security events.
+     * Declare the settings, each whole number with a floor of 1, resolve `blockedAddressId`, give every
+     * class its limiter, schedule the purge of the security events, and declare their queue.
      */
     public function boot(): void
     {
@@ -70,5 +78,7 @@ final class RateLimitsServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeSecurityEvents::class)->daily();
         });
+
+        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SecurityEvents, 'Security events', [QueueKey::SecurityEvents->startingRole()], fn (): QueueReader => $this->app->make(SecurityAlerts::class)));
     }
 }

@@ -6,16 +6,19 @@ namespace App\Http\Resources\People;
 
 use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Http\Resources\Memberships\PlanSummary;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Memberships\Plan as PlanRecord;
 use App\Models\People\Person as PersonRecord;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * A household, as the API gives it (docs/design.md MEM-2, D142): persons whose memberships are paid
- * together by one payer. It is the account of each of its people, so its fields are of the class
- * `account`, judged for the person of the household through whom the caller reached it.
+ * A household, as the API gives it (docs/design.md MEM-2, D142, D187): persons whose memberships are
+ * paid together by one payer, and the plan the account is on. It is the account of each of its people,
+ * so its fields are of the class `account`, judged for the person of the household through whom the
+ * caller reached it, so a person under 18 on it reads who is on it, who pays and which plan it is.
  */
 final readonly class Household implements PersonRecordAnswer
 {
@@ -23,12 +26,14 @@ final readonly class Household implements PersonRecordAnswer
      * @param  PublicId  $id  The household's id.
      * @param  PersonSummary  $payer  Who pays.
      * @param  list<PersonSummary>  $people  Everyone in the household, the payer included.
+     * @param  ?PlanSummary  $plan  The plan the household's account is on now. Null where no membership covers it now (D187).
      * @param  PublicId  $seenThrough  The person of the household whose account the caller sees it as.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PersonSummary $payer,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public array $people,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?PlanSummary $plan,
         private PublicId $seenThrough,
     ) {}
 
@@ -38,11 +43,12 @@ final readonly class Household implements PersonRecordAnswer
      * @param  PublicId  $id  The household's id.
      * @param  PersonRecord  $payer  Who pays.
      * @param  list<PersonRecord>  $people  Its people the caller may name.
+     * @param  ?PlanRecord  $plan  The plan its account is on now, or null.
      * @param  PersonRecord  $seenThrough  The person through whom the caller reached it.
      */
-    public static function of(PublicId $id, PersonRecord $payer, array $people, PersonRecord $seenThrough): self
+    public static function of(PublicId $id, PersonRecord $payer, array $people, ?PlanRecord $plan, PersonRecord $seenThrough): self
     {
-        return new self($id, PersonSummary::of($payer), array_map(PersonSummary::of(...), $people), $seenThrough->publicId());
+        return new self($id, PersonSummary::of($payer), array_map(PersonSummary::of(...), $people), $plan === null ? null : PlanSummary::of($plan), $seenThrough->publicId());
     }
 
     /**

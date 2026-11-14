@@ -10,7 +10,7 @@
 # Depends on: LARAVEL_STORAGE_PATH set by compose.yml.
 # Trips a newcomer: deleting the volume (docker compose down -v) only loses compiled views and caches;
 # nothing that matters is kept there.
-# Production: the storage folder is made once and belongs to FPM's account; this script is not used.
+# Production: production/phpEntrypoint.sh, which gives the folder to the account that owns the checkout.
 set -euo pipefail
 
 storage="${LARAVEL_STORAGE_PATH:?LARAVEL_STORAGE_PATH is not set; compose.yml sets it for every PHP service}"

@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\HookAnnouncer;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ProviderSettingType;
 use App\Enums\Integrations\ProviderState;
+use App\Models\Integrations\ProviderRecord;
 use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
@@ -20,6 +23,12 @@ use Psr\Log\LoggerInterface;
  * the audit trail. Giving a provider a state it is handed in accepts its folder as it is (SEC-25), so an
  * update placed in its folder is used only once an admin has done so, and lets the work that waited for
  * it go on ({@see ProviderResumption}).
+ *
+ * Each change is announced as `provider.changed` in the same transaction (SEC-59, D127, NTF-5): the
+ * provider's id, its capability and state now, whether this change made its record (it was installed),
+ * and whether a secret setting, its keys at the outside system, was given, changed or taken away. The
+ * board's notice reads that last fact. The hook names the fields that changed (`settings`, `state`), never
+ * a value: a setting's value can be a secret, and the hook goes to outside subscribers too.
  */
 final readonly class ProviderAdministration
 {
@@ -30,6 +39,7 @@ final readonly class ProviderAdministration
      * @param  ProviderDependents  $dependents  What still depends on each.
      * @param  SettingAddressCheck  $addresses  Checks an address as it is saved.
      * @param  ProviderResumption  $resumption  What goes on once a provider is handed out again.
+     * @param  HookAnnouncer  $hooks  Announces each change.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -39,6 +49,7 @@ final readonly class ProviderAdministration
         private ProviderDependents $dependents,
         private SettingAddressCheck $addresses,
         private ProviderResumption $resumption,
+        private HookAnnouncer $hooks,
         private LoggerInterface $log,
     ) {}
 
@@ -79,6 +90,11 @@ final readonly class ProviderAdministration
             return $record;
         }
         $this->settings->change($record, $provider->manifest, $values);
+        $keysChanged = false;
+        foreach (array_keys($values) as $key) {
+            $keysChanged = $keysChanged || $provider->manifest->setting($key)?->secret === true;
+        }
+        $this->announce($record, $provider, ['settings'], $keysChanged);
         $this->log->info('Provider settings changed', ['provider' => $provider->name(), 'keys' => array_keys($values)]);
 
         return $provider->withRecord($record->state, $record->id);
@@ -113,6 +129,7 @@ final readonly class ProviderAdministration
             return $record;
         }
         $this->records->changeState($record, $state, $provider);
+        $this->announce($record, $provider, ['state'], false);
         $this->log->info('Provider state changed', ['provider' => $provider->name(), 'state' => $state->value, 'version' => $provider->manifest->version]);
         $changed = $provider->withRecord($record->state, $record->id, $state->isHanded());
         if ($state->isHanded()) {
@@ -137,11 +154,34 @@ final readonly class ProviderAdministration
         if ($record instanceof Refusal) {
             return $record;
         }
+        if ($record->wasRecentlyCreated) {
+            $this->announce($record, $provider, [], false);
+        }
         $outcome = $this->registry->selfTest($provider->withRecord($record->state, $record->id));
         if (! $outcome instanceof Refusal) {
             return $outcome;
         }
 
         return $outcome->code === RefusalCode::AddressRefused ? $outcome : new SelfTestOutcome(false, $outcome->message);
+    }
+
+    /**
+     * Announce a change of a provider, in the caller's transaction.
+     *
+     * @param  ProviderRecord  $record  Its record, as the change left it.
+     * @param  InstalledProvider  $provider  The provider.
+     * @param  list<string>  $changedFields  The API's names of what changed: `settings`, `state`, or none
+     *                                       when the change only made its record.
+     * @param  bool  $keysChanged  Whether a secret setting was given, changed or taken away.
+     */
+    private function announce(ProviderRecord $record, InstalledProvider $provider, array $changedFields, bool $keysChanged): void
+    {
+        $this->hooks->announce(HookName::ProviderChanged, [
+            'providerId' => $record->public_id,
+            'capability' => $provider->manifest->capability->value,
+            'state' => $record->state->value,
+            'installed' => $record->wasRecentlyCreated,
+            'keysChanged' => $keysChanged,
+        ], $changedFields);
     }
 }

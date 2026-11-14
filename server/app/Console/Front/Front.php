@@ -75,7 +75,7 @@ final readonly class Front
             return $this->help();
         }
         if ($first === 'update') {
-            return $this->update->run();
+            return $this->update->run(array_slice($arguments, 1));
         }
         if ($first === 'test') {
             return $this->test->run(array_slice($arguments, 1));

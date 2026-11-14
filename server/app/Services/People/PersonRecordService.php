@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonRecords;
-use App\Enums\Catalogue\HookName;
 use App\Enums\People\ContactPointKind;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -44,12 +42,12 @@ final readonly class PersonRecordService implements PersonRecords
 
     /**
      * @param  ConnectionInterface  $database  The transaction every write runs in.
-     * @param  HookAnnouncer  $hooks  Announces each change.
+     * @param  PeopleAnnouncements  $hooks  Announces each change.
      * @param  StandingPeople  $standing  Checks the person changed still stands, under a lock.
      */
     public function __construct(
         private ConnectionInterface $database,
-        private HookAnnouncer $hooks,
+        private PeopleAnnouncements $hooks,
         private StandingPeople $standing,
     ) {}
 
@@ -66,13 +64,16 @@ final readonly class PersonRecordService implements PersonRecords
             $this->fillPostalAddress($person, $details->postalAddress);
             $this->fillEmergencyContact($person, $details->emergencyContact);
             $person->save();
+            $fields = PeopleAnnouncements::changedFields([], $person->getAttributes());
             if ($details->email !== null) {
                 $this->setMessagePoint($person, ContactPointKind::Email, $details->email);
+                $fields[] = 'email';
             }
             if ($details->phone !== null) {
                 $this->setMessagePoint($person, ContactPointKind::Phone, $details->phone);
+                $fields[] = 'phone';
             }
-            $this->hooks->announce(HookName::PersonCreated, ['personId' => $person->publicId()->value]);
+            $this->hooks->created($person, $fields);
 
             return $person;
         });
@@ -173,9 +174,7 @@ final readonly class PersonRecordService implements PersonRecords
             if ($person->isDirty()) {
                 $person->save();
             }
-            if ($changed !== []) {
-                $this->hooks->announce(HookName::PersonUpdated, ['personId' => $person->publicId()->value], $changed);
-            }
+            $this->hooks->updated($person, $changed);
 
             return $person;
         });
@@ -259,7 +258,7 @@ final readonly class PersonRecordService implements PersonRecords
             $person->setAttribute($column, $value);
             if ($person->isDirty()) {
                 $person->save();
-                $this->hooks->announce(HookName::PersonUpdated, ['personId' => $person->publicId()->value], [$field]);
+                $this->hooks->updated($person, [$field]);
             }
 
             return $person;

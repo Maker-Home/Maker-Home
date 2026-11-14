@@ -101,4 +101,36 @@ final class WorkplaceTest extends TestCase
         $this->expectExceptionMessage('missing the driver');
         $workplace->usesContainer();
     }
+
+    public function test_a_production_host_names_the_shared_and_the_production_compose_files_on_every_command(): void
+    {
+        $processes = new RecordingProcessRunner;
+        $workplace = new Workplace(new FixedHostFacts([], '1000:1000'), $processes, '/checkout', true);
+        $workplace->artisan(['mh:db:status']);
+
+        $this->assertSame(
+            ['docker compose -f compose.yml -f production/compose.yml exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:db:status'],
+            $processes->commandLines(),
+        );
+        $this->assertSame(['docker', 'compose', '-f', 'compose.yml', '-f', 'production/compose.yml', 'up', '-d'], $workplace->compose(['up', '-d']));
+        $this->assertSame(['docker', 'compose', 'up', '-d'], (new Workplace(new FixedHostFacts, $processes, '/checkout'))->compose(['up', '-d']));
+        foreach (Workplace::PRODUCTION_COMPOSE_FILES as $file) {
+            $this->assertFileExists(dirname(__DIR__, 5).'/'.$file);
+        }
+    }
+
+    public function test_on_a_production_host_composer_runs_in_the_tool_service_and_elsewhere_where_the_folders_php_runs(): void
+    {
+        $processes = new RecordingProcessRunner([3]);
+        $production = new Workplace(new FixedHostFacts([], '1000:1000', true), $processes, '/checkout', true);
+
+        $this->assertSame(3, $production->composer(['install', '--no-dev'], 'referenceFrontend'));
+        (new Workplace(new FixedHostFacts(['pdo_pgsql']), $processes, '/checkout'))->composer(['install'], 'server');
+        $this->assertSame([
+            'docker compose -f compose.yml -f production/compose.yml run --rm -w /srv/makerhome/referenceFrontend mh-composer composer install --no-dev',
+            'composer install',
+        ], $processes->commandLines());
+        $this->assertSame('/checkout', $processes->runs()[0]['workingDirectory']);
+        $this->assertSame('/checkout/server', $processes->runs()[1]['workingDirectory']);
+    }
 }

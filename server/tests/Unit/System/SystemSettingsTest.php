@@ -8,7 +8,7 @@ use App\Support\System\SystemSettings;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The system part's settings (docs/design.md OPS-9, LOG-4, LOG-6): neutral defaults, each of which its
+ * The system part's settings (docs/design.md OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31): neutral defaults, each of which its
  * own check passes, and a check that refuses what the setting cannot hold.
  */
 final class SystemSettingsTest extends TestCase
@@ -33,5 +33,34 @@ final class SystemSettingsTest extends TestCase
         $this->assertNull($checks[SystemSettings::ORGANIZATION_CURRENCY]('EUR'));
         $this->assertNotNull($checks[SystemSettings::STORED_LOG_LEVEL]('notice'));
         $this->assertNotNull($checks[SystemSettings::STORED_LOG_KEEP_DAYS](0));
+        foreach (['security@example.org', 'https://example.org/report', ''] as $contact) {
+            $this->assertNull($checks[SystemSettings::SECURITY_CONTACT]($contact), $contact);
+        }
+        foreach (['http://example.org/report', 'ftp://example.org', 'not an address', 'mailto:security@example.org', 'https://example.org/a b'] as $contact) {
+            $this->assertNotNull($checks[SystemSettings::SECURITY_CONTACT]($contact), $contact);
+        }
+    }
+
+    public function test_a_security_contact_is_published_as_an_address(): void
+    {
+        $this->assertSame('mailto:security@example.org', SystemSettings::contactAddress('security@example.org'));
+        $this->assertSame('https://example.org/report', SystemSettings::contactAddress('https://example.org/report'));
+        $this->assertNull(SystemSettings::contactAddress(''));
+        $this->assertNull(SystemSettings::contactAddress('http://example.org/report'));
+    }
+
+    public function test_the_frontend_address_is_a_web_address_with_no_query_and_the_alert_names_a_transport_and_one_line(): void
+    {
+        $checks = SystemSettings::checks();
+
+        $this->assertNull($checks[SystemSettings::FRONTEND_ADDRESS]('https://members.example.org'));
+        $this->assertNull($checks[SystemSettings::FRONTEND_ADDRESS]('https://example.org/members/'));
+        foreach (['members.example.org', 'ftp://example.org', 'https://example.org/?next=1', 'https://someone:secret@example.org', 'https://example.org/a b'] as $refused) {
+            $this->assertNotNull($checks[SystemSettings::FRONTEND_ADDRESS]($refused), $refused);
+        }
+        $this->assertNull($checks[SystemSettings::ALERT_TRANSPORT]('h4Tq9ZsLw2RxK7nVb5McJp'));
+        $this->assertNotNull($checks[SystemSettings::ALERT_TRANSPORT]('the chat one'));
+        $this->assertNull($checks[SystemSettings::ALERT_PLACE]('C0SAMPLE'));
+        $this->assertNotNull($checks[SystemSettings::ALERT_PLACE]("two\nlines"));
     }
 }

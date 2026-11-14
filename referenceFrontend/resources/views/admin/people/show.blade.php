@@ -5,6 +5,8 @@
     contact details, secondFactorSetUp for the sign-in, suspended for the account, createdAt for the
     admin's). Each part beside the record is null when the person may not see it, a ShownRefusal when
     the API refused it, and otherwise the API's answer. $may holds each permission the person has.
+    $chatTransports is null when no chat account can be tied here, and otherwise the transports a tie
+    can name; $signInKey is the idempotency key of the sign-in address form.
 --}}
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
@@ -22,6 +24,19 @@
         default => 'bg-secondary-lt',
     };
     $mayMerge = $may['members.person.merge'] || $may['members.person.mergeWithSignIn'];
+    $imported = $person->inChargeElsewhere === true;
+    $chatPoints = array_values(array_filter($person->contactPoints ?? [], static fn ($point): bool => $point->providerId !== null));
+    $transportName = static function (string $providerId) use ($chatTransports): string {
+        foreach (is_array($chatTransports) ? $chatTransports : [] as $transport) {
+            if ($transport->id === $providerId) {
+                return $transport->name;
+            }
+        }
+
+        return 'Chat';
+    };
+    $membershipImported = $memberships !== null && ! $memberships instanceof ShownRefusal
+        && array_filter($memberships->items, static fn ($membership): bool => $membership->inChargeElsewhere === true) !== [];
 @endphp
 <x-layouts.admin :title="$person->name">
     <div class="page-header d-print-none">
@@ -83,12 +98,18 @@
                             <dt class="col-5">Reached by</dt>
                             <dd class="col-7">
                                 @forelse ($person->contactPoints as $point)
-                                    <div>
-                                        {{ Words::of($point->channel) }}: {{ $point->address }}
+                                    <div class="d-flex flex-wrap align-items-center gap-1 mb-1" @if ($point->providerId !== null) data-testid="chatAccount" @endif>
+                                        <span>{{ $point->providerId !== null ? $transportName($point->providerId) : Words::of($point->channel) }}: {{ $point->address }}</span>
                                         @if ($point->working)
                                             <span class="badge bg-success-lt">Works</span>
                                         @else
                                             <span class="badge bg-danger-lt">Does not work{{ $point->notWorkingReason !== null ? ': '.Words::of($point->notWorkingReason) : '' }}</span>
+                                        @endif
+                                        @if ($point->tiedBy !== null)
+                                            <span class="text-secondary small">{{ ($point->tiedBy instanceof \BackedEnum ? $point->tiedBy->value : $point->tiedBy) === 'hand' ? 'Tied by hand' : 'Found by the email address' }}</span>
+                                        @endif
+                                        @if ($point->providerId !== null && $may['messages.chatAccount.tie'])
+                                            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#untieChat-{{ $point->providerId }}">Untie</button>
                                         @endif
                                     </div>
                                 @empty
@@ -126,20 +147,19 @@
                     <div class="card-header"><h2 class="card-title" id="detailsTitle">Contact details</h2></div>
                     <div class="card-body">
                         @include('admin.shared.formRefusal', ['form' => 'details'])
-                        @if ($person->inChargeElsewhere === true)
+                        @if ($imported)
                             <div class="alert alert-info" role="status" data-testid="inChargeElsewhere">
-                                The import source is in charge of this person's contact details, so they are read-only here until that changes.
+                                The import source is in charge of this person's email address and phone, so they are read-only here until that changes. The postal address and the emergency contact are entered here.
                             </div>
+                            <dl class="row" data-testid="importedDetails">
+                                <dt class="col-5">Email for messages</dt><dd class="col-7">{{ $person->email ?? '—' }}</dd>
+                                <dt class="col-5">Phone</dt><dd class="col-7">{{ $person->phone ?? '—' }}</dd>
+                            </dl>
                         @endif
                         <form method="post" action="{{ route('admin.people.details', ['personId' => $person->id]) }}">
                             @csrf
-                            <fieldset @disabled($person->inChargeElsewhere === true)>
-                                <legend class="visually-hidden">Contact details</legend>
-                                @include('admin.people.detailsFields', ['form' => 'details'])
-                                @if ($person->inChargeElsewhere !== true)
-                                    <button type="submit" class="btn btn-primary">Save the details</button>
-                                @endif
-                            </fieldset>
+                            @include('admin.people.detailsFields', ['form' => 'details', 'imported' => $imported])
+                            <button type="submit" class="btn btn-primary">Save the details</button>
                         </form>
                     </div>
                 </section>
@@ -151,6 +171,15 @@
                 <section class="card" aria-labelledby="correctTitle" data-testid="correctForms">
                     <div class="card-header"><h2 class="card-title" id="correctTitle">Name and date of birth</h2></div>
                     <div class="card-body">
+                        @if ($imported)
+                            <div class="alert alert-info" role="status" data-testid="correctImported">
+                                The import source is in charge of this person's name and date of birth, so they are read-only here until that changes.
+                            </div>
+                            <dl class="row mb-0">
+                                <dt class="col-5">Name</dt><dd class="col-7">{{ $person->name }}</dd>
+                                <dt class="col-5">Date of birth</dt><dd class="col-7">{{ $person->dateOfBirth ?? '—' }}</dd>
+                            </dl>
+                        @else
                         @include('admin.shared.formRefusal', ['form' => 'name'])
                         <form method="post" action="{{ route('admin.people.name', ['personId' => $person->id]) }}" class="mb-4">
                             @csrf
@@ -163,6 +192,7 @@
                             @include('admin.shared.field', ['form' => 'dateOfBirth', 'field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'off', 'hint' => 'Left empty, none is on record.', 'value' => $person->dateOfBirth ?? ''])
                             <button type="submit" class="btn btn-primary">Change the date of birth</button>
                         </form>
+                        @endif
                     </div>
                 </section>
             </div>
@@ -189,6 +219,84 @@
                                 <button type="submit" class="btn btn-danger">Suspend</button>
                             </form>
                         @endif
+                    </div>
+                </section>
+            </div>
+        @endif
+
+
+        @if ($may['members.signInAddress.changeForAnother'] || ($person->secondFactorSetUp !== null && $may['members.secondFactor.reset']))
+            <div class="col-12 col-lg-6">
+                <section class="card" aria-labelledby="signInTitle" data-testid="signIn">
+                    <div class="card-header"><h2 class="card-title" id="signInTitle">Sign-in</h2></div>
+                    <div class="card-body">
+                        @if ($person->secondFactorSetUp !== null)
+                            <p>{{ $person->signInAddress !== null ? 'Signs in with '.$person->signInAddress.'.' : 'Has no sign-in.' }}</p>
+                        @endif
+                        @if ($may['members.signInAddress.changeForAnother'])
+                            @include('admin.shared.formRefusal', ['form' => 'signInAddress'])
+                            <p>Check a photo ID against the person in front of you first. A message goes to the new address, and it replaces the old one once the person confirms it from there. You will be asked to prove it is you.</p>
+                            <form method="post" action="{{ route('admin.people.signInAddress', ['personId' => $person->id]) }}" data-testid="signInAddressForm">
+                                @csrf
+                                <input type="hidden" name="idempotencyKey" value="{{ $signInKey }}">
+                                @include('admin.shared.field', ['form' => 'signInAddress', 'field' => 'newAddress', 'name' => 'newAddress', 'label' => 'New sign-in address', 'type' => 'email', 'required' => true, 'autocomplete' => 'off', 'value' => ''])
+                                @include('admin.shared.field', ['form' => 'signInAddress', 'field' => 'idKindSeen', 'name' => 'idKindSeen', 'label' => 'Kind of photo ID checked', 'required' => true, 'autocomplete' => 'off', 'hint' => 'Such as a driver license or a passport.', 'value' => ''])
+                                <button type="submit" class="btn btn-primary">{{ $person->signInAddress === null && $person->secondFactorSetUp !== null ? 'Give the sign-in' : 'Change the sign-in address' }}</button>
+                            </form>
+                        @endif
+                        @if ($person->secondFactorSetUp !== null && $may['members.secondFactor.reset'])
+                            <button type="button" class="btn btn-outline-danger mt-3" data-bs-toggle="modal" data-bs-target="#resetSecondFactor">Reset the second factor</button>
+                        @endif
+                    </div>
+                </section>
+            </div>
+        @endif
+
+        @if ($chatTransports !== null)
+            <div class="col-12 col-lg-6">
+                <section class="card" aria-labelledby="chatTitle" data-testid="tieChatAccount">
+                    <div class="card-header"><h2 class="card-title" id="chatTitle">Chat account</h2></div>
+                    <div class="card-body">
+                        @include('admin.shared.formRefusal', ['form' => 'chatAccount'])
+                        @if ($chatTransports instanceof ShownRefusal)
+                            <x-refusal :refusal="$chatTransports" />
+                        @elseif ($chatTransports === [])
+                            <p class="mb-0">No chat transport you may see is in use.</p>
+                        @else
+                            <p>Where the system found no account by the person's email address, tie theirs by hand.</p>
+                            <form method="post" action="{{ route('admin.people.chatAccounts.tie', ['personId' => $person->id]) }}">
+                                @csrf
+                                <div class="mb-3">
+                                    <label class="form-label required" for="chatAccount-providerId">Chat transport</label>
+                                    <select class="form-select" id="chatAccount-providerId" name="providerId" required>
+                                        @foreach ($chatTransports as $transport)
+                                            <option value="{{ $transport->id }}">{{ $transport->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                @include('admin.shared.field', ['form' => 'chatAccount', 'field' => 'account', 'name' => 'account', 'label' => 'Account id at the transport', 'required' => true, 'autocomplete' => 'off', 'value' => ''])
+                                <button type="submit" class="btn btn-primary">Tie the account</button>
+                            </form>
+                        @endif
+                    </div>
+                </section>
+            </div>
+        @endif
+
+        @if ($may['members.person.refresh'] && ($imported || $membershipImported))
+            <div class="col-12 col-lg-6">
+                <section class="card" aria-labelledby="importTitle" data-testid="importRefresh">
+                    <div class="card-header"><h2 class="card-title" id="importTitle">Import source</h2></div>
+                    <div class="card-body">
+                        @include('admin.shared.formRefusal', ['form' => 'refresh'])
+                        @if ($person->importedAt !== null)
+                            <p data-testid="importedAt">Last brought from the import source {{ Words::moment($person->importedAt) }}.</p>
+                        @endif
+                        <p>What changed at the import source shows here after its next run. Bring this person up to date now instead.</p>
+                        <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}">
+                            @csrf
+                            <button type="submit" class="btn btn-primary">Bring up to date now</button>
+                        </form>
                     </div>
                 </section>
             </div>
@@ -361,7 +469,10 @@
         @if ($roles !== null)
             <div class="col-12 col-lg-6">
                 <section class="card" aria-labelledby="rolesTitle" data-testid="roles">
-                    <div class="card-header"><h2 class="card-title" id="rolesTitle">Roles</h2></div>
+                    <div class="card-header">
+                        <h2 class="card-title" id="rolesTitle">Roles</h2>
+                        <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.roles.person', ['personId' => $person->id]) }}">Their roles and powers</a></div>
+                    </div>
                     @if ($roles instanceof ShownRefusal)
                         <div class="card-body"><x-refusal :refusal="$roles" /></div>
                     @elseif ($roles->items === [])
@@ -401,7 +512,12 @@
                                 <tbody>
                                     @foreach ($messages->items as $message)
                                         <tr>
-                                            <td>{{ $message->notificationKey ?? '—' }}</td>
+                                            <td>
+                                                {{ $message->notificationKey ?? '—' }}
+                                                @if ($message->test)
+                                                    <span class="badge bg-info-lt" data-testid="testMessage">An admin's test</span>
+                                                @endif
+                                            </td>
                                             <td>{{ Words::of($message->channel) }}</td>
                                             <td>{{ Words::moment($message->sentAt) }}</td>
                                             <td>{{ Words::of($message->state) }}</td>
@@ -413,6 +529,39 @@
                     @endif
                     @if (! $messages instanceof ShownRefusal)
                         <x-admin.pager footer :first="$cursors['messages'] !== null ? route('admin.people.show', $pageQuery('messages', null)) : null" :next="$messages->nextCursor !== null ? route('admin.people.show', $pageQuery('messages', $messages->nextCursor)) : null" label="Pages of the messages" />
+                    @endif
+                </section>
+            </div>
+        @endif
+
+        @if ($history !== null)
+            <div class="col-12">
+                <section class="card" aria-labelledby="historyTitle" data-testid="history">
+                    <div class="card-header">
+                        <h2 class="card-title" id="historyTitle">History</h2>
+                        <div class="card-actions btn-list">
+                            <a class="btn btn-outline-primary" href="{{ route('admin.audit', ['recordKind' => \App\Http\Controllers\Admin\People\ShowPerson::PERSON_RECORD, 'recordId' => $person->id]) }}">The whole history</a>
+                            <a class="btn btn-outline-secondary" href="{{ route('admin.audit', ['actorPersonId' => $person->id]) }}">What they did</a>
+                        </div>
+                    </div>
+                    @if ($history instanceof ShownRefusal)
+                        <div class="card-body"><x-refusal :refusal="$history" /></div>
+                    @elseif ($history->items === [])
+                        <div class="card-body"><p class="mb-0">Nothing is recorded about this record.</p></div>
+                    @else
+                        <ul class="list-group list-group-flush">
+                            @foreach ($history->items as $entry)
+                                <li class="list-group-item" data-testid="historyEntry">
+                                    <div>{{ Words::of($entry->kind) }}{{ $entry->operationId !== null ? ', through '.$entry->operationId : '' }}</div>
+                                    <div class="text-secondary small">
+                                        {{ Words::moment($entry->at) }}
+                                        @if ($entry->changes !== [])
+                                            · {{ implode(', ', array_map(static fn ($change): string => $change->field, $entry->changes)) }}
+                                        @endif
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
                     @endif
                 </section>
             </div>
@@ -440,5 +589,49 @@
                 </div>
             </div>
         @endforeach
+    @endif
+
+    @if ($may['messages.chatAccount.tie'])
+        @foreach ($chatPoints as $point)
+            <div class="modal modal-blur fade" id="untieChat-{{ $point->providerId }}" tabindex="-1" aria-labelledby="untieChatTitle-{{ $point->providerId }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title h3" id="untieChatTitle-{{ $point->providerId }}">Untie {{ $point->address }}?</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">Messages no longer reach {{ $person->name }} at this chat account until one is tied again.</div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep it</button>
+                            <form method="post" action="{{ route('admin.people.chatAccounts.untie', ['personId' => $person->id, 'providerId' => $point->providerId]) }}">
+                                @csrf
+                                <button type="submit" class="btn btn-danger">Untie</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    @endif
+
+    @if ($person->secondFactorSetUp !== null && $may['members.secondFactor.reset'])
+        <div class="modal modal-blur fade" id="resetSecondFactor" tabindex="-1" aria-labelledby="resetSecondFactorTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title h3" id="resetSecondFactorTitle">Reset {{ $person->name }}'s second factor?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">It takes effect at once. Every other sign-in session of theirs ends, they set up a new second factor when they next sign in, and they and every system admin are told. You will be asked to prove it is you again.</div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Leave it</button>
+                        <form method="post" action="{{ route('admin.sessions.reset', ['personId' => $person->id]) }}">
+                            @csrf
+                            <button type="submit" class="btn btn-danger">Reset</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
     @endif
 </x-layouts.admin>

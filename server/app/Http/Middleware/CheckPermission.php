@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Step five, and one of the four declarations (docs/design.md SEC-1, API-10, PRM-11): the permission the
  * operation requires, or that it is public. A call with no credential to an operation that is not
  * public is refused for its missing credential; any other caller is asked of the one permission
- * function, before any record is looked at.
+ * function, before any record is looked at, and a refusal is counted as a security event (SEC-28).
  *
  * Declared on a route as `CheckPermission::using(Permission::MembersPersonView)`, or
  * `CheckPermission::public()`.
@@ -41,8 +42,12 @@ final readonly class CheckPermission
 
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
      */
-    public function __construct(private PermissionAnswer $permissions) {}
+    public function __construct(
+        private PermissionAnswer $permissions,
+        private RefusedPermissions $refusals,
+    ) {}
 
     /**
      * The declaration of the permission a route requires.
@@ -93,6 +98,8 @@ final readonly class CheckPermission
         }
         $answer = $this->permissions->forOperation($caller, Permission::from($permission));
         if ($answer instanceof Refusal) {
+            $this->refusals->refusedPermission($caller->logName());
+
             return new RefusalResponse($answer);
         }
 

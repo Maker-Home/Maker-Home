@@ -45,6 +45,7 @@ enum RefusalCode: string
     case EndDateNeeded = 'endDateNeeded';
     case InterfaceVersionMismatch = 'interfaceVersionMismatch';
     case StillDependedOn = 'stillDependedOn';
+    case RealSystemInDevelopment = 'realSystemInDevelopment';
     case AddressRefused = 'addressRefused';
     case NotSchedulable = 'notSchedulable';
     case TakenByAnother = 'takenByAnother';
@@ -59,4 +60,5 @@ enum RefusalCode: string
     case DateOfBirthConflict = 'dateOfBirthConflict';
     case AlreadySuspended = 'alreadySuspended';
     case ChatAccountTaken = 'chatAccountTaken';
+    case NotAssigned = 'notAssigned';
 }

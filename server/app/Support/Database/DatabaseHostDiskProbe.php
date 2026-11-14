@@ -30,8 +30,8 @@ use App\Services\Database\DiskProbeInstaller;
  * It is installed by a superuser, once per database ({@see DiskProbeInstaller}):
  * by `mh db upgrade` and `mh db install` when their account is one, as in development, and after a base
  * file is loaded, since `mh db release` leaves the probe out of the base file. Otherwise the guard
- * reports the disk as unknown and refuses, and a superuser runs {@see installStatements()} by hand, then
- * grants the account `EXECUTE` on it.
+ * reports the disk as unknown and refuses, and a superuser runs what `mh db disk-probe` prints: these
+ * statements and the grant of `EXECUTE` to the account.
  */
 final class DatabaseHostDiskProbe
 {

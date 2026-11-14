@@ -16,6 +16,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\StatementClassifier;
 use App\Services\Audit\SystemOperatorFacts;
 use App\Services\Audit\WriteGuard;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\RecordServices;
 use App\Support\PublicIdGenerator;
 use Illuminate\Console\Events\CommandFinished;
@@ -28,8 +29,9 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The audit part: the one path a record is written by, the guard that makes it the only one, the actor
- * context and the command line's actors, the working store and the trail's reader and verifier
- * (docs/design.md AUD-1, AUD-6, AUD-9, D154, OPS-31).
+ * context and the command line's actors, the working store, the trail's reader and verifier, and the
+ * kinds of record whose kept-apart values are a person's, which each part registers its own models with
+ * (docs/design.md AUD-1, AUD-6, AUD-7, AUD-9, D154, OPS-31).
  *
  * Every PostgreSQL connection the application makes is an {@see AuditedConnection}, each with its own
  * {@see WriteGuard}; the record services it hands to models are made at their first use. The migration
@@ -49,6 +51,7 @@ final class AuditServiceProvider extends ServiceProvider
         $this->app->singleton(AuditFingerprinter::class);
         $this->app->singleton(AuditPath::class);
         $this->app->singleton(AuditChainWriter::class);
+        $this->app->singleton(PersonFieldRecords::class);
         $this->app->singleton(OperatorFacts::class, function (): SystemOperatorFacts {
             $host = config('app.operator.host');
             $account = config('app.operator.account');

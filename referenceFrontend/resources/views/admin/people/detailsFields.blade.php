@@ -1,15 +1,18 @@
 {{--
     A person's contact details as form fields, named as the people operations name them, for the form
     $form: the email messages go to, the phone, the postal address and the emergency contact. $person is
-    the record they start from, or null for a new person.
+    the record they start from, or null for a new person. With $imported true the email address and the
+    phone, which the import source is in charge of, are left out, so the form does not send them (MIG-25).
 --}}
 @php
     $address = $person?->postalAddress;
     $contact = $person?->emergencyContact;
     $relationship = $contact !== null && is_string($contact->relationship) ? $contact->relationship : '';
 @endphp
+@if (! ($imported ?? false))
 @include('admin.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email for messages', 'type' => 'email', 'autocomplete' => 'off', 'value' => $person?->email ?? ''])
 @include('admin.shared.field', ['field' => 'phone', 'name' => 'phone', 'label' => 'Phone', 'type' => 'tel', 'autocomplete' => 'off', 'value' => $person?->phone ?? ''])
+@endif
 <fieldset class="mb-3">
     <legend class="form-label">Postal address</legend>
     @for ($line = 0; $line < \App\Http\Controllers\Admin\People\PersonInput::ADDRESS_LINES; $line++)

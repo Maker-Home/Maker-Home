@@ -13,8 +13,8 @@
 # The backups volume (compose.yml) is the folder backup destination's folder, and a folder is used only
 # when it holds the marker file .mh-backup-folder (R85), so this places it on the development volume and
 # opens the folder to every account that runs PHP here, as phpEntrypoint.sh does for storage.
-# Production: PHP-FPM itself; mh update installs the packages there; the operator places the marker once,
-# on the backup drive itself.
+# Production: production/phpEntrypoint.sh, then PHP-FPM; the packages are installed by the mh-composer
+# tool (mh update); the operator places the marker once, on the backup drive itself.
 set -euo pipefail
 
 root=/srv/makerhome

@@ -26,7 +26,8 @@ use Illuminate\Database\Eloquent\Model;
  * pays, the household it covers where the plan is a family plan, and who bills it. Its paid spans are
  * {@see MembershipPeriod} rows and its pauses {@see MembershipPause} rows; its start, its paid-through
  * day and its standing are derived from them when asked and are never stored (P6). An admin's
- * assignment without charge carries its kind, its reason and who made it. Made and changed only
+ * assignment without charge carries its kind, its reason and who made it, and the reason it was ended
+ * early, where an admin ended it. Made and changed only
  * through {@see MembershipService}, which refuses a write of its dates by any writer but the import
  * while the import source bills it (MIG-25). It keeps the day its present biller took charge of it
  * (R66).
@@ -44,11 +45,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?AssignmentKind $assignment_kind
  * @property ?string $assignment_reason
  * @property ?int $assigned_by_person_id
+ * @property ?string $end_reason Why an admin ended it early, where one did.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('memberships')]
-#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'assignment_kind', 'assignment_reason', 'assigned_by_person_id'])]
+#[Fillable(['person_id', 'plan_id', 'payer_person_id', 'household_id', 'billed_by', 'biller_since', 'ends_on', 'canceled_at', 'assignment_kind', 'assignment_reason', 'assigned_by_person_id', 'end_reason'])]
 final class Membership extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -56,8 +58,8 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
     use WritesMoments;
 
     /**
-     * Each column's audit class. An assignment's reason may say something personal, such as why a
-     * scholarship was given, so it is sensitive (AUD-9).
+     * Each column's audit class. An assignment's reason, and the reason it was ended early, may say
+     * something personal, such as why a scholarship was given, so both are sensitive (AUD-9).
      *
      * @return array<string, AuditClass>
      */
@@ -77,6 +79,7 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'assignment_kind' => AuditClass::Ordinary,
             'assignment_reason' => AuditClass::Sensitive,
             'assigned_by_person_id' => AuditClass::Ordinary,
+            'end_reason' => AuditClass::Sensitive,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

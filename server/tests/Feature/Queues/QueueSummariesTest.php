@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Queues;
 
 use App\Contracts\ActorContext;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Queues\PostingMode;
 use App\Jobs\Queues\PostQueueItems;
@@ -16,11 +17,14 @@ use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueuePosting;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\SettingDeclarations;
+use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
+use Tests\Support\StaticSettings;
 
 /**
  * A queue's daily summary (docs/design.md QUE-4, SLK-6, SLK-9): the scheduled job posts each queue set to
@@ -96,6 +100,32 @@ final class QueueSummariesTest extends QueuesTestCase
         $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === PostQueueItems::key()));
         $this->assertSame('* * * * *', $events[0]->expression ?? null);
         $this->assertContains(PostQueueItems::class, $this->app->make(SchedulableJobs::class)->all());
+    }
+
+    public function test_a_post_links_to_the_queues_page_at_the_frontend_once_its_address_is_set(): void
+    {
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $settings = new StaticSettings([...$values, SystemSettings::FRONTEND_ADDRESS => 'https://members.example.org/']);
+        $this->app->instance(SettingsReader::class, $settings);
+        $transport = $this->transport();
+        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $queues = $this->app->make(QueueSettings::class);
+        foreach (QueueKey::cases() as $queue) {
+            $declaration = $this->app->make(QueueDeclarations::class)->find($queue);
+            $this->assertNotNull($declaration);
+            $posting = $queue === QueueKey::GuardianMissing ? new QueuePosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]) : QueuePosting::none();
+            $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $queues->change($queues->of($declaration), null, $posting)));
+        }
+        $this->minorWithoutGuardian();
+
+        $this->runJob();
+
+        $this->assertMatchesRegularExpression('#^Guardian missing: \d+ waiting\. https://members\.example\.org/admin/queues/guardianMissing$#', $this->outbox->to($place)[0]->text ?? '');
+        $settings->set(SystemSettings::FRONTEND_ADDRESS, '');
+        $this->assertSame('', $this->app->make(QueueSummaries::class)->link(QueueKey::GuardianMissing), 'No address, no link.');
     }
 
     public function test_the_job_is_scheduled_daily_and_may_be_scheduled_by_a_person(): void

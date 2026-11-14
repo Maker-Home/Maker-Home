@@ -13,11 +13,14 @@ final readonly class MembershipAssignment
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string|null  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-11).
      */
     public function __construct(
         public AssignMembershipRequestKind|string $kind,
         public ?string $reason,
         public ?string $assignedByPersonId,
+        public ?string $endReason,
     ) {}
 
     /**
@@ -33,6 +36,7 @@ final readonly class MembershipAssignment
             kind: Decode::caseOrValue(AssignMembershipRequestKind::class, Decode::asString(Decode::field($data, 'kind'))),
             reason: ($data['reason'] ?? null) === null ? null : Decode::asString($data['reason'] ?? null),
             assignedByPersonId: ($data['assignedByPersonId'] ?? null) === null ? null : Decode::asString($data['assignedByPersonId'] ?? null),
+            endReason: ($data['endReason'] ?? null) === null ? null : Decode::asString($data['endReason'] ?? null),
         );
     }
 
@@ -47,6 +51,7 @@ final readonly class MembershipAssignment
         $fields['kind'] = ($this->kind instanceof AssignMembershipRequestKind ? $this->kind->value : $this->kind);
         $fields['reason'] = $this->reason;
         $fields['assignedByPersonId'] = $this->assignedByPersonId;
+        $fields['endReason'] = $this->endReason;
 
         return $fields;
     }

@@ -15,7 +15,9 @@ use Illuminate\Http\Request;
  * `POST /admin/people/{personId}/details`: change a person's contact details (docs/design.md MEM-13,
  * updatePersonDetails): the email address messages go to, the phone, the postal address and the
  * emergency contact, each as the form holds it, a part left empty as none. While the import source is
- * in charge of them the API refuses, in its words (MIG-25).
+ * in charge of the email address and the phone the form does not carry them, and they are left out of
+ * the change, so the postal address and the emergency contact are still entered here (MIG-25); a change
+ * the API refuses is shown in its words.
  */
 final readonly class UpdatePersonDetails
 {
@@ -41,8 +43,8 @@ final readonly class UpdatePersonDetails
         $input = new PersonInput($request);
         $backTo = $this->pages->person($personId);
         $changed = $this->api->updatePersonDetails($personId, new UpdatePersonDetailsRequest(
-            $input->textOrNone('email'),
-            $input->textOrNone('phone'),
+            $input->textOrNoneIfSent('email'),
+            $input->textOrNoneIfSent('phone'),
             $input->postalAddress(),
             $input->emergencyContact(),
         ));

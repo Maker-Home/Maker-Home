@@ -45,7 +45,7 @@ final class PostgresHostDiskTest extends TestCase
 
         $this->assertNull($measurement->freeBytes);
         $this->assertStringContainsString('is not installed', $measurement->detail);
-        $this->assertStringContainsString('installStatements()', $measurement->detail);
+        $this->assertStringContainsString('mh db disk-probe', $measurement->detail);
         $this->assertIsInt($disk->measure()->freeBytes, 'The rollback put the probe back.');
     }
 
@@ -95,6 +95,7 @@ final class PostgresHostDiskTest extends TestCase
 
         $this->assertNull($measurement->freeBytes);
         $this->assertStringContainsString('may not execute', $measurement->detail);
+        $this->assertStringContainsString('mh db disk-probe', $measurement->detail);
     }
 
     public function test_the_reinstall_on_an_account_that_is_not_a_superuser_stops_at_an_earlier_probe_only(): void

@@ -4,7 +4,8 @@
 # developer types only `docker compose up -d`, then `mh db install --load-samples`. The override adds the
 # development settings, the shared environment block with its development values, the published ports,
 # the mounts and the debugger. Nothing in either file is a real secret: production takes its secrets from
-# the host's environment.
+# the host's environment. Production merges production/compose.yml on top of this file in place of the
+# override (production/README.md), and each service's "Production:" line below says what it is there.
 #
 # How the pieces fit: a browser reaches mh-web, which serves the API and the sign-in pages on one host
 # name (handing PHP to mh-server) and the reference frontend on another (handing PHP to mh-frontend).
@@ -36,7 +37,8 @@ services:
     # Depends on: mh-server and mh-frontend, which it hands PHP requests to by name.
     # Trips a newcomer: a request for a host name the site file does not know is answered 404, so use
     # https://server.localhost:8191 and https://frontend.localhost:8191, not https://localhost:8191.
-    # Production: the same nginx with the real host names and certificate, in production's own site file.
+    # Production: the same nginx with the real host names and certificates, in production's own site file
+    # (production/site.conf.template), HTTPS only.
     mh-web:
         image: nginx:1.30.6
         depends_on:
@@ -53,7 +55,8 @@ services:
     # Trips a newcomer: it is where mh runs artisan and the tests on a machine whose PHP has no PostgreSQL
     # driver, as the developer's own account, so what they write into the checkout stays theirs. Its
     # entrypoint installs server/vendor/ on a fresh checkout before PHP-FPM starts.
-    # Production: PHP-FPM from the base stage, with the code in place and the environment from the host.
+    # Production: PHP-FPM from the base stage, the checkout mounted read only, the environment from the
+    # host's /etc/makerhome, run as the account that owns the checkout (production/phpEntrypoint.sh).
     mh-server:
         build:
             context: ./dev
@@ -96,7 +99,7 @@ services:
     # Depends on: mh-db, server/vendor (installed by mh-server on a fresh checkout), and the cache table.
     # Trips a newcomer: until server/vendor/ and the cache table exist (mh db install makes the table),
     # the entrypoint waits, saying so once, and the container stays up.
-    # Production: `artisan schedule:run` from the system crontab, every minute.
+    # Production: the same `artisan schedule:work`, in this service, on the server's storage.
     mh-scheduler:
         image: makerhome/php:base
         pull_policy: never
@@ -118,7 +121,7 @@ services:
     # Trips a newcomer: the worker exits on purpose after a set number of jobs, an hour, or queue:restart,
     # and the restart policy brings it straight back (OPS-23). Until server/vendor/ and the jobs table
     # exist, the entrypoint waits, saying so once, and the container stays up.
-    # Production: several workers under unit files; their number is how fast the queue drains.
+    # Production: the same worker, with the same limits; more of it (--scale) drain the queue faster.
     mh-worker:
         image: makerhome/php:base
         pull_policy: never
@@ -141,7 +144,7 @@ services:
     # Depends on: mh-db, server/vendor, and the jobs table.
     # Trips a newcomer: mh-worker does not take a delivery and this one takes nothing else, so with this
     # service down hooks are still fanned out and their deliveries wait until it is back.
-    # Production: workers of their own under unit files, with `--queue=webhookDeliveries`.
+    # Production: the same, with `--queue=webhookDeliveries`.
     mh-webhook-worker:
         image: makerhome/php:base
         pull_policy: never
@@ -160,7 +163,8 @@ services:
     # Depends on: nothing.
     # Trips a newcomer: the account the server uses creates and drops a database for every test run, so
     # it is the database's owner account in development. `docker compose down -v` deletes the data.
-    # Production: PostgreSQL on the same machine, its own account and password from the host.
+    # Production: the same container with no port published; the superuser's password from the host, and
+    # the server's own account, not a superuser, made at install.
     mh-db:
         image: postgres:17.12-trixie
         volumes:
@@ -198,7 +202,7 @@ services:
     # needs port 7844 out, over TCP and UDP. In the tunnel's settings each public host name is sent to
     # unix:/run/mhTunnel/server.sock or unix:/run/mhTunnel/frontend.sock. Development and the tests need
     # no front, and never start it.
-    # Production: the same container, or the connector under a unit file.
+    # Production: the same container, started with everything else, its credential from the host.
     mh-tunnel:
         profiles: ["tunnel"]
         image: cloudflare/cloudflared@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
@@ -231,7 +235,7 @@ volumes:
     # Where the backups go: the folder backup destination's folder (OPS-34), at /var/lib/makerhome/backups
     # in mh-server (the mh backup commands), mh-scheduler (the nightly backup and the weekly restore test)
     # and mh-worker, the one path all three see. The folder is used only when it holds the marker file
-    # .mh-backup-folder (R85); in development the server's entrypoint places it. Production: a bind to a
-    # folder on another disk or a network drive, never on the server's own disk, where the operator places
-    # the marker once on the drive itself.
+    # .mh-backup-folder (R85); in development the server's entrypoint places it. Production: a bind to the
+    # mount point of another disk or a network drive, never the server's own disk, where the operator
+    # places the marker once on the drive itself.
     backups:

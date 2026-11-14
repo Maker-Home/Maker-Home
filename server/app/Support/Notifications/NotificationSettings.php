@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Notifications;
 
 use App\Enums\SettingType;
+use App\Support\PublicId;
 use App\Support\SettingDeclaration;
 
 /**
@@ -12,6 +13,8 @@ use App\Support\SettingDeclaration;
  * notifications a person may switch off are sent to one person in one day, and how many messages of any
  * kind go to one email address that is not known to be the person's in one day, each counted from
  * midnight UTC. Notices a person may not switch off are never capped at an address known to be theirs.
+ * And which message transport sends email, where more than one carries it (INT-13): the provider's id,
+ * or empty for the first that carries email in name order, which is the one there is.
  */
 final readonly class NotificationSettings
 {
@@ -27,6 +30,12 @@ final readonly class NotificationSettings
     /** Its default. */
     public const int DEFAULT_UNCONFIRMED_PER_DAY = 10;
 
+    /** The id of the message transport that sends email; empty for the first that carries it. */
+    public const string EMAIL_TRANSPORT = 'notificationEmailTransport';
+
+    /** Its default: no choice made. */
+    public const string DEFAULT_EMAIL_TRANSPORT = '';
+
     /**
      * The declarations.
      *
@@ -37,6 +46,18 @@ final readonly class NotificationSettings
         return [
             new SettingDeclaration(self::OPTIONAL_PER_DAY, SettingType::Integer, self::DEFAULT_OPTIONAL_PER_DAY),
             new SettingDeclaration(self::UNCONFIRMED_PER_DAY, SettingType::Integer, self::DEFAULT_UNCONFIRMED_PER_DAY),
+            new SettingDeclaration(self::EMAIL_TRANSPORT, SettingType::Text, self::DEFAULT_EMAIL_TRANSPORT),
         ];
+    }
+
+    /**
+     * What is wrong with a value of the email transport's setting, or null: it is empty or a provider's id.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value.
+     */
+    public static function emailTransportProblem(string|int|bool|array $value): ?string
+    {
+        return is_string($value) && ($value === '' || PublicId::fromText($value) instanceof PublicId)
+            ? null : 'This is a message transport\'s id, or empty for the one that carries email.';
     }
 }

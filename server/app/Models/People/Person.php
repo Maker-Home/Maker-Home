@@ -6,10 +6,13 @@ namespace App\Models\People;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
+use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Services\People\PersonRecordService;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use App\Support\People\EmergencyContact;
 use App\Support\People\PostalAddress;
 use Carbon\CarbonImmutable;
@@ -100,6 +103,28 @@ final class Person extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['merged_into_person_id' => AuditReference::toRecord(self::class)];
+    }
+
+    /**
+     * Every sensitive column is a field of this person, read in the trail by whoever may see the field on
+     * them: the name by its class, the date of birth by its own, the postal address and the emergency
+     * contact by theirs (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        $fields = [
+            'name' => [new PersonField(PersonAnswer::class, 'name')],
+            'date_of_birth' => [new PersonField(PersonAnswer::class, 'dateOfBirth')],
+        ];
+        foreach (self::POSTAL_COLUMNS as $column) {
+            $fields[$column] = [new PersonField(PersonAnswer::class, 'postalAddress')];
+        }
+        foreach (self::EMERGENCY_COLUMNS as $column) {
+            $fields[$column] = [new PersonField(PersonAnswer::class, 'emergencyContact')];
+        }
+
+        return new PersonFields($fields);
     }
 
     /**

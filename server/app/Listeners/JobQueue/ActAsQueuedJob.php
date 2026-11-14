@@ -16,6 +16,7 @@ use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\JobReleasedAfterException;
+use Psr\Log\LoggerInterface;
 
 /**
  * Sets the actor of a job as a worker starts it, and forgets it as the job ends (docs/design.md AUD-4,
@@ -24,16 +25,21 @@ use Illuminate\Queue\Events\JobReleasedAfterException;
  *
  * A job pushed before the queue wrote its facts into payloads carries none, and runs as the system with
  * its Laravel name as the cause.
+ *
+ * Each job's start is a log line at debug and its end one at info, with how it ended: done, released to
+ * be tried again, or failed for good (LOG-1). Both carry the job in Laravel's Context.
  */
 final readonly class ActAsQueuedJob
 {
     /**
      * @param  ActorContext  $actors  Who is acting.
      * @param  Repository  $context  Laravel's Context: the job being worked, for every log line.
+     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ActorContext $actors,
         private Repository $context,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -57,6 +63,7 @@ final readonly class ActAsQueuedJob
             forPersonId: $facts?->forPersonId,
             cause: 'queuedJob:'.$kind,
         ));
+        $this->log->debug('Queued job started', ['attempt' => $event->job->attempts()]);
     }
 
     /**
@@ -66,6 +73,14 @@ final readonly class ActAsQueuedJob
      */
     public function ended(JobProcessed|JobReleasedAfterException|JobFailed $event): void
     {
+        $this->log->info('Queued job ended', [
+            'outcome' => match (true) {
+                $event instanceof JobProcessed => 'done',
+                $event instanceof JobReleasedAfterException => 'released',
+                default => 'failed',
+            },
+            'attempt' => $event->job->attempts(),
+        ]);
         $this->actors->forget();
         $this->context->forget(LogContextKey::Job->value);
     }

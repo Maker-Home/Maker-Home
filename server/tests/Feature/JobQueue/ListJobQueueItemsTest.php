@@ -67,7 +67,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $retried = $this->callOperation('POST', '/api/v1/jobQueueItems/'.$failedId.'/retries', headers: $as);
 
         $all->assertStatus(200);
-        $this->itemOf($all, $waitingId);
+        $this->itemOnSomePage($all, $waitingId, $as);
         $this->assertSame(['failed', 'boundlessJob'], [$this->itemOf($kind, $failedId)['state'], $this->itemOf($kind, $failedId)['kind']]);
         $this->assertSame('waiting', $this->itemOf($kind, $waitingId)['state']);
         $this->assertStringContainsString('The boundless job was told to fail.', (string) $this->itemOf($failedKind, $failedId)['lastError']);
@@ -144,6 +144,32 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
         $this->callOperation('GET', '/api/v1/jobQueueItems')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', '/api/v1/jobQueueItems', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/jobQueueItems', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+    }
+
+    /**
+     * One item of a list, by id, on the page answered or on one after it: the run's queue holds what
+     * every other class left, so the newest item can be past the first page.
+     *
+     * @param  TestResponse<Response>  $response  The list's first page.
+     * @param  string  $id  The item's id.
+     * @param  array<string, string>  $as  The header that names the caller.
+     * @return array<string, mixed>
+     */
+    private function itemOnSomePage(TestResponse $response, string $id, array $as): array
+    {
+        while (true) {
+            foreach ((array) $response->json('items') as $item) {
+                if (is_array($item) && ($item['id'] ?? null) === $id) {
+                    /** @var array<string, mixed> $item */
+                    return $item;
+                }
+            }
+            $cursor = $response->json('nextCursor');
+            if (! is_string($cursor)) {
+                $this->fail("No page of the list holds the item {$id}.");
+            }
+            $response = $this->callOperation('GET', '/api/v1/jobQueueItems?limit=200&cursor='.rawurlencode($cursor), headers: $as);
+        }
     }
 
     /**

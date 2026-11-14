@@ -56,6 +56,17 @@ final readonly class JobQueueItems
     ) {}
 
     /**
+     * Since when the job that has waited longest has been due and taken by no worker (OPS-4): a job held
+     * back to be tried later is not due until its time. Null when none waits.
+     */
+    public function oldestWaitingSince(): ?CarbonImmutable
+    {
+        $since = $this->store->table(WorkingTable::Jobs)->whereNull('reserved_at')->min('available_at');
+
+        return $since === null ? null : CarbonImmutable::createFromTimestampUTC((int) $since);
+    }
+
+    /**
      * One page of the items.
      *
      * @param  ?JobQueueItemState  $state  Only items in this state.

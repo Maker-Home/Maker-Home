@@ -9,15 +9,16 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
- * `mh lint`: Pint, Larastan and the standards test, each run whatever the one before found, so one run
- * shows everything; it fails when any of them does.
+ * `mh lint`: Pint, Larastan, the standards test and the check of the dependencies for known
+ * vulnerabilities (docs/design.md SEC-27), each run whatever the one before found, so one run shows
+ * everything; it fails when any of them does.
  */
 #[Signature('mh:lint {--fix : Let Pint rewrite the files}')]
-#[Description('Check the code: Pint, Larastan and the standards test')]
+#[Description('Check the code: Pint, Larastan, the standards test and the dependencies')]
 final class LintCommand extends Command
 {
     /**
-     * Run the three checks.
+     * Run the four checks.
      */
     public function handle(): int
     {
@@ -26,6 +27,7 @@ final class LintCommand extends Command
             'pint' => ['mh:lint:pint', $this->option('fix') === true ? ['--fix' => true] : []],
             'larastan' => ['mh:lint:larastan', []],
             'standards' => ['mh:lint:standards', []],
+            'dependencies' => ['mh:lint:dependencies', []],
         ];
         foreach ($parts as $part => [$command, $parameters]) {
             $this->info("mh lint {$part}");

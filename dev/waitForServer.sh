@@ -7,7 +7,7 @@
 # service that started before either would fail and restart over and over; this waits instead, saying so
 # once, and the service starts by itself as soon as everything is there.
 # Depends on: the repository mounted at /srv/makerhome and the MH_DB_* variables.
-# Production: not used; the units start after an install.
+# Production: not used; production/README.md starts these services after the install.
 
 # Wait for server/vendor/ and for each table named.
 # Arguments: the service's name for the message, then the tables.

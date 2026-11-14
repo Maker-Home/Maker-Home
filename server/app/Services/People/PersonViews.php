@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\ContactDetailsCharge;
@@ -35,6 +36,10 @@ use App\Support\People\ReachablePoint;
  * channel a message travels on, so it stands as a field of its own. Whether the email address works is
  * the do-not-send list's answer, which every send obeys (MSG-6); the reason stored on the point is
  * read only where the list has none.
+ *
+ * A person's standing is derived as it is read, by the memberships part's one answer (MEM-6): the best
+ * of the memberships that cover them, as holder or through their household, and suspended while they
+ * are. Whether it leaves is the visibility class `account`, the class of the person's memberships.
  */
 final readonly class PersonViews
 {
@@ -46,9 +51,10 @@ final readonly class PersonViews
      * @param  Suspensions  $suspensions  The suspension that holds.
      * @param  ChatAccounts  $chatAccounts  Accounts at chat transports.
      * @param  SecondFactorStates  $secondFactors  Whether a second factor is set up.
-     * @param  ContactDetailsCharge  $charge  Whether the import source is in charge.
+     * @param  ContactDetailsCharge  $charge  Whether the import source is in charge, and when it last brought the person.
      * @param  PermissionAnswer  $permissions  Whose names the caller may see.
      * @param  DoNotSend  $doNotSend  Whether the email address may be sent to.
+     * @param  MembershipStandings  $standings  Where the person stands now.
      */
     public function __construct(
         private PersonRecords $people,
@@ -61,6 +67,7 @@ final readonly class PersonViews
         private ContactDetailsCharge $charge,
         private PermissionAnswer $permissions,
         private DoNotSend $doNotSend,
+        private MembershipStandings $standings,
     ) {}
 
     /**
@@ -87,11 +94,13 @@ final readonly class PersonViews
             array_map(fn (Person $guardian): GuardianView => new GuardianView($guardian, $this->people->email($guardian)?->value, $this->people->phone($guardian)?->value), $this->nameable($this->guardianships->guardiansOf($person), $caller)),
             $this->nameable($this->guardianships->childrenOf($person), $caller),
             $this->charge->isInChargeElsewhere($person),
+            $this->charge->lastBroughtAt($person),
             $this->signIns->of($person)?->value,
             $this->secondFactors->isSetUp($person),
             $this->households->of($person)?->publicId(),
             $suspension,
             $suspendedBy?->publicId(),
+            $this->standings->personNow($person)->standing,
         );
     }
 

@@ -5,30 +5,54 @@ declare(strict_types=1);
 namespace App\Support\System;
 
 use App\Contracts\AuditReadAllowance;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\VisibilityClass;
+use App\Support\Api\Caller;
+use App\Support\PublicId;
 
 /**
- * What a caller may see of the trail (docs/design.md AUD-7, AUD-9, PRM-11, SEC-6, SEC-10): no value kept
- * apart from any record's entries, for anyone.
+ * What one caller may see of the trail (docs/design.md AUD-7, AUD-9, PRM-11, SEC-6, SEC-10): a person's
+ * field's kept-apart values where the caller may see that field on that person today, by the same
+ * visibility class an answer would carry it under, and nothing more. No permission of its own exists
+ * for it: holding `system.audit.view` lets a caller read the trail, and the permission function's
+ * answer for the person says which values in it the caller reads.
  *
- * A sensitive field's values are a person's date of birth, contact details and the like, which the
- * permission function shows only through the visibility classes a caller holds for that person. Which
- * question governs reading them back out of the trail (those visibility classes for a person's record,
- * or a permission of its own) is the project lead's to decide, and the permission function is written
- * for no such question yet. Until it is, every kept-apart value is withheld: before and after read null,
- * as they do for a record the caller may not see, and holding `system.audit.view` shows the ordinary
- * fields alone.
+ * It asks the permission function once for each person a page names, and asks for the person kept
+ * where the trail names a record merged since (R73). Made for one caller and one read.
  */
 final class PermittedAuditReading implements AuditReadAllowance
 {
+    /** @var array<string, list<string>> A person's id, as the trail names them, to the classes the caller may see. */
+    private array $visible = [];
+
     /**
-     * Never, until the question that governs it is decided.
+     * @param  Caller  $caller  Who is reading.
+     * @param  PermissionAnswer  $permissions  The one permission function.
+     * @param  PersonRecords  $people  The person a merged record's id leads to.
+     */
+    public function __construct(
+        private readonly Caller $caller,
+        private readonly PermissionAnswer $permissions,
+        private readonly PersonRecords $people,
+    ) {}
+
+    /**
+     * Whether the caller may see the class on that person.
      *
-     * @param  string  $recordKind  The kind of record.
-     * @param  string  $recordPublicId  The record's public id.
+     * @param  string  $personId  The person's public id, as the trail names them.
+     * @param  VisibilityClass  $class  The class of the field.
      */
     #[\Override]
-    public function maySeeSensitiveValues(string $recordKind, string $recordPublicId): bool
+    public function maySee(string $personId, VisibilityClass $class): bool
     {
-        return false;
+        if (! isset($this->visible[$personId])) {
+            $kept = PublicId::fromText($this->people->keptFor([$personId])[$personId] ?? $personId);
+            $this->visible[$personId] = $kept instanceof PublicId
+                ? array_map(static fn (VisibilityClass $seen): string => $seen->value, $this->permissions->visibleClasses($this->caller, $kept))
+                : [];
+        }
+
+        return in_array($class->value, $this->visible[$personId], true);
     }
 }

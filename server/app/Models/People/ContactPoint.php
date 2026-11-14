@@ -8,11 +8,14 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\People\ContactPointKind;
 use App\Enums\People\NotWorkingReason;
+use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Services\People\PersonRecordService;
 use App\Services\People\SignInAddressService;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -80,6 +83,20 @@ final class ContactPoint extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The address is a field of the person the point belongs to, read in the trail by whoever may see it
+     * wherever an answer can carry it: as one of the ways to reach them and, since a point can be or
+     * become the sign-in address, as that (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(
+            ['value' => [new PersonField(PersonAnswer::class, 'contactPoints'), new PersonField(PersonAnswer::class, 'signInAddress')]],
+            'person_id',
+        );
     }
 
     /**

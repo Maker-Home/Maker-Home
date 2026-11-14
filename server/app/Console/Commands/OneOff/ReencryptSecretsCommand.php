@@ -24,10 +24,13 @@ use Illuminate\Database\ConnectionResolverInterface;
  * is encrypted as it is now. A value that no key this process holds can decrypt stops the run, and
  * nothing is changed.
  *
- * A store whose part has not yet said how its values are encrypted again is only counted: what it holds
- * under old keys is listed as not covered, and the run, dry or not, ends in failure, because the retired
- * key still decrypts those values. A retired key is taken out of the environment only after a run that
- * ends in success.
+ * Every store of values kept under the master key is registered and encrypts its values again: the
+ * settings, provider settings and stores, authenticator secrets, webhook signing secrets, the token
+ * signing pair, the audit trail's kept-apart values and the kept idempotent answers. A store whose part
+ * could only count its values would have them listed as not covered, and the run, dry or not, would end
+ * in failure, because the retired key still decrypts them. A run that ends in success with nothing left
+ * under a retired key says so, and only then is the retired key taken out of the environment; the
+ * steps of a replacement are in the header of config/app.php.
  *
  *     mh oneoff reencrypt-secrets                                  What would be encrypted again
  *     mh oneoff reencrypt-secrets --dry-run=no --for=<person id>   Encrypt them again
@@ -70,7 +73,8 @@ final class ReencryptSecretsCommand extends OneOffCommand
                 }
             }
         }
-        if ($this->confirmChanges($run, ['Store', 'Value', 'Encrypted under'], $rows)) {
+        $written = $this->confirmChanges($run, ['Store', 'Value', 'Encrypted under'], $rows);
+        if ($written) {
             $changed = $this->connections->connection()->transaction(static function () use ($work): int {
                 $changed = 0;
                 foreach ($work as [$store, $secret]) {
@@ -83,6 +87,10 @@ final class ReencryptSecretsCommand extends OneOffCommand
             $this->info("Encrypted again: {$changed}.");
         }
         if ($uncovered === []) {
+            if ($rows === [] || $written) {
+                $this->info('Nothing the stores keep is under a retired key now: a retired master key can leave MH_ENCRYPTION_KEY_PREVIOUS once every server process runs on the current one (config/app.php says the steps).');
+            }
+
             return self::SUCCESS;
         }
         $this->error('Not covered: '.count($uncovered).' values are still encrypted under an old key, and this command cannot encrypt them again yet. Keep the retired key in the environment.');

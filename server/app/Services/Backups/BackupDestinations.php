@@ -11,6 +11,7 @@ use App\Enums\Integrations\Capability;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Backups\BackupSettings;
 use App\Support\Backups\ChosenDestination;
+use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 
 /**
@@ -29,6 +30,26 @@ final readonly class BackupDestinations
         private ProviderRegistry $registry,
         private SettingsReader $settings,
     ) {}
+
+    /**
+     * Whether backups go to a provider: the setting names it, or names none and it is the one destination
+     * handed out. While they do, it is not switched off (INT-15).
+     *
+     * @param  InstalledProvider  $provider  The provider.
+     */
+    public function dependsOn(InstalledProvider $provider): bool
+    {
+        if ($provider->manifest->capability !== Capability::BackupDestination) {
+            return false;
+        }
+        $named = trim($this->settings->text(BackupSettings::DESTINATION));
+        if ($named !== '') {
+            return $named === $provider->name();
+        }
+        $handed = $this->registry->ofCapability(Capability::BackupDestination);
+
+        return count($handed) === 1 && $handed[0]->name() === $provider->name();
+    }
 
     /**
      * The destination backups go to now.

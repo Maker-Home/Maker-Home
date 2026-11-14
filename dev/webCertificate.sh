@@ -6,7 +6,7 @@
 # dev/certificate.conf, valid for ten years, owned by whoever owns that folder in the checkout.
 # Trips a newcomer: a browser warns about the certificate until it is trusted by hand, once per machine.
 # Delete the two files and restart mh-web to make a new one.
-# Production: the certificate of the real host names, set in production's own site file.
+# Production: the certificates of the real host names, from the host's /etc/makerhome/certificates.
 set -eu
 
 folder=/etc/nginx/certificates

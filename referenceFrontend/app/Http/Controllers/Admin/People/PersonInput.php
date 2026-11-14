@@ -13,7 +13,8 @@ use Illuminate\Http\Request;
  * A person form's fields as the people operations take them (createPerson, updatePersonDetails). The
  * inputs are named as the operations name their fields (`postalAddress[city]`), so a field the API
  * finds at fault is marked on its input. A field left empty is sent as none; nothing is checked here
- * that the API checks, so a value at fault is answered in the API's words.
+ * that the API checks, so a value at fault is answered in the API's words. A field the form did not
+ * carry at all, such as an email address the import source is in charge of, is left out of the change.
  */
 final readonly class PersonInput
 {
@@ -49,6 +50,17 @@ final readonly class PersonInput
         $text = $this->text($field);
 
         return $text === '' ? null : $text;
+    }
+
+    /**
+     * A text field that may be none, or that the form did not carry.
+     *
+     * @param  string  $field  The field's name.
+     * @return string|null|Omitted Omitted when the form had no such field, null when it was left empty.
+     */
+    public function textOrNoneIfSent(string $field): string|null|Omitted
+    {
+        return array_key_exists($field, $this->request->request->all()) ? $this->textOrNone($field) : Omitted::Field;
     }
 
     /**

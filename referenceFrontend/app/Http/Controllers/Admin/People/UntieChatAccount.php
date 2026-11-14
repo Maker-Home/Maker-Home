@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\People;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Refusal;
+use App\Services\Admin\FormOutcome;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/people/{personId}/chatAccounts/{providerId}/removal`: untie a person from their account at
+ * a chat transport (docs/design.md SLK-2), by `untieChatAccount`, behind a dialog on the person's page.
+ * Messages no longer reach them there until an account is tied again or found by their email address.
+ */
+final readonly class UntieChatAccount
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  PersonPages  $pages  The person's page.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private PersonPages $pages,
+        private FormOutcome $outcome,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $personId  The person's id, from the path.
+     * @param  string  $providerId  The chat transport's id, from the path.
+     */
+    public function __invoke(Request $request, string $personId, string $providerId): RedirectResponse
+    {
+        $backTo = $this->pages->person($personId);
+        $untied = $this->api->untieChatAccount($personId, $providerId);
+        if ($untied instanceof Refusal) {
+            return $this->outcome->refused($request, $untied, 'untieChatAccount', 'chatAccount', $backTo);
+        }
+
+        return $this->outcome->done($request, $backTo, 'The chat account was untied from the person.');
+    }
+}

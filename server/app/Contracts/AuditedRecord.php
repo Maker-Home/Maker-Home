@@ -8,6 +8,7 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonFields;
 
 /**
  * A record: an Eloquent model that is written only through the audit path (docs/design.md AUD-1).
@@ -33,6 +34,14 @@ interface AuditedRecord
      * @return array<string, AuditReference> Column name to what it refers to.
      */
     public static function auditReferences(): array;
+
+    /**
+     * Which sensitive columns are fields of a person, whose, and where each one's visibility class is
+     * declared (AUD-7, AUD-9): whoever may see the field on that person reads its kept-apart values in
+     * the trail. Null for a record none of whose fields is a person's, whose kept-apart values nobody
+     * reads.
+     */
+    public static function auditPersonFields(): ?PersonFields;
 
     /**
      * The kind of record, as the trail names it: `person`, `membership`.

@@ -22,6 +22,12 @@ namespace App\Console\Front;
  * runs here when this PHP has them and this machine says it is a development or test machine
  * (`MH_ENVIRONMENT` is local or testing, which the frontend's test bootstrap asks for too), and
  * otherwise in mh-frontend, which mounts the frontend's folder alone at the same place.
+ *
+ * On a production host, the one that has the production environment folder (production/README.md),
+ * every `docker compose` the front runs names the shared file and the production file itself
+ * ({@see PRODUCTION_COMPOSE_FILES}), so the development file, which Docker Compose would otherwise merge
+ * by itself, never reaches production. There Composer is not in the services' image, so it runs in the
+ * one-shot tool service mh-composer.
  */
 final readonly class Workplace
 {
@@ -37,6 +43,15 @@ final readonly class Workplace
     /** The frontend's service, as the compose files name it. */
     public const string FRONTEND_SERVICE = 'mh-frontend';
 
+    /** The compose files a production host names, from the checkout's root, in the order they merge. */
+    public const array PRODUCTION_COMPOSE_FILES = ['compose.yml', 'production/compose.yml'];
+
+    /** The file whose presence makes a host a production one: the server's environment block. */
+    public const string PRODUCTION_ENVIRONMENT_FILE = '/etc/makerhome/server.env';
+
+    /** Production's one-shot Composer service, as production/compose.yml names it. */
+    public const string COMPOSER_SERVICE = 'mh-composer';
+
     /** The extensions the frontend's PHP needs. */
     public const array FRONTEND_EXTENSIONS = ['ctype', 'dom', 'mbstring', 'openssl', 'session', 'tokenizer', 'xml'];
 
@@ -44,12 +59,56 @@ final readonly class Workplace
      * @param  HostFacts  $host  The machine the front runs on.
      * @param  ProcessRunner  $processes  How programs are run.
      * @param  string  $root  The checkout's root on this machine.
+     * @param  bool  $productionHost  Whether this host runs production's containers, under the production
+     *                                compose file.
      */
     public function __construct(
         private HostFacts $host,
         private ProcessRunner $processes,
         public string $root,
+        public bool $productionHost = false,
     ) {}
+
+    /**
+     * `docker compose` with the files this host runs under, then the words given: on a production host
+     * the shared file and the production file by name, elsewhere Docker Compose's own choice.
+     *
+     * @param  list<string>  $words  The compose command and its arguments.
+     * @return list<string>
+     */
+    public function compose(array $words): array
+    {
+        $command = ['docker', 'compose'];
+        if ($this->productionHost) {
+            foreach (self::PRODUCTION_COMPOSE_FILES as $file) {
+                array_push($command, '-f', $file);
+            }
+        }
+
+        return [...$command, ...$words];
+    }
+
+    /**
+     * Run Composer in a project's folder, on the person's terminal: in production's tool service on a
+     * production host, and elsewhere where that folder's PHP runs.
+     *
+     * @param  list<string>  $arguments  Composer's arguments, such as `install --no-dev`.
+     * @param  string  $folder  The project's folder, from the checkout's root.
+     * @return int Composer's exit code.
+     */
+    public function composer(array $arguments, string $folder): int
+    {
+        if (! $this->productionHost) {
+            return $this->run(['composer', ...$arguments], $folder);
+        }
+        $words = ['run', '--rm'];
+        if (! $this->host->isInteractive()) {
+            $words[] = '-T';
+        }
+        array_push($words, '-w', self::CONTAINER_ROOT.'/'.$folder, self::COMPOSER_SERVICE, 'composer', ...$arguments);
+
+        return $this->processes->run($this->compose($words), $this->root);
+    }
 
     /**
      * Whether commands are handed to the server container.
@@ -184,7 +243,7 @@ final readonly class Workplace
      */
     private function containerCommand(array $command, string $folder, array $environment, bool $withTerminal): array
     {
-        $wrapped = ['docker', 'compose', 'exec'];
+        $wrapped = $this->compose(['exec']);
         if (! $withTerminal) {
             $wrapped[] = '-T';
         }

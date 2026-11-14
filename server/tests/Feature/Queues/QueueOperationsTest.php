@@ -57,7 +57,7 @@ final class QueueOperationsTest extends QueuesTestCase
 
         $this->assertSame(['guardianMissing', 'unreachable', 'goneQuiet'], array_column((array) $first->json('items'), 'key'));
         $rest->assertStatus(200);
-        $this->assertSame(['systemFaults'], array_column((array) $rest->json('items'), 'key'));
+        $this->assertSame(['systemFaults', 'securityEvents'], array_column((array) $rest->json('items'), 'key'));
         $this->assertNull($rest->json('nextCursor'));
         $this->callOperation('GET', '/api/v1/queues?cursor=notOneOfOurs', headers: $worker['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }

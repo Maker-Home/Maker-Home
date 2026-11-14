@@ -1,0 +1,3 @@
+# What mh update writes here on a production host: one line for each update, with the version it left
+# (production/README.md, going back). It belongs to that host alone.
+/updateHistory

@@ -17,6 +17,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Listeners\Notifications\SendInsteadOfBounced;
+use App\Services\Integrations\ProviderDependents;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountPoints;
 use App\Services\Notifications\ChatAccountService;
@@ -29,6 +30,7 @@ use App\Services\Queues\Facts\Unreachable;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Hooks\HookListeners;
+use App\Support\Integrations\InstalledProvider;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSettings;
@@ -85,6 +87,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         }
         $this->app->make(SettingChecks::class)->add(NotificationSettings::OPTIONAL_PER_DAY, SettingChecks::atLeast(1));
         $this->app->make(SettingChecks::class)->add(NotificationSettings::UNCONFIRMED_PER_DAY, SettingChecks::atLeast(1));
+        $this->app->make(SettingChecks::class)->add(NotificationSettings::EMAIL_TRANSPORT, NotificationSettings::emailTransportProblem(...));
 
         $this->app->make(PathRecords::class)->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare(
@@ -100,6 +103,12 @@ final class NotificationsServiceProvider extends ServiceProvider
         }
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NotificationReferenceHolder::class));
+        // A chat transport people's accounts are tied to still serves them (INT-15).
+        $this->app->make(ProviderDependents::class)->add(function (InstalledProvider $provider): ?string {
+            $tied = $provider->recordId === null ? 0 : $this->app->make(ChatAccountService::class)->countAt($provider->recordId);
+
+            return $tied === 0 ? null : "{$tied} people's chat accounts are tied to it; untie them first.";
+        });
 
         $this->app->booted(function (): void {
             $listeners = $this->app->make(HookListeners::class);

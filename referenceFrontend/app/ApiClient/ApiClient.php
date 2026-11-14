@@ -841,6 +841,26 @@ final readonly class ApiClient
     }
 
     /**
+     * End an assigned membership early.
+     *
+     * `PUT /api/v1/memberships/{membershipId}/end`, permission members.membership.assign.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  EndMembershipRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endMembership(string $membershipId, EndMembershipRequest $body): Membership|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/end', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Membership::fromArray(Decode::asObject($response->json()));
+    }
+
+    /**
      * List a person's memberships.
      *
      * `GET /api/v1/people/{personId}/memberships`, permission members.membership.view.
@@ -2267,12 +2287,13 @@ final readonly class ApiClient
      * @param  AuditEntryKind|null  $kind  Only entries of this kind.
      * @param  string|null  $operationId  Only entries made through this operation.
      * @param  string|null  $requestId  Only entries this request led to (LOG-2).
+     * @param  string|null  $aboutPersonId  Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $recordKind = null, ?string $recordId = null, ?AuditEntryKind $kind = null, ?string $operationId = null, ?string $requestId = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
+    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $recordKind = null, ?string $recordId = null, ?AuditEntryKind $kind = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $cursor = null, ?int $limit = null): AuditEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -2301,6 +2322,9 @@ final readonly class ApiClient
         }
         if ($requestId !== null) {
             $query['requestId'] = $requestId;
+        }
+        if ($aboutPersonId !== null) {
+            $query['aboutPersonId'] = $aboutPersonId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

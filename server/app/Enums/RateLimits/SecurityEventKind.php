@@ -21,4 +21,7 @@ enum SecurityEventKind: string
 
     /** An integration key calling from an address it has not called from before (SEC-28). */
     case KeyNewAddress = 'keyNewAddress';
+
+    /** A caller the permission function refused an operation (SEC-28), counted against the caller. */
+    case PermissionRefused = 'permissionRefused';
 }

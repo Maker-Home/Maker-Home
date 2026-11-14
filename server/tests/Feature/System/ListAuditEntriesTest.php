@@ -7,8 +7,13 @@ namespace Tests\Feature\System;
 use App\Contracts\ActorContext;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\SettingType;
+use App\Models\People\Person;
+use App\Support\Audit\Actor;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Audit\AuditedThing;
@@ -19,8 +24,9 @@ use Tests\Support\FakeActorContext;
 /**
  * The operation listAuditEntries (docs/design.md AUD-7, AUD-9): a record's history field by field,
  * newest first, a page at a time; before and after always present and null where there is nothing to
- * show; a sensitive field's kept-apart values to nobody while no question governs them, and a secret's
- * never; narrowed by time, kind, operation, request and key.
+ * show; a sensitive field's kept-apart values to whoever may see that field on its person, by its
+ * visibility class, and to nobody else, and a secret's never; narrowed by time, kind, operation, request,
+ * key and the person the entries are about.
  */
 final class ListAuditEntriesTest extends SystemTestCase
 {
@@ -53,7 +59,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
     }
 
-    public function test_a_secret_never_shows_and_no_sensitive_value_is_shown_while_no_question_governs_it(): void
+    public function test_a_secret_never_shows_and_a_sensitive_value_that_is_no_persons_field_is_shown_to_nobody(): void
     {
         AuditTestTables::ensure();
         $tag = $this->ids->next()->value;
@@ -75,7 +81,40 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame(['after' => null, 'auditClass' => 'secret', 'before' => null, 'field' => 'secretHash'], self::change($items[0], 'secretHash'));
         $this->assertStringNotContainsString('kept-'.$tag.'@example.org', (string) $response->getContent());
         $this->assertStringNotContainsString('hash-'.$tag, (string) $response->getContent());
-        $this->assertSame([], $this->permissions->asked, 'No permission question is asked that the permission function is not written for.');
+        $this->assertSame([], $this->permissions->asked, 'No record question is asked of the permission function.');
+    }
+
+    public function test_a_persons_sensitive_fields_are_read_by_whoever_may_see_each_field_on_them_and_by_nobody_else(): void
+    {
+        $actor = FakeActorContext::person($this->ids->next()->value);
+        $person = $this->app->make(ActorContext::class)->actingAs($actor, fn (): Person => $this->app->make(PersonFixture::class)->person(30));
+        $personId = PublicId::fromText($person->public_id);
+        $this->assertInstanceOf(PublicId::class, $personId);
+        [$ageReaderId, $ageReader] = $this->person([Permission::SystemAuditView]);
+        $this->permissions->see($ageReaderId, $personId, VisibilityClass::Name, VisibilityClass::Age);
+        [$profileReaderId, $profileReader] = $this->person([Permission::SystemAuditView]);
+        $this->permissions->see($profileReaderId, $personId, VisibilityClass::Profile);
+        [$addressReaderId, $addressReader] = $this->person([Permission::SystemAuditView]);
+        $this->permissions->see($addressReaderId, $personId, VisibilityClass::Profile, VisibilityClass::SignIn);
+        [, $auditOnly] = $this->person([Permission::SystemAuditView]);
+        $read = fn (array $as): array => $this->madeBy($actor->personId, $as);
+
+        $byAge = $read($ageReader);
+        $byProfile = $read($profileReader);
+        $byAddress = $read($addressReader);
+        $byNobody = $read($auditOnly);
+
+        $this->assertSame($person->name, $byAge['person']['name']['after']);
+        $this->assertSame($person->date_of_birth, $byAge['person']['dateOfBirth']['after']);
+        $this->assertNull($byAge['contactPoint']['value']['after']);
+        $this->assertNull($byProfile['person']['dateOfBirth']['after']);
+        $this->assertNull($byProfile['contactPoint']['value']['after'], 'An address that can be the sign-in address is read only by who may see that too.');
+        $this->assertStringStartsWith('person-', (string) $byAddress['contactPoint']['value']['after']);
+        $this->assertNull($byAddress['person']['name']['after']);
+        foreach (['name', 'dateOfBirth'] as $field) {
+            $this->assertSame(['after' => null, 'auditClass' => 'sensitive', 'before' => null, 'field' => $field], $byNobody['person'][$field]);
+        }
+        $this->assertNull($byNobody['contactPoint']['value']['after']);
     }
 
     public function test_entries_are_found_by_time_with_z_or_an_offset(): void
@@ -128,6 +167,26 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame('2', self::change((array) $byRequest->json('items.0'), 'value')['after']);
     }
 
+    public function test_entries_about_a_person_are_what_they_did_and_what_was_done_for_them_and_no_one_elses(): void
+    {
+        AuditTestTables::ensure();
+        [, $as] = $this->person([Permission::SystemAuditView]);
+        $aboutId = $this->ids->next()->value;
+        $tag = $this->ids->next()->value;
+        $write = fn (Actor $actor, string $name): AuditedThing => $this->app->make(ActorContext::class)->actingAs($actor, static fn (): AuditedThing => DB::transaction(
+            static fn (): AuditedThing => Things::create(['name' => $name.' '.$tag]),
+        ));
+        $write(FakeActorContext::person($aboutId), 'by them');
+        $write(FakeActorContext::commandLine($aboutId), 'for them');
+        $write(FakeActorContext::person($this->ids->next()->value), 'by another');
+
+        $response = $this->callOperation('GET', '/api/v1/auditEntries?aboutPersonId='.$aboutId, headers: $as);
+
+        $names = array_map(static fn (array $entry): string => (string) self::change($entry, 'name')['after'], (array) $response->assertStatus(200)->json('items'));
+        $this->assertSame(['for them '.$tag, 'by them '.$tag], $names);
+        $this->callOperation('GET', '/api/v1/auditEntries?aboutPersonId=not-an-id', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['aboutPersonId']]]);
+    }
+
     public function test_a_cursor_this_list_did_not_give_and_an_undeclared_field_are_refused(): void
     {
         [, $as] = $this->person([Permission::SystemAuditView]);
@@ -154,6 +213,29 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->callOperation('GET', '/api/v1/auditEntries')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/auditEntries', headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/auditEntries', headers: $personal)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+    }
+
+    /**
+     * The changes of each kind of record one actor made, as one caller reads them: the newest entry of
+     * each kind, its changes by field.
+     *
+     * @param  ?string  $actorId  The actor.
+     * @param  array<string, string>  $as  The caller's header.
+     * @return array<string, array<string, array<string, mixed>>>
+     */
+    private function madeBy(?string $actorId, array $as): array
+    {
+        $response = $this->callOperation('GET', '/api/v1/auditEntries?actorPersonId='.$actorId, headers: $as)->assertStatus(200);
+        $made = [];
+        /** @var list<array{record: array{kind: string}, changes: list<array{field: string}>}> $items */
+        $items = (array) $response->json('items');
+        foreach ($items as $entry) {
+            foreach ($entry['changes'] as $change) {
+                $made[$entry['record']['kind']][$change['field']] ??= self::change($entry, $change['field']);
+            }
+        }
+
+        return $made;
     }
 
     /**

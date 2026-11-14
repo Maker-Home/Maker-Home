@@ -31,4 +31,7 @@ enum QueueRecordKind: string
 
     /** One error line of the stored log (LOG-4, LOG-5). */
     case LogEntry = 'logEntry';
+
+    /** One count of the security events that reached its kind's number (SEC-28). */
+    case SecurityEvent = 'securityEvent';
 }

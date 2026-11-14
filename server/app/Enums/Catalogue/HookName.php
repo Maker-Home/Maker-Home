@@ -26,6 +26,7 @@ enum HookName: string
     case MembershipReinstated = 'membership.reinstated';
     case IntegrationQuiet = 'integration.quiet';
     case IntegrationHeard = 'integration.heard';
+    case ProviderChanged = 'provider.changed';
     case MessageBounced = 'message.bounced';
     case MessageComplained = 'message.complained';
     case SignInNewDevice = 'signIn.newDevice';
@@ -39,6 +40,7 @@ enum HookName: string
     case IntegrationKeyCreated = 'integrationKey.created';
     case IntegrationKeyRevoked = 'integrationKey.revoked';
     case IntegrationKeyReplaced = 'integrationKey.replaced';
+    case WebhookSubscriptionChanged = 'webhookSubscription.changed';
 
     /**
      * What the hook is about, as the catalogue groups hooks.
@@ -61,7 +63,9 @@ enum HookName: string
             self::MembershipSuspended,
             self::MembershipReinstated => HookArea::Membership,
             self::IntegrationQuiet,
-            self::IntegrationHeard => HookArea::Integrations,
+            self::IntegrationHeard,
+            self::ProviderChanged,
+            self::WebhookSubscriptionChanged => HookArea::Integrations,
             self::MessageBounced,
             self::MessageComplained => HookArea::Messages,
             self::SignInNewDevice,

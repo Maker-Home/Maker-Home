@@ -76,9 +76,12 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertNotNull($entry);
         $this->assertSame('commandLine', $entry->actor_kind);
         $this->assertSame($forPerson->value, $entry->for_person_id);
+        $this->assertStringContainsString('Nothing the stores keep is under a retired key now', $output);
         [$againExit, $again] = $this->runCommand('mh:oneoff:reencrypt-secrets');
         $this->assertSame(0, $againExit);
         $this->assertStringNotContainsString($setting->name, $again);
+        $this->assertStringContainsString('Nothing the stores keep is under a retired key now', $again);
+        $this->assertStringNotContainsString('Nothing the stores keep is under a retired key now', $dryOutput, 'A dry run that found values under a retired key does not say the key can go.');
     }
 
     public function test_values_a_store_cannot_encrypt_again_are_listed_and_fail_every_run_while_the_rest_are_encrypted_again(): void
@@ -112,6 +115,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertStringContainsString('Sample column', $dryOutput);
         $this->assertStringContainsString($counted->name, $dryOutput);
         $this->assertStringContainsString('Keep the retired key', $dryOutput);
+        $this->assertStringNotContainsString('under a retired key now', $output);
         $this->assertSame(1, $exit, $output);
         $this->assertStringContainsString('Encrypted again: 1.', $output);
         $this->assertStringContainsString($counted->name, $output);
@@ -119,13 +123,17 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertStringStartsWith('{enc:7.1}', (string) DB::table('settings')->where('name', $counted->name)->value('encrypted_value'));
     }
 
-    public function test_the_settings_come_first_and_every_other_encrypted_column_is_at_least_counted(): void
+    public function test_every_store_of_values_under_the_master_key_is_registered_and_encrypts_them_again(): void
     {
-        $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
+        $stores = $this->app->make(ReencryptableStores::class)->all();
+        $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $stores);
+        $counted = array_map(static fn (ReencryptableStore $store): string => $store->name(), array_values(array_filter($stores, static fn (ReencryptableStore $store): bool => ! $store->canReencrypt())));
 
         $this->assertSame('Settings', $names[0] ?? null);
-        $this->assertContains('Audit trail kept-apart values', $names);
-        $this->assertContains('Kept idempotent answers', $names);
+        $this->assertSame([], $counted, 'A store that only counts keeps the retired key in the environment for good.');
+        foreach (['Audit trail kept-apart values', 'Kept idempotent answers'] as $expected) {
+            $this->assertContains($expected, $names);
+        }
     }
 
     public function test_a_write_run_that_names_nobody_writes_nothing(): void

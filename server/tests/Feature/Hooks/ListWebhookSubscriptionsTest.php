@@ -19,6 +19,8 @@ final class ListWebhookSubscriptionsTest extends HooksTestCase
     public function test_the_subscriptions_that_hold_are_listed_newest_first_in_pages_with_their_last_delivery(): void
     {
         $this->app->instance(OutboundHttp::class, new FakeOutboundHttp);
+        // The delivery's time is read against the clock's, so the clock stands still across the work.
+        $this->freezeSecond();
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
         [$first] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet]);
         [$removed] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet]);

@@ -71,4 +71,17 @@ final class Things
 
         return $link;
     }
+
+    /**
+     * Save a new note.
+     *
+     * @param  array<string, mixed>  $attributes  Its columns.
+     */
+    public static function note(array $attributes): AuditedNote
+    {
+        $note = new AuditedNote($attributes);
+        $note->save();
+
+        return $note;
+    }
 }

@@ -30,9 +30,11 @@ use App\Support\Permissions\StartingRoles;
  * messages go to ({@see PersonOfHook}); one about an integration key goes to its maker
  * ({@see KeyMakerOfHook}).
  *
- * The board's role is told, after the fact, when someone is made a system admin and when a key that
- * reads personal data is made (D127, NTF-5): each holder by name, with the name of the person it is
- * about.
+ * The board's role is told, after the fact, of four of the actions D127 names (NTF-5, SEC-59): someone
+ * made a system admin, a key that reads personal data made, a provider's keys changed, and an
+ * outgoing webhook set to send personal data to an address it did not go to before. Each holder is told
+ * by name, with the name of the person it is about or, for a provider or a webhook, of the person who
+ * did it.
  */
 final readonly class SecurityNotices
 {
@@ -81,6 +83,10 @@ final readonly class SecurityNotices
                 'Hello {name}. {person} was given a role that makes them a system admin of {organization} at {when}.'),
             self::toBoard('board.personalDataKeyMade', HookName::IntegrationKeyCreated, ['readsPersonalData' => true], 'A key that reads personal data was made',
                 'Hello {name}. {person} made an integration key that reads personal data in {organization} at {when}.'),
+            self::toBoard('board.providerSettingsChanged', HookName::ProviderChanged, ['keysChanged' => true], 'A provider\'s keys were changed',
+                'Hello {name}. {person} changed the keys of a provider of {organization} at {when}.'),
+            self::toBoard('board.personalDataToNewAddress', HookName::WebhookSubscriptionChanged, ['personalDataToNewAddress' => true], 'Personal data goes to a new outside address',
+                'Hello {name}. {person} set an outgoing webhook of {organization} to send personal data to an address it did not go to before, at {when}.'),
         ];
     }
 

@@ -14,10 +14,13 @@ final readonly class ProviderSetting
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $description  What the setting is, as the manifest describes it, for the screen to show beside the field.
      * @param  string|int|float|bool|null  $value  The value. Always null for a secret, which is never shown again after entry.
      */
     public function __construct(
         public string $key,
+        public ProviderSettingType|string $type,
+        public string $description,
         public bool $secret,
         public bool $isSet,
         public string|int|float|bool|null $value,
@@ -34,6 +37,8 @@ final readonly class ProviderSetting
     {
         return new self(
             key: Decode::asString(Decode::field($data, 'key')),
+            type: Decode::caseOrValue(ProviderSettingType::class, Decode::asString(Decode::field($data, 'type'))),
+            description: Decode::asString(Decode::field($data, 'description')),
             secret: Decode::asBool(Decode::field($data, 'secret')),
             isSet: Decode::asBool(Decode::field($data, 'isSet')),
             value: (Decode::field($data, 'value')) === null ? null : Decode::asScalar(Decode::field($data, 'value')),
@@ -49,6 +54,8 @@ final readonly class ProviderSetting
     {
         $fields = [];
         $fields['key'] = $this->key;
+        $fields['type'] = ($this->type instanceof ProviderSettingType ? $this->type->value : $this->type);
+        $fields['description'] = $this->description;
         $fields['secret'] = $this->secret;
         $fields['isSet'] = $this->isSet;
         $fields['value'] = $this->value;

@@ -13,7 +13,7 @@
  * routes/signIn/<part>.php, loaded the same way; each such file names its own middleware.
  *
  * The layer is middleware, and its order is fixed here and nowhere else. Every request first: the
- * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the time limit, no-store, the size limit, and the connection. Laravel's middleware that
+ * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the origin rule (any origin may read a public operation's answer, and none another's), the time limit, no-store, the size limit, and the connection. Laravel's middleware that
  * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
  * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
  * of the priority list: who the caller is, the caller's address, the rate limit, the scope, the
@@ -27,6 +27,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\AnswerOrigins;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckConnection;
 use App\Http\Middleware\CheckFreshProof;
@@ -80,6 +81,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->use([
             AnswerInOAuthTerms::class,
             TraceRequest::class,
+            AnswerOrigins::class,
             LimitRequestTime::class,
             MarkNoStore::class,
             LimitRequestSize::class,

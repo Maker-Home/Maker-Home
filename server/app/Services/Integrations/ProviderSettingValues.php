@@ -74,6 +74,8 @@ final readonly class ProviderSettingValues
             $secret = $setting->secret || $row?->encrypted_value !== null;
             $views[] = new ProviderSettingView(
                 $setting->key,
+                $setting->type,
+                $setting->description,
                 $secret,
                 $row !== null,
                 $row === null || $secret ? null : $this->valueOf($row),

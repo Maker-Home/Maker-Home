@@ -1,0 +1,132 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Console\Commands\Lint;
+
+use App\Console\Commands\Lint\AcceptedAdvisories;
+use App\Console\Commands\Lint\FrontendCheckout;
+use Illuminate\Process\FakeProcessResult;
+use Illuminate\Process\PendingProcess;
+use Illuminate\Support\Facades\Process;
+use Tests\TestCase;
+
+/**
+ * `mh lint dependencies` (docs/design.md SEC-27): a known vulnerability in the server's, the frontend's
+ * or the browser tests' locked packages fails the check unless it is accepted in the one place, for that
+ * package; an audit that cannot be read fails; a machine with no npm says what it did not check.
+ */
+final class DependenciesCommandTest extends TestCase
+{
+    private string $frontend;
+
+    /** The PHP advisory the project has accepted, as Composer reports it. */
+    private const string ACCEPTED_REPORT = '{"advisories":{"phpseclib/phpseclib":[{"advisoryId":"PKSA-h7cz-q7zq-mdkt","packageName":"phpseclib/phpseclib","title":"phpseclib unbounded PBKDF iteration count","cve":null,"link":"https://github.com/phpseclib/phpseclib/security/advisories/GHSA-w3p9-g4p2-h3rr"}]},"abandoned":[]}';
+
+    public function test_with_only_the_accepted_advisory_reported_every_lock_file_passes(): void
+    {
+        Process::fake([...self::clean(), '*composer*audit*' => Process::result(output: self::ACCEPTED_REPORT)]);
+
+        [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
+
+        $this->assertSame(0, $exitCode, $printed);
+        $this->assertStringContainsString('The server: accepted, see AcceptedAdvisories: phpseclib/phpseclib', $printed);
+        $this->assertStringContainsString('The browser tests: no known vulnerability that is not accepted.', $printed);
+        $this->assertStringNotContainsString('no longer reported', $printed);
+        Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['composer', 'audit', '--locked', '--format=json', '--no-interaction', '--abandoned=ignore'] && $process->path === base_path());
+        Process::assertRan(fn (PendingProcess $process): bool => is_array($process->command) && $process->command[0] === 'composer' && $process->path === $this->frontend);
+        Process::assertRan(fn (PendingProcess $process): bool => $process->command === ['npm', 'audit', '--json', '--package-lock-only']);
+    }
+
+    public function test_an_advisory_not_accepted_fails_and_is_named(): void
+    {
+        Process::fake([
+            ...self::clean(),
+            '*composer*audit*' => Process::result(output: '{"advisories":{"sample/package":[{"advisoryId":"PKSA-sample","title":"A sample flaw","cve":"CVE-2000-0001","link":"https://example.org/a"}]},"abandoned":[]}'),
+        ]);
+
+        [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('a known vulnerability: sample/package: A sample flaw (https://example.org/a)', $printed);
+    }
+
+    public function test_an_accepted_id_reported_for_another_package_is_not_accepted(): void
+    {
+        Process::fake([
+            ...self::clean(),
+            '*npm*audit*' => Process::result(output: '{"vulnerabilities":{"sample-module":{"via":["another-module",{"title":"Same id, other package","url":"https://github.com/advisories/GHSA-w3p9-g4p2-h3rr"}]}}}', exitCode: 1),
+        ]);
+
+        [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('The browser tests: a known vulnerability: sample-module: Same id, other package', $printed);
+        $this->assertStringContainsString('Accepted but no longer reported: GHSA-w3p9-g4p2-h3rr', $printed);
+    }
+
+    public function test_an_audit_that_gives_no_report_fails(): void
+    {
+        Process::fake([...self::clean(), '*composer*audit*' => Process::result(output: '', errorOutput: 'The advisory database could not be reached.', exitCode: 100)]);
+
+        [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('The server: the dependencies could not be checked: composer audit gave no report (exit code 100): The advisory database could not be reached.', $printed);
+    }
+
+    public function test_with_no_npm_the_browser_tests_are_said_not_to_be_checked(): void
+    {
+        Process::fake(['*npm*--version*' => Process::result(exitCode: 127), ...self::clean(), '*composer*audit*' => Process::result(output: self::ACCEPTED_REPORT)]);
+
+        [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
+
+        $this->assertSame(0, $exitCode, $printed);
+        $this->assertStringContainsString('npm is not on this machine, so their packages were not checked', $printed);
+        Process::assertDidntRun(fn (PendingProcess $process): bool => $process->command === ['npm', 'audit', '--json', '--package-lock-only']);
+    }
+
+    public function test_every_acceptance_names_its_package_and_its_reason(): void
+    {
+        foreach (AcceptedAdvisories::ACCEPTED as $id => $acceptance) {
+            $this->assertMatchesRegularExpression('/^(GHSA(-[23456789cfghjmpqrvwx]{4}){3}|CVE-\d{4}-\d{4,})$/', $id);
+            $this->assertNotSame('', $acceptance['package']);
+            $this->assertGreaterThan(80, strlen($acceptance['reason']), $id);
+        }
+    }
+
+    /**
+     * The audits find nothing, and every other tool runs.
+     *
+     * @return array<string, FakeProcessResult>
+     */
+    private static function clean(): array
+    {
+        return [
+            '*composer*audit*' => Process::result(output: '{"advisories":[],"abandoned":[]}'),
+            '*npm*audit*' => Process::result(output: '{"auditReportVersion":2,"vulnerabilities":{}}'),
+            '*' => Process::result(),
+        ];
+    }
+
+    /**
+     * A frontend folder of the test's own, with a lock file to audit.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->frontend = sys_get_temp_dir().'/dependenciesFrontend'.bin2hex(random_bytes(4));
+        mkdir($this->frontend);
+        file_put_contents($this->frontend.'/composer.json', '{}');
+        $this->app->instance(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        unlink($this->frontend.'/composer.json');
+        rmdir($this->frontend);
+        parent::tearDown();
+    }
+}

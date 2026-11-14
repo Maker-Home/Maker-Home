@@ -8,14 +8,17 @@ use App\Contracts\ActorContext;
 use App\Contracts\AuditReadAllowance;
 use App\Enums\AuditAction;
 use App\Enums\AuditClass;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
 use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Audit\AuditedNote;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\FixedAuditReadAllowance;
@@ -40,6 +43,7 @@ final class AuditReaderTest extends TestCase
         AuditTestTables::ensure();
         $this->actors = new FakeActorContext(FakeActorContext::person());
         $this->app->instance(ActorContext::class, $this->actors);
+        $this->app->make(PersonFieldRecords::class)->add(AuditedThing::class);
         $this->reader = $this->app->make(AuditReader::class);
     }
 
@@ -112,21 +116,26 @@ final class AuditReaderTest extends TestCase
         $hidden = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'hidden', 'contact_email' => 'hidden@example.org']));
         $allowance = new class($shown->public_id) implements AuditReadAllowance
         {
+            /** @var list<array{string, VisibilityClass}> Each question asked: the person and the class. */
+            public array $asked = [];
+
             /**
-             * @param  string  $allowedId  The one record whose kept-apart values may be seen.
+             * @param  string  $allowedId  The one person whose profile may be seen.
              */
             public function __construct(private readonly string $allowedId) {}
 
             /**
-             * Only that record's.
+             * Only that person's profile.
              *
-             * @param  string  $recordKind  The kind of record.
-             * @param  string  $recordPublicId  The record's public id.
+             * @param  string  $personId  The person.
+             * @param  VisibilityClass  $class  The class.
              */
             #[\Override]
-            public function maySeeSensitiveValues(string $recordKind, string $recordPublicId): bool
+            public function maySee(string $personId, VisibilityClass $class): bool
             {
-                return $recordPublicId === $this->allowedId;
+                $this->asked[] = [$personId, $class];
+
+                return $personId === $this->allowedId && $class === VisibilityClass::Profile;
             }
         };
 
@@ -143,6 +152,66 @@ final class AuditReaderTest extends TestCase
         $this->assertSame(AuditClass::Secret, $secret->auditClass);
         $this->assertFalse($secret->shown);
         $this->assertTrue($this->change($hiddenEntry, 'name')->shown);
+        $this->assertSame([[$shown->public_id, VisibilityClass::Profile], [$hidden->public_id, VisibilityClass::Profile]], $allowance->asked);
+    }
+
+    public function test_a_value_of_a_record_that_belongs_to_a_person_is_read_for_the_person_it_belonged_to_at_each_entry(): void
+    {
+        $this->app->make(PersonFieldRecords::class)->add(AuditedNote::class);
+        $first = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'first owner']));
+        $second = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'second owner']));
+        $note = DB::transaction(fn (): AuditedNote => Things::note(['audited_thing_id' => $first->id, 'text' => 'written for the first']));
+        DB::transaction(function () use ($note, $second): void {
+            $note->audited_thing_id = $second->id;
+            $note->text = 'moved to the second';
+            $note->save();
+        });
+        DB::transaction(function () use ($note): void {
+            $note->text = 'still the second';
+            $note->save();
+        });
+        DB::transaction(fn (): ?bool => $note->delete());
+        $firstOnly = new class($first->public_id) implements AuditReadAllowance
+        {
+            /**
+             * @param  string  $allowedId  The one person whose fields may be seen.
+             */
+            public function __construct(private readonly string $allowedId) {}
+
+            /**
+             * Only that person's.
+             *
+             * @param  string  $personId  The person.
+             * @param  VisibilityClass  $class  The class.
+             */
+            #[\Override]
+            public function maySee(string $personId, VisibilityClass $class): bool
+            {
+                return $personId === $this->allowedId;
+            }
+        };
+
+        $entries = $this->page(AuditFilter::forRecord('auditedNote', $note->public_id), $firstOnly)->entries;
+        $shown = array_map(fn (AuditEntryView $entry): bool => $this->change($entry, 'text')->shown, $entries);
+
+        $this->assertSame([AuditAction::Deleted, AuditAction::Updated, AuditAction::Updated, AuditAction::Created], array_map(static fn (AuditEntryView $entry): AuditAction => $entry->action, $entries));
+        $this->assertSame([false, false, false, true], $shown);
+        $this->assertSame('written for the first', $this->change($entries[3], 'text')->after);
+        $everyone = $this->page(AuditFilter::forRecord('auditedNote', $note->public_id), new FixedAuditReadAllowance(true))->entries;
+        $this->assertSame('still the second', $this->change($everyone[0], 'text')->before);
+        $this->assertSame('moved to the second', $this->change($everyone[2], 'text')->after);
+    }
+
+    public function test_a_sensitive_value_of_a_record_whose_fields_are_no_persons_is_shown_to_nobody(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'nobody\'s', 'contact_email' => 'nobody@example.org']));
+        $this->app->instance(PersonFieldRecords::class, new PersonFieldRecords);
+        $this->reader = $this->app->make(AuditReader::class);
+
+        $entry = $this->page(AuditFilter::forRecord('auditedThing', $thing->public_id), new FixedAuditReadAllowance(true))->entries[0];
+
+        $this->assertFalse($this->change($entry, 'contactEmail')->shown);
+        $this->assertSame('nobody\'s', $this->change($entry, 'name')->after);
     }
 
     public function test_removed_values_read_as_absent_and_the_entries_stay(): void

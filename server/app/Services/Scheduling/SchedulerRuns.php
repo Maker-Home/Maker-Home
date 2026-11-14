@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * The scheduler's row for every run, `scheduler_runs` (docs/design.md OPS-12, D163): the one place they
@@ -27,6 +28,10 @@ use Psr\Clock\ClockInterface;
  * error when it failed; a run that could not start because its run before was still going is one row,
  * `skipped`. A row left `running` by a process that died stays so: the row says what was last known, and
  * nothing repairs it. An error is kept as its writer described it, so no row value reaches it.
+ *
+ * Every run's start is also a log line at debug and its end one at info with its status, so the log
+ * shows every scheduled job as it shows every request (LOG-1); a failure's error is in the row, and its
+ * runner logs it.
  */
 final readonly class SchedulerRuns
 {
@@ -48,6 +53,7 @@ final readonly class SchedulerRuns
      * @param  ClockInterface  $clock  The time now.
      * @param  ProcessFacts  $process  This process's host and id.
      * @param  CursorPager  $pager  Pages the list.
+     * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private WorkingStore $store,
@@ -55,6 +61,7 @@ final readonly class SchedulerRuns
         private ClockInterface $clock,
         private ProcessFacts $process,
         private CursorPager $pager,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -66,6 +73,8 @@ final readonly class SchedulerRuns
      */
     public function start(string $job, ?string $scheduledJobId = null): int
     {
+        $this->log->debug('Scheduled job started', ['job' => $job, 'scheduledJobId' => $scheduledJobId]);
+
         return $this->whilePending(0, fn (): int => $this->store->write(WorkingTable::SchedulerRuns, fn (Builder $table): int => $table->insertGetId([
             ...$this->newRow($job, $scheduledJobId, SchedulerRunStatus::Running),
             'ended_at' => null,
@@ -81,14 +90,19 @@ final readonly class SchedulerRuns
      */
     public function finish(int $runId, ?string $error): bool
     {
+        $status = $error === null ? SchedulerRunStatus::Succeeded : SchedulerRunStatus::Failed;
         if ($runId === 0) {
+            $this->log->info('Scheduled job ended', ['status' => $status->value]);
+
             return false;
         }
+        $job = $this->store->table(WorkingTable::SchedulerRuns)->where('id', $runId)->value('job');
+        $this->log->info('Scheduled job ended', ['job' => is_string($job) ? $job : null, 'status' => $status->value]);
 
         return $this->store->write(WorkingTable::SchedulerRuns, fn (Builder $table): int => $table
             ->where('id', $runId)->where('status', SchedulerRunStatus::Running->value)
             ->update([
-                'status' => ($error === null ? SchedulerRunStatus::Succeeded : SchedulerRunStatus::Failed)->value,
+                'status' => $status->value,
                 'ended_at' => $this->now(),
                 'error' => $error === null ? null : mb_substr($error, 0, self::ERROR_LENGTH),
             ])) === 1;
@@ -178,6 +192,17 @@ final readonly class SchedulerRuns
 
         /** @var Page<\stdClass>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * When the scheduler last started a run of any job, whatever became of it (OPS-4): the newest sign
+     * that it is ticking. Null when it has started none, or while the table's migration is pending.
+     */
+    public function lastStartedAt(): ?CarbonImmutable
+    {
+        $newest = $this->whilePending(null, fn (): mixed => $this->store->table(WorkingTable::SchedulerRuns)->max('started_at'));
+
+        return $newest === null ? null : CarbonImmutable::parse((string) $newest);
     }
 
     /**

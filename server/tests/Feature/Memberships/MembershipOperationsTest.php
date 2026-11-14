@@ -135,7 +135,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
             $this->assertSame(['kind' => 'sponsored'], $read->json('assignment'), "The {$relationship} sees the kind and not the admin's reason or name.");
         }
         $asAdminRead = $this->callOperation('GET', $path, headers: $asAdmin)->assertStatus(200);
-        $this->assertSame(['kind' => 'sponsored', 'reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id], $asAdminRead->json('assignment'));
+        $this->assertSame(['kind' => 'sponsored', 'reason' => 'Sponsored for the family.', 'assignedByPersonId' => $admin->public_id, 'endReason' => null], $asAdminRead->json('assignment'));
 
         $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $asStranger)->assertStatus(404);
         foreach (['a minor of the household' => [$asMinor, $path], 'a stranger' => [$asStranger, $path], 'a guardian' => [$asGuardian, '/api/v1/memberships/'.$minorsOwn->public_id]] as $relationship => [$as, $read]) {
