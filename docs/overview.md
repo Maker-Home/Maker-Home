@@ -81,7 +81,7 @@ The last column gives the requirement, decision, section or question in `design.
 ### Payments
 | Feature | When | Why | Requirement |
 |---|---|---|---|
-| No card data held: provider-hosted entry, tokens only | Launch | Asked | PAY-1 to PAY-3 |
+| No card data held: provider-hosted entry, tokens only. Nothing of a card is kept from a payment company's own notices either | Launch | Asked | PAY-1 to PAY-3, INT-9 |
 | Payment providers as drop-in parts: AffiniPay, PayPal and Square | Launch | Asked | PAY-4, section 8.2 |
 | Legacy PayPal subscriptions: each payment PayPal reports is recorded against the right member, in place of the legacy program | Launch | Asked | PAY-52 to PAY-58, PAY-60 |
 | A legacy PayPal subscriber can move to a saved card when they choose | Launch | Asked | PAY-59 |
@@ -334,7 +334,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | A written threat review, signed off before real people's data is imported and brought up to date before each later phase | Launch | Safe | MIG-30, SEC-30 |
 | Independent security test before taking money | Launch | Safe | SEC-30 |
 | The server protected where it stands: a locked enclosure, an encrypted disk, and copies of its keys held off the premises by roles, never by one person | Launch | Safe | OPS-29, OPS-30 |
-| MakerHome makes its own backups: every night, encrypted, and sent to a folder set in settings. Getting a copy off the premises is left to how that folder is set up. A command tests that a backup can be restored, and a screen shows the last good backup and the last tested restore | Launch | Asked | OPS-3, OPS-34 to OPS-36, D156, D180 |
+| MakerHome makes its own backups: every night, encrypted, and sent to a folder set in settings. Getting a copy off the premises is left to how that folder is set up. A command tests that a backup can be restored, and a screen shows the last good backup and the last tested restore. The files kept in MakerHome go with each backup | Launch | Asked | OPS-3, OPS-34 to OPS-36, D156, D180 |
 | A backup destination off the site, to which MakerHome sends each backup itself | Later | Asked | OPS-34, D180 |
 | The first system admin is made from the command line on the server, and the first client, the website, is registered there. The command line is also the way back in when no system admin can sign in | Launch | Safe | OPS-31, API-14 |
 | Each outside account the system stands on is owned by a role, has a second factor, and can be entered by at least two people | Launch | Safe | OPS-32 |
@@ -402,7 +402,7 @@ A future feature is not scheduled. The design leaves room for it.
 
 ## 3. The order of work
 
-The foundation, phase 1, is built and its last fixes are being made, and phase 2 is being built beside them. The phases are built back to back, and nothing is released to the public between them (D183).
+The foundation, phase 1, is built and its last fixes are being made, and phase 2 is being built beside them. Of phase 2 these parts are built: the record of what is charged, owed and paid, prices with sales tax and discount codes, the keeping of files, and the connections to three payment companies. None of the three has been tried against a real account, and nothing takes a payment yet. Where the phase stands is `design.md` section 18. The phases are built back to back, and nothing is released to the public between them (D183).
 
 Two small tests are still to be run, because the plan leans on their answers. The foundation does not wait for them, and moving the billing does:
 
