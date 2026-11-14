@@ -34,8 +34,9 @@ use Illuminate\Contracts\Container\Container;
  * as it is. They are written as the system's doing at a developer's request, under the
  * cause `sampleData`, because a fresh install has nobody yet to make them for. Refused in production.
  * Where the development site is reached by an address it says so, in one line, and loads the samples all
- * the same: that the site is reached from other machines and the sample admin's password is known to
- * everyone, or that a loopback address cannot be used for signing in ({@see DevelopmentSite::notice()}).
+ * the same: that the site is reached from other machines, naming each address, and the sample admin's
+ * password is known to everyone; and in a line each, that a loopback address cannot be used for signing
+ * in, or that the second address cannot be used as it is given ({@see DevelopmentSite::notices()}).
  *
  *     mh db load-samples
  */
@@ -52,7 +53,7 @@ final class LoadSamplesCommand extends DatabaseCommand
      * @param  RuntimeEnvironment  $environment  Where this runs.
      * @param  ActorContext  $actors  Sets the system as acting.
      * @param  Container  $container  Makes the fixtures, as the browser stage's fixture address does.
-     * @param  DevelopmentSite  $site  The address the development site is reached by, if any.
+     * @param  DevelopmentSite  $site  The addresses the development site is reached by, if any.
      */
     public function handle(RuntimeEnvironment $environment, ActorContext $actors, Container $container, DevelopmentSite $site): int
     {
@@ -70,8 +71,7 @@ final class LoadSamplesCommand extends DatabaseCommand
             $this->warn("Revoked the development frontend's earlier key {$frontend['revoked']->short_code}, which could not pass on sign-ins: make the frontend's container again (docker compose up -d mh-frontend) so it is given the new one.");
         }
         $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
-        $notice = $site->notice();
-        if ($notice !== null) {
+        foreach ($site->notices() as $notice) {
             $this->warn($notice);
         }
 

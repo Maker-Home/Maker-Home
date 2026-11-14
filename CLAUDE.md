@@ -49,7 +49,7 @@ docker compose up -d                Start the containers
 | PostgreSQL | 8432 |
 | The debugger | 9103 |
 
-The web server's ports and PostgreSQL's are published on the host's loopback address by default. One Compose variable, `MH_DEV_ADDRESS`, publishes the web server's three on an address of the machine in its place (`dev/README.md`). PostgreSQL's stays on loopback whatever it says.
+The web server's ports and PostgreSQL's are published on the host's loopback address by default. One Compose variable, `MH_DEV_ADDRESS`, publishes the web server's three on an address of the machine in its place, and a second, `MH_DEV_SECOND_ADDRESS`, on one more beside it (`dev/README.md`). PostgreSQL's stays on loopback whatever they say.
 
 ## Rules a session breaks unless told
 - **Coding conventions are in `docs/codingStandards.md` and nowhere else.** This file never restates one. The one part with rules of its own is the reference reader, a Go program: `referenceReader/standards.md`, which the coding standards point to.

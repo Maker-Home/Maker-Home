@@ -31,10 +31,13 @@ use Illuminate\Http\Client\Response;
  * visits the server's own address. It stops at the first step that fails and names it. The frontend's
  * address is the one in use on the development site, at the address the site is reached by where a
  * sign-in can be finished there and at frontend.localhost otherwise, as the sample data registers it
- * ({@see DevelopmentSite::frontendOrigin()}); the server's is printed with it. Each browser cookie is
- * kept for its own host, as a browser keeps it. Where an address is set it says first, in one line, that
- * the site is reached from other machines, or that a loopback address cannot be used for signing in,
- * and walks it all the same.
+ * ({@see DevelopmentSite::frontendOrigin()}); the server's is printed with it. Where a second address is
+ * published and a sign-in can be finished there, the whole walk is made again from the frontend at that
+ * address, with the server's address the same ({@see DevelopmentSite::frontendOrigins()}). Each browser
+ * cookie is kept for its own host, as a browser keeps it, and no walk keeps another's. Where an address is
+ * set it says first, in one line, that the site is reached from other machines, naming each address, and
+ * in a line each, that a loopback address cannot be used for signing in or that the second address
+ * cannot be used as it is given, and walks it all the same ({@see DevelopmentSite::notices()}).
  *
  * It changes what a sign-in changes and nothing else: a sign-in session for the sample admin, which
  * the sign-out at the end ends, and the counts the rate limits keep. A run that stops after the
@@ -97,8 +100,8 @@ final class CheckSignInCommand extends Command
         }
         $serverAddress = $config->get('app.url');
         $server = self::origin(is_string($serverAddress) ? $serverAddress : '');
-        $frontend = self::origin($site->frontendOrigin());
-        if ($server === null || $frontend === null) {
+        $frontends = array_values(array_filter(array_map(self::origin(...), $site->frontendOrigins())));
+        if ($server === null || $frontends === []) {
             $this->error('The server\'s address (MH_SERVER_URL) is not an https address.');
 
             return self::FAILURE;
@@ -111,23 +114,24 @@ final class CheckSignInCommand extends Command
 
             return self::FAILURE;
         }
-        $notice = $site->notice();
-        if ($notice !== null) {
+        foreach ($site->notices() as $notice) {
             $this->warn($notice);
         }
-        $this->cookies = [];
         $through = gethostbynamel(self::WEB_SERVICE) !== false;
-        $this->options = self::clientOptions($certificate, $through ? [$frontend] : []);
-        $this->line('Walking signing in on the frontend\'s own form as the sample admin ('.SampleAdmin::ADDRESS.') from '.$frontend['origin'].' to '.$server['origin'].', '
-            .($through ? 'through the web server\'s service '.self::WEB_SERVICE.' on the same ports.' : 'to the addresses as they are.'));
+        $this->options = self::clientOptions($certificate, $through ? $frontends : []);
+        foreach ($frontends as $frontend) {
+            $this->cookies = [];
+            $this->line('Walking signing in on the frontend\'s own form as the sample admin ('.SampleAdmin::ADDRESS.') from '.$frontend['origin'].' to '.$server['origin'].', '
+                .($through ? 'through the web server\'s service '.self::WEB_SERVICE.' on the same ports.' : 'to the addresses as they are.'));
 
-        $failed = $this->walk($http, $server['origin'], $frontend['origin']);
-        if ($failed !== null) {
-            $this->error("Signing in does not work on the development site: the step \"{$failed}\" failed.");
+            $failed = $this->walk($http, $server['origin'], $frontend['origin']);
+            if ($failed !== null) {
+                $this->error("Signing in does not work on the development site from {$frontend['origin']}: the step \"{$failed}\" failed.");
 
-            return self::FAILURE;
+                return self::FAILURE;
+            }
         }
-        $this->info('Signing in works on the development site.');
+        $this->info(count($frontends) === 1 ? 'Signing in works on the development site.' : 'Signing in works on the development site, at both addresses.');
 
         return self::SUCCESS;
     }

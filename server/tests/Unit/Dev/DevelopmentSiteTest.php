@@ -13,8 +13,10 @@ use Tests\Support\Dev\DevelopmentFiles;
 /**
  * The development site on two ports (dev/README.md): with MH_DEV_ADDRESS unset it is on loopback under
  * the localhost names, the frontend on 8191 and the server on 8192; set, the web ports and every address
- * follow it; the database stays on loopback; the site file tells the two apps apart by port over HTTPS
- * and by name over HTTP; the certificate covers the address; and production never names the variable.
+ * follow it; MH_DEV_SECOND_ADDRESS beside it publishes the web ports there too and adds the frontend's
+ * origin, while the server's own address stays the first; the database stays on loopback; the site file
+ * tells the two apps apart by port over HTTPS and by name over HTTP; the server reads both addresses and
+ * says plainly what is wrong with them; and production never names either variable.
  */
 final class DevelopmentSiteTest extends TestCase
 {
@@ -26,13 +28,12 @@ final class DevelopmentSiteTest extends TestCase
     {
         $compose = DevelopmentFiles::composeOverride();
 
-        foreach (['"127.0.0.1:8190:80"', '"127.0.0.1:8191:8191"', '"127.0.0.1:8192:8192"', '"127.0.0.1:8432:5432"'] as $port) {
-            $this->assertStringContainsString('            - '.$port."\n", $compose);
-        }
-        $this->assertSame(4, preg_match_all('/^            - "[^"]*:\d+:\d+"$/m', $compose), 'No other port is published.');
+        $this->assertSame(['127.0.0.1:8190:80', '127.0.0.1:8191:8191', '127.0.0.1:8192:8192', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose), 'No other port is published.');
         $this->assertStringContainsString("    MH_SERVER_URL: https://server.localhost:8192\n", $compose);
         $this->assertStringContainsString("            MH_SIGN_IN_URL: https://server.localhost:8192\n", $compose);
-        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"\"\n", $compose, 'The certificate is given no address.');
+        $this->assertStringContainsString("            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://frontend.localhost:8191,https://frontend.localhost:8191\n", $compose);
+        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"\"\n            MH_DEV_SECOND_ADDRESS: \"\"\n", $compose, 'The certificate is given no address.');
+        $this->assertStringContainsString("            MH_DEV_SECOND_ADDRESS: \"\"\n", DevelopmentFiles::service($compose, 'mh-server'), 'The server is given no second address.');
         $this->assertStringContainsString("                    - server.localhost\n                    - frontend.localhost\n", $compose);
         $this->assertStringNotContainsString('${', $compose, 'Every variable has its default.');
     }
@@ -41,20 +42,63 @@ final class DevelopmentSiteTest extends TestCase
     {
         $compose = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1']);
 
-        foreach (['"192.0.2.1:8190:80"', '"192.0.2.1:8191:8191"', '"192.0.2.1:8192:8192"', '"127.0.0.1:8432:5432"'] as $port) {
-            $this->assertStringContainsString('            - '.$port."\n", $compose);
-        }
+        $this->assertSame(['192.0.2.1:8190:80', '192.0.2.1:8191:8191', '192.0.2.1:8192:8192', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose));
         $this->assertStringContainsString("    MH_SERVER_URL: https://192.0.2.1:8192\n", $compose);
         $this->assertStringContainsString("            MH_SIGN_IN_URL: https://192.0.2.1:8192\n", $compose);
-        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"192.0.2.1\"\n", $compose);
+        $this->assertStringContainsString("            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://192.0.2.1:8191,https://frontend.localhost:8191\n", $compose);
+        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"192.0.2.1\"\n            MH_DEV_SECOND_ADDRESS: \"\"\n", $compose);
         $this->assertStringContainsString("            MH_API_URL: http://mh-web\n", $compose, 'Inside the stack nothing changes.');
     }
 
-    public function test_the_one_variable_is_the_only_one_the_development_file_reads(): void
+    public function test_a_second_address_publishes_the_web_ports_there_too_and_every_address_of_the_server_stays_the_first(): void
+    {
+        $compose = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1', 'MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
+
+        $this->assertSame([
+            '192.0.2.1:8190:80', '192.0.2.1:8190:80', '192.0.2.1:8191:8191', '192.0.2.1:8191:8191',
+            '192.0.2.1:8192:8192', '192.0.2.1:8192:8192', '127.0.0.1:8432:5432',
+        ], DevelopmentFiles::publishedPorts($compose));
+        $this->assertStringContainsString("    MH_SERVER_URL: https://192.0.2.1:8192\n", $compose);
+        $this->assertStringContainsString("            MH_SIGN_IN_URL: https://192.0.2.1:8192\n", $compose);
+        $this->assertStringContainsString("            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://192.0.2.1:8191,https://192.0.2.1:8191\n", $compose);
+        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"192.0.2.1\"\n            MH_DEV_SECOND_ADDRESS: \"192.0.2.1\"\n", DevelopmentFiles::service($compose, 'mh-web'), 'The certificate covers both.');
+        $this->assertStringContainsString("            MH_DEV_SECOND_ADDRESS: \"192.0.2.1\"\n", DevelopmentFiles::service($compose, 'mh-server'), 'The samples register both.');
+    }
+
+    public function test_a_second_address_alone_is_published_beside_loopback_where_the_web_server_refuses_to_start(): void
+    {
+        $compose = DevelopmentFiles::composeOverride(['MH_DEV_SECOND_ADDRESS' => '192.0.2.1']);
+
+        // Compose cannot leave the line out, so the web server's certificate script refuses it
+        // (WebCertificateTest), and nothing answers on the ports.
+        $this->assertSame([
+            '127.0.0.1:8190:80', '192.0.2.1:8190:80', '127.0.0.1:8191:8191', '192.0.2.1:8191:8191',
+            '127.0.0.1:8192:8192', '192.0.2.1:8192:8192', '127.0.0.1:8432:5432',
+        ], DevelopmentFiles::publishedPorts($compose));
+        $this->assertStringContainsString("            MH_DEV_ADDRESS: \"\"\n            MH_DEV_SECOND_ADDRESS: \"192.0.2.1\"\n", DevelopmentFiles::service($compose, 'mh-web'));
+        $this->assertStringContainsString("    MH_SERVER_URL: https://server.localhost:8192\n", $compose);
+    }
+
+    public function test_the_second_address_is_given_to_the_server_container_alone_and_never_to_the_block_production_shares(): void
+    {
+        $compose = DevelopmentFiles::read('compose.override.yml');
+        preg_match('/^x-serverEnvironment: &serverEnvironment\n((?:    .*\n)+)/m', $compose, $shared);
+
+        $this->assertStringContainsString('    MH_SERVER_URL:', $shared[1] ?? '', 'The shared block was read.');
+        $this->assertStringNotContainsString('MH_DEV_SECOND_ADDRESS', $shared[1] ?? '');
+        $this->assertStringContainsString("            <<: *serverEnvironment\n", DevelopmentFiles::service($compose, 'mh-server'), 'The server keeps the whole shared block.');
+        foreach (['mh-scheduler', 'mh-worker', 'mh-frontend'] as $service) {
+            $this->assertStringNotContainsString('MH_DEV_SECOND_ADDRESS: "', DevelopmentFiles::service($compose, $service), $service.' is not given the variable.');
+        }
+    }
+
+    public function test_the_two_variables_are_the_only_ones_the_development_file_reads(): void
     {
         preg_match_all('/\$\{([A-Z0-9_]+)/', DevelopmentFiles::read('compose.override.yml'), $found);
+        $read = array_values(array_unique($found[1]));
+        sort($read);
 
-        $this->assertSame(['MH_DEV_ADDRESS'], array_values(array_unique($found[1])));
+        $this->assertSame(['MH_DEV_ADDRESS', 'MH_DEV_SECOND_ADDRESS'], $read);
     }
 
     /**
@@ -101,17 +145,13 @@ final class DevelopmentSiteTest extends TestCase
         }
     }
 
-    public function test_the_certificate_covers_the_address_in_its_last_section(): void
+    public function test_the_certificate_request_ends_in_its_names_where_the_script_adds_the_addresses(): void
     {
         $request = DevelopmentFiles::read('dev/certificate.conf');
-        $script = DevelopmentFiles::read('dev/webCertificate.sh');
 
         preg_match_all('/^\[(\w+)\]$/m', $request, $sections);
-        $this->assertSame('names', end($sections[1]), 'What the script adds lands in the names.');
+        $this->assertSame('names', end($sections[1]), 'What the script adds lands in the names (WebCertificateTest runs it).');
         $this->assertStringContainsString("DNS.1 = server.localhost\nDNS.2 = frontend.localhost\n", $request);
-        $this->assertStringContainsString('address="${MH_DEV_ADDRESS:-}"', $script);
-        $this->assertStringContainsString("printf 'IP.address = %s\\n' \"\$address\"", $script);
-        $this->assertStringContainsString('${address:+IPAddress:$address}', $script, 'A certificate that does not cover the address is made again.');
     }
 
     public function test_no_file_of_the_production_folder_names_the_variable(): void
@@ -137,36 +177,67 @@ final class DevelopmentSiteTest extends TestCase
     }
 
     /**
-     * Each server address, the address it carries, the one a sign-in can return to, the frontend's origin
-     * in use and the line the commands print.
+     * Each server address and second address given, the first address it carries, the second in use, the
+     * ones a sign-in can return to, the frontend's origins a sign-in is walked from and the lines the
+     * commands print.
      *
-     * @return array<string, array{0: ?string, 1: ?string, 2: ?string, 3: string, 4: ?string}>
+     * @return array<string, array{0: ?string, 1: ?string, 2: ?string, 3: ?string, 4: list<string>, 5: list<string>, 6: list<string>}>
      */
     public static function serverAddresses(): array
     {
         $local = 'https://frontend.localhost:8191';
+        $reached = static fn (string $which): string => "The development site is reached from other machines ({$which}), and the sample admin's password is known to everyone.";
+        $first = 'https://192.0.2.1:8192';
+        $notAnAddress = static fn (string $given): string => "MH_DEV_SECOND_ADDRESS is an IPv4 address of this machine, such as 192.0.2.1, not \"{$given}\", so the web server does not start.";
 
         return [
-            'nothing set' => ['https://server.localhost:8192', null, null, $local, null],
-            'a private address' => ['https://192.0.2.1:8192', '192.0.2.1', '192.0.2.1', 'https://192.0.2.1:8191',
-                'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'],
-            'a loopback address' => ['https://127.0.0.1:8192', '127.0.0.1', null, $local,
-                'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.'],
-            'another loopback address' => ['https://127.0.0.2:8192', '127.0.0.2', null, $local,
-                'MH_DEV_ADDRESS is 127.0.0.2, a loopback address, which cannot be used for signing in.'],
-            'a name of another server' => ['https://members.example.org', null, null, $local, null],
-            'no address' => [null, null, null, $local, null],
+            'nothing set' => ['https://server.localhost:8192', null, null, null, [], [$local], []],
+            'a private address' => [$first, null, '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'], [$reached('MH_DEV_ADDRESS is 192.0.2.1')]],
+            'a loopback address' => ['https://127.0.0.1:8192', null, '127.0.0.1', null, [], [$local],
+                ['MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.']],
+            'another loopback address' => ['https://127.0.0.2:8192', null, '127.0.0.2', null, [], [$local],
+                ['MH_DEV_ADDRESS is 127.0.0.2, a loopback address, which cannot be used for signing in.']],
+            'a name of another server' => ['https://members.example.org', null, null, null, [], [$local], []],
+            'no address' => [null, null, null, null, [], [$local], []],
+            'both addresses' => [$first, '192.0.2.1', '192.0.2.1', '192.0.2.1', ['192.0.2.1', '192.0.2.1'], ['https://192.0.2.1:8191', 'https://192.0.2.1:8191'],
+                [$reached('MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1')]],
+            'the second with space around it' => [$first, ' 192.0.2.1 ', '192.0.2.1', '192.0.2.1', ['192.0.2.1', '192.0.2.1'], ['https://192.0.2.1:8191', 'https://192.0.2.1:8191'],
+                [$reached('MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1')]],
+            'the second alone' => ['https://server.localhost:8192', '192.0.2.1', null, null, [], [$local],
+                ['MH_DEV_SECOND_ADDRESS is 192.0.2.1, but it is used only beside MH_DEV_ADDRESS, which is not set, so the web server does not start: set MH_DEV_ADDRESS too, or take MH_DEV_SECOND_ADDRESS out.']],
+            'the second the same as the first' => [$first, '192.0.2.1', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'], [$reached('MH_DEV_ADDRESS is 192.0.2.1')]],
+            'a loopback second' => [$first, '127.0.0.1', '192.0.2.1', '127.0.0.1', ['192.0.2.1'], ['https://192.0.2.1:8191'],
+                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), 'MH_DEV_SECOND_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.']],
+            'a second that is a name' => [$first, 'members.example.org', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'],
+                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), $notAnAddress('members.example.org')]],
+            'a second that is cut short' => [$first, '192.168.50', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'],
+                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), $notAnAddress('192.168.50')]],
+            'a second that is every address' => [$first, '0.0.0.0', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'],
+                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), $notAnAddress('0.0.0.0')]],
+            'a second that is an IPv6 address' => [$first, 'fd00::4', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'],
+                [$reached('MH_DEV_ADDRESS is 192.0.2.1'), $notAnAddress('fd00::4')]],
+            'a loopback first and a second' => ['https://127.0.0.1:8192', '192.0.2.1', '127.0.0.1', '192.0.2.1', ['192.0.2.1'], [$local, 'https://192.0.2.1:8191'],
+                [$reached('MH_DEV_SECOND_ADDRESS is 192.0.2.1'), 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.']],
+            'an empty second' => [$first, '', '192.0.2.1', null, ['192.0.2.1'], ['https://192.0.2.1:8191'], [$reached('MH_DEV_ADDRESS is 192.0.2.1')]],
         ];
     }
 
+    /**
+     * @param  list<string>  $signIn
+     * @param  list<string>  $frontends
+     * @param  list<string>  $notices
+     */
     #[DataProvider('serverAddresses')]
-    public function test_the_address_is_read_from_the_servers_own_address(?string $server, ?string $address, ?string $signIn, string $frontend, ?string $notice): void
+    public function test_the_addresses_are_read_from_the_servers_own_address_and_the_second_given(?string $server, ?string $secondGiven, ?string $address, ?string $second, array $signIn, array $frontends, array $notices): void
     {
-        $site = new DevelopmentSite(new Repository(['app' => ['url' => $server]]));
+        $site = new DevelopmentSite(new Repository(['app' => ['url' => $server, 'development' => ['second_address' => $secondGiven]]]));
 
         $this->assertSame($address, $site->address());
-        $this->assertSame($signIn, $site->signInAddress());
-        $this->assertSame($frontend, $site->frontendOrigin());
-        $this->assertSame($notice, $site->notice());
+        $this->assertSame($second, $site->secondAddress());
+        $this->assertSame($address !== null && in_array($address, $signIn, true) ? $address : null, $site->signInAddress(), 'The first address alone.');
+        $this->assertSame($signIn, $site->signInAddresses());
+        $this->assertSame($frontends, $site->frontendOrigins());
+        $this->assertSame($frontends[0], $site->frontendOrigin());
+        $this->assertSame($notices, $site->notices());
     }
 }

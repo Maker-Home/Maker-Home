@@ -39,7 +39,7 @@ For an admin of your own, `./mh admin add <email> --name="<name>"` prints a one-
 
 ## Reaching the site from another machine
 
-One variable, `MH_DEV_ADDRESS`, does it. Set it to an IPv4 address of this machine on its network. Docker Compose reads it from the shell or from its own `.env` file beside `compose.yml`, which git ignores and neither app reads. Here the machine is at the made-up address 192.0.2.1:
+One variable, `MH_DEV_ADDRESS`, does it (a second address is below). Set it to an IPv4 address of this machine on its network. Docker Compose reads it from the shell or from its own `.env` file beside `compose.yml`, which git ignores and neither app reads. Here the machine is at the made-up address 192.0.2.1:
 
 ```
 MH_DEV_ADDRESS=192.0.2.1              The one line in .env
@@ -60,6 +60,17 @@ What it changes:
 
 Inside the stack nothing changes: the frontend still reaches the API as `http://mh-web`. To go back to loopback, delete the line, run `docker compose up -d` again, and restart the web server last.
 
+### A second address
+
+A machine on two networks can publish the site on both. Say it sits on the building's network at 192.0.2.1, where a device on a bench reaches it, and on a private network at 192.0.2.1, where you reach it from elsewhere. Add a second line to `.env` and run the same four commands:
+
+```
+MH_DEV_ADDRESS=192.0.2.1
+MH_DEV_SECOND_ADDRESS=192.0.2.1
+```
+
+The site then answers at both addresses, the certificate covers both, and you can sign in at either. Links to the server's own pages use the first. `MH_DEV_SECOND_ADDRESS` works only beside `MH_DEV_ADDRESS`: set alone, the web server does not start and the commands say why. Every address you publish makes the sample admin's known password reachable from that network.
+
 ## The files
 
 | File | What it is |
@@ -77,4 +88,4 @@ Inside the stack nothing changes: the frontend still reaches the API as `http://
 | `waitForServer.sh` | The scheduler and the workers: wait, saying so once, for `server/vendor/` and the tables they need |
 | `site.conf` | The web server's site file: each app on an HTTPS port of its own, both by name over HTTP, and the listeners of the tunnel's connector |
 | `clearTunnelSockets.sh` | `mh-web`: removes the connector's sockets that an unclean stop left behind, before nginx starts |
-| `webCertificate.sh`, `certificate.conf` | Make the development certificate in `certificates/` when there is none, or none that covers `MH_DEV_ADDRESS` |
+| `webCertificate.sh`, `certificate.conf` | Make the development certificate in `certificates/` when there is none, or none that covers `MH_DEV_ADDRESS` and `MH_DEV_SECOND_ADDRESS` |

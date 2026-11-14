@@ -95,6 +95,7 @@ $retiredMasterKeys = env('MH_ENCRYPTION_KEY_PREVIOUS');
 $retiredMasterKeys = is_string($retiredMasterKeys) ? $retiredMasterKeys : null;
 $operatorHost = env('MH_OPERATOR_HOST');
 $operatorAccount = env('MH_OPERATOR_ACCOUNT');
+$secondDevelopmentAddress = env('MH_DEV_SECOND_ADDRESS');
 
 return [
     'name' => 'MakerHome',
@@ -119,6 +120,12 @@ return [
         'in_server_container' => is_file('/etc/makerhome/serverContainer'),
         'host' => is_string($operatorHost) ? $operatorHost : null,
         'account' => is_string($operatorAccount) ? $operatorAccount : null,
+    ],
+    // A development site's second address (dev/README.md), which compose.override.yml gives the server's
+    // container alone; the first is the host of the server's own address. Never set in production
+    // (App\Support\Dev\DevelopmentSite).
+    'development' => [
+        'second_address' => is_string($secondDevelopmentAddress) ? $secondDevelopmentAddress : null,
     ],
     'key' => FrameworkKeys::current($masterKey),
     'previous_keys' => FrameworkKeys::previous($masterKey, $retiredMasterKeys),

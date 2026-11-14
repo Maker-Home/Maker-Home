@@ -12,6 +12,14 @@
 # https://server.localhost:8192, reached from this machine alone. Set, the web ports are published on that
 # address and the site is https://<address>:8191 and https://<address>:8192, from any machine that reaches
 # it. Every value that carries the site's address follows from it by a default, and from nothing else.
+#
+# A second variable, MH_DEV_SECOND_ADDRESS, read the same way, is a second address of this machine, such as
+# one on another network. It is used only beside MH_DEV_ADDRESS. Set, the web ports are published on it
+# too, the certificate covers it, the frontend lists it among its own addresses and the samples register
+# the frontend's return addresses there, so a person signs in at either address. The server's own address
+# stays the first. Compose drops a port line that repeats another exactly, so each port's second line
+# falls back to the first address when the second is unset. Set alone, Compose still publishes it, so the
+# web server refuses to start (dev/webCertificate.sh).
 
 # The one block of environment for the server's services: the server, the scheduler and the worker get
 # exactly this, and the frontend none of it (OPS-21). A setting every server process needs is added here
@@ -54,9 +62,10 @@ services:
               tmpfs:
                   size: 335544320
         environment:
-            # The address the development certificate covers besides the localhost names, when one is set
-            # (dev/webCertificate.sh).
+            # The addresses the development certificate covers besides the localhost names, when they
+            # are set (dev/webCertificate.sh).
             MH_DEV_ADDRESS: "${MH_DEV_ADDRESS:-}"
+            MH_DEV_SECOND_ADDRESS: "${MH_DEV_SECOND_ADDRESS:-}"
         networks:
             default:
                 # The two host names resolve to the web server inside the stack too, for a program that
@@ -68,19 +77,28 @@ services:
                     - server.localhost
                     - frontend.localhost
         # On loopback unless MH_DEV_ADDRESS names another address: then other machines reach the site, and
-        # the sample admin's known password with it. Each HTTPS port is the same inside the container, where
-        # the site file tells the two apps apart by it (dev/site.conf).
+        # the sample admin's known password with it, and on MH_DEV_SECOND_ADDRESS too when it is set. Each
+        # second line repeats the first when it is not, and Compose publishes it once. Each HTTPS port is the
+        # same inside the container, where the site file tells the two apps apart by it (dev/site.conf).
         ports:
             - "${MH_DEV_ADDRESS:-127.0.0.1}:8190:80"
+            - "${MH_DEV_SECOND_ADDRESS:-${MH_DEV_ADDRESS:-127.0.0.1}}:8190:80"
             - "${MH_DEV_ADDRESS:-127.0.0.1}:8191:8191"
+            - "${MH_DEV_SECOND_ADDRESS:-${MH_DEV_ADDRESS:-127.0.0.1}}:8191:8191"
             - "${MH_DEV_ADDRESS:-127.0.0.1}:8192:8192"
+            - "${MH_DEV_SECOND_ADDRESS:-${MH_DEV_ADDRESS:-127.0.0.1}}:8192:8192"
 
     mh-server:
         build:
             target: development
         image: *developmentImage
         command: ["/srv/makerhome/dev/serverEntrypoint.sh"]
-        environment: *serverEnvironment
+        environment:
+            <<: *serverEnvironment
+            # The second address, for the samples' return addresses and the commands' warning
+            # (App\Support\Dev\DevelopmentSite). It is here and not in the shared block, which production
+            # mirrors, and mh runs its commands in this container.
+            MH_DEV_SECOND_ADDRESS: "${MH_DEV_SECOND_ADDRESS:-}"
         volumes:
             - .:/srv/makerhome
             # The files volume (compose.yml), which the entrypoint opens to every account that runs PHP
@@ -110,7 +128,8 @@ services:
         # connector), its own addresses (the origins of the client's return addresses), and where its log goes. The key, the client id and the secret are the development
         # frontend's, which the server's sample data registers (mh db load-samples, which mh db install
         # --load-samples runs), the client with the return address https://frontend.localhost:8191/signIn/return,
-        # and the same at https://<address>:8191 when MH_DEV_ADDRESS is set; the key passes on sign-ins for
+        # and the same at https://<address>:8191 for MH_DEV_ADDRESS and MH_DEV_SECOND_ADDRESS when set; the
+        # key passes on sign-ins for
         # that client alone (API-13); a test holds them to the values the server's fixture registers.
         environment:
             MH_ENVIRONMENT: local
@@ -123,7 +142,7 @@ services:
             MH_SOURCE_URL: https://example.org/makerhome
             MH_FRONT_ADDRESS_HEADER: ""
             MH_FRONT_SCHEME_HEADER: ""
-            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://${MH_DEV_ADDRESS:-frontend.localhost}:8191
+            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://${MH_DEV_ADDRESS:-frontend.localhost}:8191,https://${MH_DEV_SECOND_ADDRESS:-frontend.localhost}:8191
             MH_LOG_WRITE: stdout
             MH_LOG_LEVEL: debug
         volumes:
@@ -185,8 +204,8 @@ services:
             POSTGRES_USER: makerhome
             POSTGRES_PASSWORD: development
             POSTGRES_DB: makerhome
-        # On loopback whatever MH_DEV_ADDRESS says: the database account is the cluster's superuser with a
-        # committed password, so no other machine may reach it.
+        # On loopback whatever MH_DEV_ADDRESS or MH_DEV_SECOND_ADDRESS says: the database account is the
+        # cluster's superuser with a committed password, so no other machine may reach it.
         ports:
             - "127.0.0.1:8432:5432"
 

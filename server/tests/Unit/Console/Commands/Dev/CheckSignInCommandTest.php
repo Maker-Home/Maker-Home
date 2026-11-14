@@ -155,6 +155,58 @@ final class CheckSignInCommandTest extends TestCase
             && $request->header('Cookie') === ['__Host-mhSession=one']);
     }
 
+    public function test_a_site_reached_by_two_addresses_names_both_in_one_line_and_is_walked_at_each(): void
+    {
+        $server = 'https://192.0.2.1:8192';
+        $first = 'https://192.0.2.1:8191';
+        $second = 'https://192.0.2.1:8191';
+        $this->fakeSite([], $server, $first, [$second]);
+        config(['app.url' => $server, 'app.development.second_address' => '192.0.2.1']);
+
+        [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
+
+        $this->assertSame(0, $exit, $printed);
+        $this->assertSame(1, substr_count($printed, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
+        $this->assertSame(1, substr_count($printed, 'from '.$first.' to '.$server));
+        $this->assertSame(1, substr_count($printed, 'from '.$second.' to '.$server), 'The server\'s address stays the first.');
+        $this->assertSame(2, substr_count($printed, 'works   '.self::STEPS[3].':'));
+        $this->assertStringContainsString('Signing in works on the development site, at both addresses.', $printed);
+        foreach ([$first, $second] as $frontend) {
+            Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === $frontend.'/signIn/password'
+                && $request->header('Cookie') === ['__Host-mhSession=one']);
+        }
+        Http::assertNotSent(static fn (Request $request): bool => str_starts_with($request->url(), 'https://192.0.2.1:8192'));
+    }
+
+    public function test_a_broken_walk_at_the_second_address_names_it(): void
+    {
+        $server = 'https://192.0.2.1:8192';
+        $second = 'https://192.0.2.1:8191';
+        $this->fakeSite([], $server, 'https://192.0.2.1:8191');
+        config(['app.url' => $server, 'app.development.second_address' => '192.0.2.1']);
+
+        [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
+
+        $this->assertSame(1, $exit);
+        $this->assertSame(4, substr_count($printed, 'works   '), 'The first address was walked whole.');
+        $this->assertStringContainsString('Signing in does not work on the development site from '.$second.': the step "'.self::STEPS[0].'" failed.', $printed);
+        $this->assertStringNotContainsString('Signing in works', $printed);
+    }
+
+    public function test_a_second_address_alone_is_said_plainly_and_the_walk_starts_at_the_frontends_name(): void
+    {
+        $this->fakeSite();
+        config(['app.development.second_address' => '192.0.2.1']);
+
+        [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
+
+        $this->assertSame(0, $exit, $printed);
+        $this->assertSame(1, substr_count($printed, 'MH_DEV_SECOND_ADDRESS is 192.0.2.1, but it is used only beside MH_DEV_ADDRESS, which is not set, so the web server does not start: set MH_DEV_ADDRESS too, or take MH_DEV_SECOND_ADDRESS out.'));
+        $this->assertStringNotContainsString('reached from other machines', $printed);
+        $this->assertSame(1, substr_count($printed, 'Walking signing in'));
+        $this->assertStringContainsString('from '.self::FRONTEND.' to '.self::SERVER, $printed);
+    }
+
     public function test_a_loopback_address_is_said_to_be_unusable_for_signing_in_and_the_walk_starts_at_the_frontends_name(): void
     {
         Http::fake(['*' => Http::response('', 500)]);
@@ -196,13 +248,21 @@ final class CheckSignInCommandTest extends TestCase
      *                                                   form, password, portal or signOut.
      * @param  string  $server  The server's origin, which nothing is sent to.
      * @param  string  $frontend  The frontend's origin.
+     * @param  list<string>  $otherFrontends  The frontend's origins at other addresses, answered the same.
      */
-    private function fakeSite(array $broken = [], string $server = self::SERVER, string $frontend = self::FRONTEND): void
+    private function fakeSite(array $broken = [], string $server = self::SERVER, string $frontend = self::FRONTEND, array $otherFrontends = []): void
     {
         $signedIn = false;
         $redirect = static fn (string $location, string $cookie = ''): PromiseInterface => Http::response('', 303, array_filter(['Location' => $location, 'Set-Cookie' => $cookie]));
-        Http::fake(static function (Request $request) use (&$signedIn, $broken, $redirect, $frontend): PromiseInterface {
+        $origins = [$frontend, ...$otherFrontends];
+        Http::fake(static function (Request $request) use (&$signedIn, $broken, $redirect, $origins): PromiseInterface {
             $url = $request->url();
+            $frontend = $origins[0];
+            foreach ($origins as $origin) {
+                if (str_starts_with($url, $origin.'/') || $url === $origin) {
+                    $frontend = $origin;
+                }
+            }
             $post = $request->method() === 'POST';
             $name = match (true) {
                 str_starts_with($url, $frontend.'/signIn?') => 'form',

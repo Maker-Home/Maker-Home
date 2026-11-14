@@ -38,10 +38,11 @@ use App\Support\SignIn\FrontendReturnAddresses;
  * another secret than the one named, as one kept before its secret was a fingerprint does, which is
  * given the one named.
  *
- * The development frontend returns to its name on this machine, and also to the address the development
- * site is reached by when one is configured and a sign-in can return to it ({@see DevelopmentSite::signInAddress()},
- * read from the server's own configuration), so a developer can use either. A loopback address is never
- * registered: the server's rule for a return address refuses it.
+ * The development frontend returns to its name on this machine, and also to each address the development
+ * site is reached by when one is configured and a sign-in can return to it, the first and a second
+ * ({@see DevelopmentSite::signInAddresses()}, read from the server's own configuration), so a developer
+ * can use any of them. A loopback address is never registered: the server's rule for a return address
+ * refuses it.
  *
  * The development key is made by the sample admin ({@see SampleAdminFixture}), a system admin whose
  * starting role holds the mark, so it has not outlived its maker and is not reported as one that has. A
@@ -87,7 +88,7 @@ final readonly class FrontendFixture
      * @param  ClientService  $clients  Registers the client.
      * @param  IntegrationKeyService  $keys  Makes the key.
      * @param  PersonFixture  $people  Makes the person a stage's key is recorded as made by.
-     * @param  DevelopmentSite  $site  The address the development site is reached by.
+     * @param  DevelopmentSite  $site  The addresses the development site is reached by.
      * @param  SampleAdminFixture  $sampleAdmin  The development key's maker.
      */
     public function __construct(
@@ -100,7 +101,7 @@ final readonly class FrontendFixture
 
     /**
      * The development frontend, with the values its container is given, returning to its name on this
-     * machine and to the address the development site is reached by, where a sign-in can return to one,
+     * machine and to each address the development site is reached by, where a sign-in can return to one,
      * its key made by the sample admin; and the earlier development key revoked where it still works,
      * answered as `revoked`, which is null where nothing was revoked.
      *
@@ -108,10 +109,9 @@ final readonly class FrontendFixture
      */
     public function development(): array
     {
-        $address = $this->site->signInAddress();
         $made = $this->registered(
             self::DEVELOPMENT_CLIENT_ID, self::DEVELOPMENT_CLIENT_SECRET, self::DEVELOPMENT_KEY, self::DEVELOPMENT_RETURN_ADDRESS,
-            $address === null ? [] : [DevelopmentSite::frontendReturnAddress($address)],
+            array_map(DevelopmentSite::frontendReturnAddress(...), $this->site->signInAddresses()),
             $this->sampleAdmin->sampleAdmin(),
         );
         $earlier = $this->keys->liveKeyOf(self::EARLIER_DEVELOPMENT_KEY);

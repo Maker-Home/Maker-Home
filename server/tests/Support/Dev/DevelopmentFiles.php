@@ -46,18 +46,54 @@ final class DevelopmentFiles
     }
 
     /**
-     * Text with its `${NAME:-default}` and `${NAME}` forms filled in from the variables given.
+     * Text with its `${NAME:-default}` and `${NAME}` forms filled in from the variables given. A default
+     * may hold another such form, `${SECOND:-${FIRST:-127.0.0.1}}`, which is filled in first, as Docker
+     * Compose fills it.
      *
      * @param  string  $text  The text as written.
      * @param  array<string, string>  $variables  The variables set.
      */
     public static function interpolated(string $text, array $variables): string
     {
-        return (string) preg_replace_callback(
-            '/\$\{([A-Z0-9_]+)(?::-([^}]*))?\}/',
-            static fn (array $found): string => ($variables[$found[1]] ?? '') !== '' ? $variables[$found[1]] : ($found[2] ?? ''),
-            $text,
-        );
+        do {
+            $before = $text;
+            $text = (string) preg_replace_callback(
+                '/\$\{([A-Z0-9_]+)(?::-([^${}]*))?\}/',
+                static fn (array $found): string => ($variables[$found[1]] ?? '') !== '' ? $variables[$found[1]] : ($found[2] ?? ''),
+                $text,
+            );
+        } while ($text !== $before);
+
+        return $text;
+    }
+
+    /**
+     * The ports a compose file publishes, as Docker Compose publishes them: each `address:host:container`
+     * line once, since Compose drops a line that repeats another exactly.
+     *
+     * @param  string  $compose  The compose file with its variables filled in.
+     * @return list<string> Such as `127.0.0.1:8191:8191`, in the order the file first names each.
+     */
+    public static function publishedPorts(string $compose): array
+    {
+        preg_match_all('/^            - "([^"]*:\d+:\d+)"$/m', $compose, $found);
+
+        return array_values(array_unique($found[1]));
+    }
+
+    /**
+     * The lines of one service of a compose file, up to the next service.
+     *
+     * @param  string  $compose  The compose file.
+     * @param  string  $service  The service's name, such as `mh-server`.
+     */
+    public static function service(string $compose, string $service): string
+    {
+        if (preg_match('/^    '.preg_quote($service, '/').':\n((?:(?:        .*)?\n)*)/m', $compose, $found) !== 1) {
+            throw new \RuntimeException("The compose file has no service {$service}.");
+        }
+
+        return $found[1];
     }
 
     /**
