@@ -72,7 +72,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $as = $this->signedIn($this->admin());
         $role = $this->role(['events' => 'work'], [Permission::MembersPersonSuspend]);
 
-        // Other classes leave roles of their own, so the role is looked for on every page.
+        // Other classes leave roles behind, so the list is read to its end.
         $all = [];
         $cursor = null;
         do {

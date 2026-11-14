@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Memberships;
+
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipStandings;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Memberships\MembershipBiller;
+use App\Enums\Memberships\MembershipSort;
+use App\Enums\Memberships\MembershipWriter;
+use App\Enums\Memberships\PeriodSource;
+use App\Enums\Memberships\Standing;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
+use App\Models\Memberships\Plan;
+use App\Services\Memberships\MembershipService;
+use App\Support\Api\PageRequest;
+use App\Support\Memberships\MembershipFilter;
+use App\Support\Memberships\MembershipView;
+use App\Support\Memberships\NewMembership;
+use App\Support\Refusal;
+use App\Support\System\SystemSettings;
+
+/**
+ * A paid span that ends earlier than recorded is corrected by a record of its own, never changed
+ * (docs/design.md MEM-6, MIG-3, MIG-25): the span keeps its row, standing reads it by its latest
+ * correction, and the correction passes the same biller guard as every write of a membership's dates.
+ */
+final class PeriodCorrectionTest extends MembershipsTestCase
+{
+    private Memberships $memberships;
+
+    private MembershipStandings $standings;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->memberships = $this->app->make(Memberships::class);
+        $this->standings = $this->app->make(MembershipStandings::class);
+    }
+
+    public function test_standing_for_a_day_after_the_corrected_end_is_no_longer_good_and_the_span_is_kept(): void
+    {
+        [$membership, $period] = $this->billedElsewhere(-10, 30);
+        $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(20)));
+
+        $correction = $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(10), MembershipWriter::Import));
+
+        $this->assertInstanceOf(MembershipPeriodCorrection::class, $correction);
+        $this->assertSame(PeriodSource::Import, $correction->recorded_by);
+        $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(10)), 'The corrected last day is still paid.');
+        $this->assertNotSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(20)), 'A day after the corrected end is no longer good.');
+        $this->assertSame($this->fixture->day(10), $this->memberships->paidThrough($period));
+        $this->assertSame($this->fixture->day(30), $this->stored(MembershipPeriod::class)->whereKey($period->id)->sole()->paid_through, 'The span itself is never changed.');
+    }
+
+    public function test_a_span_is_read_by_its_latest_correction(): void
+    {
+        [$membership, $period] = $this->billedElsewhere(-10, 30);
+        $this->actors->actingAs(self::importActor(), function () use ($period): void {
+            $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->memberships->correctPeriod($period, $this->fixture->day(20), MembershipWriter::Import));
+            $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->memberships->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Import));
+        });
+
+        $this->assertSame($this->fixture->day(5), $this->memberships->paidThrough($period));
+        $this->assertNotSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(15)));
+        $this->assertSame(2, $this->stored(MembershipPeriodCorrection::class)->where('membership_period_id', $period->id)->count(), 'Each correction is kept.');
+    }
+
+    public function test_a_list_ordered_by_the_last_paid_day_reads_the_corrected_day(): void
+    {
+        $plan = $this->fixture->plan();
+        [$shortened, $period] = $this->billedElsewhere(-10, 400, $plan);
+        [$longer] = $this->billedElsewhere(-10, 300, $plan);
+        $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(200), MembershipWriter::Import));
+
+        $page = $this->app->make(MembershipService::class)->page(new MembershipFilter(planId: $plan->public_id, sort: MembershipSort::PaidThroughDescending), new PageRequest(null, 10));
+
+        $this->assertNotInstanceOf(Refusal::class, $page);
+        $this->assertSame([$longer->id, $shortened->id], array_map(static fn (MembershipView $view): int => $view->membership->id, $page->items));
+    }
+
+    public function test_a_correction_is_refused_outside_the_span_and_by_a_writer_the_guard_refuses(): void
+    {
+        [, $period] = $this->billedElsewhere(-10, 30);
+        $here = $this->fixture->inGoodStanding();
+        $herePeriod = $this->stored(MembershipPeriod::class)->where('membership_id', $here->id)->firstOrFail();
+
+        $this->assertRefused(RefusalCode::Malformed, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(-11), MembershipWriter::Import)));
+        $this->assertRefused(RefusalCode::Malformed, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(30), MembershipWriter::Import)));
+        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
+        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($herePeriod, $this->fixture->day(1), MembershipWriter::Import)));
+        $this->assertSame(0, $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', [$period->id, $herePeriod->id])->count());
+    }
+
+    /**
+     * A membership the import source bills, with one paid span the import recorded.
+     *
+     * @param  int  $from  The span's first day, in days from today.
+     * @param  int  $through  Its last paid day, in days from today.
+     * @param  ?Plan  $plan  Its plan; a new one when null.
+     * @return array{0: Membership, 1: MembershipPeriod}
+     */
+    private function billedElsewhere(int $from, int $through, ?Plan $plan = null): array
+    {
+        $holder = $this->people->person();
+        $plan ??= $this->fixture->plan();
+
+        return $this->actors->actingAs(self::importActor(), function () use ($holder, $plan, $from, $through): array {
+            $membership = $this->memberships->open(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
+            $this->assertInstanceOf(Membership::class, $membership);
+            $period = $this->memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Import);
+            $this->assertInstanceOf(MembershipPeriod::class, $period);
+
+            return [$membership, $period];
+        });
+    }
+
+    /**
+     * Noon in the organization's time zone on a day some days from today.
+     *
+     * @param  int  $offset  How many days on.
+     */
+    private function noonOn(int $offset): \DateTimeImmutable
+    {
+        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->fixture->day($offset), new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
+        $this->assertInstanceOf(\DateTimeImmutable::class, $day);
+
+        return $day->setTime(12, 0);
+    }
+
+    /**
+     * Assert an answer is a refusal with a code.
+     *
+     * @param  RefusalCode  $code  The code expected.
+     * @param  object  $answer  The answer.
+     */
+    private function assertRefused(RefusalCode $code, object $answer): void
+    {
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame($code, $answer->code);
+    }
+}

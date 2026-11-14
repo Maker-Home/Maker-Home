@@ -4,36 +4,36 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
+use App\Enums\Integrations\WebhookReceiverAbility;
+
 /**
- * What a receiver asks the door to answer a call it has proven with (docs/design.md INT-9, SEC-26): a
- * short body and its type, for an outside system that checks an address by what it answers, as a chat
- * product does when its address is saved. Most calls are answered with no body, and a receiver gives
- * this only for a call it proved, so a caller who proved nothing is never answered with a provider's
- * words.
+ * The short plain text the door answers a call with, when a receiver has proven it and asks for one
+ * (docs/design.md INT-9, SEC-26, R103): for an outside system that checks an address by what it answers,
+ * as a chat product does when its address is saved. Only a receiver that declares
+ * {@see WebhookReceiverAbility::AnswersWithText} gives one, and only for a call it proved, so a caller who
+ * proved nothing is never answered with a provider's words. It is sent as `text/plain`.
  */
 final readonly class CallAnswer
 {
-    /** The most bytes an answer's body has. */
-    public const int MAX_BYTES = 4096;
+    /** The most characters an answer has. */
+    public const int MAX_LENGTH = 512;
 
-    /** What a type may be: a media type, with a character set at most. */
-    private const string TYPE = '/^[a-z]+\/[a-z0-9.+-]+(; ?charset=[A-Za-z0-9-]+)?$/';
+    /** The type it is sent as. */
+    public const string CONTENT_TYPE = 'text/plain; charset=utf-8';
+
+    /** The type it is sent as: always {@see CONTENT_TYPE}. */
+    public string $contentType;
 
     /**
-     * @param  string  $body  The body, as it is to be sent.
-     * @param  string  $contentType  Its type, such as `text/plain; charset=utf-8`.
+     * @param  string  $body  The text: 1 to {@see MAX_LENGTH} printable ASCII characters.
      *
-     * @throws ProviderNonsense When the body is past {@see MAX_BYTES} or the type is not a media type.
+     * @throws ProviderNonsense When the text is empty, too long, or holds a character that is not printable ASCII.
      */
-    public function __construct(
-        public string $body,
-        public string $contentType,
-    ) {
-        if (strlen($body) > self::MAX_BYTES) {
-            throw new ProviderNonsense('An answer to a call has at most '.self::MAX_BYTES.' bytes.');
+    public function __construct(public string $body)
+    {
+        if (preg_match('/^[\x20-\x7E]{1,'.self::MAX_LENGTH.'}$/D', $body) !== 1) {
+            throw new ProviderNonsense('An answer to a call is 1 to '.self::MAX_LENGTH.' printable ASCII characters.');
         }
-        if (preg_match(self::TYPE, $contentType) !== 1) {
-            throw new ProviderNonsense('An answer to a call names its type as a media type.');
-        }
+        $this->contentType = self::CONTENT_TYPE;
     }
 }

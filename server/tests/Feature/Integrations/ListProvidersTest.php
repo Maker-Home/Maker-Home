@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
+use App\Contracts\Capabilities\MessageTransport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Integrations\ProviderState;
@@ -32,7 +33,7 @@ final class ListProvidersTest extends IntegrationsTestCase
         $this->assertContains('TinyEcho', $items->pluck('name')->all());
         $mine = $items->firstWhere('name', $name);
         $this->assertIsArray($mine);
-        $this->assertSame(['messageTransport', '1', 'inUse', ['carriesEmail'], 'A key that can only send.', [], 0],
+        $this->assertSame(['messageTransport', MessageTransport::VERSION, 'inUse', ['carriesEmail'], 'A key that can only send.', [], 0],
             [$mine['capability'], $mine['interfaceVersion'], $mine['state'], $mine['abilities'], $mine['leastAuthority'], $mine['listensTo'], $mine['recentFaultCount']]);
         $this->assertSame([
             ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null],

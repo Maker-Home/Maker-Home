@@ -6,6 +6,7 @@ namespace App\Services\Notifications;
 
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
@@ -27,8 +28,11 @@ use Psr\Log\LoggerInterface;
  * R80): what every channel class does.
  *
  * The message is recorded first, waiting, with its plain parameters; its public id is the idempotency
- * key the transport is given, so a run that stopped after handing it over hands it over again without
- * sending twice. A message recorded already for the same cause, notification, recipient and channel
+ * key the transport is given. It is handed over once (R101): under a lock of its own, taken without
+ * waiting, the message is read again and handed over only while it still waits, and what the transport
+ * answered is written to the record before the lock is let go. The record is the one home of whether it
+ * was handed over and of the outside system's id for it. A run that finds the lock held leaves the message
+ * to the run that holds it, and is tried again. A message recorded already for the same cause, notification, recipient and channel
  * that a transport took is not sent again; one that failed is not tried again, and the next channel is.
  * A message alike in every way to one the same address had today is a repeat, and is not sent at all;
  * a shared place is not an address a person reads, and is posted each cause once, as the parts that
@@ -46,6 +50,9 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class MessageDelivery
 {
+    /** The front of the name of the lock a message is handed over under, before its public id. */
+    public const string LOCK = 'message.handOver.';
+
     /**
      * @param  Destinations  $destinations  Where it goes.
      * @param  MessageRecords  $records  The record of messages.
@@ -55,6 +62,7 @@ final readonly class MessageDelivery
      * @param  Dispatcher  $notifications  Sends the notification on the next channel.
      * @param  ClockInterface  $clock  How long a message has waited.
      * @param  LoggerInterface  $log  The log.
+     * @param  NamedLock  $locks  The lock a message is handed over under.
      */
     public function __construct(
         private Destinations $destinations,
@@ -65,6 +73,7 @@ final readonly class MessageDelivery
         private Dispatcher $notifications,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -107,6 +116,41 @@ final readonly class MessageDelivery
 
             return;
         }
+        if ($message->state !== MessageState::Waiting) {
+            return;
+        }
+        $lock = self::LOCK.$message->public_id;
+        if (! $this->locks->takeForSession($lock, 0)) {
+            $this->log->info('Another run is handing the message over', ['messageId' => $message->public_id, 'notificationKey' => $entry->key, 'channel' => $channel->value]);
+            if ($notification->isTest || $entry->askedFor) {
+                return;
+            }
+            throw new MessageNotYetSent('Another run is handing the message over.');
+        }
+        try {
+            $this->handOver($message, $channel, $recipient, $notification, $destination, $values);
+        } finally {
+            $this->locks->releaseSession($lock);
+        }
+    }
+
+    /**
+     * Hand a message over, under its lock: read it again, and hand it to the transport only while it still
+     * waits.
+     *
+     * @param  Message  $message  The message, as it was read before the lock.
+     * @param  Channel  $channel  The channel.
+     * @param  Recipient  $recipient  Who it goes to.
+     * @param  CatalogueNotification  $notification  The notification.
+     * @param  Destination  $destination  Where it goes.
+     * @param  array<string, string>  $values  The values it is filled with.
+     *
+     * @throws MessageNotYetSent When the transport cannot take it now and it is left waiting.
+     */
+    private function handOver(Message $message, Channel $channel, Recipient $recipient, CatalogueNotification $notification, Destination $destination, #[\SensitiveParameter] array $values): void
+    {
+        $entry = $notification->entry;
+        $message = $this->records->find($message->public_id) ?? $message;
         if ($message->state !== MessageState::Waiting) {
             return;
         }

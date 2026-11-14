@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Api\Queues;
 
 use App\Http\Requests\Queues\ChangeQueueRequest;
 use App\Http\Resources\Queues\Queue;
+use App\Services\Queues\NamesShown;
 use App\Services\Queues\QueueItems;
 use App\Services\Queues\QueueSettings;
+use App\Support\Api\Caller;
 use App\Support\Queues\QueueInPath;
 use App\Support\Refusal;
 
@@ -21,10 +23,12 @@ final readonly class ChangeQueue
     /**
      * @param  QueueSettings  $settings  What is set on the queue.
      * @param  QueueItems  $items  Counts its items.
+     * @param  NamesShown  $shown  Which items the caller is given.
      */
     public function __construct(
         private QueueSettings $settings,
         private QueueItems $items,
+        private NamesShown $shown,
     ) {}
 
     /**
@@ -37,11 +41,19 @@ final readonly class ChangeQueue
      */
     public function __invoke(ChangeQueueRequest $request, QueueInPath $queueKey): Queue|Refusal
     {
-        $changed = $this->settings->change($queueKey, $request->roleIds(), $request->posting());
+        $roleIds = $request->roleIds();
+        if ($roleIds instanceof Refusal) {
+            return $roleIds;
+        }
+        $posting = $request->posting();
+        if ($posting instanceof Refusal) {
+            return $posting;
+        }
+        $changed = $this->settings->change($queueKey, $roleIds, $posting);
         if ($changed instanceof Refusal) {
             return $changed;
         }
 
-        return Queue::of($changed, $this->items->count($changed));
+        return Queue::of($changed, $this->items->count($changed, $this->shown->itemsGiven(Caller::of($request), $changed->declaration->key)));
     }
 }

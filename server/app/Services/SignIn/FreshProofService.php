@@ -222,6 +222,26 @@ final readonly class FreshProofService implements FreshProofs, FreshProofVerifie
     }
 
     /**
+     * A proof waiting to be given, on a live session, whatever the browser's.
+     *
+     * @param  string  $publicId  The proof's id.
+     */
+    #[\Override]
+    public function waiting(string $publicId): ?FreshProof
+    {
+        if (! PublicId::fromText($publicId) instanceof PublicId) {
+            return null;
+        }
+        $proof = FreshProof::query()->where('public_id', $publicId)->first();
+        if ($proof === null || $proof->given_at !== null || ! $proof->expires_at->greaterThan($this->now())) {
+            return null;
+        }
+        $session = SignInSession::query()->whereKey($proof->sign_in_session_id)->first();
+
+        return $session !== null && $this->sessions->isLive($session) ? $proof : null;
+    }
+
+    /**
      * Record that the person has proven again, after checking once more, under the proof's lock, that it
      * still waits on the browser's own session.
      *

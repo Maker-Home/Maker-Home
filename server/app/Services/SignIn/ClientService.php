@@ -23,13 +23,14 @@ use Illuminate\Database\Eloquent\Model;
  * changed and removed, and where the client personal tokens are issued through is kept.
  *
  * A client is confidential: its secret is made from the system's random source, shown once, and kept
- * as Laravel's hash of it, which Passport checks at the token address. Its return addresses are kept
- * exactly as given, and Passport compares them exactly. A removed client is revoked and kept, so the
+ * as its fingerprint, which the token address compares ({@see FingerprintClientRepository}). Its
+ * return addresses are kept exactly as given, and Passport compares them exactly. A removed client is revoked and kept, so the
  * tokens that name it keep a client to name, and Passport refuses it everywhere from then on.
  *
  * A development environment or a browser stage registers its frontend with an id and a secret it already
  * names ({@see registerKnown()}); that is refused in production, where an id and a secret come only from
- * the random source.
+ * the random source. Asked again for an id already registered, it gives that client the secret named
+ * where it keeps another, as a client kept from before its secret was a fingerprint does.
  */
 final readonly class ClientService
 {
@@ -74,10 +75,12 @@ final readonly class ClientService
 
     /**
      * Register a client with an id and a secret that are given, as a development environment and a
-     * browser stage register the frontend they start with those already in its environment.
+     * browser stage register the frontend they start with those already in its environment. A live client
+     * of that id is kept as it is, but for its secret, which it is given where it keeps another, and its
+     * name and return addresses are left.
      *
      * @param  PublicId  $id  The client's id.
-     * @param  string  $secret  Its secret, kept as a hash.
+     * @param  string  $secret  Its secret, kept as its fingerprint.
      * @param  string  $name  Its name.
      * @param  list<string>  $returnAddresses  The exact addresses it may send people back to.
      *
@@ -89,10 +92,18 @@ final readonly class ClientService
             throw new \LogicException('A client with a given id and secret is registered only in development and in a test run.');
         }
 
-        return $this->database->transaction(fn (): RegisteredClientSecret => new RegisteredClientSecret(
-            $this->saveRegistered($id, $secret, $name, $returnAddresses),
-            $secret,
-        ));
+        return $this->database->transaction(function () use ($id, $secret, $name, $returnAddresses): RegisteredClientSecret {
+            $known = $this->find($id->value);
+            if ($known === null) {
+                return new RegisteredClientSecret($this->saveRegistered($id, $secret, $name, $returnAddresses), $secret);
+            }
+            if (! $known->secretMatches($secret)) {
+                $known->secret = $secret;
+                $known->save();
+            }
+
+            return new RegisteredClientSecret($known, $secret);
+        });
     }
 
     /**
@@ -198,7 +209,7 @@ final readonly class ClientService
      * Save a new registered client, inside the caller's transaction.
      *
      * @param  ?PublicId  $id  Its id; null for one from the random source.
-     * @param  string  $secret  Its secret, which Passport keeps as a hash.
+     * @param  string  $secret  Its secret, which the client keeps as its fingerprint.
      * @param  string  $name  Its name.
      * @param  list<string>  $returnAddresses  Its exact return addresses.
      */

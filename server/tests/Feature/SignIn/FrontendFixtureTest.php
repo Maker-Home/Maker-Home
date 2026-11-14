@@ -38,7 +38,7 @@ final class FrontendFixtureTest extends SignInTestCase
 
         $this->assertSame($clientId, $made['client']->public_id);
         $this->assertSame([$returnAddress, str_replace('/signIn/return', '/freshProof/return', $returnAddress)], $made['client']->redirect_uris);
-        $this->assertTrue(Hash::check($secret, $made['client']->secret), 'The secret given is the one kept as a hash.');
+        $this->assertTrue($made['client']->secretMatches($secret), 'The secret given is the one kept as a fingerprint.');
         $client = ['client' => $made['client'], 'secret' => $secret, 'returnAddress' => $returnAddress];
         $tokens = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: [
@@ -89,6 +89,27 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertStringContainsString("Route::get('".FrontendFixture::FRESH_PROOF_RETURN_PATH."', FinishFreshProof::class)", $routes);
         $this->assertSame('https://frontend.localhost:8191/freshProof/return', FrontendFixture::freshProofReturnAddress(FrontendFixture::DEVELOPMENT_RETURN_ADDRESS));
         $this->assertSame('https://frontend.localhost/freshProof/return', FrontendFixture::freshProofReturnAddress('https://frontend.localhost/signIn/return'));
+    }
+
+    public function test_a_frontend_client_kept_under_a_slow_hash_is_given_the_secret_named_and_signs_a_person_in_again(): void
+    {
+        $given = FrontendCredentials::fresh();
+        $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $fixture = $this->app->make(FrontendFixture::class);
+        $made = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress)['client'];
+        $slow = Hash::make($given->clientSecret);
+        DB::transaction(static function () use ($made, $slow): void {
+            $made->setRawAttributes([...$made->getAttributes(), 'secret' => $slow]);
+            $made->save();
+        });
+        $this->assertFalse($made->secretMatches($given->clientSecret), 'A value kept under the slow hash matches no secret.');
+
+        $again = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress)['client'];
+
+        $this->assertSame($made->public_id, $again->public_id);
+        $this->assertTrue($again->secretMatches($given->clientSecret));
+        $client = ['client' => $again, 'secret' => $given->clientSecret, 'returnAddress' => $returnAddress];
+        $this->assertNotSame('', $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'], 'The secret named exchanges a code again.');
     }
 
     public function test_the_development_values_are_the_ones_the_development_frontend_is_given(): void

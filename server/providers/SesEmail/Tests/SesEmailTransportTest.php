@@ -126,6 +126,24 @@ final class SesEmailTransportTest extends MessageTransportConformance
     }
 
     /**
+     * A subject or a name that carries a line break cannot add a header of its own to the message.
+     */
+    public function test_a_subject_or_a_from_name_with_a_line_break_adds_no_header(): void
+    {
+        $this->harness->transport()->send(new OutgoingMessage('message-h1', MessageChannel::Email, MessageRecipient::person('someone@example.org'), "A\r\nBcc: x@example.org", 'Text.'));
+        $this->harness->transport(['fromAddress' => "Notices\r\nBcc: y@example.org <notices@example.org>"])->send(new OutgoingMessage('message-h2', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
+
+        $sends = $this->harness->amazon->sends();
+        foreach ($sends as $send) {
+            [$headers] = explode("\r\n\r\n", $send['raw'], 2);
+            $this->assertSame(1, preg_match_all('/^Subject:/mi', $headers), 'One Subject header.');
+            $this->assertSame(0, preg_match('/^Bcc:/mi', $headers), 'No Bcc header.');
+            $this->assertSame(['ToAddresses' => ['someone@example.org']], $send['request']['Destination'], 'Nobody else is sent it.');
+        }
+        $this->assertLessThanOrEqual(2, count($sends));
+    }
+
+    /**
      * A message with no html is sent as text alone.
      */
     public function test_a_message_with_no_html_is_sent_as_text_alone(): void
@@ -148,16 +166,14 @@ final class SesEmailTransportTest extends MessageTransportConformance
     }
 
     /**
-     * The first answer is kept in the provider's store.
+     * The provider keeps no answer of its own: the core records it and hands a message over once.
      */
-    public function test_the_first_answer_is_kept_in_the_provider_s_store(): void
+    public function test_it_keeps_no_answer_of_its_own(): void
     {
-        $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
-        $again = $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
+        $sent = $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
 
-        $this->assertInstanceOf(SentMessage::class, $again);
-        $this->assertCount(1, $this->harness->amazon->sends(), 'A new provider made for the retry sends nothing again.');
-        $this->assertSame($again->providerMessageId, ($this->harness->store->get('sent:message-4') ?? [])['id'] ?? null);
+        $this->assertInstanceOf(SentMessage::class, $sent);
+        $this->assertNull($this->harness->store->get('sent:message-4'), 'Nothing is written to the provider\'s store.');
     }
 
     /**
@@ -203,19 +219,36 @@ final class SesEmailTransportTest extends MessageTransportConformance
     }
 
     /**
-     * A message SES rejects has no working channel and the refusal carries nothing SES wrote.
+     * SES's rejections of a message answer for the account's own state, such as an identity not verified
+     * or an account still in the sandbox, so the message waits and the fault is seen, and the member's
+     * address is not blamed; the refusal carries nothing SES wrote.
      */
-    public function test_a_message_ses_rejects_has_no_working_channel_and_the_refusal_carries_nothing_ses_wrote(): void
+    public function test_a_message_ses_rejects_is_unavailable_and_the_refusal_carries_nothing_ses_wrote(): void
     {
-        $this->harness->amazon->sendRefusal = [400, 'MessageRejected'];
+        foreach (['MessageRejected', 'BadRequestException'] as $code) {
+            $this->harness->amazon->sendRefusal = [400, $code];
 
-        $refused = $this->harness->transport()->send(new OutgoingMessage('message-10', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
+            $refused = $this->harness->transport()->send(new OutgoingMessage('message-10', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
+
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(RefusalCode::Unavailable, $refused->code, "{$code} is the account's fault, not the recipient's.");
+            $this->assertStringContainsString($code, $refused->message);
+            $this->assertStringNotContainsString('someone@example.org', $refused->message.$refused->devMessage);
+            $this->assertStringNotContainsString('not verified', $refused->message.$refused->devMessage);
+        }
+    }
+
+    /**
+     * A parameter SES refuses has no working channel.
+     */
+    public function test_a_parameter_ses_refuses_has_no_working_channel(): void
+    {
+        $this->harness->amazon->sendRefusal = [400, 'InvalidParameterValue'];
+
+        $refused = $this->harness->transport()->send(new OutgoingMessage('message-12', MessageChannel::Email, MessageRecipient::person('someone@example.org'), 'A notice', 'Text.'));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::NoWorkingChannel, $refused->code);
-        $this->assertStringContainsString('MessageRejected', $refused->devMessage);
-        $this->assertStringNotContainsString('someone@example.org', $refused->message.$refused->devMessage);
-        $this->assertNull($this->harness->store->get('sent:message-10'));
     }
 
     /**
@@ -263,6 +296,27 @@ final class SesEmailTransportTest extends MessageTransportConformance
         $this->assertStringContainsString('50000', $outcome->detail);
         $this->assertCount(1, $this->harness->amazon->requestsTo('GET', '/v2/email/account'));
         $this->assertSame([], $this->harness->amazon->sends(), 'Its own test sends nothing.');
+        $this->assertStringContainsString('signing certificate was fetched', $outcome->detail);
+        $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'It fetches the certificate from the address set.');
+    }
+
+    /**
+     * Its own test fails, and says why, when the signing certificate cannot be had from the address set,
+     * and answers the checked call's refusal of the address as it is.
+     */
+    public function test_its_own_test_fails_when_the_signing_certificate_cannot_be_had(): void
+    {
+        $stale = 'https://sns.us-east-1.amazonaws.com/SimpleNotificationService-0000stale.pem';
+
+        $missing = $this->harness->transport(['signingCertificateAddress' => $stale])->selfTest();
+        $this->harness->outbound->refuse(SigningKey::ADDRESS);
+        $refused = $this->harness->transport()->selfTest();
+
+        $this->assertInstanceOf(SelfTestOutcome::class, $missing);
+        $this->assertFalse($missing->passed, 'A notice would be refused for this address, so the test does not pass.');
+        $this->assertStringContainsString('signing certificate could not be had', $missing->detail);
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::AddressRefused, $refused->code);
     }
 
     /**
@@ -271,6 +325,7 @@ final class SesEmailTransportTest extends MessageTransportConformance
     public function test_its_own_test_says_what_is_missing_without_calling(): void
     {
         $outcome = $this->harness->transport(['fromAddress' => null])->selfTest();
+        $this->assertInstanceOf(SelfTestOutcome::class, $outcome);
 
         $this->assertFalse($outcome->passed);
         $this->assertStringContainsString('address messages come from', $outcome->detail);
@@ -283,6 +338,7 @@ final class SesEmailTransportTest extends MessageTransportConformance
     public function test_its_own_test_says_when_notices_cannot_be_heard(): void
     {
         $outcome = $this->harness->transport(['topicArn' => null])->selfTest();
+        $this->assertInstanceOf(SelfTestOutcome::class, $outcome);
 
         $this->assertTrue($outcome->passed);
         $this->assertStringContainsString('Bounces and complaints cannot be heard yet', $outcome->detail);

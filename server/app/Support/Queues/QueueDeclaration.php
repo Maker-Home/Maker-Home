@@ -6,6 +6,7 @@ namespace App\Support\Queues;
 
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
+use App\Support\Permissions\StartingRoles;
 
 /**
  * One queue as the part that owns its fact declares it (docs/design.md QUE-1, QUE-3, D155): its key
@@ -17,7 +18,9 @@ final readonly class QueueDeclaration
     /**
      * @param  QueueKey  $key  Its key.
      * @param  string  $name  Its name, plain words with nothing of the organization.
-     * @param  list<string>  $startingRoles  The names of the starting roles it is given to (QUE-3).
+     * @param  list<string>  $startingRoles  The starting roles it is given to (QUE-3), each by the name the table of
+     *                                       starting roles gives it, which finds the role by its key whatever it is
+     *                                       called now ({@see StartingRoles}).
      * @param  \Closure(): QueueReader  $reader  Makes its reader.
      *
      * @throws \InvalidArgumentException When the name is empty.

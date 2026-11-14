@@ -20,15 +20,22 @@ use App\Support\Refusal;
  * the core escapes nothing in them for any product (MSG-1, R82). A transport sends them so that every
  * character shows as written, escaping whatever its own product would read as markup, a mention or a
  * link. The one form the core makes besides is an email's HTML, which is already escaped HTML.
+ *
+ * Whether a message was handed over, and the outside system's id for it, are kept on the core's record of
+ * the message and nowhere else (MSG-8, R101). The core holds a lock on the message while it hands it over
+ * and hands over only a message that still waits, so it never hands one over twice; a transport keeps no
+ * answer of its own, and passes the idempotency key to an outside system that takes one. A run that dies
+ * between the outside system's answer and the record's write can send a message twice where the outside
+ * system takes no key.
  */
 interface MessageTransport extends Provider
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '1';
+    public const string VERSION = '2';
 
     /**
-     * Carry one message. A repeat with the same idempotency key carries nothing again and answers as the
-     * first did.
+     * Carry one message, once: the core does not hand the same message over again while a run of it is
+     * under way or once it is recorded as taken.
      *
      * @param  OutgoingMessage  $message  The message.
      * @return SentMessage|Refusal A refusal with code `noWorkingChannel` when the transport does not carry
@@ -36,4 +43,17 @@ interface MessageTransport extends Provider
      *                             the recipient; `unavailable` when the outside system cannot take it now.
      */
     public function send(OutgoingMessage $message): SentMessage|Refusal;
+
+    /**
+     * Find the account a person has on the transport's channel by their email address (SLK-2, D149), for
+     * the core to tie as a match. Only a transport that declares
+     * {@see MessageTransportAbility::FindsAccountByEmail} is asked, and only with an address known to be
+     * the person's.
+     *
+     * @param  string  $emailAddress  The person's email address.
+     * @return string|Refusal|null The account's address on the channel, as a message to a person takes it;
+     *                             null when no account has that email address; a refusal with code
+     *                             `unavailable` when it cannot tell now.
+     */
+    public function accountFor(string $emailAddress): string|Refusal|null;
 }

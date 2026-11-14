@@ -12,7 +12,8 @@ namespace Tests\Support\Hooks;
  *
  * The ways it answers: `accept` (202, empty), `redirect` (302 to itself, then 200), `large` (200 with a
  * declared length past any small limit), `largeError` (the same at 500), `largeUnsized` (200, chunked,
- * no declared length) and `silent` (reads the request and never answers). Its files are in the run's
+ * no declared length), `silent` (reads the request and never answers) and `body` (200 with the body the
+ * test gave, as JSON). Its files are in the run's
  * own temp directory, and its port is the one the system gave it: nothing is shared by name.
  */
 final class TlsListener
@@ -23,6 +24,7 @@ final class TlsListener
     /** The listener's own code, run with `php -r`. */
     private const string CODE = <<<'PHP'
         [, $cert, $key, $mode] = $argv;
+        $given = isset($argv[4]) ? (string) file_get_contents($argv[4]) : '';
         $context = stream_context_create(['ssl' => ['local_cert' => $cert, 'local_pk' => $key]]);
         $server = stream_socket_server('tls://127.0.0.1:0', $errno, $error, STREAM_SERVER_BIND | STREAM_SERVER_LISTEN, $context);
         if ($server === false) { exit(1); }
@@ -50,6 +52,7 @@ final class TlsListener
                 $mode === 'largeError' => "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 8192\r\nConnection: close\r\n\r\n".$large,
                 $mode === 'largeUnsized' => "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n".dechex(8192)."\r\n".$large."\r\n0\r\n\r\n",
                 $mode === 'silent' => null,
+                $mode === 'body' => "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ".strlen($given)."\r\nConnection: close\r\n\r\n".$given,
                 $mode === 'redirect' => "HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
                 default => "HTTP/1.1 202 Accepted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
             };
@@ -77,12 +80,13 @@ final class TlsListener
      *
      * @param  array{authority: string, authorityKey: string, cert: string, key: string}  $certificate  The files of its certificate and key.
      * @param  string  $mode  How it answers (see the class header).
+     * @param  string  $body  The body the `body` mode answers with.
      *
      * @throws \RuntimeException When the child cannot be started or gives no port.
      */
-    public static function start(array $certificate, string $mode): self
+    public static function start(array $certificate, string $mode, string $body = ''): self
     {
-        $process = proc_open([PHP_BINARY, '-d', 'xdebug.mode=off', '-r', self::CODE, '--', $certificate['cert'], $certificate['key'], $mode], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        $process = proc_open([PHP_BINARY, '-d', 'xdebug.mode=off', '-r', self::CODE, '--', $certificate['cert'], $certificate['key'], $mode, self::file($body)], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         if (! is_resource($process)) {
             throw new \RuntimeException('The listener did not start.');
         }

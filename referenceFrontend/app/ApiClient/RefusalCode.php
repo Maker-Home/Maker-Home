@@ -61,4 +61,5 @@ enum RefusalCode: string
     case AlreadySuspended = 'alreadySuspended';
     case ChatAccountTaken = 'chatAccountTaken';
     case NotAssigned = 'notAssigned';
+    case NoSecondFactor = 'noSecondFactor';
 }

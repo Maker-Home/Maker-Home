@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactorPages;
 
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\SignIn\SignInFactor;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
-use App\Support\RateLimits\RateLimitSettings;
+use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInPagesNotices;
 use Carbon\CarbonImmutable;
@@ -150,7 +149,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
 
     public function test_wrong_answers_are_counted_against_the_person_and_past_the_limit_every_answer_waits(): void
     {
-        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 2);
+        $this->settings->set(SecondFactorSettings::WRONG_ANSWERS_BEFORE_WAITING, 1);
         $made = $this->withAuthenticator();
         $this->signInWithPassword($this->addressOf($made['person']));
 

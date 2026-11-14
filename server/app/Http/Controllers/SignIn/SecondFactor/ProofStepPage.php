@@ -20,7 +20,6 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,8 +31,8 @@ use Illuminate\Routing\Redirector;
  *
  * The page says in the server's own words what is about to be done, as the proof's own page does. Only
  * the browser signed in to the session that asked for the proof can give it. Once the factor is proven
- * on that session the proof is given, in the same transaction, and the browser goes back to the address
- * the client gave, with its state. A proof that does not wait any more is answered as the proof's own
+ * on that session the proof is given, on the session the pages' guard holds for the browser, and the
+ * browser goes back to the address the client gave, with its state. A proof that does not wait any more is answered as the proof's own
  * page answers it.
  */
 final readonly class ProofStepPage extends StepPageController
@@ -42,7 +41,6 @@ final readonly class ProofStepPage extends StepPageController
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
-     * @param  ConnectionInterface  $database  The transaction a proof is given in.
      * @param  SecondFactorPagesStep  $step  Checks the answer and gives the proof.
      * @param  FreshProofs  $proofs  Finds the proof.
      * @param  FreshProofWords  $words  What it is for.
@@ -54,7 +52,6 @@ final readonly class ProofStepPage extends StepPageController
         Factory $views,
         Redirector $redirect,
         SecondFactorChecks $checks,
-        private ConnectionInterface $database,
         private SecondFactorPagesStep $step,
         private FreshProofs $proofs,
         private FreshProofWords $words,
@@ -109,20 +106,13 @@ final readonly class ProofStepPage extends StepPageController
         if ($proof === null || $person === null || $browser === null) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
-        $given = $this->database->transaction(function () use ($browser, $way, $answer, $ceremony, $proof): FreshProof|Refusal|string {
-            $checked = $this->step->check($browser, $way, $answer, $ceremony);
-            if ($checked instanceof Refusal) {
-                return $checked;
-            }
-            $given = $this->step->finishProof($proof, $way->signInFactor());
-
-            return $given instanceof Refusal ? SignInPagesAddresses::LINK_NOT_WORKING : $given;
-        });
-        if (is_string($given)) {
-            return $this->onTo($given);
+        $checked = $this->step->check($browser, $way, $answer, $ceremony);
+        if ($checked instanceof Refusal) {
+            return $this->wrong(SecondFactorPagesAddresses::PROOF_STEP.$proof->public_id, $checked);
         }
+        $given = $this->step->finishProof($proof, $browser, $way->signInFactor());
         if ($given instanceof Refusal) {
-            return $this->wrong(SecondFactorPagesAddresses::PROOF_STEP.$proof->public_id, $given);
+            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
         $address = $given->return_address;
 

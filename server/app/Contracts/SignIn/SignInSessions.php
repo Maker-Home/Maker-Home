@@ -130,7 +130,7 @@ interface SignInSessions
     /**
      * End every session of everyone and every personal token, and revoke every token, renewal value and
      * code (SEC-29, D177): what the command that signs everyone out does. It is not one transaction: the
-     * revocation commits first, then the sessions not yet run out are ended a chunk at a time.
+     * revocation commits first, then every session not ended, run out or not, is ended a chunk at a time.
      *
      * @return int How many sessions ended.
      */

@@ -184,6 +184,9 @@ enum RefusalCode: string
     /** Only a membership an admin assigned is ended this way; one that is paid for is canceled (MEM-11, MEM-9). */
     case NotAssigned = 'notAssigned';
 
+    /** The person has no second factor set up, so there is nothing to reset (SEC-61). */
+    case NoSecondFactor = 'noSecondFactor';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -239,7 +242,8 @@ enum RefusalCode: string
             self::HouseholdConflict,
             self::DateOfBirthConflict,
             self::AlreadySuspended,
-            self::ChatAccountTaken => RefusalKind::Conflict,
+            self::ChatAccountTaken,
+            self::NoSecondFactor => RefusalKind::Conflict,
         };
     }
 }

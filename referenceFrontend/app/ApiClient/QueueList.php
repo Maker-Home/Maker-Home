@@ -12,7 +12,7 @@ final readonly class QueueList
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<Queue>  $items
+     * @param  list<QueueSummary>  $items
      * @param  string|null  $nextCursor  The cursor for the next page. Null on the last page.
      */
     public function __construct(
@@ -30,7 +30,7 @@ final readonly class QueueList
     public static function fromArray(array $data): self
     {
         return new self(
-            items: array_map(static fn (mixed $item): Queue => Queue::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
+            items: array_map(static fn (mixed $item): QueueSummary => QueueSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'items'))),
             nextCursor: (Decode::field($data, 'nextCursor')) === null ? null : Decode::asString(Decode::field($data, 'nextCursor')),
         );
     }
@@ -43,7 +43,7 @@ final readonly class QueueList
     public function toArray(): array
     {
         $fields = [];
-        $fields['items'] = array_map(static fn (Queue $item): array => $item->toArray(), $this->items);
+        $fields['items'] = array_map(static fn (QueueSummary $item): array => $item->toArray(), $this->items);
         $fields['nextCursor'] = $this->nextCursor;
 
         return $fields;

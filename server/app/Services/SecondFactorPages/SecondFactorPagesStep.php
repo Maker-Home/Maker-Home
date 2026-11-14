@@ -16,11 +16,13 @@ use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\SignIn\FreshProof;
 use App\Models\SignIn\SignInSession;
+use App\Models\SignInPages\SignInLink;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\ChangeProof;
+use App\Support\SecondFactorPages\LinkProof;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SignInInProgress;
 use Carbon\CarbonImmutable;
@@ -38,8 +40,13 @@ use Psr\Clock\ClockInterface;
  * started with the first factor and proven with the second in the same transaction, so no session exists
  * for them until both are given. A sign-in in progress waits a few minutes for its second factor and is
  * then refused. A fresh proof is given on the session that asked for it, proven there with the second
- * factor. A second factor given for a change is kept in the browser's session for that one change
- * ({@see ChangeProof}), which uses it up.
+ * factor, and only by the browser the pages' guard holds for that session. A second factor given for a
+ * change is kept in the browser's session for that one change ({@see ChangeProof}), which uses it up; one
+ * given before a set-up or reset link sets a password is kept there for that link ({@see LinkProof}), and
+ * the sign-in the link then finishes starts with both factors.
+ *
+ * A check counts and claims before any transaction opens ({@see SecondFactorChecks}), so the step checks
+ * an answer first and only then opens the transaction that starts the session.
  */
 final readonly class SecondFactorPagesStep implements SecondFactorStep
 {
@@ -117,6 +124,45 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     }
 
     /**
+     * The step's page before a set-up or reset link sets a password, for a person who has a second factor
+     * and has not just given it in this browser for this link; nowhere otherwise.
+     *
+     * @param  SignInLink  $link  The link the browser opened.
+     */
+    #[\Override]
+    public function forLink(SignInLink $link): ?string
+    {
+        $person = $this->accounts->byKey($link->person_id);
+        if ($person !== null && ! $this->factors->isSetUp($person)) {
+            return null;
+        }
+
+        return LinkProof::kept($this->browser->driver(), $link, $this->now()) !== null ? null : SecondFactorPagesAddresses::LINK_STEP;
+    }
+
+    /**
+     * The second factor given in this browser for a link, used up.
+     *
+     * @param  SignInLink  $link  The link the browser opened.
+     */
+    #[\Override]
+    public function linkProof(SignInLink $link): ?SignInFactor
+    {
+        return LinkProof::take($this->browser->driver(), $link, $this->now());
+    }
+
+    /**
+     * Keep in this browser the second factor a person gave for a link, for a few minutes.
+     *
+     * @param  SignInLink  $link  The link the browser opened.
+     * @param  SignInFactor  $secondFactor  The second factor proven.
+     */
+    public function keepLinkProof(SignInLink $link, SignInFactor $secondFactor): void
+    {
+        LinkProof::keep($this->browser->driver(), $link, $secondFactor, $this->now());
+    }
+
+    /**
      * The page of a person's second factors, for one who holds a role and has none.
      *
      * @param  Person  $person  The person.
@@ -157,22 +203,25 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     }
 
     /**
-     * Give a fresh proof on the session that asked for it, with the second factor proven there.
+     * Give a fresh proof on the session that asked for it, with the second factor proven there, by the
+     * browser signed in to that session.
      *
      * @param  FreshProof  $proof  The proof asked for, waiting to be given.
+     * @param  SignInSession  $browser  The session the pages' guard holds for the browser.
      * @param  SignInFactor  $secondFactor  The second factor proven.
-     * @return FreshProof|Refusal A refusal with code `notFound` when the proof no longer waits.
+     * @return FreshProof|Refusal A refusal with code `notFound` when the proof no longer waits or the
+     *                            browser is not signed in to its session.
      *
      * @throws \LogicException For a factor that is not a second factor.
      */
     #[\Override]
-    public function finishProof(FreshProof $proof, SignInFactor $secondFactor): FreshProof|Refusal
+    public function finishProof(FreshProof $proof, SignInSession $browser, SignInFactor $secondFactor): FreshProof|Refusal
     {
         if (! $secondFactor->isSecondFactor()) {
             throw new \LogicException('A proof is finished here with a second factor.');
         }
-        $session = $this->sessions->live((string) SignInSession::query()->whereKey($proof->sign_in_session_id)->value('public_id'));
-        if ($session === null) {
+        $session = $this->sessions->live($browser->public_id);
+        if ($session === null || $session->id !== $proof->sign_in_session_id) {
             return self::notWaiting();
         }
 
@@ -180,8 +229,8 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     }
 
     /**
-     * Check an answer and finish a sign-in in progress with it, in one transaction: the browser's
-     * sign-in session when the answer is right.
+     * Check an answer and finish a sign-in in progress with it: the answer is checked for the person, and
+     * when it is right the browser's sign-in session is started with both factors in one transaction.
      *
      * @param  SignInInProgress  $signIn  The sign-in the first factor began.
      * @param  SecondFactorKind  $way  What the person answered with.
@@ -199,11 +248,9 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
             return $person;
         }
 
-        return $this->database->transaction(function () use ($signIn, $person, $way, $answer, $ceremony, $device, $address): SignInSession|Refusal {
-            $checked = $this->check($person, $way, $answer, $ceremony);
+        $checked = $this->check($person, $way, $answer, $ceremony);
 
-            return $checked instanceof Refusal ? $checked : $this->finishSignIn($signIn, $way->signInFactor(), $device, $address);
-        });
+        return $checked instanceof Refusal ? $checked : $this->finishSignIn($signIn, $way->signInFactor(), $device, $address);
     }
 
     /**
@@ -261,6 +308,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      */
     private static function notWaiting(): Refusal
     {
-        return new Refusal(RefusalCode::NotFound, 'That confirmation no longer works.', 'The proof\'s sign-in session is not live.');
+        return new Refusal(RefusalCode::NotFound, 'That confirmation no longer works.', 'The proof\'s sign-in session is not live, or is not the browser\'s.');
     }
 }

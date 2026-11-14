@@ -2349,13 +2349,14 @@ final readonly class ApiClient
      * @param  \DateTimeImmutable|null  $to  Only lines before this time.
      * @param  string|null  $requestId  Only lines of this request.
      * @param  string|null  $personId  Only lines about what this person did.
+     * @param  string|null  $id  Only the line of this id.
      * @param  LogEntryLevel|null  $level  Only lines at this level or above.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $requestId = null, ?string $personId = null, ?LogEntryLevel $level = null, ?string $cursor = null, ?int $limit = null): LogEntryList|Refusal
+    public function listLogEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $requestId = null, ?string $personId = null, ?string $id = null, ?LogEntryLevel $level = null, ?string $cursor = null, ?int $limit = null): LogEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -2369,6 +2370,9 @@ final readonly class ApiClient
         }
         if ($personId !== null) {
             $query['personId'] = $personId;
+        }
+        if ($id !== null) {
+            $query['id'] = $id;
         }
         if ($level !== null) {
             $query['level'] = $level->value;

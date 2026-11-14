@@ -18,8 +18,8 @@ final class QueueOperationsTest extends QueuesTestCase
     public function test_a_person_sees_the_queues_given_to_a_role_they_hold_and_changing_the_roles_changes_who_sees_them(): void
     {
         $manager = $this->manager();
-        $first = $this->signedIn();
-        $second = $this->signedIn();
+        $first = $this->worker();
+        $second = $this->worker();
         $this->minorWithoutGuardian();
         $this->giveQueue(QueueKey::GuardianMissing, [$first['role']], $manager['headers']);
         $this->giveQueue(QueueKey::GoneQuiet, [$first['role'], $second['role']], $manager['headers']);
@@ -32,7 +32,7 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->assertSame('no-store', $firstSees->headers->get('Cache-Control'));
         $this->assertSame(['guardianMissing', 'goneQuiet'], array_column((array) $firstSees->json('items'), 'key'));
         $this->assertGreaterThanOrEqual(1, $firstSees->json('items.0.count'));
-        $this->assertSame([$first['role']->public_id], $firstSees->json('items.0.roleIds'));
+        $this->assertSame(['key', 'count'], array_keys((array) $firstSees->json('items.0')), 'A worker\'s list carries neither the queue\'s roles nor where it posts.');
         $this->assertSame(['goneQuiet'], array_column((array) $secondSees->json('items'), 'key'));
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items', headers: $second['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
@@ -60,6 +60,23 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->assertSame(['systemFaults', 'securityEvents'], array_column((array) $rest->json('items'), 'key'));
         $this->assertNull($rest->json('nextCursor'));
         $this->callOperation('GET', '/api/v1/queues?cursor=notOneOfOurs', headers: $worker['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+    }
+
+    public function test_the_next_page_goes_on_from_the_cursor_s_queue_when_the_caller_no_longer_reaches_it(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->signedIn();
+        foreach (QueueKey::cases() as $queue) {
+            $this->giveQueue($queue, [$worker['role']], $manager['headers']);
+        }
+        $first = $this->callOperation('GET', '/api/v1/queues?limit=2', headers: $worker['headers']);
+        $this->assertSame(QueueKey::Unreachable->value, $first->json('nextCursor'));
+
+        $this->giveQueue(QueueKey::Unreachable, [], $manager['headers']);
+        $rest = $this->callOperation('GET', '/api/v1/queues?limit=2&cursor='.urlencode((string) $first->json('nextCursor')), headers: $worker['headers']);
+
+        $rest->assertStatus(200);
+        $this->assertSame(['goneQuiet', 'systemFaults'], array_column((array) $rest->json('items'), 'key'));
     }
 
     public function test_listing_queues_refuses_what_its_declarations_refuse(): void
@@ -114,6 +131,10 @@ final class QueueOperationsTest extends QueuesTestCase
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
         $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['providerId' => $emailOnly->id->value, 'place' => 'placeholderChannel']]]], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [$this->ids->next()->value.'x']], $manager['headers'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
+        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['providerId' => $emailOnly->id->value.'x', 'place' => 'placeholderChannel']]]], $manager['headers'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['posting.sharedPlaces.0.providerId']]]);
         $this->callOperation('PATCH', '/api/v1/queues/unreachable', [], $manager['headers'])->assertStatus(400);
         $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [], 'colour' => 'red'], $manager['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);

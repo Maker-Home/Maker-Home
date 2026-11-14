@@ -7,12 +7,16 @@ namespace App\Services\SignIn;
 use App\Contracts\AuthorizationServer;
 use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
+use App\Services\Api\CallerAddress;
+use App\Services\Api\HttpApiTransport;
+use App\Support\Api\AddressFacts;
 use App\Support\FrontendWiring;
 use App\Support\SignIn\PendingSignIn;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Response;
+use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -23,8 +27,11 @@ use Psr\Log\LoggerInterface;
  *
  * The browser is sent to the authorization address on the server's address as a browser reaches it.
  * The frontend itself calls the token address on the API's address, form-encoded, with its client id
- * and secret and never its integration key (API-17). A refusal there is OAuth's (`error`), which is
- * logged and answered as Refused; a call that fails, or an answer that is not a token, is Unavailable.
+ * and secret, and presents its integration key there too and states the browser's address, as on every
+ * call to the API, so the server counts its limit there for each browser and not for the frontend as a
+ * whole (API-17, R109). A refusal there is OAuth's (`error`), which is logged and answered as Refused,
+ * and the server's limit (`slow_down`, status 429) as OverLimit, which signs nobody out; a call that
+ * fails, or an answer that is not a token, is Unavailable.
  * A redirect is never followed, so the client secret, the code and the renewal value go only to the
  * token address (SEC-65): it is Unavailable, with its status in the log. No token, code or renewal value is ever logged.
  */
@@ -44,10 +51,12 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
 
     /**
      * @param  Factory  $http  Laravel's HTTP client.
-     * @param  FrontendWiring  $wiring  The server's addresses and the client's id and secret.
+     * @param  FrontendWiring  $wiring  The server's addresses, the client's id and secret, and the frontend's key.
      * @param  ClockInterface  $clock  When an answer came, from which a token's end is reckoned.
      * @param  Repository  $context  Laravel's context, which holds the request's id.
      * @param  LoggerInterface  $log  Where a refusal or a failure is told.
+     * @param  CallerAddress  $addresses  The function for the browser's address.
+     * @param  Request  $request  The browser's request to the frontend that the call serves.
      */
     public function __construct(
         private Factory $http,
@@ -55,6 +64,8 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
         private ClockInterface $clock,
         private Repository $context,
         private LoggerInterface $log,
+        private CallerAddress $addresses,
+        private Request $request,
     ) {}
 
     /**
@@ -119,7 +130,12 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
      */
     private function askForToken(string $grantType, array $fields): TokenGrant|SignInRefusal
     {
-        $headers = [];
+        $headers = [HttpApiTransport::KEY_HEADER => $this->wiring->frontendKey()];
+        $facts = $this->addresses->of($this->request);
+        $stated = $facts instanceof AddressFacts ? $facts->addressToState() : null;
+        if ($stated !== null) {
+            $headers[HttpApiTransport::ADDRESS_HEADER] = $stated;
+        }
         $requestId = $this->context->get(TraceRequest::CONTEXT_KEY);
         if (is_string($requestId)) {
             $headers[TraceRequest::HEADER] = $requestId;
@@ -166,6 +182,11 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
             $this->log->warning('The token address answered a redirect, which is not followed', ['grantType' => $grantType, 'status' => $response->status()]);
 
             return SignInRefusal::Unavailable;
+        }
+        if ($response->status() === 429) {
+            $this->log->warning('The token address is over its limit for this browser', ['grantType' => $grantType, 'retryAfter' => $response->header('Retry-After')]);
+
+            return SignInRefusal::OverLimit;
         }
         if ($response->clientError() && is_string($answer['error'] ?? null)) {
             $this->log->info('The token address refused', [

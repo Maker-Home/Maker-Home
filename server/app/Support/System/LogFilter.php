@@ -17,6 +17,7 @@ final readonly class LogFilter
      * @param  ?string  $requestId  Only the lines of this request.
      * @param  ?string  $personId  Only the lines of what this person did.
      * @param  ?LogLevel  $level  Only lines at this level or above.
+     * @param  ?string  $id  Only the line of this id.
      */
     public function __construct(
         public ?\DateTimeImmutable $from = null,
@@ -24,5 +25,6 @@ final readonly class LogFilter
         public ?string $requestId = null,
         public ?string $personId = null,
         public ?LogLevel $level = null,
+        public ?string $id = null,
     ) {}
 }

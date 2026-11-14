@@ -39,6 +39,15 @@ final readonly class SignInPagesAddresses
     /** The page every request for a link is answered with. */
     public const string LINK_SENT = '/signIn/linkSent';
 
+    /** The page a security proof's link opens. */
+    public const string SECURITY_LINK = '/signIn/securityLink';
+
+    /** The page an undo's link opens. */
+    public const string UNDO_ADDRESS = '/signIn/undoAddress';
+
+    /** The page that says the old sign-in address is back. */
+    public const string ADDRESS_UNDONE = '/signIn/addressUndone';
+
     /** The page that asks for a reset link. */
     public const string RESET = '/signIn/reset';
 

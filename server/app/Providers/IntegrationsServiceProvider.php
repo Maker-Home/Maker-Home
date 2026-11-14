@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Capabilities\DeliveryReports;
+use App\Contracts\Capabilities\Mailers;
 use App\Contracts\PathRecordResolver;
 use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
 use App\Jobs\Integrations\PurgeProviderFaults;
+use App\Services\Integrations\LaravelMailers;
 use App\Services\Integrations\ProviderDependents;
 use App\Services\Integrations\ProviderFolders;
 use App\Services\Integrations\ProviderPathResolver;
@@ -45,8 +47,8 @@ final class IntegrationsServiceProvider extends ServiceProvider
 
     /**
      * Bind the registry and the folders it reads, the lists of what depends on a provider and of what
-     * goes on once it is handed out again, and the stand-in taker of delivery reports until the messages
-     * part binds its own.
+     * goes on once it is handed out again, the mailers a provider may build, and the stand-in taker of
+     * delivery reports until the messages part binds its own.
      */
     #[\Override]
     public function register(): void
@@ -60,6 +62,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $this->app->singleton(ProviderRegistry::class);
         $this->app->singleton(ProviderDependents::class);
         $this->app->singleton(ProviderResumption::class);
+        $this->app->singleton(Mailers::class, LaravelMailers::class);
         $this->app->singleton(IncomingWebhookAddresses::class, static fn (): IncomingWebhookAddresses => new IncomingWebhookAddresses((string) config('app.url')));
         if (! $this->app->bound(DeliveryReports::class)) {
             $this->app->singleton(DeliveryReports::class, RefusingDeliveryReports::class);

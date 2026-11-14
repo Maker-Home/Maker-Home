@@ -11,9 +11,9 @@ use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
+use App\Support\SecondFactor\Guess;
 use App\Support\SecondFactor\PasskeyCeremony;
 use Illuminate\Database\ConnectionInterface;
-use Laravel\Passkeys\Actions\GenerateVerificationOptions;
 use Laravel\Passkeys\Actions\VerifyPasskey;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Psr\Log\LoggerInterface;
@@ -21,35 +21,38 @@ use Webauthn\Exception\WebauthnException;
 use Webauthn\PublicKeyCredentialRequestOptions;
 
 /**
- * The checks of a second factor on the sign-in pages (docs/design.md SEC-2, SEC-7, SEC-21, D170): the one
- * implementation of {@see SecondFactorChecks}.
+ * The checks of a second factor on the sign-in pages (docs/design.md SEC-2, SEC-7, SEC-21, SEC-63, D170,
+ * R97, R98): the one implementation of {@see SecondFactorChecks}.
  *
- * An authenticator code is checked by Fortify's provider against each of the person's apps, and its guard
- * refuses a code accepted once. A passkey's challenge is made and its answer verified by the passkeys
- * library's actions, against a challenge this server began and has not had answered
- * ({@see PasskeyCeremonies}); the library keeps the authenticator's counter. A recovery code is used up
- * under its row's lock. A check that succeeds in a session records the factor on it through the sign-in
- * part ({@see SignInSessions::prove()}), in the same transaction as the use; one made for a person whose
- * sign-in no session holds yet records nothing. A wrong answer is counted against the person
- * ({@see WrongAnswers}).
+ * Each answer is counted before it is checked ({@see WrongAnswers}), and the count is cleared when it is
+ * right. An authenticator code is checked by Fortify's provider against each of the person's apps, and
+ * claimed once by the part ({@see SecondFactorService::codeMatches()}). A passkey's challenge is made with
+ * the part's own options and its answer verified by the passkeys library's action, against a challenge
+ * this server began for the same person as a check and has not had answered ({@see PasskeyCeremonies});
+ * the library keeps the authenticator's counter. A recovery code is used up under its row's lock. The
+ * count, the code's claim and the ceremony's claim are written before any transaction opens, so none is
+ * undone by a rollback; a check therefore refuses to run inside an open transaction, and opens its own for
+ * what it records: the passkey's counter, the recovery code's use, and for a session the proof
+ * ({@see SignInSessions::prove()}). One made for a person whose sign-in no session holds yet records no
+ * proof.
  */
 final readonly class SecondFactorCheckService implements SecondFactorChecks
 {
     /**
-     * @param  ConnectionInterface  $database  The transaction a check's writes run in.
+     * @param  ConnectionInterface  $database  The transaction a check's records are written in.
      * @param  SecondFactorService  $factors  The person's factors.
      * @param  SignInSessions  $sessions  Records the proof on the session.
-     * @param  GenerateVerificationOptions  $verificationOptions  The library's challenge.
+     * @param  SecondFactorVerificationOptions  $verificationOptions  The challenge.
      * @param  VerifyPasskey  $verifyPasskey  The library's check of an answer.
      * @param  PasskeyCeremonies  $ceremonies  The challenges this server began.
-     * @param  WrongAnswers  $wrong  Counts a wrong answer against the person.
+     * @param  WrongAnswers  $wrong  Counts each answer for the person.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private ConnectionInterface $database,
         private SecondFactorService $factors,
         private SignInSessions $sessions,
-        private GenerateVerificationOptions $verificationOptions,
+        private SecondFactorVerificationOptions $verificationOptions,
         private VerifyPasskey $verifyPasskey,
         private PasskeyCeremonies $ceremonies,
         private WrongAnswers $wrong,
@@ -87,7 +90,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     #[\Override]
     public function beginPasskeyCheck(Person $person): PasskeyCeremony
     {
-        return $this->ceremonies->begin(($this->verificationOptions)($this->factors->ownerOf($person)));
+        return $this->ceremonies->begin(($this->verificationOptions)($this->factors->ownerOf($person)), $person);
     }
 
     /**
@@ -103,12 +106,17 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         if ($person instanceof Refusal) {
             return $person;
         }
+        $guess = $this->wrong->guess($person, $prover instanceof SignInSession ? $prover : null);
+        if ($guess instanceof Refusal) {
+            return $guess;
+        }
         $code = (string) preg_replace('/\s+/', '', $code);
         if (preg_match('/^[0-9]{6}$/', $code) !== 1 || ! $this->factors->codeMatches($person, $code)) {
             return $this->wrong($person, 'code', 'That code is not right, or was used already. Type the code your app shows now.');
         }
+        $this->database->transaction(fn (): true => $this->proven($prover, $person, SecondFactorKind::AuthenticatorCode));
 
-        return $this->proven($prover, $person, SecondFactorKind::AuthenticatorCode);
+        return $this->right($guess);
     }
 
     /**
@@ -125,13 +133,17 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         if ($person instanceof Refusal) {
             return $person;
         }
-        $options = $this->ceremonies->take($challenge, PublicKeyCredentialRequestOptions::class);
+        $guess = $this->wrong->guess($person, $prover instanceof SignInSession ? $prover : null);
+        if ($guess instanceof Refusal) {
+            return $guess;
+        }
+        $options = $this->ceremonies->take($challenge, PublicKeyCredentialRequestOptions::class, $person);
         $credential = $options === null ? null : SecondFactorService::credentialOf($answer);
         if ($options === null || $credential === null) {
             return $this->wrong($person, 'passkey', 'That did not work. Try your passkey again.');
         }
         try {
-            return $this->database->transaction(function () use ($prover, $person, $credential, $options): true {
+            $this->database->transaction(function () use ($prover, $person, $credential, $options): true {
                 ($this->verifyPasskey)($credential, $options, $this->factors->ownerOf($person));
 
                 return $this->proven($prover, $person, SecondFactorKind::PasskeyOrSecurityKey);
@@ -139,6 +151,8 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         } catch (InvalidPasskeyException|WebauthnException) {
             return $this->wrong($person, 'passkey', 'That did not work. Try your passkey again.');
         }
+
+        return $this->right($guess);
     }
 
     /**
@@ -154,39 +168,34 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         if ($person instanceof Refusal) {
             return $person;
         }
+        $guess = $this->wrong->guess($person, $prover instanceof SignInSession ? $prover : null);
+        if ($guess instanceof Refusal) {
+            return $guess;
+        }
+        $used = $this->database->transaction(fn (): bool => $this->factors->useRecoveryCode($person, $code)
+            && $this->proven($prover, $person, SecondFactorKind::RecoveryCode));
 
-        return $this->database->transaction(function () use ($prover, $person, $code): true|Refusal {
-            if (! $this->factors->useRecoveryCode($person, $code)) {
-                return $this->wrong($person, 'recoveryCode', 'That recovery code is not right, or was used already.');
-            }
-
-            return $this->proven($prover, $person, SecondFactorKind::RecoveryCode);
-        });
+        return $used ? $this->right($guess) : $this->wrong($person, 'recoveryCode', 'That recovery code is not right, or was used already.');
     }
 
     /**
-     * The person proving, unless their session is not live or they are over the limit.
+     * The person proving, unless their session is not live.
      *
      * @param  SignInSession|Person  $prover  The session, or the person signing in.
-     * @return Person|Refusal A refusal with code `noCredential` for a session that is not live, or
-     *                        `overLimit`.
+     * @return Person|Refusal A refusal with code `noCredential` for a session that is not live.
      *
      * @throws \LogicException For a personal token's session, where no factor is ever proven.
      */
     private function personProving(SignInSession|Person $prover): Person|Refusal
     {
         if ($prover instanceof Person) {
-            return $this->wrong->overLimit($prover) ?? $prover;
+            return $prover;
         }
-        $session = $prover;
-        if ($session->isPersonalToken()) {
+        if ($prover->isPersonalToken()) {
             throw new \LogicException('No factor is ever proven in a personal token\'s session (API-18).');
         }
-        if (! $this->sessions->isLive($session)) {
-            return StandardRefusals::noCredential();
-        }
 
-        return $this->wrong->overLimit($session->person) ?? $session->person;
+        return $this->sessions->isLive($prover) ? $prover->person : StandardRefusals::noCredential();
     }
 
     /**
@@ -208,7 +217,19 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     }
 
     /**
-     * Count a wrong answer and give its refusal.
+     * Clear the count of an answer that was right, once what it proved is committed.
+     *
+     * @param  Guess  $guess  The answer's place.
+     */
+    private function right(Guess $guess): true
+    {
+        $this->wrong->right($guess);
+
+        return true;
+    }
+
+    /**
+     * Give the refusal of a wrong answer, which was counted before it was checked.
      *
      * @param  Person  $person  The person it was meant for.
      * @param  string  $field  What was answered.
@@ -216,7 +237,6 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      */
     private function wrong(Person $person, string $field, string $message): Refusal
     {
-        $this->wrong->count($person);
         $this->log->warning('Second factor refused', ['personId' => $person->public_id, 'factor' => $field]);
 
         return SecondFactorService::wrongAnswer($field, $message);

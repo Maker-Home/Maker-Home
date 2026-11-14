@@ -18,10 +18,17 @@ use App\Support\SecondFactor\PasskeyCeremony;
  * powers their two timers (SEC-21) and what a fresh proof is given with (SEC-59).
  *
  * A code is good once: a code from an authenticator app that was accepted is refused if it comes again,
- * and a recovery code is used up. A wrong answer is counted against the person it was meant for, so
- * guesses at one account slow down wherever they come from; once over the limit every answer for that
- * person is refused for the rest of the minute, unchecked. The code, the secret and the recovery codes
- * are never logged and never in an answer.
+ * and a recovery code is used up. Every answer is counted against the person it is meant for before it
+ * is checked, and the count is cleared when it is right, so guesses at one account slow down wherever
+ * they come from and guesses sent together each take their own place in the count: past a few wrong
+ * answers in a day each one makes the next wait, from a minute to an hour, and while a wait runs every
+ * answer is refused unchecked (R97, R98). A sign-in session in which the second factor was proven
+ * already counts for itself. The code, the secret and the recovery codes are never logged and never in
+ * an answer.
+ *
+ * The count, a code's use and a challenge's use must hold whatever the caller does next, so a check runs
+ * outside any transaction and throws inside one: its caller checks first and opens its own transaction
+ * afterwards. A code accepted stays used, and an answer stays counted, whatever the caller then does.
  *
  * A check is made in a browser's live sign-in session, for a fresh proof or a change, or for a sign-in
  * its first factor has begun and no session yet holds: then it is made for the person, records nothing,
@@ -56,9 +63,11 @@ interface SecondFactorChecks
      *                                        person, for a sign-in no session holds yet.
      * @param  string  $code  The code as typed.
      * @return true|Refusal A refusal with code `malformed` naming `code` for a wrong code, one already
-     *                      used, or a person with no authenticator app; `overLimit` once too many wrong
-     *                      answers came for the person this minute; `noCredential` for a session that is
-     *                      not live.
+     *                      used, or a person with no authenticator app; `overLimit`, with the time left,
+     *                      while a wait runs after too many wrong answers; `noCredential` for a session
+     *                      that is not live.
+     *
+     * @throws \LogicException When a transaction is open.
      */
     public function checkCode(SignInSession|Person $prover, #[\SensitiveParameter] string $code): true|Refusal;
 
@@ -70,8 +79,11 @@ interface SecondFactorChecks
      * @param  string  $challenge  What the server keeps of the challenge, as it was made.
      * @param  string  $answer  The browser's public-key credential, as JSON.
      * @return true|Refusal A refusal with code `malformed` naming `passkey` for an answer that does not
-     *                      verify, a challenge not made here, used already or past its time, or a passkey
-     *                      that is not the person's; `overLimit` and `noCredential` as for a code.
+     *                      verify, a challenge not made here for this person as a check, used already or
+     *                      past its time, or a passkey that is not the person's; `overLimit` and
+     *                      `noCredential` as for a code.
+     *
+     * @throws \LogicException When a transaction is open.
      */
     public function checkPasskey(SignInSession|Person $prover, string $challenge, string $answer): true|Refusal;
 
@@ -82,7 +94,10 @@ interface SecondFactorChecks
      *                                        person, for a sign-in no session holds yet.
      * @param  string  $code  The code as typed; spaces, dashes and case do not matter.
      * @return true|Refusal A refusal with code `malformed` naming `recoveryCode` for a code that is
-     *                      wrong or used; `overLimit` and `noCredential` as for a code.
+     *                      wrong or used, or for a person with no second factor set up; `overLimit` and
+     *                      `noCredential` as for a code.
+     *
+     * @throws \LogicException When a transaction is open.
      */
     public function checkRecoveryCode(SignInSession|Person $prover, #[\SensitiveParameter] string $code): true|Refusal;
 }

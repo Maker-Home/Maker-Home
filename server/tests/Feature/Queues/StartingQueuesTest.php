@@ -4,9 +4,23 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Queues;
 
+use App\Contracts\ActorContext;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
+use App\Models\Permissions\Role;
+use App\Models\Queues\Queue;
+use App\Models\Queues\QueueRole;
+use App\Models\Queues\QueueSharedPlace;
+use App\Services\Permissions\RoleService;
+use App\Services\Queues\QueueSettings;
 use App\Services\Queues\StartingQueueSeeder;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
+use Psr\Log\LoggerInterface;
+use Tests\Support\FakeActorContext;
+use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
@@ -43,5 +57,57 @@ final class StartingQueuesTest extends TestCase
             $this->assertContains($pair, $given, $queue->value);
         }
         $this->assertCount(count(QueueKey::cases()), $given, 'Each was given its one starting role and no other.');
+    }
+
+    public function test_every_starting_role_was_made_with_its_key(): void
+    {
+        foreach (StartingRoles::all() as $definition) {
+            $this->assertSame(StartingRoles::keyOf($definition->name), DB::table('roles')->where('name', $definition->name)->orderBy('id')->value('starting_key'), $definition->name);
+        }
+        $this->assertSame(count(StartingRoles::all()), DB::table('roles')->whereNotNull('starting_key')->count(), 'No other role has a key.');
+    }
+
+    public function test_a_queue_declared_later_is_given_its_starting_role_by_its_key_whatever_it_is_called_now(): void
+    {
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $this->app->forgetInstance(QueueSettings::class);
+        $actors = $this->app->make(ActorContext::class);
+        DB::beginTransaction();
+        try {
+            $actors->actAs(FakeActorContext::person());
+            $membership = (new Role)->newQuery()->where('starting_key', 'membership')->firstOrFail();
+            $membership->name = 'Renamed membership';
+            $membership->save();
+            $namesake = $this->app->make(RoleService::class)->create(new RoleDefinition('Membership', AreaLevels::everywhere(Level::None), []));
+            $admin = (new Role)->newQuery()->where('starting_key', 'systemAdmin')->firstOrFail();
+            $admin->starting_key = null;
+            $admin->save();
+            foreach ([QueueKey::GuardianMissing, QueueKey::GoneQuiet] as $queue) {
+                $record = (new Queue)->newQuery()->where('queue_key', $queue->value)->firstOrFail();
+                foreach ((new QueueRole)->newQuery()->where('queue_id', $record->id)->get() as $row) {
+                    $row->delete();
+                }
+                foreach ((new QueueSharedPlace)->newQuery()->where('queue_id', $record->id)->get() as $row) {
+                    $row->delete();
+                }
+                $record->delete();
+            }
+            $actors->forget();
+
+            $made = $this->app->make(StartingQueueSeeder::class)->seed();
+
+            $this->assertSame(2, $made);
+            $given = fn (QueueKey $queue): array => DB::table('queue_roles')->join('queues', 'queues.id', '=', 'queue_roles.queue_id')
+                ->where('queues.queue_key', $queue->value)->pluck('queue_roles.role_id')->all();
+            $this->assertSame([$membership->id], $given(QueueKey::GuardianMissing), 'The renamed starting role, not the role that took its name.');
+            $this->assertNotContains($namesake->id, $given(QueueKey::GuardianMissing));
+            $this->assertSame([], $given(QueueKey::GoneQuiet), 'A starting role that cannot be found gives the queue to no role.');
+            $warned = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && ($entry['context']['queueKey'] ?? null) === QueueKey::GoneQuiet->value));
+            $this->assertCount(1, $warned, 'And says so in the log.');
+        } finally {
+            DB::rollBack();
+            $actors->forget();
+        }
     }
 }

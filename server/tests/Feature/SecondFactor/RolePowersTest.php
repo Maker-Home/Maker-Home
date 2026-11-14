@@ -125,4 +125,20 @@ final class RolePowersTest extends SecondFactorTestCase
         $this->assertNotNull($this->stored($signedIn['session'])->authenticator_code_proven_at);
         $this->callOperation('GET', '/api/v1/people', headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
     }
+
+    public function test_the_current_token_says_the_powers_are_not_live_once_the_last_factor_is_removed(): void
+    {
+        $admin = $this->people->withSignIn();
+        $this->giveRole($admin);
+        $signedIn = $this->callers->signedIn($admin);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200)->assertJsonPath('rolePowersLive', true);
+
+        foreach ($this->factors->authenticatorsOf($admin) as $authenticator) {
+            $this->factors->removeAuthenticator($authenticator);
+        }
+        $token = $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers']);
+
+        $token->assertStatus(200)->assertJsonPath('rolePowersLive', false)->assertJsonPath('rolePowersUntil', null);
+        $this->callOperation('GET', '/api/v1/people', headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+    }
 }

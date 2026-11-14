@@ -47,6 +47,16 @@ interface FreshProofs
     public function awaiting(string $publicId, SignInSession $browser): ?FreshProof;
 
     /**
+     * A proof asked for and not yet given, still within its time, on a live session, whatever session
+     * the browser is signed in to: so the page can send a browser that is not signed in to that session
+     * back to the client to sign in again (SEC-59, R91). It gives nothing: only {@see awaiting()} and
+     * {@see give()} name the browser's session, and only they lead to a proof.
+     *
+     * @param  string  $publicId  The proof's id, as the page's address carries it.
+     */
+    public function waiting(string $publicId): ?FreshProof;
+
+    /**
      * Record that the person has proven again, now, for a proof asked for.
      *
      * @param  FreshProof  $proof  A proof {@see awaiting()} answered.

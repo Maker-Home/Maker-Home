@@ -19,9 +19,15 @@ enum SecurityEventKind: string
     /** A request from a blocked address (SEC-7). */
     case AddressBlocked = 'addressBlocked';
 
+    /** A wrong password typed on a sign-in page, counted by the caller's address (SEC-28, AUD-3). */
+    case WrongPassword = 'wrongPassword';
+
     /** An integration key calling from an address it has not called from before (SEC-28). */
     case KeyNewAddress = 'keyNewAddress';
 
     /** A caller the permission function refused an operation (SEC-28), counted against the caller. */
     case PermissionRefused = 'permissionRefused';
+
+    /** An integration key whose calls on a day were far above its own recent days (SEC-28, PRM-12). */
+    case KeyUnusualVolume = 'keyUnusualVolume';
 }

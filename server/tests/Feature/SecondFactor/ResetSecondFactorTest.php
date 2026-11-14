@@ -11,20 +11,16 @@ use App\Models\People\Person;
 use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\Passkey;
 use App\Models\SecondFactor\RecoveryCode;
-use App\Services\SecondFactor\ResetToSystemAdmins;
-use App\Support\Hooks\HookAnnouncement;
-use App\Support\Notifications\NotificationCatalogue;
-use App\Support\Notifications\NotificationTarget;
 use App\Support\SecondFactor\FactorSetUp;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
  * resetSecondFactor (docs/design.md SEC-61, SEC-21, SEC-59, NTF-9, AUD-3, D118): a system admin with a
  * fresh proof resets another person's lost second factor, and it takes effect at once: every factor and
- * recovery code goes, the person's browser sessions end, the change is recorded and announced, and the
- * notices go to the person on every channel and to every system admin. Nobody resets their own.
+ * recovery code goes, the person's browser sessions end, and the change is recorded and announced
+ * (the notices it makes are {@see ResetNoticesTest}'s). Nobody resets their own, and a person with no
+ * second factor has nothing to reset.
  */
 final class ResetSecondFactorTest extends SecondFactorTestCase
 {
@@ -56,28 +52,6 @@ final class ResetSecondFactorTest extends SecondFactorTestCase
         $this->assertNowhere([$target['secret'], ...$target['recoveryCodes']], [(string) $response->getContent()]);
     }
 
-    public function test_the_person_is_told_on_every_channel_and_every_system_admin_is_told(): void
-    {
-        $admin = $this->systemAdmin();
-        $person = $this->withAuthenticator()['person'];
-        $catalogue = $this->app->make(NotificationCatalogue::class);
-
-        $toPerson = $catalogue->find('security.secondFactorReset');
-        $toAdmins = $catalogue->find('security.secondFactorResetToAdmins');
-
-        $this->assertNotNull($toPerson);
-        $this->assertNotNull($toAdmins);
-        $this->assertTrue($toPerson->everywhere);
-        $this->assertFalse($toPerson->canBeTurnedOff);
-        $this->assertFalse($toAdmins->canBeTurnedOff);
-        $this->assertSame(HookName::SecondFactorReset, $toAdmins->hook);
-        $split = HookAnnouncement::split(['personId' => $person->public_id]);
-        $hook = new HookAnnouncement($this->ids->next(), HookName::SecondFactorReset, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), $split['ids'], [], $split['facts'], null, null, null);
-        $told = array_map(static fn (NotificationTarget $target): ?string => $target->recipient->person?->public_id, $this->app->make(ResetToSystemAdmins::class)->targets($toAdmins, $hook));
-        $this->assertContains($admin['person']->public_id, $told);
-        $this->assertNotContains($person->public_id, $told);
-    }
-
     public function test_nobody_resets_their_own_and_nothing_is_removed(): void
     {
         $admin = $this->systemAdmin();
@@ -86,6 +60,20 @@ final class ResetSecondFactorTest extends SecondFactorTestCase
 
         $response->assertStatus(422)->assertJsonPath('error.code', 'ownSecondFactor');
         $this->assertTrue($this->factors->isSetUp($admin['person']));
+        $this->assertSame([], $this->announced(HookName::SecondFactorReset));
+    }
+
+    public function test_a_person_with_no_second_factor_is_refused_and_nothing_is_ended_or_announced(): void
+    {
+        $admin = $this->systemAdmin();
+        $person = $this->people->withSignIn();
+        $theirs = $this->callers->signedIn($person, secondFactor: false);
+
+        $response = $this->callOperation('POST', $this->path($person), headers: $admin['headers']);
+
+        $response->assertStatus(409)->assertJsonPath('error.code', 'noSecondFactor');
+        $this->assertNull($this->stored($theirs['session'])->ended_at);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $theirs['headers'])->assertStatus(200);
         $this->assertSame([], $this->announced(HookName::SecondFactorReset));
     }
 

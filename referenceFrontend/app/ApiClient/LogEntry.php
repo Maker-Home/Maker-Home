@@ -17,6 +17,7 @@ final readonly class LogEntry
      * @param  array<string, mixed>  $context  The named context fields of the line.
      */
     public function __construct(
+        public string $id,
         public \DateTimeImmutable $at,
         public LogEntryLevel|string $level,
         public string $message,
@@ -34,6 +35,7 @@ final readonly class LogEntry
     public static function fromArray(array $data): self
     {
         return new self(
+            id: Decode::asString(Decode::field($data, 'id')),
             at: Decode::asMoment(Decode::field($data, 'at')),
             level: Decode::caseOrValue(LogEntryLevel::class, Decode::asString(Decode::field($data, 'level'))),
             message: Decode::asString(Decode::field($data, 'message')),
@@ -50,6 +52,7 @@ final readonly class LogEntry
     public function toArray(): array
     {
         $fields = [];
+        $fields['id'] = $this->id;
         $fields['at'] = Decode::moment($this->at);
         $fields['level'] = ($this->level instanceof LogEntryLevel ? $this->level->value : $this->level);
         $fields['message'] = $this->message;

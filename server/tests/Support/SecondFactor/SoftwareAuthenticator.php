@@ -11,12 +11,16 @@ use ParagonIE\ConstantTime\Base64UrlSafe;
  * Authentication, level 3): one P-256 key pair and a credential id of its own. It answers a registration
  * with attestation `none` and a challenge with an ES256 signature over the authenticator data and the
  * hash of the client data, its signature counter moving up by one each time. What it answers is the JSON
- * a page's script would send.
+ * a page's script would send. A test can have it answer as a key that does not verify the person, a
+ * security key with no PIN, or as one whose counter did not move, as a copied key's would not.
  */
 final class SoftwareAuthenticator
 {
-    /** The flags of an answer: the person was present and verified. */
-    private const int FLAGS = 0x01 | 0x04;
+    /** The flag that says the person was present. */
+    private const int PRESENT = 0x01;
+
+    /** The flag that says the person was verified. */
+    private const int VERIFIED = 0x04;
 
     /** The flag that says attested credential data follows. */
     private const int ATTESTED = 0x40;
@@ -26,6 +30,12 @@ final class SoftwareAuthenticator
     private string $credentialId;
 
     private int $counter = 0;
+
+    /** Whether its answers say the person was verified. */
+    public bool $verifiesPerson = true;
+
+    /** Whether its counter moves up with each answer. */
+    public bool $raisesCounter = true;
 
     /** The user handle the registration options gave, which an answer to a challenge returns. */
     private string $userHandle = '';
@@ -139,8 +149,11 @@ final class SoftwareAuthenticator
      */
     private function authenticatorData(string $rpId, bool $withCredential): string
     {
-        $this->counter++;
-        $data = hash('sha256', $rpId, true).chr(self::FLAGS | ($withCredential ? self::ATTESTED : 0)).pack('N', $this->counter);
+        if ($this->raisesCounter) {
+            $this->counter++;
+        }
+        $flags = self::PRESENT | ($this->verifiesPerson ? self::VERIFIED : 0) | ($withCredential ? self::ATTESTED : 0);
+        $data = hash('sha256', $rpId, true).chr($flags).pack('N', $this->counter);
         if (! $withCredential) {
             return $data;
         }

@@ -6,6 +6,7 @@ namespace Tests\Unit\Services\SignIn;
 
 use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
+use App\Services\Api\CallerAddress;
 use App\Services\SignIn\OAuthAuthorizationServer;
 use App\Support\FrontendWiring;
 use App\Support\SignIn\PendingSignIn;
@@ -15,6 +16,7 @@ use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request as SentRequest;
+use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FixedClock;
@@ -68,7 +70,8 @@ final class OAuthAuthorizationServerTest extends TestCase
             'client_id' => 'frontendClient',
             'client_secret' => 'clientSecret',
         ], $sent->data());
-        $this->assertFalse($sent->hasHeader('MH-Integration-Key'), "The frontend's key is not shown at the token address.");
+        $this->assertSame(['mhk_front_secret'], $sent->header('MH-Integration-Key'), "The frontend's key is presented at the token address too (R109).");
+        $this->assertSame(['203.0.113.7'], $sent->header('MH-Caller-Address'), "The browser's address is stated, so the limit is counted for it.");
         $this->assertSame('requestId123', $sent->header('MH-Request-Id')[0]);
     }
 
@@ -80,7 +83,30 @@ final class OAuthAuthorizationServerTest extends TestCase
 
         $this->assertInstanceOf(TokenGrant::class, $grant);
         $this->assertSame('refresh2', $grant->refreshToken);
-        $this->assertSame(['grant_type' => 'refresh_token', 'refresh_token' => 'refresh1', 'client_id' => 'frontendClient', 'client_secret' => 'clientSecret'], $this->onlySent()->data());
+        $sent = $this->onlySent();
+        $this->assertSame(['grant_type' => 'refresh_token', 'refresh_token' => 'refresh1', 'client_id' => 'frontendClient', 'client_secret' => 'clientSecret'], $sent->data());
+        $this->assertSame(['mhk_front_secret'], $sent->header('MH-Integration-Key'));
+        $this->assertSame(['203.0.113.7'], $sent->header('MH-Caller-Address'));
+    }
+
+    public function test_a_browser_whose_address_is_no_network_address_is_stated_by_nobody(): void
+    {
+        $this->http->fake(['*' => Factory::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'access2', 'refresh_token' => 'refresh2'])]);
+
+        $this->server('unix:')->renew('refresh1');
+
+        $sent = $this->onlySent();
+        $this->assertSame(['mhk_front_secret'], $sent->header('MH-Integration-Key'));
+        $this->assertFalse($sent->hasHeader('MH-Caller-Address'));
+    }
+
+    public function test_the_servers_limit_is_over_limit_and_not_a_refusal(): void
+    {
+        $this->http->fake(['*' => Factory::response(['error' => 'slow_down', 'error_description' => 'Too many calls.'], 429, ['Retry-After' => '31'])]);
+
+        $this->assertSame(SignInRefusal::OverLimit, $this->server()->renew('refresh1'));
+        $this->assertTrue($this->log->has('warning', 'The token address is over its limit for this browser'));
+        $this->assertStringNotContainsString('refresh1', (string) json_encode($this->log->entries()));
     }
 
     public function test_oauths_refusal_is_refused_and_logged_without_any_secret(): void
@@ -142,9 +168,11 @@ final class OAuthAuthorizationServerTest extends TestCase
     }
 
     /**
-     * The server over the faked client.
+     * The server over the faked client, serving a browser's request.
+     *
+     * @param  string  $browserAddress  The address the browser's request came from.
      */
-    private function server(): OAuthAuthorizationServer
+    private function server(string $browserAddress = '203.0.113.7'): OAuthAuthorizationServer
     {
         $context = new Repository(new Dispatcher);
         $context->add(TraceRequest::CONTEXT_KEY, 'requestId123');
@@ -155,6 +183,8 @@ final class OAuthAuthorizationServerTest extends TestCase
             $this->clock,
             $context,
             $this->log,
+            new CallerAddress(''),
+            Request::create('/signIn/return', 'GET', [], [], [], ['REMOTE_ADDR' => $browserAddress]),
         );
     }
 

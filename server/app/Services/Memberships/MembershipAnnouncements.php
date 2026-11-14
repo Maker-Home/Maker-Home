@@ -38,7 +38,9 @@ use Psr\Log\LoggerInterface;
  * the membership itself, grace and a lapse from the paid-through day they come after, a pause and its
  * resumption from the pause's first day. So a grace period changed after a lapse was announced does not
  * announce it again, and one shortened so the lapse falls on a day already passed still announces it.
- * Each hook says whether the holder was still a member that day through another membership (INT-7).
+ * A resumption that lands in grace or in a lapse, because the pause ran past the paid-through day,
+ * announces that grace or that lapse too, on the day it resumed, claimed as any other is. Each hook says
+ * whether the holder was still a member that day through another membership (INT-7).
  *
  * A membership whose changes cannot be announced is logged as an error and the run carries on with the
  * rest; the next run tries it again.
@@ -50,6 +52,9 @@ final readonly class MembershipAnnouncements
 
     /** What a start and an end follow from: the membership, once. */
     private const string FOLLOWS_MEMBERSHIP = 'membership';
+
+    /** How a claim made before claims were keyed by what a change follows from began its key. */
+    private const string OLD_KEY_PREFIX = 'day:';
 
     /**
      * @param  ConnectionInterface  $database  The transaction of each announcement.
@@ -157,6 +162,48 @@ final readonly class MembershipAnnouncements
     }
 
     /**
+     * Give each claim kept under its day (`day:<day>`, as claims were keyed before they were keyed by what
+     * a change follows from) the key the job now makes for that change, from the membership's facts as
+     * they stand: the membership for a start and an end, the paid-through day the claim's day followed for
+     * grace and a lapse, and the first day of the pause that covers the claim's day, or that ends at it
+     * for a resumption. So the first run after the change of keys announces none of those changes again.
+     * A claim the facts no longer explain, or whose new key another claim of the same change already has,
+     * is left as it is and matches nothing, which is right: the job announces what the facts now say.
+     * Run once, by the migration that changes the keys; running it again changes nothing.
+     *
+     * @return int How many claims were given a new key.
+     */
+    public function rekeyOldClaims(): int
+    {
+        /** @var list<object{membership_id: int, hook: string, follows: string, on_day: string}> $claims */
+        $claims = $this->store->table(WorkingTable::MembershipAnnouncements)->where('follows', 'like', self::OLD_KEY_PREFIX.'%')
+            ->orderBy('membership_id')->orderBy('on_day')->get(['membership_id', 'hook', 'follows', 'on_day'])->all();
+        if ($claims === []) {
+            return 0;
+        }
+        /** @var list<Membership> $memberships */
+        $memberships = array_values(Membership::query()->whereIn('id', array_values(array_unique(array_map(static fn (object $claim): int => (int) $claim->membership_id, $claims))))->get()->all());
+        $facts = $this->standings->factsOf($memberships);
+        $rekeyed = 0;
+        foreach ($claims as $claim) {
+            $hook = HookName::tryFrom($claim->hook);
+            $membershipFacts = $facts[(int) $claim->membership_id] ?? null;
+            $day = substr((string) $claim->on_day, 0, 10);
+            $follows = $hook === null || $membershipFacts === null ? null : self::followsIfKnown($hook, $membershipFacts, $day, MembershipFacts::addDays($day, -1));
+            if ($follows === null) {
+                continue;
+            }
+            $rekeyed += $this->store->write(WorkingTable::MembershipAnnouncements, static fn (Builder $table): int => $table
+                ->where('membership_id', $claim->membership_id)->where('hook', $claim->hook)->where('follows', $claim->follows)
+                ->whereNotExists(static fn (Builder $taken): Builder => $taken->selectRaw('1')->from(WorkingTable::MembershipAnnouncements->value, 'taken')
+                    ->where('taken.membership_id', $claim->membership_id)->where('taken.hook', $claim->hook)->where('taken.follows', $follows))
+                ->update(['follows' => $follows]));
+        }
+
+        return $rekeyed;
+    }
+
+    /**
      * The hook a change of standing from one day to the next announces, if any.
      *
      * @param  Standing  $before  The standing the day before.
@@ -194,9 +241,17 @@ final readonly class MembershipAnnouncements
                 continue;
             }
             $before = MembershipFacts::addDays($day, -1);
-            $hook = self::transition($facts->standingOn($before, false), $facts->standingOn($day, false));
-            if ($hook !== null && $this->announceOnce($membership, $hook, $day, self::follows($hook, $facts, $day, $before), $holder)) {
-                $announced++;
+            $after = $facts->standingOn($day, false);
+            $hook = self::transition($facts->standingOn($before, false), $after);
+            if ($hook === null) {
+                continue;
+            }
+            // A pause that ran past the paid-through day resumes into grace, or into a lapse: that began too.
+            $hooks = $hook === HookName::MembershipResumed ? array_filter([$hook, self::transition(Standing::Good, $after)]) : [$hook];
+            foreach ($hooks as $each) {
+                if ($this->announceOnce($membership, $each, $day, self::follows($each, $facts, $day, $before), $holder)) {
+                    $announced++;
+                }
             }
         }
 
@@ -216,12 +271,29 @@ final readonly class MembershipAnnouncements
      */
     private static function follows(HookName $hook, MembershipFacts $facts, string $day, string $before): string
     {
-        return match ($hook) {
-            HookName::MembershipStarted, HookName::MembershipEnded => self::FOLLOWS_MEMBERSHIP,
-            HookName::MembershipGraceStarted, HookName::MembershipLapsed => 'paidThrough:'.($facts->lastPaidBy($day) ?? throw new \LogicException('A grace or a lapse follows a paid-through day.')),
-            HookName::MembershipPaused => 'pause:'.($facts->pauseCovering($day)->startsOn ?? throw new \LogicException('A pause covers the day it began.')),
-            HookName::MembershipResumed => 'pause:'.($facts->pauseCovering($before)->startsOn ?? throw new \LogicException('A pause covers the day before it resumed.')),
-            default => throw new \LogicException("The announcing job does not announce {$hook->value}."),
+        return self::followsIfKnown($hook, $facts, $day, $before)
+            ?? throw new \LogicException("A change of {$hook->value} on {$day} follows from no fact the job keys a claim by.");
+    }
+
+    /**
+     * What a change follows from, as {@see follows()} gives it; null for a hook this job does not
+     * announce, or where the fact it follows from is not among the membership's facts.
+     *
+     * @param  HookName  $hook  The change.
+     * @param  MembershipFacts  $facts  The membership's facts.
+     * @param  string  $day  The day it fell on, `Y-m-d`.
+     * @param  string  $before  The day before, `Y-m-d`.
+     */
+    private static function followsIfKnown(HookName $hook, MembershipFacts $facts, string $day, string $before): ?string
+    {
+        $fact = match ($hook) {
+            HookName::MembershipStarted, HookName::MembershipEnded => [null, self::FOLLOWS_MEMBERSHIP],
+            HookName::MembershipGraceStarted, HookName::MembershipLapsed => ['paidThrough:', $facts->lastPaidBy($day)],
+            HookName::MembershipPaused => ['pause:', $facts->pauseCovering($day)?->startsOn],
+            HookName::MembershipResumed => ['pause:', $facts->pauseCovering($before)?->startsOn],
+            default => [null, null],
         };
+
+        return $fact[1] === null ? null : ($fact[0] ?? '').$fact[1];
     }
 }

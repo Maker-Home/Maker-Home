@@ -61,16 +61,17 @@ final class RateLimitSettings
 
     /**
      * The count at which a kind reaches the queue until its setting is changed: a key calling from a new
-     * address at once, since each alerts; the rest when a window holds more than a mistake would make.
+     * address or far above its own recent days at once, since each alerts and the second is counted once a
+     * key a day; the rest when a window holds more than a mistake would make.
      *
      * @param  SecurityEventKind  $kind  The kind.
      */
     public static function defaultAlertAt(SecurityEventKind $kind): int
     {
         return match ($kind) {
-            SecurityEventKind::KeyNewAddress => 1,
+            SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume => 1,
             SecurityEventKind::PermissionRefused => 10,
-            SecurityEventKind::OverLimit, SecurityEventKind::BadCredential => 20,
+            SecurityEventKind::OverLimit, SecurityEventKind::BadCredential, SecurityEventKind::WrongPassword => 20,
             SecurityEventKind::AddressBlocked => 100,
         };
     }

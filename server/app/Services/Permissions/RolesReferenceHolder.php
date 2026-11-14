@@ -21,8 +21,11 @@ use App\Support\Refusal;
  * later of the two ends (no end being the latest), and takes the later stamp of use, and the merged
  * person's is removed. So a merge never shortens what either person held, and never leaves fewer people
  * holding the global admin permission with no end than the two were. Roles belong to the person and not
- * to a sign-in, so whose sign-in is kept changes nothing here. Moving a holding is giving a role, so a
- * merge where either person holds a role that has not ended is refused with `roleHolder` to a caller who
+ * to a sign-in, so whose sign-in is kept changes nothing here. Moving a holding is giving a role: each
+ * holding that counts now and moves to the person kept is announced as `role.granted`, in the merge's
+ * transaction, so the person, and the board where it makes a system admin, is told (D127); a holding
+ * folded into one the kept person has already gives them nothing new and announces nothing. For the
+ * same reason a merge where either person holds a role that has not ended is refused with `roleHolder` to a caller who
  * does not hold the global admin permission (PRM-7); a merge nobody calls for is not refused.
  */
 final readonly class RolesReferenceHolder implements PersonReferenceHolder
@@ -33,6 +36,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
      * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after the move.
      * @param  RoleUses  $uses  Carries a folded holding's stamp of use.
      * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
+     * @param  RoleAnnouncements  $announcements  Announces each holding the kept person is given.
      */
     public function __construct(
         private RoleService $roles,
@@ -40,6 +44,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
         private HoldingsMemo $memo,
         private RoleUses $uses,
         private PermissionAnswer $permissions,
+        private RoleAnnouncements $announcements,
     ) {}
 
     /**
@@ -62,7 +67,8 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
     }
 
     /**
-     * Move every holding and every mark of who gave one, inside the merge's transaction.
+     * Move every holding and every mark of who gave one, inside the merge's transaction, announcing each
+     * holding that counts now and is given to the person kept.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -90,6 +96,9 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
             }
             $grant->person_id = $to->id;
             $grant->save();
+            if (in_array($grant->id, $current, true)) {
+                $this->announcements->granted($grant);
+            }
         }
         foreach (RoleGrant::query()->where('given_by_person_id', $from->id)->orderBy('id')->get() as $grant) {
             $grant->given_by_person_id = $to->id;

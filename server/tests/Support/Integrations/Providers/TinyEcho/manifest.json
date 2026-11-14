@@ -2,7 +2,7 @@
   "name": "TinyEcho",
   "version": "1.0.0",
   "capability": "messageTransport",
-  "contractVersion": "1",
+  "contractVersion": "2",
   "class": "Tests\\Support\\Integrations\\Providers\\TinyEcho\\TinyEchoTransport",
   "abilities": ["carriesEmail"],
   "settings": [

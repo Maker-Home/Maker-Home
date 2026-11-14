@@ -8,8 +8,9 @@ use App\Support\SignInPages\SignInPagesSettings;
 
 /**
  * What an emailed or printed link of the sign-in pages does (docs/design.md SEC-20, SEC-32, MEM-21,
- * SEC-59, OPS-31): sign in; set a first password; set a new password after a reset; give a fresh proof;
- * or confirm a new sign-in address. Each works once, lives the time of its own setting, and opens a
+ * SEC-59, OPS-31, R95): sign in; set a first password; set a new password after a reset; give a fresh
+ * proof; allow one change on the security page; confirm a new sign-in address; or undo a person's own
+ * change of it from the old address. Each works once, lives the time of its own setting, and opens a
  * page that says what is about to happen and acts only when it is pressed.
  */
 enum LinkKind: string
@@ -29,6 +30,12 @@ enum LinkKind: string
     /** Confirms a new sign-in address from that address (MEM-21). */
     case SignInAddress = 'signInAddress';
 
+    /** Allows one change on the security page, in the browser of the sign-in session that asked (SEC-59). */
+    case SecurityProof = 'securityProof';
+
+    /** Undoes a person's own change of their sign-in address, from the address it replaced (MEM-21, R95). */
+    case UndoSignInAddress = 'undoSignInAddress';
+
     /**
      * The setting that holds how many seconds a link of this kind lives.
      */
@@ -40,6 +47,17 @@ enum LinkKind: string
             self::Reset => SignInPagesSettings::RESET_LINK_SECONDS,
             self::FreshProof => SignInPagesSettings::FRESH_PROOF_LINK_SECONDS,
             self::SignInAddress => SignInPagesSettings::SIGN_IN_ADDRESS_LINK_SECONDS,
+            self::SecurityProof => SignInPagesSettings::FRESH_PROOF_LINK_SECONDS,
+            self::UndoSignInAddress => SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS,
         };
+    }
+
+    /**
+     * Whether a press of a link of this kind signs a browser in, or leads it to the step that does: a
+     * second press of it is then answered by signing the browser in to the same session (R96).
+     */
+    public function signsIn(): bool
+    {
+        return in_array($this, [self::SignIn, self::SetUp, self::Reset], true);
     }
 }

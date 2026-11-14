@@ -37,7 +37,8 @@ final class QueueItemsTest extends TestCase
         $this->assertSame(2, $items->count($queue));
         $reader->facts = [$newest];
         $this->assertSame(1, $items->count($queue), 'Nothing is kept between asks.');
-        $this->assertSame(3, $reader->asked);
+        $this->assertSame(1, $reader->asked, 'A count asks the reader\'s count, not its items.');
+        $this->assertSame(0, $items->count($queue, static fn (QueueFact $fact): bool => $fact !== $newest), 'A caller\'s count is of the items they are given.');
     }
 
     public function test_an_item_is_found_by_its_record_s_id_only_while_it_is_in_the_queue(): void

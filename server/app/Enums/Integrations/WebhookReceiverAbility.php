@@ -17,4 +17,10 @@ enum WebhookReceiverAbility: string implements ProviderAbility
      * settings. Such a call is stored unproven at the door and proven by the job as its first step.
      */
     case AsksBack = 'asksBack';
+
+    /**
+     * It answers a call it has proven with a short plain text, for an outside system that checks an
+     * address by what it answers, as a chat product does when its address is saved.
+     */
+    case AnswersWithText = 'answersWithText';
 }

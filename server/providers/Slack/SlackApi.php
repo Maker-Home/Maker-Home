@@ -8,9 +8,9 @@ use App\Contracts\Capabilities\ProviderFailure;
 use App\Contracts\Capabilities\ProviderTimedOut;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
-use GuzzleHttp\Exception\TransferException;
-use Illuminate\Http\Client\ConnectionException;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\Client\Response;
 use Psr\Http\Message\ResponseInterface;
 
@@ -23,7 +23,8 @@ use Psr\Http\Message\ResponseInterface;
  * from a setting.
  *
  * Every call verifies the certificate, follows no redirect, takes HTTPS alone, and gives up past a time
- * limit and a size limit. A call that cannot reach Slack in time is a time-out fault. An answer over the
+ * limit and a size limit, as options Laravel's HTTP client and its library take. A call that cannot reach
+ * Slack in time, or is cut off past the size limit, is a time-out fault. An answer over the
  * rate limit, of another status, or that is not what the documentation gives, is a refusal with code
  * `unavailable` that says which and carries nothing of the answer's body. A token is never in a refusal,
  * a fault or the log.
@@ -43,9 +44,19 @@ final readonly class SlackApi
     private const string METHOD = '/^[a-z]+(\.[A-Za-z]+)+$/';
 
     /**
+     * The address and the authorities have defaults, so that the registry gives neither: only a test, which
+     * calls a listener of its own, names them.
+     *
      * @param  Factory  $http  Laravel's HTTP client.
+     * @param  string  $address  The Web API's address; {@see ADDRESS} in use.
+     * @param  ?string  $authorities  The file of the authorities a certificate is verified against; null for
+     *                                the system's own. A certificate is verified either way.
      */
-    public function __construct(private Factory $http) {}
+    public function __construct(
+        private Factory $http,
+        private string $address = self::ADDRESS,
+        private ?string $authorities = null,
+    ) {}
 
     /**
      * Call a method that writes, with its arguments as JSON.
@@ -97,6 +108,7 @@ final readonly class SlackApi
      * @param  \Closure(Factory, string, array<string, mixed>): Response  $request  Makes the request.
      *
      * @throws ProviderTimedOut When Slack cannot be reached in time.
+     * @throws ProviderFailure When its answer is cut off past the size limit.
      * @throws \LogicException When the method's name is not one.
      */
     private function send(string $method, #[\SensitiveParameter] string $token, \Closure $request): Response
@@ -104,32 +116,37 @@ final readonly class SlackApi
         if (preg_match(self::METHOD, $method) !== 1) {
             throw new \LogicException('A method of Slack\'s Web API has a name such as chat.postMessage.');
         }
+        $tooLarge = new \ArrayObject;
         try {
-            return $request($this->http, self::ADDRESS.$method, $this->options());
-        } catch (ConnectionException|TransferException) {
-            throw new ProviderTimedOut("Slack's {$method} could not be reached in time.");
+            return $request($this->http, $this->address.$method, $this->options($tooLarge));
+        } catch (HttpClientException|GuzzleException) {
+            // The library hands back every failed transfer, the size guard's among them, as its own exception.
+            throw count($tooLarge) > 0 ? new ProviderFailure("Slack's answer to {$method} was larger than the provider takes.") : new ProviderTimedOut("Slack's {$method} could not be reached in time.");
         }
     }
 
     /**
      * The client's options: the certificate verified, no redirect, HTTPS only, and the two limits.
      *
+     * @param  \ArrayObject<int, true>  $tooLarge  Gains an entry when the answer passes the size limit.
      * @return array<string, mixed>
      */
-    private function options(): array
+    private function options(\ArrayObject $tooLarge): array
     {
-        $guard = static function (int|float $expected, int|float $received): void {
+        $guard = static function (int|float $expected, int|float $received) use ($tooLarge): void {
             if ($expected > self::MAXIMUM_BYTES || $received > self::MAXIMUM_BYTES) {
-                throw new ProviderFailure('Slack\'s answer was larger than the provider takes.');
+                $tooLarge->append(true);
+
+                throw new \RuntimeException('Slack\'s answer was larger than the provider takes.');
             }
         };
 
         return [
-            'verify' => true,
+            'verify' => $this->authorities ?? true,
             'allow_redirects' => false,
+            'protocols' => ['https'],
             'timeout' => self::TIMEOUT_SECONDS,
             'connect_timeout' => self::TIMEOUT_SECONDS,
-            'curl' => [CURLOPT_PROTOCOLS => CURLPROTO_HTTPS],
             'on_headers' => static function (ResponseInterface $response) use ($guard): void {
                 $length = $response->getHeaderLine('Content-Length');
                 $guard(is_numeric($length) ? (int) $length : 0, 0);

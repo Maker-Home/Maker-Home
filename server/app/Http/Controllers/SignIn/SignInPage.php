@@ -6,14 +6,14 @@ namespace App\Http\Controllers\SignIn;
 
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\PasswordCheck;
 use App\Http\Requests\SignInPages\AddressRequest;
 use App\Http\Requests\SignInPages\PasswordSignInRequest;
 use App\Jobs\SignInPages\SendSignInLink;
 use App\Services\SignInPages\DevelopmentSignIns;
-use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\PasswordProofs;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignIns;
-use App\Services\SignInPages\WrongPasswords;
 use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesQueue;
@@ -28,7 +28,8 @@ use Illuminate\Routing\Redirector;
  * The sign-in page (docs/design.md API-13, API-14, SEC-16, SEC-20): a password, or an emailed link.
  *
  * Both forms are offered to every address alike. A password is checked with the same work whether or
- * not the address is on file, and a refusal never says which part was wrong. Asking for a link answers
+ * not the address is on file, and a refusal never says which part was wrong. A right password shorter
+ * than the account now asks signs nobody in: the page says so and offers the link that sets a new one. Asking for a link answers
  * at once, the same for every address, and leaves whether to send one to a job, so the page does the
  * same work either way; the link signs in the browser that opens it. Once signed in, the browser goes
  * back to the authorization address that sent it here, which returns the code to the client.
@@ -42,8 +43,7 @@ final readonly class SignInPage extends SignInPageController
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SignInAccounts  $accounts  Who an address names.
-     * @param  Passwords  $passwords  Checks the password.
-     * @param  WrongPasswords  $wrongPasswords  Slows down guessing at one address.
+     * @param  PasswordProofs  $passwords  Checks the password, counting and slowing guesses at one address.
      * @param  SignIns  $signIns  Signs the browser in.
      * @param  Dispatcher  $jobs  Pushes the job that sends a link.
      * @param  SignInPagesQueue  $queue  The queue it goes on.
@@ -54,8 +54,7 @@ final readonly class SignInPage extends SignInPageController
         Factory $views,
         Redirector $redirect,
         private SignInAccounts $accounts,
-        private Passwords $passwords,
-        private WrongPasswords $wrongPasswords,
+        private PasswordProofs $passwords,
         private SignIns $signIns,
         private Dispatcher $jobs,
         private SignInPagesQueue $queue,
@@ -87,13 +86,13 @@ final readonly class SignInPage extends SignInPageController
     public function password(PasswordSignInRequest $form): RedirectResponse
     {
         $address = $this->sampleAdmin->addressFor($form->address());
-        $this->wrongPasswords->slowDown($address);
         $person = $this->accounts->byAddress($address);
-        $right = $this->passwords->matches($person, $form->password());
-        if ($person === null || ! $right) {
-            $this->wrongPasswords->count($address);
-
+        $checked = $this->passwords->check($form, $person, $address, $form->password());
+        if ($person === null || $checked === PasswordCheck::Wrong) {
             return $this->backTo(SignInPagesAddresses::SIGN_IN, ['password' => self::WRONG], ['address' => $address]);
+        }
+        if ($checked === PasswordCheck::TooShort) {
+            return $this->tooShort(SignInPagesAddresses::SIGN_IN, 'password', ['address' => $address]);
         }
 
         if ($this->development->appliesTo($person, $form->password())) {

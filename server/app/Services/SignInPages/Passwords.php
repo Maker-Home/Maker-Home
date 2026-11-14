@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\People\SecondFactorStates;
+use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
+use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Models\SignInPages\Password;
+use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Database\ConnectionInterface;
@@ -22,6 +25,12 @@ use Illuminate\Database\ConnectionInterface;
  * has a least length, a setting, shorter where the person has a second factor, and no rule about kinds
  * of character; one that is too long to be a password is refused too. A password checked and found
  * right whose hash the hasher's parameters have since outgrown is hashed again.
+ *
+ * The least length is asked again at every check, for the person as they are now (R99): a right
+ * password shorter than it is answered {@see PasswordCheck::TooShort}, which signs nobody in and proves
+ * nothing, so raising a length, or removing the second factor a shorter length was chosen beside, never
+ * leaves a short password as somebody's only factor. The sample admin of a developer's machine, whose
+ * password is shorter than any least length, is the one exception, as {@see SampleAdmin} decides.
  */
 final readonly class Passwords
 {
@@ -42,33 +51,54 @@ final readonly class Passwords
      * @param  Hasher  $hasher  Laravel's hasher.
      * @param  SettingsReader  $settings  The least lengths.
      * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
+     * @param  SignInAddresses  $signInAddresses  The person's sign-in address, for the sample admin.
+     * @param  SampleAdmin  $sampleAdmin  Whether a short password is the sample admin's on a developer's machine.
      */
     public function __construct(
         private ConnectionInterface $database,
         private Hasher $hasher,
         private SettingsReader $settings,
         private SecondFactorStates $secondFactors,
+        private SignInAddresses $signInAddresses,
+        private SampleAdmin $sampleAdmin,
     ) {}
 
     /**
-     * Whether a password is the person's.
+     * What a password typed is for a person.
      *
      * @param  ?Person  $person  The person the address named; null when it named nobody.
      * @param  string  $password  The password typed.
-     * @return bool False for nobody, a person with no password, or a wrong one, each after the same work.
+     * @return PasswordCheck Wrong for nobody, a person with no password, or a wrong one, each after the
+     *                       same work; too short for the person's own that is shorter than their least
+     *                       length now.
      */
-    public function matches(?Person $person, #[\SensitiveParameter] string $password): bool
+    public function check(?Person $person, #[\SensitiveParameter] string $password): PasswordCheck
     {
         $stored = $person === null ? null : Password::query()->where('person_id', $person->id)->first();
         $right = $this->hasher->check($password, $stored->hash ?? self::STAND_IN_HASH);
         if (! $right || $stored === null) {
-            return false;
+            return PasswordCheck::Wrong;
+        }
+        if (mb_strlen($password) < $this->leastLength($person) && ! $this->sampleAdmin->mayKeepShortPassword($this->signInAddresses->of($person)?->value)) {
+            return PasswordCheck::TooShort;
         }
         if ($this->hasher->needsRehash($stored->hash)) {
             $this->set($person, $password);
         }
 
-        return true;
+        return PasswordCheck::Right;
+    }
+
+    /**
+     * Whether a password is the one stored for the person, long enough or not: what the sample data asks
+     * before it sets one. It is never what signs a person in or proves them, which is {@see check()}.
+     *
+     * @param  ?Person  $person  The person the address named; null when it named nobody.
+     * @param  string  $password  The password typed.
+     */
+    public function matches(?Person $person, #[\SensitiveParameter] string $password): bool
+    {
+        return $this->check($person, $password) !== PasswordCheck::Wrong;
     }
 
     /**

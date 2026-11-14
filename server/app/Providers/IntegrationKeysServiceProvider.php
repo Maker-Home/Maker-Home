@@ -4,25 +4,33 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\IntegrationKeys\KeySecretCheck;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
 use App\Jobs\IntegrationKeys\AnnounceQuietKeys;
+use App\Jobs\IntegrationKeys\PurgeKeyAddresses;
+use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\IntegrationKeys\KeyHealth;
+use App\Services\IntegrationKeys\KeyVolumes;
 use App\Services\IntegrationKeys\QuietKeyAnnouncements;
 use App\Services\IntegrationKeys\StoredKeyPermissions;
 use App\Services\IntegrationKeys\StoredKeyVerifier;
 use App\Services\Queues\Facts\GoneQuiet;
 use App\Support\Api\PathRecords;
+use App\Support\IntegrationKeys\HashedSecretCheck;
+use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\SettingDeclarations;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
@@ -32,8 +40,9 @@ use Illuminate\Support\ServiceProvider;
  * they are heard from again.
  *
  * It binds the two contracts the API layer and the permission function stand on, the key verifier and
- * what a key holds, in place of their stand-ins; resolves the path parameter `integrationKeyId`; and
- * registers and schedules its announcing job.
+ * what a key holds, in place of their stand-ins; resolves the path parameter `integrationKeyId`;
+ * registers and schedules its announcing job; declares its settings; and schedules, daily, the purge of
+ * the addresses each key has called from and the alert on a volume far from a key's norm (SEC-28).
  */
 final class IntegrationKeysServiceProvider extends ServiceProvider
 {
@@ -43,8 +52,10 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(KeySecretCheck::class, HashedSecretCheck::class);
         $this->app->singleton(KeyHealth::class);
         $this->app->singleton(KeyAddresses::class);
+        $this->app->singleton(KeyVolumes::class);
         $this->app->singleton(IntegrationKeyService::class);
         $this->app->singleton(KeyGrantRules::class);
         $this->app->singleton(QuietKeyAnnouncements::class);
@@ -53,15 +64,26 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
     }
 
     /**
-     * Resolve the part's path parameter, register its job, and schedule it.
+     * Declare the settings, resolve the part's path parameter, register its job, and schedule the jobs.
      */
     public function boot(): void
     {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (IntegrationKeySettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $checks = $this->app->make(SettingChecks::class);
+        $checks->add(IntegrationKeySettings::ADDRESS_KEEP_DAYS, SettingChecks::atLeast(1));
+        $checks->add(IntegrationKeySettings::VOLUME_HISTORY_DAYS, SettingChecks::atLeast(IntegrationKeySettings::LEAST_HISTORY_DAYS));
+        $checks->add(IntegrationKeySettings::VOLUME_FACTOR, SettingChecks::atLeast(IntegrationKeySettings::LEAST_VOLUME_FACTOR));
+
         $this->app->make(PathRecords::class)->register('integrationKeyId', fn (): PathRecordResolver => $this->app->make(IntegrationKeyPathResolver::class));
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceQuietKeys::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(AnnounceQuietKeys::class)->name(AnnounceQuietKeys::key())->daily();
+            $schedule->job(PurgeKeyAddresses::class)->daily();
+            $schedule->job(RaiseUnusualKeyVolumes::class)->daily();
         });
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::GoneQuiet, 'Gone quiet', [QueueKey::GoneQuiet->startingRole()], fn (): QueueReader => $this->app->make(GoneQuiet::class)));

@@ -78,7 +78,9 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  ?\DateTimeImmutable  $endsAt  When it ends by itself; null to hold until ended.
      * @param  ?Person  $by  Who gives it; null for the command line or the system.
      * @return RoleGrant|Refusal The holding, or a refusal: `ownRoles` when the giver is the person,
-     *                           `unknownReference` for a role retired meanwhile, `permissionMissing` when
+     *                           `malformed` for an end that is not later than now, which would give a
+     *                           role that is over already, `unknownReference` for a role retired
+     *                           meanwhile, `permissionMissing` when
      *                           the giver no longer holds the global admin permission, or
      *                           `roleAlreadyHeld` when the person holds the role with another end.
      *
@@ -90,6 +92,9 @@ final readonly class RoleGrantService implements SystemAdmins
             return self::ownRoles();
         }
         $end = $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc();
+        if ($end !== null && ! $end->greaterThan($this->clock->now())) {
+            return StandardRefusals::malformed(['endsAt' => 'A role ends later than now.'], 'endsAt is not later than now, so the role would be over before it was given.');
+        }
 
         return $this->database->transaction(function () use ($person, $role, $end, $by): RoleGrant|Refusal {
             // The person's row before the roles' lock, the order a merge takes them in.
@@ -125,7 +130,8 @@ final readonly class RoleGrantService implements SystemAdmins
     }
 
     /**
-     * Change when a holding ends.
+     * Change when a holding ends. An end at or before now ends the holding now, as {@see end()} does, and
+     * announces it, so no holding is ended in the past without its `role.ended`.
      *
      * @param  RoleGrant  $grant  A holding that counts now.
      * @param  ?\DateTimeImmutable  $endsAt  Its new end; null to hold until ended.
@@ -146,9 +152,15 @@ final readonly class RoleGrantService implements SystemAdmins
             if ($endsAt !== null && $this->roles->wouldLeaveNoSystemAdmin($stored->id, null)) {
                 return RoleService::lastSystemAdmin();
             }
-            $stored->ends_at = $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc();
+            $now = CarbonImmutable::instance($this->clock->now())->utc();
+            $end = $endsAt === null ? null : CarbonImmutable::instance($endsAt)->utc();
+            $endsNow = $end !== null && ! $end->greaterThan($now);
+            $stored->ends_at = $endsNow ? $now : $end;
             $stored->save();
             $this->memo->forget();
+            if ($endsNow) {
+                $this->announcements->ended($stored);
+            }
 
             return $stored;
         });

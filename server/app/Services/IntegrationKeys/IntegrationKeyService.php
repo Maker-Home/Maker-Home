@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\IntegrationKeys;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\IntegrationKeys\KeySecretCheck;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\RandomSource;
@@ -72,6 +73,7 @@ final readonly class IntegrationKeyService
      * @param  RoleHoldings  $holdings  What the maker's roles give now.
      * @param  Suspensions  $suspensions  Whether the maker is suspended now.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the one key production refuses.
+     * @param  KeySecretCheck  $secrets  Compares a presented secret with a hash.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -84,6 +86,7 @@ final readonly class IntegrationKeyService
         private RoleHoldings $holdings,
         private Suspensions $suspensions,
         private RuntimeEnvironment $environment,
+        private KeySecretCheck $secrets,
     ) {}
 
     /**
@@ -293,7 +296,7 @@ final readonly class IntegrationKeyService
 
             throw $exception;
         }
-        $matches = $text->matches($key === null ? self::NO_KEY_HASH : $key->secret_hash);
+        $matches = $this->secrets->matches($text, $key === null ? self::NO_KEY_HASH : $key->secret_hash);
         if ($key === null || ! $matches || ! $key->isLiveAt($this->now())) {
             return null;
         }

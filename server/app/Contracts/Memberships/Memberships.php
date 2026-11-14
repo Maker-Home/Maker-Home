@@ -10,6 +10,7 @@ use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
@@ -18,8 +19,10 @@ use App\Support\Refusal;
 
 /**
  * Writing memberships (docs/design.md MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one way a
- * membership is opened, given a paid span, paused, resumed, ended early or handed to another biller. Each write is
- * audited and runs in a transaction of its own, or in the caller's.
+ * membership is opened, given a paid span, a paid span corrected, paused, resumed, ended early or handed
+ * to another biller. Each write is audited and runs in a transaction of its own, or in the caller's. A paid
+ * span is never changed once recorded: a span that ends earlier than recorded is given a correction, and is
+ * read by its latest one.
  *
  * One biller per membership: while the import source bills a membership, its dates are written here only
  * by the import, run as an import; every other writer is refused with `inChargeElsewhere`, and the import
@@ -97,6 +100,29 @@ interface Memberships
      *                                  when the last day is before the first.
      */
     public function recordPeriod(Membership $membership, string $startsOn, ?string $paidThrough, MembershipWriter $writer): MembershipPeriod|Refusal;
+
+    /**
+     * Correct a paid span that ends earlier than recorded: a correction of its own names the span and the
+     * day it now ends, and the span is read by its latest correction from then on. The span's own row is
+     * never changed.
+     *
+     * @param  MembershipPeriod  $period  The span.
+     * @param  string  $paidThrough  The day it now ends, `Y-m-d`: on or after its first day, and before the
+     *                               day it ends as read now.
+     * @param  MembershipWriter  $writer  What corrects it: the import or a payment's refund; an import run's write is the import's.
+     * @return MembershipPeriodCorrection|Refusal A refusal: `inChargeElsewhere` from the biller guard, or
+     *                                            `malformed` when the day is before the span's first day or
+     *                                            not before the day it ends now.
+     */
+    public function correctPeriod(MembershipPeriod $period, string $paidThrough, MembershipWriter $writer): MembershipPeriodCorrection|Refusal;
+
+    /**
+     * The last paid day of a span as read now: its latest correction's, else its own.
+     *
+     * @param  MembershipPeriod  $period  The span.
+     * @return ?string The day, `Y-m-d`; null for a span with no end that was never corrected.
+     */
+    public function paidThrough(MembershipPeriod $period): ?string;
 
     /**
      * Pause a membership from a day, until a day it resumes on or until it is resumed on request.

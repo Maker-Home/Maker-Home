@@ -14,7 +14,7 @@ final readonly class RequestFreshProofRequest
      *
      * @param  string  $operationId  The operationId of the operation the proof is for.
      * @param  array<string, string>  $pathParameters  The record the proof is for, as the path parameters of that operation, by name. Empty where the operation has none.
-     * @param  string  $returnAddress  Where the sign-in pages send the browser back. It must be one the client registered, exactly.
+     * @param  string  $returnAddress  Where the sign-in pages send the browser back. It must be one the client registered, exactly. The browser comes back with the `state`, and with `error=signInNeeded` and no proof given when it was not signed in to the session that asked.
      * @param  string  $state  A random value of the client's, sent back with the browser.
      */
     public function __construct(

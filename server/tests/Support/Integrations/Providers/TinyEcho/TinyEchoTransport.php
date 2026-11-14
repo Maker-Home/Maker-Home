@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
@@ -56,5 +57,16 @@ final readonly class TinyEchoTransport implements MessageTransport
         $this->context->store->put('sent:'.$message->idempotencyKey, $next);
 
         return new SentMessage('echo-'.$next, CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
+    }
+
+    /**
+     * It finds no account: it does not declare that it finds one.
+     *
+     * @param  string  $emailAddress  The address.
+     */
+    #[\Override]
+    public function accountFor(string $emailAddress): string|Refusal|null
+    {
+        return null;
     }
 }

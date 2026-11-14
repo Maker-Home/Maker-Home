@@ -6,7 +6,9 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\OperatorFacts;
+use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
@@ -15,9 +17,12 @@ use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleHoldings;
+use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SystemAdminsOnFile;
+use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use Database\Fixtures\CallerFixture;
+use Database\Fixtures\SecondFactorPagesFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\FixedOperatorFacts;
@@ -141,6 +146,57 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->assertNotNull($entry);
         $this->assertSame('commandLine', $entry->actor_kind);
         $this->assertSame($for->public_id, $entry->for_person_id);
+    }
+
+    public function test_adding_an_admin_who_lost_their_second_factor_resets_it_so_they_sign_in_and_set_up_a_new_one(): void
+    {
+        $made = $this->app->make(SecondFactorPagesFixture::class)->withAuthenticator(self::PASSWORD);
+        $admin = $made['person'];
+        $this->app->make(SystemAdmins::class)->make($admin);
+        $for = $this->people->person();
+
+        [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $made['address'], '--person' => $admin->public_id, '--for' => $for->public_id]);
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString($admin->name.' ('.$admin->public_id.'), who signs in with '.$made['address'], $output, 'The person is named before anything is done.');
+        $this->assertStringContainsString('Their second factor will be reset', $output);
+        $this->assertFalse($this->app->make(SecondFactorService::class)->isSetUp($admin));
+        $this->assertContains([HookName::SecondFactorReset, ['personId' => $admin->public_id], []], $this->hooks->announced);
+        $this->assertSame(1, preg_match('#https://\S+(/signIn/links/[A-Za-z0-9_-]{43})#', $output, $printed), $output);
+
+        $this->cookie = null;
+        $this->browse('GET', $printed[1] ?? '');
+        $chosen = 'a password to come back with';
+        $setPassword = $this->browse('POST', '/signIn/newPassword', ['password' => $chosen, 'passwordAgain' => $chosen]);
+        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($setPassword), 'With no second factor left, the restored admin is signed in and led to set up a new one.');
+        $this->browse('GET', SecondFactorPagesAddresses::FACTORS)->assertStatus(200)->assertSee('Set up an authenticator app');
+        $this->assertCount(1, $this->openSessionsOf($admin));
+    }
+
+    public function test_a_person_named_with_an_address_that_is_not_their_sign_in_address_is_refused(): void
+    {
+        $person = $this->people->withSignIn();
+        $for = $this->people->person();
+
+        [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => 'someone-else@example.org', '--person' => $person->public_id, '--for' => $for->public_id]);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('The address is not the sign-in address of the person --person names. Nothing was done.', $output);
+        $this->assertFalse($this->holdsGlobalAdmin($person->id));
+        $this->assertSame(0, (new SignInLink)->newQuery()->where('person_id', $person->id)->count());
+    }
+
+    public function test_a_person_on_file_with_no_second_factor_is_named_and_has_nothing_reset(): void
+    {
+        $person = $this->people->withSignIn();
+        $for = $this->people->person();
+
+        [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $this->addressOf($person), '--for' => $for->public_id]);
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringContainsString($person->public_id, $output);
+        $this->assertStringContainsString('They have no second factor, so none is reset.', $output);
+        $this->assertNotContains([HookName::SecondFactorReset, ['personId' => $person->public_id], []], $this->hooks->announced);
     }
 
     /**

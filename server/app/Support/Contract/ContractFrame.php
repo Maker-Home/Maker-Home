@@ -93,7 +93,8 @@ A personal token travels the same way. An integration key travels in `MH-Integra
 A frontend presents its own key on every call: alone for a public operation, beside the
 person's token for a signed-in one (API-17). It states the address of the person it is
 calling for in `MH-Caller-Address`, and the API believes that header from such a key and from
-nothing else (SEC-54). The API never accepts a cookie as a credential (API-16). No operation
+nothing else (SEC-54). It presents its key and states the browser's address at the token
+address too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16). No operation
 accepts a password or a second factor: those are typed only on the server's own sign-in
 pages (API-13, `x-signInPages`). A client gets a person's token by the OAuth 2
 authorization code flow with PKCE, at the two addresses `x-signInPages` gives (API-14). Those
@@ -195,7 +196,7 @@ TEXT;
             'type' => 'apiKey',
             'in' => 'header',
             'name' => 'MH-Integration-Key',
-            'description' => 'A named key for a caller that is not a person (API-22). A frontend\'s key is one of these and is sent on every call the frontend makes (API-17).',
+            'description' => 'A named key for a caller that is not a person (API-22). A frontend\'s key is one of these and is sent on every call the frontend makes, at the token address too (API-17, R109).',
         ],
     ];
 

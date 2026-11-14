@@ -89,7 +89,8 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $other = $this->person();
         $otherRole = $this->role(['members' => 'view']);
         $otherGrant = $this->give($other, $otherRole);
-        $this->assertTrue($this->answers->forOperation($this->callerOf($other), Permission::MembersPersonList));
+        $otherCaller = $this->callerOf($other);
+        $this->assertTrue($this->answers->forOperation($otherCaller, Permission::MembersPersonList));
         DB::beginTransaction();
         try {
             // A holding that still counts, of a role retired under it: the services never leave one, so
@@ -101,7 +102,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
             $this->app->make(HoldingsMemo::class)->forget();
 
             $this->assertNull($otherGrant->fresh()?->ends_at);
-            $this->assertRefused('permissionMissing', $this->answers->forOperation($this->callerOf($other), Permission::MembersPersonList));
+            $this->assertRefused('permissionMissing', $this->answers->forOperation($otherCaller, Permission::MembersPersonList));
         } finally {
             DB::rollBack();
             $this->app->make(HoldingsMemo::class)->forget();

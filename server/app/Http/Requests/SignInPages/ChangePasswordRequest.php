@@ -8,7 +8,7 @@ use App\Services\SignInPages\Passwords;
 
 /**
  * The security page's form that changes a password (docs/design.md SEC-20, SEC-59): the password in use,
- * which is the fresh proof the change asks for, and the new one twice.
+ * which is the fresh proof the change asks for unless an emailed link gave it, and the new one twice.
  */
 final class ChangePasswordRequest extends PageRequest
 {
@@ -21,14 +21,14 @@ final class ChangePasswordRequest extends PageRequest
     public function rules(): array
     {
         return [
-            'currentPassword' => ['required', 'string', 'max:'.Passwords::GREATEST_LENGTH],
+            'currentPassword' => ['sometimes', 'string', 'max:'.Passwords::GREATEST_LENGTH],
             'password' => ['required', 'string', 'max:'.Passwords::GREATEST_LENGTH],
             'passwordAgain' => ['required', 'string', 'same:password'],
         ];
     }
 
     /**
-     * The password in use.
+     * The password in use, as typed; empty when the form sent none, after an emailed link proved the change.
      */
     public function currentPassword(): string
     {

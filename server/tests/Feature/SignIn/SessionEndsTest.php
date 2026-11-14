@@ -215,8 +215,9 @@ final class SessionEndsTest extends SignInTestCase
 
         $this->assertGreaterThanOrEqual(2, $ended);
         $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($signedIn['session'])->end_reason);
-        $this->assertNull($this->stored($runOut['session'])->ended_at, 'A session already run out is not read or written.');
-        $this->assertFalse($this->app->make(SignInSessions::class)->isLive($this->stored($runOut['session'])));
+        $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($runOut['session'])->end_reason, 'A session already run out is ended too.');
+        $this->settings->set('signInIdleSeconds', 2_592_000);
+        $this->assertFalse($this->app->make(SignInSessions::class)->isLive($this->stored($runOut['session'])), 'Raising the idle limit afterwards brings no session back.');
         $this->assertSame(0, DB::table('oauth_access_tokens')->where('revoked', false)->count());
         $this->assertSame(0, DB::table('oauth_refresh_tokens')->where('revoked', false)->count());
         $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($personal['session'])->end_reason);

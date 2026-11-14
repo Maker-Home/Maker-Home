@@ -17,6 +17,7 @@ use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -36,8 +37,9 @@ use Illuminate\Pagination\Cursor;
 
 /**
  * Memberships (docs/design.md MEM-2, MEM-6, MEM-8, MEM-11, MIG-14, MIG-25, R66): the one place a
- * membership is opened, given a paid span, paused, resumed, ended early, handed to another biller,
- * found and listed.
+ * membership is opened, given a paid span, a span corrected, paused, resumed, ended early, handed to
+ * another biller, found and listed. A paid span is never changed: one that ends earlier than recorded is
+ * given a correction, and everything that reads a span's last paid day reads its latest correction.
  *
  * Every write of a membership's dates passes one guard, {@see guard()}, inside the write's transaction
  * and on the membership's row read again there under a shared lock, so it judges who bills the
@@ -67,6 +69,9 @@ final readonly class MembershipService implements Memberships
 
     /** The day that sorts after every real one, for a membership with no such day or no end. */
     private const string LAST_DAY = '9999-12-31';
+
+    /** A span's last paid day as read now, in SQL over a span aliased `spans`: its latest correction's, else its own. */
+    private const string SPAN_END = 'coalesce((select corrections.paid_through from membership_period_corrections corrections where corrections.membership_period_id = spans.id order by corrections.id desc limit 1), spans.paid_through)';
 
     /**
      * @param  ConnectionInterface  $database  The transaction every write runs in.
@@ -240,6 +245,52 @@ final readonly class MembershipService implements Memberships
 
             return $period;
         });
+    }
+
+    /**
+     * Correct a paid span that ends earlier than recorded.
+     *
+     * @param  MembershipPeriod  $period  The span.
+     * @param  string  $paidThrough  The day it now ends.
+     * @param  MembershipWriter  $writer  What corrects it.
+     */
+    #[\Override]
+    public function correctPeriod(MembershipPeriod $period, string $paidThrough, MembershipWriter $writer): MembershipPeriodCorrection|Refusal
+    {
+        $writer = $this->writerOf($writer);
+        $source = $writer->periodSource();
+
+        return $this->database->transaction(function () use ($period, $paidThrough, $writer, $source): MembershipPeriodCorrection|Refusal {
+            $refusal = $this->guard(Membership::query()->whereKey($period->membership_id)->sharedLock()->firstOrFail(), $writer);
+            if ($refusal !== null) {
+                return $refusal;
+            }
+            $now = $this->paidThrough($period);
+            if ($paidThrough < $period->starts_on || ($now !== null && $paidThrough >= $now)) {
+                return StandardRefusals::malformed(['paidThrough' => 'A correction ends a span on or after its first day and before the day it ends now.']);
+            }
+            $correction = new MembershipPeriodCorrection([
+                'membership_period_id' => $period->id,
+                'paid_through' => $paidThrough,
+                'recorded_by' => $source,
+            ]);
+            $correction->save();
+
+            return $correction;
+        });
+    }
+
+    /**
+     * The last paid day of a span as read now.
+     *
+     * @param  MembershipPeriod  $period  The span.
+     */
+    #[\Override]
+    public function paidThrough(MembershipPeriod $period): ?string
+    {
+        $latest = MembershipPeriodCorrection::query()->where('membership_period_id', $period->id)->orderByDesc('id')->first();
+
+        return $latest === null ? $period->paid_through : $latest->paid_through;
     }
 
     /**
@@ -517,14 +568,15 @@ final readonly class MembershipService implements Memberships
 
     /**
      * Every membership with the two days a list can be ordered by, derived from its spans: the last day
-     * paid for and the first day, each the last day of all where it has none or no end.
+     * paid for, each span read by its latest correction, and the first day, each the last day of all
+     * where it has none or no end.
      *
      * @return Builder<Membership>
      */
     private function ordered(): Builder
     {
         return Membership::query()->select('memberships.*')
-            ->selectRaw('coalesce((select case when bool_or(spans.paid_through is null) then null else max(spans.paid_through) end from membership_periods spans where spans.membership_id = memberships.id), ?::date) as paid_through_order', [self::LAST_DAY])
+            ->selectRaw('coalesce((select case when bool_or('.self::SPAN_END.' is null) then null else max('.self::SPAN_END.') end from membership_periods spans where spans.membership_id = memberships.id), ?::date) as paid_through_order', [self::LAST_DAY])
             ->selectRaw('coalesce((select min(spans.starts_on) from membership_periods spans where spans.membership_id = memberships.id), ?::date) as started_on_order', [self::LAST_DAY]);
     }
 

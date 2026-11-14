@@ -27,7 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  * only the server needs of the change (R89): the session it was made in, and whether it ends the person's
  * other sessions, which the sign-in part reads in place of anything the hook could carry. Both addresses are
  * sensitive: kept apart from the trail and removable with the rest of the person's details (AUD-8). An
- * ID check allows one change: the index on `sign_in_address_check_id` refuses a second.
+ * ID check allows one change: the index on `sign_in_address_check_id` refuses a second. An undo of a
+ * person's own change is a change of its own, naming the change it put back.
  *
  * @property int $id
  * @property string $public_id
@@ -40,11 +41,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $ends_other_sessions Whether the change ends the person's other browsers' sessions: true
  *                                     for a change of the address, false for one a merge records and for
  *                                     a first sign-in address, which replaces none.
+ * @property ?int $undoes_sign_in_address_change_id The change this one put back, for an undo; null otherwise.
  * @property CarbonImmutable $created_at When the change was made.
  * @property CarbonImmutable $updated_at
  */
 #[Table('sign_in_address_changes')]
-#[Fillable(['person_id', 'previous_address', 'address', 'sign_in_address_check_id', 'sign_in_session_id', 'ends_other_sessions'])]
+#[Fillable(['person_id', 'previous_address', 'address', 'sign_in_address_check_id', 'sign_in_session_id', 'ends_other_sessions', 'undoes_sign_in_address_change_id'])]
 final class SignInAddressChange extends Model implements AuditedRecord
 {
     use Audited;
@@ -67,6 +69,7 @@ final class SignInAddressChange extends Model implements AuditedRecord
             'sign_in_address_check_id' => AuditClass::Ordinary,
             'sign_in_session_id' => AuditClass::Ordinary,
             'ends_other_sessions' => AuditClass::Ordinary,
+            'undoes_sign_in_address_change_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -84,6 +87,7 @@ final class SignInAddressChange extends Model implements AuditedRecord
             'person_id' => AuditReference::toRecord(Person::class),
             'sign_in_address_check_id' => AuditReference::toRecord(SignInAddressCheck::class),
             'sign_in_session_id' => AuditReference::toRecord(SignInSession::class),
+            'undoes_sign_in_address_change_id' => AuditReference::toRecord(self::class),
         ];
     }
 
@@ -100,6 +104,7 @@ final class SignInAddressChange extends Model implements AuditedRecord
             'sign_in_address_check_id' => 'integer',
             'sign_in_session_id' => 'integer',
             'ends_other_sessions' => 'boolean',
+            'undoes_sign_in_address_change_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

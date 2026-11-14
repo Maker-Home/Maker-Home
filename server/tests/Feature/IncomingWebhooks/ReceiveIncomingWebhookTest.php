@@ -43,7 +43,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
     public function test_a_proven_call_its_provider_gives_an_answer_for_is_answered_with_it_and_an_unproven_one_is_not(): void
     {
-        $provider = $this->receiver();
+        $provider = $this->receiver(['abilities' => ['carriesEmail', 'answersWithText']]);
         $body = (string) json_encode(['record' => 'addressCheck', 'id' => 'check-1', 'answer' => 'the-challenge']);
 
         $answered = $this->signed($provider, ['record' => 'addressCheck', 'id' => 'check-1', 'answer' => 'the-challenge']);
@@ -54,6 +54,18 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame('waiting', $this->rows($provider)[0]->state, 'It is stored and worked as any proven call is.');
         $forged->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->assertStringNotContainsString('the-challenge', (string) $forged->getContent());
+    }
+
+    public function test_an_answer_from_a_provider_that_does_not_declare_it_answers_so_is_its_fault_and_never_sent(): void
+    {
+        $provider = $this->receiver();
+
+        $response = $this->signed($provider, ['record' => 'addressCheck', 'id' => 'check-2', 'answer' => 'the-challenge']);
+
+        $response->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->assertStringNotContainsString('the-challenge', (string) $response->getContent());
+        $this->assertSame(['nonsense'], DB::table('provider_faults')->where('provider_id', $provider->recordId)->pluck('kind')->all());
+        $this->assertSame([], $this->rows($provider), 'Nothing is stored.');
     }
 
     public function test_an_unproven_call_is_refused_and_stored_as_refused_with_no_job(): void

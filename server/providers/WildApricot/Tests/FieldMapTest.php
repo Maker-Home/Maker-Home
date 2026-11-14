@@ -42,6 +42,7 @@ final class FieldMapTest extends TestCase
             ImportFields::DATE_OF_BIRTH => $born->format('Y-m-d'),
             ImportFields::HOUSEHOLD_REFERENCE => null,
             ImportFields::HOUSEHOLD_PAYER => false,
+            ImportFields::CHAT_ACCOUNT => null,
         ], $map->person($contact), 'A field is found by its system code too, and a day is its date alone.');
         $this->assertSame([
             ImportFields::PLAN_REFERENCE => '12',

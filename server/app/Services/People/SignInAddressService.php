@@ -119,6 +119,30 @@ final readonly class SignInAddressService implements SignInAddresses
     }
 
     /**
+     * Undo a person's own change, putting back the address it replaced.
+     *
+     * @param  Person  $person  The person.
+     * @param  SignInAddressChange  $change  Their change to undo.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    #[\Override]
+    public function undoOwn(Person $person, SignInAddressChange $change): SignInAddressOutcome|Refusal
+    {
+        return $this->database->transaction(function () use ($person, $change): SignInAddressOutcome|Refusal {
+            $this->standing->hold($person);
+            $latest = SignInAddressChange::query()->where('person_id', $person->id)->orderByDesc('created_at')->orderByDesc('id')->lockForUpdate()->first();
+            $previous = $change->previous_address;
+            if ($latest === null || $latest->id !== $change->id || $change->sign_in_address_check_id !== null
+                || $change->undoes_sign_in_address_change_id !== null || $previous === null || ! $change->ends_other_sessions) {
+                return new Refusal(RefusalCode::UnknownReference, 'That change can no longer be undone.', 'Only a person\'s own latest change of sign-in address, which replaced one, is undone.');
+            }
+
+            return $this->change($person, $previous, null, null, $change);
+        });
+    }
+
+    /**
      * Whether a volunteer may change a person's sign-in address.
      *
      * @param  Person  $person  The person.
@@ -228,7 +252,7 @@ final readonly class SignInAddressService implements SignInAddresses
         $released->for_sign_in = false;
         $released->save();
 
-        return $this->record($kept, $released->value, $chosen->value, null, null, false);
+        return $this->record($kept, $released->value, $chosen->value, null, null, false, null);
     }
 
     /**
@@ -239,11 +263,12 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  ?SignInAddressCheck  $check  The ID check, for a change made for them; null for their own.
      * @param  ?PublicId  $signInSessionId  The sign-in session the person made their own change in; null
      *                                      for a change made for them, or one made in no session.
+     * @param  ?SignInAddressChange  $undoes  The change this one undoes, for an undo.
      *
      * @throws RecordGone When the person was merged into another.
      * @throws \RuntimeException When another change holds the address for longer than the wait.
      */
-    private function change(Person $person, string $address, ?SignInAddressCheck $check, ?PublicId $signInSessionId = null): SignInAddressOutcome
+    private function change(Person $person, string $address, ?SignInAddressCheck $check, ?PublicId $signInSessionId = null, ?SignInAddressChange $undoes = null): SignInAddressOutcome
     {
         $this->standing->hold($person);
         if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.mb_strtolower($address), self::LOCK_WAIT_SECONDS, $this->database)) {
@@ -279,7 +304,7 @@ final readonly class SignInAddressService implements SignInAddresses
             ? SignInSession::query()->where('public_id', $signInSessionId->value)->where('person_id', $person->id)->value('id')
             : null;
         // A first sign-in address replaces none, so no browser could be signed in with the one before.
-        $change = $this->record($person, $old?->value, $address, $check, is_int($session) ? $session : null, $old !== null);
+        $change = $this->record($person, $old?->value, $address, $check, is_int($session) ? $session : null, $old !== null, $undoes);
         $this->hooks->signInAddressChanged($person, $point, $change, $check, ! $hasMessageEmail);
 
         return SignInAddressOutcome::Changed;
@@ -331,8 +356,9 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  ?SignInAddressCheck  $check  The ID check it was made on, if a volunteer made it.
      * @param  ?int  $sessionKey  The row key of the sign-in session the person made it in, if they did.
      * @param  bool  $endsOtherSessions  Whether it ends the person's other browsers' sessions.
+     * @param  ?SignInAddressChange  $undoes  The change it undoes, for an undo.
      */
-    private function record(Person $person, ?string $previous, string $address, ?SignInAddressCheck $check, ?int $sessionKey, bool $endsOtherSessions): SignInAddressChange
+    private function record(Person $person, ?string $previous, string $address, ?SignInAddressCheck $check, ?int $sessionKey, bool $endsOtherSessions, ?SignInAddressChange $undoes): SignInAddressChange
     {
         $change = new SignInAddressChange([
             'person_id' => $person->id,
@@ -341,6 +367,7 @@ final readonly class SignInAddressService implements SignInAddresses
             'sign_in_address_check_id' => $check?->id,
             'sign_in_session_id' => $sessionKey,
             'ends_other_sessions' => $endsOtherSessions,
+            'undoes_sign_in_address_change_id' => $undoes?->id,
         ]);
         $change->save();
 

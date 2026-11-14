@@ -99,9 +99,9 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
     }
 
     /**
-     * Count one call against limits its caller worked out, for a call that is not an operation and whose
-     * source is what it presents: the token address counts a registered client at the address it calls
-     * from, and the sign-in session of a code or a renewal value as one person's brake. Each count is
+     * Count one call against limits its caller worked out, for a call that is not an operation: the token
+     * address counts the browser's address a frontend's key states, or the connection's, and the sign-in
+     * session of a code or a renewal value as one person's brake. Each count is
      * kept and refused as {@see Limit()} keeps and refuses its own.
      *
      * @param  RateLimitClass  $class  The class the limits belong to.

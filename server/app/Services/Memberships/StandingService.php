@@ -11,6 +11,7 @@ use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Models\Memberships\PlanGracePeriod;
 use App\Models\People\Household;
@@ -186,8 +187,8 @@ final readonly class StandingService implements MembershipStandings
     }
 
     /**
-     * The facts of each of some memberships, by their row keys: their spans, their pauses, their plan's
-     * grace days, their end and the day they were canceled.
+     * The facts of each of some memberships, by their row keys: their spans, each by its latest
+     * correction, their pauses, their plan's grace days, their end and the day they were canceled.
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, MembershipFacts>
@@ -200,9 +201,15 @@ final readonly class StandingService implements MembershipStandings
         $ids = array_map(static fn (Membership $membership): int => $membership->id, $memberships);
         $planIds = array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships)));
         $grace = $this->graceOf($planIds);
+        $periods = MembershipPeriod::query()->whereIn('membership_id', $ids)->orderBy('id')->get();
+        $corrected = [];
+        foreach (MembershipPeriodCorrection::query()->whereIn('membership_period_id', $periods->modelKeys())->orderBy('id')->get() as $correction) {
+            $corrected[$correction->membership_period_id] = $correction->paid_through;
+        }
         $spans = [];
-        foreach (MembershipPeriod::query()->whereIn('membership_id', $ids)->orderBy('id')->get() as $period) {
-            $spans[$period->membership_id][] = new PaidSpan($period->starts_on, $period->paid_through);
+        foreach ($periods as $period) {
+            // A span is read by its latest correction, the last met in row order.
+            $spans[$period->membership_id][] = new PaidSpan($period->starts_on, array_key_exists($period->id, $corrected) ? $corrected[$period->id] : $period->paid_through);
         }
         $pauses = [];
         foreach (MembershipPause::query()->whereIn('membership_id', $ids)->orderBy('id')->get() as $pause) {

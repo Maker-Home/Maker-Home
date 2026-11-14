@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
+use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\SignIn\SignInFactor;
@@ -16,6 +17,8 @@ use App\Services\Permissions\RoleService;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
+use App\Support\Refusal;
+use Database\Fixtures\CallerFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -90,6 +93,22 @@ final class ProofStepTest extends SecondFactorPagesTestCase
         $this->assertNull($this->proof($proofId)->given_at);
     }
 
+    public function test_the_step_gives_no_proof_on_a_browser_signed_in_to_another_session_of_the_same_person(): void
+    {
+        $made = $this->withAuthenticator();
+        [$asking, $client, $headers] = $this->signedInWithToken($made);
+        $proofId = $this->askForProof($client->redirect_uris[0], $headers);
+        $otherBrowser = $this->app->make(SignInSessions::class)->start($made['person'], SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+
+        $refused = $this->step()->finishProof($this->proof($proofId), $otherBrowser, SignInFactor::AuthenticatorCode);
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame('notFound', $refused->code->value);
+        $this->assertNull($this->proof($proofId)->given_at, 'The proof\'s own session is never taken for the browser\'s.');
+        $given = $this->step()->finishProof($this->proof($proofId), $asking, SignInFactor::AuthenticatorCode);
+        $this->assertInstanceOf(FreshProof::class, $given, 'The browser of the session that asked gives it.');
+    }
+
     public function test_a_person_with_no_second_factor_is_sent_back_to_the_proofs_own_page(): void
     {
         $signedIn = $this->browserSignedIn();
@@ -99,7 +118,7 @@ final class ProofStepTest extends SecondFactorPagesTestCase
         $this->browse('GET', '/signIn/freshProof/'.$proofId)->assertStatus(200);
         $this->assertNull($this->step()->forProof($this->proof($proofId)));
         $this->expectException(\LogicException::class);
-        $this->step()->finishProof($this->proof($proofId), SignInFactor::Password);
+        $this->step()->finishProof($this->proof($proofId), $signedIn['session'], SignInFactor::Password);
     }
 
     /**

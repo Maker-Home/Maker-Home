@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Admin;
 
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
 use App\Services\SignInPages\AdminAdditions;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\PublicId;
@@ -21,9 +22,13 @@ use Illuminate\Console\Command;
  * The address names the admin: the person who signs in with it, or, with `--person`, a person on file
  * who has a sign-in address; otherwise a new person is made with that address as their sign-in address,
  * named `--name`. The person is given a role that carries the global admin permission, and the link,
- * printed once and kept nowhere, lets them choose their password on the sign-in pages. The writes name
- * the person they are made for with `--for`; only while nobody is a system admin may it be left out,
- * and the first admin's writes are then made for that admin.
+ * printed once and kept nowhere, lets them choose their password on the sign-in pages. A person on file
+ * is named first, by name, id and sign-in address, with whether their second factor will be reset, and
+ * on a terminal the command asks to confirm before anything is done; `--person` with an address that is
+ * not that person's sign-in address is refused. A person on file who has a second factor has it reset,
+ * so an admin who lost theirs signs in again from the link and sets up a new one (SEC-61). The writes
+ * name the person they are made for with `--for`; only while nobody is a system admin may it be left
+ * out, and the first admin's writes are then made for that admin.
  *
  *     mh admin add admin@example.org --name="Sample Admin"
  *     mh admin add admin@example.org --name="Sample Admin" --for=<person id>
@@ -43,8 +48,9 @@ final class AddCommand extends Command
      * @param  AdminAdditions  $additions  Makes the admin and the link.
      * @param  PersonRecords  $people  Finds the person `--person` names.
      * @param  SignInAccounts  $accounts  Finds the person the address names.
+     * @param  SignInAddresses  $signInAddresses  The sign-in address of a person on file.
      */
-    public function handle(AdminAdditions $additions, PersonRecords $people, SignInAccounts $accounts): int
+    public function handle(AdminAdditions $additions, PersonRecords $people, SignInAccounts $accounts, SignInAddresses $signInAddresses): int
     {
         $for = $this->personOption('for');
         if ($for instanceof Refusal) {
@@ -61,6 +67,20 @@ final class AddCommand extends Command
             return $this->refused('Nobody on file has the id --person names.');
         }
         if ($person !== null) {
+            $signInAddress = $signInAddresses->of($person)?->value;
+            if ($named !== null && ($signInAddress === null || mb_strtolower($signInAddress) !== mb_strtolower($address))) {
+                return $this->refused('The address is not the sign-in address of the person --person names.');
+            }
+            $reset = $additions->resetsSecondFactorOf($person);
+            $this->line("This makes a person on file a system admin: {$person->name} ({$person->public_id}), who signs in with ".($signInAddress ?? 'no address').'.');
+            $this->line($reset
+                ? 'Their second factor will be reset: every factor and recovery code of theirs is removed and they are signed out everywhere.'
+                : 'They have no second factor, so none is reset.');
+            if ($this->input->isInteractive() && ! $this->confirm('Go on?', false)) {
+                $this->line('Nothing was done.');
+
+                return self::FAILURE;
+            }
             $added = $additions->addExisting($person, $for);
         } else {
             $name = $this->option('name');
@@ -73,6 +93,10 @@ final class AddCommand extends Command
         }
         if ($added instanceof Refusal) {
             return $this->refused($added->message);
+        }
+
+        if ($added['reset']) {
+            $this->line('Their second factor was reset.');
         }
 
         return $this->printed($added['person']->public_id, $added['person']->name, $added['link']);

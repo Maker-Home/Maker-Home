@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Memberships\PeriodSource;
+use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Support\Imports\ImportFields;
+use App\Support\System\SystemSettings;
 
 /**
  * Memberships from a source (docs/design.md MIG-2, MIG-3, R87): on a plan here that covers a household,
  * the records of every member of the household are one membership, opened from and brought up to date
- * from the record of the person who pays; and the comparison by plan shows a plan changed at the source.
+ * from the record of the person who pays; the comparison by plan shows a plan changed at the source; and
+ * a last paid day the source moves earlier corrects the span it recorded, which is never changed.
  */
 final class ImportMembershipsTest extends ImportsTestCase
 {
@@ -84,6 +90,51 @@ final class ImportMembershipsTest extends ImportsTestCase
         $lines = $this->comparison($run);
         $this->assertContains(["memberships on {$new->name}", 1, 0], $lines);
         $this->assertContains(["memberships on {$old->name}", 0, 1], $lines);
+    }
+
+    public function test_a_last_paid_day_the_source_moves_earlier_is_recorded_as_a_correction_and_a_later_one_as_a_span(): void
+    {
+        $source = $this->source();
+        $plan = $this->memberships->plan();
+        $this->mapPlans($source, ['level-1' => $plan]);
+        $this->held->hold($source->name(), self::personRecord('r1', 'Rowan Sample'), self::membershipRecord('r1', 'r1', 'level-1', $this->day(-20), $this->day(30)));
+        $this->importFrom($source);
+        $membership = $this->linkedMembership($source->recordId, 'r1');
+        $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
+        $this->assertSame(Standing::Good, $this->standingOn($membership, 20));
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('r1', 'Rowan Sample'), self::membershipRecord('r1', 'r1', 'level-1', $this->day(-20), $this->day(10)));
+        $shortened = $this->importFrom($source);
+
+        $this->assertSame(1, $shortened->changedCount);
+        $this->assertSame($this->day(30), $this->stored(MembershipPeriod::class)->whereKey($period->id)->sole()->paid_through, 'The span is never changed.');
+        $correction = $this->stored(MembershipPeriodCorrection::class)->where('membership_period_id', $period->id)->sole();
+        $this->assertSame([$this->day(10), PeriodSource::Import], [$correction->paid_through, $correction->recorded_by]);
+        $this->assertNotSame(Standing::Good, $this->standingOn($membership, 20), 'A day after the corrected end is no longer good.');
+        $this->assertSame([0, 1], [$this->importFrom($source)->changedCount, $this->stored(MembershipPeriodCorrection::class)->where('membership_period_id', $period->id)->count()], 'The same day again writes nothing.');
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('r1', 'Rowan Sample'), self::membershipRecord('r1', 'r1', 'level-1', $this->day(-20), $this->day(25)));
+        $this->importFrom($source);
+
+        $this->assertSame([$this->day(30), $this->day(25)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->pluck('paid_through')->all(), 'A later day is a span of its own.');
+        $this->assertSame(Standing::Good, $this->standingOn($membership, 20));
+        $this->assertNotSame(Standing::Good, $this->standingOn($membership, 28));
+    }
+
+    /**
+     * Where a membership stands at noon, in the organization's time zone, some days from today.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  int  $days  How many days on.
+     */
+    private function standingOn(Membership $membership, int $days): Standing
+    {
+        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->day($days), new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
+        $this->assertInstanceOf(\DateTimeImmutable::class, $day);
+
+        return $this->app->make(MembershipStandings::class)->membershipAt($membership, $day->setTime(12, 0));
     }
 
     /**

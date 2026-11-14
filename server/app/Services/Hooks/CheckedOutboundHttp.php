@@ -14,6 +14,8 @@ use App\Support\Refusal;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\HttpClientException;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Response;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -24,9 +26,10 @@ use Psr\Http\Message\ResponseInterface;
  * link-local, reserved, unspecified or multicast, unless the host is one the setting of private hosts
  * names. The call then goes to the first address checked and no other, pinned in the client, so a name
  * that resolves elsewhere between the check and the call is not followed; the certificate is verified for
- * the host, and no option of this class turns that off; no redirect is followed, so one is answered as
- * the status it is; and a call that takes longer than the time limit, or a body or an answer larger than
- * the size limit, is given up.
+ * the host, and no option of this class turns that off; HTTPS alone is spoken; no redirect is followed, so
+ * one is answered as the status it is; and a call that takes longer than the time limit, or a body or an
+ * answer larger than the size limit, is given up. A POST and a GET go the same way; only a GET's answer
+ * carries its body.
  */
 final readonly class CheckedOutboundHttp implements OutboundHttp
 {
@@ -69,25 +72,52 @@ final readonly class CheckedOutboundHttp implements OutboundHttp
     #[\Override]
     public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal
     {
+        if (strlen($body) > $this->settings->integer(OutboundHttpSettings::MAX_BYTES)) {
+            $target = $this->target($address);
+
+            return $target instanceof Refusal ? $target : new OutboundAnswer(null, 'bodyTooLarge');
+        }
+
+        return $this->call($address, static fn (PendingRequest $request): Response => $request->withHeaders($headers)->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address), false);
+    }
+
+    /**
+     * Fetch by GET from an address that passes the checks.
+     *
+     * @param  string  $address  The address.
+     * @param  array<string, string>  $headers  The headers.
+     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     */
+    #[\Override]
+    public function get(string $address, array $headers = []): OutboundAnswer|Refusal
+    {
+        return $this->call($address, static fn (PendingRequest $request): Response => $request->withHeaders($headers)->get($address), true);
+    }
+
+    /**
+     * Make one call to an address that passes the checks, pinned to the address checked.
+     *
+     * @param  string  $address  The address.
+     * @param  \Closure(PendingRequest): Response  $send  Sends the request.
+     * @param  bool  $withBody  Whether the answer carries the body of a whole answer.
+     * @return OutboundAnswer|Refusal A refusal with code `addressRefused`.
+     */
+    private function call(string $address, \Closure $send, bool $withBody): OutboundAnswer|Refusal
+    {
         $target = $this->target($address);
         if ($target instanceof Refusal) {
             return $target;
         }
-        $maxBytes = $this->settings->integer(OutboundHttpSettings::MAX_BYTES);
-        if (strlen($body) > $maxBytes) {
-            return new OutboundAnswer(null, 'bodyTooLarge');
-        }
         $tooLarge = new \ArrayObject;
         try {
-            $response = $this->http->withOptions($this->options($target['host'], $target['port'], $target['address'], $this->settings->integer(OutboundHttpSettings::TIMEOUT_SECONDS), $maxBytes, $tooLarge))
-                ->withHeaders($headers)->withBody($body, $headers['Content-Type'] ?? 'application/json')->post($address);
+            $response = $send($this->http->withOptions($this->options($target['host'], $target['port'], $target['address'], $this->settings->integer(OutboundHttpSettings::TIMEOUT_SECONDS), $this->settings->integer(OutboundHttpSettings::MAX_BYTES), $tooLarge)));
         } catch (HttpClientException|GuzzleException) {
             // A transfer cut off, refused or not answered in time, an error answer cut off by the size guard
             // among them, is an answer of its own and never an exception (SEC-65).
             return new OutboundAnswer(null, count($tooLarge) > 0 ? 'tooLarge' : 'noAnswer');
         }
 
-        return count($tooLarge) > 0 ? new OutboundAnswer($response->status(), 'tooLarge') : new OutboundAnswer($response->status());
+        return count($tooLarge) > 0 ? new OutboundAnswer($response->status(), 'tooLarge') : new OutboundAnswer($response->status(), null, $withBody ? $response->body() : null);
     }
 
     /**

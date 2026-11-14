@@ -11,7 +11,11 @@
         "aws/aws-sdk-php": "^3.403",
         "laravel/fortify": "^1.42",
         "laravel/framework": "^13.0",
-        "laravel/passport": "^13.11"
+        "laravel/passkeys": "^0.2.1",
+        "laravel/passport": "^13.11",
+        "paragonie/constant_time_encoding": "^3.1",
+        "pragmarx/google2fa": "^9.1",
+        "web-auth/webauthn-lib": "^5.3"
     },
     "require-dev": {
         "larastan/larastan": "^3.15",

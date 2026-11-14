@@ -10,7 +10,8 @@ use App\Enums\Integrations\CallProofVerdict;
  * What a receiver found when it proved a call (docs/design.md SEC-26, PAY-54), and the record the call
  * is about: the key its calls are ordered and held by. The key is the provider's own, such as the id of
  * a subscription at the outside system; a call that is about no one record names itself. A proven call
- * may carry what the door answers it with ({@see CallAnswer}); every other is answered with no body.
+ * may carry the short text the door answers it with ({@see CallAnswer}); every other is answered with no
+ * body.
  */
 final readonly class CallProof
 {
@@ -47,12 +48,16 @@ final readonly class CallProof
      * The call is genuine.
      *
      * @param  string  $recordKey  The record it is about.
-     * @param  ?CallAnswer  $answer  What the door is to answer it with, when its sender reads the answer;
-     *                               null for the usual answer, with no body.
+     * @param  ?string  $answerText  The text the door is to answer it with, when its sender reads the
+     *                               answer and the receiver declares that it answers so: 1 to
+     *                               {@see CallAnswer::MAX_LENGTH} printable ASCII characters; null for the
+     *                               usual answer, with no body.
+     *
+     * @throws ProviderNonsense When the text is not such a text.
      */
-    public static function proven(string $recordKey, ?CallAnswer $answer = null): self
+    public static function proven(string $recordKey, ?string $answerText = null): self
     {
-        return new self(CallProofVerdict::Proven, $recordKey, null, $answer);
+        return new self(CallProofVerdict::Proven, $recordKey, null, $answerText === null ? null : new CallAnswer($answerText));
     }
 
     /**

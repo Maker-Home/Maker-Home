@@ -8,8 +8,10 @@ use App\Contracts\ActorContext;
 use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\Permission;
 use App\Services\Audit\CommandLineActors;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SignIn\ClientService;
+use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SignIn\RegisteredClientSecret;
@@ -17,6 +19,7 @@ use App\Support\SignIn\ReturnAddress;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\ConnectionInterface;
 
 /**
  * Registers a client from the server itself (docs/design.md API-14, OPS-31, D185): how the first client
@@ -30,14 +33,24 @@ use Illuminate\Console\Command;
  * command line's, on this host and account, for that person. The name and the return addresses are
  * asked for on a terminal when they are not given, and refused off one, and so is `--for`.
  *
+ * With `--frontend-key` it also makes the frontend's integration key for the client (API-17), which a
+ * frontend needs for its first call and which otherwise only a signed-in system admin can make, through
+ * a frontend: the key holds the one permission a frontend's key holds, stating the caller's address, is
+ * made for the same person, who must also hold that permission and the one to make keys, and is named as
+ * the client is. Its text is printed once beside the client's id and secret. The client and the key are
+ * made in one transaction, so neither is left without the other, and each is written on the audit path
+ * as the command line's, for that person (OPS-31). Without the option nothing but the client is made.
+ *
  *     mh client add --for=<person id> --name="Members' app" --return-address=https://app.example.org/signedIn
  *     mh client add --for=<person id>        Asks for the name and the return addresses
+ *     mh client add --for=<person id> --name="Reference frontend" --return-address=https://frontend.example.org/signIn/return --frontend-key
  */
 #[Signature('mh:client:add
     {--name= : The client\'s name, as people will see it}
     {--return-address=* : An exact address it may send people back to; give it once for each}
-    {--for= : The id of the system admin the client is registered for}')]
-#[Description('Register a client and print its id and its secret once')]
+    {--for= : The id of the system admin the client is registered for}
+    {--frontend-key : Also make the frontend\'s integration key for this client and print it once (awaiting the project lead\'s confirmation)}')]
+#[Description('Register a client and print its id and its secret once, and with --frontend-key the frontend\'s key as well')]
 final class AddCommand extends Command
 {
     /** The longest name a client may have, as registerClient allows. */
@@ -50,15 +63,17 @@ final class AddCommand extends Command
     private const int RETURN_ADDRESS_MAX = 2000;
 
     /**
-     * Register the client and print its id and secret.
+     * Register the client and print its id and secret, and make and print the frontend's key when asked.
      *
      * @param  ClientService  $clients  Registers the client.
+     * @param  IntegrationKeyService  $keys  Makes the frontend's key.
+     * @param  ConnectionInterface  $database  The one transaction of the client and its key.
      * @param  PersonRecords  $people  Finds the person named.
      * @param  RoleHoldings  $holdings  What that person's roles give.
      * @param  ActorContext  $actors  Who is acting, set for the write.
      * @param  CommandLineActors  $commandLine  Makes the command line's actor.
      */
-    public function handle(ClientService $clients, PersonRecords $people, RoleHoldings $holdings, ActorContext $actors, CommandLineActors $commandLine): int
+    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRecords $people, RoleHoldings $holdings, ActorContext $actors, CommandLineActors $commandLine): int
     {
         $forText = $this->given('for', 'Who is this client registered for? The id of a system admin');
         $forId = $forText === null ? null : PublicId::fromText($forText);
@@ -68,6 +83,11 @@ final class AddCommand extends Command
         $person = $people->find($forId->value);
         if ($person === null || ! $holdings->of($person->id)->gives(Permission::SystemClientManage)) {
             return $this->refuse('--for names nobody who may register a client: it must be a system admin.');
+        }
+        $withKey = $this->option('frontend-key') === true;
+        $personHolds = $holdings->of($person->id);
+        if ($withKey && (! $personHolds->gives(Permission::SystemIntegrationKeyManage) || ! $personHolds->gives(Permission::SystemCallerAddressState))) {
+            return $this->refuse('--for names nobody who may make a frontend\'s key: they must hold making keys and stating the caller\'s address.');
         }
 
         $name = $this->given('name', 'The client\'s name');
@@ -85,10 +105,21 @@ final class AddCommand extends Command
             }
         }
 
-        $registered = $actors->actingAs($commandLine->forPerson($forId), static fn (): RegisteredClientSecret => $clients->register($name, $addresses));
+        /** @var array{0: RegisteredClientSecret, 1: ?MadeKey} $made */
+        $made = $actors->actingAs($commandLine->forPerson($forId), static fn (): array => $database->transaction(static fn (): array => [
+            $clients->register($name, $addresses),
+            $withKey ? $keys->make($name, [Permission::SystemCallerAddressState], null, null, $forId) : null,
+        ]));
+        [$registered, $frontendKey] = $made;
         $this->info("Registered the client {$name}.");
         $this->line('Client id: '.$registered->client->public_id);
         $this->line('Client secret: '.$registered->secret);
+        if ($frontendKey !== null) {
+            $this->line('Frontend key: '.$frontendKey->text->text());
+            $this->line('The secret and the key are shown this once and kept only as hashes: keep them where the frontend runs.');
+
+            return self::SUCCESS;
+        }
         $this->line('The secret is shown this once and kept only as a hash: keep it where the client runs.');
 
         return self::SUCCESS;

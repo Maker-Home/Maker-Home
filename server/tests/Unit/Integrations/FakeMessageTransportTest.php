@@ -25,7 +25,16 @@ final class FakeMessageTransportTest extends MessageTransportConformance
     #[\Override]
     protected function transport(): MessageTransport
     {
-        return new FakeMessageTransport(new StoppedClock(new \DateTimeImmutable('@1800000000')));
+        return new FakeMessageTransport(new StoppedClock(new \DateTimeImmutable('@1800000000')), ['member@example.org' => 'U0000000001']);
+    }
+
+    /**
+     * The email address of the account the fake finds.
+     */
+    #[\Override]
+    protected function accountEmail(): string
+    {
+        return 'member@example.org';
     }
 
     /**

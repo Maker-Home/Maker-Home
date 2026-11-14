@@ -32,6 +32,32 @@ final class StartingRoles
     public const string BOARD = 'Board member';
 
     /**
+     * The key kept with each starting role when it is made (`roles.starting_key`, R108), by the role's
+     * starting name: what finds a starting role whatever an admin has since called it. No operation sets
+     * or changes a key, and a role an admin makes has none.
+     */
+    private const array KEYS = [
+        self::SYSTEM_ADMIN => 'systemAdmin',
+        self::BOARD => 'boardMember',
+        'Membership' => 'membership',
+        'Treasurer' => 'treasurer',
+        'Events' => 'events',
+        'Communications' => 'communications',
+        'Front desk' => 'frontDesk',
+    ];
+
+    /**
+     * The key of a starting role, by its starting name.
+     *
+     * @param  string  $name  The name the table gives it.
+     * @return ?string Null for a name that is no starting role's.
+     */
+    public static function keyOf(string $name): ?string
+    {
+        return self::KEYS[$name] ?? null;
+    }
+
+    /**
      * Every starting role, in the order of PRM-3's table.
      *
      * @return list<RoleDefinition>

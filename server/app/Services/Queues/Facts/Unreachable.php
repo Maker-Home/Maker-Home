@@ -12,8 +12,10 @@ use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Notifications\ChannelChoice;
 use App\Support\Notifications\Recipient;
+use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -38,6 +40,37 @@ final readonly class Unreachable implements QueueReader
     #[\Override]
     public function items(): array
     {
+        return $this->itemsOf(null);
+    }
+
+    /**
+     * How many people cannot be reached.
+     */
+    #[\Override]
+    public function count(): int
+    {
+        return count($this->items());
+    }
+
+    /**
+     * One person, while they cannot be reached.
+     *
+     * @param  PublicId  $recordId  The person's id.
+     */
+    #[\Override]
+    public function find(PublicId $recordId): ?QueueFact
+    {
+        return $this->itemsOf($recordId)[0] ?? null;
+    }
+
+    /**
+     * The people who cannot be reached, or the one named.
+     *
+     * @param  ?PublicId  $only  The one person to read; null for everyone.
+     * @return list<QueueFact>
+     */
+    private function itemsOf(?PublicId $only): array
+    {
         $listed = DoNotSendAddress::query()->select('created_at')->whereRaw('lower(do_not_send_addresses.address) = lower(contact_points.value)')->limit(1);
         $points = ContactPoint::query()
             ->select(['person_id'])
@@ -46,6 +79,9 @@ final readonly class Unreachable implements QueueReader
             ->where('for_messages', true)
             ->whereExists(static function (Builder $list): void {
                 $list->selectRaw('1')->from('do_not_send_addresses')->whereRaw('lower(do_not_send_addresses.address) = lower(contact_points.value)');
+            })
+            ->when($only !== null, static function (EloquentBuilder $points) use ($only): void {
+                $points->whereIn('person_id', Person::query()->select('id')->where('public_id', $only?->value));
             })
             ->orderBy('person_id')
             ->toBase()->get();

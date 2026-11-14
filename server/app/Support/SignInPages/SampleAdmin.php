@@ -11,7 +11,8 @@ use App\Support\Database\RuntimeEnvironment;
  * The sample admin of a development machine (docs/design.md OPS-37, D192): the system admin the sample
  * data makes, who signs in with the sample address and the sample password, and the short sign-in the
  * password form offers for them. The one home of the address, the short name and the password, and the
- * one place that decides where the short sign-in is offered.
+ * one place that decides where the short sign-in is offered, and that its password, shorter than any
+ * least length, still signs in there.
  *
  * It is held by two checks that do not depend on each other: the sample data that makes this person
  * loads only where the environment is not production, and the short sign-in is offered only where the
@@ -55,5 +56,16 @@ final readonly class SampleAdmin
     public function addressFor(string $typed): string
     {
         return $this->isOffered() && strcasecmp($typed, self::SHORT_NAME) === 0 ? self::ADDRESS : $typed;
+    }
+
+    /**
+     * Whether a right password shorter than the least length still signs in and proves (R99): only the
+     * sample admin's, by their sample address, and only where the short sign-in is offered.
+     *
+     * @param  ?string  $signInAddress  The sign-in address of the person whose password it is.
+     */
+    public function mayKeepShortPassword(?string $signInAddress): bool
+    {
+        return $this->isOffered() && $signInAddress !== null && strcasecmp($signInAddress, self::ADDRESS) === 0;
     }
 }

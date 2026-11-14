@@ -20,8 +20,9 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * One paid span of a membership (docs/design.md MEM-6): the day it starts, the last day it pays for,
  * and what recorded it. A span with no last day is one without charge that has no end (MEM-11). Spans
- * are only ever added: standing on any day is worked out from all of them. Recorded only through
- * {@see MembershipService}.
+ * are only ever added and never changed: one that ends earlier than recorded is given a
+ * {@see MembershipPeriodCorrection}, and is read by its latest one. Standing on any day is worked out
+ * from all of them. Recorded only through {@see MembershipService}.
  *
  * @property int $id
  * @property string $public_id

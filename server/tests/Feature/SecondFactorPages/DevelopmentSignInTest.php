@@ -16,6 +16,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\SecondFactor\SessionRolePowers;
 use App\Services\SignIn\SignInSessionService;
+use App\Services\SignInPages\PasswordProofs;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\SampleAdmin;
@@ -29,8 +30,9 @@ use Symfony\Component\HttpFoundation\Response;
  * machine the sample admin signing in with the sample password has the role's powers live at once, with
  * no second factor asked, recorded as a development sign-in and never as a second factor; the two timers
  * still run, and signing in again brings the powers back; a fresh proof is given with the password. In a
- * test run as it normally is and in production the same sign-in gives no powers, another role holder is
- * never treated this way, and a sample admin who has set up a second factor is asked for it.
+ * test run as it normally is and in production the sample password is refused outright, as too short,
+ * at the sign-in and at the fresh proof (R99); another role holder is never treated this way, and a
+ * sample admin who has set up a second factor is asked for it.
  *
  * The sample admin is one person for the whole run, so a test that sets a second factor up on them
  * removes it before it ends.
@@ -56,21 +58,20 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
             ->assertJsonPath('factors.1.factor', 'developmentSignIn');
     }
 
-    public function test_in_a_test_run_and_in_production_the_sample_admins_sign_in_gives_no_live_powers(): void
+    public function test_in_a_test_run_and_in_production_the_sample_password_is_refused_as_too_short(): void
     {
         $admin = $this->sampleAdmin();
 
         foreach ([EnvironmentName::Testing, EnvironmentName::Production] as $environment) {
             $this->inEnvironment($environment);
             $this->cookie = null;
+            $before = count($this->sessionsOf($admin));
 
-            $signedIn = $this->signInWithPassword(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD);
+            $refused = $this->signInWithPassword(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD);
 
-            $this->assertSame('/signIn/security', $this->pathOf($signedIn));
-            $session = $this->newestSessionOf($admin);
-            $this->assertNull($session->provenAt(SignInFactor::DevelopmentSignIn), $environment->value);
-            $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($session))
-                ->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+            $this->assertSame('/signIn', $this->pathOf($refused), $environment->value);
+            $this->follow($refused)->assertSee(PasswordProofs::TOO_SHORT);
+            $this->assertCount($before, $this->sessionsOf($admin), 'Nobody is signed in: '.$environment->value);
         }
     }
 
@@ -81,12 +82,11 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
         $this->givePassword($other, SampleAdmin::PASSWORD);
         $this->inEnvironment(EnvironmentName::Local);
 
-        $this->signInWithPassword($this->addressOf($other), SampleAdmin::PASSWORD);
+        $refused = $this->signInWithPassword($this->addressOf($other), SampleAdmin::PASSWORD);
 
-        $session = $this->newestSessionOf($other);
-        $this->assertNull($session->provenAt(SignInFactor::DevelopmentSignIn));
-        $this->callOperation('GET', '/api/v1/roles', headers: $this->tokenFor($session))
-            ->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $this->assertSame('/signIn', $this->pathOf($refused));
+        $this->follow($refused)->assertSee(PasswordProofs::TOO_SHORT);
+        $this->assertSame([], $this->sessionsOf($other), 'The sample password is too short for anyone but the sample admin.');
     }
 
     public function test_on_a_developers_machine_a_sample_admin_with_a_second_factor_is_asked_for_it(): void
@@ -146,16 +146,20 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
         $this->registerClient($headers)->assertStatus(201);
     }
 
-    public function test_in_production_the_sample_admins_proof_by_password_finishes_no_action(): void
+    public function test_in_production_the_sample_admins_proof_by_password_is_refused_as_too_short_and_finishes_no_action(): void
     {
         $admin = $this->sampleAdmin();
-        $this->inEnvironment(EnvironmentName::Production);
-        $this->signInWithPassword(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD);
+        $this->inEnvironment(EnvironmentName::Local);
+        $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
         [$headers, $returnAddress] = $this->tokenAndReturnFor($this->newestSessionOf($admin));
+        $this->inEnvironment(EnvironmentName::Production);
 
         $proofId = $this->askForProof($returnAddress, $headers);
-        $this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => SampleAdmin::PASSWORD]);
+        $refused = $this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => SampleAdmin::PASSWORD]);
 
+        $this->assertSame('/signIn/freshProof/'.$proofId, $this->pathOf($refused));
+        $this->follow($refused)->assertSee(PasswordProofs::TOO_SHORT);
+        $this->assertNull($this->proof($proofId)->given_with, 'No proof is given.');
         $this->registerClient($headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
     }
 

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
+use App\Contracts\HookAnnouncer;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
@@ -17,6 +19,7 @@ use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
@@ -30,8 +33,10 @@ use Psr\Clock\ClockInterface;
  * there, and nothing is signed in. Otherwise the browser's sign-in session is started with that factor
  * and the pages' session guard signs it in, which gives the browser a new session id; a sign-in session
  * the browser held before is ended, and the browser keeps a fingerprint of the address it signed in
- * with ({@see KnownBrowsers}), even once it signs out. The browser then goes back where it was sent
- * from, which is the authorization address when a client sent it, or else to the security page.
+ * with ({@see KnownBrowsers}), even once it signs out. A browser that had not signed in with that
+ * address before announces `signIn.newDevice`, which tells the person (MSG-2). The browser then goes back
+ * where it was sent from, which is the authorization address when a client sent it, or else to the
+ * security page.
  */
 final readonly class SignIns
 {
@@ -48,6 +53,8 @@ final readonly class SignIns
      * @param  ClockInterface  $clock  The time now.
      * @param  SignInAddresses  $signInAddresses  The address a browser signs in with, to know it again.
      * @param  KnownBrowsers  $known  What a browser has signed in as.
+     * @param  HookAnnouncer  $hooks  Announces a sign-in from a new device.
+     * @param  ConnectionInterface  $database  The transaction the announcement is made in.
      */
     public function __construct(
         private SignInSessions $sessions,
@@ -56,6 +63,8 @@ final readonly class SignIns
         private ClockInterface $clock,
         private SignInAddresses $signInAddresses,
         private KnownBrowsers $known,
+        private HookAnnouncer $hooks,
+        private ConnectionInterface $database,
     ) {}
 
     /**
@@ -112,9 +121,37 @@ final readonly class SignIns
         $this->guard()->login($session);
         $request->session()->regenerateToken();
         $address = $this->signInAddresses->of($session->person)?->value;
-        if ($address !== null) {
-            $this->known->remember($request->session(), $address);
+        if ($address === null) {
+            return;
         }
+        if (! $this->known->hasSignedInAs($request, $address)) {
+            $this->database->transaction(function () use ($session): void {
+                $this->hooks->announce(HookName::SignInNewDevice, ['personId' => $session->person->public_id]);
+            });
+        }
+        $this->known->remember($request->session(), $address);
+    }
+
+    /**
+     * Sign a browser in again to the sign-in session a press it made moments ago started, when that
+     * session is still live and the browser is not signed in to it already (R96).
+     *
+     * @param  Request  $request  The page's request.
+     * @param  ?int  $sessionKey  The row key of the session the first press started; null when it started none.
+     * @return bool Whether the browser is signed in to that session now.
+     */
+    public function signInAgain(Request $request, ?int $sessionKey): bool
+    {
+        $session = $sessionKey === null ? null : $this->sessions->findByRowKey($sessionKey);
+        if ($session === null || ! $this->sessions->isLive($session)) {
+            return false;
+        }
+        if ($this->current()?->id !== $session->id) {
+            $this->guard()->login($session);
+            $request->session()->regenerateToken();
+        }
+
+        return true;
     }
 
     /**

@@ -10,7 +10,9 @@ use App\Support\Queues\QueueItemInPath;
 
 /**
  * Resolves `queueItemId` in a path (docs/design.md QUE-2, SEC-10): an item of the queue named before it,
- * while it is in that queue now. An item that has left, like one that never was, is not found.
+ * while it is in that queue now. An item that has left, like one that never was, is not found. The
+ * queue's reader reads the one record named, so the work done before the permission step is small and
+ * the same whatever the queue holds.
  */
 final readonly class QueueItemPathResolver implements PathRecordResolver
 {

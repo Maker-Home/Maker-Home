@@ -43,6 +43,9 @@
                                 <li>{{ $error }}</li>
                             @endforeach
                         </ul>
+                        @if (session(\App\Http\Controllers\SignIn\SignInPageController::TOO_SHORT_KEY))
+                            <p><a href="/signIn/reset" data-testid="reset-link">Get a link to choose a new password</a></p>
+                        @endif
                     </div>
                 @endif
                 @yield('content')

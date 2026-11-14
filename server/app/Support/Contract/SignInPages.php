@@ -34,7 +34,7 @@ final class SignInPages
         ],
         'token' => [
             'address' => '/oauth/token',
-            'purpose' => 'The client exchanges the code for the person\'s token, and later renews it, as OAuth 2 says (RFC 6749 sections 4.1.3 and 6, RFC 7636). The request is form-encoded: `grant_type` `authorization_code` with `code`, `redirect_uri`, `client_id`, `client_secret` and `code_verifier`; or `grant_type` `refresh_token` with `refresh_token`, `client_id` and `client_secret`. A refusal here is OAuth\'s (`error`, `error_description`), not this API\'s envelope. This address is not an operation of the API and carries none of an operation\'s declarations.',
+            'purpose' => 'The client exchanges the code for the person\'s token, and later renews it, as OAuth 2 says (RFC 6749 sections 4.1.3 and 6, RFC 7636). The request is form-encoded: `grant_type` `authorization_code` with `code`, `redirect_uri`, `client_id`, `client_secret` and `code_verifier`; or `grant_type` `refresh_token` with `refresh_token`, `client_id` and `client_secret`. A frontend also sends its key in `MH-Integration-Key` and the browser\'s address in `MH-Caller-Address`, and the limit here is counted by the address stated, where that key may state one, and otherwise by the connection\'s (API-17, R109). A key that is not live is answered `invalid_client`. A refusal here is OAuth\'s (`error`, `error_description`), not this API\'s envelope. This address is not an operation of the API and carries none of an operation\'s declarations.',
             'returns' => [
                 'token_type' => 'Always `Bearer`.',
                 'expires_in' => 'Seconds until the token ends.',
@@ -54,7 +54,7 @@ final class SignInPages
         'freshProof' => [
             'address' => 'Given by requestFreshProof as proofAddress.',
             'purpose' => 'A client sends the person here to give a fresh proof for one operation (SEC-59). The page says in the server\'s own words what is about to be done.',
-            'returnsTo' => 'The returnAddress given to requestFreshProof, with its state.',
+            'returnsTo' => 'The returnAddress given to requestFreshProof, with its state. A browser that was not signed in at the server to the sign-in session that asked comes back with the state and `error=signInNeeded`, and no proof is given: the client ends its own sign-in, signs the person in again and asks again.',
         ],
     ];
 }

@@ -8,9 +8,9 @@
   "settings": [
     {"key": "apiKey", "type": "text", "secret": true, "description": "The API key of a server application authorized on the account with the read-only access setting."},
     {"key": "accountId", "type": "integer", "secret": false, "description": "The account's number. Left empty, the account the key's token names is read."},
-    {"key": "fieldMap", "type": "text", "secret": false, "description": "Which of the account's fields give each of the import's, as JSON. Nothing is read until it is set."}
+    {"key": "fieldMap", "type": "text", "secret": false, "description": "Which of the account's fields give each of the import's, as JSON: a person's name, email address, phone number, day of birth, the bundle they are in and whether they are its coordinator, and the id of their chat account; a membership's level, first day, last paid day and status. Nothing is read until it is set. The two access card numbers with the member id kept beside each, the Meetup id, and the PayPal address and subscription id are not read: nothing here takes them yet."}
   ],
-  "leastAuthority": "An authorized server application with the read-only access setting: it reads contacts and membership levels and changes nothing.",
+  "leastAuthority": "An authorized server application with the read-only access setting: it reads the list of contact ids and the contacts by id, with their membership levels, and changes nothing.",
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface"],
   "listensTo": []
 }

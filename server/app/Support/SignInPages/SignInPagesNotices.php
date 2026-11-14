@@ -12,11 +12,13 @@ use App\Support\Notifications\Wording;
 
 /**
  * The messages the sign-in pages send by themselves (docs/design.md SEC-20, SEC-32, MEM-21, SEC-59,
- * NTF-1, R42): a sign-in link, a reset link, a link for a fresh proof, and the link that confirms a new
- * sign-in address. Each goes by email only, at once, to the one address it is about, and none can be
+ * NTF-1, R42, R95): a sign-in link, a reset link, a link for a fresh proof, a link that allows one
+ * change on the security pages, the link that confirms a new sign-in address, and the link that undoes
+ * a person's own change of it, sent to the address it replaced. Each goes by email only, at once, to the one address it is about, and none can be
  * switched off, since each is asked for by the person or for them, and each is sent to an address on
  * the do-not-send list as well: using the link takes the address off the list (MSG-6, R79). To an
- * address nobody confirmed, the person's name is left out (SEC-14). The link is a secret parameter, so
+ * address nobody confirmed, the person's name is left out (SEC-14); the undo's link carries no name at
+ * all, since the address it goes to may be nobody's now. The link is a secret parameter, so
  * it is put in the message and kept in no record of it, no log line and no audit entry; the message's
  * record keeps the person's name, the organization's name and the minutes the link lives.
  */
@@ -34,11 +36,18 @@ final readonly class SignInPagesNotices
     /** The link that confirms a new sign-in address. */
     public const string SIGN_IN_ADDRESS_LINK = 'signIn.signInAddressLink';
 
+    /** The emailed link that allows one change on the security pages. */
+    public const string SECURITY_PROOF_LINK = 'signIn.securityProofLink';
+
+    /** The link that undoes a person's own change of sign-in address, sent to the address it replaced. */
+    public const string UNDO_LINK = 'signIn.signInAddressUndoLink';
+
     /** The made-up value of each parameter, plain and secret. */
     private const array SAMPLES = [
         'name' => 'Sample Person',
         'organization' => 'Organization name',
         'minutes' => '15',
+        'days' => '7',
         'link' => 'https://server.example.org/signIn/links/sample',
     ];
 
@@ -58,6 +67,11 @@ final readonly class SignInPagesNotices
                 'Hello {name}. Open this link to confirm it is you, for what you were doing at {organization}: {link} It works once, within {minutes} minutes. If you were not doing anything there, tell an admin.'),
             self::notice(self::SIGN_IN_ADDRESS_LINK, 'Confirm your new sign-in address',
                 'Hello {name}. Open this link to sign in to {organization} with this address from now on: {link} It works once, within {minutes} minutes. If you did not ask for it, you can ignore this message: nothing changes.'),
+            self::notice(self::SECURITY_PROOF_LINK, 'Confirm it is you',
+                'Hello {name}. Open this link in the browser you are signed in on, to confirm it is you for a change to how you sign in to {organization}: {link} It works once, within {minutes} minutes. If you did not ask for it, change your password and tell an admin.'),
+            self::notice(self::UNDO_LINK, 'Your sign-in address was changed',
+                'The address you sign in to {organization} with was changed from this one. If you did not change it, open this link to put this address back and sign out everywhere: {link} It works once, within {days} days.',
+                typed: []),
         ];
     }
 
@@ -67,8 +81,9 @@ final readonly class SignInPagesNotices
      * @param  string  $key  Its key.
      * @param  string  $subject  Its subject.
      * @param  string  $body  Its body.
+     * @param  array<string, string>  $typed  The parameters a person typed, with their neutral text.
      */
-    private static function notice(string $key, string $subject, string $body): NotificationEntry
+    private static function notice(string $key, string $subject, string $body, array $typed = ['name' => 'there']): NotificationEntry
     {
         return new NotificationEntry(
             key: $key,
@@ -82,7 +97,7 @@ final readonly class SignInPagesNotices
             defaults: [new Wording(Channel::Email, $subject, $body)],
             samples: self::SAMPLES,
             secretParameters: ['link'],
-            typedParameters: ['name' => 'there'],
+            typedParameters: $typed,
             askedFor: true,
         );
     }

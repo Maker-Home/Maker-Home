@@ -13,7 +13,8 @@ use App\Support\Refusal;
  * it receives calls implements this beside its capability's contract, and so has an address.
  *
  * At the door the core asks it to prove the call and stores what it said. A genuine call is answered at
- * once, with no body unless the receiver gave the answer its sender reads ({@see CallAnswer}), and
+ * once, with no body unless the receiver declares {@see WebhookReceiverAbility::AnswersWithText} and gave
+ * the short text its sender reads ({@see CallAnswer}), and
  * processed by a queued job, in the order the calls about its record arrived. A call that can
  * be proven only by asking its sender back is stored unproven and proven by the job as its first step,
  * through {@see askBack()}, by a provider that declares {@see WebhookReceiverAbility::AsksBack}. Any
@@ -27,7 +28,7 @@ interface WebhookReceiver
      * The contract's version (INT-12). It has a name of its own, since a provider that receives calls also
      * implements its capability's contract, which carries `VERSION`.
      */
-    public const string RECEIVER_VERSION = '1';
+    public const string RECEIVER_VERSION = '2';
 
     /**
      * Prove a call at the door, by its signature and a recent timestamp, and name the record it is about.

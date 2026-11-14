@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\SignInPages;
 
+use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignInPages\KnownBrowsers;
+use App\Services\SignInPages\SignIns;
 use App\Support\RateLimits\RateLimitTarget;
 use Closure;
 use Illuminate\Http\Request;
@@ -23,18 +25,30 @@ use Symfony\Component\HttpFoundation\Response;
  * counted by source only: wrong passwords for one address slow it down instead, and are never refused.
  * Over a limit the answer is the limiter's, with the time to wait, which the pages draw as a page.
  *
- * Declared on a route as `LimitSignInPage::class` alone, or with the name of the field that holds the
- * address a link goes to: `LimitSignInPage::class.':address'`.
+ * A signed-in page that emails a link to the person's own sign-in address (a fresh proof's link, a
+ * security proof's link) is counted by that address, always: the browser that asks is signed in as its
+ * person, so being known is no reason to let it send more.
+ *
+ * Declared on a route as `LimitSignInPage::class` alone, with the name of the field that holds the
+ * address a link goes to (`LimitSignInPage::class.':address'`), or with {@see OWN_ADDRESS} for the
+ * signed-in person's own sign-in address.
  */
 final readonly class LimitSignInPage
 {
+    /** The declaration's word for the signed-in person's own sign-in address. */
+    public const string OWN_ADDRESS = '@ownSignInAddress';
+
     /**
      * @param  SourceLimiter  $limiter  Counts the call against its source and its target.
      * @param  KnownBrowsers  $known  Whether the browser has signed in as the address's person before.
+     * @param  SignIns  $signIns  The browser's sign-in, for its own address.
+     * @param  SignInAddresses  $signInAddresses  The signed-in person's sign-in address.
      */
     public function __construct(
         private SourceLimiter $limiter,
         private KnownBrowsers $known,
+        private SignIns $signIns,
+        private SignInAddresses $signInAddresses,
     ) {}
 
     /**
@@ -42,18 +56,35 @@ final readonly class LimitSignInPage
      *
      * @param  Request  $request  The request, its connection read.
      * @param  Closure(Request): Response  $next  The page.
-     * @param  string  $targetField  The field holding the address a link goes to; empty for none.
+     * @param  string  $targetField  The field holding the address a link goes to, {@see OWN_ADDRESS}, or
+     *                               empty for none.
      */
     public function handle(Request $request, Closure $next, string $targetField = ''): Response
     {
-        if ($targetField !== '') {
+        if ($targetField === self::OWN_ADDRESS) {
+            $session = $this->signIns->current();
+            $address = $session === null ? null : $this->signInAddresses->of($session->person)?->value;
+            if ($address !== null) {
+                (new RateLimitTarget(self::targetOf($address)))->keepOn($request);
+            }
+        } elseif ($targetField !== '') {
             $address = $request->input($targetField);
             if (is_string($address) && trim($address) !== '' && ! $this->known->hasSignedInAs($request, $address)) {
-                (new RateLimitTarget('signInLinkAddress:'.mb_strtolower(trim($address))))->keepOn($request);
+                (new RateLimitTarget(self::targetOf($address)))->keepOn($request);
             }
         }
         $counted = $this->limiter->limit(RateLimitClass::SignIn, $request);
 
         return $counted instanceof Response ? $counted : $next($request);
+    }
+
+    /**
+     * The target links to an address are counted by.
+     *
+     * @param  string  $address  The address.
+     */
+    private static function targetOf(string $address): string
+    {
+        return 'signInLinkAddress:'.mb_strtolower(trim($address));
     }
 }

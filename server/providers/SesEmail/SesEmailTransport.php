@@ -35,10 +35,12 @@ use Symfony\Component\Mime\Email;
  *
  * Sending goes through Laravel's mailer over its SES transport, built at each call from the provider's
  * own settings ({@see AmazonClients}), to one person's address, from the address in the settings and
- * with the configuration set they name. It carries email to a person and nothing else. A repeated
- * idempotency key is answered from the provider's own store with what the first send answered, and
- * sends nothing. A recipient or a message SES refuses is `noWorkingChannel`, so the core tries the next
- * channel; anything else SES refuses, or settings that are not complete, is `unavailable`; SES that
+ * with the configuration set they name. It carries email to a person and nothing else, and finds no
+ * accounts. It keeps no answer of its own: the core records what each send answered, and never hands one
+ * message over twice (R101); SES takes no idempotency key. A parameter SES refuses is `noWorkingChannel`,
+ * so the core tries the next channel; anything else SES refuses, its rejections of a message among them,
+ * which are the account's own (an identity not verified, an account still in SES's sandbox), and
+ * settings that are not complete, are `unavailable`, so the message waits and the fault is seen; SES that
  * cannot be reached in time is a time-out fault.
  *
  * A notice is proven at the door ({@see NoticeProof}). A bounce or a complaint is proven and named by
@@ -50,11 +52,12 @@ use Symfony\Component\Mime\Email;
  */
 final readonly class SesEmailTransport implements MessageTransport, WebhookReceiver
 {
-    /** The front of each store key under which a send is kept, by its idempotency key. */
-    private const string SENT = 'sent:';
-
-    /** SES's error codes that refuse the message or its recipient, as against the account or the call. */
-    private const array REFUSES_MESSAGE = ['MessageRejected', 'BadRequestException', 'InvalidParameterValue'];
+    /**
+     * SES's error codes that refuse the message or its recipient, as against the account or the call. Its
+     * MessageRejected and BadRequestException are answered for the account's own state (an identity not
+     * verified, the sandbox), so they are not among them: the recipient's address is checked before the call.
+     */
+    private const array REFUSES_MESSAGE = ['InvalidParameterValue'];
 
     /**
      * @param  ProviderContext  $context  Its settings and its own store.
@@ -75,10 +78,15 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
 
     /**
      * Ask SES for the account the key belongs to, which proves the key and the region and changes
-     * nothing, and say whether the account sends and is out of SES's sandbox (MSG-10).
+     * nothing, and say whether the account sends and is out of SES's sandbox (MSG-10); then, once the
+     * notice settings are set, fetch the signing certificate from the address set, so a mistyped or stale
+     * address is found before a notice is refused for it.
+     *
+     * @return SelfTestOutcome|Refusal A refusal with code `addressRefused` for a certificate address that
+     *                                 may not be fetched.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestOutcome|Refusal
     {
         $settings = SesSettings::read($this->context->settings);
         $refused = $settings->sendingRefusal();
@@ -99,8 +107,17 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
             .($production ? 'The account is out of the sandbox.' : 'The account is still in the sandbox, so it sends only to verified addresses.')
             .sprintf(' It may send %d messages a day and has sent %d in the last 24 hours.', (int) ($quota['Max24HourSend'] ?? 0), (int) ($quota['SentLast24Hours'] ?? 0));
         $notices = $settings->noticeRefusal();
+        if ($notices !== null) {
+            return new SelfTestOutcome($sending, $detail.' Bounces and complaints cannot be heard yet: '.$notices);
+        }
+        $certificate = $this->proof->certificateRefusal($settings, $this->context);
+        if ($certificate?->code === RefusalCode::AddressRefused) {
+            return $certificate;
+        }
 
-        return new SelfTestOutcome($sending, $detail.($notices === null ? '' : ' Bounces and complaints cannot be heard yet: '.$notices));
+        return $certificate === null
+            ? new SelfTestOutcome($sending, $detail.' The signing certificate was fetched from the address set.')
+            : new SelfTestOutcome(false, $detail.' The signing certificate could not be had from the address set, so no bounce or complaint can be proven: '.$certificate->message);
     }
 
     /**
@@ -108,9 +125,9 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
      *
      * @param  OutgoingMessage  $message  The message.
      * @return SentMessage|Refusal A refusal with code `noWorkingChannel` for another channel, a shared
-     *                             place, an address that is not one, or a message SES refuses;
-     *                             `unavailable` for settings that are not complete or a refusal of SES's
-     *                             that is not about the message.
+     *                             place, an address that is not one, or a parameter SES refuses;
+     *                             `unavailable` for settings that are not complete or any other refusal
+     *                             of SES's.
      *
      * @throws ProviderTimedOut When SES cannot be reached in time.
      * @throws ProviderFailure When the mailer fails before SES is called.
@@ -121,10 +138,6 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
         $address = $message->to->address;
         if ($message->channel !== MessageChannel::Email || $address === null) {
             return self::noWorkingChannel('This transport carries email to one person.');
-        }
-        $kept = $this->kept($message->idempotencyKey);
-        if ($kept !== null) {
-            return $kept;
         }
         if (filter_var($address, FILTER_VALIDATE_EMAIL) === false) {
             return self::noWorkingChannel('The recipient\'s address is not an email address.');
@@ -153,10 +166,19 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
         }
         $original = $sent?->getOriginalMessage();
         $id = $original instanceof Email ? ($original->getHeaders()->get('X-SES-Message-ID')?->getBodyAsString() ?? '') : '';
-        $answer = new SentMessage($id, $this->clock->now());
-        $this->keep($message->idempotencyKey, $answer);
 
-        return $answer;
+        return new SentMessage($id, $this->clock->now());
+    }
+
+    /**
+     * It finds no accounts: email is sent to the address itself, and it does not declare that it finds one.
+     *
+     * @param  string  $emailAddress  The address.
+     */
+    #[\Override]
+    public function accountFor(string $emailAddress): string|Refusal|null
+    {
+        return null;
     }
 
     /**
@@ -168,7 +190,7 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
     #[\Override]
     public function prove(IncomingCall $call): CallProof|Refusal
     {
-        $notice = $this->proof->prove($call, SesSettings::read($this->context->settings));
+        $notice = $this->proof->prove($call, SesSettings::read($this->context->settings), $this->context);
         if (! $notice instanceof Notice) {
             return $notice;
         }
@@ -250,7 +272,7 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
             }
         }
 
-        return new ProcessedCall(sprintf('SES reported a %s about one message, for %d address(es).', strtolower($delivery->kind), count($delivery->reports)));
+        return new ProcessedCall(sprintf('SES reported %s about one message, for %d address(es).', $delivery->kind === DeliveryNotice::OTHER_KIND ? $delivery->kind : 'a '.$delivery->kind, count($delivery->reports)));
     }
 
     /**
@@ -264,33 +286,6 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
         $key = $delivery->messageId ?? (is_string($notice['MessageId']) ? $notice['MessageId'] : '');
 
         return mb_substr($key, 0, CallProof::RECORD_KEY_MAX_LENGTH);
-    }
-
-    /**
-     * What the first send under an idempotency key answered; null when there was none.
-     *
-     * @param  string  $idempotencyKey  The key.
-     */
-    private function kept(string $idempotencyKey): ?SentMessage
-    {
-        $kept = $this->context->store->get(self::SENT.$idempotencyKey);
-        if (! is_array($kept) || ! is_string($kept['id'] ?? null) || ! is_string($kept['at'] ?? null)) {
-            return null;
-        }
-
-        return new SentMessage($kept['id'], new \DateTimeImmutable($kept['at']));
-    }
-
-    /**
-     * Keep what a send answered, under its idempotency key, in the caller's transaction, as every write to
-     * the store is made.
-     *
-     * @param  string  $idempotencyKey  The key.
-     * @param  SentMessage  $sent  The answer.
-     */
-    private function keep(string $idempotencyKey, SentMessage $sent): void
-    {
-        $this->context->store->put(self::SENT.$idempotencyKey, ['id' => $sent->providerMessageId, 'at' => $sent->sentAt->format(\DateTimeInterface::RFC3339_EXTENDED)]);
     }
 
     /**

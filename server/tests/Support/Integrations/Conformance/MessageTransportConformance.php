@@ -16,8 +16,10 @@ use PHPUnit\Framework\TestCase;
 /**
  * The conformance suite of the `messageTransport` contract (docs/design.md INT-5): a transport's own test
  * extends it, and the transport is accepted when it passes. It carries a message on each channel it
- * declares, to a person and, where it declares it, to a shared place; it carries a repeated idempotency
- * key once; and its own test answers without throwing.
+ * declares, to a person and, where it declares it, to a shared place; it keeps no answer of its own,
+ * since the core records each one and hands a message over once (R101); where it declares that it finds
+ * accounts it finds one by its email address and answers null for an address no account has; and its own
+ * test answers without throwing.
  */
 abstract class MessageTransportConformance extends TestCase
 {
@@ -45,6 +47,15 @@ abstract class MessageTransportConformance extends TestCase
      */
     abstract protected function sharedPlace(): string;
 
+    /**
+     * The email address of an account the transport finds, where it declares that it finds accounts; null
+     * for one that does not.
+     */
+    protected function accountEmail(): ?string
+    {
+        return null;
+    }
+
     public function test_its_own_test_says_what_it_found_or_why_it_could_not_test(): void
     {
         $outcome = $this->transport()->selfTest();
@@ -69,18 +80,23 @@ abstract class MessageTransportConformance extends TestCase
         $this->assertGreaterThan(0, $carried, 'A transport carries at least one channel.');
     }
 
-    public function test_a_repeated_idempotency_key_is_carried_once_and_answered_as_the_first(): void
+    public function test_a_transport_that_finds_accounts_finds_one_by_its_email_address_and_none_for_another(): void
     {
+        $email = $this->accountEmail();
+        if (! in_array(MessageTransportAbility::FindsAccountByEmail, $this->abilities(), true)) {
+            $this->assertNull($email, 'Only a transport that declares it finds accounts names one.');
+
+            return;
+        }
+        $this->assertNotNull($email, 'A transport that declares it finds accounts names the address of one.');
         $transport = $this->transport();
-        $channel = $this->firstChannel();
-        $message = $this->message($channel, MessageRecipient::person($this->addressOn($channel)), 'conformance-repeat');
 
-        $first = $transport->send($message);
-        $second = $transport->send($message);
+        $found = $transport->accountFor($email);
+        $none = $transport->accountFor('nobody-'.bin2hex(random_bytes(4)).'@example.org');
 
-        $this->assertInstanceOf(SentMessage::class, $first);
-        $this->assertInstanceOf(SentMessage::class, $second);
-        $this->assertSame($first->providerMessageId, $second->providerMessageId);
+        $this->assertIsString($found);
+        $this->assertNotSame('', trim($found));
+        $this->assertNull($none);
     }
 
     public function test_a_shared_place_is_carried_to_when_it_declares_it(): void

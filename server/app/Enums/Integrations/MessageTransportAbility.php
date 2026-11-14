@@ -26,4 +26,7 @@ enum MessageTransportAbility: string implements ProviderAbility
 
     /** It reports bounces and complaints back, through the incoming calls it receives. */
     case ReportsDeliveries = 'reportsDeliveries';
+
+    /** It finds a person's account on its channel by their email address. */
+    case FindsAccountByEmail = 'findsAccountByEmail';
 }

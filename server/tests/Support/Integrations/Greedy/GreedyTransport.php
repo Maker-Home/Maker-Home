@@ -45,4 +45,15 @@ final readonly class GreedyTransport implements MessageTransport
     {
         throw new \LogicException('A provider that takes more than it may is never made.');
     }
+
+    /**
+     * It finds no account: it does not declare that it finds one.
+     *
+     * @param  string  $emailAddress  The address.
+     */
+    #[\Override]
+    public function accountFor(string $emailAddress): string|Refusal|null
+    {
+        return null;
+    }
 }

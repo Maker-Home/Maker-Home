@@ -8,6 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
 use App\Services\Audit\CommandLineActors;
+use App\Services\SignInPages\SignInLinks;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Console\Attributes\Description;
@@ -17,8 +18,8 @@ use Illuminate\Console\Command;
 /**
  * Signs everyone out (docs/design.md SEC-29, D160, D177, API-18): the one-step response after a breach,
  * run on the server, and reachable from nowhere else. It ends every sign-in session and every personal
- * token, and with them every token, renewal value and code issued under them. It ends no integration
- * key: keys are revoked one by one.
+ * token, and with them every token, renewal value and code issued under them, and uses up every link
+ * of the sign-in pages not yet used (R94). It ends no integration key: keys are revoked one by one.
  *
  * The writes name the person they are made for with `--for`, as every write from the command line does,
  * and the trail records each as the command line's, for that person. On a terminal it asks first.
@@ -37,8 +38,9 @@ final class SignEveryoneOutCommand extends Command
      * @param  PersonRecords  $people  Finds the person `--for` names.
      * @param  ActorContext  $actors  Sets the command line as acting.
      * @param  CommandLineActors  $commandLine  Makes that actor.
+     * @param  SignInLinks  $links  Uses up every unused link.
      */
-    public function handle(SignInSessions $sessions, PersonRecords $people, ActorContext $actors, CommandLineActors $commandLine): int
+    public function handle(SignInSessions $sessions, PersonRecords $people, ActorContext $actors, CommandLineActors $commandLine, SignInLinks $links): int
     {
         $forOption = $this->option('for');
         $for = is_string($forOption) && $forOption !== '' ? PublicId::fromText($forOption) : null;
@@ -57,8 +59,8 @@ final class SignEveryoneOutCommand extends Command
 
             return self::FAILURE;
         }
-        $ended = $actors->actingAs($commandLine->forPerson($for), static fn (): int => $sessions->endEveryone());
-        $this->info("Everyone is signed out: {$ended} sign-in sessions and personal tokens ended. No integration key was changed.");
+        [$ended, $usedUp] = $actors->actingAs($commandLine->forPerson($for), static fn (): array => [$sessions->endEveryone(), $links->useUpEveryones()]);
+        $this->info("Everyone is signed out: {$ended} sign-in sessions and personal tokens ended, and {$usedUp} unused links stopped working. No integration key was changed.");
 
         return self::SUCCESS;
     }

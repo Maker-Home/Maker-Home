@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  * policy through the redirects that follow it, and a sign-in or a fresh proof ends by sending the
  * browser back to its client. No page may be framed. A page opened from a link sends no referrer, so a
  * link's secret never leaves in one, and nothing is stored along the way (the API layer's `no-store`
- * is on every answer already).
+ * is on every answer already). A browser is told to reach the server only over HTTPS for a year.
  */
 final readonly class PageHeaders
 {
@@ -30,6 +30,9 @@ final readonly class PageHeaders
 
     /** The policy, but for where a form may post. */
     public const string POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'";
+
+    /** HTTPS only, for a year, on this host. */
+    public const string TRANSPORT_SECURITY = 'max-age=31536000';
 
     /**
      * @param  ClientOrigins  $clients  The origins a form may end at.
@@ -49,6 +52,7 @@ final readonly class PageHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('X-Frame-Options', 'DENY');
+        $response->headers->set('Strict-Transport-Security', self::TRANSPORT_SECURITY);
 
         return $response;
     }

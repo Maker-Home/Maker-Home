@@ -4,25 +4,30 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SecondFactorStep;
+use App\Enums\SignInPages\PasswordCheck;
+use App\Enums\SignInPages\SecurityChange;
 use App\Http\Requests\SignInPages\ChangePasswordRequest;
 use App\Http\Requests\SignInPages\ChangeSignInAddressRequest;
+use App\Http\Requests\SignInPages\SecurityLinkRequest;
 use App\Http\Requests\SignInPages\SecurityRequest;
-use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\ClientService;
+use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\PasswordChanges;
 use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\SecurityProofs;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignIns;
-use App\Services\SignInPages\WrongPasswords;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
@@ -31,9 +36,12 @@ use Illuminate\Routing\Redirector;
  * signed-in person changes their own password and their own sign-in address, and nowhere else. A browser
  * that is not signed in is sent to sign in first, and comes back.
  *
- * Each change asks for the password in use, which is the fresh proof it needs; a person who has a
- * second factor is also sent to the step after the first factor, and nothing changes until they have
- * given it there for the change. The person's second factors are set up and removed on a page of their
+ * Each change asks for a fresh proof, each time: the password in use, sent with the form, or, for a
+ * person who has no second factor, whether or not they have a password, an emailed link pressed in this
+ * browser for that one change (SEC-59, R91). A person who has a second factor is also sent to the step
+ * after the first factor, and nothing changes until they have given it there for the change. A right
+ * password shorter than the account now asks proves nothing: the page says so and offers the reset
+ * link. The person's second factors are set up and removed on a page of their
  * own, which this page links to. A new password
  * ends every other browser's sign-in session of the person and keeps this one. A new sign-in address is
  * asked to confirm first, by a link sent to it, and replaces the old only once it is opened there,
@@ -51,18 +59,23 @@ final readonly class SecurityPage extends SignInPageController
     /** What a wrong password in use is told. */
     private const string WRONG = 'That is not your password.';
 
+    /** What a change sent with no password and no link pressed is told. */
+    private const string NO_PROOF = 'Type your password, or get a link by email to confirm it is you.';
+
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  ConnectionInterface  $database  The transaction a request for a new address is kept in.
      * @param  SignIns  $signIns  The browser's sign-in.
-     * @param  Passwords  $passwords  Checks and judges passwords.
-     * @param  WrongPasswords  $wrongPasswords  Slows down guessing.
+     * @param  Passwords  $passwords  Judges new passwords.
+     * @param  SecurityProofs  $proofs  Whether the browser has proven for a change.
      * @param  PasswordChanges  $changes  Sets a new password.
      * @param  SignInAddresses  $signInAddresses  The person's sign-in address.
      * @param  SignInAddressRequests  $addressRequests  Asks a new address to confirm.
      * @param  SecondFactorStep  $secondFactor  The step for a person who has a second factor.
      * @param  ClientService  $clients  The client that sent the person here.
+     * @param  LinkMessages  $messages  Sends a security proof's link.
+     * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
      */
     public function __construct(
         Factory $views,
@@ -70,12 +83,14 @@ final readonly class SecurityPage extends SignInPageController
         private ConnectionInterface $database,
         private SignIns $signIns,
         private Passwords $passwords,
-        private WrongPasswords $wrongPasswords,
+        private SecurityProofs $proofs,
         private PasswordChanges $changes,
         private SignInAddresses $signInAddresses,
         private SignInAddressRequests $addressRequests,
         private SecondFactorStep $secondFactor,
         private ClientService $clients,
+        private LinkMessages $messages,
+        private SecondFactorStates $secondFactors,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -109,6 +124,9 @@ final readonly class SecurityPage extends SignInPageController
             'suggestedLength' => $this->passwords->suggestedLength($person),
             'back' => $this->backOf($form->session()),
             'secondFactorPage' => SecondFactorPagesAddresses::FACTORS,
+            'offersLink' => ! $this->secondFactors->isSetUp($person),
+            'passwordProven' => $this->proofs->linkWaits($form, $session, SecurityChange::Password),
+            'addressProven' => $this->proofs->linkWaits($form, $session, SecurityChange::SignInAddress),
         ]);
     }
 
@@ -124,7 +142,7 @@ final readonly class SecurityPage extends SignInPageController
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
         $person = $session->person;
-        $refused = $this->proofRefusal($session, $person, $form->currentPassword(), 'currentPassword');
+        $refused = $this->proofRefusal($form, $session, SecurityChange::Password, $form->currentPassword(), 'currentPassword');
         if ($refused !== null) {
             return $refused;
         }
@@ -151,7 +169,7 @@ final readonly class SecurityPage extends SignInPageController
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
         $person = $session->person;
-        $refused = $this->proofRefusal($session, $person, $form->currentPassword(), 'addressPassword');
+        $refused = $this->proofRefusal($form, $session, SecurityChange::SignInAddress, $form->currentPassword(), 'addressPassword');
         if ($refused !== null) {
             return $refused;
         }
@@ -165,24 +183,47 @@ final readonly class SecurityPage extends SignInPageController
     }
 
     /**
-     * Whether a change may go on: the person typed their password in use, and has no second factor or
-     * has just given it for this change. The password is checked first, so a mistyped one does not use up
-     * the second factor given for the change.
+     * Email a link that allows one change, to a person who has no second factor.
      *
+     * @param  SecurityLinkRequest  $form  The change the link is for.
+     */
+    public function link(SecurityLinkRequest $form): RedirectResponse
+    {
+        $session = $this->signIns->current();
+        if ($session === null) {
+            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+        }
+        $change = $form->change();
+        $back = $change === SecurityChange::SecondFactor ? SecondFactorPagesAddresses::FACTORS : SignInPagesAddresses::SECURITY;
+        if ($this->secondFactors->isSetUp($session->person)) {
+            return $this->backTo($back, ['change' => 'You confirm it is you with your second factor.']);
+        }
+        $this->messages->sendSecurityProof($session->person, $session, $change);
+        $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it in this browser to go on.');
+
+        return $this->onTo($back);
+    }
+
+    /**
+     * Whether a change may go on: the browser has proven for it, by the password in use or an emailed
+     * link, and the person has no second factor or has just given it for this change. The proof is
+     * checked first, so a mistyped password does not use up the second factor given for the change.
+     *
+     * @param  Request  $request  The form's request.
      * @param  SignInSession  $session  The browser's sign-in session.
-     * @param  Person  $person  Its person.
-     * @param  string  $password  The password in use, as typed.
+     * @param  SecurityChange  $change  The change.
+     * @param  string  $password  The password in use, as typed; empty when the form sent none.
      * @param  string  $field  The form's field for it.
      * @return ?RedirectResponse Where to send the browser instead; null to go on.
      */
-    private function proofRefusal(SignInSession $session, Person $person, #[\SensitiveParameter] string $password, string $field): ?RedirectResponse
+    private function proofRefusal(Request $request, SignInSession $session, SecurityChange $change, #[\SensitiveParameter] string $password, string $field): ?RedirectResponse
     {
-        $counted = $this->signInAddresses->of($person)->value ?? $person->public_id;
-        $this->wrongPasswords->slowDown($counted);
-        if (! $this->passwords->matches($person, $password)) {
-            $this->wrongPasswords->count($counted);
-
-            return $this->backTo(SignInPagesAddresses::SECURITY, [$field => self::WRONG]);
+        $checked = $this->proofs->check($request, $session, $change, $password);
+        if ($checked === PasswordCheck::TooShort) {
+            return $this->tooShort(SignInPagesAddresses::SECURITY, $field);
+        }
+        if ($checked === PasswordCheck::Wrong) {
+            return $this->backTo(SignInPagesAddresses::SECURITY, [$field => $password === '' ? self::NO_PROOF : self::WRONG]);
         }
         $step = $this->secondFactor->forChange($session);
 

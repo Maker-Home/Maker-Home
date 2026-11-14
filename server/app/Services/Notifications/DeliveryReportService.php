@@ -22,8 +22,10 @@ use Psr\Log\LoggerInterface;
  * The message the report names is marked bounced or complained, and `message.bounced` or
  * `message.complained` is announced about it. A complaint, and a bounce the transport says is for good,
  * put the address on the do-not-send list, which every later send obeys, so the next channel is tried;
- * a passing bounce marks the message and lists nothing. A report of a message unknown here still lists
- * the address it names. Taking the same report again changes nothing and announces nothing.
+ * a passing bounce marks the message and lists nothing. The address listed is the one on the message's
+ * record, which it was sent to and the person has on file, whatever address the report names (R104); a
+ * report of a message unknown here lists the address the report names. Taking the same report again
+ * changes nothing and announces nothing.
  */
 final readonly class DeliveryReportService implements DeliveryReports
 {
@@ -66,7 +68,7 @@ final readonly class DeliveryReportService implements DeliveryReports
                 ]);
             }
             if ($complained || $report->permanent) {
-                $listed = $this->doNotSend->add($report->address, $complained ? NotWorkingReason::Complained : NotWorkingReason::Bounced, $message);
+                $listed = $this->doNotSend->add($message->address ?? $report->address, $complained ? NotWorkingReason::Complained : NotWorkingReason::Bounced, $message);
                 if ($listed) {
                     $this->log->info('Address put on the do-not-send list', ['messageId' => $message?->public_id, 'kind' => $report->kind->value]);
                 }

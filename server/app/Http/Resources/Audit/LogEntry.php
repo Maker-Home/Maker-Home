@@ -16,6 +16,7 @@ use Carbon\CarbonImmutable;
 final readonly class LogEntry
 {
     /**
+     * @param  PublicId  $id  The line's id.
      * @param  \DateTimeInterface  $at  When it was logged.
      * @param  LogLevel  $level  Its level.
      * @param  string  $message  The message.
@@ -23,6 +24,7 @@ final readonly class LogEntry
      * @param  array<string, mixed>  $context  The named context fields of the line.
      */
     public function __construct(
+        public PublicId $id,
         public \DateTimeInterface $at,
         public LogLevel $level,
         public string $message,
@@ -33,12 +35,17 @@ final readonly class LogEntry
     /**
      * The answer for a stored line.
      *
-     * @param  object{at: string, level: string, message: string, request_id: ?string, person_id: ?string, context: string}  $row  The line's row.
+     * @param  object{public_id: string, at: string, level: string, message: string, request_id: ?string, person_id: ?string, context: string}  $row  The line's row.
      *
      * @throws \JsonException When its context is not JSON, which only a broken row can be.
+     * @throws \LogicException When its id is not an id, which only a broken row can be.
      */
     public static function of(object $row): self
     {
+        $id = PublicId::fromText($row->public_id);
+        if ($id instanceof Refusal) {
+            throw new \LogicException('A line of the stored log has an id.');
+        }
         $requestId = $row->request_id === null ? null : PublicId::fromText($row->request_id);
         $decoded = json_decode($row->context, true, 64, JSON_THROW_ON_ERROR);
         $context = [];
@@ -47,6 +54,7 @@ final readonly class LogEntry
         }
 
         return new self(
+            $id,
             CarbonImmutable::parse($row->at)->utc(),
             LogLevel::from($row->level),
             $row->message,

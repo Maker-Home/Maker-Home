@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SecondFactor;
 
 use App\Contracts\HookAnnouncer;
+use App\Contracts\NamedLock;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
@@ -12,12 +13,14 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SecondFactor\SecondFactorKind;
+use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
 use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\Passkey;
 use App\Models\SecondFactor\PasskeyOwner;
 use App\Models\SecondFactor\RecoveryCode;
+use App\Models\SignIn\SignInSession;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -32,7 +35,6 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\ConnectionInterface;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
 use Laravel\Passkeys\Actions\DeletePasskey;
-use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Actions\StorePasskey;
 use Laravel\Passkeys\Exceptions\InvalidPasskeyException;
 use Laravel\Passkeys\Support\WebAuthn;
@@ -60,7 +62,13 @@ use Webauthn\PublicKeyCredentialCreationOptions;
  *
  * Each change runs in one transaction, joined to the caller's when one is open, needs somebody known to be
  * acting, and announces `secondFactor.setUp`, `secondFactor.removed` or `secondFactor.reset` inside it,
- * naming the person and, for one factor, its kind. Nothing logs or announces a secret or a code.
+ * naming the person and, for one factor, its kind. Every change takes the person's own named lock first,
+ * released with its transaction, so two changes of one person's factors never read each other half done:
+ * two removals at once never leave recovery codes with no factor, and a removal never takes the codes a
+ * set-up beside it has just shown. Nothing logs or announces a secret or a code.
+ *
+ * A code typed to set up an app is counted and claimed as an answer to a check is ({@see WrongAnswers}),
+ * before any transaction opens, so its set-up refuses to begin inside one.
  */
 final readonly class SecondFactorService implements SecondFactorStates
 {
@@ -82,6 +90,9 @@ final readonly class SecondFactorService implements SecondFactorStates
     /** What a code's use is kept under in the cache, before the hash of the secret and the code. */
     private const string CODE_USED = 'secondFactor.codeUsed.';
 
+    /** How long a change waits for another change of the same person's factors, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
     /**
      * How long a code's use is kept, in seconds: longer than any code is accepted, which is its own time
      * step and the one either side of it.
@@ -93,7 +104,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  Keyring  $keyring  Encrypts and decrypts the apps' secrets.
      * @param  RandomSource  $random  Each secret and recovery code.
      * @param  TwoFactorAuthenticationProvider  $codes  Fortify's checker of an app's codes.
-     * @param  GenerateRegistrationOptions  $registrationOptions  The library's options for a new passkey.
+     * @param  SecondFactorRegistrationOptions  $registrationOptions  The options for a new passkey.
      * @param  StorePasskey  $storePasskey  The library's check and store of a new passkey.
      * @param  DeletePasskey  $deletePasskey  The library's removal of a passkey.
      * @param  PasskeyCeremonies  $ceremonies  The registrations this server began.
@@ -104,13 +115,14 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
      * @param  Repository  $cache  The cache every server process shares, which keeps each code used.
+     * @param  NamedLock  $locks  The person's lock for a change.
      */
     public function __construct(
         private ConnectionInterface $database,
         private Keyring $keyring,
         private RandomSource $random,
         private TwoFactorAuthenticationProvider $codes,
-        private GenerateRegistrationOptions $registrationOptions,
+        private SecondFactorRegistrationOptions $registrationOptions,
         private StorePasskey $storePasskey,
         private DeletePasskey $deletePasskey,
         private PasskeyCeremonies $ceremonies,
@@ -121,6 +133,7 @@ final readonly class SecondFactorService implements SecondFactorStates
         private ClockInterface $clock,
         private LoggerInterface $log,
         private Repository $cache,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -216,12 +229,16 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  string  $name  What they call it.
      * @param  string  $secret  The secret {@see NewAuthenticator()} made.
      * @param  string  $code  The code the app shows now.
+     * @param  ?SignInSession  $provenIn  The browser's sign-in session it is set up in, where the code is
+     *                                    recorded as proven in the same transaction; none from a fixture.
      * @return FactorSetUp|Refusal A refusal with code `malformed` naming `name` for an empty or too long
      *                             name, `secret` for one this server would not have made, or `code` for
-     *                             a wrong code or one used already; `overLimit` once too many wrong codes
-     *                             came for the person this minute.
+     *                             a wrong code or one used already; `overLimit`, with the time left,
+     *                             while a wait runs after too many wrong answers.
+     *
+     * @throws \LogicException When a transaction is open.
      */
-    public function setUpAuthenticator(Person $person, string $name, #[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $code): FactorSetUp|Refusal
+    public function setUpAuthenticator(Person $person, string $name, #[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $code, ?SignInSession $provenIn = null): FactorSetUp|Refusal
     {
         $name = trim($name);
         if ($name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH) {
@@ -230,24 +247,27 @@ final readonly class SecondFactorService implements SecondFactorStates
         if (preg_match('/^[A-Z2-7]{32}$/', $secret) !== 1) {
             return StandardRefusals::malformed(['secret' => 'The secret this server made for the app.']);
         }
-        $overLimit = $this->wrong->overLimit($person);
-        if ($overLimit instanceof Refusal) {
-            return $overLimit;
+        $guess = $this->wrong->guess($person, $provenIn);
+        if ($guess instanceof Refusal) {
+            return $guess;
         }
         $code = (string) preg_replace('/\s+/', '', $code);
         if (preg_match('/^[0-9]{6}$/', $code) !== 1 || ! $this->accepts($secret, $code)) {
-            $this->wrong->count($person);
-
             return self::wrongAnswer('code', 'That code is not right. Type the code your app shows now.');
         }
+        $this->wrong->right($guess);
 
-        return $this->database->transaction(function () use ($person, $name, $secret): FactorSetUp {
+        return $this->database->transaction(function () use ($person, $name, $secret, $provenIn): FactorSetUp {
+            $this->lock($person->id);
             $authenticator = new Authenticator([
                 'person_id' => $person->id,
                 'name' => $name,
                 'encrypted_secret' => $this->keyring->encrypt(SecondFactorKeys::authenticatorSecrets(), $secret),
             ]);
             $authenticator->save();
+            if ($provenIn !== null) {
+                $this->sessions->prove($provenIn, SignInFactor::AuthenticatorCode);
+            }
 
             return $this->setUp($person, SecondFactorKind::AuthenticatorCode, $authenticator->publicId());
         });
@@ -261,7 +281,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public function beginPasskey(Person $person): PasskeyCeremony
     {
-        return $this->ceremonies->begin(($this->registrationOptions)($this->ownerOf($person)));
+        return $this->ceremonies->begin(($this->registrationOptions)($this->ownerOf($person)), $person);
     }
 
     /**
@@ -271,27 +291,35 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  string  $name  What they call it.
      * @param  string  $ceremony  What the server kept of the options.
      * @param  string  $answer  The browser's public-key credential, as JSON.
+     * @param  ?SignInSession  $provenIn  The browser's sign-in session it is registered in, where the key is
+     *                                    recorded as proven in the same transaction; none from a fixture.
      * @return FactorSetUp|Refusal A refusal with code `malformed` naming `name` for an empty or too long
      *                             name, or `passkey` for options this server did not give, used already or
-     *                             past their time, an answer that does not verify, or a credential
-     *                             registered already.
+     *                             past their time or begun for another person, an answer that does
+     *                             not verify, or a credential registered already.
+     *
+     * @throws \LogicException When a transaction is open, since the options' use is claimed before it.
      */
-    public function registerPasskey(Person $person, string $name, string $ceremony, string $answer): FactorSetUp|Refusal
+    public function registerPasskey(Person $person, string $name, string $ceremony, string $answer, ?SignInSession $provenIn = null): FactorSetUp|Refusal
     {
         $name = trim($name);
         if ($name === '' || mb_strlen($name) > self::NAME_MAX_LENGTH) {
             return StandardRefusals::malformed(['name' => 'A name of 1 to '.self::NAME_MAX_LENGTH.' characters.']);
         }
-        $options = $this->ceremonies->take($ceremony, PublicKeyCredentialCreationOptions::class);
+        $options = $this->ceremonies->take($ceremony, PublicKeyCredentialCreationOptions::class, $person);
         $credential = $options === null ? null : self::credentialOf($answer);
         if ($options === null || $credential === null) {
             return self::wrongAnswer('passkey', 'That did not work. Try registering the passkey again.');
         }
         try {
-            return $this->database->transaction(function () use ($person, $name, $credential, $options): FactorSetUp {
+            return $this->database->transaction(function () use ($person, $name, $credential, $options, $provenIn): FactorSetUp {
+                $this->lock($person->id);
                 $passkey = ($this->storePasskey)($this->ownerOf($person), $name, $credential, $options);
                 if (! $passkey instanceof Passkey) {
                     throw new \LogicException('The passkeys library stores a passkey as this part\'s own model.');
+                }
+                if ($provenIn !== null) {
+                    $this->sessions->prove($provenIn, SignInFactor::PasskeyOrSecurityKey);
                 }
 
                 return $this->setUp($person, SecondFactorKind::PasskeyOrSecurityKey, $passkey->publicId());
@@ -309,6 +337,7 @@ final readonly class SecondFactorService implements SecondFactorStates
     public function removeAuthenticator(Authenticator $authenticator): void
     {
         $this->database->transaction(function () use ($authenticator): void {
+            $this->lock($authenticator->person_id);
             $authenticator->delete();
             $this->removed($authenticator->person_id, SecondFactorKind::AuthenticatorCode);
         });
@@ -322,6 +351,7 @@ final readonly class SecondFactorService implements SecondFactorStates
     public function removePasskey(Passkey $passkey): void
     {
         $this->database->transaction(function () use ($passkey): void {
+            $this->lock($passkey->person_id);
             $person = $this->personOf($passkey->person_id);
             ($this->deletePasskey)($this->ownerOf($person), $passkey);
             $this->removed($passkey->person_id, SecondFactorKind::PasskeyOrSecurityKey);
@@ -338,11 +368,14 @@ final readonly class SecondFactorService implements SecondFactorStates
      */
     public function newRecoveryCodes(Person $person): array
     {
-        if (! $this->isSetUp($person)) {
-            throw new \LogicException('Recovery codes are given only to a person with a second factor.');
-        }
+        return $this->database->transaction(function () use ($person): array {
+            $this->lock($person->id);
+            if (! $this->isSetUp($person)) {
+                throw new \LogicException('Recovery codes are given only to a person with a second factor.');
+            }
 
-        return $this->database->transaction(fn (): array => $this->replaceRecoveryCodes($person));
+            return $this->replaceRecoveryCodes($person);
+        });
     }
 
     /**
@@ -351,7 +384,9 @@ final readonly class SecondFactorService implements SecondFactorStates
      *
      * @param  Person  $person  The person whose factor is reset.
      * @param  Person  $by  The person resetting it.
-     * @return true|Refusal A refusal with code `ownSecondFactor` when the two are one person.
+     * @return true|Refusal A refusal with code `ownSecondFactor` when the two are one person, or
+     *                      `noSecondFactor` when the person has none set up, before anything is ended or
+     *                      announced.
      */
     public function reset(Person $person, Person $by): true|Refusal
     {
@@ -362,22 +397,63 @@ final readonly class SecondFactorService implements SecondFactorStates
                 'A person does not reset their own second factor (SEC-61).',
             );
         }
+        if (! $this->isSetUp($person)) {
+            return new Refusal(
+                RefusalCode::NoSecondFactor,
+                'This person has no second factor set up, so there is nothing to reset.',
+                'The person has no authenticator app, passkey or security key (SEC-61).',
+            );
+        }
 
         return $this->database->transaction(function () use ($person): true {
-            foreach (Authenticator::query()->where('person_id', $person->id)->orderBy('id')->lockForUpdate()->get() as $authenticator) {
-                $authenticator->delete();
-            }
-            $owner = $this->ownerOf($person);
-            foreach (Passkey::query()->where('person_id', $person->id)->orderBy('id')->lockForUpdate()->get() as $passkey) {
-                ($this->deletePasskey)($owner, $passkey);
-            }
-            $this->removeRecoveryCodes($person->id);
-            $ended = $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::SecondFactorReset);
-            $this->hooks->announce(HookName::SecondFactorReset, ['personId' => $person->public_id]);
-            $this->log->info('Second factor reset', ['personId' => $person->public_id, 'sessionsEnded' => $ended]);
+            $this->removeEverything($person);
 
             return true;
         });
+    }
+
+    /**
+     * Reset a person's second factor from the server's command line, as `mh admin add` restores a system
+     * admin who lost theirs (SEC-61, OPS-31): the same removals, session ends and hook as {@see reset()},
+     * written as the command line for the person it names, in one transaction joined to the caller's.
+     * A person with no second factor has nothing reset.
+     *
+     * @param  Person  $person  The person.
+     * @return bool Whether anything was reset.
+     */
+    public function resetFromCommandLine(Person $person): bool
+    {
+        if (! $this->isSetUp($person)) {
+            return false;
+        }
+
+        return $this->database->transaction(function () use ($person): bool {
+            $this->removeEverything($person);
+
+            return true;
+        });
+    }
+
+    /**
+     * Remove every factor and recovery code of a person, end every browser's session of theirs and
+     * announce the reset, inside the caller's transaction, holding the person's lock.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function removeEverything(Person $person): void
+    {
+        $this->lock($person->id);
+        foreach (Authenticator::query()->where('person_id', $person->id)->orderBy('id')->lockForUpdate()->get() as $authenticator) {
+            $authenticator->delete();
+        }
+        $owner = $this->ownerOf($person);
+        foreach (Passkey::query()->where('person_id', $person->id)->orderBy('id')->lockForUpdate()->get() as $passkey) {
+            ($this->deletePasskey)($owner, $passkey);
+        }
+        $this->removeRecoveryCodes($person->id);
+        $ended = $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::SecondFactorReset);
+        $this->hooks->announce(HookName::SecondFactorReset, ['personId' => $person->public_id]);
+        $this->log->info('Second factor reset', ['personId' => $person->public_id, 'sessionsEnded' => $ended]);
     }
 
     /**
@@ -399,7 +475,8 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Use up one of the person's recovery codes, if it is one of theirs and unused.
+     * Use up one of the person's recovery codes, if it is one of theirs and unused and they still have a
+     * second factor set up: recovery codes left behind with no factor recover nothing.
      *
      * @param  Person  $person  The person.
      * @param  string  $code  The code as typed.
@@ -409,6 +486,9 @@ final readonly class SecondFactorService implements SecondFactorStates
         $fingerprint = self::fingerprint($code);
 
         return $this->database->transaction(function () use ($person, $fingerprint): bool {
+            if (! $this->isSetUp($person)) {
+                return false;
+            }
             $stored = RecoveryCode::query()->where('person_id', $person->id)->where('fingerprint', $fingerprint)->whereNull('used_at')->lockForUpdate()->first();
             if ($stored === null) {
                 return false;
@@ -472,10 +552,10 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Whether an app's code is right and has not been accepted before, and if so, use it up. Fortify's
-     * checker refuses a code it accepted, but it notes the time step of the moment it checked, not the
-     * step the code was made for, so a code made for the next step would pass it twice; each code
-     * accepted is therefore also claimed here, once, in the cache every server process shares.
+     * Whether an app's code is right and has not been accepted before, and if so, use it up: the code is
+     * claimed for its app's secret, once, in the cache every server process shares, which is the one
+     * guard against a code used twice. The claim is never made inside a transaction, whose rollback would
+     * take it along.
      *
      * @param  string  $secret  The app's secret.
      * @param  string  $code  Six digits.
@@ -484,6 +564,45 @@ final readonly class SecondFactorService implements SecondFactorStates
     {
         return $this->codes->verify($secret, $code)
             && $this->cache->add(self::CODE_USED.hash('sha256', $secret.'|'.$code), true, self::CODE_USED_SECONDS);
+    }
+
+    /**
+     * Take the locks of both people of a merge, the lower row key first, inside the merge's transaction.
+     *
+     * @param  Person  $kept  The person kept.
+     * @param  Person  $merged  The person merged.
+     */
+    public function lockForMerge(Person $kept, Person $merged): void
+    {
+        foreach ([min($kept->id, $merged->id), max($kept->id, $merged->id)] as $personKey) {
+            $this->lock($personKey);
+        }
+    }
+
+    /**
+     * Remove one of a person's passkeys through the library's action, inside the caller's transaction,
+     * with no hook: a merge removes the passkeys of the sign-in it does not keep.
+     *
+     * @param  Person  $person  The person.
+     * @param  Passkey  $passkey  One of theirs.
+     */
+    public function deletePasskeyOf(Person $person, Passkey $passkey): void
+    {
+        ($this->deletePasskey)($this->ownerOf($person), $passkey);
+    }
+
+    /**
+     * Take the person's lock for a change of their factors, until the transaction ends.
+     *
+     * @param  int  $personKey  The person's row key.
+     *
+     * @throws \RuntimeException When another change of theirs holds it for longer than the wait.
+     */
+    private function lock(int $personKey): void
+    {
+        if (! $this->locks->takeForTransaction('secondFactor.person.'.$personKey, self::LOCK_WAIT_SECONDS)) {
+            throw new \RuntimeException('Another change of this person\'s second factors is still being made.');
+        }
     }
 
     /**

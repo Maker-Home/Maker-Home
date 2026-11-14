@@ -7,6 +7,7 @@ namespace Tests\Feature\SignInPages;
 use App\Enums\EnvironmentName;
 use App\Http\Controllers\SignIn\SignInPage;
 use App\Models\People\Person;
+use App\Services\SignInPages\PasswordProofs;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
@@ -66,6 +67,24 @@ final class SampleAdminSignInTest extends SignInPagesTestCase
 
         $this->assertPageAsForAnybody();
         $this->assertOrdinaryRefusal($admin, SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
+    }
+
+    public function test_anywhere_but_a_developers_machine_the_sample_password_is_too_short_to_sign_in_even_at_the_full_address(): void
+    {
+        $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
+        foreach ([EnvironmentName::Production, null] as $name) {
+            if ($name !== null) {
+                $this->inEnvironment($name);
+            }
+            $this->cookie = null;
+            $before = count($this->openSessionsOf($admin));
+
+            $refused = $this->signInWithPassword(SampleAdmin::ADDRESS, SampleAdmin::PASSWORD);
+
+            $this->assertSame('/signIn', $this->pathOf($refused));
+            $this->follow($refused)->assertSee(PasswordProofs::TOO_SHORT);
+            $this->assertCount($before, $this->openSessionsOf($admin));
+        }
     }
 
     /**

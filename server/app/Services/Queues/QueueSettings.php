@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Queues;
 
+use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Queues\PostingMode;
@@ -15,6 +16,7 @@ use App\Models\Queues\QueueSharedPlace;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Notifications\SharedPlace;
+use App\Support\Permissions\StartingRoles;
 use App\Support\PublicId;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
@@ -22,6 +24,7 @@ use App\Support\Queues\QueueInPath;
 use App\Support\Queues\QueuePosting;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * What is set on each queue (docs/design.md QUE-3, QUE-4, D155): the roles it is given to and where it
@@ -34,17 +37,27 @@ use Illuminate\Database\ConnectionInterface;
  */
 final readonly class QueueSettings
 {
+    /** The lock two processes making the starting queues meet at. */
+    private const string STARTING_LOCK = 'queues.starting';
+
+    /** How long making the starting queues waits for another process doing it, in seconds. */
+    private const float STARTING_LOCK_WAIT_SECONDS = 30.0;
+
     /**
      * @param  ConnectionInterface  $database  The transaction a change runs in.
      * @param  QueueDeclarations  $declarations  The declared queues.
      * @param  RoleHoldings  $roles  Which roles are in use.
      * @param  MessageTransports  $transports  The transports a shared place may be at.
+     * @param  NamedLock  $locks  Keeps two processes making the starting queues apart.
+     * @param  LoggerInterface  $log  Names a starting role that is not found.
      */
     public function __construct(
         private ConnectionInterface $database,
         private QueueDeclarations $declarations,
         private RoleHoldings $roles,
         private MessageTransports $transports,
+        private NamedLock $locks,
+        private LoggerInterface $log,
     ) {}
 
     /**
@@ -143,27 +156,59 @@ final readonly class QueueSettings
     /**
      * Make a record for every declared queue that has none, given to the starting roles it names that
      * are in use. Inside a transaction, with somebody known to be acting; a queue that has a record is
-     * left as people set it, so running this again changes nothing.
+     * left as people set it, so running this again changes nothing, and two processes doing it at once
+     * meet at one lock, so the second finds the first's records.
+     *
+     * A starting role is found by the key it was made with (R108), never by the name it carries now: a
+     * role renamed since is still found, a retired one gives nothing, and a role an admin made with that
+     * name is not it. A starting role that is not found is named in the log.
      *
      * @return int How many records were made.
+     *
+     * @throws \RuntimeException When another process holds the lock past the wait.
      */
     public function makeStarting(): int
     {
         return $this->database->transaction(function (): int {
+            if (! $this->locks->takeForTransaction(self::STARTING_LOCK, self::STARTING_LOCK_WAIT_SECONDS)) {
+                throw new \RuntimeException('Another process making the starting queues held the lock past the wait.');
+            }
             $made = 0;
             foreach ($this->declarations->all() as $declaration) {
                 if (Queue::query()->where('queue_key', $declaration->key->value)->exists()) {
                     continue;
                 }
                 $record = $this->recordFor($declaration, PostingMode::None);
-                $keys = $declaration->startingRoles === [] ? [] : array_values(array_map('intval', $this->roles->inUse()
-                    ->whereIn('name', $declaration->startingRoles)->orderBy('id')->pluck('id')->all()));
-                $this->replaceRoles($record, $keys);
+                $this->replaceRoles($record, $this->startingRoleKeys($declaration));
                 $made++;
             }
 
             return $made;
         });
+    }
+
+    /**
+     * The row keys of the starting roles a queue names, found by their keys among the roles in use.
+     *
+     * @param  QueueDeclaration  $declaration  The queue.
+     * @return list<int>
+     */
+    private function startingRoleKeys(QueueDeclaration $declaration): array
+    {
+        $found = [];
+        foreach ($declaration->startingRoles as $name) {
+            $key = StartingRoles::keyOf($name);
+            $role = $key === null ? null : $this->roles->inUse()->where('starting_key', $key)->first();
+            if (! $role instanceof Role) {
+                $this->log->warning('A queue\'s starting role was not found among the roles in use; the queue is given to no role for it', ['queueKey' => $declaration->key->value, 'startingRole' => $name]);
+
+                continue;
+            }
+            $found[$role->id] = $role->id;
+        }
+        ksort($found);
+
+        return array_values($found);
     }
 
     /**

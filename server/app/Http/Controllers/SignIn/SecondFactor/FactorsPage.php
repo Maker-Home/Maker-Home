@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
-use App\Contracts\People\SignInAddresses;
 use App\Contracts\SignIn\SecondFactorStep;
+use App\Enums\SignInPages\PasswordCheck;
+use App\Enums\SignInPages\SecurityChange;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\ChangeFactorRequest;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
-use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\SecurityProofs;
 use App\Services\SignInPages\SignIns;
-use App\Services\SignInPages\WrongPasswords;
 use App\Support\SecondFactorPages\ChangeProof;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
@@ -33,7 +33,7 @@ use Psr\Clock\ClockInterface;
  * one, and makes new recovery codes. A browser that is not signed in is sent to sign in first.
  *
  * Each change asks for a fresh proof, each time: a person who has no second factor types the password in
- * use with the change; one who has a second factor gives it on the step's page first, and then makes the
+ * use with the change, or presses an emailed link for it in this browser ({@see SecurityProofs}); one who has a second factor gives it on the step's page first, and then makes the
  * change. Setting a factor up goes on, in the same browser, to the page that sets it up, with no second
  * proof. Each change is told to the person through the security notices, by the hook the second factor
  * part announces. A person who holds a role and has no second factor is told that their role's powers
@@ -50,9 +50,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  SignIns  $signIns  The browser's sign-in.
      * @param  SecondFactorService  $factors  The person's second factors.
      * @param  SecondFactorStep  $step  The step before a change, for a person who has a second factor.
-     * @param  Passwords  $passwords  Checks the password in use.
-     * @param  WrongPasswords  $wrongPasswords  Slows down guessing.
-     * @param  SignInAddresses  $signInAddresses  What wrong passwords are counted against.
+     * @param  SecurityProofs  $proofs  Whether the browser has proven for the change, by password or emailed link.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
@@ -61,9 +59,7 @@ final readonly class FactorsPage extends SignInPageController
         private SignIns $signIns,
         private SecondFactorService $factors,
         private SecondFactorStep $step,
-        private Passwords $passwords,
-        private WrongPasswords $wrongPasswords,
-        private SignInAddresses $signInAddresses,
+        private SecurityProofs $proofs,
         private ClockInterface $clock,
     ) {
         parent::__construct($views, $redirect);
@@ -71,8 +67,10 @@ final readonly class FactorsPage extends SignInPageController
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with the browser's session.
      */
-    public function show(): Response|RedirectResponse
+    public function show(Request $request): Response|RedirectResponse
     {
         $session = $this->signIns->current();
         if ($session === null) {
@@ -87,6 +85,7 @@ final readonly class FactorsPage extends SignInPageController
             'unusedRecoveryCodes' => $setUp ? $this->factors->unusedRecoveryCodes($person) : 0,
             'setUp' => $setUp,
             'forRole' => $this->step->forSetUp($person) !== null,
+            'linkProven' => $this->proofs->linkWaits($request, $session, SecurityChange::SecondFactor),
         ]);
     }
 
@@ -254,15 +253,12 @@ final readonly class FactorsPage extends SignInPageController
         if ($this->factors->isSetUp($person)) {
             return null;
         }
-        $counted = $this->signInAddresses->of($person)->value ?? $person->public_id;
-        $this->wrongPasswords->slowDown($counted);
-        if (! $this->passwords->matches($person, $form->currentPassword())) {
-            $this->wrongPasswords->count($counted);
-
-            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['currentPassword' => self::WRONG]);
+        $checked = $this->proofs->check($form, $session, SecurityChange::SecondFactor, $form->currentPassword());
+        if ($checked === PasswordCheck::TooShort) {
+            return $this->tooShort(SecondFactorPagesAddresses::FACTORS, 'currentPassword');
         }
 
-        return null;
+        return $checked === PasswordCheck::Right ? null : $this->backTo(SecondFactorPagesAddresses::FACTORS, ['currentPassword' => self::WRONG]);
     }
 
     /**

@@ -19,6 +19,7 @@ final readonly class ImportedPerson
      * @param  ?string  $dateOfBirth  Their day of birth, `Y-m-d`.
      * @param  ?string  $householdReference  The source's id for the household they are in.
      * @param  bool  $paysForHousehold  Whether they pay for that household.
+     * @param  ?string  $chatAccount  The id of their account at a chat transport, where the source has one.
      */
     public function __construct(
         public string $outsideId,
@@ -28,6 +29,7 @@ final readonly class ImportedPerson
         public ?string $dateOfBirth,
         public ?string $householdReference,
         public bool $paysForHousehold,
+        public ?string $chatAccount = null,
     ) {}
 
     /**
@@ -60,6 +62,7 @@ final readonly class ImportedPerson
             $dateOfBirth,
             ImportFields::text($fields, ImportFields::HOUSEHOLD_REFERENCE),
             ($fields[ImportFields::HOUSEHOLD_PAYER] ?? false) === true,
+            ImportFields::text($fields, ImportFields::CHAT_ACCOUNT),
         );
     }
 }

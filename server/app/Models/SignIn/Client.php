@@ -14,6 +14,7 @@ use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Laravel\Passport\Client as PassportClient;
 use Laravel\Passport\Scope;
 
@@ -24,7 +25,10 @@ use Laravel\Passport\Scope;
  * its key and the key is what a client sends as `client_id` (Passport's UUID would break the contract's
  * id pattern). Made, changed and removed only through {@see ClientService}.
  *
- * Every client registered is confidential, with a secret kept as a hash and shown once, and has the
+ * Every client registered is confidential, with a secret kept as its fingerprint and shown once (API-17:
+ * the secret is long and random and made here, so it is kept and compared as a key's secret is, and
+ * never under the slow hash a password gets, which would add nothing and could be used to tire the
+ * server; a value kept under that slow hash matches no secret, and its client is registered again), and has the
  * authorization code and renewal grants and no other. The one exception is the client Passport issues
  * personal tokens through, which has the personal access grant alone and is never listed. Nobody is
  * asked to approve a client: a system admin registered it, so it skips the consent screen, which does
@@ -33,7 +37,7 @@ use Laravel\Passport\Scope;
  *
  * @property string $public_id The client's id, and its `client_id`.
  * @property string $name
- * @property string $secret The secret's hash.
+ * @property string $secret The secret's fingerprint, the SHA-256 of it in hex.
  * @property ?string $provider
  * @property list<string> $redirect_uris The exact addresses it may send people back to.
  * @property list<string> $grant_types
@@ -73,6 +77,46 @@ final class Client extends PassportClient implements AuditedRecord
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
+    }
+
+    /**
+     * Whether a secret presented is this client's, compared in constant time with the fingerprint kept.
+     *
+     * @param  string  $secret  The secret as it was sent.
+     */
+    public function secretMatches(#[\SensitiveParameter] string $secret): bool
+    {
+        $kept = $this->getAttributes()['secret'] ?? null;
+
+        return is_string($kept) && $kept !== '' && $secret !== '' && hash_equals($kept, self::fingerprintOf($secret));
+    }
+
+    /**
+     * The fingerprint a secret is kept as.
+     *
+     * @param  string  $secret  The secret.
+     */
+    public static function fingerprintOf(#[\SensitiveParameter] string $secret): string
+    {
+        return hash('sha256', $secret);
+    }
+
+    /**
+     * The secret is kept as its fingerprint, never as Passport's slow hash; Passport's plain secret is
+     * kept for the one moment it is shown, as Passport keeps it.
+     *
+     * @return Attribute<never, ?string>
+     */
+    #[\Override]
+    protected function secret(): Attribute
+    {
+        return Attribute::make(
+            set: function (?string $value): ?string {
+                $this->plainSecret = $value;
+
+                return $value === null ? null : self::fingerprintOf($value);
+            },
+        );
     }
 
     /**

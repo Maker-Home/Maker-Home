@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Sends email through Amazon SES, and hears of bounces and complaints from the notices SES publishes to one SNS topic. Every notice is proven by its signature, with the signing certificate fetched only from the address in the settings, and a subscription to the topic is confirmed by asking Amazon back.",
   "capability": "messageTransport",
-  "contractVersion": "1",
+  "contractVersion": "2",
   "class": "Providers\\SesEmail\\SesEmailTransport",
   "abilities": ["carriesEmail", "reportsDeliveries", "asksBack"],
   "settings": [
@@ -16,7 +16,7 @@
     {"key": "signingCertificateAddress", "type": "address", "secret": false, "description": "The address of the certificate Amazon signs the topic's notices with, as a notice names it in SigningCertURL: https://sns.<region>.amazonaws.com/SimpleNotificationService-<id>.pem. Only this address is fetched, and a notice signed with any other certificate is refused, so it is changed here when Amazon changes its certificate."}
   ],
   "leastAuthority": "An IAM user whose policy allows only ses:SendEmail from the sending identity, ses:GetAccount for the provider's own test, and sns:ConfirmSubscription on the one topic. It cannot read mail, change identities or manage the account.",
-  "webhook": {"contractVersion": "1"},
-  "services": ["App\\Contracts\\Capabilities\\DeliveryReports", "App\\Contracts\\Hooks\\OutboundHttp", "Illuminate\\Http\\Client\\Factory", "Illuminate\\Mail\\MailManager", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
+  "webhook": {"contractVersion": "2"},
+  "services": ["App\\Contracts\\Capabilities\\DeliveryReports", "App\\Contracts\\Capabilities\\Mailers", "App\\Contracts\\Hooks\\OutboundHttp", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": []
 }

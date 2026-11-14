@@ -11,10 +11,12 @@ final readonly class QueueItemNote
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  PersonSummary|null  $by  Who wrote the note; null where the caller may not see their name.
      */
     public function __construct(
         public string $id,
-        public PersonSummary $by,
+        public ?PersonSummary $by,
         public \DateTimeImmutable $at,
         public string $text,
     ) {}
@@ -30,7 +32,7 @@ final readonly class QueueItemNote
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            by: PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'by'))),
+            by: (Decode::field($data, 'by')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'by'))),
             at: Decode::asMoment(Decode::field($data, 'at')),
             text: Decode::asString(Decode::field($data, 'text')),
         );
@@ -45,7 +47,7 @@ final readonly class QueueItemNote
     {
         $fields = [];
         $fields['id'] = $this->id;
-        $fields['by'] = $this->by->toArray();
+        $fields['by'] = $this->by === null ? null : $this->by->toArray();
         $fields['at'] = Decode::moment($this->at);
         $fields['text'] = $this->text;
 

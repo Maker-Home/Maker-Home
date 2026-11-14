@@ -64,6 +64,7 @@ final readonly class ListLogEntries
             $moments['to'] ?? null,
             $filters['requestId'] ?? null,
             $filters['personId'] ?? null,
+            null,
             LogEntryLevel::tryFrom($filters['level'] ?? ''),
             $cursor,
         );

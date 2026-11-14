@@ -17,7 +17,8 @@ use Illuminate\Database\ConnectionInterface;
  * set-up link, from a reset link, or on the security page.
  *
  * In one transaction the password is set, every other browser's sign-in session of the person is ended
- * (their personal tokens are not, D177), and, where they had a password before, `password.changed` is
+ * (their personal tokens are not, D177), every unused link of theirs is used up, so no reset link sent
+ * earlier replaces the new password (R94), and, where they had a password before, `password.changed` is
  * announced, which tells them.
  */
 final readonly class PasswordChanges
@@ -27,12 +28,14 @@ final readonly class PasswordChanges
      * @param  Passwords  $passwords  Sets the password.
      * @param  SignInSessions  $sessions  Ends the other sessions.
      * @param  HookAnnouncer  $hooks  Announces the change.
+     * @param  SignInLinks  $links  Uses up the person's links.
      */
     public function __construct(
         private ConnectionInterface $database,
         private Passwords $passwords,
         private SignInSessions $sessions,
         private HookAnnouncer $hooks,
+        private SignInLinks $links,
     ) {}
 
     /**
@@ -48,6 +51,7 @@ final readonly class PasswordChanges
             $hadOne = $this->passwords->has($person);
             $this->passwords->set($person, $password);
             $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::PasswordChanged, $kept);
+            $this->links->useUpUnusedOf($person);
             if ($hadOne) {
                 $this->hooks->announce(HookName::PasswordChanged, ['personId' => $person->public_id]);
             }

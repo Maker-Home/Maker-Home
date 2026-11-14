@@ -34,7 +34,7 @@ final class ProviderRegistryTest extends IntegrationsTestCase
         $tiny = $this->provider('TinyEcho');
 
         $this->assertSame(Capability::MessageTransport, $tiny->manifest->capability);
-        $this->assertSame('1', $tiny->manifest->contractVersion);
+        $this->assertSame(MessageTransport::VERSION, $tiny->manifest->contractVersion);
         $this->assertTrue($tiny->can(MessageTransportAbility::CarriesEmail));
         $this->assertFalse($tiny->can(MessageTransportAbility::CarriesText));
         $this->assertNull($tiny->unfit);

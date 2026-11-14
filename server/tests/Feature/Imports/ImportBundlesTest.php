@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Imports;
+
+use App\Contracts\Capabilities\ImportedRecord;
+use App\Contracts\People\Households;
+use App\Enums\Imports\ImportLinkKind;
+use App\Models\Imports\ImportLink;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipPeriod;
+use App\Models\People\HouseholdMember;
+use App\Models\People\Person;
+use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportTally;
+use App\Support\Imports\UnplacedEntry;
+use App\Support\Integrations\InstalledProvider;
+
+/**
+ * A group of people paid for together at the source is a household here, kept as the source keeps it
+ * (docs/design.md MIG-2, D194, R87): a person who joins it joins the household, one who leaves it leaves
+ * the household with their place closed on its last day, a change of who pays at the source changes the
+ * payer here and whose record the household's membership is read from, and a group with nobody to pay
+ * for it, or two, is listed as not placed with nothing changed.
+ */
+final class ImportBundlesTest extends ImportsTestCase
+{
+    private Households $households;
+
+    private string $mail;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->households = $this->app->make(Households::class);
+        $this->mail = $this->tail();
+    }
+
+    public function test_a_person_who_leaves_the_group_leaves_the_household_and_their_place_is_closed_not_deleted(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => ['b1', false]]);
+        $this->importFrom($source);
+        $household = $this->households->of($this->person($source, 'p1'));
+        $this->assertNotNull($household);
+        $this->assertCount(3, $this->households->people($household));
+
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => [null, false]]);
+        $run = $this->importFrom($source);
+
+        $leaver = $this->person($source, 'p3');
+        $this->assertNull($this->households->of($leaver), 'They are in no household now.');
+        $place = $this->stored(HouseholdMember::class)->where('person_id', $leaver->id)->where('household_id', $household->id)->sole();
+        $this->assertSame($this->day(0), $place->last_day, 'Their place is kept, closed with its last day.');
+        $this->assertCount(2, $this->households->people($household));
+        $this->assertSame(1, $run->changedCount, 'The household is changed, and nobody else.');
+        $this->assertSame([], $this->unplacedOf($run));
+    }
+
+    public function test_a_change_of_who_pays_at_the_source_changes_the_payer_and_whose_record_the_membership_is_read_from(): void
+    {
+        $source = $this->source();
+        $family = $this->memberships->plan(4);
+        $this->mapPlans($source, ['bundle' => $family]);
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false]], [
+            self::membershipRecord('p1', 'p1', 'bundle', $this->day(-30), $this->day(10)),
+            self::membershipRecord('p2', 'p2', 'bundle', $this->day(-30), $this->day(10)),
+        ]);
+        $this->importFrom($source);
+        $shared = $this->membershipOf($source, 'p1');
+
+        $this->hold($source, ['p1' => ['b1', false], 'p2' => ['b1', true]], [
+            self::membershipRecord('p1', 'p1', 'bundle', $this->day(-30), $this->day(10)),
+            self::membershipRecord('p2', 'p2', 'bundle', $this->day(-30), $this->day(40)),
+        ]);
+        $this->importFrom($source);
+
+        $household = $this->households->of($this->person($source, 'p1'));
+        $this->assertNotNull($household);
+        $this->assertSame($this->person($source, 'p2')->id, $this->households->payer($household)->id);
+        $this->assertSame($shared->id, $this->membershipOf($source, 'p2')->id, 'The household keeps its one membership.');
+        $ends = $this->stored(MembershipPeriod::class)->where('membership_id', $shared->id)->orderBy('id')->pluck('paid_through')->all();
+        $this->assertSame([$this->day(10), $this->day(40)], $ends, 'Its days now come from the new payer\'s record.');
+    }
+
+    public function test_a_payer_who_moves_to_another_group_moves_once_the_group_they_leave_has_its_new_payer(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => ['b2', true]]);
+        $this->importFrom($source);
+        $first = $this->households->of($this->person($source, 'p1'));
+        $second = $this->households->of($this->person($source, 'p3'));
+        $this->assertNotNull($first);
+        $this->assertNotNull($second);
+
+        // The second group comes first in the source's order, so the move must wait for the first group's new payer.
+        $this->hold($source, ['p3' => ['b2', true], 'p1' => ['b2', false], 'p2' => ['b1', true]]);
+        $run = $this->importFrom($source);
+
+        $this->assertSame($second->id, $this->households->of($this->person($source, 'p1'))?->id);
+        $this->assertSame($first->id, $this->households->of($this->person($source, 'p2'))?->id);
+        $this->assertSame($this->person($source, 'p2')->id, $this->households->payer($first->refresh())->id);
+        $this->assertSame([], $this->unplacedOf($run));
+        $this->assertSame([0, 2], [$run->refusedCount, $run->changedCount], 'Both households are changed and nothing is refused.');
+    }
+
+    public function test_a_group_with_nobody_or_two_to_pay_for_it_is_listed_as_not_placed_and_nothing_about_it_changes(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false]]);
+        $this->importFrom($source);
+        $household = $this->households->of($this->person($source, 'p1'));
+        $this->assertNotNull($household);
+
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', true], 'p3' => ['b1', false]]);
+        $two = $this->importFrom($source);
+        $this->hold($source, ['p1' => ['b1', false], 'p2' => ['b1', false], 'p4' => ['b2', false]]);
+        $none = $this->importFrom($source);
+
+        $this->assertEquals([new UnplacedEntry(ImportTally::HOUSEHOLD_KIND, 'b1', '2 of its people are named as its payer.')], $this->unplacedOf($two));
+        $this->assertEquals([
+            new UnplacedEntry(ImportTally::HOUSEHOLD_KIND, 'b1', 'Nobody in it is named as its payer.'),
+            new UnplacedEntry(ImportTally::HOUSEHOLD_KIND, 'b2', 'Nobody in it is named as its payer.'),
+        ], $this->unplacedOf($none));
+        $this->assertSame($this->person($source, 'p1')->id, $this->households->payer($household)->id);
+        $this->assertCount(2, $this->households->people($household), 'Nobody joined it.');
+        $this->assertNull($this->households->of($this->person($source, 'p4')), 'No household is made for a group with nobody to pay.');
+    }
+
+    public function test_a_group_the_source_no_longer_names_is_left_by_all_but_its_payer_who_is_listed(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false]]);
+        $this->importFrom($source);
+        $household = $this->households->of($this->person($source, 'p1'));
+        $this->assertNotNull($household);
+
+        $this->hold($source, ['p1' => [null, false], 'p2' => [null, false]]);
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->households->of($this->person($source, 'p2')));
+        $this->assertSame($household->id, $this->households->of($this->person($source, 'p1'))?->id, 'The payer stays until someone else pays.');
+        $this->assertEquals([new UnplacedEntry(ImportTally::HOUSEHOLD_KIND, 'b1', 'The source names nobody in it any more, and its payer stays in it here until someone else pays for it.')], $this->unplacedOf($run));
+        $this->assertSame(0, $run->unplacedCount, 'It is a difference in a household placed, not a record not placed.');
+    }
+
+    /**
+     * Hold the source's people, each in the group named or none, and some memberships, in place of what
+     * it held before.
+     *
+     * @param  InstalledProvider  $source  The source.
+     * @param  array<string, array{0: ?string, 1: bool}>  $people  Each person's group and whether they pay for it, by the source's id.
+     * @param  list<ImportedRecord>  $memberships  The memberships.
+     */
+    private function hold(InstalledProvider $source, array $people, array $memberships = []): void
+    {
+        $this->held->clear($source->name());
+        $records = [];
+        foreach ($people as $id => [$group, $pays]) {
+            $records[] = self::personRecord($id, "Sample {$id}", [
+                ImportFields::EMAIL => "{$id}-{$this->mail}@example.org",
+                ImportFields::HOUSEHOLD_REFERENCE => $group,
+                ImportFields::HOUSEHOLD_PAYER => $pays,
+            ]);
+        }
+        $this->held->hold($source->name(), ...$records, ...$memberships);
+    }
+
+    /**
+     * The person a source's record is linked to.
+     *
+     * @param  InstalledProvider  $source  The source.
+     * @param  string  $outsideId  The source's id.
+     */
+    private function person(InstalledProvider $source, string $outsideId): Person
+    {
+        return $this->stored(Person::class)->whereKey($this->link($source, ImportLinkKind::Person, $outsideId)->localId())->sole();
+    }
+
+    /**
+     * The membership a source's membership record is linked to.
+     *
+     * @param  InstalledProvider  $source  The source.
+     * @param  string  $outsideId  The source's id.
+     */
+    private function membershipOf(InstalledProvider $source, string $outsideId): Membership
+    {
+        return $this->stored(Membership::class)->whereKey($this->link($source, ImportLinkKind::Membership, $outsideId)->localId())->sole();
+    }
+
+    /**
+     * A source's link of a kind.
+     *
+     * @param  InstalledProvider  $source  The source.
+     * @param  ImportLinkKind  $kind  The kind.
+     * @param  string  $outsideId  The source's id.
+     */
+    private function link(InstalledProvider $source, ImportLinkKind $kind, string $outsideId): ImportLink
+    {
+        return $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', $kind->value)->where('source_reference', $outsideId)->sole();
+    }
+}

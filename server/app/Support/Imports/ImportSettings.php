@@ -14,6 +14,10 @@ use App\Support\SettingDeclaration;
  * import never makes one; it reads this map, kept by source, `{"<source's name>": {"<source's plan id>":
  * "<plan's public id>"}}`. A membership on a plan the map does not name is not placed.
  *
+ * Which chat transport the chat accounts a source's people carry are at: the import ties a person to
+ * the account the source names for them only at the transport this map names for that source, `{"<source's
+ * name>": "<the chat transport's provider id>"}`, and ties nothing for a source it does not name.
+ *
  * How long one run may take on a worker, in seconds: a run is one job, tried once, since a dry run's
  * placing is one transaction and cannot be split. A value outside {@see LEAST_RUN_SECONDS} to
  * {@see MOST_RUN_SECONDS} is refused when it is set, and held inside them when it is read, and the
@@ -24,6 +28,9 @@ final readonly class ImportSettings
 {
     /** The map of each source's plans to plans here. */
     public const string PLAN_MAP = 'importPlanMap';
+
+    /** The chat transport of each source's chat accounts. */
+    public const string CHAT_TRANSPORT = 'importChatTransport';
 
     /** The seconds one run may take on a worker. */
     public const string RUN_SECONDS = 'importRunSeconds';
@@ -44,7 +51,7 @@ final readonly class ImportSettings
     public const int DEFAULT_KEEP_DAYS = 90;
 
     /**
-     * The declarations: the map is empty until someone fills it.
+     * The declarations: the maps are empty until someone fills them.
      *
      * @return list<SettingDeclaration>
      */
@@ -52,6 +59,7 @@ final readonly class ImportSettings
     {
         return [
             new SettingDeclaration(self::PLAN_MAP, SettingType::Structured, []),
+            new SettingDeclaration(self::CHAT_TRANSPORT, SettingType::Structured, []),
             new SettingDeclaration(self::RUN_SECONDS, SettingType::Integer, self::DEFAULT_RUN_SECONDS),
             new SettingDeclaration(self::KEEP_DAYS, SettingType::Integer, self::DEFAULT_KEEP_DAYS),
         ];

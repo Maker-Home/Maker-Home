@@ -17,13 +17,13 @@ use App\Support\Refusal;
 /**
  * List the items of a queue (docs/design.md QUE-2, P6): each is there because of a fact, and leaves when
  * the fact changes; nobody ticks one off. The oldest first, a page at a time, only those taken or not
- * taken if asked.
+ * taken if asked, and only those the caller is given (R106).
  */
 final readonly class ListQueueItems
 {
     /**
      * @param  QueueItems  $items  The queue's items.
-     * @param  NamesShown  $names  Whether the caller may see a person's name.
+     * @param  NamesShown  $names  Which items the caller is given, and whose names they may see.
      */
     public function __construct(
         private QueueItems $items,
@@ -39,11 +39,12 @@ final readonly class ListQueueItems
      */
     public function __invoke(ListQueueItemsRequest $request, QueueInPath $queueKey): QueueItemList|Refusal
     {
-        $page = $this->items->page($queueKey, $request->taken(), $request->page());
+        $caller = Caller::of($request);
+        $page = $this->items->page($queueKey, $request->taken(), $request->page(), $this->names->itemsGiven($caller, $queueKey->declaration->key));
         if ($page instanceof Refusal) {
             return $page;
         }
-        $shown = $this->names->for(Caller::of($request));
+        $shown = $this->names->for($caller);
 
         return new QueueItemList(
             array_map(static fn (QueueItemState $state): QueueItem => QueueItem::of($queueKey->declaration->key, $state, $shown), $page->items),

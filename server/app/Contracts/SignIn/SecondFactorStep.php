@@ -8,6 +8,7 @@ use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\SignIn\FreshProof;
 use App\Models\SignIn\SignInSession;
+use App\Models\SignInPages\SignInLink;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInInProgress;
 
@@ -18,11 +19,17 @@ use App\Support\SignInPages\SignInInProgress;
  * The sign-in pages ask it once a password or an emailed link has proven the person. It answers either
  * that no step is needed, and the pages finish the sign-in themselves with the one factor, or the
  * address on the sign-in pages to send the browser to, where the second factor is given. It is asked the
- * same before a fresh proof is recorded, and before a signed-in person changes their password, sign-in
- * address or second factors on the security page. The pages that take the second factor call {@see finishSignIn()} or
- * {@see finishProof()} once it is proven. A binding never lets a person who has a second factor through
- * on one factor: where it cannot check one, it sends the browser to a page that says so and finishes
- * nothing.
+ * same before a fresh proof is recorded, before a signed-in person changes their password, sign-in
+ * address or second factors on the security page, and before a set-up or reset link sets a password:
+ * where it names a page, the pages change nothing and leave the link unused. The pages that take the
+ * second factor call {@see finishSignIn()} or {@see finishProof()} once it is proven.
+ *
+ * No session is started for a sign-in until both factors are given: the second factor is checked for
+ * the person, and {@see finishSignIn()} starts the browser's sign-in session with both. A fresh proof is
+ * given only by the browser signed in to the session that asked for it (SEC-59, R91): the session the
+ * pages' guard holds is passed to {@see finishProof()}, never the proof's own. A binding never lets a
+ * person who has a second factor through on one factor: where it cannot check one, it sends the browser
+ * to a page that says so and finishes nothing.
  */
 interface SecondFactorStep
 {
@@ -52,6 +59,25 @@ interface SecondFactorStep
     public function forChange(SignInSession $session): ?string;
 
     /**
+     * Where to send the browser before a set-up or reset link it opened sets the person's password; null
+     * when they have no second factor, or when they have given it in this browser for this link within a
+     * few minutes, which {@see linkProof()} then answers. The pages set no password and use the link up
+     * only while this names nothing, so the mailbox alone never replaces the password of a person who has
+     * a second factor.
+     *
+     * @param  SignInLink  $link  The link the browser opened, of the set-up or reset kind.
+     */
+    public function forLink(SignInLink $link): ?string;
+
+    /**
+     * The second factor given in this browser for a set-up or reset link, taken out of the browser's
+     * session; null when none was given for it, or its time is past.
+     *
+     * @param  SignInLink  $link  The link the browser opened.
+     */
+    public function linkProof(SignInLink $link): ?SignInFactor;
+
+    /**
      * Where to lead a person just signed in from a set-up link, before anything else: the page that sets
      * up a second factor when they hold a role and have none, since a role's powers are live only with
      * one (SEC-2, SEC-21, OPS-31); null otherwise.
@@ -74,12 +100,16 @@ interface SecondFactorStep
     public function finishSignIn(SignInInProgress $signIn, SignInFactor $secondFactor, string $device, string $address): SignInSession|Refusal;
 
     /**
-     * Record a fresh proof once the second factor is proven.
+     * Record a fresh proof once the second factor is proven in the browser signed in to the session that
+     * asked for it.
      *
      * @param  FreshProof  $proof  The proof asked for, waiting to be given.
+     * @param  SignInSession  $browser  The sign-in session the pages' guard holds for the browser, never
+     *                                  the proof's own: a proof is given only where the two are one.
      * @param  SignInFactor  $secondFactor  The second factor proven.
-     * @return FreshProof|Refusal A refusal with code `unavailable` when no second factor can be checked
-     *                            here, so no proof is recorded.
+     * @return FreshProof|Refusal A refusal with code `notFound` when the proof no longer waits or the
+     *                            browser is not signed in to its session, or `unavailable` when no second
+     *                            factor can be checked here; no proof is recorded.
      */
-    public function finishProof(FreshProof $proof, SignInFactor $secondFactor): FreshProof|Refusal;
+    public function finishProof(FreshProof $proof, SignInSession $browser, SignInFactor $secondFactor): FreshProof|Refusal;
 }

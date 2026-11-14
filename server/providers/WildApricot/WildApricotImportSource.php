@@ -23,9 +23,11 @@ use App\Support\Refusal;
  *
  * A person is a contact, by the contact's id. A membership is the membership a contact holds, by the
  * same id, with the contact as its person; a contact the map finds no plan for holds none, so a page of
- * memberships may hold fewer records than it read. The cursor is the number of contacts read before the
- * next page, and a page shorter than asked for is the last, as the vendor documents its paging. It only
- * reads, and keeps nothing: what a record becomes is the import's decision.
+ * memberships may hold fewer records than it read. The first page of a kind reads the id of every
+ * contact in one call and then the first of them by id, in the order of their ids; each cursor carries
+ * the ids still to read, so the contacts are read as they stood when the read began, and one added or
+ * removed meanwhile shifts no other: one added is read by the next run, and one removed is not answered.
+ * It only reads, and keeps nothing: what a record becomes is the import's decision.
  *
  * Nothing is read while the field map is not set or cannot be read, whatever the run, since without it
  * nothing can be said of what a field holds: the refusal says so. Nor is anything read without a key.
@@ -34,6 +36,9 @@ final readonly class WildApricotImportSource implements ImportSource
 {
     /** The front of every cursor it gives. */
     private const string CURSOR = 'contacts:';
+
+    /** The most a cursor's ids may take once unpacked. */
+    private const int CURSOR_MAXIMUM_BYTES = 10_000_000;
 
     /**
      * @param  ProviderContext  $context  Its settings: the key, the account, the field map.
@@ -77,12 +82,12 @@ final readonly class WildApricotImportSource implements ImportSource
         if ($request->kind !== ImportKind::People && $request->kind !== ImportKind::Memberships) {
             return StandardRefusals::malformed(['kind' => "This source does not read {$request->kind->value}."]);
         }
-        $skip = 0;
+        $remaining = null;
         if ($request->cursor !== null) {
-            if (preg_match('/^'.self::CURSOR.'(\d{1,9})$/', $request->cursor, $match) !== 1) {
+            $remaining = self::idsIn($request->cursor);
+            if ($remaining === null) {
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this source gave.']);
             }
-            $skip = (int) $match[1];
         }
         $map = FieldMap::read($this->context->settings->text('fieldMap'));
         if (is_string($map)) {
@@ -92,11 +97,24 @@ final readonly class WildApricotImportSource implements ImportSource
         if ($key === null) {
             return new Refusal(RefusalCode::Unavailable, 'No API key is set, so nothing is read.', 'The provider reads nothing until its apiKey setting is set.');
         }
+        $accountId = $this->context->settings->integer('accountId');
+        if ($remaining === null) {
+            $ids = $this->api->contactIds($key, $accountId);
+            if ($ids instanceof Refusal) {
+                return $ids;
+            }
+            sort($ids);
+            $remaining = $ids;
+        }
+        if ($remaining === []) {
+            return new ImportPage([], null);
+        }
         $top = min($request->limit, AccountApi::PAGE_MAXIMUM);
-        $contacts = $this->api->contacts($key, $this->context->settings->integer('accountId'), $skip, $top);
+        $contacts = $this->api->contactsById($key, $accountId, array_slice($remaining, 0, $top));
         if ($contacts instanceof Refusal) {
             return $contacts;
         }
+        $rest = array_slice($remaining, $top);
 
         $records = [];
         foreach ($contacts as $contact) {
@@ -116,7 +134,39 @@ final readonly class WildApricotImportSource implements ImportSource
             }
         }
 
-        return new ImportPage($records, count($contacts) < $top ? null : self::CURSOR.($skip + count($contacts)));
+        return new ImportPage($records, $rest === [] ? null : self::cursorOf($rest));
+    }
+
+    /**
+     * The cursor of the ids still to read: packed, since it holds every one of them.
+     *
+     * @param  non-empty-list<int>  $ids  The ids, in the order they are read.
+     */
+    private static function cursorOf(array $ids): string
+    {
+        $packed = gzdeflate(implode(',', $ids), 9);
+
+        return self::CURSOR.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
+    }
+
+    /**
+     * The ids still to read from a cursor this source gave, or null for one it did not give.
+     *
+     * @param  string  $cursor  The cursor.
+     * @return ?list<int>
+     */
+    private static function idsIn(string $cursor): ?array
+    {
+        if (! str_starts_with($cursor, self::CURSOR)) {
+            return null;
+        }
+        $packed = base64_decode(strtr(substr($cursor, strlen(self::CURSOR)), '-_', '+/'), true);
+        $text = $packed === false || $packed === '' ? false : @gzinflate($packed, self::CURSOR_MAXIMUM_BYTES);
+        if (! is_string($text) || preg_match('/^\d{1,18}(,\d{1,18})*$/', $text) !== 1) {
+            return null;
+        }
+
+        return array_map(intval(...), explode(',', $text));
     }
 
     /**

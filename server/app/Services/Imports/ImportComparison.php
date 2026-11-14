@@ -19,7 +19,8 @@ use Psr\Clock\ClockInterface;
  * compares what a real one would leave.
  *
  * For each kind the mirror holds: how many distinct records the source gave, against how many of them are linked
- * here; for a whole run, also how many linked here the source no longer gave. For memberships, the same
+ * here; for a whole run, also how many linked here the source no longer gave. Where its people carry
+ * chat accounts, how many did against how many of those people are tied to theirs here. For memberships, the same
  * by each plan the source's plans map to, and, where the source gives a standing, the memberships of
  * each plan and standing at the source against those here whose standing, derived now, is the same. A
  * line whose two figures differ is a difference that matters; the records the run could not place are
@@ -59,6 +60,11 @@ final readonly class ImportComparison
             if ($wholeRun) {
                 $rows[] = ['measure' => self::kindName($linkKind).' here that the source no longer gives', 'source' => 0, 'here' => $this->links->countNotAmong($providerId, $linkKind, $read)];
             }
+        }
+
+        $chat = $tally->chatAccounts();
+        if ($chat['read'] > 0) {
+            $rows[] = ['measure' => 'chat accounts', 'source' => $chat['read'], 'here' => $chat['tied']];
         }
 
         return [...$rows, ...$this->byPlan($tally)];

@@ -21,7 +21,7 @@ final readonly class ContactPoint
      * @param  string  $address  The email address, or the transport's own id for the person's account.
      * @param  bool  $working  False once the transport reported that the address fails or that the person complained. Every later send obeys it.
      * @param  ?NotWorkingReason  $notWorkingReason  Why it stopped working; null while it works.
-     * @param  ?TiedBy  $tiedBy  For a chat account, whether the system found it by matching the email address or an admin tied it by hand. Null for email.
+     * @param  ?TiedBy  $tiedBy  For a chat account, whether the system found it by matching the email address, an admin tied it by hand, or an import tied it from the account id the other system keeps for the person. Null for email.
      */
     public function __construct(
         public Channel $channel,

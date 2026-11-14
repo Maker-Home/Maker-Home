@@ -22,6 +22,9 @@ enum SignInRefusal: string
     /** The token address refused the code or the renewal value. */
     case Refused = 'refused';
 
+    /** The token address is over its limit for this browser's address: wait, and nothing has ended. */
+    case OverLimit = 'overLimit';
+
     /** The token address could not be reached or answered something that is not a token. */
     case Unavailable = 'unavailable';
 
@@ -34,6 +37,7 @@ enum SignInRefusal: string
             self::NothingPending, self::StateMismatch => 'That sign-in had already ended or was started elsewhere. Sign in again.',
             self::NotSignedIn => 'You were not signed in. Sign in again.',
             self::Refused => 'Your sign-in has ended. Sign in again.',
+            self::OverLimit => 'Too many sign-ins came from your connection just now. Wait a minute, then sign in again.',
             self::Unavailable => 'The member system could not finish signing you in just now. Try again in a minute.',
         };
     }

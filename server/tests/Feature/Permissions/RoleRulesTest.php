@@ -215,13 +215,14 @@ final class RoleRulesTest extends PermissionsTestCase
         $person = $this->person();
         $role = $this->role(['members' => 'view'], [Permission::MembersPersonSuspend]);
         $this->give($person, $role);
+        $caller = $this->callerOf($person);
         DB::beginTransaction();
         try {
             $this->asSomeone(fn (): bool => (new RolePermissionApart(['role_id' => $role->id, 'permission' => 'members.person.noLongerCatalogued']))->save());
             $holdings = $this->app->make(RoleHoldings::class);
 
             $this->assertSame([Permission::MembersPersonSuspend], $holdings->apartOf([$role])[$role->id]);
-            $this->assertTrue($this->app->make(PermissionAnswer::class)->forOperation($this->callerOf($person), Permission::MembersPersonList));
+            $this->assertTrue($this->app->make(PermissionAnswer::class)->forOperation($caller, Permission::MembersPersonList));
             $this->assertTrue($log->has('warning', 'A role carries a permission the catalogue no longer holds'));
 
             $changed = $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, null, [Permission::MembersPersonSuspend], null));

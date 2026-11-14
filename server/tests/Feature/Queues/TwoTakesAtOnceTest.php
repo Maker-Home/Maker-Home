@@ -17,8 +17,11 @@ final class TwoTakesAtOnceTest extends QueuesTestCase
 {
     public function test_of_two_takes_at_once_one_wins_and_the_other_is_refused(): void
     {
-        $first = $this->people->person();
-        $second = $this->people->person();
+        $manager = $this->manager();
+        $first = $this->worker();
+        $second = $this->worker();
+        $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $second['role']], $manager['headers']);
+        [$first, $second] = [$first['person'], $second['person']];
         $minor = $this->minorWithoutGuardian();
         $gate = 'test.gate:queueTake-'.bin2hex(random_bytes(4));
         $gatekeeper = new \PDO(

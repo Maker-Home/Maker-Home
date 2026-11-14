@@ -7,6 +7,7 @@ namespace Tests\Unit\System;
 use App\Services\Audit\WorkingStore;
 use App\Services\System\StoredLog;
 use App\Support\Api\CursorPager;
+use App\Support\PublicIdGenerator;
 use App\Support\System\StoredLogHandler;
 use App\Support\System\SystemSettings;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -76,7 +77,7 @@ final class StoredLogHandlerTest extends TestCase
         $store = new WorkingStore($this->app->make(ConnectionResolverInterface::class));
         $clock = $this->app->make(ClockInterface::class);
 
-        $log = new StoredLog($store, $store, $this->app->make(CursorPager::class), $clock);
+        $log = new StoredLog($store, $store, $this->app->make(CursorPager::class), $clock, $this->app->make(PublicIdGenerator::class));
 
         $logger = $this->logger;
 

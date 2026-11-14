@@ -396,9 +396,9 @@ final readonly class SignInSessionService implements SignInSessions
      *
      * The tokens, renewal values and codes are revoked first, in one statement each, so nothing issued
      * before the command works from then on. The sessions are then ended a chunk at a time, each chunk in
-     * a transaction of its own, and only those not yet run out: a session past its idle limit or its
-     * greatest age, or a personal token past its end, is not live and never will be again, so it is left
-     * as it is rather than read and written. A session made while the command runs is ended with the rest.
+     * a transaction of its own: every one not ended, run out or not, since a run-out session is live
+     * again once its idle limit or greatest age is raised. A session made while the command runs is
+     * ended with the rest.
      */
     #[\Override]
     public function endEveryone(): int
@@ -411,8 +411,8 @@ final readonly class SignInSessionService implements SignInSessions
         $ended = 0;
         $after = 0;
         do {
-            $keys = $this->notRunOut()->where('sign_in_sessions.id', '>', $after)->orderBy('sign_in_sessions.id')
-                ->limit(self::END_EVERYONE_CHUNK)->pluck('sign_in_sessions.id')->all();
+            $keys = SignInSession::query()->whereNull('ended_at')->where('id', '>', $after)->orderBy('id')
+                ->limit(self::END_EVERYONE_CHUNK)->pluck('id')->all();
             if ($keys !== []) {
                 $ended += $this->endAll(SignInSession::query()->whereKey($keys)->whereNull('ended_at'), SignInSessionEnd::EveryoneSignedOut);
                 $after = (int) end($keys);
@@ -420,34 +420,6 @@ final readonly class SignInSessionService implements SignInSessions
         } while (count($keys) === self::END_EVERYONE_CHUNK);
 
         return $ended;
-    }
-
-    /**
-     * Every session not ended and not yet run out, in SQL: a browser's used within the idle limit and
-     * younger than the greatest age, a personal token's before its end. Whether its person is suspended
-     * is not asked here.
-     *
-     * @return Builder<SignInSession>
-     */
-    private function notRunOut(): Builder
-    {
-        $now = $this->now();
-        $idleSince = $now->subSeconds($this->settings->integer(SignInSettings::IDLE_SECONDS))->format(self::MOMENT_FORMAT);
-        $bornSince = $now->subSeconds($this->settings->integer(SignInSettings::GREATEST_AGE_SECONDS))->format(self::MOMENT_FORMAT);
-
-        return SignInSession::query()
-            ->leftJoin(WorkingTable::SignInSessionUses->value, 'sign_in_session_uses.sign_in_session_id', '=', 'sign_in_sessions.id')
-            ->whereNull('sign_in_sessions.ended_at')
-            ->where(static function (Builder $live) use ($now, $idleSince, $bornSince): void {
-                $live->where(static function (Builder $browser) use ($idleSince, $bornSince): void {
-                    $browser->where('sign_in_sessions.kind', SignInSessionKind::Browser->value)
-                        ->where('sign_in_sessions.created_at', '>', $bornSince)
-                        ->whereRaw('coalesce(sign_in_session_uses.last_used_at, sign_in_sessions.created_at) > ?', [$idleSince]);
-                })->orWhere(static function (Builder $personal) use ($now): void {
-                    $personal->where('sign_in_sessions.kind', SignInSessionKind::PersonalToken->value)
-                        ->where('sign_in_sessions.expires_at', '>', $now->format(self::MOMENT_FORMAT));
-                });
-            });
     }
 
     /**

@@ -8,7 +8,9 @@ use App\Contracts\Queues\QueueReader;
 use App\Enums\Queues\QueueRecordKind;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\KeyHealth;
+use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The items of the gone quiet queue (docs/design.md QUE-3, INT-14): each integration key that is
@@ -33,7 +35,47 @@ final readonly class GoneQuiet implements QueueReader
     #[\Override]
     public function items(): array
     {
-        $keys = array_values($this->health->whereQuiet(IntegrationKey::query(), true)->orderBy('id')->get()->all());
+        return $this->factsOf(array_values($this->quiet()->orderBy('id')->get()->all()));
+    }
+
+    /**
+     * How many keys are quiet now.
+     */
+    #[\Override]
+    public function count(): int
+    {
+        return $this->quiet()->count();
+    }
+
+    /**
+     * One key, while it is quiet.
+     *
+     * @param  PublicId  $recordId  The key's id.
+     */
+    #[\Override]
+    public function find(PublicId $recordId): ?QueueFact
+    {
+        return $this->factsOf(array_values($this->quiet()->where('public_id', $recordId->value)->get()->all()))[0] ?? null;
+    }
+
+    /**
+     * The keys that are quiet now.
+     *
+     * @return Builder<IntegrationKey>
+     */
+    private function quiet(): Builder
+    {
+        return $this->health->whereQuiet(IntegrationKey::query(), true);
+    }
+
+    /**
+     * The items of some quiet keys.
+     *
+     * @param  list<IntegrationKey>  $keys  The keys.
+     * @return list<QueueFact>
+     */
+    private function factsOf(array $keys): array
+    {
         $facts = $this->health->of($keys);
         $items = [];
         foreach ($keys as $key) {

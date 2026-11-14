@@ -16,9 +16,9 @@ use Providers\WildApricot\AccountApi;
 
 /**
  * The account's API as the provider calls it (vendor documentation in docs/design.md section 21): the key
- * exchanged for a token once and the token kept until shortly before it runs out; the contacts read
- * synchronously a page at a time with `$top`, at most 100, and `$skip`; each request paced to the limit of
- * its kind; and an answer outside the documentation refused, saying which.
+ * exchanged for a token once and the token kept until shortly before it runs out; every contact's id read
+ * synchronously in one call and the contacts by id, at most 100 a call; each request paced to the limit
+ * of its kind; and an answer outside the documentation refused, saying which.
  */
 final class AccountApiTest extends TestCase
 {
@@ -47,26 +47,30 @@ final class AccountApiTest extends TestCase
     }
 
     /**
-     * The contacts are read a page at a time with top and skip as documented.
+     * Every id is read in one call, and the contacts by id at most a hundred at a time, as documented.
      */
-    public function test_the_contacts_are_read_a_page_at_a_time_with_top_and_skip_as_documented(): void
+    public function test_every_id_is_read_in_one_call_and_the_contacts_by_id_at_most_a_hundred_at_a_time(): void
     {
-        $first = $this->api->contacts(RecordedAccount::KEY, null, 0, 500);
-        $last = $this->api->contacts(RecordedAccount::KEY, null, 200, 100);
+        $ids = $this->api->contactIds(RecordedAccount::KEY, null);
+        $contacts = $this->api->contactsById(RecordedAccount::KEY, null, [5, 6, 9999]);
 
-        $this->assertIsArray($first);
-        $this->assertCount(100, $first, 'A page holds at most 100, whatever is asked.');
-        $this->assertSame(1, $first[0]['Id']);
-        $this->assertIsArray($last);
-        $this->assertCount(50, $last);
-        $this->assertSame(201, $last[0]['Id']);
+        $this->assertSame(range(1, 250), $ids, 'The ids are not paged.');
+        $this->assertIsArray($contacts);
+        $this->assertSame([5, 6], array_map(static fn (array $contact): mixed => $contact['Id'], $contacts), 'An id the account no longer holds is not answered.');
         $lists = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() === 'GET'));
         $this->assertCount(2, $lists);
-        foreach ($lists as $index => $request) {
+        $queries = array_map(static function (Request $request): array {
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-            $this->assertSame(['$async' => 'false', '$top' => '100', '$skip' => (string) ($index * 200)], $query);
-            $this->assertStringStartsWith('https://api.wildapricot.org/v2.3/accounts/'.RecordedAccount::ACCOUNT_ID.'/contacts', $request->url());
+
+            return $query;
+        }, $lists);
+        $this->assertSame([['$async' => 'false', 'idsOnly' => 'true'], ['$async' => 'false', '$filter' => 'Id in [5,6,9999]', '$top' => '100']], $queries);
+        foreach ($lists as $request) {
+            $this->assertStringStartsWith('https://api.wildapricot.org/v2.3/accounts/'.RecordedAccount::ACCOUNT_ID.'/contacts?', $request->url());
         }
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->api->contactsById(RecordedAccount::KEY, null, range(1, AccountApi::PAGE_MAXIMUM + 1));
     }
 
     /**
@@ -74,11 +78,12 @@ final class AccountApiTest extends TestCase
      */
     public function test_the_list_of_contacts_is_paced_to_forty_a_minute(): void
     {
-        foreach ([0, 100, 200] as $skip) {
-            $this->assertIsArray($this->api->contacts(RecordedAccount::KEY, null, $skip, 100));
+        $this->assertIsArray($this->api->contactIds(RecordedAccount::KEY, null));
+        foreach ([[1, 2], [3, 4]] as $ids) {
+            $this->assertIsArray($this->api->contactsById(RecordedAccount::KEY, null, $ids));
         }
         $this->clock->advance(5_000_000);
-        $this->assertIsArray($this->api->contacts(RecordedAccount::KEY, null, 0, 100));
+        $this->assertIsArray($this->api->contactsById(RecordedAccount::KEY, null, [5]));
 
         $this->assertSame([AccountApi::CONTACT_LIST_GAP_MICROSECONDS, AccountApi::CONTACT_LIST_GAP_MICROSECONDS, AccountApi::CONTACT_LIST_GAP_MICROSECONDS - 5_000_000], $this->pause->waits);
         $this->assertSame(60_000_000 / 40, AccountApi::CONTACT_LIST_GAP_MICROSECONDS, 'The documented limit is 40 lists of contacts a minute.');
@@ -90,12 +95,12 @@ final class AccountApiTest extends TestCase
      */
     public function test_one_token_is_kept_for_its_life_and_another_asked_for_shortly_before_it_runs_out(): void
     {
-        $this->api->contacts(RecordedAccount::KEY, null, 0, 10);
-        $this->api->contacts(RecordedAccount::KEY, null, 10, 10);
+        $this->api->contactIds(RecordedAccount::KEY, null);
+        $this->api->contactsById(RecordedAccount::KEY, null, [1, 2]);
         $this->assertSame(1, $this->account->tokensIssued);
 
         $this->clock->advance((RecordedAccount::TOKEN_SECONDS - AccountApi::TOKEN_MARGIN_SECONDS) * 1_000_000);
-        $this->assertIsArray($this->api->contacts(RecordedAccount::KEY, null, 20, 10));
+        $this->assertIsArray($this->api->contactsById(RecordedAccount::KEY, null, [3]));
 
         $this->assertSame(2, $this->account->tokensIssued);
         $token = $this->account->requests()[0];
@@ -110,7 +115,7 @@ final class AccountApiTest extends TestCase
     {
         $this->assertSame(RecordedAccount::ACCOUNT_ID, $this->api->account(RecordedAccount::KEY));
 
-        $elsewhere = $this->api->contacts(RecordedAccount::KEY, 1, 0, 10);
+        $elsewhere = $this->api->contactIds(RecordedAccount::KEY, 1);
 
         $this->assertInstanceOf(Refusal::class, $elsewhere);
         $this->assertStringContainsString('/accounts/1/contacts', $this->account->requests()[1]->url());
@@ -121,7 +126,7 @@ final class AccountApiTest extends TestCase
      */
     public function test_a_key_the_account_refuses_is_refused_and_says_so(): void
     {
-        $answer = $this->api->contacts('another-key', null, 0, 10);
+        $answer = $this->api->contactIds('another-key', null);
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Unavailable, $answer->code);
@@ -134,22 +139,37 @@ final class AccountApiTest extends TestCase
     public function test_an_answer_outside_the_documentation_is_refused_saying_which(): void
     {
         $cases = [
-            [429, null, 'The account is over its limit of requests a minute; the list of contacts was not read.'],
-            [500, null, 'The account answered the list of contacts with status 500.'],
-            [200, 'not json', 'The account\'s answer for the list of contacts is not JSON.'],
-            [200, '{"ResultId": "later", "ProcessingState": "Waiting"}', 'The account answered the list of contacts later, which this provider does not ask for.'],
-            [200, '{"Contacts": [1, 2]}', 'The account\'s list of contacts holds something that is not a contact.'],
-            [200, str_repeat(' ', AccountApi::MAXIMUM_BYTES + 1), 'The account\'s answer for the list of contacts was larger than the provider takes.'],
+            [429, null, 'The account is over its limit of requests a minute; the list of contact ids was not read.'],
+            [500, null, 'The account answered the list of contact ids with status 500.'],
+            [200, 'not json', 'The account\'s answer for the list of contact ids is not JSON.'],
+            [200, '{"ResultId": "later", "ProcessingState": "Waiting"}', 'The account answered the list of contact ids later, which this provider does not ask for.'],
+            [200, '{"ContactIdentifiers": [1, "2"]}', 'The account\'s list of contact ids holds something that is not an id.'],
+            [200, '{"Contacts": [1, 2]}', 'The account\'s list of contact ids is not what its documentation gives.'],
+            [200, str_repeat(' ', AccountApi::MAXIMUM_BYTES + 1), 'The account\'s answer for the list of contact ids was larger than the provider takes.'],
         ];
 
         foreach ($cases as [$status, $body, $message]) {
             $this->account->contactsStatus = $status;
             $this->account->contactsBody = $body;
 
-            $answer = $this->api->contacts(RecordedAccount::KEY, null, 0, 10);
+            $answer = $this->api->contactIds(RecordedAccount::KEY, null);
 
             $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame(RefusalCode::Unavailable, $answer->code);
+            $this->assertSame($message, $answer->message);
+        }
+        $byId = [
+            [200, '{"ResultId": "later", "ProcessingState": "Waiting"}', 'The account answered the list of contacts later, which this provider does not ask for.'],
+            [200, '{"Contacts": [1, 2]}', 'The account\'s list of contacts holds something that is not a contact.'],
+            [200, '{"ContactIdentifiers": [1]}', 'The account\'s list of contacts is not what its documentation gives.'],
+        ];
+        foreach ($byId as [$status, $body, $message]) {
+            $this->account->contactsStatus = $status;
+            $this->account->contactsBody = $body;
+
+            $answer = $this->api->contactsById(RecordedAccount::KEY, null, [1]);
+
+            $this->assertInstanceOf(Refusal::class, $answer);
             $this->assertSame($message, $answer->message);
         }
     }
@@ -171,6 +191,6 @@ final class AccountApiTest extends TestCase
 
         $this->expectException(ProviderFailure::class);
         $this->expectExceptionMessage('The account\'s answer was larger than the provider takes.');
-        $api->contacts(RecordedAccount::KEY, null, 0, 100);
+        $api->contactIds(RecordedAccount::KEY, null);
     }
 }

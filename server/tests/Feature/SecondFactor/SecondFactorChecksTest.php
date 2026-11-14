@@ -5,20 +5,19 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactor;
 
 use App\Enums\Catalogue\HookName;
-use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\SecondFactor\SecondFactorKind;
 use App\Models\SecondFactor\Passkey;
-use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
-use Illuminate\Support\Facades\DB;
+use ParagonIE\ConstantTime\Base64UrlSafe;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
  * The checks of a second factor that the sign-in pages call (docs/design.md SEC-2, SEC-7, SEC-21, D117,
  * D170): an app's code is accepted once, a recovery code works once, a passkey registered with a
- * software authenticator answers a challenge once, each success records the factor on the session, and a
- * wrong answer is counted against the person until every answer for them is refused.
+ * software authenticator answers a challenge once and only the challenge this server began for that
+ * person as a check, and each success records the factor on the session. How answers are counted is
+ * {@see SecondFactorGuessesTest}'s.
  */
 final class SecondFactorChecksTest extends SecondFactorTestCase
 {
@@ -40,28 +39,6 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $this->assertNull($this->stored($other)->authenticator_code_proven_at, 'The code used once proves nothing in another session.');
         $this->assertInstanceOf(Refusal::class, $this->checks->checkCode($other, $this->codes->oathTotp($setUp['secret'], $step - 1)), 'The code the app was set up with is used too.');
         $this->assertNowhere([$setUp['secret'], $code]);
-    }
-
-    public function test_a_wrong_code_proves_nothing_and_past_the_limit_every_answer_for_the_person_is_refused(): void
-    {
-        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 2);
-        $setUp = $this->withAuthenticator();
-        $session = $this->browserSession($setUp['person']);
-        $elsewhere = $this->browserSession($setUp['person']);
-
-        $first = $this->checks->checkCode($session, 'abcdef');
-        $second = $this->checks->checkRecoveryCode($session, 'not-a-code');
-        $right = $this->codes->oathTotp($setUp['secret'], (int) $this->codes->getTimestamp() + 1);
-        $over = $this->checks->checkCode($elsewhere, $right);
-
-        $this->assertInstanceOf(Refusal::class, $first);
-        $this->assertInstanceOf(Refusal::class, $second);
-        $this->assertInstanceOf(Refusal::class, $over);
-        $this->assertSame('overLimit', $over->code->value, 'Counted by the person, from any session.');
-        $this->assertNull($this->stored($elsewhere)->authenticator_code_proven_at);
-        $this->assertSame(1, DB::table('security_events')->where('counted_by', 'target')->where('subject', 'secondFactor:'.$setUp['person']->public_id)->count());
-        $this->travel(61)->seconds();
-        $this->assertTrue($this->checks->checkCode($elsewhere, $right), 'The person is slowed, never locked out.');
     }
 
     public function test_a_recovery_code_works_once_however_it_is_typed(): void
@@ -97,8 +74,8 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $this->assertSame($person->id, $passkey->person_id);
         $this->assertSame([['personId' => $person->public_id, 'factor' => 'passkeyOrSecurityKey']], $this->announced(HookName::SecondFactorSetUp));
         $this->assertSame([SecondFactorKind::PasskeyOrSecurityKey, SecondFactorKind::RecoveryCode], $this->checks->waysFor($person));
-        $again = $this->factors->registerPasskey($person, 'Twice', $registration->kept, $device->register($registration->forBrowser));
-        $this->assertInstanceOf(Refusal::class, $again, 'Options are good for one answer.');
+        $again = $this->factors->registerPasskey($person, 'Twice', $registration->kept, (new SoftwareAuthenticator($this->origin()))->register($registration->forBrowser));
+        $this->assertInstanceOf(Refusal::class, $again, 'Options are good for one answer, even from another key.');
 
         $challenge = $this->checks->beginPasskeyCheck($person);
         $answer = $device->answer($challenge->forBrowser);
@@ -108,8 +85,8 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $this->assertTrue($this->checks->checkPasskey($session, $challenge->kept, $answer));
         $this->assertNotNull($this->stored($session)->passkey_proven_at);
         $this->assertNotNull((new Passkey)->newQuery()->whereKey($passkey->id)->firstOrFail()->last_used_at);
-        $replayed = $this->checks->checkPasskey($other, $challenge->kept, $answer);
-        $this->assertInstanceOf(Refusal::class, $replayed, 'A challenge answered once cannot be answered again.');
+        $replayed = $this->checks->checkPasskey($other, $challenge->kept, $device->answer($challenge->forBrowser));
+        $this->assertInstanceOf(Refusal::class, $replayed, 'A challenge answered once cannot be answered again, even with a fresh signature and a counter moved on.');
         $this->assertNull($this->stored($other)->passkey_proven_at);
         $next = $this->checks->beginPasskeyCheck($person);
         $this->assertTrue($this->checks->checkPasskey($other, $next->kept, $device->answer($next->forBrowser)));
@@ -130,12 +107,71 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $forStranger = $this->checks->beginPasskeyCheck($stranger);
         $asStranger = $this->checks->checkPasskey($this->browserSession($stranger), $forStranger->kept, $device->answer($forStranger->forBrowser));
         $made = $this->checks->beginPasskeyCheck($person);
-        $notMadeHere = $this->checks->checkPasskey($this->browserSession($person), str_replace('"challenge":"', '"challenge":"AA', $made->kept), $device->answer($made->forBrowser));
+        $challenge = is_string($made->forBrowser['challenge'] ?? null) ? $made->forBrowser['challenge'] : '';
+        $forged = Base64UrlSafe::encodeUnpadded(random_bytes(32));
+        $notMadeHere = $this->checks->checkPasskey($this->browserSession($person), str_replace($challenge, $forged, $made->kept), $device->answer([...$made->forBrowser, 'challenge' => $forged]));
 
         foreach ([$fromElsewhere, $asStranger, $notMadeHere] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertArrayHasKey('passkey', $refused->fields);
         }
+    }
+
+    public function test_a_ceremony_is_good_only_for_the_person_and_the_kind_it_was_begun_for(): void
+    {
+        $person = $this->people->withSignIn();
+        $other = $this->people->withSignIn();
+        $device = new SoftwareAuthenticator($this->origin());
+        $theirs = $this->factors->beginPasskey($person);
+
+        $asOther = $this->factors->registerPasskey($other, 'Key', $theirs->kept, (new SoftwareAuthenticator($this->origin()))->register($theirs->forBrowser));
+        $this->assertInstanceOf(Refusal::class, $asOther, 'One person\'s registration does not register a key for another.');
+        $this->assertSame([], $this->factors->passkeysOf($other));
+        $this->assertInstanceOf(FactorSetUp::class, $this->factors->registerPasskey($person, 'Key', $theirs->kept, $device->register($theirs->forBrowser)), 'A ceremony refused for the wrong person stays for its own.');
+
+        $registration = $this->factors->beginPasskey($person);
+        $asCheck = $registration->forBrowser;
+        $rp = is_array($asCheck['rp'] ?? null) ? $asCheck['rp'] : [];
+        $answer = $device->answer(['rpId' => $rp['id'] ?? '', 'challenge' => $asCheck['challenge'] ?? '']);
+        $refused = $this->checks->checkPasskey($this->browserSession($person), $registration->kept, $answer);
+
+        $this->assertInstanceOf(Refusal::class, $refused, 'A registration\'s options are not a challenge to sign in with.');
+        $this->assertArrayHasKey('passkey', $refused->fields);
+    }
+
+    public function test_a_challenge_past_its_time_is_refused(): void
+    {
+        $person = $this->people->withSignIn();
+        $device = new SoftwareAuthenticator($this->origin());
+        $registration = $this->factors->beginPasskey($person);
+        $this->assertInstanceOf(FactorSetUp::class, $this->factors->registerPasskey($person, 'Key', $registration->kept, $device->register($registration->forBrowser)));
+        $challenge = $this->checks->beginPasskeyCheck($person);
+        $late = $this->factors->beginPasskey($person);
+
+        $this->travel(61)->seconds();
+
+        $this->assertInstanceOf(Refusal::class, $this->checks->checkPasskey($this->browserSession($person), $challenge->kept, $device->answer($challenge->forBrowser)));
+        $this->assertInstanceOf(Refusal::class, $this->factors->registerPasskey($person, 'Late', $late->kept, (new SoftwareAuthenticator($this->origin()))->register($late->forBrowser)));
+    }
+
+    public function test_a_key_that_does_not_verify_the_person_is_taken_and_one_whose_counter_did_not_move_is_refused(): void
+    {
+        $person = $this->people->withSignIn();
+        $device = new SoftwareAuthenticator($this->origin());
+        $device->verifiesPerson = false;
+        $registration = $this->factors->beginPasskey($person);
+        $selection = is_array($registration->forBrowser['authenticatorSelection'] ?? null) ? $registration->forBrowser['authenticatorSelection'] : [];
+
+        $this->assertSame('discouraged', $selection['residentKey'] ?? null);
+        $this->assertSame('preferred', $selection['userVerification'] ?? null);
+        $this->assertInstanceOf(FactorSetUp::class, $this->factors->registerPasskey($person, 'Plain key', $registration->kept, $device->register($registration->forBrowser)), 'A plain security key with no PIN is registered.');
+        $challenge = $this->checks->beginPasskeyCheck($person);
+        $this->assertSame('preferred', $challenge->forBrowser['userVerification'] ?? null);
+        $this->assertTrue($this->checks->checkPasskey($this->browserSession($person), $challenge->kept, $device->answer($challenge->forBrowser)), 'Having the key after the password is the second factor.');
+
+        $device->raisesCounter = false;
+        $copied = $this->checks->beginPasskeyCheck($person);
+        $this->assertInstanceOf(Refusal::class, $this->checks->checkPasskey($this->browserSession($person), $copied->kept, $device->answer($copied->forBrowser)), 'A counter that did not move is a copied key.');
     }
 
     public function test_a_person_with_no_factor_has_no_way_to_prove_and_no_code_proves_anything(): void
@@ -147,5 +183,13 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $this->assertInstanceOf(Refusal::class, $this->checks->checkCode($session, '123456'));
         $this->assertInstanceOf(Refusal::class, $this->checks->checkRecoveryCode($session, 'aaaaa-aaaaa-aaaaa-aaaaa'));
         $this->assertNull($this->stored($session)->authenticator_code_proven_at);
+    }
+
+    /**
+     * The origin a browser on the server's own pages reports.
+     */
+    private function origin(): string
+    {
+        return rtrim((string) config('app.url'), '/');
     }
 }

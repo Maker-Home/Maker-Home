@@ -19,8 +19,9 @@ use Illuminate\Routing\Redirector;
 /**
  * The page the link sent to a new sign-in address opens (docs/design.md MEM-21, SEC-32): it says which
  * address is about to become the sign-in address, and the press confirms it from that address, which
- * makes the change. It signs nobody in. A change to an address another person signs in with is answered
- * exactly as one that was made.
+ * makes the change, and sends the undo's link to the old address once it is made. It signs nobody in. A
+ * change to an address another person signs in with is answered exactly as one that was made. A second
+ * press from the same browser moments later is answered as the first was, and confirms nothing again.
  */
 final readonly class ConfirmAddressPage extends SignInPageController
 {
@@ -63,10 +64,17 @@ final readonly class ConfirmAddressPage extends SignInPageController
     {
         $session = $form->session();
         $link = $this->links->openedIn($session, LinkKind::SignInAddress);
-        $confirmed = $link !== null && $this->requests->confirm($link);
+        if ($link === null) {
+            return $this->onTo($this->links->recentPress($session, LinkKind::SignInAddress) !== null ? SignInPagesAddresses::ADDRESS_CONFIRMED : SignInPagesAddresses::LINK_NOT_WORKING);
+        }
+        $confirmed = $this->requests->confirm($link, $session);
         OpenedLink::forget($session);
+        if ($confirmed === false) {
+            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+        }
+        $this->requests->afterConfirming($confirmed);
 
-        return $this->onTo($confirmed ? SignInPagesAddresses::ADDRESS_CONFIRMED : SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo(SignInPagesAddresses::ADDRESS_CONFIRMED);
     }
 
     /**

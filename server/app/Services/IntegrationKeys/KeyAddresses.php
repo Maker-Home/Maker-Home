@@ -9,8 +9,10 @@ use App\Enums\WorkingTable;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\WorkingStore;
 use App\Services\RateLimits\SecurityEvents;
+use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\RateLimits\IpAddress;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
@@ -22,8 +24,12 @@ use Psr\Clock\ClockInterface;
  * An address is kept as a rate limit counts it (SEC-7): an IPv4 address as it is, an IPv6 one by its
  * /64, so a host that moves inside its own network is not new. Each call adds one to its key's row for
  * that address and that UTC day, which keeps the count of calls for each key and day that the alert on
- * a volume far from a key's norm will read. The first address a key ever calls from is recorded and
+ * a volume far from a key's norm reads. The first address a key ever calls from is recorded and
  * raises nothing. While the table's migration is pending nothing is counted, so a key still works.
+ *
+ * Rows are kept for the days a setting says and then purged by the day they count
+ * ({@see IntegrationKeySettings::ADDRESS_KEEP_DAYS}); an address a key has not called from within those
+ * days is new again. The same rows give the calls of each key and day that {@see KeyVolumes} judges.
  */
 final readonly class KeyAddresses
 {
@@ -113,6 +119,61 @@ final readonly class KeyAddresses
     {
         return (int) $this->store->table(WorkingTable::KeyAddresses)->where('integration_key_id', $key->id)
             ->where('day', CarbonImmutable::instance($day)->utc()->format('Y-m-d'))->sum('calls');
+    }
+
+    /**
+     * The calls of every key that called on a UTC day, from every address, with what came before: for
+     * each such key, its calls that day, the first day of its rows before it (`Y-m-d`, the day itself
+     * when it has none), and its calls in the days of the history, the days before it.
+     *
+     * @param  \DateTimeInterface  $day  A moment on the day.
+     * @param  int  $historyDays  How many days before it to add up; at least one.
+     * @return list<array{keyRowId: int, calls: int, firstDay: string, earlierCalls: int}> In the order the keys were made.
+     */
+    public function dayWithHistory(\DateTimeInterface $day, int $historyDays): array
+    {
+        $judged = CarbonImmutable::instance($day)->utc()->startOfDay();
+        $on = $judged->format('Y-m-d');
+        $from = $judged->subDays(max(1, $historyDays))->format('Y-m-d');
+        $rows = $this->store->table(WorkingTable::KeyAddresses)
+            ->select('integration_key_id')
+            ->selectRaw('SUM(calls) FILTER (WHERE day = ?) AS calls', [$on])
+            ->selectRaw('MIN(day) FILTER (WHERE day < ?) AS first_day', [$on])
+            ->selectRaw('COALESCE(SUM(calls) FILTER (WHERE day >= ? AND day < ?), 0) AS earlier_calls', [$from, $on])
+            ->where('day', '<=', $on)
+            ->whereIn('integration_key_id', fn (Builder $called): Builder => $called->select('integration_key_id')->from(WorkingTable::KeyAddresses->value)->where('day', $on))
+            ->groupBy('integration_key_id')->orderBy('integration_key_id')->get();
+        $days = [];
+        foreach ($rows as $row) {
+            /** @var object{integration_key_id: int|string, calls: int|string, first_day: ?string, earlier_calls: int|string} $row */
+            $days[] = [
+                'keyRowId' => (int) $row->integration_key_id,
+                'calls' => (int) $row->calls,
+                'firstDay' => $row->first_day ?? $on,
+                'earlierCalls' => (int) $row->earlier_calls,
+            ];
+        }
+
+        return $days;
+    }
+
+    /**
+     * Remove the rows of days more than some days before today (UTC). Running it again removes nothing
+     * more.
+     *
+     * @param  int  $keepDays  How many days a row is kept; at least one.
+     * @return int How many rows went.
+     *
+     * @throws \InvalidArgumentException When the days are fewer than one.
+     */
+    public function purge(int $keepDays): int
+    {
+        if ($keepDays < 1) {
+            throw new \InvalidArgumentException('A key\'s addresses are kept for a day at least.');
+        }
+        $before = CarbonImmutable::instance($this->clock->now())->utc()->startOfDay()->subDays($keepDays)->format('Y-m-d');
+
+        return $this->store->write(WorkingTable::KeyAddresses, static fn (Builder $table): int => $table->where('day', '<', $before)->delete());
     }
 
     /**

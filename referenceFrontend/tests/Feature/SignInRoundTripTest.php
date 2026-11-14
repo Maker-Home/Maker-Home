@@ -62,9 +62,36 @@ final class SignInRoundTripTest extends TestCase
                 && $request['code'] === 'theCode'
                 && $request['redirect_uri'] === 'http://localhost/signIn/return'
                 && is_string($request['code_verifier']) && strlen($request['code_verifier']) === 43
-                && $request['client_secret'] === getenv('MH_CLIENT_SECRET');
+                && $request['client_secret'] === getenv('MH_CLIENT_SECRET')
+                && $request->header('MH-Integration-Key') === [(string) getenv('MH_FRONTEND_KEY')]
+                && $request->header('MH-Caller-Address') === ['127.0.0.1'];
         });
         $this->get('/portal')->assertOk();
+    }
+
+    public function test_a_return_the_servers_limit_holds_back_is_a_plain_page_with_its_status_and_signs_nobody_in(): void
+    {
+        Http::fake([self::TOKEN_ADDRESS => Http::response(['error' => 'slow_down', 'error_description' => 'Too many calls.'], 429, ['Retry-After' => '30'])]);
+        $state = $this->queryOf((string) $this->get('/signIn')->headers->get('Location'))['state'];
+
+        $this->get('/signIn/return?code=theCode&state='.$state)->assertStatus(429)->assertSee('data-refusal="overLimit"', false)->assertSee('Wait a minute');
+        $this->get('/portal')->assertRedirect();
+    }
+
+    public function test_a_renewal_the_servers_limit_holds_back_keeps_the_person_signed_in_with_the_token_they_have(): void
+    {
+        Http::fake([
+            self::TOKEN_ADDRESS => Http::response(['error' => 'slow_down', 'error_description' => 'Too many calls.'], 429, ['Retry-After' => '30']),
+            'https://api.mh.test/api/v1/health' => Http::response(['status' => 'ok', 'checks' => []]),
+        ]);
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('oldToken', 'oldRenewal', time() + 5))->toArray()]);
+        $this->app->make('session.store')->start();
+
+        $this->assertInstanceOf(Health::class, $this->app->make(ApiClient::class)->readHealth());
+
+        Http::assertSent(static fn (SentRequest $request): bool => str_ends_with($request->url(), '/api/v1/health')
+            && $request->header('Authorization') === ['Bearer oldToken']);
+        $this->assertSame('oldRenewal', $this->app->make(SessionSignInStore::class)->grant()?->refreshToken, 'A renewal held back by the limit signs nobody out.');
     }
 
     public function test_a_return_with_another_state_is_refused_and_calls_nothing(): void

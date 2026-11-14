@@ -12,6 +12,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Services\Permissions\RoleService;
 use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\StartingRoles;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -35,6 +36,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $reports_level
  * @property string $system_level
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is in use.
+ * @property ?string $starting_key The key of the starting role it was made as ({@see StartingRoles}); null
+ *                                 for a role an admin made.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -83,7 +86,7 @@ final class Role extends Model implements AuditedRecord
             $classes[self::levelColumn($area)] = AuditClass::Ordinary;
         }
 
-        return [...$classes, 'retired_at' => AuditClass::Ordinary, 'created_at' => AuditClass::Ordinary, 'updated_at' => AuditClass::Ordinary];
+        return [...$classes, 'starting_key' => AuditClass::Ordinary, 'retired_at' => AuditClass::Ordinary, 'created_at' => AuditClass::Ordinary, 'updated_at' => AuditClass::Ordinary];
     }
 
     /**

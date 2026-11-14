@@ -94,13 +94,18 @@ abstract class SignInTestCase extends ApiTestCase
      * Post a form to the token address, as a client does, as a request of its own.
      *
      * @param  array<string, string>  $form  The form.
+     * @param  array<string, string>  $headers  Headers to send beside it, such as a frontend's key and the address it states.
      * @return TestResponse<Response>
      */
-    protected function tokenAddress(array $form): TestResponse
+    protected function tokenAddress(array $form, array $headers = []): TestResponse
     {
         Once::flush();
+        $server = ['HTTP_ACCEPT' => 'application/json'];
+        foreach ($headers as $name => $value) {
+            $server['HTTP_'.strtoupper(str_replace('-', '_', $name))] = $value;
+        }
 
-        return $this->call('POST', '/oauth/token', $form, [], [], ['HTTP_ACCEPT' => 'application/json']);
+        return $this->call('POST', '/oauth/token', $form, [], [], $server);
     }
 
     /**

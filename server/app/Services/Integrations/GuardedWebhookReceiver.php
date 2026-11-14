@@ -14,9 +14,10 @@ use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
 
 /**
- * A webhook receiver as the core is handed it (docs/design.md INT-11, SEC-26): every call goes through
- * the guard. Asking back is never asked of a receiver that does not declare it, and a receiver that
- * answers "ask back" without declaring it, or answers it to an ask-back, is answering nonsense.
+ * A webhook receiver as the core is handed it (docs/design.md INT-11, SEC-26, R103): every call goes
+ * through the guard. Asking back is never asked of a receiver that does not declare it, and a receiver
+ * that answers "ask back" without declaring it, or answers it to an ask-back, is answering nonsense; so is
+ * one that gives a text to answer a call with without declaring that it answers so.
  */
 final readonly class GuardedWebhookReceiver implements WebhookReceiver
 {
@@ -40,12 +41,13 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
     public function prove(IncomingCall $call): CallProof|Refusal
     {
         $asksBack = $this->provider->can(WebhookReceiverAbility::AsksBack);
+        $answersWithText = $this->provider->can(WebhookReceiverAbility::AnswersWithText);
 
         return $this->guard->call(
             $this->provider,
             'webhookReceiver.prove',
             fn (): CallProof|Refusal => $this->inner->prove($call),
-            static fn (mixed $answer): bool => $answer instanceof CallProof && ($asksBack || $answer->verdict !== CallProofVerdict::AskBack),
+            static fn (mixed $answer): bool => $answer instanceof CallProof && ($asksBack || $answer->verdict !== CallProofVerdict::AskBack) && ($answersWithText || $answer->answer === null),
         );
     }
 
@@ -67,7 +69,7 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
             $this->provider,
             'webhookReceiver.askBack',
             fn (): CallProof|Refusal => $this->inner->askBack($call),
-            static fn (mixed $answer): bool => $answer instanceof CallProof && $answer->verdict !== CallProofVerdict::AskBack,
+            static fn (mixed $answer): bool => $answer instanceof CallProof && $answer->verdict !== CallProofVerdict::AskBack && $answer->answer === null,
         );
     }
 

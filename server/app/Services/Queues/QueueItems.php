@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Services\Queues;
 
 use App\Contracts\NamedLock;
+use App\Contracts\People\Suspensions;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\Queues\QueueItemNote;
 use App\Models\Queues\QueueItemTake;
+use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -19,6 +22,7 @@ use App\Support\Queues\QueueInPath;
 use App\Support\Queues\QueueItemInPath;
 use App\Support\Queues\QueueItemNoteView;
 use App\Support\Queues\QueueItemState;
+use App\Support\Queues\QueueSettingNames;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
@@ -27,17 +31,22 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The items of a queue with what people left on them (docs/design.md QUE-2, P6): the one place a queue's
- * items are listed and found, and taken, given back and noted.
+ * items are listed, counted and found, and taken, given back and noted.
  *
  * An item is what the queue's reader says now and is never stored; nobody ticks one off. The queue's
  * own records are the notes and the takes, each kept by the queue, the kind of record the item's fact is
- * about and that record's id. A take counts only while its item is in the queue and was taken since
- * the item's fact began, so it falls away by itself when the item leaves, and is not brought back by
- * the same record coming back later. Two people taking one item at once meet at a lock named for the
- * item, inside the operation's transaction: the first takes it and the second is refused.
+ * about and that record's id. A take counts only while all of these hold, read when the item is read:
+ * its item is in the queue and was taken since the item's fact began; it was taken within the time the
+ * setting gives (R105), which the taker renews by taking the item again; and its taker still holds one
+ * of the queue's roles and is not suspended. So it falls away by itself when the item leaves, when it is
+ * forgotten, and when its taker can no longer work the queue, and an item whose take does not count is
+ * untaken for everyone. Nothing removes the row. Two people taking one item at once meet at a lock
+ * named for the item, inside the operation's transaction: the first takes it and the second is refused.
  *
- * The items are in the order their facts began, the oldest first, and paged by a sealed cursor that
- * holds the last item's place in that order.
+ * A caller is given only the items {@see NamesShown::itemsGiven()} says they may see (R106): the others
+ * are in neither their list nor their count. The items are in the order their facts began, the oldest
+ * first, and paged by a sealed cursor that holds the last item's place in that order. Takes and notes are
+ * read for the page shown, and for every item only where the list is filtered by being taken.
  */
 final readonly class QueueItems
 {
@@ -49,22 +58,31 @@ final readonly class QueueItems
      * @param  NamedLock  $locks  Keeps two takes of one item apart.
      * @param  CursorPager  $pager  Seals and opens cursors.
      * @param  ClockInterface  $clock  The time now.
+     * @param  SettingsReader  $settings  How long a take holds.
+     * @param  RoleHoldings  $roles  Whether a taker still holds one of the queue's roles.
+     * @param  Suspensions  $suspensions  Whether a taker is suspended.
      */
     public function __construct(
         private ConnectionInterface $database,
         private NamedLock $locks,
         private CursorPager $pager,
         private ClockInterface $clock,
+        private SettingsReader $settings,
+        private RoleHoldings $roles,
+        private Suspensions $suspensions,
     ) {}
 
     /**
-     * How many items the queue has now.
+     * How many items the queue has now that a caller is given.
      *
      * @param  QueueInPath  $queue  The queue.
+     * @param  ?\Closure(QueueFact): bool  $given  Which items the caller is given; null for every item.
      */
-    public function count(QueueInPath $queue): int
+    public function count(QueueInPath $queue, ?\Closure $given = null): int
     {
-        return count($queue->declaration->reader()->items());
+        $reader = $queue->declaration->reader();
+
+        return $given === null ? $reader->count() : count(array_filter($reader->items(), $given));
     }
 
     /**
@@ -82,34 +100,32 @@ final readonly class QueueItems
     }
 
     /**
-     * An item of the queue by its id, while it is in the queue.
+     * An item of the queue by its id, while it is in the queue: the reader reads that one record.
      *
      * @param  QueueInPath  $queue  The queue.
      * @param  string  $id  The id as a path gave it.
      */
     public function find(QueueInPath $queue, string $id): ?QueueItemInPath
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $id) !== 1) {
+        $recordId = PublicId::fromText($id);
+        if (! $recordId instanceof PublicId) {
             return null;
         }
-        foreach ($queue->declaration->reader()->items() as $fact) {
-            if ($fact->recordId->value === $id) {
-                return new QueueItemInPath($queue, $fact);
-            }
-        }
+        $fact = $queue->declaration->reader()->find($recordId);
 
-        return null;
+        return $fact === null ? null : new QueueItemInPath($queue, $fact);
     }
 
     /**
-     * One page of the queue's items, the oldest first.
+     * One page of the queue's items a caller is given, the oldest first.
      *
      * @param  QueueInPath  $queue  The queue.
      * @param  ?bool  $taken  Only items that are, or are not, taken; null for both.
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?\Closure(QueueFact): bool  $given  Which items the caller is given; null for every item.
      * @return Page<QueueItemState>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(QueueInPath $queue, ?bool $taken, PageRequest $page): Page|Refusal
+    public function page(QueueInPath $queue, ?bool $taken, PageRequest $page, ?\Closure $given = null): Page|Refusal
     {
         $after = null;
         if ($page->cursor !== null) {
@@ -118,22 +134,25 @@ final readonly class QueueItems
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
-        $states = $this->states($queue, $this->facts($queue));
-        if ($taken !== null) {
-            $states = array_values(array_filter($states, static fn (QueueItemState $state): bool => ($state->takenBy !== null) === $taken));
+        $facts = $this->facts($queue);
+        if ($given !== null) {
+            $facts = array_values(array_filter($facts, $given));
         }
         if ($after !== null) {
-            $states = array_values(array_filter($states, static fn (QueueItemState $state): bool => self::position($state->fact) > $after));
+            $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => self::position($fact) > $after));
         }
-        $items = array_slice($states, 0, $page->limit);
+        if ($taken !== null) {
+            $counting = $this->countingTakes($queue, $facts, $this->takesOf($queue, null));
+            $facts = array_values(array_filter($facts, static fn (QueueFact $fact): bool => isset($counting[self::itemKey($fact)]) === $taken));
+        }
+        $shown = array_slice($facts, 0, $page->limit);
         $next = null;
-        if (count($states) > $page->limit) {
-            $last = $items[count($items) - 1]->fact;
-            [$since, $id] = self::position($last);
+        if (count($facts) > $page->limit) {
+            [$since, $id] = self::position($shown[count($shown) - 1]);
             $next = $this->pager->seal(new Cursor(['since' => $since, 'id' => $id]));
         }
 
-        return new Page($items, $next);
+        return new Page($this->states($queue, $shown), $next);
     }
 
     /**
@@ -147,8 +166,8 @@ final readonly class QueueItems
     }
 
     /**
-     * Take an item for a person, so that nobody else works it. Taking one's own item again changes
-     * nothing. Inside a transaction, joined to the caller's, with somebody known to be acting.
+     * Take an item for a person, so that nobody else works it. Taking one's own item again renews the
+     * take from now. Inside a transaction, joined to the caller's, with somebody known to be acting.
      *
      * @param  QueueItemInPath  $item  The item, in its queue now.
      * @param  Person  $person  Who takes it.
@@ -162,12 +181,8 @@ final readonly class QueueItems
         return $this->database->transaction(function () use ($item, $person): QueueItemState|Refusal {
             $this->lock($item);
             $take = $this->takeOf($item);
-            if ($take !== null && $this->counts($take, $item->fact)) {
-                if ($take->person_id !== $person->id) {
-                    return self::takenByAnother();
-                }
-
-                return $this->state($item);
+            if ($take !== null && $this->counts($item, $take) && $take->person_id !== $person->id) {
+                return self::takenByAnother();
             }
             $take ??= new QueueItemTake([
                 'queue_key' => $item->queue->declaration->key,
@@ -196,7 +211,7 @@ final readonly class QueueItems
         return $this->database->transaction(function () use ($item, $person): true|Refusal {
             $this->lock($item);
             $take = $this->takeOf($item);
-            if ($take === null || ! $this->counts($take, $item->fact)) {
+            if ($take === null || ! $this->counts($item, $take)) {
                 return true;
             }
             if ($take->person_id !== $person->id) {
@@ -244,14 +259,10 @@ final readonly class QueueItems
         if ($facts === []) {
             return [];
         }
-        $references = array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $facts);
-        $key = $queue->declaration->key->value;
-        $takes = [];
-        foreach (QueueItemTake::query()->where('queue_key', $key)->whereIn('record_reference', $references)->get() as $take) {
-            $takes[$take->record_kind->value.':'.$take->record_reference] = $take;
-        }
+        $references = array_values(array_unique(array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $facts)));
+        $takes = $this->countingTakes($queue, $facts, $this->takesOf($queue, $references));
         $notes = [];
-        foreach (QueueItemNote::query()->where('queue_key', $key)->whereIn('record_reference', $references)->orderBy('id')->get() as $note) {
+        foreach (QueueItemNote::query()->where('queue_key', $queue->declaration->key->value)->whereIn('record_reference', $references)->orderBy('id')->get() as $note) {
             $notes[$note->record_kind->value.':'.$note->record_reference][] = $note;
         }
         $personKeys = [
@@ -262,17 +273,9 @@ final readonly class QueueItems
 
         $states = [];
         foreach ($facts as $fact) {
-            $itemKey = $fact->kind->value.':'.$fact->recordId->value;
+            $itemKey = self::itemKey($fact);
             $take = $takes[$itemKey] ?? null;
-            $taker = null;
-            $takenAt = null;
-            if ($take !== null && $this->counts($take, $fact)) {
-                $found = $people->get($take->person_id);
-                if ($found instanceof Person) {
-                    $taker = $found;
-                    $takenAt = $take->taken_at->toDateTimeImmutable();
-                }
-            }
+            $taker = $take === null ? null : $people->get($take->person_id);
             $views = [];
             foreach ($notes[$itemKey] ?? [] as $note) {
                 $author = $people->get($note->person_id);
@@ -282,13 +285,64 @@ final readonly class QueueItems
             }
             $states[] = new QueueItemState(
                 $fact,
-                $taker,
-                $takenAt,
+                $taker instanceof Person ? $taker : null,
+                $taker instanceof Person ? $take->taken_at->toDateTimeImmutable() : null,
                 $views,
             );
         }
 
         return $states;
+    }
+
+    /**
+     * The take rows of a queue, of some records or of all.
+     *
+     * @param  QueueInPath  $queue  The queue.
+     * @param  ?list<string>  $references  The records' ids; null for every take of the queue.
+     * @return list<QueueItemTake>
+     */
+    private function takesOf(QueueInPath $queue, ?array $references): array
+    {
+        $query = QueueItemTake::query()->where('queue_key', $queue->declaration->key->value);
+        if ($references !== null) {
+            $query->whereIn('record_reference', $references);
+        }
+
+        return array_values($query->get()->all());
+    }
+
+    /**
+     * Of some take rows, those that count for the items given, by the item's key.
+     *
+     * @param  QueueInPath  $queue  The queue.
+     * @param  list<QueueFact>  $facts  The items.
+     * @param  list<QueueItemTake>  $takes  The take rows.
+     * @return array<string, QueueItemTake>
+     */
+    private function countingTakes(QueueInPath $queue, array $facts, array $takes): array
+    {
+        $since = [];
+        foreach ($facts as $fact) {
+            $since[self::itemKey($fact)] = CarbonImmutable::instance($fact->since);
+        }
+        $now = CarbonImmutable::instance($this->clock->now());
+        $oldest = $now->subSeconds(max(1, $this->settings->integer(QueueSettingNames::TAKE_SECONDS)));
+        $timely = [];
+        foreach ($takes as $take) {
+            $itemKey = $take->record_kind->value.':'.$take->record_reference;
+            $began = $since[$itemKey] ?? null;
+            if ($began !== null && $take->taken_at->greaterThanOrEqualTo($began) && $take->taken_at->greaterThan($oldest)) {
+                $timely[$itemKey] = $take;
+            }
+        }
+        if ($timely === [] || $queue->roleKeys === []) {
+            return [];
+        }
+        $takers = array_values(array_unique(array_map(static fn (QueueItemTake $take): int => $take->person_id, $timely)));
+        $working = array_map('intval', $this->roles->current()->whereIn('person_id', $takers)->whereIn('role_id', $queue->roleKeys)->pluck('person_id')->all());
+        $suspended = $this->suspensions->suspendedAt($takers, $now->toDateTimeImmutable());
+
+        return array_filter($timely, static fn (QueueItemTake $take): bool => in_array($take->person_id, $working, true) && ! in_array($take->person_id, $suspended, true));
     }
 
     /**
@@ -306,14 +360,24 @@ final readonly class QueueItems
     }
 
     /**
-     * Whether a take counts for an item as it holds now: it was taken since the item's fact began.
+     * Whether a take counts for an item as it holds now.
      *
+     * @param  QueueItemInPath  $item  The item.
      * @param  QueueItemTake  $take  The take.
+     */
+    private function counts(QueueItemInPath $item, QueueItemTake $take): bool
+    {
+        return $this->countingTakes($item->queue, [$item->fact], [$take]) !== [];
+    }
+
+    /**
+     * An item's key among its queue's takes and notes: the kind of its record and the record's id.
+     *
      * @param  QueueFact  $fact  The item.
      */
-    private function counts(QueueItemTake $take, QueueFact $fact): bool
+    private static function itemKey(QueueFact $fact): string
     {
-        return $take->taken_at->greaterThanOrEqualTo(CarbonImmutable::instance($fact->since));
+        return $fact->kind->value.':'.$fact->recordId->value;
     }
 
     /**

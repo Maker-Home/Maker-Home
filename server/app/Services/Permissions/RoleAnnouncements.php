@@ -28,14 +28,12 @@ use Psr\Clock\ClockInterface;
  * which only announces: what the person may do follows from the end whether or not it has run. Each end
  * is announced once: its claim is a row of the working table `role_end_announcements`, written in the
  * transaction that announces it, so an end made by a change and found again by the job, or found by two
- * runs, is announced the first time only. A run looks back over the last {@see LOOK_BACK_DAYS} days, so
- * a missed run is made up for.
+ * runs, is announced the first time only. A run reads every holding that has reached its end and has no
+ * claim, however long ago it ended, so no end is lost to days the job did not run: the claims, and not a
+ * window of recent days, are what keeps an end from being announced twice.
  */
 final readonly class RoleAnnouncements
 {
-    /** How many days a run looks back over for holdings that reached their end. */
-    public const int LOOK_BACK_DAYS = 7;
-
     /** How many holdings a run reads at once. */
     private const int CHUNK = 200;
 
@@ -92,18 +90,17 @@ final readonly class RoleAnnouncements
     }
 
     /**
-     * Announce every holding that reached its end date in the last days and is not announced yet, each in
-     * a transaction of its own.
+     * Announce every holding that has reached its end and is not announced yet, each in a transaction of
+     * its own.
      *
      * @return int How many were announced now.
      */
     public function announceReachedEnds(): int
     {
         $now = CarbonImmutable::instance($this->clock->now())->utc();
-        $from = $now->subDays(self::LOOK_BACK_DAYS);
         $announced = 0;
         RoleGrant::query()
-            ->where('ends_at', '>', $from->format(Role::MOMENT_FORMAT))
+            ->whereNotNull('ends_at')
             ->where('ends_at', '<=', $now->format(Role::MOMENT_FORMAT))
             ->whereNotIn('id', $this->store->table(WorkingTable::RoleEndAnnouncements)->select('role_grant_id'))
             ->chunkById(self::CHUNK, function (Collection $chunk) use (&$announced): void {

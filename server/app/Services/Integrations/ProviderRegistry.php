@@ -17,10 +17,13 @@ use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ProviderState;
 use App\Enums\Integrations\ProviderWork;
+use App\Services\RateLimits\AfterTransactions;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\Refusal;
+use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Container\Container;
+use Psr\Log\LoggerInterface;
 
 /**
  * The provider registry (docs/design.md section 6.1, INT-2, INT-11, INT-12, INT-13, INT-15): the one
@@ -53,6 +56,9 @@ final readonly class ProviderRegistry
      * @param  ProviderGuard  $guard  The boundary of every call.
      * @param  Container  $container  Makes a provider of the class its manifest names.
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine.
+     * @param  ProviderLog  $log  The log a provider is given where it names the log.
+     * @param  Repository  $cache  Where each provider's memory is kept.
+     * @param  AfterTransactions  $after  Writes a provider's memory outside any transaction.
      */
     public function __construct(
         private ProviderFolders $folders,
@@ -63,6 +69,9 @@ final readonly class ProviderRegistry
         private ProviderGuard $guard,
         private Container $container,
         private RuntimeEnvironment $environment,
+        private ProviderLog $log,
+        private Repository $cache,
+        private AfterTransactions $after,
     ) {}
 
     /**
@@ -252,7 +261,10 @@ final readonly class ProviderRegistry
         if ($provider->recordId === null) {
             throw new \LogicException("The provider {$provider->name()} has no record, so it has never been changed and is off.");
         }
-        $context = new ProviderContext($provider->name(), $this->settings->settingsOf($provider), $this->stores->for($provider->recordId));
+        $context = new ProviderContext($provider->name(), $this->settings->settingsOf($provider), $this->stores->for($provider->recordId), new OwnProviderCache($this->cache, $this->after, $provider->recordId));
+        /** @var class-string $class The manifest's class, which {@see InstalledProvider::fits()} found. */
+        $class = $provider->manifest->class;
+        $this->container->when(ProviderFolders::classesOf($class))->needs(LoggerInterface::class)->give(fn (): ProviderLog => $this->log);
 
         return $this->guard->call(
             $provider,

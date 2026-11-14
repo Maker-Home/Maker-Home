@@ -9,18 +9,22 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\SecurityChange;
 use App\Models\People\Person;
+use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Models\SignIn\FreshProof;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Support\PublicId;
 use App\Support\SignInPages\IssuedLink;
+use App\Support\SignInPages\LinkPresses;
 use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -34,15 +38,31 @@ use Psr\Clock\ClockInterface;
  * asking again never cancels a link that has not run out, so a person who knows only someone's address
  * cannot keep them from signing in.
  *
+ * A change that ends a person's sessions uses up their unused links of every kind in its transaction
+ * (R94): a new password, a new sign-in address, an undo of one, a merge; signing everyone out uses up
+ * everyone's. A link asked for afterwards works as any other.
+ *
+ * A press that uses a link records the fingerprint of the browser session it came with and the sign-in
+ * session it started. A second press of that link from the same browser, within a few seconds, is found
+ * by {@see recentPress()} and answered as the first was, so a double press neither signs the browser out
+ * nor does anything twice (R96). From any other browser, or later, a used link does not work.
+ *
  * Using a link that was sent to an address takes that address off the do-not-send list, in the same
  * transaction (MSG-6, R79): the address has shown that it receives and that its owner wants the mail. A
- * confirming link was sent to the new address it confirms; a sign-in, reset or proof link to the
- * person's sign-in address. A set-up link is printed for an admin and sent to no address.
+ * confirming link was sent to the new address it confirms; an undo's link to the address the change
+ * replaced; a sign-in, reset or proof link to the person's sign-in address. A set-up link is printed for
+ * an admin and sent to no address.
  */
 final readonly class SignInLinks
 {
     /** How many random bytes a secret has. */
     private const int SECRET_BYTES = 32;
+
+    /** How long after a press a second press from the same browser is answered as the first, in seconds. */
+    public const int SECOND_PRESS_SECONDS = 10;
+
+    /** How many links are used up in one transaction when everyone's are. */
+    private const int USE_UP_CHUNK = 500;
 
     /**
      * @param  ConnectionInterface  $database  The transaction each change runs in.
@@ -71,21 +91,31 @@ final readonly class SignInLinks
      * @param  ?FreshProof  $proof  The proof a fresh proof's link gives.
      * @param  ?string  $newAddress  The address a confirming link confirms.
      * @param  ?SignInAddressCheck  $check  The ID check of a change made for another person.
-     * @param  ?SignInSession  $session  The sign-in session a person asked for their own change in.
+     * @param  ?SignInSession  $session  The sign-in session a person asked for their own change in, or
+     *                                   asked a security proof's link in.
+     * @param  ?SecurityChange  $securityChange  The change a security proof's link allows.
+     * @param  ?SignInAddressChange  $change  The change of a sign-in address an undo's link undoes.
      *
      * @throws \InvalidArgumentException When what the kind needs is missing, or given to a kind that needs none.
      */
-    public function issue(Person $person, LinkKind $kind, ?FreshProof $proof = null, ?string $newAddress = null, ?SignInAddressCheck $check = null, ?SignInSession $session = null): IssuedLink
+    public function issue(Person $person, LinkKind $kind, ?FreshProof $proof = null, ?string $newAddress = null, ?SignInAddressCheck $check = null, ?SignInSession $session = null, ?SecurityChange $securityChange = null, ?SignInAddressChange $change = null): IssuedLink
     {
         if (($kind === LinkKind::FreshProof) !== ($proof !== null)) {
             throw new \InvalidArgumentException('A fresh proof\'s link names its proof, and only that kind does.');
         }
-        if (($kind === LinkKind::SignInAddress) !== ($newAddress !== null) || ($kind !== LinkKind::SignInAddress && ($check !== null || $session !== null))) {
-            throw new \InvalidArgumentException('A confirming link names the new address, and only that kind names an ID check or a session.');
+        if (($kind === LinkKind::SignInAddress) !== ($newAddress !== null) || ($kind !== LinkKind::SignInAddress && $check !== null)) {
+            throw new \InvalidArgumentException('A confirming link names the new address, and only that kind names an ID check.');
+        }
+        if (($kind === LinkKind::SecurityProof) !== ($securityChange !== null) || ($kind === LinkKind::SecurityProof && $session === null)
+            || ($session !== null && ! in_array($kind, [LinkKind::SignInAddress, LinkKind::SecurityProof], true))) {
+            throw new \InvalidArgumentException('A security proof\'s link names its change and the session that asked; only it and a confirming link name a session.');
+        }
+        if (($kind === LinkKind::UndoSignInAddress) !== ($change !== null)) {
+            throw new \InvalidArgumentException('An undo\'s link names the change it undoes, and only that kind does.');
         }
         $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
 
-        return $this->database->transaction(function () use ($person, $kind, $proof, $newAddress, $check, $session, $secret): IssuedLink {
+        return $this->database->transaction(function () use ($person, $kind, $proof, $newAddress, $check, $session, $securityChange, $change, $secret): IssuedLink {
             $link = new SignInLink([
                 'person_id' => $person->id,
                 'kind' => $kind,
@@ -96,6 +126,10 @@ final readonly class SignInLinks
                 'sign_in_address_check_id' => $check?->id,
                 'sign_in_session_id' => $session?->id,
                 'new_address' => $newAddress,
+                'security_change' => $securityChange,
+                'sign_in_address_change_id' => $change?->id,
+                'used_by_browser' => null,
+                'started_sign_in_session_id' => null,
             ]);
             $link->save();
 
@@ -165,20 +199,37 @@ final readonly class SignInLinks
     }
 
     /**
+     * The fresh proof a link gives, once it has been given; null for a link of another kind, or one whose
+     * proof waits still.
+     *
+     * @param  SignInLink  $link  The link.
+     */
+    public function givenProofOf(SignInLink $link): ?FreshProof
+    {
+        $proof = $link->fresh_proof_id === null ? null : FreshProof::query()->whereKey($link->fresh_proof_id)->first();
+
+        return $proof?->given_at === null ? null : $proof;
+    }
+
+    /**
      * Use a link up, now, in one transaction joined to the caller's, and take the address it was sent
      * to off the do-not-send list.
      *
      * @param  SignInLink  $link  The link.
+     * @param  ?Session  $pressedIn  The browser's session of the press that uses it, whose fingerprint the
+     *                               link keeps so a second press from it is answered as the first; null
+     *                               for a use that no browser made.
      * @return bool False when it was used already, or has run out, so nothing it does may be done.
      */
-    public function claim(SignInLink $link): bool
+    public function claim(SignInLink $link, ?Session $pressedIn = null): bool
     {
-        return $this->database->transaction(function () use ($link): bool {
+        return $this->database->transaction(function () use ($link, $pressedIn): bool {
             $stored = SignInLink::query()->whereKey($link->id)->lockForUpdate()->first();
             if ($stored === null || ! $this->isUsable($stored)) {
                 return false;
             }
             $stored->used_at = $this->now();
+            $stored->used_by_browser = $pressedIn === null ? null : LinkPresses::fingerprintOf($pressedIn);
             $stored->save();
             $link->setRawAttributes($stored->getAttributes(), true);
             $sentTo = $this->sentTo($stored);
@@ -188,6 +239,92 @@ final readonly class SignInLinks
 
             return true;
         });
+    }
+
+    /**
+     * Note the sign-in session the press that used a link started, in the press's transaction.
+     *
+     * @param  SignInLink  $link  The link, just claimed.
+     * @param  SignInSession  $session  The session the press signed the browser in to.
+     */
+    public function recordStarted(SignInLink $link, SignInSession $session): void
+    {
+        $this->database->transaction(function () use ($link, $session): void {
+            $stored = SignInLink::query()->whereKey($link->id)->lockForUpdate()->firstOrFail();
+            $stored->started_sign_in_session_id = $session->id;
+            $stored->save();
+            $link->setRawAttributes($stored->getAttributes(), true);
+        });
+    }
+
+    /**
+     * The link of one of a page's kinds that this browser pressed within the last few seconds, whose
+     * second press is answered as the first was; null when there is none (R96).
+     *
+     * @param  Session  $session  The browser's session on the sign-in pages.
+     * @param  LinkKind  ...$kinds  The kinds the page takes.
+     */
+    public function recentPress(Session $session, LinkKind ...$kinds): ?SignInLink
+    {
+        $link = SignInLink::query()->where('used_by_browser', LinkPresses::fingerprintOf($session))
+            ->where('used_at', '>=', $this->now()->subSeconds(self::SECOND_PRESS_SECONDS))
+            ->orderByDesc('used_at')->orderByDesc('id')->first();
+
+        return $link !== null && in_array($link->kind, $kinds, true) ? $link : null;
+    }
+
+    /**
+     * Use up every unused link of a person, of every kind, in one transaction joined to the caller's: a
+     * change that ends their sessions makes every link sent before it stop working (R94).
+     *
+     * @param  Person  $person  The person.
+     * @return int How many were used up.
+     */
+    public function useUpUnusedOf(Person $person): int
+    {
+        return $this->database->transaction(function () use ($person): int {
+            return $this->useUp(SignInLink::query()->where('person_id', $person->id));
+        });
+    }
+
+    /**
+     * Use up every unused link of everyone, a chunk at a time, each chunk in a transaction of its own:
+     * what signing everyone out does to links (R94).
+     *
+     * @return int How many were used up.
+     */
+    public function useUpEveryones(): int
+    {
+        $usedUp = 0;
+        $after = 0;
+        do {
+            $keys = SignInLink::query()->whereNull('used_at')->where('id', '>', $after)->orderBy('id')->limit(self::USE_UP_CHUNK)->pluck('id')->all();
+            if ($keys !== []) {
+                $usedUp += $this->database->transaction(fn (): int => $this->useUp(SignInLink::query()->whereKey($keys)));
+                $after = (int) end($keys);
+            }
+        } while (count($keys) === self::USE_UP_CHUNK);
+
+        return $usedUp;
+    }
+
+    /**
+     * Use up the unused links a query finds that have not run out, in row order, inside the caller's
+     * transaction.
+     *
+     * @param  Builder<SignInLink>  $links  The links.
+     * @return int How many were used up.
+     */
+    private function useUp(Builder $links): int
+    {
+        $usedUp = 0;
+        foreach ($links->whereNull('used_at')->where('expires_at', '>', $this->now())->orderBy('id')->lockForUpdate()->get() as $link) {
+            $link->used_at = $this->now();
+            $link->save();
+            $usedUp++;
+        }
+
+        return $usedUp;
     }
 
     /**
@@ -202,6 +339,11 @@ final readonly class SignInLinks
         }
         if ($link->kind === LinkKind::SignInAddress) {
             return $link->new_address;
+        }
+        if ($link->kind === LinkKind::UndoSignInAddress) {
+            $previous = SignInAddressChange::query()->whereKey($link->sign_in_address_change_id)->value('previous_address');
+
+            return is_string($previous) ? $previous : null;
         }
         $person = Person::query()->whereKey($link->person_id)->first();
 

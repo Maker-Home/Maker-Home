@@ -24,8 +24,10 @@ use App\Support\Refusal;
  *
  * Built through the client service and the key service, each in the one way they take an id, a secret or
  * a text that is given, which production refuses. Asked again for a client or a key that is already
- * there, it leaves that one as it is, but for a return address the client lacks, which is added through
- * the client service; so loading the samples twice changes nothing.
+ * there, it leaves that one as it is, so loading the samples twice changes nothing, but for a return
+ * address the client lacks, which is added through the client service, and for a client that keeps
+ * another secret than the one named, as one kept before its secret was a fingerprint does, which is
+ * given the one named.
  *
  * The development values are the ones `compose.override.yml` gives the frontend's container, and a test
  * holds the two to each other. The caller sets who is acting, as with {@see PersonFixture}.
@@ -93,8 +95,7 @@ final readonly class FrontendFixture
             throw new \InvalidArgumentException('A frontend is registered with a client id the shape of a public id and a key the shape of a key.');
         }
         $returnAddresses = [$returnAddress, self::freshProofReturnAddress($returnAddress)];
-        $client = $this->clients->find($id->value)
-            ?? $this->clients->registerKnown($id, $clientSecret, self::NAME, $returnAddresses)->client;
+        $client = $this->clients->registerKnown($id, $clientSecret, self::NAME, $returnAddresses)->client;
         $missing = array_values(array_diff($returnAddresses, $client->redirect_uris));
         if ($missing !== []) {
             $client = $this->clients->change($client, null, [...$client->redirect_uris, ...$missing]);

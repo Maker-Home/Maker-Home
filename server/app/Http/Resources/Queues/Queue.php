@@ -9,14 +9,14 @@ use App\Support\PublicId;
 use App\Support\Queues\QueueInPath;
 
 /**
- * A queue, as the API gives it (docs/design.md QUE-1, QUE-3, QUE-4): its key, how many items it has now,
- * the roles it is given to and where it posts.
+ * A queue, as a manager reads it (docs/design.md QUE-1, QUE-3, QUE-4): its key, how many of its items the
+ * caller is given now, the roles it is given to and where it posts.
  */
 final readonly class Queue
 {
     /**
      * @param  QueueKey  $key  Its key.
-     * @param  int  $count  How many items are in it now.
+     * @param  int  $count  How many of its items the caller is given now.
      * @param  list<PublicId>  $roleIds  The roles it is given to.
      * @param  QueuePosting  $posting  Where it posts.
      */
@@ -31,7 +31,7 @@ final readonly class Queue
      * The answer for a queue.
      *
      * @param  QueueInPath  $queue  The queue.
-     * @param  int  $count  How many items it has now.
+     * @param  int  $count  How many of its items the caller is given now.
      */
     public static function of(QueueInPath $queue, int $count): self
     {

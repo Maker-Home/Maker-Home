@@ -18,6 +18,7 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemLogView);
         $this->organizationIn();
         $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [[
+            'id' => 'Line000000000000000000001',
             'at' => gmdate('Y-m-d\TH:i:s\Z', time() - 30),
             'level' => 'warning',
             'message' => 'A delivery was retried <b>later</b>',

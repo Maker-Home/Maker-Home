@@ -169,13 +169,13 @@ final class GivenRolesOperationsTest extends PermissionsTestCase
     public function test_an_admin_whose_own_role_ends_cannot_end_the_last_lasting_system_admin(): void
     {
         $admin = $this->admin();
-        $this->withOnlyAdmin($admin, function () use ($admin): void {
+        $limited = $this->person();
+        $limitedAs = $this->signedIn($limited);
+        $this->withOnlyAdmin($admin, function () use ($admin, $limited, $limitedAs): void {
             $roleKeys = DB::table('role_permissions_apart')->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
             $grant = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->whereIn('role_id', $roleKeys)->whereNull('ends_at')->firstOrFail();
             $path = '/api/v1/people/'.$admin->public_id.'/givenRoles/'.$grant->public_id;
-            $limited = $this->person();
             $this->give($limited, $this->stored(Role::class)->findOrFail($grant->role_id), CarbonImmutable::now()->addDay());
-            $limitedAs = $this->signedIn($limited);
 
             $this->callOperation('DELETE', $path, headers: $limitedAs)->assertStatus(409)->assertJsonPath('error.code', 'lastSystemAdmin');
             $this->callOperation('PATCH', $path, ['endsAt' => CarbonImmutable::now()->addDay()->format('Y-m-d\TH:i:sP')], $limitedAs)->assertStatus(409)->assertJsonPath('error.code', 'lastSystemAdmin');

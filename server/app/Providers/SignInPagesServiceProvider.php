@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\SignInAddressConfirmations;
+use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInPagesReferenceHolder;
@@ -13,6 +14,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\Pause;
 use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -28,7 +30,9 @@ use Illuminate\Support\ServiceProvider;
  * The part binds the people part's {@see SignInAddressConfirmations} for real, in place of the people
  * part's stand-in, since a new sign-in address is confirmed on these pages. The step after the first
  * factor ({@see SecondFactorStep}) is the second factor's pages' to bind. It declares its settings and
- * its four notices, and registers its holder of passwords and links for a merge.
+ * its notices, and registers its holder of passwords and links for a merge. It sets how long the
+ * browser's session at the pages lives from its setting, never less than a sign-in session's greatest
+ * age, so a browser signed in there stays signed in, and known, as long as its sign-in session (R93).
  */
 final class SignInPagesServiceProvider extends ServiceProvider
 {
@@ -64,5 +68,11 @@ final class SignInPagesServiceProvider extends ServiceProvider
         }
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignInPagesReferenceHolder::class));
+
+        $this->callAfterResolving('session', function (): void {
+            $settings = $this->app->make(SettingsReader::class);
+            $seconds = max($settings->integer(SignInPagesSettings::SIGN_IN_PAGES_SESSION_SECONDS), $settings->integer(SignInSettings::GREATEST_AGE_SECONDS));
+            config(['session.lifetime' => intdiv($seconds + 59, 60)]);
+        });
     }
 }

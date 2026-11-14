@@ -4,9 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Queues;
 
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\System\LogLevel;
+use App\Models\People\Person;
+use App\Models\People\Suspension;
+use App\Models\Permissions\RoleGrant;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\System\StoredLog;
+use App\Support\Queues\QueueSettingNames;
+use App\Support\System\LogLine;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The operations listQueueItems, takeQueueItem, releaseQueueItem and addQueueItemNote (docs/design.md
@@ -20,7 +32,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
     public function test_an_item_appears_because_of_its_fact_and_leaves_when_the_fact_changes_with_nothing_written_by_the_queues(): void
     {
         $manager = $this->manager();
-        $worker = $this->signedIn();
+        $worker = $this->worker();
         $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
         $grownUp = $this->people->person(30);
         $before = $this->ownRows();
@@ -35,30 +47,44 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $item = $withMinor[$minor->public_id];
         $this->assertSame('guardianMissing', $item['queueKey']);
         $this->assertSame(['kind' => 'person', 'id' => $minor->public_id], $item['record']);
-        $this->assertNull($item['person'], 'A worker who may not see the person\'s name is not given it.');
+        $this->assertSame(['id' => $minor->public_id, 'name' => $minor->name], $item['person'], 'An item that is given names its person.');
         $this->assertNull($item['takenBy']);
         $this->assertSame([], $item['notes']);
         $this->assertArrayNotHasKey($minor->public_id, $withGuardian);
         $this->assertSame($before, $this->ownRows(), 'Nothing of the queues was written for the item to come or go.');
     }
 
-    public function test_a_caller_who_may_see_the_person_s_name_is_given_it(): void
+    public function test_an_item_about_a_person_is_given_only_to_a_caller_who_may_see_all_it_tells_of_them(): void
     {
         $manager = $this->manager();
-        $worker = $this->signedIn([Area::Members->value => Level::View]);
-        $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
+        $worker = $this->worker();
+        $namesOnly = $this->signedIn([Area::Members->value => Level::View]);
+        $noMembers = $this->signedIn();
+        $this->giveQueue(QueueKey::GuardianMissing, [$worker['role'], $namesOnly['role'], $noMembers['role']], $manager['headers']);
         $minor = $this->minorWithoutGuardian(15);
+        $item = '/api/v1/queues/guardianMissing/items/'.$minor->public_id;
 
-        $item = $this->itemsOf(QueueKey::GuardianMissing, $worker['headers'])[$minor->public_id];
+        $seen = $this->itemsOf(QueueKey::GuardianMissing, $worker['headers']);
+        $count = fn (array $as): mixed => array_column((array) $this->callOperation('GET', '/api/v1/queues', headers: $as)->json('items'), 'count', 'key')['guardianMissing'] ?? null;
 
-        $this->assertSame($minor->public_id, $item['person']['id'] ?? null);
+        $this->assertSame($minor->public_id, $seen[$minor->public_id]['person']['id'] ?? null);
+        $this->assertGreaterThanOrEqual(1, $count($worker['headers']));
+        $this->assertSame([], $this->itemsOf(QueueKey::GuardianMissing, $namesOnly['headers']), 'Who may see names but not ages is given no item that tells an age.');
+        $this->assertSame(0, $count($namesOnly['headers']), 'Nor counts one.');
+        $this->assertSame([], $this->itemsOf(QueueKey::GuardianMissing, $noMembers['headers']));
+        $this->assertSame(0, $count($noMembers['headers']));
+        foreach ([$namesOnly, $noMembers] as $caller) {
+            $this->callOperation('PUT', $item.'/taker', headers: $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperation('DELETE', $item.'/taker', headers: $caller['headers'])->assertStatus(404);
+            $this->callOperation('POST', $item.'/notes', ['text' => 'Called the family.'], $caller['headers'])->assertStatus(404);
+        }
     }
 
     public function test_the_items_of_a_queue_the_caller_holds_no_role_of_are_answered_as_not_found(): void
     {
         $manager = $this->manager();
-        $worker = $this->signedIn();
-        $outsider = $this->signedIn();
+        $worker = $this->worker();
+        $outsider = $this->worker();
         $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
         $this->giveQueue(QueueKey::Unreachable, [$outsider['role']], $manager['headers']);
         $minor = $this->minorWithoutGuardian();
@@ -81,13 +107,15 @@ final class QueueItemOperationsTest extends QueuesTestCase
     public function test_an_item_taken_by_one_person_is_refused_to_another_until_it_is_given_back(): void
     {
         $manager = $this->manager();
-        $first = $this->signedIn();
-        $second = $this->signedIn();
+        $first = $this->worker();
+        $second = $this->worker();
         $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $second['role']], $manager['headers']);
+        $this->travelTo(CarbonImmutable::now()->startOfSecond());
         $minor = $this->minorWithoutGuardian();
         $taker = '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker';
 
         $taken = $this->callOperation('PUT', $taker, headers: $first['headers']);
+        $this->travel(1)->minutes();
         $again = $this->callOperation('PUT', $taker, headers: $first['headers']);
         $refused = $this->callOperation('PUT', $taker, headers: $second['headers']);
         $notTheirsToGive = $this->callOperation('DELETE', $taker, headers: $second['headers']);
@@ -98,12 +126,12 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->assertSame($first['person']->public_id, $taken->json('takenBy.id'));
         $this->assertNotNull($taken->json('takenAt'));
         $again->assertStatus(200);
-        $this->assertSame($taken->json('takenAt'), $again->json('takenAt'), 'Taking one\'s own item again changes nothing.');
+        $this->assertGreaterThan((string) $taken->json('takenAt'), (string) $again->json('takenAt'), 'Taking one\'s own item again renews the take.');
         $refused->assertStatus(409)->assertJsonPath('error.code', 'takenByAnother');
         $notTheirsToGive->assertStatus(409)->assertJsonPath('error.code', 'takenByAnother');
         $seenByOther = $this->itemsOf(QueueKey::GuardianMissing, $second['headers'], '&taken=true')[$minor->public_id];
-        $this->assertSame($taken->json('takenAt'), $seenByOther['takenAt'], 'Another worker sees that it is taken.');
-        $this->assertNull($seenByOther['takenBy'], 'And is not given the name of a person they may not see.');
+        $this->assertSame($again->json('takenAt'), $seenByOther['takenAt'], 'Another worker sees that it is taken.');
+        $this->assertSame($first['person']->public_id, $seenByOther['takenBy']['id'] ?? null, 'And by whom.');
         $this->assertArrayNotHasKey($minor->public_id, $this->itemsOf(QueueKey::GuardianMissing, $second['headers'], '&taken=false'));
 
         $released = $this->callOperation('DELETE', $taker, headers: $first['headers']);
@@ -117,8 +145,8 @@ final class QueueItemOperationsTest extends QueuesTestCase
     public function test_a_taken_item_that_leaves_the_queue_can_no_longer_be_taken_or_given_back(): void
     {
         $manager = $this->manager();
-        $first = $this->signedIn();
-        $second = $this->signedIn();
+        $first = $this->worker();
+        $second = $this->worker();
         $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $second['role']], $manager['headers']);
         $minor = $this->minorWithoutGuardian();
         $taker = '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker';
@@ -135,7 +163,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
     public function test_a_note_is_kept_on_the_item_with_its_writer(): void
     {
         $manager = $this->manager();
-        $worker = $this->signedIn();
+        $worker = $this->worker();
         $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
         $minor = $this->minorWithoutGuardian();
         $notes = '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/notes';
@@ -160,7 +188,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
     public function test_the_item_operations_refuse_what_their_declarations_refuse(): void
     {
         $manager = $this->manager();
-        $worker = $this->signedIn();
+        $worker = $this->worker();
         $noRole = $this->callers->admin();
         $personal = $this->callers->withPersonalToken($worker['person']);
         $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
@@ -178,5 +206,98 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->callOperation('PUT', $item.'/taker?for=someone', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['for']]]);
         $this->callOperation('DELETE', $item.'/taker?for=someone', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['for']]]);
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?cursor=notOneOfOurs', headers: $worker['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+    }
+
+    public function test_a_take_lapses_after_the_set_time_and_holds_within_it(): void
+    {
+        $manager = $this->manager();
+        $first = $this->worker();
+        $second = $this->worker();
+        $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $second['role']], $manager['headers']);
+        $this->travelTo(CarbonImmutable::now()->startOfSecond());
+        $minor = $this->minorWithoutGuardian();
+        $path = '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker';
+        $this->callOperation('PUT', $path, headers: $first['headers'])->assertStatus(200);
+
+        $this->travel(QueueSettingNames::DEFAULT_TAKE_SECONDS - 60)->seconds();
+        $first = [...$first, ...$this->callers->admin($first['person'])];
+        $second = [...$second, ...$this->callers->admin($second['person'])];
+        $this->callOperation('PUT', $path, headers: $second['headers'])->assertStatus(409)->assertJsonPath('error.code', 'takenByAnother');
+        $this->travel(61)->seconds();
+        $lapsed = $this->itemsOf(QueueKey::GuardianMissing, $second['headers'])[$minor->public_id];
+
+        $this->assertNull($lapsed['takenBy'], 'Past the set time the take has lapsed.');
+        $this->assertNull($lapsed['takenAt']);
+        $this->assertSame($second['person']->public_id, $this->callOperation('PUT', $path, headers: $second['headers'])->assertStatus(200)->json('takenBy.id'), 'And anyone may take the item.');
+    }
+
+    public function test_a_take_falls_away_when_its_taker_can_no_longer_work_the_queue(): void
+    {
+        $manager = $this->manager();
+        $first = $this->worker();
+        $second = $this->worker();
+        $third = $this->worker();
+        $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $second['role'], $third['role']], $manager['headers']);
+        $ended = $this->minorWithoutGuardian();
+        $offQueue = $this->minorWithoutGuardian();
+        $suspended = $this->minorWithoutGuardian();
+        $taker = static fn (Person $minor): string => '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker';
+        $this->callOperation('PUT', $taker($ended), headers: $first['headers'])->assertStatus(200);
+        $this->callOperation('PUT', $taker($offQueue), headers: $second['headers'])->assertStatus(200);
+        $this->callOperation('PUT', $taker($suspended), headers: $third['headers'])->assertStatus(200);
+
+        $grant = (new RoleGrant)->newQuery()->where('person_id', $first['person']->id)->where('role_id', $first['role']->id)->firstOrFail();
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, null));
+        $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $third['role']], $manager['headers']);
+        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($third['person'], 'Sample suspension.', $manager['person']));
+        $other = $this->worker();
+        $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $third['role'], $other['role']], $manager['headers']);
+        $items = $this->itemsOf(QueueKey::GuardianMissing, $other['headers']);
+
+        foreach ([$ended, $offQueue, $suspended] as $minor) {
+            $this->assertNull($items[$minor->public_id]['takenBy'], 'A take counts only while its taker can work the queue.');
+            $this->assertSame($other['person']->public_id, $this->callOperation('PUT', $taker($minor), headers: $other['headers'])->assertStatus(200)->json('takenBy.id'));
+        }
+    }
+
+    public function test_a_note_s_writer_is_named_only_to_a_caller_who_may_see_their_name(): void
+    {
+        $manager = $this->manager();
+        $writer = $this->signedIn();
+        $reader = $this->signedIn();
+        $this->giveQueue(QueueKey::SystemFaults, [$writer['role'], $reader['role']], $manager['headers']);
+        $message = 'A sample failure '.$this->ids->next()->value;
+        $this->app->make(StoredLog::class)->write(new LogLine(CarbonImmutable::now()->utc()->toDateTimeImmutable(), LogLevel::Error, $message, null, null, []));
+        $line = (string) DB::table('log_entries')->where('message', $message)->value('public_id');
+        $this->callOperation('POST', '/api/v1/queues/systemFaults/items/'.$line.'/notes', ['text' => 'Looking into it.'], $writer['headers'])->assertStatus(201);
+        $this->callOperation('PUT', '/api/v1/queues/systemFaults/items/'.$line.'/taker', headers: $writer['headers'])->assertStatus(200);
+
+        $item = $this->itemsOf(QueueKey::SystemFaults, $reader['headers'])[$line];
+
+        $this->assertSame('Looking into it.', $item['notes'][0]['text'] ?? null);
+        $this->assertNull($item['notes'][0]['by'], 'A caller with no level in members is not given the writer\'s name.');
+        $this->assertNull($item['takenBy']);
+        $this->assertNotNull($item['takenAt'], 'But is told that the item is taken.');
+    }
+
+    public function test_a_merged_person_s_takes_and_notes_follow_them_to_the_person_kept(): void
+    {
+        $manager = $this->manager();
+        $merged = $this->worker();
+        $kept = $this->worker();
+        $this->giveQueue(QueueKey::GuardianMissing, [$merged['role'], $kept['role']], $manager['headers']);
+        $minor = $this->minorWithoutGuardian();
+        $path = '/api/v1/queues/guardianMissing/items/'.$minor->public_id;
+        $this->callOperation('PUT', $path.'/taker', headers: $merged['headers'])->assertStatus(200);
+        $this->callOperation('POST', $path.'/notes', ['text' => 'Written before the merge.'], $merged['headers'])->assertStatus(201);
+
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept['person'], $merged['person'], $kept['person']));
+        $item = $this->itemsOf(QueueKey::GuardianMissing, $kept['headers'])[$minor->public_id];
+
+        $this->assertSame($kept['person']->public_id, $item['takenBy']['id'] ?? null);
+        $this->assertSame($kept['person']->public_id, $item['notes'][0]['by']['id'] ?? null);
+        $this->assertSame(0, DB::table('queue_item_takes')->where('person_id', $merged['person']->id)->count());
+        $this->assertSame(0, DB::table('queue_item_notes')->where('person_id', $merged['person']->id)->count());
+        $this->callOperation('DELETE', $path.'/taker', headers: $kept['headers'])->assertStatus(204);
     }
 }

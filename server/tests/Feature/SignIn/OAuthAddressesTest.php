@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
+use App\Console\Commands\Test\FrontendCredentials;
 use App\Contracts\ActorContext;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SignIn\SignInSessions;
@@ -16,11 +17,16 @@ use App\Http\Middleware\SignIn\ActAtTokenAddress;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\RateLimits\BlockedAddresses;
+use App\Services\RateLimits\TrustedCallerAddress;
 use App\Services\SignIn\ClientService;
+use App\Support\Api\KeyOnlyCallerIdentifier;
+use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\IpRange;
 use App\Support\RateLimits\RateLimitSettings;
 use Database\Fixtures\CallerFixture;
+use Database\Fixtures\FrontendFixture;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -30,6 +36,7 @@ use League\OAuth2\Server\Entities\AccessTokenEntityInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 use Tests\Support\RateLimits\LimiterStore;
+use Tests\Support\SignInPages\CountingHasher;
 
 /**
  * Passport's two addresses, as this system narrows them (docs/design.md API-14, API-15, API-24, R53,
@@ -284,21 +291,96 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
     }
 
-    public function test_calls_for_different_sessions_from_one_frontends_address_are_not_refused_together(): void
+    public function test_a_browser_address_that_has_spent_its_count_is_refused_while_another_browsers_exchange_and_renewal_go_through(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 2);
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 10);
+        // Every call comes from one frontend's address; each states the browser it is made for.
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5:'.bin2hex(random_bytes(2)).'::1']);
+        [$client, $key] = $this->frontend();
+        $spender = $this->callers->signedIn(client: $client);
+        $other = $this->callers->signedIn(client: $client);
+        $spending = $this->stated($key, '2001:db8:7:'.bin2hex(random_bytes(2)).'::a');
+        $genuine = $this->stated($key, '2001:db8:7:'.bin2hex(random_bytes(2)).'::b');
+
+        $this->tokenAddress($this->renewForm($client, Str::random(40)), $spending)->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $this->tokenAddress($this->renewForm($client, Str::random(40)), $spending)->assertStatus(400);
+        $spent = $this->tokenAddress($this->renewForm($client, $spender['refreshToken']), $spending);
+        $code = $this->callers->authorize($other['session'], $client);
+        $exchanged = $this->tokenAddress($this->codeForm($client, $code['code'], $code['verifier']), $genuine);
+        $renewed = $this->tokenAddress($this->renewForm($client, (string) $exchanged->json('refresh_token')), $genuine);
+
+        $spent->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $exchanged->assertStatus(200);
+        $renewed->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
+        $this->assertNull($this->stored($spender['session'])->ended_at, 'The refused renewal used nothing up.');
+    }
+
+    public function test_an_address_stated_with_no_key_is_ignored_and_the_call_is_counted_by_its_connection(): void
     {
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 1);
-        // The fixture's own exchange is each session's first count.
-        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 2);
-        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5:'.bin2hex(random_bytes(2)).'::1']);
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:8:'.bin2hex(random_bytes(2)).'::1']);
         $client = $this->callers->client();
-        $sessions = [$this->callers->signedIn(client: $client), $this->callers->signedIn(client: $client), $this->callers->signedIn(client: $client)];
 
-        foreach ($sessions as $signedIn) {
-            $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(200);
-        }
-        $junk = $this->tokenAddress($this->renewForm($client, Str::random(40)));
+        $this->tokenAddress($this->renewForm($client, Str::random(40)), ['MH-Caller-Address' => '2001:db8:9::1'])->assertStatus(400);
+        $limited = $this->tokenAddress($this->renewForm($client, Str::random(40)), ['MH-Caller-Address' => '2001:db8:9::2']);
 
-        $junk->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $limited->assertStatus(429)->assertJsonPath('error', 'slow_down');
+    }
+
+    public function test_a_key_that_is_not_live_is_answered_invalid_client_and_counted_as_a_refused_credential(): void
+    {
+        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 1);
+        $address = '2001:db8:a:'.bin2hex(random_bytes(2)).'::1';
+        $this->withServerVariables(['REMOTE_ADDR' => $address]);
+        [$client] = $this->frontend();
+        $form = $this->renewForm($client, Str::random(40));
+
+        $refused = $this->tokenAddress($form, $this->stated('mhk_notAKeyAtAll_'.Str::random(32), '2001:db8:b::1'));
+        $limited = $this->tokenAddress($form);
+
+        $refused->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $this->assertSame(['error', 'error_description'], array_keys((array) $refused->json()));
+        $limited->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $this->assertSame(1, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'));
+    }
+
+    public function test_a_wrong_client_secret_is_a_refused_credential_and_an_address_past_their_number_is_refused_before_the_library_runs(): void
+    {
+        $this->settings->set(RateLimitSettings::BAD_CREDENTIAL_PER_MINUTE, 2);
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:c:'.bin2hex(random_bytes(2)).'::1']);
+        $client = $this->callers->client();
+        $signedIn = $this->callers->signedIn(client: $client);
+        $wrong = ['client' => $client['client'], 'secret' => Str::random(43), 'returnAddress' => $client['returnAddress']];
+
+        $this->tokenAddress($this->renewForm($wrong, $signedIn['refreshToken']))->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $this->tokenAddress($this->renewForm($wrong, $signedIn['refreshToken']))->assertStatus(401);
+        $limited = $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']));
+
+        $limited->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $this->travel(61)->seconds();
+        $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(200);
+    }
+
+    public function test_a_client_secret_kept_under_a_slow_hash_is_answered_invalid_client_with_no_slow_check(): void
+    {
+        $client = $this->callers->client();
+        $signedIn = $this->callers->signedIn(client: $client);
+        $hasher = new CountingHasher($this->app->make('hash')->driver());
+        $slow = $hasher->make($client['secret']);
+        $stored = $client['client'];
+        DB::transaction(static function () use ($stored, $slow): void {
+            $stored->setRawAttributes([...$stored->getAttributes(), 'secret' => $slow]);
+            $stored->save();
+        });
+        $this->app->instance(Hasher::class, $hasher);
+        $this->app->forgetInstance(AuthorizationServer::class);
+        $checks = $hasher->checks;
+
+        $refused = $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']));
+
+        $refused->assertStatus(401)->assertJsonPath('error', 'invalid_client');
+        $this->assertSame($checks, $hasher->checks, 'No slow check is made of a client secret.');
     }
 
     public function test_one_session_over_its_brake_is_refused_in_oauth_terms_and_its_value_stays_good(): void
@@ -397,6 +479,33 @@ final class OAuthAddressesTest extends SignInTestCase
 
         $response->assertStatus(400)->assertJsonPath('error', 'unauthorized_client');
         $this->assertNull($response->json('access_token'));
+    }
+
+    /**
+     * A frontend registered as the server knows one: its client and the text of its key, which may state
+     * an address.
+     *
+     * @return array{0: array{client: Client, secret: string, returnAddress: string}, 1: string}
+     */
+    private function frontend(): array
+    {
+        $given = FrontendCredentials::fresh();
+        $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return';
+        $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnAddress);
+
+        return [['client' => $made['client'], 'secret' => $given->clientSecret, 'returnAddress' => $returnAddress], $given->frontendKey];
+    }
+
+    /**
+     * The headers a frontend sends at the token address for one browser.
+     *
+     * @param  string  $key  The frontend's key.
+     * @param  string  $browser  The browser's address.
+     * @return array<string, string>
+     */
+    private function stated(string $key, string $browser): array
+    {
+        return [KeyOnlyCallerIdentifier::KEY_HEADER => $key, TrustedCallerAddress::STATED_ADDRESS_HEADER => $browser];
     }
 
     /**

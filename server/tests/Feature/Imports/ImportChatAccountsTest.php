@@ -1,0 +1,164 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Imports;
+
+use App\Contracts\Notifications\ChatAccounts;
+use App\Enums\Imports\ImportLinkKind;
+use App\Enums\Integrations\ProviderState;
+use App\Enums\Notifications\TiedBy;
+use App\Models\Imports\ImportLink;
+use App\Models\Notifications\ChatAccount;
+use App\Models\People\Person;
+use App\Services\Integrations\ProviderAdministration;
+use App\Services\Integrations\ProviderFolders;
+use App\Services\Integrations\ProviderRegistry;
+use App\Support\Imports\ImportFields;
+use App\Support\Imports\ImportSettings;
+use App\Support\Imports\UnplacedEntry;
+use App\Support\Integrations\InstalledProvider;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+use Psr\Log\LoggerInterface;
+use Tests\Support\FakeActorContext;
+
+/**
+ * The id of a person's chat account that a source keeps is tied to the person by the import, through the
+ * notifications part, as a tie made by an import (docs/design.md SLK-2, MIG-2, D193), at the chat
+ * transport the setting names for the source. A chat account belongs to one person: an id another person
+ * here holds, or one in place of an account tied here by hand, is listed with the record and nothing is
+ * tied.
+ */
+final class ImportChatAccountsTest extends ImportsTestCase
+{
+    public function test_a_record_with_a_chat_account_ties_the_person_to_it_as_a_tie_made_by_an_import(): void
+    {
+        $source = $this->source();
+        $chat = $this->chatTransport($source);
+        $account = self::account();
+        $this->held->hold($source->name(), self::personRecord('s1', 'Sage Sample', [ImportFields::CHAT_ACCOUNT => $account]));
+
+        $run = $this->importFrom($source);
+        $this->assertNull($run->failure);
+
+        $tied = $this->tiedTo($this->person($source, 's1'));
+        $this->assertNotNull($tied);
+        $this->assertSame([$chat->recordId, $account, TiedBy::Import], [$tied->provider_id, $tied->account, $tied->tied_by]);
+        $this->assertContains(['chat accounts', 1, 1], $this->comparison($run));
+
+        $again = $this->importFrom($source);
+
+        $this->assertSame([0, 0, 1], [$again->madeCount, $again->changedCount, $again->unchangedCount], 'A second run ties nothing again.');
+    }
+
+    public function test_an_account_another_person_holds_is_listed_with_the_record_and_nothing_is_tied(): void
+    {
+        $source = $this->source();
+        $chat = $this->chatTransport($source);
+        $account = self::account();
+        $holder = $this->people->person();
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($holder, $chat, $account, TiedBy::Hand)));
+        $this->held->hold($source->name(), self::personRecord('s2', 'Sorrel Sample', [ImportFields::CHAT_ACCOUNT => $account]));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame(1, $run->madeCount, 'The person is still placed.');
+        $this->assertNull($this->tiedTo($this->person($source, 's2')));
+        $this->assertSame($holder->id, $this->stored(ChatAccount::class)->where('provider_id', $chat->recordId)->where('account', $account)->sole()->person_id);
+        $this->assertEquals([new UnplacedEntry('people', 's2', 'Its chat account is tied to another person here, so it is not tied to this one.')], $this->unplacedOf($run));
+        $this->assertSame(0, $run->unplacedCount);
+        $this->assertContains(['chat accounts', 1, 0], $this->comparison($run));
+    }
+
+    public function test_an_account_tied_here_by_hand_is_kept_and_one_the_import_tied_follows_the_source(): void
+    {
+        $source = $this->source();
+        $chat = $this->chatTransport($source);
+        $first = self::account();
+        $this->held->hold($source->name(), self::personRecord('s3', 'Savory Sample', [ImportFields::CHAT_ACCOUNT => $first]), self::personRecord('s4', 'Senna Sample'));
+        $this->importFrom($source);
+        $byHand = self::account();
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($this->person($source, 's4'), $chat, $byHand, TiedBy::Hand)));
+        $moved = self::account();
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('s3', 'Savory Sample', [ImportFields::CHAT_ACCOUNT => $moved]), self::personRecord('s4', 'Senna Sample', [ImportFields::CHAT_ACCOUNT => self::account()]));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame($moved, $this->tiedTo($this->person($source, 's3'))?->account, 'The import\'s own tie follows the source.');
+        $this->assertSame($byHand, $this->tiedTo($this->person($source, 's4'))?->account, 'A tie made by hand is kept.');
+        $this->assertEquals([new UnplacedEntry('people', 's4', 'Its chat account differs from the one tied to this person here, which is kept.')], $this->unplacedOf($run));
+    }
+
+    public function test_nothing_is_tied_for_a_source_whose_accounts_no_transport_is_named_for_and_the_comparison_says_so(): void
+    {
+        $source = $this->source();
+        $this->held->hold($source->name(), self::personRecord('s5', 'Sumac Sample', [ImportFields::CHAT_ACCOUNT => self::account()]));
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->tiedTo($this->person($source, 's5')));
+        $this->assertContains(['chat accounts', 1, 0], $this->comparison($run));
+        $this->assertSame([], $this->unplacedOf($run));
+    }
+
+    /**
+     * A chat transport of the test's own, in use, named in the setting as the one the source's chat
+     * accounts are at.
+     *
+     * @param  InstalledProvider  $source  The source.
+     */
+    private function chatTransport(InstalledProvider $source): InstalledProvider
+    {
+        $name = $this->folders->place(['abilities' => ['carriesChat'], 'webhook' => null]);
+        $this->app->instance(ProviderFolders::class, new ProviderFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(ProviderRegistry::class);
+        $installed = null;
+        foreach ($this->app->make(ProviderRegistry::class)->installed() as $provider) {
+            if ($provider->name() === $name) {
+                $installed = $provider;
+            }
+        }
+        $this->assertNotNull($installed);
+        $administration = $this->app->make(ProviderAdministration::class);
+        $chat = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledProvider|Refusal => DB::transaction(static fn (): InstalledProvider|Refusal => $administration->changeState($installed, ProviderState::InUse)));
+        $this->assertInstanceOf(InstalledProvider::class, $chat);
+        $map = $this->settings->structured(ImportSettings::CHAT_TRANSPORT);
+        $map[$source->name()] = $chat->id->value;
+        $this->settings->set(ImportSettings::CHAT_TRANSPORT, $map);
+
+        return $chat;
+    }
+
+    /**
+     * The chat account a person is tied to at any transport, or null.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function tiedTo(Person $person): ?ChatAccount
+    {
+        return $this->stored(ChatAccount::class)->where('person_id', $person->id)->first();
+    }
+
+    /**
+     * The person a source's record is linked to.
+     *
+     * @param  InstalledProvider  $source  The source.
+     * @param  string  $outsideId  The source's id.
+     */
+    private function person(InstalledProvider $source, string $outsideId): Person
+    {
+        $link = $this->stored(ImportLink::class)->where('provider_id', $source->recordId)->where('kind', ImportLinkKind::Person->value)->where('source_reference', $outsideId)->sole();
+
+        return $this->stored(Person::class)->whereKey($link->localId())->sole();
+    }
+
+    /**
+     * An account id of a chat transport's shape, of the test's own.
+     */
+    private static function account(): string
+    {
+        return 'U'.strtoupper(bin2hex(random_bytes(5)));
+    }
+}

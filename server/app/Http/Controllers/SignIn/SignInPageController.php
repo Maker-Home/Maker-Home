@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\Services\SignInPages\PasswordProofs;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -16,6 +17,9 @@ use Illuminate\Routing\Redirector;
  */
 abstract readonly class SignInPageController
 {
+    /** Where the word that a password was too short is flashed, for the layout to offer the reset link. */
+    public const string TOO_SHORT_KEY = 'signInPages.passwordTooShort';
+
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
@@ -57,5 +61,18 @@ abstract readonly class SignInPageController
     protected function backTo(string $address, array $errors, array $kept = []): RedirectResponse
     {
         return $this->redirect->to($address, 303)->withErrors($errors)->withInput($kept);
+    }
+
+    /**
+     * Send the browser back to a form whose right password is too short to count now (R99): it says so
+     * and offers the link that sets a new one.
+     *
+     * @param  string  $address  The form's page.
+     * @param  string  $field  The form's field for the password.
+     * @param  array<string, string>  $kept  What the person typed that the form shows again, by field.
+     */
+    protected function tooShort(string $address, string $field, array $kept = []): RedirectResponse
+    {
+        return $this->backTo($address, [$field => PasswordProofs::TOO_SHORT], $kept)->with(self::TOO_SHORT_KEY, true);
     }
 }

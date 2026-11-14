@@ -8,12 +8,15 @@ use App\Enums\Catalogue\QueueKey;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
 use App\Support\PublicId;
+use App\Support\Queues\QueueItemNoteView;
 use App\Support\Queues\QueueItemState;
 
 /**
- * One item of a queue, as the API gives it (docs/design.md QUE-2): the record its fact is about, the
- * person where it is about one and the caller may see their name, since when the fact has held, who has
- * taken it, and its notes. Its id is the record's id within its queue.
+ * One item of a queue, as the API gives it (docs/design.md QUE-2, SEC-10, R106): the record its fact is
+ * about, the person where it is about one, since when the fact has held, who has taken it while the take
+ * counts, and its notes. Its id is the record's id within its queue. An item about a person is given
+ * only to a caller who may see what it tells of them, so the person is always shown; who took it and who
+ * wrote each note are named only to a caller who may see their names.
  */
 final readonly class QueueItem
 {
@@ -21,10 +24,10 @@ final readonly class QueueItem
      * @param  PublicId  $id  The item's id.
      * @param  QueueKey  $queueKey  Its queue.
      * @param  QueueItemRecord  $record  The record its fact is about.
-     * @param  ?PersonSummary  $person  The person it is about; null when it is about none, or the caller may not see their name.
+     * @param  ?PersonSummary  $person  The person it is about; null when it is about none.
      * @param  \DateTimeInterface  $since  Since when the fact has held.
-     * @param  ?PersonSummary  $takenBy  Who took it; null when nobody has, or the caller may not see their name.
-     * @param  ?\DateTimeInterface  $takenAt  When it was taken; null when it is not taken.
+     * @param  ?PersonSummary  $takenBy  Who took it; null when nobody has, the take has lapsed, or the caller may not see their name.
+     * @param  ?\DateTimeInterface  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
      */
     public function __construct(
@@ -43,12 +46,12 @@ final readonly class QueueItem
      *
      * @param  QueueKey  $queueKey  Its queue.
      * @param  QueueItemState  $state  The item.
-     * @param  \Closure(Person): bool  $nameShown  Whether the caller may see a person's name.
+     * @param  \Closure(Person): bool  $nameShown  Whether the caller may see the name of a person who took it or wrote a note.
      */
     public static function of(QueueKey $queueKey, QueueItemState $state, \Closure $nameShown): self
     {
         $fact = $state->fact;
-        $person = $fact->person !== null && $nameShown($fact->person) ? PersonSummary::of($fact->person) : null;
+        $person = $fact->person === null ? null : PersonSummary::of($fact->person);
         $takenBy = $state->takenBy !== null && $nameShown($state->takenBy) ? PersonSummary::of($state->takenBy) : null;
 
         return new self(
@@ -59,7 +62,7 @@ final readonly class QueueItem
             $fact->since,
             $takenBy,
             $state->takenAt,
-            array_map(QueueItemNote::of(...), $state->notes),
+            array_map(static fn (QueueItemNoteView $note): QueueItemNote => QueueItemNote::of($note, $nameShown), $state->notes),
         );
     }
 }

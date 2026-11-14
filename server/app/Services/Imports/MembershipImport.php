@@ -13,6 +13,7 @@ use App\Enums\Imports\ImportOutcome;
 use App\Enums\Integrations\ImportKind;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
+use App\Enums\Memberships\PeriodSource;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\Plan;
@@ -35,13 +36,15 @@ use Illuminate\Database\ConnectionInterface;
  * must be one the plan map names (plans are entered by hand, D175); otherwise it is listed as not placed.
  * It is then matched among that person's memberships on that plan: one is linked, two or more are listed
  * as not placed, and with none a membership is opened that the source bills, covering the person's
- * household on a family plan. Its paid span is recorded unless one with the same days is already.
+ * household on a family plan. Its paid span is brought as {@see recordSpan()} says: a span is never
+ * changed, so a last paid day the source moves earlier is recorded as a correction of the span, and one
+ * it moves later as a span of its own.
  *
  * A source gives a membership for each person who holds a plan there, so on a plan here that covers a
  * household each member of the household brings a record of it (R87). The household's one membership is
- * opened from, and its spans brought from, the record of the person who pays for the household; the
- * record of each other person in it is linked to that membership, counted in the comparison, and never
- * written from. So the payers' records are placed first, and a member's record whose household has no
+ * opened from, and its spans brought from, the record of the person who pays for the household, whoever
+ * pays for it now; the record of each other person in it is linked to that membership, counted in the
+ * comparison, and never written from. So the payers' records are placed first, and a member's record whose household has no
  * membership the source bills on that plan is listed as not placed, saying why. A
  * membership this system bills is this system's to write (MIG-25): the import leaves it and counts the
  * record refused, and the writer's own guard refuses the import the same way. A membership whose plan
@@ -150,8 +153,8 @@ final readonly class MembershipImport
 
                 return true;
             }
-            if ($holder !== null && $membership->person_id !== $holder->id) {
-                // A household member's record, linked to the membership its payer's record brings: never written from.
+            if ($holder !== null && $this->writerOf($membership)?->id !== $holder->id) {
+                // The record of someone the membership covers who does not pay for it: never written from.
                 $tally->count(ImportOutcome::Unchanged);
                 $tally->membership($plan->id, $membership->id, $imported->standing);
 
@@ -203,6 +206,23 @@ final readonly class MembershipImport
         $this->settle($tally, $plan, $imported, fn (): array => $this->open($providerId, $imported, $holder, $plan));
 
         return true;
+    }
+
+    /**
+     * The person whose record a membership's dates come from: the payer of the household it covers, who
+     * is whoever pays for it now, so a change of payer at the source changes whose record is read (R87);
+     * else its holder.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    private function writerOf(Membership $membership): ?Person
+    {
+        $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
+        if ($household !== null) {
+            return $this->households->payer($household);
+        }
+
+        return Person::query()->whereKey($membership->person_id)->first();
     }
 
     /**
@@ -287,8 +307,12 @@ final readonly class MembershipImport
     }
 
     /**
-     * Record the source's paid span unless one with the same days is recorded already, and say whether
-     * one was recorded.
+     * Bring the source's paid span here, and say whether anything was written. A span is never changed
+     * once recorded: the spans the import recorded with the same first day are read, each by its latest
+     * correction, and where the source's last paid day is what the latest of them reads, nothing is
+     * written; where it is later, or has no end, a span is recorded as for a new one; where it is earlier,
+     * each of them that reads later is corrected to it, so standing follows the source down as well as up
+     * (MIG-3, MIG-25).
      *
      * @param  Membership  $membership  The membership, which the source bills.
      * @param  ImportedMembership  $imported  What the source gives.
@@ -300,16 +324,49 @@ final readonly class MembershipImport
         if ($imported->startsOn === null) {
             return false;
         }
-        $recorded = MembershipPeriod::query()->where('membership_id', $membership->id)->where('starts_on', $imported->startsOn);
-        $imported->paidThrough === null ? $recorded->whereNull('paid_through') : $recorded->where('paid_through', $imported->paidThrough);
-        if ($recorded->exists()) {
+        $recorded = MembershipPeriod::query()->where('membership_id', $membership->id)->where('starts_on', $imported->startsOn)
+            ->where('recorded_by', PeriodSource::Import->value)->orderBy('id')->get();
+        $ends = [];
+        foreach ($recorded as $period) {
+            $ends[$period->id] = $this->memberships->paidThrough($period);
+        }
+        $latest = self::latestOf(array_values($ends));
+        if ($ends !== [] && $latest === $imported->paidThrough) {
             return false;
         }
-        $period = $this->memberships->recordPeriod($membership, $imported->startsOn, $imported->paidThrough, MembershipWriter::Import);
-        if ($period instanceof Refusal) {
-            throw new RecordRefused($period);
+        if ($ends === [] || $imported->paidThrough === null || ($latest !== null && $imported->paidThrough > $latest)) {
+            $period = $this->memberships->recordPeriod($membership, $imported->startsOn, $imported->paidThrough, MembershipWriter::Import);
+            if ($period instanceof Refusal) {
+                throw new RecordRefused($period);
+            }
+
+            return true;
+        }
+        foreach ($recorded as $period) {
+            $end = $ends[$period->id];
+            if ($end !== null && $end <= $imported->paidThrough) {
+                continue;
+            }
+            $correction = $this->memberships->correctPeriod($period, $imported->paidThrough, MembershipWriter::Import);
+            if ($correction instanceof Refusal) {
+                throw new RecordRefused($correction);
+            }
         }
 
         return true;
+    }
+
+    /**
+     * The latest of some last paid days, where null is no end and so the latest of all.
+     *
+     * @param  list<?string>  $ends  The days, `Y-m-d`, or null.
+     */
+    private static function latestOf(array $ends): ?string
+    {
+        if ($ends === [] || in_array(null, $ends, true)) {
+            return null;
+        }
+
+        return max($ends);
     }
 }

@@ -13,6 +13,7 @@ use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignInPages\LinkKind;
 use App\Models\People\Person;
 use App\Services\Audit\CommandLineActors;
+use App\Services\SecondFactor\SecondFactorService;
 use App\Support\People\NewPerson;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
@@ -30,6 +31,11 @@ use Illuminate\Database\ConnectionInterface;
  * set-up link, with which they choose their password on the sign-in pages. All of it is one
  * transaction, written as the command line for a named person, so the audit trail records each entry
  * as the command line's, on its host and as its account, for that person.
+ *
+ * A person on file who has a second factor has it reset in the same transaction, through the second
+ * factor part, recorded and told as any reset is: with every system admin locked out, the one who lost
+ * theirs is restored by the set-up link, which lets them choose a password, sign in and set up a new
+ * one (SEC-61). The command asks to confirm before, saying so.
  *
  * The person named is the one `--for` names, who must be on file. Only while nobody is a system admin
  * may it be left out: there is then nobody else to act for, and the writes are made for the admin being
@@ -49,6 +55,7 @@ final readonly class AdminAdditions
      * @param  SignInLinks  $links  Makes the set-up link.
      * @param  PublicIdGenerator  $ids  Draws the id a first admin made here is given.
      * @param  Dispatcher  $events  Gives that id to the person as they are first saved.
+     * @param  SecondFactorService  $secondFactors  Resets the second factor of a person on file.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -61,7 +68,18 @@ final readonly class AdminAdditions
         private SignInLinks $links,
         private PublicIdGenerator $ids,
         private Dispatcher $events,
+        private SecondFactorService $secondFactors,
     ) {}
+
+    /**
+     * Whether making a person on file a system admin resets their second factor: whether they have one.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function resetsSecondFactorOf(Person $person): bool
+    {
+        return $this->secondFactors->isSetUp($person);
+    }
 
     /**
      * Whether anybody is a system admin now, through a holding with no end.
@@ -77,9 +95,9 @@ final readonly class AdminAdditions
      * @param  string  $name  Their name.
      * @param  string  $address  Their sign-in address, which nobody signs in with.
      * @param  ?PublicId  $for  The person the change is made for; null for the first admin.
-     * @return array{person: Person, link: IssuedLink}|Refusal A refusal with code `malformed` for an address
-     *                                                         that is not one, `signInOnRecord` for one somebody
-     *                                                         signs in with, and as {@see forWhom()} says.
+     * @return array{person: Person, link: IssuedLink, reset: false}|Refusal A refusal with code `malformed` for an address
+     *                                                                       that is not one, `signInOnRecord` for one somebody
+     *                                                                       signs in with, and as {@see forWhom()} says.
      */
     public function addNew(string $name, string $address, ?PublicId $for): array|Refusal
     {
@@ -106,7 +124,7 @@ final readonly class AdminAdditions
             }
             $this->systemAdmins->make($person);
 
-            return ['person' => $person, 'link' => $this->links->issue($person, LinkKind::SetUp)];
+            return ['person' => $person, 'link' => $this->links->issue($person, LinkKind::SetUp), 'reset' => false];
         }));
     }
 
@@ -116,9 +134,11 @@ final readonly class AdminAdditions
      * @param  Person  $person  The person, who stands and has a sign-in address.
      * @param  ?PublicId  $for  The person the change is made for; null for the first admin, who is then
      *                          the person named.
-     * @return array{person: Person, link: IssuedLink}|Refusal A refusal with code `unknownReference` for a
-     *                                                         person with no sign-in address, and as
-     *                                                         {@see forWhom()} says.
+     * @return array{person: Person, link: IssuedLink, reset: bool}|Refusal Whether their second factor
+     *                                                                      was reset; a refusal with code
+     *                                                                      `unknownReference` for a person
+     *                                                                      with no sign-in address, and as
+     *                                                                      {@see forWhom()} says.
      */
     public function addExisting(Person $person, ?PublicId $for): array|Refusal
     {
@@ -132,8 +152,9 @@ final readonly class AdminAdditions
 
         return $this->actors->actingAs($this->commandLine->forPerson($for ?? $person->publicId()), fn (): array => $this->database->transaction(function () use ($person): array {
             $this->systemAdmins->make($person);
+            $reset = $this->secondFactors->resetFromCommandLine($person);
 
-            return ['person' => $person, 'link' => $this->links->issue($person, LinkKind::SetUp)];
+            return ['person' => $person, 'link' => $this->links->issue($person, LinkKind::SetUp), 'reset' => $reset];
         }));
     }
 

@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\SignInPages;
+
+use App\Enums\RateLimits\SecurityEventKind;
+use App\Models\SignIn\SignInSession;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Psr\Log\LoggerInterface;
+use Tests\Support\MemoryLogger;
+
+/**
+ * Who the trail and the watch see on the sign-in pages (docs/design.md AUD-1, AUD-3, SEC-28): a wrong
+ * password is logged as a warning and counted as a security event against the caller's address, with
+ * the same work for an address on file and one that is not, and never with the address or the password;
+ * and what a signed-in person does on their own pages is theirs in the trail, naming the session it
+ * was done in, with the password they typed recorded as a proof of its own.
+ */
+final class RefusalsAndActorsTest extends SignInPagesTestCase
+{
+    public function test_a_wrong_password_is_logged_and_counted_the_same_for_a_known_and_an_unknown_address(): void
+    {
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $known = $this->addressOf($person);
+        $unknown = 'nobody-'.Str::lower(Str::random(10)).'@example.org';
+
+        $this->signInWithPassword($known, 'not the password at all');
+        $this->signInWithPassword($unknown, 'not the password at all');
+
+        $warnings = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && $entry['message'] === 'Wrong password on a sign-in page'));
+        $this->assertCount(2, $warnings);
+        $this->assertSame($person->public_id, $warnings[0]['context']['personId']);
+        $this->assertNull($warnings[1]['context']['personId']);
+        $this->assertSame(hash('sha256', $unknown), $warnings[1]['context']['addressFingerprint']);
+        $logged = (string) json_encode($log->entries());
+        $this->assertStringNotContainsString($known, $logged);
+        $this->assertStringNotContainsString($unknown, $logged);
+        $this->assertStringNotContainsString('not the password at all', $logged);
+        $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'));
+
+        $this->signInWithPassword($known);
+        $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'), 'A right password is not counted.');
+    }
+
+    public function test_a_change_on_the_security_page_is_the_signed_in_persons_naming_their_session(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $session = $this->openSessionsOf($person)[0];
+        $this->travel(5)->minutes();
+
+        $this->browse('POST', '/signIn/security/password', ['currentPassword' => self::PASSWORD, 'password' => 'a password of their own', 'passwordAgain' => 'a password of their own']);
+
+        $entry = DB::table('audit_entries')->where('record_kind', 'password')->where('action', 'updated')->orderByDesc('sequence')->first();
+        $this->assertNotNull($entry);
+        $this->assertSame('person', $entry->actor_kind);
+        $this->assertSame($person->public_id, $entry->actor_person_id);
+        $this->assertSame($session->public_id, $entry->sign_in_session_id);
+        $proven = (new SignInSession)->newQuery()->whereKey($session->id)->firstOrFail()->password_proven_at;
+        $this->assertNotNull($proven);
+        $this->assertTrue($proven->greaterThan($session->password_proven_at ?? $session->created_at), 'The password typed is recorded as a proof of its own.');
+
+        $this->browse('POST', '/signIn/signOut');
+        $ended = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $session->public_id)->orderByDesc('sequence')->first();
+        $this->assertNotNull($ended);
+        $this->assertSame($person->public_id, $ended->actor_person_id, 'Signing out is the person\'s.');
+    }
+
+    public function test_signing_in_is_the_systems_doing_at_the_page(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+
+        $this->signInWithPassword($this->addressOf($person));
+
+        $session = $this->openSessionsOf($person)[0];
+        $made = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $session->public_id)->where('action', 'created')->first();
+        $this->assertNotNull($made);
+        $this->assertSame('system', $made->actor_kind);
+    }
+}

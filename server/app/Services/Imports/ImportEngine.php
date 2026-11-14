@@ -77,6 +77,7 @@ final readonly class ImportEngine
      * @param  MembershipImport  $memberships  Places memberships.
      * @param  ImportLinks  $links  The link of the person a refresh is about.
      * @param  ImportComparison  $comparison  The comparison.
+     * @param  ImportedChatAccounts  $chatAccounts  The chat transport of the source's chat accounts.
      * @param  Repository  $context  Laravel's Context: the request id the run was started under.
      * @param  LoggerInterface  $log  The log.
      */
@@ -90,6 +91,7 @@ final readonly class ImportEngine
         private MembershipImport $memberships,
         private ImportLinks $links,
         private ImportComparison $comparison,
+        private ImportedChatAccounts $chatAccounts,
         private Repository $context,
         private LoggerInterface $log,
     ) {}
@@ -248,10 +250,11 @@ final readonly class ImportEngine
     private function place(InstalledProvider $provider, int $providerId, ?string $only, array $people, array $memberships, ImportTally $tally): array
     {
         if ($provider->can(ImportKind::People->ability())) {
+            $chatTransport = $this->chatAccounts->transportFor($provider->name());
             foreach ($people as $record) {
-                $this->people->place($providerId, $record, $tally);
+                $this->people->place($providerId, $record, $tally, $chatTransport);
             }
-            $this->people->placeHouseholds($providerId, $tally);
+            $this->people->placeHouseholds($providerId, $tally, $only === null);
         }
         if ($provider->can(ImportKind::Memberships->ability())) {
             $this->memberships->placeAll($providerId, $memberships, $this->memberships->planMap($provider->name()), $tally);

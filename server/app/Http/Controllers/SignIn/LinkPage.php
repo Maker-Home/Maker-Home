@@ -58,6 +58,8 @@ final readonly class LinkPage extends SignInPageController
             LinkKind::SetUp, LinkKind::Reset => SignInPagesAddresses::NEW_PASSWORD,
             LinkKind::FreshProof => SignInPagesAddresses::FRESH_PROOF_LINK,
             LinkKind::SignInAddress => SignInPagesAddresses::CONFIRM_ADDRESS,
+            LinkKind::SecurityProof => SignInPagesAddresses::SECURITY_LINK,
+            LinkKind::UndoSignInAddress => SignInPagesAddresses::UNDO_ADDRESS,
         });
     }
 

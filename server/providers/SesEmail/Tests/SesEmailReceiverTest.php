@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\DeliveryReportKind;
 use App\Support\Refusal;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Providers\SesEmail\NoticeProof;
 use Psr\Http\Message\RequestInterface;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
@@ -158,8 +159,9 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame([CallProofVerdict::Proven, 'ses-message-1'], [$proof->verdict, $proof->recordKey]);
         $this->assertInstanceOf(ProcessedCall::class, $processed);
         $reports = array_values($this->harness->reports->reports);
-        $this->assertCount(2, $reports);
+        $this->assertCount(2, $reports, 'One report for each address the message was sent to.');
         $this->assertSame(['gone@example.org', 'also-gone@example.org'], array_map(static fn (DeliveryReport $report): string => $report->address, $reports));
+        $this->assertSame('SES reported a bounce about one message, for 2 address(es).', $processed->summary);
         $this->assertSame(DeliveryReportKind::Bounced, $reports[0]->kind);
         $this->assertTrue($reports[0]->permanent);
         $this->assertSame('ses-message-1', $reports[0]->providerMessageId);
@@ -192,6 +194,55 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
 
         $report = array_values($this->harness->reports->reports)[0];
         $this->assertSame([DeliveryReportKind::Complained, 'annoyed@example.org', true], [$report->kind, $report->address, $report->permanent]);
+    }
+
+    /**
+     * A bounce is reported for the address the message was sent to, not the final recipient its delivery
+     * status notice names, which for an address that forwards is another.
+     */
+    public function test_a_bounce_is_reported_for_the_address_the_message_was_sent_to(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $bounce = SigningKey::bounce('ses-message-f', ['forwarded-to@elsewhere.example.org'], 'Permanent', $at);
+        $bounce['mail']['destination'] = ['member@example.org'];
+        $call = $this->notice($this->harness->key->notification('notice-f', $bounce, $at), $at);
+
+        $this->harness->transport()->process($this->stored($call));
+
+        $this->assertSame(['member@example.org'], array_map(static fn (DeliveryReport $report): string => $report->address, array_values($this->harness->reports->reports)));
+    }
+
+    /**
+     * A complaint whose feedback says the message is not spam reports nothing.
+     */
+    public function test_a_complaint_saying_the_message_is_not_spam_reports_nothing(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $complaint = SigningKey::complaint('ses-message-n', 'rescued@example.org', $at);
+        $complaint['complaint']['complaintFeedbackType'] = 'not-spam';
+        $call = $this->notice($this->harness->key->notification('notice-n', $complaint, $at), $at);
+
+        $processed = $this->harness->transport()->process($this->stored($call));
+
+        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertSame(0, $this->harness->reports->handed);
+    }
+
+    /**
+     * The summary names the kind of a notice from a fixed list, never with the notice's own words.
+     */
+    public function test_the_summary_names_a_kind_from_a_fixed_list_and_never_with_the_notice_s_words(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $odd = SigningKey::delivery('ses-message-o', 'fine@example.org', $at);
+        unset($odd['eventType']);
+        $odd['eventType'] = 'Rendering Failure for fine@example.org '.str_repeat('x', 300);
+        $call = $this->notice($this->harness->key->notification('notice-o', $odd, $at), $at);
+
+        $processed = $this->harness->transport()->process($this->stored($call));
+
+        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertSame('SES reported another kind of event about one message, for 0 address(es).', $processed->summary);
     }
 
     /**
@@ -253,23 +304,100 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * Only the address in the settings is fetched whatever the notice names.
+     * A notice from the topic signed with a certificate at another address of Amazon's form is answered
+     * not now, so Amazon sends it again once the setting is corrected; an error giving both addresses is
+     * logged once an hour at most; that address is never fetched; and an address of another form is
+     * refused.
      */
-    public function test_only_the_address_in_the_settings_is_fetched_whatever_the_notice_names(): void
+    public function test_a_notice_signed_with_another_of_amazon_s_certificates_waits_and_is_reported_once_an_hour(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
-        $body = json_decode($this->harness->key->notification('notice-8', SigningKey::bounce('ses-message-8', ['gone@example.org'], 'Permanent', $at), $at), true);
+        $other = 'https://sns.us-east-1.amazonaws.com/SimpleNotificationService-0000attacker.pem';
+        $named = static function (string $messageId, string $address) use ($at): string {
+            $body = json_decode((new SigningKey)->notification($messageId, SigningKey::bounce('ses-'.$messageId, ['gone@example.org'], 'Permanent', $at), $at), true);
+            $body['SigningCertURL'] = $address;
+
+            return (string) json_encode($body);
+        };
+
+        $first = $this->harness->transport()->prove($this->notice($named('notice-8', $other), $at));
+        $second = $this->harness->transport()->prove($this->notice($named('notice-8b', $other), $at));
+        $elsewhere = $this->harness->transport()->prove($this->notice($named('notice-8c', 'https://certificates.example.org/SimpleNotificationService-1.pem'), $at));
+        $genuine = $this->harness->transport()->prove($this->genuineCall('ses-message-9', 'notice-9', $at));
+
+        foreach ([$first, $second] as $proof) {
+            $this->assertInstanceOf(Refusal::class, $proof);
+            $this->assertSame(RefusalCode::Unavailable, $proof->code);
+        }
+        $errors = array_values(array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
+        $this->assertCount(1, $errors, 'The error is logged once within the hour, whatever the address.');
+        $this->assertSame([SigningKey::ADDRESS, $other], [$errors[0]['context']['settingAddress'] ?? null, $errors[0]['context']['noticeAddress'] ?? null]);
+        $this->assertInstanceOf(CallProof::class, $elsewhere);
+        $this->assertSame(CallProofVerdict::Refused, $elsewhere->verdict);
+        $this->assertInstanceOf(CallProof::class, $genuine);
+        $this->assertSame(CallProofVerdict::Proven, $genuine->verdict);
+        $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'Only the address in the settings is fetched.');
+    }
+
+    /**
+     * A notice whose signature fields are not of Amazon's form is refused before anything is fetched.
+     *
+     * @param  string  $field  The field.
+     * @param  string|int|list<string>  $value  Its value.
+     */
+    #[DataProvider('malformedSignatures')]
+    public function test_a_notice_whose_signature_is_not_of_amazon_s_form_is_refused_before_anything_is_fetched(string $field, string|int|array $value): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $body = json_decode($this->harness->key->notification('notice-m', SigningKey::bounce('ses-message-m', ['gone@example.org'], 'Permanent', $at), $at), true);
         $this->assertIsArray($body);
-        $body['SigningCertURL'] = 'https://sns.us-east-1.amazonaws.com/SimpleNotificationService-0000attacker.pem';
+        $body[$field] = $value;
 
         $proof = $this->harness->transport()->prove($this->notice((string) json_encode($body), $at));
-        $genuine = $this->harness->transport()->prove($this->genuineCall('ses-message-9', 'notice-9', $at));
 
         $this->assertInstanceOf(CallProof::class, $proof);
         $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
-        $this->assertInstanceOf(CallProof::class, $genuine);
-        $this->assertSame(CallProofVerdict::Proven, $genuine->verdict);
-        $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched());
+        $this->assertSame([], $this->harness->key->fetched());
+    }
+
+    /**
+     * Signature fields that are not of the form Amazon gives.
+     *
+     * @return array<string, array{0: string, 1: string|int|list<string>}>
+     */
+    public static function malformedSignatures(): array
+    {
+        return [
+            'a signature that is a list' => ['Signature', []],
+            'a signature that is a number' => ['Signature', 7],
+            'a version that is a list' => ['SignatureVersion', ['2']],
+            'a version there is not' => ['SignatureVersion', '3'],
+        ];
+    }
+
+    /**
+     * The certificate is fetched once for many notices, by providers made afresh for each, and fetched
+     * again when a signature fails under the one kept.
+     */
+    public function test_the_certificate_is_kept_for_later_notices_and_fetched_again_when_a_signature_fails_under_it(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+
+        foreach (['k1', 'k2', 'k3'] as $id) {
+            $proof = $this->harness->transport()->prove($this->genuineCall('ses-'.$id, 'notice-'.$id, $at));
+            $this->assertInstanceOf(CallProof::class, $proof);
+            $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        }
+        $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'One call out for three notices.');
+
+        $forged = $this->harness->transport()->prove($this->forgedCall('ses-k4', 'notice-k4', $at));
+        $forgedAgain = $this->harness->transport()->prove($this->forgedCall('ses-k5', 'notice-k5', $at));
+
+        $this->assertInstanceOf(CallProof::class, $forged);
+        $this->assertSame(CallProofVerdict::Refused, $forged->verdict);
+        $this->assertInstanceOf(CallProof::class, $forgedAgain);
+        $this->assertSame(CallProofVerdict::Refused, $forgedAgain->verdict);
+        $this->assertSame([SigningKey::ADDRESS, SigningKey::ADDRESS], $this->harness->key->fetched(), 'A failed signature fetches the certificate again, once in ten minutes.');
     }
 
     /**

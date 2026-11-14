@@ -37,6 +37,21 @@ final class QueuesTest extends AdminTestCase
         self::assertNothingInline($response);
     }
 
+    public function test_a_note_whose_writer_the_caller_may_not_see_shows_its_moment_alone(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', self::ITEMS, 200, self::page([
+            self::item(['notes' => [
+                ['id' => 'NoteNoteNoteNoteNote01', 'by' => null, 'at' => self::at('-1 hour'), 'text' => 'Left a message.'],
+            ]]),
+        ]));
+
+        $response = $this->get('/admin/queues/guardianMissing')->assertOk();
+
+        $response->assertSee(Words::moment(new \DateTimeImmutable(self::at('-1 hour'))));
+        $response->assertSee('Left a message.');
+    }
+
     public function test_the_taken_filter_is_asked_of_the_api(): void
     {
         $this->holding();

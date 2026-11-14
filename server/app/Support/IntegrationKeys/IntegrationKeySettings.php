@@ -1,0 +1,61 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\IntegrationKeys;
+
+use App\Enums\SettingType;
+use App\Support\SettingDeclaration;
+
+/**
+ * The settings of the integration keys part (docs/design.md SEC-28, PRM-12, D154).
+ *
+ * How many days a row of `key_addresses`, a key's calls from one address on one day, is kept: the daily
+ * purge removes older ones. An address a key has not called from within that many days counts as new
+ * again, and the alert on volume reads no further back than this, so it is best kept at least as long
+ * as the volume's history.
+ *
+ * The alert on a volume far from a key's norm: how many of a key's days before the day judged make its
+ * norm, at least {@see LEAST_HISTORY_DAYS}; and the factor by which a day's calls must pass that norm
+ * to be counted as a security event.
+ */
+final readonly class IntegrationKeySettings
+{
+    /** How many days an address row is kept. */
+    public const string ADDRESS_KEEP_DAYS = 'keyAddressKeepDays';
+
+    /** The days until the setting is changed. */
+    public const int DEFAULT_ADDRESS_KEEP_DAYS = 90;
+
+    /** How many days before the day judged make a key's norm. */
+    public const string VOLUME_HISTORY_DAYS = 'keyVolumeHistoryDays';
+
+    /** The days until the setting is changed. */
+    public const int DEFAULT_VOLUME_HISTORY_DAYS = 28;
+
+    /** The fewest days of history a key needs before its volume is judged at all. */
+    public const int LEAST_HISTORY_DAYS = 7;
+
+    /** How many times its norm a key's calls on a day must pass to raise the alert. */
+    public const string VOLUME_FACTOR = 'keyVolumeFactor';
+
+    /** The factor until the setting is changed. */
+    public const int DEFAULT_VOLUME_FACTOR = 10;
+
+    /** The least factor the setting takes: below it an ordinary busy day would alert. */
+    public const int LEAST_VOLUME_FACTOR = 2;
+
+    /**
+     * The declarations.
+     *
+     * @return list<SettingDeclaration>
+     */
+    public static function declarations(): array
+    {
+        return [
+            new SettingDeclaration(self::ADDRESS_KEEP_DAYS, SettingType::Integer, self::DEFAULT_ADDRESS_KEEP_DAYS),
+            new SettingDeclaration(self::VOLUME_HISTORY_DAYS, SettingType::Integer, self::DEFAULT_VOLUME_HISTORY_DAYS),
+            new SettingDeclaration(self::VOLUME_FACTOR, SettingType::Integer, self::DEFAULT_VOLUME_FACTOR),
+        ];
+    }
+}

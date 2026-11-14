@@ -99,15 +99,18 @@ final class FreshProofPageTest extends SignInPagesTestCase
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/freshProof/'.$asked->json('id').'/password', ['password' => self::PASSWORD])));
     }
 
-    public function test_a_browser_not_signed_in_to_the_session_that_asked_gives_no_proof(): void
+    public function test_a_browser_not_signed_in_to_the_session_that_asked_gives_no_proof_and_is_sent_back_to_sign_in(): void
     {
         $signedIn = $this->browserSignedIn();
         $asked = $this->ask($signedIn, 'registerClient', []);
         $proofId = (string) $asked->json('id');
         $this->cookie = null;
+        $back = '/signedIn?'.http_build_query(['state' => 'state-of-the-sample-client', 'error' => 'signInNeeded']);
 
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/freshProof/'.$proofId)));
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => self::PASSWORD])));
+        $this->assertSame($back, $this->pathOf($this->browse('GET', '/signIn/freshProof/'.$proofId)));
+        $this->assertSame($back, $this->pathOf($this->browse('POST', '/signIn/freshProof/'.$proofId.'/password', ['password' => self::PASSWORD])));
+        $this->assertSame($back, $this->pathOf($this->browse('POST', '/signIn/freshProof/'.$proofId.'/link')));
+        $this->assertSame([], $this->notifier->sent, 'No link is sent for a browser not signed in to the session.');
         $this->assertNull((new FreshProofRecord)->newQuery()->where('public_id', $proofId)->firstOrFail()->given_at);
     }
 

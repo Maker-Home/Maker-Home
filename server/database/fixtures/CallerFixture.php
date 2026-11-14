@@ -6,6 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
 use App\Contracts\SecondFactor\SecondFactorChecks;
+use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialKind;
@@ -19,12 +20,15 @@ use App\Services\SignIn\PersonalTokenService;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
+use App\Support\SignInPages\SignInInProgress;
+use Carbon\CarbonImmutable;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\ServerRequest;
 use Laravel\Passport\Bridge\User;
 use League\OAuth2\Server\AuthorizationServer;
 use PragmaRX\Google2FA\Google2FA;
+use Psr\Clock\ClockInterface;
 use Psr\Container\ContainerInterface;
 
 /**
@@ -37,11 +41,16 @@ use Psr\Container\ContainerInterface;
  *
  * A browser's session is one in which a second factor was just proven, unless the test asks for one
  * without, so a caller who holds a role has its powers (SEC-21): the person is given an authenticator app
- * through the second factor part's own service, the first time, and a code it makes is checked through
- * the same checks the sign-in pages call, which record the proof on the session. An app's code is good
- * once, so each proof uses the code of a time step the fixture has not used for that app, the next one
- * at the latest, which the checker still accepts; past that, or once the app is gone, a new app is set
- * up. No code the fixture sends is ever a wrong one, so nothing counts against the person's limit.
+ * through the second factor part's own service, the first time, and signs in as the sign-in pages sign
+ * them in: the password begins the sign-in, a code the app makes is checked for the person through the
+ * same checks the pages call, and the step after the first factor starts the session with both factors
+ * ({@see SecondFactorStep::finishSignIn()}), so no session ever stands on the password alone for them.
+ * Proving again in a live session goes through the same checks, which record the proof on it. An app's
+ * code is good once, so each proof uses the code of a time step the fixture has not used for that app,
+ * the next one at the latest, which the checker still accepts; past that, or once the app is gone, a new
+ * app is set up. No code the fixture sends is ever a wrong one, and a right one clears the count, so
+ * nothing counts against the person's limit. A check runs outside any transaction, so neither does the
+ * fixture's sign-in.
  *
  * The caller sets who is acting, as with {@see PersonFixture}. A token signing pair is made first where
  * none is in place, so the fixture works on a database no install has run on. What a person holds (a
@@ -72,6 +81,8 @@ final class CallerFixture
      * @param  SecondFactorService  $factors  Sets an authenticator app up.
      * @param  SecondFactorChecks  $checks  Checks its code, as the sign-in pages do.
      * @param  Google2FA  $codes  The code an app shows now, as the person's phone works it out.
+     * @param  SecondFactorStep  $step  Starts a session with both factors.
+     * @param  ClockInterface  $clock  When the password was proven.
      */
     public function __construct(
         private readonly PersonFixture $people,
@@ -84,6 +95,8 @@ final class CallerFixture
         private readonly SecondFactorService $factors,
         private readonly SecondFactorChecks $checks,
         private readonly Google2FA $codes,
+        private readonly SecondFactorStep $step,
+        private readonly ClockInterface $clock,
     ) {}
 
     /**
@@ -168,15 +181,7 @@ final class CallerFixture
      */
     public function proveSecondFactor(SignInSession $session): SignInSession
     {
-        $person = $session->person;
-        $now = (int) $this->codes->getTimestamp();
-        $app = $this->apps[$person->id] ?? null;
-        if ($app === null || $app['step'] > $now || $this->factors->findAuthenticator($person, $app['id']) === null) {
-            $app = $this->newAuthenticator($person, $now);
-        }
-        $step = max($now, $app['step'] + 1);
-        $this->apps[$person->id] = ['id' => $app['id'], 'secret' => $app['secret'], 'step' => $step];
-        $proven = $this->checks->checkCode($session, $this->codes->oathTotp($app['secret'], $step));
+        $proven = $this->checks->checkCode($session, $this->nextCode($session->person));
         if ($proven !== true) {
             throw new \LogicException('The code of the fixture\'s authenticator app was refused: '.$proven->devMessage);
         }
@@ -270,9 +275,37 @@ final class CallerFixture
      */
     private function browserSession(Person $person, bool $secondFactor): SignInSession
     {
-        $session = $this->sessions->start($person, SignInFactor::Password, self::DEVICE, self::ADDRESS);
+        if (! $secondFactor) {
+            return $this->sessions->start($person, SignInFactor::Password, self::DEVICE, self::ADDRESS);
+        }
+        $code = $this->nextCode($person);
+        $signIn = new SignInInProgress($person->publicId(), SignInFactor::Password, CarbonImmutable::instance($this->clock->now())->utc());
+        $checked = $this->checks->checkCode($person, $code);
+        $session = $checked === true ? $this->step->finishSignIn($signIn, SignInFactor::AuthenticatorCode, self::DEVICE, self::ADDRESS) : $checked;
+        if ($session instanceof Refusal) {
+            throw new \LogicException('The fixture\'s sign-in with an authenticator app was refused: '.$session->devMessage);
+        }
 
-        return $secondFactor ? $this->proveSecondFactor($session) : $session;
+        return $session;
+    }
+
+    /**
+     * A code of the app the fixture set up for the person that it has not sent before, setting one up
+     * where it has none.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function nextCode(Person $person): string
+    {
+        $now = (int) $this->codes->getTimestamp();
+        $app = $this->apps[$person->id] ?? null;
+        if ($app === null || $app['step'] > $now || $this->factors->findAuthenticator($person, $app['id']) === null) {
+            $app = $this->newAuthenticator($person, $now);
+        }
+        $step = max($now, $app['step'] + 1);
+        $this->apps[$person->id] = ['id' => $app['id'], 'secret' => $app['secret'], 'step' => $step];
+
+        return $this->codes->oathTotp($app['secret'], $step);
     }
 
     /**

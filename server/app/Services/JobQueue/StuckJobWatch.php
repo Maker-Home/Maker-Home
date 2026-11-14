@@ -7,7 +7,9 @@ namespace App\Services\JobQueue;
 use App\Contracts\SettingsReader;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
+use App\Services\Queues\Facts\SystemFaults;
 use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Psr\Clock\ClockInterface;
@@ -18,9 +20,10 @@ use Psr\Log\LoggerInterface;
  * reclaim): a job a worker has held longer than a setting allows is reported, and nothing more. The watch
  * never runs the job, never restarts it and never takes it from its worker.
  *
- * The report is one log line at error, with the item's id, its kind and how long it has been held. An
- * error is also a row of the stored log, which the system faults queue reads (LOG-4, LOG-5), so the watch
- * keeps no table of its own. Each holding of a job is reported once: the watch remembers it in Laravel's
+ * The report is one log line at error, with the item's id, its kind and how long it has been held. The
+ * system faults queue reads the held jobs themselves ({@see stuck()}), so a job is there while it is
+ * stuck and not for the hours a logged error stays, and the line says so, which keeps it out of that
+ * queue as an error of its own (LOG-5). The watch keeps no table of its own. Each holding of a job is reported once: the watch remembers it in Laravel's
  * cache for as long as a holding can last, so a job still stuck at the next tick is not reported again,
  * and one taken again later by another worker is a new holding.
  */
@@ -51,6 +54,29 @@ final readonly class StuckJobWatch
     ) {}
 
     /**
+     * The jobs a worker holds now longer than the setting allows, each with the moment it became stuck:
+     * the fact itself, which the system faults queue reads, so a job is there while it is held and leaves
+     * when its worker lets it go. A job whose payload carries no item's facts has no id and is left out.
+     *
+     * @return list<array{id: PublicId, since: CarbonImmutable}>
+     */
+    public function stuck(): array
+    {
+        $limit = max(1, $this->settings->integer(self::STUCK_AFTER_SETTING));
+        $stuck = [];
+        foreach ($this->heldTooLong($limit) as $row) {
+            $payload = json_decode((string) $row->payload, true);
+            $facts = is_array($payload) ? QueuedJobFacts::fromPayload($payload) : null;
+            $id = $facts === null ? null : PublicId::fromText($facts->id);
+            if ($id instanceof PublicId) {
+                $stuck[] = ['id' => $id, 'since' => CarbonImmutable::createFromTimestampUTC((int) $row->reserved_at + $limit)];
+            }
+        }
+
+        return $stuck;
+    }
+
+    /**
      * Report each job held too long that has not been reported.
      *
      * @return int How many were reported now.
@@ -59,11 +85,8 @@ final readonly class StuckJobWatch
     {
         $now = CarbonImmutable::instance($this->clock->now())->getTimestamp();
         $limit = max(1, $this->settings->integer(self::STUCK_AFTER_SETTING));
-        $rows = $this->store->table(WorkingTable::Jobs)
-            ->whereNotNull('reserved_at')->where('reserved_at', '<=', $now - $limit)
-            ->orderBy('id')->get(['id', 'queue', 'payload', 'attempts', 'reserved_at']);
         $reported = 0;
-        foreach ($rows as $row) {
+        foreach ($this->heldTooLong($limit) as $row) {
             $payload = json_decode((string) $row->payload, true);
             $facts = is_array($payload) ? QueuedJobFacts::fromPayload($payload) : null;
             $name = 'jobQueue.stuck:'.($facts->id ?? 'row'.$row->id).':'.$row->reserved_at;
@@ -77,10 +100,27 @@ final readonly class StuckJobWatch
                 'attempts' => (int) $row->attempts,
                 'heldSeconds' => $now - (int) $row->reserved_at,
                 'allowedSeconds' => $limit,
+                SystemFaults::SHOWN_AS => SystemFaults::SHOWN_AS_STUCK_JOB,
             ]);
             $reported++;
         }
 
         return $reported;
+    }
+
+    /**
+     * The rows of the jobs a worker holds now longer than a limit.
+     *
+     * @param  int  $limit  The seconds a job may be held.
+     * @return list<object{id: int|string, queue: string, payload: string, attempts: int|string, reserved_at: int|string}>
+     */
+    private function heldTooLong(int $limit): array
+    {
+        $now = CarbonImmutable::instance($this->clock->now())->getTimestamp();
+
+        /** @var list<object{id: int|string, queue: string, payload: string, attempts: int|string, reserved_at: int|string}> */
+        return $this->store->table(WorkingTable::Jobs)
+            ->whereNotNull('reserved_at')->where('reserved_at', '<=', $now - $limit)
+            ->orderBy('id')->get(['id', 'queue', 'payload', 'attempts', 'reserved_at'])->all();
     }
 }

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Queues;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Queues\PostingMode;
 use App\Http\Requests\ApiRequest;
+use App\Services\Queues\QueueSettings;
 use App\Support\Contract\MinimumFields;
 use App\Support\Notifications\SharedPlace;
 use App\Support\PublicId;
@@ -49,54 +51,60 @@ final class ChangeQueueRequest extends ApiRequest
     /**
      * The roles sent; null when none were.
      *
-     * @return ?list<PublicId>
-     *
-     * @throws \LogicException When an id passed the rules and is not an id, which the rules prevent.
+     * @return list<PublicId>|Refusal|null A refusal with code `unknownReference` for a value of the id's
+     *                                     pattern that is not an id this system makes, which names no role.
      */
-    public function roleIds(): ?array
+    public function roleIds(): array|Refusal|null
     {
         $ids = $this->validated('roleIds');
         if (! is_array($ids)) {
             return null;
         }
+        $roleIds = [];
+        foreach (array_values($ids) as $index => $id) {
+            $roleId = PublicId::fromText(is_string($id) ? $id : '');
+            if ($roleId instanceof Refusal) {
+                return self::unknown("roleIds.{$index}", 'No role in use has this id.');
+            }
+            $roleIds[] = $roleId;
+        }
 
-        return array_values(array_map(static fn (mixed $id): PublicId => self::id(is_string($id) ? $id : ''), $ids));
+        return $roleIds;
     }
 
     /**
      * Where it is to post; null when that was not sent.
      *
-     * @throws \LogicException When a provider id passed the rules and is not an id, which the rules prevent.
+     * @return QueuePosting|Refusal|null A refusal with code `unknownReference` for a provider id of the id's
+     *                                   pattern that is not an id this system makes, which names no transport.
      */
-    public function posting(): ?QueuePosting
+    public function posting(): QueuePosting|Refusal|null
     {
         $posting = $this->validated('posting');
         if (! is_array($posting)) {
             return null;
         }
         $places = [];
-        foreach ((array) ($posting['sharedPlaces'] ?? []) as $place) {
+        foreach (array_values((array) ($posting['sharedPlaces'] ?? [])) as $index => $place) {
             $place = (array) $place;
-            $places[] = new SharedPlace(self::id((string) ($place['providerId'] ?? '')), (string) $place['place']);
+            $providerId = PublicId::fromText((string) ($place['providerId'] ?? ''));
+            if ($providerId instanceof Refusal) {
+                return self::unknown("posting.sharedPlaces.{$index}.providerId", 'No such transport posts to a shared place.');
+            }
+            $places[] = new SharedPlace($providerId, (string) $place['place']);
         }
 
         return new QueuePosting(PostingMode::from((string) $posting['mode']), $places);
     }
 
     /**
-     * An id the rules passed.
+     * The refusal of an id that names nothing, as {@see QueueSettings::change()} answers one.
      *
-     * @param  string  $value  The value the rules checked.
-     *
-     * @throws \LogicException When it is not an id, which the rules prevent.
+     * @param  string  $field  The field.
+     * @param  string  $fault  What is wrong with it.
      */
-    private static function id(string $value): PublicId
+    private static function unknown(string $field, string $fault): Refusal
     {
-        $id = PublicId::fromText($value);
-        if ($id instanceof Refusal) {
-            throw new \LogicException('An id is checked by the rules.');
-        }
-
-        return $id;
+        return new Refusal(RefusalCode::UnknownReference, 'One of the ids names nothing that is there.', 'Each id names a role in use, or an installed message transport that posts to a shared place.', [$field => $fault]);
     }
 }

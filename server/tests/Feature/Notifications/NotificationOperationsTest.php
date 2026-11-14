@@ -39,7 +39,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $next = $this->callOperation('GET', '/api/v1/notifications?limit=2&cursor='.$first->json('nextCursor'), headers: $as);
         $this->assertSame(['board.providerSettingsChanged', 'board.systemAdminMade'], array_column((array) $next->json('items'), 'key'));
         $all = $this->callOperation('GET', '/api/v1/notifications?limit=200', headers: $as);
-        $this->assertCount(23, (array) $all->json('items'));
+        $this->assertCount(25, (array) $all->json('items'));
         $this->assertNull($all->json('nextCursor'));
         $this->callOperation('GET', '/api/v1/notifications?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
         $this->callOperation('GET', '/api/v1/notifications?audience=person', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['audience']]]);

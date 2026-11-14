@@ -10,7 +10,7 @@ namespace App\Http\Resources\Queues;
 final readonly class QueueList
 {
     /**
-     * @param  list<Queue>  $items  The queues, in the catalogue's order.
+     * @param  list<QueueSummary>  $items  The queues, in the catalogue's order.
      * @param  ?string  $nextCursor  The cursor of the next page; null on the last page.
      */
     public function __construct(

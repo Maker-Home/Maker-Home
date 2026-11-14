@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Hooks;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Services\Hooks\CheckedOutboundHttp;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\OutboundHttpSettings;
+use App\Support\Refusal;
 use Illuminate\Http\Client\Factory;
 use Tests\Support\Hooks\FixedHostResolver;
 use Tests\Support\Hooks\TlsListener;
@@ -165,15 +167,55 @@ final class CheckedOutboundHttpTransportTest extends TestCase
         $this->assertCount(1, $listener->requests(), 'The request was sent and no answer came.');
     }
 
+    public function test_a_fetch_reaches_the_pinned_address_and_answers_with_the_body(): void
+    {
+        $listener = $this->listen(self::$trusted, 'body', '{"certificate":"x"}');
+
+        $answer = $this->http()->get($this->address($listener->port), ['Accept' => 'application/json']);
+
+        $this->assertEquals(new OutboundAnswer(200, null, '{"certificate":"x"}'), $answer);
+        $requests = $listener->requests();
+        $this->assertCount(1, $requests);
+        $this->assertSame('GET /hooks HTTP/1.1', $requests[0]['line']);
+        $this->assertSame('application/json', $requests[0]['headers']['accept'] ?? null);
+    }
+
+    public function test_a_fetch_follows_no_redirect_and_carries_no_body_past_the_size_limit(): void
+    {
+        $redirect = $this->listen(self::$trusted, 'redirect');
+        $large = $this->listen(self::$trusted, 'large');
+        $untrusted = $this->listen(self::$untrusted, 'body', 'x');
+
+        $redirected = $this->http()->get($this->address($redirect->port));
+        $cut = $this->http()->get($this->address($large->port));
+        $refused = $this->http()->get($this->address($untrusted->port));
+
+        $this->assertInstanceOf(OutboundAnswer::class, $redirected);
+        $this->assertSame([302, null], [$redirected->status, $redirected->failure]);
+        $this->assertCount(1, $redirect->requests(), 'The redirect is not followed.');
+        $this->assertInstanceOf(OutboundAnswer::class, $cut);
+        $this->assertSame(['tooLarge', null], [$cut->failure, $cut->body], 'An answer past the limit carries no body.');
+        $this->assertEquals(new OutboundAnswer(null, 'noAnswer'), $refused);
+    }
+
+    public function test_a_fetch_of_an_address_that_fails_the_checks_is_refused_and_sent_nowhere(): void
+    {
+        $answer = $this->http()->get('http://'.self::HOST.'/hooks');
+
+        $this->assertInstanceOf(Refusal::class, $answer);
+        $this->assertSame(RefusalCode::AddressRefused, $answer->code);
+    }
+
     /**
      * Start a listener the test stops.
      *
      * @param  array{authority: string, authorityKey: string, cert: string, key: string}  $certificate  Its certificate.
      * @param  string  $mode  How it answers.
+     * @param  string  $body  The body the `body` mode answers with.
      */
-    private function listen(array $certificate, string $mode): TlsListener
+    private function listen(array $certificate, string $mode, string $body = ''): TlsListener
     {
-        $listener = TlsListener::start($certificate, $mode);
+        $listener = TlsListener::start($certificate, $mode, $body);
         $this->listeners[] = $listener;
 
         return $listener;

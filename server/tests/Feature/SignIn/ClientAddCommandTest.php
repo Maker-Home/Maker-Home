@@ -8,7 +8,6 @@ use App\Contracts\OperatorFacts;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Models\SignIn\Client;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Tests\Support\FixedOperatorFacts;
 
 /**
@@ -42,7 +41,7 @@ final class ClientAddCommandTest extends SignInTestCase
         $client = (new Client)->newQuery()->whereKey($id)->firstOrFail();
         $this->assertSame('Development frontend', $client->name);
         $this->assertSame([$returnAddress], $client->redirect_uris);
-        $this->assertTrue(Hash::check($secret, $client->secret), 'The secret printed is the one kept as a hash.');
+        $this->assertTrue($client->secretMatches($secret), 'The secret printed is the one kept as a fingerprint.');
         $entry = DB::table('audit_entries')->where('record_kind', 'client')->where('record_public_id', $id)->where('action', 'created')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['commandLine', $admin->public_id, 'server-host', 'operator'], [$entry->actor_kind, $entry->for_person_id, $entry->host, $entry->system_account]);

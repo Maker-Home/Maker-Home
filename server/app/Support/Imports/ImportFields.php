@@ -14,7 +14,9 @@ use App\Enums\Memberships\Standing;
  *
  * A record of people ({@see ImportedRecord} of the kind `people`): its name, required, and where the
  * source has them its email address, its phone number, its day of birth (`Y-m-d`), the source's id for
- * the household it is in, and whether it pays for that household. A record of memberships: the source's
+ * the group of people paid for together that it is in, which is a household here, whether it is the one
+ * who pays for that group, and the id of its account at a chat transport. A person in no group is in no
+ * household. A record of memberships: the source's
  * id for the person who holds it and for its plan, both required, the first day of its paid span and its
  * last paid day (`Y-m-d`), and the standing the source gives it, as a {@see Standing}
  * value, for the comparison alone.
@@ -33,6 +35,8 @@ final readonly class ImportFields
 
     public const string HOUSEHOLD_PAYER = 'householdPayer';
 
+    public const string CHAT_ACCOUNT = 'chatAccount';
+
     public const string PERSON_REFERENCE = 'personRef';
 
     public const string PLAN_REFERENCE = 'planRef';
@@ -44,7 +48,7 @@ final readonly class ImportFields
     public const string STANDING = 'standing';
 
     /** Every name a record of people may carry. */
-    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER];
+    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::CHAT_ACCOUNT];
 
     /** Every name a record of memberships may carry. */
     public const array MEMBERSHIPS = [self::PERSON_REFERENCE, self::PLAN_REFERENCE, self::STARTS_ON, self::PAID_THROUGH, self::STANDING];

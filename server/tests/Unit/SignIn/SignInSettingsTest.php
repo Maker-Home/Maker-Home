@@ -27,7 +27,8 @@ final class SignInSettingsTest extends TestCase
         }
 
         $this->assertSame(array_keys($checks), $names);
-        $this->assertCount(9, array_unique($names));
+        $this->assertCount(8, array_unique($names));
+        $this->assertNotContains('rateLimitTokenAddressPerClientPerMinute', $names, 'The token address is counted by the numbers of the sign-in class (R109).');
     }
 
     public function test_the_defaults_say_what_the_design_says(): void
@@ -48,7 +49,6 @@ final class SignInSettingsTest extends TestCase
         $checks = SignInSettings::checks();
 
         $this->assertIsString($checks[SignInSettings::TOKEN_SECONDS](0));
-        $this->assertIsString($checks[SignInSettings::TOKEN_ADDRESS_PER_CLIENT](0));
         $this->assertIsString($checks[SignInSettings::FRESH_PROOF_SECONDS]('300'));
         $this->assertNull($checks[SignInSettings::FRESH_PROOF_SECONDS](300));
     }

@@ -77,6 +77,34 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
+     * How many counts are in the queue now.
+     */
+    #[\Override]
+    public function count(): int
+    {
+        return count($this->items());
+    }
+
+    /**
+     * The item about one key or one count, while it is in the queue. A count's id is made under a key and
+     * cannot be read back to its row, so the counts in the queue are read and the one named is kept; they
+     * are only those past their number within the hours the queue keeps them.
+     *
+     * @param  PublicId  $recordId  The key's id, or the count's id as an item gives it.
+     */
+    #[\Override]
+    public function find(PublicId $recordId): ?QueueFact
+    {
+        foreach ($this->items() as $item) {
+            if ($item->recordId->value === $recordId->value) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The id of a count as an item gives it.
      *
      * @param  int  $rowKey  The count's row key.

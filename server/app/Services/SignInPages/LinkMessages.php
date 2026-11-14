@@ -8,12 +8,14 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
 use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\SecurityChange;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
 use App\Models\SignIn\FreshProof;
 use App\Models\SignIn\SignInSession;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
+use App\Support\SignInPages\IssuedLink;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
@@ -26,8 +28,9 @@ use Psr\Log\LoggerInterface;
  * transaction, as that part asks. The link's address is the message's one secret parameter, so the
  * message's record keeps the person's name, the organization's name and the minutes the link lives, and
  * the address is in the message alone. A sign-in, reset or proof link goes to the person's sign-in
- * address; a confirming link goes to the new address it confirms, and nowhere else. A person with no
- * sign-in address is sent no sign-in, reset or proof link.
+ * address; a confirming link goes to the new address it confirms, and nowhere else; an undo's link goes
+ * to the address a person's own change replaced, carrying no name, since that address may be nobody's
+ * now (R80, R95). A person with no sign-in address is sent no sign-in, reset or proof link.
  */
 final readonly class LinkMessages
 {
@@ -73,6 +76,44 @@ final readonly class LinkMessages
     public function sendFreshProof(Person $person, FreshProof $proof): void
     {
         $this->send($person, LinkKind::FreshProof, SignInPagesNotices::FRESH_PROOF_LINK, $proof);
+    }
+
+    /**
+     * Send a person an emailed link that allows one change on the security pages, in the session that asked.
+     *
+     * @param  Person  $person  The person, signed in.
+     * @param  SignInSession  $session  The sign-in session that asked, the only one the press counts in.
+     * @param  SecurityChange  $change  The change it allows.
+     */
+    public function sendSecurityProof(Person $person, SignInSession $session, SecurityChange $change): void
+    {
+        $address = $this->signInAddresses->of($person)?->value;
+        if ($address === null) {
+            $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkKind' => LinkKind::SecurityProof->value]);
+
+            return;
+        }
+        $issued = $this->links->issue($person, LinkKind::SecurityProof, session: $session, securityChange: $change);
+        $this->deliver(SignInPagesNotices::SECURITY_PROOF_LINK, Recipient::personAt($person, $address), $person, LinkKind::SecurityProof, $issued->address, $issued->link->public_id);
+    }
+
+    /**
+     * Send the link that undoes a person's own change of sign-in address to the address it replaced, once
+     * the change is committed. Its message names nobody.
+     *
+     * @param  Person  $person  The person whose address changed.
+     * @param  string  $oldAddress  The address the change replaced.
+     * @param  IssuedLink  $issued  The undo's link, made in the change's transaction.
+     */
+    public function sendUndoSignInAddress(Person $person, string $oldAddress, IssuedLink $issued): void
+    {
+        $days = (string) max(1, intdiv($this->settings->integer(LinkKind::UndoSignInAddress->lifetimeSetting()), 86_400));
+        $this->notifier->send(SignInPagesNotices::UNDO_LINK, new NotificationTarget(
+            Recipient::personAt($person, $oldAddress),
+            ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
+            ['link' => $issued->address],
+        ), $issued->link->public_id);
+        $this->log->info('Sign-in pages link sent', ['personId' => $person->public_id, 'linkKind' => LinkKind::UndoSignInAddress->value, 'linkId' => $issued->link->public_id]);
     }
 
     /**

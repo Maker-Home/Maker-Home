@@ -96,6 +96,32 @@ final class ImportedRecordsTest extends TestCase
         $this->assertSame([], $tally->readOf(ImportKind::Memberships));
     }
 
+    public function test_a_tally_lists_a_difference_without_counting_it_and_keeps_a_person_in_no_household(): void
+    {
+        $tally = new ImportTally;
+        $tally->difference('people', 'y', 'What differs.');
+        $tally->household(null, 'c', 3, false);
+        $tally->chatAccount(true);
+        $tally->chatAccount(false);
+
+        $this->assertSame(0, $tally->counted(ImportOutcome::Unplaced));
+        $this->assertSame([['kind' => 'people', 'reference' => 'y', 'reason' => 'What differs.']], $tally->unplacedRecords());
+        $this->assertSame([], $tally->households(), 'A person in no household names none.');
+        $this->assertSame([['outsideId' => 'c', 'personId' => 3, 'householdRef' => null, 'payer' => false]], $tally->placedPeople());
+        $this->assertSame(['read' => 2, 'tied' => 1], $tally->chatAccounts());
+    }
+
+    public function test_a_persons_chat_account_is_read_as_text(): void
+    {
+        $person = ImportedPerson::from(new ImportedRecord(ImportKind::People, '19', [ImportFields::NAME => 'Wren', ImportFields::CHAT_ACCOUNT => ' U0ABC123 ']));
+        $none = ImportedPerson::from(new ImportedRecord(ImportKind::People, '20', [ImportFields::NAME => 'Yew', ImportFields::CHAT_ACCOUNT => '']));
+
+        $this->assertInstanceOf(ImportedPerson::class, $person);
+        $this->assertSame('U0ABC123', $person->chatAccount);
+        $this->assertInstanceOf(ImportedPerson::class, $none);
+        $this->assertNull($none->chatAccount);
+    }
+
     public function test_a_run_in_progress_holds_up_another_and_each_link_kind_has_its_column(): void
     {
         $this->assertSame([true, true, false, false], array_map(static fn (ImportRunState $state): bool => $state->isInProgress(), ImportRunState::cases()));

@@ -145,11 +145,7 @@ final class QueueSummariesTest extends QueuesTestCase
      */
     private function runItemsJob(): void
     {
-        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('scheduledJob:'.PostQueueItems::key()), function (): bool {
-            $this->app->call([new PostQueueItems, 'handle']);
-
-            return true;
-        });
+        $this->runScheduled(PostQueueItems::key());
     }
 
     /**
@@ -157,10 +153,26 @@ final class QueueSummariesTest extends QueuesTestCase
      */
     private function runJob(): void
     {
-        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('scheduledJob:'.PostQueueSummaries::key()), function (): bool {
-            $this->app->call([new PostQueueSummaries, 'handle']);
+        $this->runScheduled(PostQueueSummaries::key());
+    }
 
-            return true;
-        });
+    /**
+     * Run a built-in job through the schedule's own event, as a tick does: with nobody acting, as the
+     * scheduler's process has nobody.
+     *
+     * @param  string  $key  The job's name in the schedule.
+     */
+    private function runScheduled(string $key): void
+    {
+        $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === $key));
+        $this->assertCount(1, $events);
+        $actors = $this->app->make(ActorContext::class);
+        $actors->forget();
+        try {
+            $events[0]->run($this->app);
+        } finally {
+            $this->assertNull($actors->current(), 'The job puts back nobody acting when it ends.');
+            $actors->actAs(FakeActorContext::person());
+        }
     }
 }

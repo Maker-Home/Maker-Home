@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\MessageTransportAbility;
+use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Services\Integrations\ProviderFolders;
 use App\Support\Integrations\ProviderManifest;
 use App\Support\Refusal;
@@ -73,6 +74,15 @@ final class SlackTransportTest extends MessageTransportConformance
     }
 
     /**
+     * The email address of an account in the workspace.
+     */
+    #[\Override]
+    protected function accountEmail(): string
+    {
+        return RecordedSlack::ACCOUNT_EMAIL;
+    }
+
+    /**
      * A channel the settings name.
      */
     #[\Override]
@@ -90,7 +100,8 @@ final class SlackTransportTest extends MessageTransportConformance
 
         $this->assertNull(ProviderFolders::unfit($manifest));
         $this->assertSame(Capability::MessageTransport, $manifest->capability);
-        $this->assertSame([MessageTransportAbility::CarriesChat, MessageTransportAbility::ToSharedPlace], $this->abilities());
+        $this->assertSame([MessageTransportAbility::CarriesChat, MessageTransportAbility::ToSharedPlace, MessageTransportAbility::FindsAccountByEmail], $this->abilities());
+        $this->assertTrue($manifest->declares(WebhookReceiverAbility::AnswersWithText));
         $this->assertNotNull($manifest->webhookContractVersion);
         $this->assertTrue($manifest->setting('botToken')?->secret);
         $this->assertTrue($manifest->setting('signingSecret')?->secret);
@@ -143,10 +154,10 @@ final class SlackTransportTest extends MessageTransportConformance
      */
     public function test_a_mention_of_everyone_and_a_link_are_escaped_and_formatting_is_off(): void
     {
-        $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), 'A & <!here>', 'Hello <!channel> and <https://example.org|here>, *not bold* & _not italic_.'));
+        $this->harness->transport()->send(new OutgoingMessage('message-4', MessageChannel::Chat, MessageRecipient::place(RecordedSlack::CHANNEL), 'A & <!here> *2*3*', 'Hello <!channel> and <https://example.org|here>, *not bold* & _not italic_ in C_programming_101, ~not struck~ and `not code`.'));
 
         $posted = $this->harness->slack->requestsTo('chat.postMessage')[0]->data();
-        $this->assertSame("A &amp; &lt;!here&gt;\nHello &lt;!channel&gt; and &lt;https://example.org|here&gt;, *not bold* &amp; _not italic_.", $posted['text']);
+        $this->assertSame("A &amp; &lt;!here&gt; *2*3*\nHello &lt;!channel&gt; and &lt;https://example.org|here&gt;, *not bold* &amp; _not italic_ in C_programming_101, ~not struck~ and `not code`.", $posted['text'], 'The subject is a line of its own, with no markup around it.');
         $this->assertFalse($posted['mrkdwn'], 'Slack reads no `*` or `_` as formatting.');
         $this->assertFalse($posted['unfurl_links']);
     }
@@ -163,20 +174,14 @@ final class SlackTransportTest extends MessageTransportConformance
     }
 
     /**
-     * The first answer is kept in the provider's store.
+     * The provider keeps no answer of its own: the core records it and hands a message over once.
      */
-    public function test_the_first_answer_is_kept_in_the_provider_s_store(): void
+    public function test_it_keeps_no_answer_of_its_own(): void
     {
-        $transport = $this->harness->transport();
-        $message = new OutgoingMessage('message-5', MessageChannel::Chat, MessageRecipient::person(RecordedSlack::ACCOUNT), null, 'Words.');
+        $sent = $this->harness->transport()->send(new OutgoingMessage('message-5', MessageChannel::Chat, MessageRecipient::person(RecordedSlack::ACCOUNT), null, 'Words.'));
 
-        $first = $transport->send($message);
-        $again = $this->harness->transport()->send($message);
-
-        $this->assertInstanceOf(SentMessage::class, $first);
-        $this->assertInstanceOf(SentMessage::class, $again);
-        $this->assertSame($first->providerMessageId, $again->providerMessageId);
-        $this->assertCount(1, $this->harness->slack->requestsTo('chat.postMessage'));
+        $this->assertInstanceOf(SentMessage::class, $sent);
+        $this->assertNull($this->harness->store->get('sent:message-5'), 'Nothing is written to the provider\'s store.');
     }
 
     /**

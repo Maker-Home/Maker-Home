@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
+use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonMerger;
+use App\Enums\Catalogue\HookName;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -14,10 +16,12 @@ use App\Services\Permissions\RoleUses;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Api\RecordingHookAnnouncer;
 
 /**
  * A merge moves the roles a person holds, and who gave them, to the person kept (docs/design.md MEM-14):
- * nothing is left naming the merged person, and a role both held now is held once.
+ * nothing is left naming the merged person, and a role both held now is held once. A holding the kept
+ * person is given by the merge is announced as a role given; one folded into theirs is not.
  */
 final class RolesMergeTest extends PermissionsTestCase
 {
@@ -67,5 +71,63 @@ final class RolesMergeTest extends PermissionsTestCase
             $this->assertSame([$kept->id], $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
             $this->assertEquals($mergedUse, $uses->lastUsedAt([$keptHolding->id])[$keptHolding->id] ?? null, 'The later stamp of use is kept.');
         });
+    }
+
+    public function test_each_holding_a_merge_gives_the_person_kept_is_announced_and_a_folded_one_is_not(): void
+    {
+        $kept = $this->person();
+        $merged = $this->limitedAdmin();
+        $both = $this->role(['events' => 'view']);
+        $onlyMerged = $this->role(['events' => 'work']);
+        $this->give($kept, $both);
+        $duplicate = $this->give($merged, $both);
+        $moving = $this->give($merged, $onlyMerged);
+        $endedHolding = $this->give($merged, $this->role());
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($endedHolding, $this->admin())));
+        $before = count($this->grantedTo($kept));
+
+        $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
+
+        $this->assertInstanceOf(Person::class, $result);
+        $granted = array_column(array_slice($this->grantedTo($kept), $before), 'roleId', 'givenRoleId');
+        $this->assertCount(2, $granted, 'The two holdings that counted and moved, the admin role until tomorrow and the one only the merged person held.');
+        $this->assertSame($onlyMerged->public_id, $granted[$moving->public_id] ?? null);
+        $this->assertArrayNotHasKey($duplicate->public_id, $granted, 'A holding folded into the kept one is not announced.');
+        $this->assertArrayNotHasKey($endedHolding->public_id, $granted, 'A holding that had ended is not announced.');
+    }
+
+    public function test_a_merge_that_makes_the_person_kept_a_system_admin_announces_that_it_carries_the_global_admin_permission(): void
+    {
+        $merged = $this->admin();
+        $this->withOnlyAdmin($merged, function () use ($merged): void {
+            $kept = $this->person();
+
+            $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
+
+            $this->assertInstanceOf(Person::class, $result);
+            $granted = $this->grantedTo($kept);
+            $this->assertNotSame([], $granted);
+            $this->assertContains(true, array_column($granted, 'carriesGlobalAdmin'));
+        });
+    }
+
+    /**
+     * What each `role.granted` announced for a person was about, in order.
+     *
+     * @param  Person  $person  The person.
+     * @return list<array<string, string|int|bool|null>>
+     */
+    private function grantedTo(Person $person): array
+    {
+        $recorder = $this->app->make(HookAnnouncer::class);
+        $this->assertInstanceOf(RecordingHookAnnouncer::class, $recorder);
+        $granted = [];
+        foreach ($recorder->announced as [$hook, $about]) {
+            if ($hook === HookName::RoleGranted && $about['personId'] === $person->public_id) {
+                $granted[] = $about;
+            }
+        }
+
+        return $granted;
     }
 }

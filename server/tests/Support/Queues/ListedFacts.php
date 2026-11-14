@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Tests\Support\Queues;
 
 use App\Contracts\Queues\QueueReader;
+use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
 
 /**
- * A queue reader for tests: it answers the facts it was given, and counts how often it was asked.
+ * A queue reader for tests: it answers the facts it was given, and counts how often its items were asked
+ * for.
  */
 final class ListedFacts implements QueueReader
 {
@@ -31,5 +33,31 @@ final class ListedFacts implements QueueReader
         $this->asked++;
 
         return $this->facts;
+    }
+
+    /**
+     * How many items it was given.
+     */
+    #[\Override]
+    public function count(): int
+    {
+        return count($this->facts);
+    }
+
+    /**
+     * The item it was given about one record.
+     *
+     * @param  PublicId  $recordId  The record's id.
+     */
+    #[\Override]
+    public function find(PublicId $recordId): ?QueueFact
+    {
+        foreach ($this->facts as $fact) {
+            if ($fact->recordId->value === $recordId->value) {
+                return $fact;
+            }
+        }
+
+        return null;
     }
 }

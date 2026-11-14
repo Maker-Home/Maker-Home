@@ -12,7 +12,7 @@ final readonly class Queue
     /**
      * The fields, as the contract names them.
      *
-     * @param  int  $count  How many items are in the queue now.
+     * @param  int  $count  How many of the queue's items the caller is given now: an item about a person the caller may not see is not counted.
      * @param  list<string>  $roleIds  The roles the queue is given to.
      */
     public function __construct(

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
+use App\Contracts\Capabilities\MessageTransport;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Integrations\ProviderSettingType;
@@ -30,7 +31,7 @@ final class ProviderManifestTest extends TestCase
             'webhook' => ['contractVersion' => '1', 'headers' => ['X-Event-Kind', 'x-event-kind', 'x-delivery-id']],
         ]), 'Mail');
 
-        $this->assertSame(['Mail', Capability::MessageTransport, '1', '1'], [$manifest->name, $manifest->capability, $manifest->contractVersion, $manifest->webhookContractVersion]);
+        $this->assertSame(['Mail', Capability::MessageTransport, MessageTransport::VERSION, '1'], [$manifest->name, $manifest->capability, $manifest->contractVersion, $manifest->webhookContractVersion]);
         $this->assertSame([MessageTransportAbility::CarriesEmail, WebhookReceiverAbility::AsksBack], $manifest->abilities);
         $this->assertTrue($manifest->declares(WebhookReceiverAbility::AsksBack));
         $this->assertSame(ProviderSettingType::Address, $manifest->setting('endpoint')?->type);

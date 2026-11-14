@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\SignIn\SignInSessionKind;
 use App\Models\People\Person;
@@ -19,6 +20,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\SignIn\SignInTestCase;
+use Tests\Support\FakeActorContext;
 use Tests\Support\SignInPages\CountingHasher;
 use Tests\Support\SignInPages\RecordingNotifier;
 use Tests\Support\SignInPages\RecordingPause;
@@ -102,6 +104,23 @@ abstract class SignInPagesTestCase extends SignInTestCase
     }
 
     /**
+     * Everything the browser's session holds, read through the session store as a new request would.
+     *
+     * @return array<string, mixed>
+     */
+    protected function sessionValues(): array
+    {
+        $this->assertNotNull($this->cookie, 'The browser has a session.');
+        $this->app->make('session')->forgetDrivers();
+        $this->app->forgetInstance('session.store');
+        $store = $this->app->make('session')->driver();
+        $store->setId((string) $this->cookie);
+        $store->start();
+
+        return $store->all();
+    }
+
+    /**
      * Follow where an answer sends the browser, on this server.
      *
      * @param  TestResponse<Response>  $response  An answer that sends the browser on.
@@ -143,6 +162,39 @@ abstract class SignInPagesTestCase extends SignInTestCase
         $tokens = $this->callers->exchange($client, $this->callers->authorize($sessions[0], $client));
 
         return ['person' => $person, 'session' => $sessions[0], 'client' => $client['client'], 'headers' => ['Authorization' => 'Bearer '.$tokens['access_token']]];
+    }
+
+    /**
+     * A token a client got, through the authorization code flow, for a browser's sign-in session.
+     *
+     * @param  SignInSession  $session  The browser's session.
+     * @return array{client: Client, headers: array<string, string>}
+     */
+    protected function browserToken(SignInSession $session): array
+    {
+        $client = $this->callers->client();
+        $tokens = $this->callers->exchange($client, $this->callers->authorize($session, $client));
+
+        return ['client' => $client['client'], 'headers' => ['Authorization' => 'Bearer '.$tokens['access_token']]];
+    }
+
+    /**
+     * The id of a fresh proof asked through the operation, for an operation that asks one each time and
+     * takes no path parameter.
+     *
+     * @param  array{client: Client, headers: array<string, string>}  $caller  The caller.
+     */
+    protected function proofAskedFor(array $caller): string
+    {
+        $asked = $this->callOperation('POST', '/api/v1/freshProofRequests', [
+            'operationId' => 'registerClient',
+            'pathParameters' => (object) [],
+            'returnAddress' => $caller['client']->redirect_uris[0],
+            'state' => 'state-of-the-sample-client',
+        ], $caller['headers']);
+        $asked->assertStatus(201);
+
+        return (string) $asked->json('id');
     }
 
     /**
@@ -207,6 +259,8 @@ abstract class SignInPagesTestCase extends SignInTestCase
             $taken++;
             $this->assertLessThan(50, $taken, 'The queue drains.');
         }
+        // The worker ends the actor it acted as; the test goes on acting as it did before.
+        $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
 
         return $taken;
     }

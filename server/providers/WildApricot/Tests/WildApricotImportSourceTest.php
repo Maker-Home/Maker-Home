@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Providers\WildApricot\Tests;
 
+use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSource;
@@ -15,6 +16,7 @@ use App\Enums\Integrations\ImportSourceAbility;
 use App\Support\Imports\ImportFields;
 use App\Support\Integrations\ProviderManifest;
 use App\Support\Refusal;
+use Illuminate\Http\Client\Request;
 use Providers\WildApricot\AccountApi;
 use Providers\WildApricot\WildApricotImportSource;
 use Tests\Support\Integrations\Conformance\ImportSourceConformance;
@@ -36,7 +38,8 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
             "email": "Email",
             "dateOfBirth": "Birthday",
             "householdRef": "Bundle",
-            "householdPayer": {"from": "Bundle role", "equals": "Administrator"}
+            "householdPayer": {"from": "Bundle role", "equals": "Administrator"},
+            "chatAccount": "Chat account id"
           },
           "memberships": {
             "planRef": "MembershipLevel.Id",
@@ -116,25 +119,27 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
             'Birthday' => $this->clock->now()->modify('-12000 days')->format('Y-m-d\T00:00:00'),
             'Bundle' => 55,
             'Bundle role' => ['Id' => 2, 'Label' => 'Administrator'],
+            'Chat account id' => 'U07QX4RT2LM',
             'Member since' => $this->clock->now()->modify('-3 days')->format('Y-m-d\T00:00:00P'),
             'Renewal due' => $this->clock->now()->modify('+27 days')->format('Y-m-d\T00:00:00P'),
         ]));
         $source = $this->source();
 
-        $people = $source->read(new ImportRequest(ImportKind::People, 'contacts:'.self::CONTACTS));
-        $memberships = $source->read(new ImportRequest(ImportKind::Memberships, 'contacts:'.self::CONTACTS));
+        $people = $source->read(new ImportRequest(ImportKind::People));
+        $memberships = $source->read(new ImportRequest(ImportKind::Memberships));
 
         $this->assertInstanceOf(ImportPage::class, $people);
-        $this->assertSame('901', $people->records[0]->outsideId);
+        $this->assertSame('901', $people->records[self::CONTACTS]->outsideId, 'The contacts are read in the order of their ids.');
         $this->assertSame([
             ImportFields::NAME => 'Reed Sample',
             ImportFields::EMAIL => 'contact-901@example.org',
             ImportFields::DATE_OF_BIRTH => $this->clock->now()->modify('-12000 days')->format('Y-m-d'),
             ImportFields::HOUSEHOLD_REFERENCE => '55',
             ImportFields::HOUSEHOLD_PAYER => true,
-        ], $people->records[0]->fields);
-        $this->assertNotNull($people->records[0]->changedAt);
-        $this->assertNull($people->nextCursor, 'A page shorter than asked for is the last.');
+            ImportFields::CHAT_ACCOUNT => 'U07QX4RT2LM',
+        ], $people->records[self::CONTACTS]->fields);
+        $this->assertNotNull($people->records[self::CONTACTS]->changedAt);
+        $this->assertNull($people->nextCursor, 'The page that reads the last id is the last.');
         $this->assertInstanceOf(ImportPage::class, $memberships);
         $this->assertSame([
             ImportFields::PLAN_REFERENCE => '9',
@@ -142,7 +147,34 @@ final class WildApricotImportSourceTest extends ImportSourceConformance
             ImportFields::PAID_THROUGH => $this->clock->now()->modify('+27 days')->format('Y-m-d'),
             ImportFields::STANDING => 'good',
             ImportFields::PERSON_REFERENCE => '901',
-        ], $memberships->records[0]->fields);
+        ], $memberships->records[self::MEMBERS]->fields);
+    }
+
+    /**
+     * A contact added or removed during a read shifts no other: every id is read first and the contacts
+     * then by id, so one removed after its page is read leaves the rest whole, one added waits for the
+     * next run, and nothing is read twice.
+     */
+    public function test_a_contact_added_or_removed_during_a_read_shifts_no_other(): void
+    {
+        $source = $this->source();
+        $read = [];
+
+        $page = $source->read(new ImportRequest(ImportKind::People, null, null, 2));
+        $this->assertInstanceOf(ImportPage::class, $page);
+        $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records)];
+        $this->account->remove(101);
+        $this->account->remove(104);
+        $this->account->hold(RecordedAccount::contact(3, 'Early', $this->clock->now()));
+        while ($page->nextCursor !== null) {
+            $page = $source->read(new ImportRequest(ImportKind::People, $page->nextCursor, null, 2));
+            $this->assertInstanceOf(ImportPage::class, $page);
+            $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->outsideId, $page->records)];
+        }
+
+        $this->assertSame(['101', '102', '103', '105'], $read, 'Removing a contact already read skips none after it; one removed before its page is not answered; one added is not read.');
+        $lists = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->method() === 'GET'));
+        $this->assertCount(1, array_filter($lists, static fn (Request $request): bool => str_contains($request->url(), 'idsOnly=true')), 'The ids are read once, at the start.');
     }
 
     /**

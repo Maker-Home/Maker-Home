@@ -6,6 +6,7 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\SignInAddresses;
 use App\Enums\EnvironmentName;
+use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SignInPages\Passwords;
@@ -85,6 +86,6 @@ final class SampleAdminFixtureTest extends SignInPagesTestCase
     private function assertIsAdminWithTheSamplePassword(Person $person): void
     {
         $this->assertContains($person->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
-        $this->assertTrue($this->app->make(Passwords::class)->matches($person, SampleAdmin::PASSWORD));
+        $this->assertNotSame(PasswordCheck::Wrong, $this->app->make(Passwords::class)->check($person, SampleAdmin::PASSWORD), 'The password stored is the sample password, which only a developer\'s machine lets sign in.');
     }
 }

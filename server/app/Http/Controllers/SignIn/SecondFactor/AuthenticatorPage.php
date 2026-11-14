@@ -4,14 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
-use App\Contracts\SignIn\SignInSessions;
-use App\Enums\SignIn\SignInFactor;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\NewAuthenticatorRequest;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
-use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\QrCodeSvg;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
@@ -19,7 +16,6 @@ use App\Support\SecondFactorPages\WaitingSetUp;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -43,8 +39,6 @@ final readonly class AuthenticatorPage extends SignInPageController
      * @param  SignIns  $signIns  The browser's sign-in.
      * @param  SecondFactorService  $factors  Sets the app up.
      * @param  ClockInterface  $clock  The time now.
-     * @param  ConnectionInterface  $database  The transaction it is set up and proven in.
-     * @param  SignInSessions  $sessions  Records the factor as proven in the browser's session.
      */
     public function __construct(
         Factory $views,
@@ -52,8 +46,6 @@ final readonly class AuthenticatorPage extends SignInPageController
         private SignIns $signIns,
         private SecondFactorService $factors,
         private ClockInterface $clock,
-        private ConnectionInterface $database,
-        private SignInSessions $sessions,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -95,14 +87,7 @@ final readonly class AuthenticatorPage extends SignInPageController
         if ($waiting === null) {
             return $this->onTo(SecondFactorPagesAddresses::FACTORS);
         }
-        $setUp = $this->database->transaction(function () use ($session, $form, $waiting): FactorSetUp|Refusal {
-            $setUp = $this->factors->setUpAuthenticator($session->person, $form->name(), $waiting->secret, $form->code());
-            if ($setUp instanceof FactorSetUp) {
-                $this->sessions->prove($session, SignInFactor::AuthenticatorCode);
-            }
-
-            return $setUp;
-        });
+        $setUp = $this->factors->setUpAuthenticator($session->person, $form->name(), $waiting->secret, $form->code(), $session);
         if ($setUp instanceof Refusal) {
             return $this->backTo(SecondFactorPagesAddresses::AUTHENTICATOR, $setUp->fields !== [] ? $setUp->fields : ['code' => $setUp->message], ['name' => $form->name()]);
         }

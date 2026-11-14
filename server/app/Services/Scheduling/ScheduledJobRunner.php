@@ -13,6 +13,7 @@ use App\Enums\LogContextKey;
 use App\Enums\Scheduling\Schedule;
 use App\Models\Scheduling\ScheduledJob;
 use App\Services\Audit\AuditedConnection;
+use App\Services\Queues\Facts\SystemFaults;
 use App\Support\Audit\Actor;
 use App\Support\Audit\RecordGone;
 use App\Support\Database\DatabaseFailure;
@@ -122,7 +123,7 @@ final readonly class ScheduledJobRunner
                 array_keys($job->fields),
                 $job->fields,
             )));
-            $this->log->error('A scheduled job was refused: its row names no schedulable job, or arguments it does not declare', ['scheduledJobId' => $publicId, 'job' => $row->job]);
+            $this->log->error('A scheduled job was refused: its row names no schedulable job, or arguments it does not declare', ['scheduledJobId' => $publicId, 'job' => $row->job, SystemFaults::SHOWN_AS => SystemFaults::SHOWN_AS_SCHEDULED_JOB_RUN]);
 
             return false;
         }
@@ -132,7 +133,7 @@ final readonly class ScheduledJobRunner
             $this->actors->actingAs($actor, fn (): mixed => $this->bus->dispatchNow($job));
         } catch (\Throwable $failure) {
             $error = DatabaseFailure::describe($failure);
-            $this->log->error('A scheduled job failed', ['scheduledJobId' => $publicId, 'job' => $row->job, 'error' => $error]);
+            $this->log->error('A scheduled job failed', ['scheduledJobId' => $publicId, 'job' => $row->job, 'error' => $error, SystemFaults::SHOWN_AS => SystemFaults::SHOWN_AS_SCHEDULED_JOB_RUN]);
         }
         $this->runs->finish($runId, $error);
 

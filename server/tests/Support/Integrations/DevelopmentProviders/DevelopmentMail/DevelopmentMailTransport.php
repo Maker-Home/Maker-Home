@@ -81,6 +81,17 @@ final readonly class DevelopmentMailTransport implements MessageTransport
     }
 
     /**
+     * It finds no account: it does not declare that it finds one.
+     *
+     * @param  string  $emailAddress  The address.
+     */
+    #[\Override]
+    public function accountFor(string $emailAddress): string|Refusal|null
+    {
+        return null;
+    }
+
+    /**
      * The folder messages are written to, when it is set, exists and can be written.
      */
     private function folder(): ?string

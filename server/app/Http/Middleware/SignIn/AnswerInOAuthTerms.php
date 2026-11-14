@@ -17,7 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  * 5.2), as Passport does for its own: `error` and `error_description`, and never this API's envelope,
  * which a client of OAuth does not read. A refusal made by the project's own steps in front of Passport,
  * the rate limit of the class `signIn` above all, is written again in those terms with its status and its
- * headers kept, so a caller over the limit is answered 429 with `Retry-After` and the error `slow_down`.
+ * headers kept, so a caller over the limit is answered 429 with `Retry-After` and the error `slow_down`,
+ * and a frontend's key that is not live is answered 401 with the error `invalid_client`.
  * A failure thrown behind it, which Laravel has already logged and drawn as its own page, is answered
  * `server_error` with status 500, saying nothing of what went wrong.
  *
@@ -70,6 +71,7 @@ final readonly class AnswerInOAuthTerms
     {
         return match ($code) {
             RefusalCode::OverLimit => 'slow_down',
+            RefusalCode::NoCredential => 'invalid_client',
             RefusalCode::Unavailable => 'temporarily_unavailable',
             RefusalCode::Unexpected => 'server_error',
             default => 'invalid_request',

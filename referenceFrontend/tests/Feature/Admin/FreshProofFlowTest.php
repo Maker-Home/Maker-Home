@@ -45,6 +45,24 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
         $this->assertCount(1, $this->api->callsTo('PUT', self::PROVIDER_PATH));
     }
 
+    public function test_a_return_that_asks_for_a_new_sign_in_ends_this_one_drops_the_form_and_signs_in_again(): void
+    {
+        $this->holding(PermissionKey::SystemProviderManage);
+        $this->api->answer('PUT', self::PROVIDER_PATH, 403, self::freshProofNeeded());
+        $this->proofAddressAnswered();
+        $this->put('/admin/providers/ProviderId000000000001/state', ['state' => 'off']);
+        $state = $this->askedState();
+        $this->api->answer('DELETE', '/api/v1/people/AdminPersonId000000001/signInSessions/SignInSessionId0000001', 204, null);
+
+        $back = $this->get('/freshProof/return?state='.$state.'&error=signInNeeded');
+
+        $back->assertStatus(303);
+        $this->assertSame('/signIn?returnTo=%2F', (string) parse_url((string) $back->headers->get('Location'), PHP_URL_PATH).'?'.parse_url((string) $back->headers->get('Location'), PHP_URL_QUERY));
+        $this->get('/admin')->assertRedirect();
+        $this->assertCount(1, $this->api->callsTo('PUT', self::PROVIDER_PATH), 'Nothing was sent again.');
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/AdminPersonId000000001/signInSessions/SignInSessionId0000001'), 'The frontend\'s sign-in was ended at the API.');
+    }
+
     public function test_a_return_with_a_state_of_another_shape_is_not_found(): void
     {
         $this->holding();

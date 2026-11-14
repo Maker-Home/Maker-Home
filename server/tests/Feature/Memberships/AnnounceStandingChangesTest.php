@@ -10,11 +10,13 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Memberships\AssignmentKind;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
+use App\Enums\WorkingTable;
 use App\Jobs\Memberships\AnnounceStandingChanges;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPause;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\Plan;
+use App\Services\Audit\WorkingStore;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\PlanService;
 use App\Services\Scheduling\ScheduledJobEvents;
@@ -27,6 +29,7 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
@@ -89,6 +92,56 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
         $this->assertSame($this->fixture->day(-4), $paused[0]['onDay']);
         $this->assertSame($this->fixture->day(-2), $resumed[0]['onDay']);
         $this->assertCount(1, $this->announced(HookName::MembershipStarted, $membership->public_id));
+    }
+
+    public function test_a_pause_that_runs_past_the_paid_through_day_resumes_into_grace_and_announces_both(): void
+    {
+        $membership = $this->paidFromToday(2, 3);
+        $pause = $this->memberships->pause($membership, $this->fixture->day(1), $this->fixture->day(5), 'Away.', null);
+        $this->assertInstanceOf(MembershipPause::class, $pause);
+
+        $this->travelTo(CarbonImmutable::now()->addDays(6));
+        $this->runTheJob();
+        $this->runTheJob();
+
+        $this->assertSame([$this->fixture->day(-1)], array_column($this->announced(HookName::MembershipResumed, $membership->public_id), 'onDay'));
+        $this->assertSame([$this->fixture->day(-1)], array_column($this->announced(HookName::MembershipGraceStarted, $membership->public_id), 'onDay'), 'The grace that begins on the resumption is announced, once.');
+        $this->assertSame([], $this->announced(HookName::MembershipLapsed, $membership->public_id));
+
+        $this->travelTo(CarbonImmutable::now()->addDays(3));
+        $this->runTheJob();
+        $this->assertSame([$this->fixture->day(-1)], array_column($this->announced(HookName::MembershipLapsed, $membership->public_id), 'onDay'));
+        $this->assertCount(1, $this->announced(HookName::MembershipGraceStarted, $membership->public_id));
+    }
+
+    public function test_after_the_upgrade_that_rekeys_claims_kept_under_their_day_the_first_run_announces_nothing_again(): void
+    {
+        $lapsing = $this->paidFromToday(2, 3);
+        $pausing = $this->paidFromToday(30, 3);
+        $this->assertInstanceOf(MembershipPause::class, $this->memberships->pause($pausing, $this->fixture->day(1), $this->fixture->day(3), 'Away.', null));
+        $this->travelTo(CarbonImmutable::now()->addDays(8));
+        $this->runTheJob();
+        $ids = [$lapsing->id, $pausing->id];
+        $keys = $this->claimKeys($ids);
+        $this->assertCount(6, $keys, 'Each membership started; one entered grace and lapsed, the other paused and resumed.');
+        $announcedBefore = count($this->hooks->announced);
+        // A database installed before claims were keyed by what a change follows from: every claim but a
+        // start's is kept under its day, as the migration that brought the new keys left it.
+        $unexplained = $this->fixture->day(-1);
+        $store = $this->app->make(WorkingStore::class);
+        $store->write(WorkingTable::MembershipAnnouncements, static fn (Builder $claims): int => $claims->whereIn('membership_id', $ids)
+            ->where('hook', '!=', HookName::MembershipStarted->value)->update(['follows' => DB::raw("'day:' || on_day::text")]));
+        $store->write(WorkingTable::MembershipAnnouncements, static fn (Builder $claims): bool => $claims
+            ->insert(['membership_id' => $lapsing->id, 'hook' => HookName::MembershipPaused->value, 'follows' => 'day:'.$unexplained, 'on_day' => $unexplained]));
+
+        $migration = require base_path('database/migrations/2026_11_13_004500_rekey_membership_announcement_claims.php');
+        DB::transaction(static fn (): mixed => $migration->up());
+        $this->runTheJob();
+
+        $this->assertCount($announcedBefore, $this->hooks->announced, 'Nothing announced before the upgrade is announced again.');
+        $this->assertSame($keys, array_values(array_filter($this->claimKeys($ids), static fn (string $key): bool => ! str_contains($key, ' day:'))), 'Each old claim has the key the job makes now.');
+        $this->assertSame(['day:'.$this->fixture->day(-1)], DB::table('membership_announcements')->where('membership_id', $lapsing->id)->where('follows', 'like', 'day:%')->pluck('follows')->all(), 'A claim the facts do not explain is left as it is.');
+        $this->assertSame(0, $this->app->make(MembershipAnnouncements::class)->rekeyOldClaims(), 'Running it again changes nothing.');
     }
 
     public function test_history_before_a_membership_was_made_and_a_membership_billed_elsewhere_are_not_announced(): void
@@ -253,6 +306,22 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
         $this->travelTo(CarbonImmutable::parse($today.' 00:00:30', self::BEHIND_UTC)->addDay());
         $this->runTheJob();
         $this->assertSame([MembershipFacts::addDays($today, 1)], array_column($this->announced(HookName::MembershipLapsed, $membership->public_id), 'onDay'));
+    }
+
+    /**
+     * Every claim of some memberships, as `<membership> <hook> <key>`, in order.
+     *
+     * @param  list<int>  $membershipKeys  The memberships' row keys.
+     * @return list<string>
+     */
+    private function claimKeys(array $membershipKeys): array
+    {
+        $keys = [];
+        foreach (DB::table('membership_announcements')->whereIn('membership_id', $membershipKeys)->orderBy('membership_id')->orderBy('hook')->orderBy('follows')->get(['membership_id', 'hook', 'follows']) as $claim) {
+            $keys[] = $claim->membership_id.' '.$claim->hook.' '.$claim->follows;
+        }
+
+        return $keys;
     }
 
     /**

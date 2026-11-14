@@ -166,6 +166,31 @@ final readonly class WebhookDeliveries
     }
 
     /**
+     * The deliveries that stand failed and can still be replayed, the oldest first: those of a
+     * subscription that has not been removed, since a replay of any other is answered as not found. A
+     * delivery leaves the list when it is replayed and when its subscription is removed.
+     *
+     * @param  ?string  $publicId  Only the delivery of this id; null for every one.
+     * @return list<object{public_id: string, last_attempt_at: ?string, updated_at: string}>
+     */
+    public function replayableFailures(?string $publicId = null): array
+    {
+        $query = $this->store->table(WorkingTable::HookDeliveries)
+            ->where('state', WebhookDeliveryState::Failed->value)
+            ->whereExists(static function (Builder $subscriptions): void {
+                $subscriptions->selectRaw('1')->from('webhook_subscriptions')
+                    ->whereColumn('webhook_subscriptions.id', 'hook_deliveries.webhook_subscription_id')
+                    ->whereNull('webhook_subscriptions.removed_at');
+            });
+        if ($publicId !== null) {
+            $query->where('public_id', $publicId);
+        }
+
+        /** @var list<object{public_id: string, last_attempt_at: ?string, updated_at: string}> */
+        return $query->orderBy('id')->get(['public_id', 'last_attempt_at', 'updated_at'])->all();
+    }
+
+    /**
      * Mark a delivery failed without sending it: its subscription was removed.
      *
      * @param  WebhookDeliveryRecord  $delivery  The delivery.

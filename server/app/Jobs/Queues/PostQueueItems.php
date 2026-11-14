@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Jobs\Queues;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Scheduling\SchedulableJob;
+use App\Enums\ActorKind;
+use App\Enums\ActorOrigin;
+use App\Enums\CredentialKind;
 use App\Services\Queues\QueueSummaries;
+use App\Support\Audit\Actor;
 use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
@@ -63,8 +68,30 @@ final readonly class PostQueueItems implements SchedulableJob
      *
      * @param  QueueSummaries  $summaries  Posts them.
      * @param  LoggerInterface  $log  The log.
+     * @param  ActorContext  $actors  Who acts: a person's row sets them; the built-in schedule sets nobody, and the job
+     *                                then acts as the system, with its key as the cause.
      */
-    public function handle(QueueSummaries $summaries, LoggerInterface $log): void
+    public function handle(QueueSummaries $summaries, LoggerInterface $log, ActorContext $actors): void
+    {
+        if ($actors->current() === null) {
+            $actors->actingAs(new Actor(origin: ActorOrigin::Job, kind: ActorKind::System, credentialKind: CredentialKind::None, requestId: null, cause: self::key()), function () use ($summaries, $log): bool {
+                $this->post($summaries, $log);
+
+                return true;
+            });
+
+            return;
+        }
+        $this->post($summaries, $log);
+    }
+
+    /**
+     * Hand the posts over, as whoever is acting.
+     *
+     * @param  QueueSummaries  $summaries  Posts them.
+     * @param  LoggerInterface  $log  The log.
+     */
+    private function post(QueueSummaries $summaries, LoggerInterface $log): void
     {
         $handed = $summaries->postNewItems();
         if ($handed > 0) {

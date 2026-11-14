@@ -4,28 +4,47 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Queues;
 
+use App\Contracts\Memberships\Memberships;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\People\Guardianships;
+use App\Enums\Backups\BackupOutcome;
+use App\Enums\Backups\BackupRunKind;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Integrations\BackupKind;
 use App\Enums\Integrations\ProviderFaultKind;
+use App\Enums\Memberships\AssignmentKind;
 use App\Enums\Notifications\TiedBy;
 use App\Enums\People\NotWorkingReason;
+use App\Enums\Queues\QueueRecordKind;
 use App\Enums\System\LogLevel;
 use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
+use App\Models\Memberships\Membership;
 use App\Models\People\ContactPoint;
+use App\Services\Backups\BackupRuns;
+use App\Services\Backups\BackupWatch;
 use App\Services\Integrations\ProviderFaults;
+use App\Services\JobQueue\StuckJobWatch;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\Queues\Facts\SystemFaults;
+use App\Services\Scheduling\SchedulerRuns;
 use App\Services\System\StoredLog;
+use App\Support\Backups\BackupRunRecord;
+use App\Support\JobQueue\QueuedJobFacts;
+use App\Support\PublicId;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
+use App\Support\Queues\QueueSettingNames;
 use App\Support\System\LogLine;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\MembershipFixture;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Contracts\Queue\Factory as QueueFactory;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\JobQueue\WriteThingJob;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -45,8 +64,8 @@ final class QueueFactsTest extends QueuesTestCase
         $message = 'A sample failure '.$this->ids->next()->value;
         $this->app->make(StoredLog::class)->write(new LogLine(CarbonImmutable::now()->utc()->toDateTimeImmutable(), LogLevel::Error, $message, null, null, []));
         $this->app->make(StoredLog::class)->write(new LogLine(CarbonImmutable::now()->utc()->toDateTimeImmutable(), LogLevel::Warning, $message.' warned', null, null, []));
-        $logged = $this->app->make(SystemFaults::class)->logEntryId((int) DB::table('log_entries')->where('message', $message)->value('id'));
-        $warned = $this->app->make(SystemFaults::class)->logEntryId((int) DB::table('log_entries')->where('message', $message.' warned')->value('id'));
+        $logged = (string) DB::table('log_entries')->where('message', $message)->value('public_id');
+        $warned = (string) DB::table('log_entries')->where('message', $message.' warned')->value('public_id');
         $transport = $this->transport();
         $summary = 'Sample fault '.$this->ids->next()->value;
         $this->app->make(ProviderFaults::class)->record($transport, 'send', ProviderFaultKind::TimedOut, $summary);
@@ -60,14 +79,19 @@ final class QueueFactsTest extends QueuesTestCase
         $this->callers->proveSecondFactor($worker['session']);
         $gone = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
 
-        $this->assertSame(['kind' => 'logEntry', 'id' => $logged->value], $now[$logged->value]['record'] ?? null);
-        $this->assertArrayNotHasKey($warned->value, $now, 'Only an error is a fault.');
+        $this->assertSame(['kind' => 'logEntry', 'id' => $logged], $now[$logged]['record'] ?? null);
+        $this->assertArrayNotHasKey($warned, $now, 'Only an error is a fault.');
         $this->assertSame(['kind' => 'providerFault', 'id' => $fault], $now[$fault]['record'] ?? null);
-        $this->assertArrayHasKey($logged->value, $later);
+        $this->assertArrayHasKey($logged, $later);
         $this->assertArrayHasKey($fault, $later);
-        $this->assertArrayNotHasKey($logged->value, $gone, 'Gone after the hours the setting gives.');
+        $this->assertArrayNotHasKey($logged, $gone, 'Gone after the hours the setting gives.');
         $this->assertArrayNotHasKey($fault, $gone);
-        $this->assertSame($logged->value, $this->app->make(SystemFaults::class)->logEntryId((int) DB::table('log_entries')->where('message', $message)->value('id'))->value, 'A line keeps its id.');
+        $this->callers->proveSecondFactor($manager['session']);
+        $listed = $this->callOperation('GET', '/api/v1/logEntries?id='.$logged, headers: $manager['headers']);
+        $listed->assertStatus(200);
+        $this->assertAnswersAsDeclared($listed);
+        $this->assertSame([$logged], array_column((array) $listed->json('items'), 'id'), 'The item leads to its line: listLogEntries gives the line that id, and finds it by it.');
+        $this->assertSame($message, $listed->json('items.0.message'));
     }
 
     public function test_a_provider_fault_shows_once_as_the_fault_and_not_again_as_the_error_it_logged(): void
@@ -86,17 +110,17 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertNotNull($line);
         $this->assertSame($fault, $line['context'][ProviderFaults::LOGGED_FAULT_ID] ?? null, 'The error line names its fault.');
         $this->app->make(StoredLog::class)->write(new LogLine(CarbonImmutable::now()->utc()->toDateTimeImmutable(), LogLevel::Error, $line['message'], null, null, $line['context']));
-        $stored = $this->app->make(SystemFaults::class)->logEntryId((int) DB::table('log_entries')->where('context', 'like', '%'.$fault.'%')->value('id'));
+        $stored = (string) DB::table('log_entries')->where('context', 'like', '%'.$fault.'%')->value('public_id');
 
         $items = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
         $this->assertArrayHasKey($fault, $items);
-        $this->assertArrayNotHasKey($stored->value, $items);
+        $this->assertArrayNotHasKey($stored, $items);
     }
 
     public function test_a_person_whose_email_is_refused_and_who_has_no_other_channel_is_unreachable_until_a_chat_account_works(): void
     {
         $manager = $this->manager();
-        $worker = $this->signedIn();
+        $worker = $this->worker();
         $this->giveQueue(QueueKey::Unreachable, [$worker['role']], $manager['headers']);
         $person = $this->people->person();
         $reachable = $this->people->person();
@@ -118,7 +142,7 @@ final class QueueFactsTest extends QueuesTestCase
     public function test_a_young_person_leaves_guardian_missing_on_turning_18(): void
     {
         $manager = $this->manager();
-        $worker = $this->signedIn();
+        $worker = $this->worker();
         $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
         $minor = $this->minorWithoutGuardian(17);
 
@@ -132,7 +156,7 @@ final class QueueFactsTest extends QueuesTestCase
     public function test_a_young_person_whose_guardian_is_added_and_then_removed_comes_back_untaken(): void
     {
         $manager = $this->manager();
-        $worker = $this->signedIn();
+        $worker = $this->worker();
         $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
         $this->travelTo(CarbonImmutable::now()->startOfMinute());
         $minor = $this->minorWithoutGuardian(15);
@@ -179,6 +203,125 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertArrayNotHasKey($keyId, $heard, 'It left when it called.');
         $this->assertArrayHasKey($keyId, $again);
         $this->assertNull($again[$keyId]['takenBy'], 'The take ended when the item left.');
+    }
+
+    public function test_an_unreachable_person_who_comes_back_after_the_take_s_time_comes_back_untaken(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->worker();
+        $this->giveQueue(QueueKey::Unreachable, [$worker['role']], $manager['headers']);
+        $person = $this->people->person();
+        $email = (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('kind', 'email')->value('value');
+        $chat = $this->transport(['carriesChat']);
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
+        $this->callOperation('PUT', '/api/v1/queues/unreachable/items/'.$person->public_id.'/taker', headers: $worker['headers'])->assertStatus(200);
+        $accounts = $this->app->make(ChatAccounts::class);
+        DB::transaction(fn (): mixed => $accounts->tie($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+
+        $this->travel(QueueSettingNames::DEFAULT_TAKE_SECONDS + 1)->seconds();
+        $this->assertTrue(DB::transaction(fn (): bool => $accounts->untie($person, $chat)));
+        $worker = [...$worker, ...$this->callers->admin($worker['person'])];
+        $back = $this->itemsOf(QueueKey::Unreachable, $worker['headers']);
+
+        $this->assertArrayHasKey($person->public_id, $back);
+        $this->assertNull($back[$person->public_id]['takenBy'], 'The old take has lapsed.');
+    }
+
+    public function test_guardian_missing_lists_members_only(): void
+    {
+        $reader = $this->app->make(QueueDeclarations::class)->find(QueueKey::GuardianMissing)?->reader();
+        $this->assertNotNull($reader);
+        $memberships = $this->app->make(MembershipFixture::class);
+        $nonmember = $this->people->person(12);
+        $ended = $this->people->person(13);
+        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->assign($ended, $memberships->plan(), AssignmentKind::Volunteer, 'Sample assignment.', $memberships->day(1), $this->people->person(50)));
+        $member = $this->minorWithoutGuardian(14);
+        $family = $memberships->family();
+        $this->assertTrue($this->app->make(Guardianships::class)->remove($family['payer'], $family['minor']));
+
+        $this->travel(3)->days();
+        $listed = array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $reader->items());
+
+        $this->assertContains($member->public_id, $listed);
+        $this->assertContains($family['minor']->public_id, $listed, 'A child on a household\'s membership is a member.');
+        $this->assertNotContains($nonmember->public_id, $listed, 'A young person who is no member is not listed.');
+        $this->assertNotContains($ended->public_id, $listed, 'Nor one whose membership has ended.');
+        $this->assertNull($reader->find($nonmember->publicId()));
+        $this->assertSame($member->public_id, $reader->find($member->publicId())?->recordId->value);
+    }
+
+    public function test_a_stale_backup_stays_in_system_faults_while_it_is_stale_and_its_line_shows_once(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->signedIn();
+        $this->giveQueue(QueueKey::SystemFaults, [$worker['role']], $manager['headers']);
+        // Far enough ahead that any good backup another test made is long stale, and the watch's memory of it gone.
+        $this->travelTo(CarbonImmutable::now()->addYears(2)->startOfMinute());
+        $this->assertTrue($this->app->make(BackupWatch::class)->check());
+        $line = (string) DB::table('log_entries')->where('context', 'like', '%"'.SystemFaults::SHOWN_AS.'":"'.SystemFaults::SHOWN_AS_STALE_BACKUP.'"%')->orderByDesc('id')->value('public_id');
+        $reader = $this->app->make(QueueDeclarations::class)->find(QueueKey::SystemFaults)?->reader();
+        $this->assertNotNull($reader);
+        $ids = static fn (): array => array_map(static fn (QueueFact $fact): string => $fact->kind->value.':'.$fact->recordId->value, $reader->items());
+
+        $this->travel(QueueSettingNames::DEFAULT_FAULT_HOURS + 1)->hours();
+        $stillStale = $ids();
+        DB::beginTransaction();
+        try {
+            $now = CarbonImmutable::now()->toDateTimeImmutable();
+            $this->app->make(BackupRuns::class)->record(new BackupRunRecord('sampleBatch'.$this->ids->next()->value, BackupRunKind::Backup, BackupKind::Database, BackupOutcome::Succeeded, $now, $now, name: 'sample', destination: 'sample'));
+            $fresh = $ids();
+        } finally {
+            DB::rollBack();
+        }
+
+        $this->assertSame(1, count(array_keys($stillStale, 'logEntry:'.$line, true)), 'Past the hours an error stays, while the backup is stale, its line is there, once.');
+        $this->assertNotContains('logEntry:'.$line, $fresh, 'It leaves with a good backup.');
+    }
+
+    public function test_a_job_held_too_long_is_a_fault_while_it_is_held_and_its_report_shows_once(): void
+    {
+        $queue = 'queuesTest'.$this->ids->next()->value;
+        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('held'.$this->ids->next()->value))->onQueue($queue)));
+        $id = QueuedJobFacts::fromPayload((array) json_decode((string) DB::table('jobs')->where('queue', $queue)->value('payload'), true))?->id;
+        $this->assertIsString($id);
+        $held = $this->app->make(QueueFactory::class)->connection()->pop($queue);
+        $this->assertNotNull($held, 'A worker holds it.');
+        $reader = $this->app->make(QueueDeclarations::class)->find(QueueKey::SystemFaults)?->reader();
+        $this->assertNotNull($reader);
+
+        $this->travel(StuckJobWatch::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
+        $this->assertGreaterThanOrEqual(1, $this->app->make(StuckJobWatch::class)->check(), 'The watch reports it.');
+        $this->travel(QueueSettingNames::DEFAULT_FAULT_HOURS + 1)->hours();
+        $stuck = $reader->find(PublicId::fromText($id) instanceof PublicId ? PublicId::fromText($id) : $this->ids->next());
+        $report = (string) DB::table('log_entries')->where('context', 'like', '%'.$id.'%')->where('level', 'error')->value('public_id');
+        $items = array_map(static fn (QueueFact $fact): string => $fact->recordId->value, $reader->items());
+        $held->delete();
+        $after = $reader->find(PublicId::fromText($id) instanceof PublicId ? PublicId::fromText($id) : $this->ids->next());
+
+        $this->assertSame(QueueRecordKind::JobQueueItem, $stuck?->kind, 'Still held, it is still a fault, past the hours an error stays.');
+        $this->assertNotContains($report, $items, 'The watch\'s report is not a second item.');
+        $this->assertNull($after, 'It leaves when its worker lets it go.');
+    }
+
+    public function test_a_failed_run_of_a_scheduled_job_is_a_fault_until_a_later_run_succeeds(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->signedIn();
+        $this->giveQueue(QueueKey::SystemFaults, [$worker['role']], $manager['headers']);
+        $runs = $this->app->make(SchedulerRuns::class);
+        $job = 'queuesTest.sample'.$this->ids->next()->value;
+        $failed = $runs->start($job);
+        $this->assertTrue($runs->finish($failed, 'The sample job failed.'));
+        $failedId = (string) DB::table('scheduler_runs')->where('id', $failed)->value('public_id');
+
+        $listed = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
+        $this->travel(1)->minutes();
+        $succeeded = $runs->start($job);
+        $this->assertTrue($runs->finish($succeeded, null));
+        $after = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
+
+        $this->assertSame(['kind' => 'scheduledJobRun', 'id' => $failedId], $listed[$failedId]['record'] ?? null);
+        $this->assertArrayNotHasKey($failedId, $after);
     }
 
     /**

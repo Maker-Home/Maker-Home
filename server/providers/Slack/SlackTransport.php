@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Providers\Slack;
 
-use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\MessageTransport;
@@ -31,26 +30,21 @@ use Psr\Log\LoggerInterface;
  * text (R82), so every character is to show as written: the text is escaped as Slack documents, so that
  * nothing in it is read as a mention of everyone, a channel or a link, Slack's own formatting is
  * switched off for the message, so that a `*` or a `_` is not read as bold or italic, and no preview is
- * unfurled. A repeated idempotency key is answered from the provider's own store with what the first
- * post answered, and posts nothing. An account or a channel Slack refuses is `noWorkingChannel`, so the
+ * unfurled. It keeps no answer of its own: the core records what each post answered, and never hands one
+ * message over twice (R101); Slack takes no idempotency key. An account or a channel Slack refuses is
+ * `noWorkingChannel`, so the
  * core tries the next channel; Slack over its limit, refusing the token or failing is `unavailable`, so
  * the message waits and is tried again (SLK-11); Slack out of reach is a time-out fault.
  *
  * It finds the account of a person by their email address ({@see accountFor()}), for the core to tie as
- * a match (D149). Calls are proven at the door ({@see EventProof}); the address check, once proven, is
- * answered with its challenge as plain text, which the door sends back (Slack saves the address only
- * when it is answered so). An event changes nothing in this phase but for word that the
+ * a match (D149), as it declares. Calls are proven at the door ({@see EventProof}); the address check,
+ * once proven, is answered with its challenge as plain text, which the door sends back (Slack saves the
+ * address only when it is answered so), as it declares too. An event changes nothing in this phase but for word that the
  * app was removed or its token revoked, which is warned of. Neither a message's text nor a call's body
  * is ever logged, and no refusal or fault carries a secret.
  */
 final readonly class SlackTransport implements MessageTransport, WebhookReceiver
 {
-    /** The type the address check's challenge is answered in. */
-    private const string CHALLENGE_TYPE = 'text/plain; charset=utf-8';
-
-    /** The front of each store key under which a post is kept, by its idempotency key. */
-    private const string SENT = 'sent:';
-
     /** Slack's errors of chat.postMessage that refuse the recipient or the message, as against the app or the call. */
     private const array REFUSES_RECIPIENT = ['channel_not_found', 'not_in_channel', 'is_archived', 'user_not_found', 'user_disabled', 'cannot_dm_bot', 'restricted_action', 'msg_too_long', 'no_text'];
 
@@ -121,10 +115,6 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
         if ($message->channel !== MessageChannel::Chat) {
             return self::noWorkingChannel('This transport carries chat.');
         }
-        $kept = $this->kept($message->idempotencyKey);
-        if ($kept !== null) {
-            return $kept;
-        }
         $settings = SlackSettings::read($this->context->settings);
         $to = $message->to->place ?? (string) $message->to->address;
         if ($message->to->isPlace() ? ! $settings->allows($to) : preg_match(SlackEvent::ACCOUNT_ID, $to) !== 1) {
@@ -156,10 +146,8 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
         if (! is_string($channel) || ! is_string($ts) || preg_match('/^\d+\.\d+$/', $ts) !== 1) {
             return new Refusal(RefusalCode::Unavailable, 'Slack\'s answer to chat.postMessage is not what its documentation gives.', 'The outside system did not name the message it took.');
         }
-        $sent = new SentMessage($channel.':'.$ts, $this->clock->now());
-        $this->keep($message->idempotencyKey, $sent);
 
-        return $sent;
+        return new SentMessage($channel.':'.$ts, $this->clock->now());
     }
 
     /**
@@ -174,6 +162,7 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
      *
      * @throws ProviderTimedOut When Slack cannot be reached in time.
      */
+    #[\Override]
     public function accountFor(string $emailAddress): string|Refusal|null
     {
         if (filter_var($emailAddress, FILTER_VALIDATE_EMAIL) === false) {
@@ -220,7 +209,7 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
             return CallProof::refused($event);
         }
 
-        return CallProof::proven($event->recordKey, $event->challenge === null ? null : new CallAnswer($event->challenge, self::CHALLENGE_TYPE));
+        return CallProof::proven($event->recordKey, $event->challenge);
     }
 
     /**
@@ -277,33 +266,6 @@ final readonly class SlackTransport implements MessageTransport, WebhookReceiver
         $subject = $message->subject === null || trim($message->subject) === '' ? '' : $escape(trim($message->subject))."\n";
 
         return $subject.$escape($message->text);
-    }
-
-    /**
-     * What the first post under an idempotency key answered; null when there was none.
-     *
-     * @param  string  $idempotencyKey  The key.
-     */
-    private function kept(string $idempotencyKey): ?SentMessage
-    {
-        $kept = $this->context->store->get(self::SENT.$idempotencyKey);
-        if (! is_array($kept) || ! is_string($kept['id'] ?? null) || ! is_string($kept['at'] ?? null)) {
-            return null;
-        }
-
-        return new SentMessage($kept['id'], new \DateTimeImmutable($kept['at']));
-    }
-
-    /**
-     * Keep what a post answered, under its idempotency key, in the caller's transaction, as every write to
-     * the store is made.
-     *
-     * @param  string  $idempotencyKey  The key.
-     * @param  SentMessage  $sent  The answer.
-     */
-    private function keep(string $idempotencyKey, SentMessage $sent): void
-    {
-        $this->context->store->put(self::SENT.$idempotencyKey, ['id' => $sent->providerMessageId, 'at' => $sent->sentAt->format(\DateTimeInterface::RFC3339_EXTENDED)]);
     }
 
     /**

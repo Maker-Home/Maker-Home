@@ -11,8 +11,8 @@ use App\Support\System\LogFilter;
 use Carbon\CarbonImmutable;
 
 /**
- * The input of searching the stored log (docs/design.md LOG-4): a span of time, a request, a person and
- * the lowest level, each optional, and the page.
+ * The input of searching the stored log (docs/design.md LOG-4, R107): a span of time, a request, a
+ * person, the lowest level and one line's id, each optional, and the page.
  */
 final class ListLogEntriesRequest extends ApiRequest
 {
@@ -31,6 +31,7 @@ final class ListLogEntriesRequest extends ApiRequest
             'to' => ['sometimes', 'string', 'date_format:'.ListAuditEntriesRequest::MOMENT_FORMATS],
             'requestId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'personId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
+            'id' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'level' => ['sometimes', 'in:'.implode(',', array_map(static fn (LogLevel $level): string => $level->value, LogLevel::cases()))],
             ...$this->pageRules(),
         ];
@@ -49,6 +50,7 @@ final class ListLogEntriesRequest extends ApiRequest
             requestId: $this->text('requestId'),
             personId: $this->text('personId'),
             level: $level === null ? null : LogLevel::from($level),
+            id: $this->text('id'),
         );
     }
 

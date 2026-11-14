@@ -38,4 +38,15 @@ interface OutboundHttp
      *                                with code `addressRefused` for an address it may not call.
      */
     public function post(string $address, string $body, array $headers): OutboundAnswer|Refusal;
+
+    /**
+     * Fetch by GET, with the same checks and limits as a POST.
+     *
+     * @param  string  $address  The address, as it was given.
+     * @param  array<string, string>  $headers  The headers, by name.
+     * @return OutboundAnswer|Refusal How the address answered, with the body of a whole answer, or that it
+     *                                gave none in time or one past the size limit; a refusal with code
+     *                                `addressRefused` for an address it may not call.
+     */
+    public function get(string $address, array $headers = []): OutboundAnswer|Refusal;
 }

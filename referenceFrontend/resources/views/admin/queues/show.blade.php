@@ -90,7 +90,7 @@
                                 <ul class="list-unstyled" data-testid="notes">
                                     @foreach ($item->notes as $note)
                                         <li class="mb-2">
-                                            <div class="text-secondary small">{{ $note->by->name }}, {{ Words::moment($note->at) }}</div>
+                                            <div class="text-secondary small">@if ($note->by !== null){{ $note->by->name }}, @endif{{ Words::moment($note->at) }}</div>
                                             <div>{{ $note->text }}</div>
                                         </li>
                                     @endforeach

@@ -12,7 +12,6 @@ use App\Models\SignIn\FreshProof as FreshProofRecord;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\ClientService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 
 /**
  * The operations listClients, registerClient, readClient, changeClient and removeClient (docs/design.md
@@ -36,9 +35,9 @@ final class ClientOperationsTest extends SignInTestCase
         $secret = (string) $response->json('secret');
         $stored = (new Client)->newQuery()->where('public_id', $response->json('client.id'))->firstOrFail();
         $this->assertNotSame($secret, $stored->secret);
-        $this->assertTrue(Hash::check($secret, $stored->secret), 'The secret is kept as a hash.');
+        $this->assertSame(hash('sha256', $secret), $stored->secret, 'The secret is kept as its fingerprint, never as a slow hash.');
         $this->assertStringNotContainsString($secret, $this->trail());
-        $this->assertStringNotContainsString($stored->secret, $this->trail(), 'Even the hash is only named in the trail.');
+        $this->assertStringNotContainsString($stored->secret, $this->trail(), 'Even the fingerprint is only named in the trail.');
         $this->callOperation('POST', '/api/v1/clients', $body, $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'freshProofNeeded');
     }
 

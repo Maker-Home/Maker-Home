@@ -25,6 +25,7 @@ use App\Listeners\SignIn\EndSessionsOnSuspension;
 use App\Models\SignIn\Client;
 use App\Services\SignIn\ClientPathResolver;
 use App\Services\SignIn\ClientService;
+use App\Services\SignIn\FingerprintClientRepository;
 use App\Services\SignIn\FreshProofService;
 use App\Services\SignIn\PassportCallerIdentifier;
 use App\Services\SignIn\PersonalTokenPathResolver;
@@ -63,6 +64,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Bridge\AuthCodeRepository;
+use Laravel\Passport\Bridge\ClientRepository;
 use Laravel\Passport\Bridge\RefreshTokenRepository;
 use Laravel\Passport\Contracts\AuthorizationViewResponse;
 use Laravel\Passport\Http\Controllers\AccessTokenController;
@@ -84,10 +86,11 @@ use League\OAuth2\Server\ResourceServer;
  * to `/signIn` and back; and `POST /oauth/token`, under the sign-in rate limit class, acting as the
  * system. The device grant is off, and so are the password and implicit grants, by Passport's default.
  * What Passport signs in is the sign-in session, through the one provider over live sessions. Its
- * client model is ours, its two scopes are the catalogue's, and the two stores whose reuse it does not
- * act on are ours ({@see ReuseRefusingAuthCodeRepository}, {@see ReuseRefusingRefreshTokenRepository}):
- * the only override of its internals. A token lasts the token setting, a renewal value the idle limit,
- * a personal token its own setting; each is read when Passport's server is made, once a process. Codes
+ * client model is ours, its two scopes are the catalogue's, the two stores whose reuse it does not act
+ * on are ours ({@see ReuseRefusingAuthCodeRepository}, {@see ReuseRefusingRefreshTokenRepository}), and so
+ * is its check of a client's secret, against a fingerprint and not a slow hash
+ * ({@see FingerprintClientRepository}): the only overrides of its internals. A token lasts the token
+ * setting, a renewal value the idle limit, a personal token its own setting; each is read when Passport's server is made, once a process. Codes
  * and renewal values are sealed with a key derived from the master key, and the signing pair is loaded
  * from the file the keyring seals ({@see SigningKeys}), so the one master key starts the server. With
  * no sealed pair in place nothing is signed or checked, and Passport's own key file is never read.
@@ -134,6 +137,7 @@ final class SignInServiceProvider extends ServiceProvider
         $this->app->singleton(AuthorizationViewResponse::class, NoConsentScreen::class);
         $this->app->bind(AuthCodeRepository::class, ReuseRefusingAuthCodeRepository::class);
         $this->app->bind(RefreshTokenRepository::class, ReuseRefusingRefreshTokenRepository::class);
+        $this->app->bind(ClientRepository::class, FingerprintClientRepository::class);
     }
 
     /**
@@ -235,8 +239,9 @@ final class SignInServiceProvider extends ServiceProvider
     /**
      * The two OAuth addresses, outside the API's group, under OAuth's names (API-14), each limited under
      * the sign-in class before anything else is done (SEC-7): the authorization address by the browser's
-     * address, before a browser session is opened for it; the token address by the client it names at its
-     * address ({@see LimitTokenAddress}), and then in one transaction, as the system. Both answer in OAuth's
+     * address, before a browser session is opened for it; the token address by the address of the browser
+     * a frontend's key states, or else the connection's ({@see LimitTokenAddress}), and then in one
+     * transaction, as the system. Both answer in OAuth's
      * terms through the global step that comes first ({@see AnswerInOAuthTerms}).
      */
     private function registerAddresses(): void

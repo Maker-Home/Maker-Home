@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\DeliveryReports;
+use App\Contracts\Capabilities\Mailers;
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Hooks\OutboundHttp;
@@ -13,7 +14,6 @@ use App\Support\Integrations\FoundProvider;
 use App\Support\Integrations\ManifestRefused;
 use App\Support\Integrations\ProviderManifest;
 use Illuminate\Http\Client\Factory;
-use Illuminate\Mail\MailManager;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -31,7 +31,9 @@ use Psr\Log\LoggerInterface;
  * its constructors, and those of the classes of its own namespace that they take, may take only its
  * context, a class of that namespace, a value with a default, and a core service its manifest names that
  * is on {@see SERVICES}, the fixed list of what a provider may be given. Its settings, its secrets, other
- * providers' stores and the database are reached through its context, or not at all (SEC-25, INT-6).
+ * providers' stores and the database are reached through its context, or not at all (SEC-25, INT-6). No
+ * service on the list offers a way to the container: one that would, such as Laravel's mail manager, is
+ * given only through a narrow contract of the core's own ({@see Mailers}).
  */
 final class ProviderFolders
 {
@@ -43,7 +45,7 @@ final class ProviderFolders
         Factory::class,
         ApplicationFolders::class,
         DeliveryReports::class,
-        MailManager::class,
+        Mailers::class,
     ];
 
     /**
@@ -53,7 +55,7 @@ final class ProviderFolders
     public const array OUTSIDE_SERVICES = [
         OutboundHttp::class,
         Factory::class,
-        MailManager::class,
+        Mailers::class,
     ];
 
     /** @var ?list<FoundProvider> The folders, once read. */
@@ -160,6 +162,30 @@ final class ProviderFolders
         $namespace = substr($manifest->class, 0, (int) strrpos($manifest->class, '\\') + 1);
 
         return self::overreach($manifest->class, $namespace, $manifest->services, []);
+    }
+
+    /**
+     * The classes the container builds when it makes a provider: its class, and each class of its own
+     * namespace that a constructor among them takes.
+     *
+     * @param  class-string  $class  The provider's class.
+     * @return list<class-string>
+     */
+    public static function classesOf(string $class): array
+    {
+        $namespace = substr($class, 0, (int) strrpos($class, '\\') + 1);
+        $classes = [$class];
+        for ($index = 0; $index < count($classes); $index++) {
+            foreach ((new \ReflectionClass($classes[$index]))->getConstructor()?->getParameters() ?? [] as $parameter) {
+                $type = $parameter->getType();
+                $name = $type instanceof \ReflectionNamedType && ! $type->isBuiltin() ? $type->getName() : null;
+                if ($name !== null && str_starts_with($name, $namespace) && class_exists($name) && ! in_array($name, $classes, true)) {
+                    $classes[] = $name;
+                }
+            }
+        }
+
+        return $classes;
     }
 
     /**

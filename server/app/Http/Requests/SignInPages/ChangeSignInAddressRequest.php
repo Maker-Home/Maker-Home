@@ -8,7 +8,7 @@ use App\Services\SignInPages\Passwords;
 
 /**
  * The security page's form that changes the sign-in address (docs/design.md MEM-21, SEC-59): the password
- * in use, which is the fresh proof the change asks for, and the new address, which must confirm it.
+ * in use, which is the fresh proof the change asks for unless an emailed link gave it, and the new address, which must confirm it.
  */
 final class ChangeSignInAddressRequest extends PageRequest
 {
@@ -21,13 +21,13 @@ final class ChangeSignInAddressRequest extends PageRequest
     public function rules(): array
     {
         return [
-            'currentPassword' => ['required', 'string', 'max:'.Passwords::GREATEST_LENGTH],
+            'currentPassword' => ['sometimes', 'string', 'max:'.Passwords::GREATEST_LENGTH],
             'address' => ['required', 'string', 'email', 'max:320'],
         ];
     }
 
     /**
-     * The password in use.
+     * The password in use, as typed; empty when the form sent none, after an emailed link proved the change.
      */
     public function currentPassword(): string
     {

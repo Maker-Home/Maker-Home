@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IncomingWebhooks;
 
+use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
@@ -88,7 +89,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 
     public function test_a_stored_call_is_handed_the_headers_its_manifest_keeps_and_its_own_id_as_its_key(): void
     {
-        $provider = $this->receiver(['webhook' => ['contractVersion' => '1', 'headers' => ['x-test-kind']]]);
+        $provider = $this->receiver(['webhook' => ['contractVersion' => WebhookReceiver::RECEIVER_VERSION, 'headers' => ['x-test-kind']]]);
         $body = (string) json_encode(['record' => 'r', 'id' => 'kind']);
 
         $this->sendCall($provider->id, $body, [ScriptedProvider::SIGNATURE => ScriptedProvider::signature($body, self::SECRET), 'X-Test-Kind' => 'refund', 'X-Not-Kept' => 'no'])->assertStatus(204);

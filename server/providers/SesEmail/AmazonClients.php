@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Providers\SesEmail;
 
+use App\Contracts\Capabilities\Mailers;
 use Aws\SesV2\SesV2Client;
 use Aws\Sns\SnsClient;
-use Illuminate\Mail\Mailer;
-use Illuminate\Mail\MailManager;
+use Illuminate\Contracts\Mail\Mailer;
 
 /**
  * Amazon's clients, made from the provider's own settings at each call (docs/design.md D157, SEC-65):
@@ -35,11 +35,11 @@ final readonly class AmazonClients
      * The handler is taken as a callable, a value with a default, so that the registry reads it as nothing
      * the container gives.
      *
-     * @param  MailManager  $mail  Builds a mailer from a mailer's configuration.
+     * @param  Mailers  $mail  Builds a mailer from a mailer's configuration.
      * @param  ?callable  $httpHandler  Takes the place of the kit's HTTP handler, in a test; null in use.
      */
     public function __construct(
-        private MailManager $mail,
+        private Mailers $mail,
         ?callable $httpHandler = null,
     ) {
         $this->httpHandler = $httpHandler === null ? null : \Closure::fromCallable($httpHandler);

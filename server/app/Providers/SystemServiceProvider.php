@@ -20,6 +20,7 @@ use App\Services\Queues\Facts\SystemFaults;
 use App\Services\System\ChannelAlerts;
 use App\Services\System\StoredLog;
 use App\Support\Api\CursorPager;
+use App\Support\PublicIdGenerator;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\SettingDeclarations;
@@ -85,6 +86,7 @@ final class SystemServiceProvider extends ServiceProvider
             $app->make(WorkingStore::class),
             $app->make(CursorPager::class),
             $app->make(ClockInterface::class),
+            $app->make(PublicIdGenerator::class),
         ));
         $this->app->singleton(StoredLogHandler::class, static fn (Application $app): StoredLogHandler => new StoredLogHandler(
             static fn (): SettingsReader => $app->make(SettingsReader::class),

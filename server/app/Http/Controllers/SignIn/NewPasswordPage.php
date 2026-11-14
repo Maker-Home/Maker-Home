@@ -8,29 +8,40 @@ use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkKind;
 use App\Http\Requests\SignInPages\NewPasswordRequest;
+use App\Models\People\Person;
+use App\Models\SignInPages\SignInLink;
 use App\Services\SignInPages\PasswordChanges;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInLinks;
 use App\Services\SignInPages\SignIns;
+use App\Support\Api\AddressFacts;
+use App\Support\Refusal;
 use App\Support\SignInPages\OpenedLink;
+use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInPagesAddresses;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
+use Psr\Clock\ClockInterface;
 
 /**
  * The page a set-up link or a reset link opens (docs/design.md SEC-20, SEC-21, OPS-31): the person
  * chooses a password, of the least length their account asks and with no rule about kinds of character.
  *
- * Choosing it uses the link up, sets the password, ends every other browser's sign-in session of the
- * person, and goes on from the emailed link as a proven factor, all in one transaction: so a person who
- * has no second factor is signed in, and one who has is sent to the step after the first factor. A person
+ * A person who has a second factor gives it first, in this browser, for this link: until they have, the
+ * page sends the browser to the step after the first factor and changes nothing, the link staying
+ * unused, so the mailbox alone never replaces their password and signs them out everywhere (SEC-2).
+ * Choosing it then uses the link up, sets the password, ends every other browser's sign-in session of the
+ * person, and signs the browser in, all in one transaction: with the emailed link alone for a person who
+ * has no second factor, and with the link and the second factor given for it for one who has. A person
  * signed in from a set-up link who holds a role and has no second factor, as the command line makes a
- * system admin, is led on to set one up, since their role's powers are live only with one (OPS-31).
+ * system admin, is led on to set one up, since their role's powers are live only with one (OPS-31). A
+ * second press from the same browser moments later sets nothing again and goes where the first went.
  */
 final readonly class NewPasswordPage extends SignInPageController
 {
@@ -43,7 +54,9 @@ final readonly class NewPasswordPage extends SignInPageController
      * @param  Passwords  $passwords  What a password must be.
      * @param  PasswordChanges  $changes  Sets it.
      * @param  SignIns  $signIns  Signs the browser in.
-     * @param  SecondFactorStep  $secondFactor  Where a person who must set up a second factor is led.
+     * @param  SecondFactorStep  $secondFactor  The second factor the link asks for first, and where a
+     *                                          person who must set up a second factor is led.
+     * @param  ClockInterface  $clock  When the link was proven.
      */
     public function __construct(
         Factory $views,
@@ -55,6 +68,7 @@ final readonly class NewPasswordPage extends SignInPageController
         private PasswordChanges $changes,
         private SignIns $signIns,
         private SecondFactorStep $secondFactor,
+        private ClockInterface $clock,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -70,6 +84,10 @@ final readonly class NewPasswordPage extends SignInPageController
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+        }
+        $step = $this->secondFactor->forLink($link);
+        if ($step !== null) {
+            return $this->onTo($step);
         }
 
         return $this->page('signIn.newPassword', [
@@ -90,24 +108,89 @@ final readonly class NewPasswordPage extends SignInPageController
         $link = $this->links->openedIn($session, LinkKind::SetUp, LinkKind::Reset);
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo($this->again($form) ?? SignInPagesAddresses::LINK_NOT_WORKING);
         }
         $password = $form->password();
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {
             return $this->backTo(SignInPagesAddresses::NEW_PASSWORD, ['password' => $refusal]);
         }
-        $next = $this->database->transaction(function () use ($link, $person, $password, $form): ?string {
-            if (! $this->links->claim($link)) {
+        $step = $this->secondFactor->forLink($link);
+        if ($step !== null) {
+            return $this->onTo($step);
+        }
+        $secondFactor = $this->secondFactor->linkProof($link);
+        $next = $this->database->transaction(function () use ($link, $person, $password, $form, $session, $secondFactor): ?string {
+            if (! $this->links->claim($link, $session)) {
                 return null;
             }
             $this->changes->change($person, $password, null);
-            $next = $this->signIns->afterFirstFactor($form, $person, SignInFactor::EmailedLink);
+            $next = $secondFactor === null ? $this->signIns->afterFirstFactor($form, $person, SignInFactor::EmailedLink) : $this->signInWithBoth($form, $person, $secondFactor);
+            $started = $this->signIns->current();
+            if (SignInInProgress::of($session) === null && $started !== null && $started->person_id === $person->id) {
+                $this->links->recordStarted($link, $started);
+            }
 
-            return $link->kind === LinkKind::SetUp && $next === SignInPagesAddresses::SECURITY ? $this->secondFactor->forSetUp($person) ?? $next : $next;
+            return $this->onward($link, $person, $next);
         });
         OpenedLink::forget($session);
 
         return $this->onTo($next ?? SignInPagesAddresses::LINK_NOT_WORKING);
+    }
+
+    /**
+     * Sign the browser in with the emailed link and the second factor given for it: where it goes next.
+     *
+     * @param  NewPasswordRequest  $form  The page's request.
+     * @param  Person  $person  The person, who may sign in.
+     * @param  SignInFactor  $secondFactor  The second factor given for the link.
+     *
+     * @throws \LogicException When the step refuses a person the link has just proven.
+     */
+    private function signInWithBoth(NewPasswordRequest $form, Person $person, SignInFactor $secondFactor): string
+    {
+        $signIn = new SignInInProgress($person->publicId(), SignInFactor::EmailedLink, CarbonImmutable::instance($this->clock->now())->utc());
+        $session = $this->secondFactor->finishSignIn($signIn, $secondFactor, $this->signIns->deviceOf($form), AddressFacts::of($form)->callerAddress());
+        if ($session instanceof Refusal) {
+            throw new \LogicException('A person a link has just proven is signed in: '.$session->devMessage);
+        }
+        $this->signIns->signIn($form, $session);
+
+        return $this->signIns->returnAddress($form);
+    }
+
+    /**
+     * Where a second press of a link this browser pressed moments ago goes, setting nothing again:
+     * signed in to the session the first started, where the first went; to the step after the first
+     * factor, when the first went there; null when there was no such press (R96).
+     *
+     * @param  NewPasswordRequest  $form  The press.
+     */
+    private function again(NewPasswordRequest $form): ?string
+    {
+        $link = $this->links->recentPress($form->session(), LinkKind::SetUp, LinkKind::Reset);
+        $person = $link === null ? null : $this->accounts->byKey($link->person_id);
+        if ($link === null || $person === null) {
+            return null;
+        }
+        if ($this->signIns->signInAgain($form, $link->started_sign_in_session_id)) {
+            return $this->onward($link, $person, $this->signIns->returnAddress($form));
+        }
+        $inProgress = SignInInProgress::of($form->session());
+
+        return $inProgress === null ? null : $this->secondFactor->forSignIn($inProgress);
+    }
+
+    /**
+     * Where a press goes once signed in: a person signed in from a set-up link who must set up a second
+     * factor is led there first.
+     *
+     * @param  SignInLink  $link  The link pressed.
+     * @param  Person  $person  Its person.
+     * @param  string  $next  Where the sign-in goes otherwise.
+     */
+    private function onward(SignInLink $link, Person $person, string $next): string
+    {
+        return $link->kind === LinkKind::SetUp && $next === SignInPagesAddresses::SECURITY ? $this->secondFactor->forSetUp($person) ?? $next : $next;
     }
 }

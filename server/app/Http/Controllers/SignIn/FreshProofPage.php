@@ -9,6 +9,7 @@ use App\Contracts\SignIn\FreshProofs;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkKind;
+use App\Enums\SignInPages\PasswordCheck;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Http\Requests\SignInPages\ProofPasswordRequest;
 use App\Models\People\Person;
@@ -17,11 +18,10 @@ use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SignInPages\FreshProofWords;
 use App\Services\SignInPages\LinkMessages;
-use App\Services\SignInPages\Passwords;
+use App\Services\SignInPages\PasswordProofs;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInLinks;
 use App\Services\SignInPages\SignIns;
-use App\Services\SignInPages\WrongPasswords;
 use App\Support\Refusal;
 use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SignInPagesAddresses;
@@ -41,12 +41,19 @@ use Illuminate\Routing\Redirector;
  * their sign-in address and opened on the page it leads to; a person who has a second factor is sent to
  * the step after the first factor instead, which alone can record their proof. The proof is recorded for
  * that operation and those records, on that session, and the browser goes back to the address the
- * client gave, with its state. Only the browser signed in to the session that asked can give it. A
- * proof that has been given, has run out, whose session has ended or that another browser opens is
- * answered with one page that says it does not work.
+ * client gave, with its state, under a new browser session id and forgery secret. Only the browser
+ * signed in to the session that asked can give it (R91). A browser that is not signed in to that session
+ * while the proof still waits is sent back to the client with the state and `error=signInNeeded`, and no
+ * proof is given: the client ends its sign-in, signs the person in again and asks again. A right
+ * password shorter than the account now asks proves nothing: the page says so and offers the reset link.
+ * A proof that has been given or has run out, or whose session has ended, is answered with one page that
+ * says it does not work.
  */
 final readonly class FreshProofPage extends SignInPageController
 {
+    /** The error a browser not signed in to the proof's session is sent back to the client with. */
+    public const string SIGN_IN_NEEDED = 'signInNeeded';
+
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
@@ -54,9 +61,8 @@ final readonly class FreshProofPage extends SignInPageController
      * @param  FreshProofs  $proofs  Finds and gives the proof.
      * @param  FreshProofWords  $words  What it is for.
      * @param  SignInAccounts  $accounts  The person who proves.
-     * @param  Passwords  $passwords  Checks the password.
-     * @param  WrongPasswords  $wrongPasswords  Slows down guessing.
-     * @param  SignInAddresses  $signInAddresses  Where a link goes, and what wrong passwords count against.
+     * @param  PasswordProofs  $passwords  Checks the password, counting and slowing guesses.
+     * @param  SignInAddresses  $signInAddresses  What wrong passwords count against.
      * @param  SecondFactorStep  $secondFactor  The step for a person who has a second factor.
      * @param  LinkMessages  $messages  Sends the link.
      * @param  SignInLinks  $links  The link the browser opened.
@@ -69,8 +75,7 @@ final readonly class FreshProofPage extends SignInPageController
         private FreshProofs $proofs,
         private FreshProofWords $words,
         private SignInAccounts $accounts,
-        private Passwords $passwords,
-        private WrongPasswords $wrongPasswords,
+        private PasswordProofs $passwords,
         private SignInAddresses $signInAddresses,
         private SecondFactorStep $secondFactor,
         private LinkMessages $messages,
@@ -90,7 +95,7 @@ final readonly class FreshProofPage extends SignInPageController
     {
         [$proof, $person] = $this->awaiting($proofId);
         if ($proof === null || $person === null) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->notGiven($proofId);
         }
         $step = $this->secondFactor->forProof($proof);
         if ($step !== null) {
@@ -110,14 +115,14 @@ final readonly class FreshProofPage extends SignInPageController
     {
         [$proof, $person, $browser] = $this->awaiting($proofId);
         if ($proof === null || $person === null || $browser === null) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->notGiven($proofId);
         }
-        $counted = $this->countedAs($person);
-        $this->wrongPasswords->slowDown($counted);
-        if (! $this->passwords->matches($person, $form->password())) {
-            $this->wrongPasswords->count($counted);
-
+        $checked = $this->passwords->check($form, $person, $this->countedAs($person), $form->password());
+        if ($checked === PasswordCheck::Wrong) {
             return $this->backTo(SignInPagesAddresses::FRESH_PROOF.$proof->public_id, ['password' => 'That is not your password.']);
+        }
+        if ($checked === PasswordCheck::TooShort) {
+            return $this->tooShort(SignInPagesAddresses::FRESH_PROOF.$proof->public_id, 'password');
         }
         $step = $this->secondFactor->forProof($proof);
         if ($step !== null) {
@@ -126,7 +131,7 @@ final readonly class FreshProofPage extends SignInPageController
 
         $given = $this->proofs->give($proof, $browser, SignInFactor::Password);
 
-        return $this->onTo($given instanceof Refusal ? SignInPagesAddresses::LINK_NOT_WORKING : $this->returnAddress($given));
+        return $this->onTo($given instanceof Refusal ? SignInPagesAddresses::LINK_NOT_WORKING : $this->givenIn($form, $given));
     }
 
     /**
@@ -139,7 +144,7 @@ final readonly class FreshProofPage extends SignInPageController
     {
         [$proof, $person] = $this->awaiting($proofId);
         if ($proof === null || $person === null) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->notGiven($proofId);
         }
         $this->messages->sendFreshProof($person, $proof);
         $form->session()->flash('status', 'A link has been sent to your sign-in address. Open it to go on.');
@@ -170,17 +175,65 @@ final readonly class FreshProofPage extends SignInPageController
     public function linkPress(PressRequest $form): RedirectResponse
     {
         [$proof, $link, $browser] = $this->openedProof($form);
-        OpenedLink::forget($form->session());
         if ($proof === null || $link === null || $browser === null) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo($this->again($form) ?? SignInPagesAddresses::LINK_NOT_WORKING);
         }
         $step = $this->secondFactor->forProof($proof);
         if ($step !== null) {
             return $this->onTo($step);
         }
-        $given = $this->database->transaction(fn (): FreshProof|Refusal|null => $this->links->claim($link) ? $this->proofs->give($proof, $browser, SignInFactor::EmailedLink) : null);
+        $session = $form->session();
+        $given = $this->database->transaction(fn (): FreshProof|Refusal|null => $this->links->claim($link, $session) ? $this->proofs->give($proof, $browser, SignInFactor::EmailedLink) : null);
+        OpenedLink::forget($session);
 
-        return $this->onTo($given instanceof FreshProof ? $this->returnAddress($given) : SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo($given instanceof FreshProof ? $this->givenIn($form, $given) : SignInPagesAddresses::LINK_NOT_WORKING);
+    }
+
+    /**
+     * Where a second press of a proof's link this browser pressed moments ago goes: back to the client,
+     * as the first went, giving nothing again; null when there was no such press (R96).
+     *
+     * @param  PressRequest  $form  The press.
+     */
+    private function again(PressRequest $form): ?string
+    {
+        $link = $this->links->recentPress($form->session(), LinkKind::FreshProof);
+        $proof = $link === null ? null : $this->links->givenProofOf($link);
+
+        return $proof === null ? null : $this->returnAddress($proof);
+    }
+
+    /**
+     * The answer to a page whose proof the browser cannot give: back to the client with
+     * `error=signInNeeded` while the proof still waits on another session than the browser's, so the
+     * person signs in again there; otherwise the page that says the link does not work.
+     *
+     * @param  string  $proofId  The proof's id, from the address.
+     */
+    private function notGiven(string $proofId): RedirectResponse
+    {
+        $proof = $this->proofs->waiting($proofId);
+        $browser = $this->signIns->current();
+        if ($proof === null || $proof->sign_in_session_id === $browser?->id) {
+            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+        }
+
+        return $this->onTo($this->returnAddress($proof, ['error' => self::SIGN_IN_NEEDED]));
+    }
+
+    /**
+     * The client's address once a proof is given, the browser's session given a new id and a new
+     * forgery secret first, as at a sign-in (SEC-19).
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  FreshProof  $proof  The proof given.
+     */
+    private function givenIn(Request $request, FreshProof $proof): string
+    {
+        $request->session()->migrate(true);
+        $request->session()->regenerateToken();
+
+        return $this->returnAddress($proof);
     }
 
     /**
@@ -233,12 +286,13 @@ final readonly class FreshProofPage extends SignInPageController
     /**
      * The address the client gave, with its state.
      *
-     * @param  FreshProof  $proof  The proof given.
+     * @param  FreshProof  $proof  The proof.
+     * @param  array<string, string>  $more  What else the address carries, such as an error.
      */
-    private function returnAddress(FreshProof $proof): string
+    private function returnAddress(FreshProof $proof, array $more = []): string
     {
         $address = $proof->return_address;
 
-        return $address.(str_contains($address, '?') ? '&' : '?').http_build_query(['state' => $proof->state]);
+        return $address.(str_contains($address, '?') ? '&' : '?').http_build_query(['state' => $proof->state, ...$more]);
     }
 }

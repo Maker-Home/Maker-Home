@@ -10,8 +10,10 @@ use App\Enums\Memberships\Standing;
 
 /**
  * What one run has done so far (docs/design.md MIG-3): how many records came to each outcome, what it
- * could not place and why, how many people it made look like someone on record, every source id it read
- * of each kind, the households its people named, and what the comparison needs of each membership. It
+ * could not place and why, with the differences it found in records it did place, how many people it
+ * made look like someone on record, every source id it read of each kind, the household the source puts
+ * each person placed in, or none, the chat accounts its people carried, and what the comparison needs of
+ * each membership. It
  * is kept in memory for the run and written to the run's rows as the run ends, so a dry run, whose work
  * is undone, still reports it whole.
  */
@@ -32,8 +34,13 @@ final class ImportTally
     /** @var array<string, list<string>> The source ids read, by the kind's value. */
     private array $read = [];
 
-    /** @var array<string, list<array{outsideId: string, personId: int, payer: bool}>> Each household's people, by the source's id for it. */
-    private array $households = [];
+    /** @var list<array{outsideId: string, personId: int, householdRef: ?string, payer: bool}> Each person placed, with the household the source puts them in. */
+    private array $placed = [];
+
+    /** How many people placed carried a chat account, and how many of them were left tied to it. */
+    private int $chatAccountsRead = 0;
+
+    private int $chatAccountsTied = 0;
 
     /** @var list<array{planId: ?int, membershipId: ?int, standing: ?Standing}> Each membership read. */
     private array $memberships = [];
@@ -104,16 +111,39 @@ final class ImportTally
     }
 
     /**
-     * Note a person placed in a household the source names.
+     * List a difference found in a record that was placed, beside the records not placed; it counts no
+     * outcome, since the record's own is counted.
      *
-     * @param  string  $householdReference  The source's id for the household.
+     * @param  string  $kind  Its kind at the source.
+     * @param  string  $reference  The source's reference for it.
+     * @param  string  $reason  What differs, for an admin.
+     */
+    public function difference(string $kind, string $reference, string $reason): void
+    {
+        $this->unplaced[] = ['kind' => $kind, 'reference' => $reference, 'reason' => $reason];
+    }
+
+    /**
+     * Note a person placed, with the household the source puts them in.
+     *
+     * @param  ?string  $householdReference  The source's id for the household; null when it puts them in none.
      * @param  string  $outsideId  The source's id for the person.
      * @param  int  $personId  The person's row key here.
      * @param  bool  $payer  Whether the source names them as its payer.
      */
-    public function household(string $householdReference, string $outsideId, int $personId, bool $payer): void
+    public function household(?string $householdReference, string $outsideId, int $personId, bool $payer): void
     {
-        $this->households[$householdReference][] = ['outsideId' => $outsideId, 'personId' => $personId, 'payer' => $payer];
+        $this->placed[] = ['outsideId' => $outsideId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer];
+    }
+
+    /**
+     * Every person placed, in the order met, with the household the source puts them in.
+     *
+     * @return list<array{outsideId: string, personId: int, householdRef: ?string, payer: bool}>
+     */
+    public function placedPeople(): array
+    {
+        return $this->placed;
     }
 
     /**
@@ -123,7 +153,35 @@ final class ImportTally
      */
     public function households(): array
     {
-        return $this->households;
+        $households = [];
+        foreach ($this->placed as $person) {
+            if ($person['householdRef'] !== null) {
+                $households[$person['householdRef']][] = ['outsideId' => $person['outsideId'], 'personId' => $person['personId'], 'payer' => $person['payer']];
+            }
+        }
+
+        return $households;
+    }
+
+    /**
+     * Note a chat account a person placed carried.
+     *
+     * @param  bool  $tied  Whether the person is tied to it here after the run.
+     */
+    public function chatAccount(bool $tied): void
+    {
+        $this->chatAccountsRead++;
+        $this->chatAccountsTied += $tied ? 1 : 0;
+    }
+
+    /**
+     * How many chat accounts the people placed carried, and how many of them they are tied to here.
+     *
+     * @return array{read: int, tied: int}
+     */
+    public function chatAccounts(): array
+    {
+        return ['read' => $this->chatAccountsRead, 'tied' => $this->chatAccountsTied];
     }
 
     /**

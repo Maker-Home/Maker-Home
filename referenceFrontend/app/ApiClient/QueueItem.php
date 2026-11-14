@@ -15,9 +15,10 @@ final readonly class QueueItem
      * The fields, as the contract names them.
      *
      * @param  QueueItemRecord  $record  The record the fact is about.
-     * @param  PersonSummary|null  $person  The person, where the item is about one and the caller may see their name.
+     * @param  PersonSummary|null  $person  The person, where the item is about one. An item about a person is given only to a caller who may see them.
      * @param  \DateTimeImmutable  $since  Since when the fact has held.
-     * @param  PersonSummary|null  $takenBy  Who took the item, so that two people do not work the same one.
+     * @param  PersonSummary|null  $takenBy  Who took the item, so that two people do not work the same one. Null when nobody has, or the caller may not see their name. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue; it is then null.
+     * @param  \DateTimeImmutable|null  $takenAt  When the item was taken. Null when it is not taken, and when the take has lapsed.
      * @param  list<QueueItemNote>  $notes
      */
     public function __construct(

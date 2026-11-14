@@ -17,7 +17,8 @@ use App\Support\Imports\ImportFields;
  *         "email": "Email",
  *         "dateOfBirth": "Birth date",
  *         "householdRef": "Bundle Id",
- *         "householdPayer": {"from": "Member role", "equals": "<the role's label>"}
+ *         "householdPayer": {"from": "Member role", "equals": "<the role's label>"},
+ *         "chatAccount": "<the field that holds the chat account's id>"
  *       },
  *       "memberships": {
  *         "planRef": "MembershipLevel.Id",
@@ -32,7 +33,9 @@ use App\Support\Imports\ImportFields;
  * list of them is joined with spaces; `equals` makes a yes or no of whether the value is that text;
  * `values` turns the account's values into the import's, and a value it does not name into none. A day
  * is taken as its date alone. `people` must say where the name comes from, and `memberships`, where it
- * is given, where the plan does; a contact with no value there holds no membership.
+ * is given, where the plan does; a contact with no value there holds no membership. `householdRef` is
+ * the bundle a contact is in, which is a household here, and `householdPayer` whether the contact is its
+ * coordinator, who pays for it (D194); a contact in no bundle is in no household.
  */
 final readonly class FieldMap
 {

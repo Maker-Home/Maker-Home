@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace Providers\SesEmail\Tests;
 
+use App\Contracts\Capabilities\Mailers;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\ProviderSettings;
+use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Integrations\MessageChannel;
 use Illuminate\Contracts\Config\Repository;
-use Illuminate\Mail\MailManager;
 use PHPUnit\Framework\Attributes\Group;
 use Providers\SesEmail\AmazonClients;
 use Providers\SesEmail\NoticeProof;
@@ -38,6 +39,7 @@ final class SesEmailSandboxTest extends TestCase
     public function test_its_own_test_passes_with_the_sandbox_s_settings(): void
     {
         $outcome = $this->transport()->selfTest();
+        $this->assertInstanceOf(SelfTestOutcome::class, $outcome);
 
         $this->assertTrue($outcome->passed, $outcome->detail);
     }
@@ -60,8 +62,8 @@ final class SesEmailSandboxTest extends TestCase
     {
         return new SesEmailTransport(
             new ProviderContext('SesEmail', new ProviderSettings($this->sandbox()['settings']), new MemoryProviderStore),
-            new AmazonClients($this->app->make(MailManager::class)),
-            new NoticeProof($this->app->make(SigningCertificates::class)),
+            new AmazonClients($this->app->make(Mailers::class)),
+            new NoticeProof($this->app->make(SigningCertificates::class), new MemoryLogger),
             new RecordingDeliveryReports,
             $this->app->make(ClockInterface::class),
             new MemoryLogger,

@@ -33,6 +33,7 @@ use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\PublicIdGenerator;
 use Database\Fixtures\CallerFixture;
+use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
@@ -199,13 +200,27 @@ abstract class QueuesTestCase extends ApiTestCase
     }
 
     /**
-     * A young person with no guardian on record: an item of the guardian missing queue.
+     * A person who works the queues about people: members at work, which shows a person's name, profile
+     * and age (R106).
+     *
+     * @return array{person: Person, role: Role, headers: array<string, string>, session: SignInSession}
+     */
+    protected function worker(): array
+    {
+        return $this->signedIn([Area::Members->value => Level::Work]);
+    }
+
+    /**
+     * A young member with no guardian on record: an item of the guardian missing queue.
      *
      * @param  int  $age  Their age.
      */
     protected function minorWithoutGuardian(int $age = 12): Person
     {
-        return $this->people->person($age);
+        $minor = $this->people->person($age);
+        $this->app->make(MembershipFixture::class)->inGoodStanding(null, $minor);
+
+        return $minor;
     }
 
     /**

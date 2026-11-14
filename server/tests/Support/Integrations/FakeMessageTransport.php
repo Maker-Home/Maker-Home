@@ -17,7 +17,8 @@ use Psr\Clock\ClockInterface;
 /**
  * A working message transport in memory (docs/design.md INT-5): it carries email, text and chat to a person
  * or a shared place, keeps every message it took, and carries a repeated idempotency key only once. An
- * address the test refuses is refused as the outside system would refuse it.
+ * address the test refuses is refused as the outside system would refuse it. It finds the accounts the
+ * test names by their email address.
  */
 final class FakeMessageTransport implements MessageTransport
 {
@@ -29,8 +30,12 @@ final class FakeMessageTransport implements MessageTransport
 
     /**
      * @param  ClockInterface  $clock  When a message is taken.
+     * @param  array<string, string>  $accounts  The accounts it finds, by their email address.
      */
-    public function __construct(private readonly ClockInterface $clock) {}
+    public function __construct(
+        private readonly ClockInterface $clock,
+        public array $accounts = [],
+    ) {}
 
     /**
      * The channels it carries.
@@ -79,5 +84,16 @@ final class FakeMessageTransport implements MessageTransport
         $this->carried[$message->idempotencyKey] = ['message' => $message, 'sent' => $sent];
 
         return $sent;
+    }
+
+    /**
+     * The account the test named for an email address.
+     *
+     * @param  string  $emailAddress  The address.
+     */
+    #[\Override]
+    public function accountFor(string $emailAddress): ?string
+    {
+        return $this->accounts[$emailAddress] ?? null;
     }
 }

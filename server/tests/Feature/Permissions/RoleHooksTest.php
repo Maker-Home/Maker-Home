@@ -97,17 +97,49 @@ final class RoleHooksTest extends PermissionsTestCase
         $this->assertSame([], $this->endedOf($lasting));
     }
 
-    public function test_the_job_looks_back_a_week_and_no_further(): void
+    public function test_the_job_announces_an_end_reached_long_ago_that_no_run_announced(): void
     {
         $now = CarbonImmutable::now()->startOfSecond();
-        $recent = $this->give($this->person(), $this->role(), $now->addDay());
-        $old = $this->give($this->person(), $this->role(), $now->addMinute());
+        $longAgo = $this->give($this->person(), $this->role(), $now->addMinute());
 
-        $this->travelTo($now->addMinute()->addDays(RoleAnnouncements::LOOK_BACK_DAYS)->addHour());
+        $this->travelTo($now->addDays(40));
+        $this->app->make(RoleAnnouncements::class)->announceReachedEnds();
         $this->app->make(RoleAnnouncements::class)->announceReachedEnds();
 
-        $this->assertCount(1, $this->endedOf($recent));
-        $this->assertSame([], $this->endedOf($old));
+        $this->assertCount(1, $this->endedOf($longAgo), 'An end the job did not run for is announced late, and once.');
+    }
+
+    public function test_changing_an_end_to_now_or_before_ends_the_holding_now_and_announces_it_once(): void
+    {
+        $admin = $this->limitedAdmin();
+        $now = CarbonImmutable::now()->startOfSecond();
+        $this->travelTo($now);
+        $grant = $this->give($this->person(), $this->role(), $now->addWeek());
+        $grants = $this->app->make(RoleGrantService::class);
+
+        $changed = $this->asSomeone(fn (): RoleGrant|Refusal => $grants->changeEnd($grant, $now->subDays(10)->toDateTimeImmutable(), $admin));
+        $this->app->make(RoleAnnouncements::class)->announceReachedEnds();
+
+        $this->assertInstanceOf(RoleGrant::class, $changed);
+        $this->assertTrue($changed->ends_at?->equalTo($now), 'A past end ends the holding now, never in the past.');
+        $this->assertCount(1, $this->endedOf($grant));
+        $this->assertSame($now->utc()->format('Y-m-d\TH:i:s.u\Z'), $this->endedOf($grant)[0]['endedAt']);
+    }
+
+    public function test_a_role_given_with_an_end_at_or_before_now_is_refused_and_announces_nothing(): void
+    {
+        $person = $this->person();
+        $now = CarbonImmutable::now()->startOfSecond();
+        $this->travelTo($now);
+
+        foreach ([$now, $now->subDay()] as $endsAt) {
+            $refused = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->give($person, $this->role(), $endsAt, null));
+
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame('malformed', $refused->code->value);
+        }
+        $this->assertSame([], array_filter($this->announced(HookName::RoleGranted), static fn (array $about): bool => $about['personId'] === $person->public_id));
+        $this->assertSame(0, DB::table('role_grants')->where('person_id', $person->id)->count());
     }
 
     public function test_the_job_is_scheduled_daily_and_may_be_scheduled_by_a_person(): void

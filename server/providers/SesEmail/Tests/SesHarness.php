@@ -6,6 +6,8 @@ namespace Providers\SesEmail\Tests;
 
 use App\Contracts\Capabilities\ProviderContext;
 use App\Contracts\Capabilities\ProviderSettings;
+use App\Services\Integrations\LaravelMailers;
+use App\Support\Integrations\MemoryProviderCache;
 use Illuminate\Config\Repository;
 use Illuminate\Container\Container;
 use Illuminate\Events\Dispatcher;
@@ -27,7 +29,7 @@ use Tests\Support\MemoryLogger;
 /**
  * The SES provider as a test drives it: made as the registry makes it, with complete settings unless a
  * test changes them, its store in memory, Amazon recorded at the kit's HTTP handler, the signing
- * certificate served by a faked HTTP client, and the core's taker of reports in memory. Laravel's mailer
+ * certificate served by the faked checked call out, and the core's taker of reports in memory. Laravel's mailer
  * is built by Laravel's own mail manager.
  */
 final class SesHarness
@@ -59,6 +61,9 @@ final class SesHarness
     /** The log. */
     public readonly MemoryLogger $log;
 
+    /** The provider's own memory, which lasts the test. */
+    public readonly MemoryProviderCache $cache;
+
     /**
      * Everything the provider is given, fresh.
      *
@@ -69,9 +74,10 @@ final class SesHarness
         $this->amazon = new RecordedAmazon;
         $this->key = $key ?? new SigningKey;
         $this->reports = new RecordingDeliveryReports;
-        $this->outbound = new FakeOutboundHttp;
+        $this->outbound = $this->key->outbound;
         $this->store = new MemoryProviderStore;
         $this->log = new MemoryLogger;
+        $this->cache = new MemoryProviderCache;
     }
 
     /**
@@ -103,9 +109,9 @@ final class SesHarness
         $settings = array_filter([...self::settings(), ...$changes], static fn (?string $value): bool => $value !== null);
 
         return new SesEmailTransport(
-            new ProviderContext('SesEmail', new ProviderSettings($settings), $this->store),
-            new AmazonClients(self::mailManager(), $this->amazon->handler()),
-            new NoticeProof(new SigningCertificates($this->key->http, $this->outbound)),
+            new ProviderContext('SesEmail', new ProviderSettings($settings), $this->store, $this->cache),
+            new AmazonClients(new LaravelMailers(self::mailManager()), $this->amazon->handler()),
+            new NoticeProof(new SigningCertificates($this->outbound), $this->log),
             $this->reports,
             new StoppedClock($now),
             $this->log,

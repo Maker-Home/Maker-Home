@@ -10,9 +10,10 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The rate limit of the token address, of the sign-in class (docs/design.md SEC-7, SEC-55, API-14):
- * a call is counted against the registered client it names at the address it comes from, and a call
- * that names none against its address ({@see TokenAddressLimiter}). Over the limit the answer is
+ * The rate limit of the token address, of the sign-in class (docs/design.md SEC-7, SEC-55, API-14,
+ * R109): a call is counted against the address of the browser it is made for, as a frontend's key
+ * states it, or else against the connection's, and a key or a client the address refused is counted
+ * against it as a refused credential ({@see TokenAddressLimiter}). Over a limit the answer is
  * `overLimit` with `Retry-After`, which the token address writes in OAuth's terms.
  */
 final readonly class LimitTokenAddress
@@ -30,6 +31,6 @@ final readonly class LimitTokenAddress
      */
     public function handle(Request $request, Closure $next): Response
     {
-        return $this->limits->limitCall($request) ?? $next($request);
+        return $this->limits->limitCall($request) ?? $this->limits->countRefusedClient($request, $next($request));
     }
 }

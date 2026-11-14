@@ -6,13 +6,13 @@ namespace Providers\SesEmail\Tests;
 
 use Aws\Sns\Message;
 use Aws\Sns\MessageValidator;
-use Illuminate\Http\Client\Factory;
+use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
  * A signing key and its certificate, made for one test run, standing for the one Amazon's notice service
  * signs a topic's notices with: notices are built in the shape Amazon documents, with every field it
  * gives, and signed as it signs them (signature version 2, SHA-256 over the documented string to sign).
- * The certificate is served at its address by a faked HTTP client, which keeps every request.
+ * The certificate is served at its address by the faked checked call out, which keeps every fetch.
  */
 final class SigningKey
 {
@@ -28,8 +28,8 @@ final class SigningKey
     /** The certificate, as PEM text. */
     public readonly string $certificate;
 
-    /** The HTTP client, faked to serve the certificate. */
-    public readonly Factory $http;
+    /** The checked call out, faked to serve the certificate. */
+    public readonly FakeOutboundHttp $outbound;
 
     /**
      * Make a key and a certificate for it, and serve the certificate.
@@ -49,18 +49,18 @@ final class SigningKey
         }
         $this->key = $key;
         $this->certificate = $pem;
-        $this->http = new Factory;
-        $this->http->fake([self::ADDRESS => Factory::response($pem, 200, ['Content-Type' => 'application/x-pem-file'])]);
+        $this->outbound = new FakeOutboundHttp;
+        $this->outbound->serve(self::ADDRESS, $pem);
     }
 
     /**
-     * The addresses the faked client was asked for, in order.
+     * The addresses fetched, in order.
      *
      * @return list<string>
      */
     public function fetched(): array
     {
-        return array_values($this->http->recorded()->map(static fn (array $pair): string => $pair[0]->url())->all());
+        return $this->outbound->fetched;
     }
 
     /**

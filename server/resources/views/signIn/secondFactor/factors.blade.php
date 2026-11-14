@@ -1,7 +1,8 @@
 {{--
     A person's second factors (docs/design.md SEC-2, SEC-21, SEC-59): what is set up, a way to set up
     another, to remove one and to make new recovery codes. A person with no second factor proves each
-    change with the password in use; one with a second factor gives it first, on the step's page.
+    change with the password in use, or with an emailed link pressed in this browser; one with a second
+    factor gives it first, on the step's page.
 --}}
 @extends('signIn.layout')
 
@@ -50,12 +51,19 @@
     @endif
     <section aria-labelledby="add-one">
         <h2 id="add-one">{{ $setUp ? 'Add another' : 'Set one up' }}</h2>
-        @if (! $setUp)
-            <p>Type your password to set one up.</p>
+        @if (! $setUp && $linkProven)
+            <p data-testid="link-proven">The link you opened confirms it is you, for one change here.</p>
+        @elseif (! $setUp)
+            <p>Type your password to set one up, or get a link by email instead.</p>
+            <form method="post" action="/signIn/security/link">
+                <input type="hidden" name="_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="change" value="secondFactor">
+                <p><button type="submit">Email me a link instead</button></p>
+            </form>
         @endif
         <form method="post" action="/signIn/security/secondFactor/authenticator">
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
-            @if (! $setUp)
+            @if (! $setUp && ! $linkProven)
                 <p>
                     <label for="authenticator-password">Your password now</label>
                     <input id="authenticator-password" name="currentPassword" type="password" autocomplete="current-password" required>
@@ -65,7 +73,7 @@
         </form>
         <form method="post" action="/signIn/security/secondFactor/passkey">
             <input type="hidden" name="_token" value="{{ csrf_token() }}">
-            @if (! $setUp)
+            @if (! $setUp && ! $linkProven)
                 <p>
                     <label for="passkey-password">Your password now</label>
                     <input id="passkey-password" name="currentPassword" type="password" autocomplete="current-password" required>

@@ -7,6 +7,7 @@ namespace Tests\Feature\SignInPages;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\SignInPages\SignInLinks;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
@@ -69,6 +70,7 @@ final class EmailedLinkTest extends SignInPagesTestCase
         $this->assertNotNull($sessions[0]->emailed_link_proven_at);
         $this->assertNull($sessions[0]->password_proven_at);
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $link)), 'The link works once.');
+        $this->travel(SignInLinks::SECOND_PRESS_SECONDS + 1)->seconds();
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/emailedLink')));
         $this->assertCount(1, $this->openSessionsOf($person));
     }

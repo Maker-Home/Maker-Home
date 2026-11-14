@@ -15,7 +15,9 @@ use Illuminate\Http\Response;
 /**
  * `GET /signIn/return`: the frontend's registered return address, where the server sends the browser
  * back with a code and the state (docs/design.md API-14, steps 3 and 4). A sign-in that finishes goes
- * to the page the person asked for; one that is refused shows why, with a way to sign in again.
+ * to the page the person asked for; one that is refused shows why, with a way to sign in again, and one
+ * the server's limit held back is a plain page with status 429. It has no limit of its own: the
+ * server's limit at the token address, counted by the browser's address, is complete (SEC-55, R109).
  */
 final readonly class CompleteSignIn
 {
@@ -44,7 +46,11 @@ final readonly class CompleteSignIn
 
         return new Response(
             $this->views->make('signIn.refused', ['refusal' => $result])->render(),
-            $result === SignInRefusal::Unavailable ? 503 : 400,
+            match ($result) {
+                SignInRefusal::Unavailable => 503,
+                SignInRefusal::OverLimit => 429,
+                default => 400,
+            },
         );
     }
 }

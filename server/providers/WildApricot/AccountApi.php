@@ -15,9 +15,11 @@ use Psr\Http\Message\ResponseInterface;
 
 /**
  * The account's API, as the vendor documents it: the key is exchanged for a token at the token address,
- * and the token is sent with each read; the contacts are read a page at a time, synchronously, with
- * `$top` (at most 100) and `$skip`; and the requests a minute are limited, lowest for the list of
- * contacts. Only these two fixed addresses are called, never one from a setting.
+ * and the token is sent with each read; the contacts are read synchronously, the id of every contact in
+ * one call (`idsOnly`, which the vendor leaves unpaged) and then the contacts by id, at most 100 a call
+ * (`$filter=Id in [...]`), so a contact added or removed during a read shifts no other; and the requests
+ * a minute are limited, lowest for the list of contacts. Only these two fixed addresses are called,
+ * never one from a setting.
  *
  * A token is kept until shortly before it runs out, and the account it names is the one read unless a
  * number is set. Each request waits first for as long as keeps it inside the documented limit of its
@@ -92,28 +94,56 @@ final class AccountApi
     }
 
     /**
-     * One page of the account's contacts, in the API's order.
+     * The id of every contact of the account, in one call, as the vendor documents its list of ids
+     * (`idsOnly`, which is not paged), so a read of the contacts by id is not shifted by a contact added
+     * or removed while it runs.
      *
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
-     * @param  int  $skip  How many contacts come before the page.
-     * @param  int  $top  How many it holds at most, 1 to {@see PAGE_MAXIMUM}.
-     * @return list<array<array-key, mixed>>|Refusal The contacts; a refusal with code `unavailable`.
+     * @return list<int>|Refusal The ids, in the account's order; a refusal with code `unavailable`.
      */
-    public function contacts(#[\SensitiveParameter] string $apiKey, ?int $accountId, int $skip, int $top): array|Refusal
+    public function contactIds(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
     {
-        $token = $this->tokenFor($apiKey);
-        if ($token instanceof Refusal) {
-            return $token;
+        $answer = $this->contactList($apiKey, $accountId, ['$async' => 'false', 'idsOnly' => 'true'], 'the list of contact ids');
+        if ($answer instanceof Refusal) {
+            return $answer;
         }
-        $account = $accountId ?? $token['accountId'];
-        $this->paceFor('contactList', self::CONTACT_LIST_GAP_MICROSECONDS);
-        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get(self::API_ADDRESS.'/accounts/'.$account.'/contacts', [
+        $ids = $answer['ContactIdentifiers'] ?? null;
+        if (! is_array($ids) || ! array_is_list($ids)) {
+            return self::refused(isset($answer['ResultId']) ? 'The account answered the list of contact ids later, which this provider does not ask for.' : 'The account\'s list of contact ids is not what its documentation gives.');
+        }
+        $list = [];
+        foreach ($ids as $id) {
+            if (! is_int($id)) {
+                return self::refused('The account\'s list of contact ids holds something that is not an id.');
+            }
+            $list[] = $id;
+        }
+
+        return $list;
+    }
+
+    /**
+     * The contacts of some ids, in one call, by the filter on ids the vendor documents
+     * (`$filter=Id in [...]`), read synchronously; an id the account no longer holds is not answered.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  list<int>  $ids  The ids, 1 to {@see PAGE_MAXIMUM}.
+     * @return list<array<array-key, mixed>>|Refusal The contacts of those ids, each once; a refusal with code `unavailable`.
+     *
+     * @throws \InvalidArgumentException When no ids or more than a page are asked for.
+     */
+    public function contactsById(#[\SensitiveParameter] string $apiKey, ?int $accountId, array $ids): array|Refusal
+    {
+        if ($ids === [] || count($ids) > self::PAGE_MAXIMUM) {
+            throw new \InvalidArgumentException('Contacts are read by 1 to '.self::PAGE_MAXIMUM.' ids at a time.');
+        }
+        $answer = $this->contactList($apiKey, $accountId, [
             '$async' => 'false',
-            '$top' => min(max($top, 1), self::PAGE_MAXIMUM),
-            '$skip' => max($skip, 0),
-        ]));
-        $answer = $this->answerOf($response, 'the list of contacts');
+            '$filter' => 'Id in ['.implode(',', $ids).']',
+            '$top' => self::PAGE_MAXIMUM,
+        ], 'the list of contacts');
         if ($answer instanceof Refusal) {
             return $answer;
         }
@@ -121,15 +151,43 @@ final class AccountApi
         if (! is_array($rows) || ! array_is_list($rows)) {
             return self::refused(isset($answer['ResultId']) ? 'The account answered the list of contacts later, which this provider does not ask for.' : 'The account\'s list of contacts is not what its documentation gives.');
         }
+        $asked = array_fill_keys($ids, true);
         $contacts = [];
         foreach ($rows as $row) {
             if (! is_array($row)) {
                 return self::refused('The account\'s list of contacts holds something that is not a contact.');
             }
-            $contacts[] = $row;
+            $id = $row['Id'] ?? null;
+            if (is_int($id) && isset($asked[$id])) {
+                // Each asked-for contact once; anything the filter should not have answered is left.
+                unset($asked[$id]);
+                $contacts[] = $row;
+            }
         }
 
         return $contacts;
+    }
+
+    /**
+     * One call to the list of contacts, paced to its limit.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @param  array<string, string|int>  $query  The query.
+     * @param  string  $what  What is asked for, for the message.
+     * @return array<array-key, mixed>|Refusal The answer's body; a refusal with code `unavailable`.
+     */
+    private function contactList(#[\SensitiveParameter] string $apiKey, ?int $accountId, array $query, string $what): array|Refusal
+    {
+        $token = $this->tokenFor($apiKey);
+        if ($token instanceof Refusal) {
+            return $token;
+        }
+        $account = $accountId ?? $token['accountId'];
+        $this->paceFor('contactList', self::CONTACT_LIST_GAP_MICROSECONDS);
+        $response = self::sent(fn (): Response => $this->request()->withToken($token['token'])->get(self::API_ADDRESS.'/accounts/'.$account.'/contacts', $query));
+
+        return $this->answerOf($response, $what);
     }
 
     /**

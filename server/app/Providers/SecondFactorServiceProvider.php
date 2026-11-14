@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\SecondFactor\SecondFactorChecks;
@@ -18,14 +19,18 @@ use App\Services\SecondFactor\AuthenticatorSecrets;
 use App\Services\SecondFactor\PasskeyCeremonies;
 use App\Services\SecondFactor\ResetToSystemAdmins;
 use App\Services\SecondFactor\SecondFactorCheckService;
+use App\Services\SecondFactor\SecondFactorReferenceHolder;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactor\SessionRolePowers;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
+use App\Support\People\PersonReferenceHolders;
+use App\Support\SecondFactor\SecondFactorSettings;
+use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
-use Illuminate\Contracts\Cache\Repository;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider as AuthenticatorCodes;
 use Laravel\Fortify\Fortify;
@@ -41,15 +46,17 @@ use PragmaRX\Google2FA\Google2FA;
  * Fortify and the passkeys library are used as libraries and nothing more: their own service providers
  * are not loaded (the server's composer file leaves them out of discovery) and their routes are switched
  * off besides, so neither adds a route, a page, a command or a migration. From Fortify the part takes the
- * checker of an app's codes, with its guard against a code used twice, which keeps what it accepted in
- * the cache every server process shares; from the passkeys library its actions, set to read and write
- * this part's own models, with the server's own address as the relying party and the one origin.
+ * checker of an app's codes, given no cache: Fortify's own guard against a code used twice keeps the code
+ * alone, so it would refuse a second person whose app shows the same six digits, and the part's own claim,
+ * by secret and code, is the one guard ({@see SecondFactorService}). From the passkeys library the part
+ * takes its actions, set to read and write this part's own models, with the server's own address as the
+ * relying party and the one origin, and its option makers under the part's own options.
  *
  * The part binds {@see RolePowers} and {@see SecondFactorStates} with `singleton()`, over the stand-ins
  * the permissions and people parts bind with `singletonIf()` and so ahead of this provider, which runs
- * after them in name order. It declares the notice of a reset to every system admin (the notice to the
- * person, on every channel they have, is declared with the other security notices), and registers the
- * apps' secrets for encrypting again under a new key.
+ * after them in name order. It declares its setting and the notice of a reset to every system admin (the
+ * notice to the person, on every channel they have, is declared with the other security notices), and
+ * registers its holder for a merge and the apps' secrets for encrypting again under a new key.
  */
 final class SecondFactorServiceProvider extends ServiceProvider
 {
@@ -64,7 +71,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
         Passkeys::useUserModel(PasskeyOwner::class);
         Passkeys::usePasskeyModel(Passkey::class);
 
-        $this->app->singleton(AuthenticatorCodes::class, fn (): TwoFactorAuthenticationProvider => new TwoFactorAuthenticationProvider(new Google2FA, $this->app->make(Repository::class)));
+        $this->app->singleton(AuthenticatorCodes::class, static fn (): TwoFactorAuthenticationProvider => new TwoFactorAuthenticationProvider(new Google2FA));
         $this->app->singleton(WrongAnswers::class);
         $this->app->singleton(PasskeyCeremonies::class);
         $this->app->singleton(SecondFactorService::class);
@@ -75,11 +82,20 @@ final class SecondFactorServiceProvider extends ServiceProvider
     }
 
     /**
-     * Point the passkeys library at the server, declare the notice to system admins and register the
-     * secrets' store.
+     * Point the passkeys library at the server, declare the settings and the notice to system admins, and
+     * register the holder for a merge and the secrets' store.
      */
     public function boot(): void
     {
+        $settings = $this->app->make(SettingDeclarations::class);
+        foreach (SecondFactorSettings::declarations() as $declaration) {
+            $settings->declare($declaration);
+        }
+        $checks = $this->app->make(SettingChecks::class);
+        foreach (SecondFactorSettings::checks() as $name => $check) {
+            $checks->add($name, $check);
+        }
+
         $server = rtrim((string) config('app.url'), '/');
         config([
             'passkeys.relying_party_id' => (string) parse_url($server, PHP_URL_HOST),
@@ -88,6 +104,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
         ]);
 
         $this->app->make(NotificationCatalogue::class)->declare(self::resetToAdmins());
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SecondFactorReferenceHolder::class));
 
         // Once every part has booted, so the settings' own store stays the first the command walks.
         $this->app->booted(function (): void {

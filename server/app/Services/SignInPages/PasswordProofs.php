@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\SignInPages;
+
+use App\Enums\RateLimits\SecurityEventKind;
+use App\Enums\SignInPages\PasswordCheck;
+use App\Models\People\Person;
+use App\Services\RateLimits\SecurityEvents;
+use App\Support\Api\AddressFacts;
+use Illuminate\Http\Request;
+use Psr\Log\LoggerInterface;
+
+/**
+ * A password typed on a sign-in page, as every page that takes one checks it (docs/design.md SEC-7,
+ * SEC-20, SEC-28, SEC-63, AUD-3, R97, R99): the sign-in page, the fresh proof's page and the security
+ * pages.
+ *
+ * The guess is counted against the address it is for before it is checked, and held back as the guesses
+ * counted so far ask ({@see WrongPasswords}); a right password, and a right one that is too short, are
+ * taken back off the count. A wrong one is recorded: a warning in the log naming the person's id where
+ * the address named one and the fingerprint of the address, never the address or the password; and a
+ * security event of its own kind against the caller's address, so the watch can alert. The same work is
+ * done for an address on file and one that is not (SEC-16). It runs outside any transaction, as the
+ * count asks.
+ */
+final readonly class PasswordProofs
+{
+    /** What a right password that is too short is told. */
+    public const string TOO_SHORT = 'Your password is shorter than your account now asks, so it no longer signs you in or confirms it is you. Get a link by email and choose a new one.';
+
+    /**
+     * @param  Passwords  $passwords  Checks the password.
+     * @param  WrongPasswords  $wrongPasswords  Counts and slows guesses at one address.
+     * @param  SecurityEvents  $events  Counts a wrong password against the caller's address.
+     * @param  LoggerInterface  $log  Where a wrong password is logged.
+     */
+    public function __construct(
+        private Passwords $passwords,
+        private WrongPasswords $wrongPasswords,
+        private SecurityEvents $events,
+        private LoggerInterface $log,
+    ) {}
+
+    /**
+     * Check a password typed for an address.
+     *
+     * @param  Request  $request  The page's request, for the caller's address.
+     * @param  ?Person  $person  The person the address named, who may sign in; null for nobody.
+     * @param  string  $countedAs  What guesses are counted against: the address typed, or the person's sign-in address.
+     * @param  string  $password  The password typed.
+     *
+     * @throws \LogicException When a transaction is open.
+     */
+    public function check(Request $request, ?Person $person, string $countedAs, #[\SensitiveParameter] string $password): PasswordCheck
+    {
+        $this->wrongPasswords->guess($countedAs);
+        $checked = $this->passwords->check($person, $password);
+        if ($checked !== PasswordCheck::Wrong) {
+            $this->wrongPasswords->wasRight($countedAs);
+
+            return $checked;
+        }
+        $this->log->warning('Wrong password on a sign-in page', [
+            'personId' => $person?->public_id,
+            'addressFingerprint' => hash('sha256', mb_strtolower(trim($countedAs))),
+            'page' => $request->path(),
+        ]);
+        $this->events->countRefusal(SecurityEventKind::WrongPassword, AddressFacts::of($request)->callerAddress());
+
+        return PasswordCheck::Wrong;
+    }
+}

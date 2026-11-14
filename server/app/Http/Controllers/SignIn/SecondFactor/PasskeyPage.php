@@ -4,21 +4,17 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
-use App\Contracts\SignIn\SignInSessions;
-use App\Enums\SignIn\SignInFactor;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\NewPasskeyRequest;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
-use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SecondFactorPages\WaitingSetUp;
 use App\Support\SignInPages\SignInPagesAddresses;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -46,8 +42,6 @@ final readonly class PasskeyPage extends SignInPageController
      * @param  SignIns  $signIns  The browser's sign-in.
      * @param  SecondFactorService  $factors  Registers the passkey.
      * @param  ClockInterface  $clock  The time now.
-     * @param  ConnectionInterface  $database  The transaction it is set up and proven in.
-     * @param  SignInSessions  $sessions  Records the factor as proven in the browser's session.
      */
     public function __construct(
         Factory $views,
@@ -55,8 +49,6 @@ final readonly class PasskeyPage extends SignInPageController
         private SignIns $signIns,
         private SecondFactorService $factors,
         private ClockInterface $clock,
-        private ConnectionInterface $database,
-        private SignInSessions $sessions,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -99,14 +91,7 @@ final readonly class PasskeyPage extends SignInPageController
             return $this->onTo(SecondFactorPagesAddresses::FACTORS);
         }
         $kept = KeptInBrowser::takeCeremony($form->session(), self::STEP) ?? '';
-        $setUp = $this->database->transaction(function () use ($session, $form, $kept): FactorSetUp|Refusal {
-            $setUp = $this->factors->registerPasskey($session->person, $form->name(), $kept, $form->answer());
-            if ($setUp instanceof FactorSetUp) {
-                $this->sessions->prove($session, SignInFactor::PasskeyOrSecurityKey);
-            }
-
-            return $setUp;
-        });
+        $setUp = $this->factors->registerPasskey($session->person, $form->name(), $kept, $form->answer(), $session);
         if ($setUp instanceof Refusal) {
             return $this->backTo(SecondFactorPagesAddresses::PASSKEY, $setUp->fields !== [] ? $setUp->fields : ['passkey' => $setUp->message], ['name' => $form->name()]);
         }

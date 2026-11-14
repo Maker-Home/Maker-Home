@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
-use App\Contracts\Capabilities\CallAnswer;
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\ProcessedCall;
@@ -72,7 +71,7 @@ final class FakeWebhookReceiver implements WebhookReceiver
 
         $answer = self::field($call, 'answer');
 
-        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer === null ? null : new CallAnswer($answer, 'text/plain; charset=utf-8'));
+        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer);
     }
 
     /**

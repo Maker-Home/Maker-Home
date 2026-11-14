@@ -61,6 +61,23 @@ interface SignInAddresses
     public function changeOwn(Person $person, string $address, ?PublicId $signInSessionId = null): SignInAddressOutcome;
 
     /**
+     * Undo a person's own change of their sign-in address from the old address (MEM-21, R95): the
+     * address it replaced is put back, as a change of its own recorded as the undo of that one, made in
+     * no session, so every other session of theirs ends.
+     *
+     * @param  Person  $person  The person, who stands.
+     * @param  SignInAddressChange  $change  The change to undo.
+     * @return SignInAddressOutcome|Refusal {@see SignInAddressOutcome::Taken} when the old address is
+     *                                      somebody else's sign-in address now, and nothing changes; a
+     *                                      refusal with code `unknownReference` when the change is not the
+     *                                      person's own latest change of their sign-in address, replaced
+     *                                      none, or is itself an undo.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function undoOwn(Person $person, SignInAddressChange $change): SignInAddressOutcome|Refusal;
+
+    /**
      * Whether a volunteer may change a person's sign-in address for them now (MEM-21): the one answer,
      * asked when the change is asked and again when it is confirmed.
      *

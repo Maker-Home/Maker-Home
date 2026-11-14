@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Backups;
 
+use App\Services\Queues\Facts\SystemFaults;
 use App\Support\Backups\BackupState;
 use Illuminate\Contracts\Cache\Repository as Cache;
 use Psr\Log\LoggerInterface;
@@ -13,8 +14,9 @@ use Psr\Log\LoggerInterface;
  * reclaim): when there is no good backup, or the last good one is older than the setting allows, it is
  * reported, and nothing more. The watch never makes a backup itself.
  *
- * The report is one log line at error, which is a row of the stored log that the system faults queue
- * reads (LOG-4, QUE-3), as the stuck-job watch reports. Each stale backup is reported once: the watch
+ * The report is one log line at error, which is a row of the stored log (LOG-4). The system faults queue
+ * (QUE-3) holds the newest such line for as long as {@see BackupStatus} says the backup is stale, and not
+ * for the hours a logged error stays, so the line says what it reports. Each stale backup is reported once: the watch
  * remembers it in Laravel's cache by the last good backup's row, so the next tick says nothing more, and
  * a backup that goes stale again after a newer good one is a new report. A failed backup is reported by
  * the run itself.
@@ -65,6 +67,7 @@ final readonly class BackupWatch
         return [
             'lastGoodBackupAt' => $state->lastGoodBackup?->finishedAt->format('Y-m-d\TH:i:s\Z'),
             'staleAfterHours' => $state->staleAfterHours,
+            SystemFaults::SHOWN_AS => SystemFaults::SHOWN_AS_STALE_BACKUP,
         ];
     }
 }

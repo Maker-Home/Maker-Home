@@ -4,12 +4,14 @@
  * The server's sign-in pages (docs/design.md API-13, R37, SEC-16, SEC-18, SEC-20, SEC-32, SEC-59,
  * MEM-21): plain server pages under /signIn, not operations of the API.
  *
- * Every page carries the pages' own headers and answers a refusal or a failure as a page of its own,
- * runs on the browser's session (the same one the authorization address reads, so a browser signed in
- * here is signed in there), shares the form errors with its view, passes Laravel's forgery check, and
- * acts as the system at that page. Every form that is sent something is held to the sign-in rate limit
- * class by source, and one that emails a link also by the address it goes to. Opening a link is held to
- * that class too, since its address carries a secret.
+ * Every page passes through the pages' one layer ({@see SignInPagesGroup}): their own headers, a
+ * refusal or a failure answered as a page of their own, a limit by source before any browser session is
+ * opened, the browser's session (the same one the authorization address reads, so a browser signed in
+ * here is signed in there), the form errors, Laravel's forgery check, and who acts. Every form that is
+ * sent something is held to the sign-in rate limit class by source, and one that emails a link also by
+ * the address it goes to: the address typed, or the signed-in person's own sign-in address. Opening a
+ * link is held to that class too, since its address carries a secret. An address under `/signIn` no
+ * page answers, or a page asked with another method, is answered not found by the pages' own page.
  */
 
 declare(strict_types=1);
@@ -19,24 +21,23 @@ use App\Http\Controllers\SignIn\EmailedLinkPage;
 use App\Http\Controllers\SignIn\FreshProofPage;
 use App\Http\Controllers\SignIn\LinkPage;
 use App\Http\Controllers\SignIn\NewPasswordPage;
+use App\Http\Controllers\SignIn\NowherePage;
 use App\Http\Controllers\SignIn\ResetPage;
 use App\Http\Controllers\SignIn\SecurityPage;
+use App\Http\Controllers\SignIn\SecurityProofPage;
 use App\Http\Controllers\SignIn\SignInPage;
 use App\Http\Controllers\SignIn\SignOutPage;
-use App\Http\Middleware\SignInPages\ActOnSignInPage;
-use App\Http\Middleware\SignInPages\AnswerAsPage;
+use App\Http\Controllers\SignIn\UndoAddressPage;
 use App\Http\Middleware\SignInPages\LimitSignInPage;
-use App\Http\Middleware\SignInPages\PageHeaders;
-use App\Http\Middleware\SignInPages\PreventForgery;
-use Illuminate\Session\Middleware\StartSession;
+use App\Http\Middleware\SignInPages\SignInPagesGroup;
 use Illuminate\Support\Facades\Route;
-use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::middleware([PageHeaders::class, AnswerAsPage::class, StartSession::class, ShareErrorsFromSession::class, PreventForgery::class, ActOnSignInPage::class])
+Route::middleware(SignInPagesGroup::MIDDLEWARE)
     ->prefix('signIn')
     ->group(function (): void {
         $limited = LimitSignInPage::class;
         $limitedByAddress = LimitSignInPage::class.':address';
+        $limitedByOwnAddress = LimitSignInPage::class.':'.LimitSignInPage::OWN_ADDRESS;
 
         Route::get('/', [SignInPage::class, 'show']);
         Route::post('/password', [SignInPage::class, 'password'])->middleware($limited);
@@ -61,14 +62,23 @@ Route::middleware([PageHeaders::class, AnswerAsPage::class, StartSession::class,
 
         Route::get('/freshProof/{proofId}', [FreshProofPage::class, 'show']);
         Route::post('/freshProof/{proofId}/password', [FreshProofPage::class, 'password'])->middleware($limited);
-        Route::post('/freshProof/{proofId}/link', [FreshProofPage::class, 'link'])->middleware($limited);
+        Route::post('/freshProof/{proofId}/link', [FreshProofPage::class, 'link'])->middleware($limitedByOwnAddress);
         Route::get('/freshProofLink', [FreshProofPage::class, 'linkShow']);
         Route::post('/freshProofLink', [FreshProofPage::class, 'linkPress'])->middleware($limited);
 
         Route::get('/security', [SecurityPage::class, 'show']);
         Route::post('/security/password', [SecurityPage::class, 'password'])->middleware($limited);
-        Route::post('/security/signInAddress', [SecurityPage::class, 'signInAddress'])->middleware($limited);
+        Route::post('/security/signInAddress', [SecurityPage::class, 'signInAddress'])->middleware($limitedByAddress);
+        Route::post('/security/link', [SecurityPage::class, 'link'])->middleware($limitedByOwnAddress);
+        Route::get('/securityLink', [SecurityProofPage::class, 'show']);
+        Route::post('/securityLink', [SecurityProofPage::class, 'press'])->middleware($limited);
+
+        Route::get('/undoAddress', [UndoAddressPage::class, 'show']);
+        Route::post('/undoAddress', [UndoAddressPage::class, 'press'])->middleware($limited);
+        Route::get('/addressUndone', [UndoAddressPage::class, 'undone']);
 
         Route::get('/signOut', [SignOutPage::class, 'show']);
         Route::post('/signOut', [SignOutPage::class, 'signOut'])->middleware($limited);
+
+        Route::any('/{rest}', NowherePage::class)->where('rest', '.*')->fallback();
     });

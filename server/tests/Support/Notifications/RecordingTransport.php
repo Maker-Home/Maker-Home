@@ -76,4 +76,15 @@ final readonly class RecordingTransport implements MessageTransport
 
         return new SentMessage($this->context->name.'-'.(count($this->outbox->carried) - 1), CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
     }
+
+    /**
+     * It finds no account: it does not declare that it finds one.
+     *
+     * @param  string  $emailAddress  The address.
+     */
+    #[\Override]
+    public function accountFor(string $emailAddress): string|Refusal|null
+    {
+        return null;
+    }
 }

@@ -10,8 +10,11 @@ use Providers\WildApricot\AccountApi;
 
 /**
  * The account's API as the vendor documents it, faked in Laravel's HTTP client from recorded shapes: the
- * token address answers a token for the key it holds, and the list of contacts answers synchronously, a
- * page by `$top` (at most 100) and `$skip`, under the `Contacts` wrapper. Every request is kept.
+ * token address answers a token for the key it holds, and the list of contacts answers synchronously:
+ * with `idsOnly` every contact's id under the `ContactIdentifiers` wrapper, in one answer; with a filter
+ * `Id in [...]` the contacts of those ids, at most `$top` (at most 100), under the `Contacts` wrapper;
+ * any other read of the list, which the provider does not make, is refused. A contact can be added or removed between two
+ * calls, as on a live account. Every request is kept.
  */
 final class RecordedAccount
 {
@@ -100,6 +103,16 @@ final class RecordedAccount
     }
 
     /**
+     * Remove a contact, as when it is deleted on the account.
+     *
+     * @param  int  $id  Its id.
+     */
+    public function remove(int $id): void
+    {
+        $this->contacts = array_values(array_filter($this->contacts, static fn (array $contact): bool => $contact['Id'] !== $id));
+    }
+
+    /**
      * Every request made, in order, with its answer.
      *
      * @return list<Request>
@@ -141,9 +154,21 @@ final class RecordedAccount
         if (($query['$async'] ?? null) !== 'false') {
             return Factory::response(['ResultId' => 'recorded-result', 'ResultUrl' => 'https://api.wildapricot.org/v2.3/accounts/'.self::ACCOUNT_ID.'/contacts?resultId=recorded-result', 'ProcessingState' => 'Waiting']);
         }
+        if (($query['idsOnly'] ?? null) === 'true') {
+            return Factory::response(['ContactIdentifiers' => array_map(static fn (array $contact): mixed => $contact['Id'], $this->contacts)]);
+        }
         $top = min(100, max(1, (int) ($query['$top'] ?? 100)));
-        $skip = max(0, (int) ($query['$skip'] ?? 0));
+        $filter = $query['$filter'] ?? null;
+        if (is_string($filter)) {
+            if (preg_match('/^Id in \[(\d+(?:,\d+)*)\]$/', $filter, $match) !== 1) {
+                return Factory::response(['code' => 'Validation', 'message' => 'The filter cannot be read.'], 400);
+            }
+            $asked = array_map(intval(...), explode(',', $match[1]));
+            $found = array_values(array_filter($this->contacts, static fn (array $contact): bool => in_array($contact['Id'], $asked, true)));
 
-        return Factory::response(['Contacts' => array_slice($this->contacts, $skip, $top)]);
+            return Factory::response(['Contacts' => array_slice($found, 0, $top)]);
+        }
+
+        return Factory::response(['code' => 'Validation', 'message' => 'This fake answers the list of contacts only by ids, as the provider reads it.'], 400);
     }
 }
