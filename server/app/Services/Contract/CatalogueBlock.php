@@ -44,34 +44,6 @@ final readonly class CatalogueBlock
         RefusalCode::class => 'refusalCodes',
     ];
 
-    /**
-     * The permissions only a person may hold, never a key alone (PRM-12, PRM-14): signing in, a person's
-     * own second factor and suspension, the powers over the system itself, and the acts that move money
-     * or read many people at once (R189).
-     */
-    private const array PERSON_ONLY = [
-        Permission::MembersPersonMergeWithSignIn,
-        Permission::MembersPersonSuspend,
-        Permission::MembersSignInOwn,
-        Permission::MembersSignInAddressChangeForAnother,
-        Permission::MembersSecondFactorReset,
-        Permission::SystemGlobalAdmin,
-        Permission::SystemClientManage,
-        Permission::SystemIntegrationKeyManage,
-        Permission::SystemProviderManage,
-        Permission::SystemProviderChangeKeys,
-        Permission::SystemWebhookSubscriptionManage,
-        Permission::SystemJobSchedule,
-        Permission::SystemAddressBlock,
-        Permission::SystemSettingManage,
-        Permission::SystemQueueWork,
-        Permission::MembersDirectorySearch,
-        Permission::MoneyCreditPayOut,
-        Permission::MoneyPaymentRefund,
-        Permission::MoneyTaxTableManage,
-        Permission::MoneySwitchManage,
-    ];
-
     /** The pattern every permission key keeps. */
     private const string PERMISSION_PATTERN = '^[a-z][A-Za-z]*(\.[a-z][A-Za-z]*)+$';
 
@@ -151,18 +123,6 @@ final readonly class CatalogueBlock
     }
 
     /**
-     * Whether only a person, and never a key alone, may hold a permission (PRM-12): the catalogue's
-     * `personOnly`, and what keeps a key alone out of an operation's security. The permission enum does
-     * not carry the fact, so it is declared here, once, in {@see self::PERSON_ONLY}.
-     *
-     * @param  Permission  $permission  The permission.
-     */
-    public function personOnly(Permission $permission): bool
-    {
-        return in_array($permission, self::PERSON_ONLY, true);
-    }
-
-    /**
      * The scopes a person's token may carry, each with its meaning: the scopes of the token's flow in the
      * security schemes, so they are always the catalogue's.
      *
@@ -191,7 +151,7 @@ final readonly class CatalogueBlock
             if ($relationships !== []) {
                 $entry['relationships'] = $relationships;
             }
-            if ($this->personOnly($permission)) {
+            if ($permission->personOnly()) {
                 $entry['personOnly'] = true;
             }
             if ($permission->readsPersonalData()) {

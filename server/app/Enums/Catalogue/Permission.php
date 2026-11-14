@@ -1003,4 +1003,179 @@ enum Permission: string
             default => [],
         };
     }
+
+    /**
+     * Whether only a person may hold the permission, and never a key alone (PRM-12, PRM-14): signing in, a
+     * person's own second factor and suspension, the powers over the system itself, and the acts that move
+     * money or read many people at once (R189). Every case has an arm and none is answered by default, so a
+     * permission added to the catalogue is not one a key may hold until its arm says so.
+     */
+    public function personOnly(): bool
+    {
+        return match ($this) {
+            self::MembersPersonMergeWithSignIn,
+            self::MembersPersonSuspend,
+            self::MembersSignInOwn,
+            self::MembersSignInAddressChangeForAnother,
+            self::MembersSecondFactorReset,
+            self::SystemGlobalAdmin,
+            self::SystemClientManage,
+            self::SystemIntegrationKeyManage,
+            self::SystemProviderManage,
+            self::SystemProviderChangeKeys,
+            self::SystemWebhookSubscriptionManage,
+            self::SystemJobSchedule,
+            self::SystemAddressBlock,
+            self::SystemSettingManage,
+            self::SystemQueueWork => true,
+            self::MembersPersonList,
+            self::MembersPersonView,
+            self::MembersPersonViewAge,
+            self::MembersPersonViewProfile,
+            self::MembersPersonViewSignIn,
+            self::MembersPersonViewAdmin,
+            self::MembersPersonCreate,
+            self::MembersPersonUpdate,
+            self::MembersPersonCorrect,
+            self::MembersPersonMerge,
+            self::MembersPersonRefresh,
+            self::MembersGuardianManage,
+            self::MembersMembershipList,
+            self::MembersMembershipView,
+            self::MembersMembershipAssign,
+            self::MembersPlanView,
+            self::MoneyPlanManage,
+            self::MessagesNotificationView,
+            self::MessagesNotificationManage,
+            self::MessagesRecordView,
+            self::MessagesChatAccountTie,
+            self::ReportsPersonalDataExport,
+            self::SystemRoleView,
+            self::SystemClientView,
+            self::SystemIntegrationKeyView,
+            self::SystemProviderView,
+            self::SystemWebhookSubscriptionView,
+            self::SystemWebhookDeliveryView,
+            self::SystemWebhookDeliveryReplay,
+            self::SystemIncomingWebhookView,
+            self::SystemIncomingWebhookReplay,
+            self::SystemJobView,
+            self::SystemJobRetry,
+            self::SystemAuditView,
+            self::SystemLogView,
+            self::SystemBackupView,
+            self::SystemRateLimitView,
+            self::SystemSettingView,
+            self::SystemImportView,
+            self::SystemImportRun,
+            self::SystemQueueManage,
+            self::SystemCallerAddressState => false,
+            // The agreements part.
+            self::MembersAgreementView,
+            self::MembersAgreementSign,
+            self::MembersAgreementManage => false,
+            // The membership changes part.
+            self::MembersMembershipChange,
+            self::MembersHouseholdManage => false,
+            // The joining part.
+            self::MembersJoiningOwn,
+            self::MembersJoiningView,
+            self::MembersJoiningApprove => false,
+            // The claims part.
+            self::MembersClaimView,
+            self::MembersClaimInvite => false,
+            // The hand-overs part.
+            self::MembersHandOverStart,
+            self::MembersHandOverUse => false,
+            // The directory part.
+            self::MembersDirectorySearch => true,
+            self::MembersProfileFieldManage,
+            self::MembersDirectoryOwn => false,
+            // The services part.
+            self::MembersServiceHoldingView,
+            self::MembersServiceHoldingList,
+            self::MembersServiceHoldingTake,
+            self::MembersServiceHoldingAssign,
+            self::MembersServiceUnitView,
+            self::MembersServiceUnitManage,
+            self::MoneyServiceManage => false,
+            // The ledger part.
+            self::MoneyCreditPayOut => true,
+            self::MoneyInvoiceList,
+            self::MoneyInvoiceView,
+            self::MoneyInvoiceRaise,
+            self::MoneyInvoiceAdjust,
+            self::MoneyInvoicePay,
+            self::MoneyPaymentList,
+            self::MoneyPaymentView,
+            self::MoneyPaymentRecordOutside => false,
+            // The payments part.
+            self::MoneyPaymentMethodView,
+            self::MoneyPaymentMethodChange => false,
+            // The billing part.
+            self::MoneyAccountView,
+            self::MoneyBillingView,
+            self::MoneyBillingRun => false,
+            // The recovery part.
+            self::MoneyRecoveryList,
+            self::MoneyRecoveryView,
+            self::MoneyRecoveryWork,
+            self::MoneyRecoveryManage => false,
+            // The payment reports part.
+            self::MoneyPaymentRefund => true,
+            self::MoneyDisputeView,
+            self::MoneyDisputeWork => false,
+            // The pricing part.
+            self::MoneyTaxTableManage => true,
+            self::MoneyTaxTableView,
+            self::MoneyDiscountCodeView,
+            self::MoneyDiscountCodeManage => false,
+            // The donations part.
+            self::MoneyDonationList,
+            self::MoneyDonationView,
+            self::MoneyDonationStop => false,
+            // The legacy subscriptions part.
+            self::MoneyLegacySubscriptionView,
+            self::MoneyLegacySubscriptionMove,
+            self::MoneyLegacySubscriptionManage,
+            self::MoneyHeldPaymentView,
+            self::MoneyHeldPaymentAssign => false,
+            // The read-in part.
+            self::MoneyOutsideSaleView,
+            self::MoneyReconciliationView,
+            self::MoneyReconciliationRun,
+            self::MoneyAccountingExport => false,
+            // The billing switch part.
+            self::MoneySwitchManage => true,
+            self::MoneySwitchView => false,
+            // The notifications part.
+            self::MessagesPreferenceView,
+            self::MessagesPreferenceChange,
+            self::MessagesTextConsentGive,
+            self::MessagesTextConsentWithdraw => false,
+            // The mailing lists part.
+            self::MessagesSubscriptionOwn,
+            self::MessagesListView,
+            self::MessagesListViewMembers,
+            self::MessagesListManage => false,
+            // The blasts part.
+            self::MessagesBlastView,
+            self::MessagesBlastWrite,
+            self::MessagesBlastSend => false,
+            // The channels part.
+            self::MessagesChannelView,
+            self::MessagesChannelManage => false,
+            // The pages part.
+            self::MessagesPageRead,
+            self::MessagesPageViewAll,
+            self::MessagesPageManage => false,
+            // The reports part.
+            self::ReportsReportRun,
+            self::ReportsSavedViewOwn,
+            self::ReportsScheduleManage => false,
+            // The checkout guard part.
+            self::SystemCheckoutView,
+            self::SystemCheckoutManage => false,
+        };
+    }
 }

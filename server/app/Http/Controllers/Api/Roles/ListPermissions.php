@@ -10,7 +10,6 @@ use App\Enums\Permissions\CatalogueLevel;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\Permission;
 use App\Http\Resources\Roles\PermissionList;
-use App\Services\Contract\CatalogueBlock;
 use App\Services\Contract\DeclaredTypes;
 use App\Support\JobQueue\SectionPager;
 use App\Support\Refusal;
@@ -25,12 +24,10 @@ use App\Support\Refusal;
 final readonly class ListPermissions
 {
     /**
-     * @param  CatalogueBlock  $catalogue  Which permissions are for a person only.
      * @param  DeclaredTypes  $types  Reads each permission's meaning.
      * @param  SectionPager  $pager  Pages the list.
      */
     public function __construct(
-        private CatalogueBlock $catalogue,
         private DeclaredTypes $types,
         private SectionPager $pager,
     ) {}
@@ -49,7 +46,7 @@ final readonly class ListPermissions
             CatalogueLevel::of($key),
             $key->relationships(),
             array_values(array_filter($key->relationships(), static fn (Relationship $relationship): bool => $relationship->onlyUnder18())),
-            $this->catalogue->personOnly($key),
+            $key->personOnly(),
             $key->readsPersonalData(),
             $this->types->meaning(new \ReflectionEnumBackedCase(PermissionKey::class, $key->name)) ?? '',
         ), PermissionKey::cases());

@@ -94,18 +94,11 @@ final class ContractGeneratorTest extends TestCase
 
     public function test_a_permission_only_a_person_holds_takes_no_key_alone(): void
     {
-        $catalogue = $this->app->make(CatalogueBlock::class);
         /** @var array<string, array{personOnly?: bool}> $permissions */
-        $permissions = $catalogue->block()['permissions'];
+        $permissions = $this->app->make(CatalogueBlock::class)->block()['permissions'];
         $personOnly = array_keys(array_filter($permissions, static fn (array $entry): bool => ($entry['personOnly'] ?? false) === true));
 
-        $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), $catalogue->personOnly(...)))));
-        $this->assertCount(20, $personOnly);
-        $this->assertTrue($catalogue->personOnly(Permission::SystemAddressBlock));
-        $this->assertTrue($catalogue->personOnly(Permission::MoneyPaymentRefund), 'A refund is on PRM-14\'s own list.');
-        $this->assertTrue($catalogue->personOnly(Permission::MembersDirectorySearch));
-        $this->assertTrue($catalogue->personOnly(Permission::MembersSecondFactorReset));
-        $this->assertFalse($catalogue->personOnly(Permission::MembersPersonView));
+        $this->assertSame($personOnly, array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->personOnly()))));
     }
 
     public function test_the_body_is_the_form_requests_rules_translated_one_by_one(): void

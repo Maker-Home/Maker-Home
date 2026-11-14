@@ -22,7 +22,6 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
-use App\Services\Contract\CatalogueBlock;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Permissions\PersonHoldings;
@@ -82,7 +81,6 @@ final readonly class PermissionFunction implements FieldsShownByRole, Permission
      * @param  HoldingsMemo  $memo  Keeps a caller's holdings for that caller's life.
      * @param  KeyPermissions  $keys  What a key was given.
      * @param  RolePowers  $powers  Whether a role's powers are live for a caller.
-     * @param  CatalogueBlock  $catalogue  Which permissions are for a person only.
      * @param  RoleUses  $uses  Stamps a holding each time its role allows something.
      */
     public function __construct(
@@ -93,7 +91,6 @@ final readonly class PermissionFunction implements FieldsShownByRole, Permission
         private HoldingsMemo $memo,
         private KeyPermissions $keys,
         private RolePowers $powers,
-        private CatalogueBlock $catalogue,
         private RoleUses $uses,
     ) {}
 
@@ -315,7 +312,7 @@ final readonly class PermissionFunction implements FieldsShownByRole, Permission
      */
     private function keyHolds(Caller $caller, Permission $permission): bool
     {
-        if ($caller->integrationKeyId === null || $this->catalogue->personOnly($permission)) {
+        if ($caller->integrationKeyId === null || $permission->personOnly()) {
             return false;
         }
 

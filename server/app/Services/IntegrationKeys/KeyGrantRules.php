@@ -10,7 +10,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IntegrationKeys\IntegrationKeyKind;
 use App\Models\People\Person;
-use App\Services\Contract\CatalogueBlock;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -35,13 +34,11 @@ final readonly class KeyGrantRules
 {
     /**
      * @param  PermissionAnswer  $permissions  What the maker holds for every record.
-     * @param  CatalogueBlock  $catalogue  Which permissions are for a person only.
      * @param  RoleHoldings  $holdings  What a person named on the command line holds by their roles.
      * @param  Suspensions  $suspensions  Whether that person is suspended.
      */
     public function __construct(
         private PermissionAnswer $permissions,
-        private CatalogueBlock $catalogue,
         private RoleHoldings $holdings,
         private Suspensions $suspensions,
     ) {}
@@ -112,7 +109,7 @@ final readonly class KeyGrantRules
             );
         }
         foreach ($given as $permission) {
-            if ($this->catalogue->personOnly($permission)) {
+            if ($permission->personOnly()) {
                 return new Refusal(
                     RefusalCode::PersonOnlyPermission,
                     'That permission is for a person only, and no key may hold it.',

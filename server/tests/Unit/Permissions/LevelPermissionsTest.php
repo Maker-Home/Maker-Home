@@ -11,32 +11,29 @@ use App\Enums\Permissions\CatalogueLevel;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\LevelPermissions;
 use PHPUnit\Framework\TestCase;
+use Tests\Unit\Api\Catalogue\PermissionTables;
 
 /**
- * What a level includes is what the contract's catalogue says (docs/design.md PRM-2, D58):
+ * What a level includes is what the permission tables written by hand say (docs/design.md PRM-2, D58):
  * each area's level includes exactly the permissions of that area at that level or below, a permission
- * that stands apart is held only by name, and one at none is held by no role.
+ * that stands apart is held only by name, and one at none is held by no role. So a permission moved to
+ * another level fails here by name until its table's row is changed with it.
  */
 final class LevelPermissionsTest extends TestCase
 {
     /** @var array<string, array{area: string, level: string}> */
     private static array $catalogue;
 
-    /** @var list<string> */
-    private static array $levels;
-
     #[\Override]
     public static function setUpBeforeClass(): void
     {
-        $contract = json_decode((string) file_get_contents(dirname(__DIR__, 4).'/api/openapi.json'), true, 512, JSON_THROW_ON_ERROR);
-        self::$catalogue = $contract['x-catalogues']['permissions'];
-        self::$levels = $contract['components']['schemas']['level']['enum'];
+        self::$catalogue = PermissionTables::all();
     }
 
     public function test_each_level_of_each_area_includes_the_catalogue_s_permissions_at_or_below_it(): void
     {
         $ladder = ['view' => 1, 'work' => 2, 'manage' => 3];
-        $this->assertSame(['none', 'view', 'work', 'manage'], self::$levels);
+        $this->assertSame(['none', 'view', 'work', 'manage'], array_map(static fn (Level $level): string => $level->value, Level::cases()));
         foreach (Area::cases() as $area) {
             foreach (Level::cases() as $level) {
                 $expected = [];
@@ -51,9 +48,12 @@ final class LevelPermissionsTest extends TestCase
         }
     }
 
-    public function test_where_each_permission_sits_is_the_catalogue_s(): void
+    public function test_where_each_permission_sits_is_its_table_s(): void
     {
+        $this->assertEqualsCanonicalizing(array_keys(self::$catalogue), $this->keys(Permission::cases()));
         foreach (Permission::cases() as $permission) {
+            $this->assertArrayHasKey($permission->value, self::$catalogue, "{$permission->value} has a row in its area's table.");
+            $this->assertSame(self::$catalogue[$permission->value]['area'], $permission->area()->value, $permission->value);
             $this->assertSame(self::$catalogue[$permission->value]['level'], CatalogueLevel::of($permission)->value, $permission->value);
             $this->assertSame(self::$catalogue[$permission->value]['level'] === 'apart', LevelPermissions::standsApart($permission), $permission->value);
         }

@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Api\Catalogue;
+
+/**
+ * The area each hook is announced in (docs/design.md section 6.3), written by hand. A hook added to the
+ * catalogue adds its row here.
+ */
+final class Hooks
+{
+    /** @var array<string, string> */
+    public const array ROWS = [
+        'person.created' => 'people',
+        'person.updated' => 'people',
+        'person.merged' => 'people',
+        'membership.started' => 'membership',
+        'membership.renewed' => 'membership',
+        'membership.planChanged' => 'membership',
+        'membership.graceStarted' => 'membership',
+        'membership.lapsed' => 'membership',
+        'membership.paused' => 'membership',
+        'membership.resumed' => 'membership',
+        'membership.canceled' => 'membership',
+        'membership.ended' => 'membership',
+        'membership.suspended' => 'membership',
+        'membership.reinstated' => 'membership',
+        'integration.quiet' => 'integrations',
+        'integration.heard' => 'integrations',
+        'provider.changed' => 'integrations',
+        'message.bounced' => 'messages',
+        'message.complained' => 'messages',
+        'signIn.newDevice' => 'signInAndSecurity',
+        'password.changed' => 'signInAndSecurity',
+        'signInAddress.changed' => 'signInAndSecurity',
+        'secondFactor.setUp' => 'signInAndSecurity',
+        'secondFactor.removed' => 'signInAndSecurity',
+        'secondFactor.reset' => 'signInAndSecurity',
+        'role.granted' => 'signInAndSecurity',
+        'role.ended' => 'signInAndSecurity',
+        'integrationKey.created' => 'signInAndSecurity',
+        'integrationKey.revoked' => 'signInAndSecurity',
+        'integrationKey.replaced' => 'signInAndSecurity',
+        'webhookSubscription.changed' => 'integrations',
+        'agreement.signed' => 'people',
+        'agreement.versionPublished' => 'people',
+        'service.started' => 'services',
+        'service.renewed' => 'services',
+        'service.expiring' => 'services',
+        'service.expired' => 'services',
+        'service.ended' => 'services',
+        'payment.succeeded' => 'payments',
+        'payment.failed' => 'payments',
+        'payment.refunded' => 'payments',
+        'payment.disputed' => 'payments',
+        'paymentMethod.expiring' => 'payments',
+        'recoveryCase.opened' => 'payments',
+        'recoveryCase.needsContact' => 'payments',
+        'recoveryCase.closed' => 'payments',
+        'mailingList.subscribed' => 'messages',
+        'mailingList.unsubscribed' => 'messages',
+    ];
+}

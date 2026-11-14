@@ -6,6 +6,7 @@ namespace App\Services\Contract;
 
 use App\Contracts\Capabilities\CallAnswer;
 use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\ApiRequest;
@@ -30,7 +31,7 @@ use Illuminate\Routing\Route;
  *
  * - Security. A public operation takes no credential or a key; another takes a person's token, with or
  *   without a frontend's key, and a key alone where the permission is not a person's alone
- *   ({@see CatalogueBlock::personOnly()}) and no fresh proof is asked, since a key can give none. A
+ *   ({@see Permission::personOnly()}) and no fresh proof is asked, since a key can give none. A
  *   public operation with an opaque body is a provider's outside system calling in, and has no key.
  * - Refusals. Every refusal the operation can answer, the API layer's and its own, as
  *   {@see OperationDeclaration::answerableRefusals()} lists them, each under the status of its kind; a
@@ -52,7 +53,6 @@ final readonly class OperationDescriber
      * @param  TypeSchemas  $types  Writes the answer's schema.
      * @param  RuleSchemas  $rules  Writes the input's schema.
      * @param  DeclaredTypes  $docs  Reads the summary.
-     * @param  CatalogueBlock  $catalogues  Says which permissions are a person's alone.
      * @param  PathParameterSchemas  $pathParameters  What path parameters that are not ids hold.
      */
     public function __construct(
@@ -60,7 +60,6 @@ final readonly class OperationDescriber
         private TypeSchemas $types,
         private RuleSchemas $rules,
         private DeclaredTypes $docs,
-        private CatalogueBlock $catalogues,
         private PathParameterSchemas $pathParameters,
     ) {}
 
@@ -297,7 +296,7 @@ final readonly class OperationDescriber
             return $opaque ? [new \stdClass] : [new \stdClass, ['integrationKey' => []]];
         }
         $security = [['personToken' => []], ['personToken' => [], 'integrationKey' => []]];
-        if (! $this->catalogues->personOnly($declared->permission) && $declared->freshProof === FreshProof::None) {
+        if (! $declared->permission->personOnly() && $declared->freshProof === FreshProof::None) {
             $security[] = ['integrationKey' => []];
         }
 
