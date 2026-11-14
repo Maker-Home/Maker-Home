@@ -17,11 +17,13 @@ use App\Support\Refusal;
  * proof each time: every record of that source that leads to the person stops leading there, and so do
  * the links of those records' memberships. The person's details stay as they stand, the source is no
  * longer in charge of them, and the record waits to be linked again by hand, to the right person; the
- * next run then places its memberships afresh for that person. What the records placed for this person
- * stays as it is and is answered, for an admin to settle: the memberships no record of the source leads
- * to now, and the household the source brought that they are in. A person the caller may not reach, or
- * one no record of the source leads to, is answered as not found. While the server's upgrade has not
- * yet let a link end, it is refused as unavailable.
+ * next run then places its memberships afresh for that person. The person leaves a household the source
+ * brought, and the answer names it: their place closes today. One who pays for it stays, and the answer
+ * names it as theirs still, until a run gives it another payer and takes them out. A chat account the
+ * import tied to them from those records is untied; one tied by hand stays theirs. The memberships no
+ * record of the source leads to now stay as they are and are answered, for an admin to settle. A person
+ * the caller may not reach, or one no record of the source leads to, is answered as not found. While the
+ * server's upgrade has not yet let a link end or follow its person, it is refused as unavailable.
  */
 final readonly class UnlinkImportedRecord
 {
@@ -37,8 +39,8 @@ final readonly class UnlinkImportedRecord
      * @param  InstalledPlugin  $pluginId  The import source the path named.
      * @return UndoneImportLinks|Refusal A refusal: `notFound` for a plugin that is not an import source
      *                                   in use or a person no record of it leads to; `runInProgress`
-     *                                   while a run of the source waits or runs; `unavailable` while the
-     *                                   migration that lets a link end is pending.
+     *                                   while a run of the source waits or runs; `unavailable` while a
+     *                                   migration the import's links need is pending.
      */
     public function __invoke(Person $personId, InstalledPlugin $pluginId): UndoneImportLinks|Refusal
     {

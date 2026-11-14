@@ -8,6 +8,7 @@
 
 declare(strict_types=1);
 use App\Support\Database\RequestWaits;
+use App\Support\JobQueue\WorkerWaits;
 
 return [
     'default' => 'pgsql',
@@ -32,8 +33,10 @@ return [
             'timezone' => 'UTC',
             'sslmode' => 'prefer',
             // Under the web server a statement, and a wait for a lock, end inside the web server's limit,
-            // so PHP-FPM never ends a request held on the database and logs its query string (LOG-3).
-            'server_options' => RequestWaits::serverOptions(PHP_SAPI),
+            // so PHP-FPM never ends a request held on the database and logs its query string (LOG-3). In
+            // a worker of the default queue connection they end in time for a job held on the database to
+            // stay under the connection's retry_after (R86).
+            'server_options' => RequestWaits::serverOptions(PHP_SAPI) ?: WorkerWaits::serverOptions(PHP_SAPI, array_values(array_map(strval(...), is_array($_SERVER['argv'] ?? null) ? $_SERVER['argv'] : []))),
         ],
     ],
     'migrations' => [

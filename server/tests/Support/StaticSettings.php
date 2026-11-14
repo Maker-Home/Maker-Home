@@ -60,6 +60,19 @@ final class StaticSettings implements SettingsReader
     }
 
     /**
+     * A text setting as given now, which is what these settings store.
+     *
+     * @param  string  $name  The setting's name.
+     *
+     * @throws \LogicException When it was not given as text.
+     */
+    #[\Override]
+    public function storedText(string $name): string
+    {
+        return $this->text($name);
+    }
+
+    /**
      * A whole-number setting.
      *
      * @param  string  $name  The setting's name.

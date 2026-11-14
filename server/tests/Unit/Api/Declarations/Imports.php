@@ -10,12 +10,13 @@ use Tests\Unit\Api\RouteWalkTest;
  * What each operation of the tag `imports` declares, written by hand: the table the route walk holds
  * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
  * and a declaration changed on a route is changed here too, on purpose. A row holds `namesPerson`
- * always, and says its answer status, `firstParty`, `ownTransactions`, `rateLimitTarget` and
- * `idempotencyKeyRequired` only where they hold: one it leaves out reads as the walk's default.
+ * always, and says the classes of its path's person it asks (`pathPersonClasses`), its answer status,
+ * `firstParty`, `ownTransactions`, `rateLimitTarget` and `idempotencyKeyRequired` only where they hold:
+ * one it leaves out reads as the walk's default.
  */
 final class Imports
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'linkImportedRecord' => [
             'permission' => 'system.import.run',
@@ -23,7 +24,8 @@ final class Imports
             'freshProof' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
-            'namesPerson' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['runInProgress', 'unavailable', 'unknownReference'],
             'answerStatus' => 201,
@@ -64,7 +66,8 @@ final class Imports
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
-            'namesPerson' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -74,7 +77,8 @@ final class Imports
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
-            'namesPerson' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['runInProgress'],
             'answerStatus' => 202,
@@ -107,6 +111,7 @@ final class Imports
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['runInProgress', 'unavailable'],
         ],

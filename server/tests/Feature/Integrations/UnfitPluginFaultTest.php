@@ -13,6 +13,7 @@ use App\Services\Queues\Facts\SystemFaults;
 use App\Services\System\StoredLog;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
+use App\Support\Integrations\MissingPlugin;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
 use App\Support\System\AlertHandler;
@@ -34,7 +35,8 @@ use Tests\Support\System\RecordingAlerts;
  * item leaves once an admin accepts the folder. Two plugins that do not fit are two alerts, each naming
  * its plugin. The line is the episode's: past the claim it still stands, another reason, another
  * manifest or another acceptance is another line, and a purged line is reported again. The fault is
- * reported by the queue's own read, and by the door, without other work looking.
+ * reported by the queue's own read, and by the door, without other work looking. So is a plugin in use
+ * whose folder is gone or whose manifest no longer reads, which is known by its record alone.
  */
 final class UnfitPluginFaultTest extends IntegrationsTestCase
 {
@@ -191,6 +193,33 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $this->assertStringContainsString($from, $text);
         file_put_contents($manifest, str_replace($from, $to, $text));
         $this->placePlugin(['abilities' => ['carriesText']]);
+    }
+
+    public function test_a_plugin_in_use_whose_folder_is_gone_or_whose_manifest_no_longer_reads_is_listed_and_is_one_fault(): void
+    {
+        $removed = $this->enable($this->placePlugin());
+        $unreadable = $this->enable($this->placePlugin());
+        $folder = $this->folders->root.'/'.$removed->name();
+        foreach (array_diff(scandir($folder) ?: [], ['.', '..']) as $file) {
+            unlink($folder.'/'.$file);
+        }
+        rmdir($folder);
+        file_put_contents($this->folders->root.'/'.$unreadable->name().'/manifest.json', '{"name": ');
+        $this->placePlugin(['abilities' => ['carriesText']]);
+        $registry = $this->registryLogging();
+        $this->app->forgetInstance(UnfitPluginReports::class);
+
+        [$exit, $output] = $this->runCommand('mh:plugins:waiting');
+        $this->lookFor($registry);
+        $faults = $this->faults();
+
+        $this->assertSame(1, $exit, $output);
+        foreach ([$removed, $unreadable] as $plugin) {
+            $this->assertStringContainsString($plugin->name().' (inUse): '.MissingPlugin::REASON, $output);
+            $lines = $this->lines($plugin->name());
+            $this->assertCount(1, $lines, 'It is reported once, at error, however often it is looked for.');
+            $this->assertSame(1, count(array_keys($faults, 'logEntry:'.$lines[0], true)), 'Its line is its item in the system faults queue, once.');
+        }
     }
 
     /**

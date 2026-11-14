@@ -17,9 +17,9 @@ final readonly class ImportRun
      * @param  string  $id  The run's id.
      * @param  string  $pluginId  The import source.
      * @param  bool  $dryRun  Whether nothing was written.
-     * @param  string|null  $personId  Set where the run brought one person up to date (MIG-29).
+     * @param  string|null  $personId  Set where the run brought one person up to date (MIG-29), and the caller may see their name.
      * @param  ImportRunState|string  $state  Where the run is.
-     * @param  string|null  $startedByPersonId  Who started it. Null for a run on a schedule.
+     * @param  string|null  $startedByPersonId  Who started it. Null for a run on a schedule, and where the caller may not see their name.
      * @param  \DateTimeImmutable|null  $startedAt  When it started running; null while it waits.
      * @param  \DateTimeImmutable|null  $finishedAt  When it ended; null until it does.
      * @param  list<ImportComparisonRow>  $comparison  Counts and totals on both sides. Empty until the run finishes.

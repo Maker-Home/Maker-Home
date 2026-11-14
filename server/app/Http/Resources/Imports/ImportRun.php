@@ -10,6 +10,8 @@ use App\Support\PublicId;
 
 /**
  * One run of an import and its comparison with its source, as the API gives it (docs/design.md MIG-3).
+ * The people it names beside itself, the one it brought up to date and the one who started it, are named
+ * only to a caller who may see their name, and are null for any other (R129).
  */
 final readonly class ImportRun
 {
@@ -17,9 +19,9 @@ final readonly class ImportRun
      * @param  PublicId  $id  The run's id.
      * @param  PublicId  $pluginId  The import source.
      * @param  bool  $dryRun  Whether nothing was written.
-     * @param  ?PublicId  $personId  Set where the run brought one person up to date (MIG-29).
+     * @param  ?PublicId  $personId  Set where the run brought one person up to date (MIG-29), and the caller may see their name.
      * @param  ImportRunState  $state  Where the run is.
-     * @param  ?PublicId  $startedByPersonId  Who started it. Null for a run on a schedule.
+     * @param  ?PublicId  $startedByPersonId  Who started it. Null for a run on a schedule, and where the caller may not see their name.
      * @param  ?\DateTimeInterface  $startedAt  When it started running; null while it waits.
      * @param  ?\DateTimeInterface  $finishedAt  When it ended; null until it does.
      * @param  list<ImportComparisonRow>  $comparison  Counts and totals on both sides. Empty until the run finishes.
@@ -56,18 +58,21 @@ final readonly class ImportRun
      * The answer for a run as read.
      *
      * @param  ImportRunView  $view  The run with what it names.
+     * @param  \Closure(PublicId): bool  $nameable  Whether the caller may see a person's name, which decides
+     *                                              whether each person the run names is named.
      */
-    public static function of(ImportRunView $view): self
+    public static function of(ImportRunView $view, \Closure $nameable): self
     {
         $run = $view->run;
+        $named = static fn (?PublicId $personId): ?PublicId => $personId !== null && $nameable($personId) ? $personId : null;
 
         return new self(
             $run->publicId,
             $view->pluginId,
             $run->dryRun,
-            $view->personId,
+            $named($view->personId),
             $run->state,
-            $view->startedByPersonId,
+            $named($view->startedByPersonId),
             $run->startedAt,
             $run->finishedAt,
             array_map(ImportComparisonRow::of(...), $view->comparison),

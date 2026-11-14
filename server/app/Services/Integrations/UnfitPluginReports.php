@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
+use App\Enums\Integrations\PluginState;
 use App\Enums\System\LogLevel;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\Queues\Facts\SystemFaults;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\MissingPlugin;
 use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Database\Query\Builder;
@@ -20,7 +22,8 @@ use Psr\Log\LoggerInterface;
  * not fit (docs/design.md INT-12, SEC-25, OPS-6, LOG-5, QUE-3): one fault while the fact holds, never a
  * line for every lookup.
  *
- * The fact is the registry's: a plugin in a state it is handed in that does not fit. It is reported
+ * The fact is the registry's: a plugin in a state it is handed in that does not fit, or whose folder is
+ * not found at all ({@see MissingPlugin}). It is reported
  * as one line at error, which raises the alert, and that line is the fault's item in the system faults
  * queue for as long as the plugin stays so ({@see SystemFaults}). The line names the plugin and
  * which reason it is about, and carries {@see SystemFaults::SHOWN_AS}, so the queue shows it as the
@@ -66,24 +69,51 @@ final readonly class UnfitPluginReports
      */
     public function report(InstalledPlugin $plugin): void
     {
-        $claim = self::fingerprint((string) $plugin->unfit."\n".$plugin->manifestHash);
-        $this->after->run(function () use ($plugin, $claim): void {
-            if (! $this->cache->add('integrations.unfit.'.$plugin->id->value.'.'.$claim, true, self::CLAIM_SECONDS)) {
+        $this->reportOnce($plugin->name(), $plugin->id->value, $plugin->state, $plugin->recordId, (string) $plugin->unfit, $plugin->manifestHash, 'A plugin in use is handed to nothing: it does not fit');
+    }
+
+    /**
+     * Report a plugin whose state takes work and whose folder is not found, unless it is reported
+     * already: the same fault as one that does not fit, its reason being that its folder is gone.
+     *
+     * @param  MissingPlugin  $plugin  The plugin, known by its record alone.
+     */
+    public function reportMissing(MissingPlugin $plugin): void
+    {
+        $this->reportOnce($plugin->name, $plugin->id->value, $plugin->state, $plugin->recordId, MissingPlugin::REASON, '', 'A plugin in use is handed to nothing: its folder is not found');
+    }
+
+    /**
+     * Write the report of a plugin handed to nothing, once for its episode.
+     *
+     * @param  string  $name  The plugin's name.
+     * @param  string  $pluginId  Its public id.
+     * @param  PluginState  $state  Its state.
+     * @param  ?int  $recordId  Its record; null before it has one.
+     * @param  string  $why  Why it is handed to nothing, for an admin.
+     * @param  string  $manifestHash  The manifest found in its folder; empty where none is.
+     * @param  string  $message  The line's message.
+     */
+    private function reportOnce(string $name, string $pluginId, PluginState $state, ?int $recordId, string $why, string $manifestHash, string $message): void
+    {
+        $claim = self::fingerprint($why."\n".$manifestHash);
+        $this->after->run(function () use ($name, $pluginId, $state, $recordId, $why, $manifestHash, $message, $claim): void {
+            if (! $this->cache->add('integrations.unfit.'.$pluginId.'.'.$claim, true, self::CLAIM_SECONDS)) {
                 return;
             }
-            $changedAt = $plugin->recordId === null ? '' : (string) $this->records->changedAt($plugin->recordId);
-            $reason = self::fingerprint((string) $plugin->unfit."\n".$plugin->manifestHash."\n".$changedAt);
-            if ($this->lines($plugin->name())->where('context', 'like', '%"'.self::REASON.'":"'.$reason.'"%')->exists()) {
+            $changedAt = $recordId === null ? '' : (string) $this->records->changedAt($recordId);
+            $reason = self::fingerprint($why."\n".$manifestHash."\n".$changedAt);
+            if ($this->lines($name)->where('context', 'like', '%"'.self::REASON.'":"'.$reason.'"%')->exists()) {
                 return;
             }
-            $this->log->error('A plugin in use is handed to nothing: it does not fit', [
-                'plugin' => $plugin->name(),
-                'state' => $plugin->state->value,
-                'reason' => $plugin->unfit,
+            $this->log->error($message, [
+                'plugin' => $name,
+                'state' => $state->value,
+                'reason' => $why,
                 SystemFaults::SHOWN_AS => SystemFaults::SHOWN_AS_UNFIT_PLUGIN,
-                self::PLUGIN => $plugin->name(),
+                self::PLUGIN => $name,
                 self::REASON => $reason,
-                AlertHandler::ABOUT => 'plugin '.$plugin->name(),
+                AlertHandler::ABOUT => 'plugin '.$name,
             ]);
         });
     }

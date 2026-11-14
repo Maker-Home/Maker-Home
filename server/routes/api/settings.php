@@ -55,4 +55,5 @@ Route::delete('/settings/{settingKey}', [UnsetSetting::class, '__invoke'])->midd
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::KeyedSetting),
 ]);

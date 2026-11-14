@@ -142,15 +142,17 @@ final class Keyring
 
     /**
      * Whether a stored value was made under keys other than the current ones, and should be encrypted
-     * again.
+     * again. A value not in the stored form is under no current key, so it is answered yes: a walk of a
+     * store then names it with its store and id, and encrypting it again fails on that one value alone.
      *
      * @param  KeyPurpose  $purpose  What the value is for.
      * @param  string  $stored  The stored form.
-     *
-     * @throws UnreadableSecret When the value is not in the stored form.
      */
     public function needsReencryption(KeyPurpose $purpose, string $stored): bool
     {
+        if (! $this->isEncrypted($stored)) {
+            return true;
+        }
         [$masterVersion, $purposeVersion] = $this->parse($stored);
 
         return $masterVersion !== $this->currentKey->version || $purposeVersion !== $purpose->version;

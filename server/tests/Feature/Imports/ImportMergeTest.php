@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
+use App\Enums\Catalogue\Permission;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Services\Memberships\StandingService;
 use App\Support\Imports\ImportFields;
 use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
@@ -187,6 +190,63 @@ final class ImportMergeTest extends ImportsTestCase
         $household = $this->app->make(Households::class)->of($kept);
         $this->assertNotNull($household, 'The newer record names a household, so the person joins it.');
         $this->assertSame($household->id, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'hb')->sole()->household_id);
+    }
+
+    public function test_settling_a_merged_members_gone_record_leaves_the_household_their_other_record_names(): void
+    {
+        $this->settleTheGoneRecordOfAMergedPersonInAHousehold(false);
+    }
+
+    public function test_settling_a_merged_payers_gone_record_leaves_the_household_their_other_record_names(): void
+    {
+        $this->settleTheGoneRecordOfAMergedPersonInAHousehold(true);
+    }
+
+    /**
+     * A person merged from records k7 and k8 is in a household through k8; k7 is gone at the source and
+     * settled. Their place, k8's link to the household's membership and their standing tomorrow are as
+     * they were, and the gone line says nothing of the household.
+     *
+     * @param  bool  $pays  Whether the merged person pays for the household.
+     */
+    private function settleTheGoneRecordOfAMergedPersonInAHousehold(bool $pays): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemImportRun, Permission::SystemImportView]);
+        $tail = $this->tail();
+        $this->mapPlans($source, ['fam' => $this->memberships->plan(3)]);
+        $person = fn (string $id, ?string $group, bool $payer): ImportedRecord => self::personRecord($id, 'Sample '.$id, [ImportFields::EMAIL => "{$id}-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => $group, ImportFields::HOUSEHOLD_PAYER => $payer]);
+        $this->held->hold($source->name(), $person('k7', null, false), $person('k8', null, false));
+        $this->importFrom($source);
+        $kept = $this->linkedPerson($source, 'k7');
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'k8')));
+        $given = [
+            $person('k8', 'hk', $pays), $person('p9', 'hk', ! $pays),
+            self::membershipRecord('k8:fam', 'k8', 'fam', $this->day(-30), $this->day(30)),
+            self::membershipRecord('p9:fam', 'p9', 'fam', $this->day(-30), $this->day(30)),
+        ];
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $person('k7', null, false), ...$given);
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$given);
+        $gone = $this->importFrom($source);
+        $households = $this->app->make(Households::class);
+        $standings = $this->app->make(StandingService::class);
+        $household = $households->of($kept);
+        $this->assertNotNull($household);
+        $membershipLink = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8:fam')->sole();
+        $membership = $standings->personOn($kept, $this->day(1))->membership?->id;
+        $this->assertNotNull($membership);
+        $line = DB::table('import_unplaced_records')->where('import_run_id', $gone->id)->where('gone', true)->where('source_reference', 'k7')->sole();
+        $this->assertSame('The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.', $line->reason, 'Their other record keeps them in the household, so the line says nothing of it.');
+
+        $this->callOperation('POST', '/api/v1/importSettlements', ['pluginId' => $source->id->value, 'kind' => 'people', 'sourceReference' => 'k7'], $as)->assertStatus(204);
+
+        $this->assertSame($household->id, $households->of($kept)?->id, 'Their place is as it was.');
+        $this->assertSame($pays ? $kept->id : $this->linkedPerson($source, 'p9')->id, $households->payer($household)->id);
+        $this->assertNull($this->stored(ImportLink::class)->whereKey($membershipLink->id)->sole()->ended_at, 'Their other record still leads to the household\'s membership.');
+        $this->assertSame($membership, $standings->personOn($kept, $this->day(1))->membership?->id, 'And tomorrow they stand through it as before.');
     }
 
     /**

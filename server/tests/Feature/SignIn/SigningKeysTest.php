@@ -11,12 +11,12 @@ use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
 use App\Support\Settings\ReencryptableStores;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Passport\PersonalAccessTokenFactory;
 use League\OAuth2\Server\AuthorizationServer;
 use League\OAuth2\Server\ResourceServer;
 use Psr\Log\LoggerInterface;
+use Tests\Support\Audit\TableText;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -80,7 +80,7 @@ final class SigningKeysTest extends SignInTestCase
 
         $this->assertNotSame('', $marker);
         $this->assertStringNotContainsString($marker, json_encode($log->entries(), JSON_THROW_ON_ERROR));
-        $this->assertStringNotContainsString($marker, json_encode([DB::table('audit_entries')->get(), DB::table('audit_sensitive_values')->get(), DB::table('settings')->get()], JSON_THROW_ON_ERROR));
+        $this->assertFalse(TableText::holds(['audit_entries', 'audit_sensitive_values', 'settings'], $marker));
         $this->assertStringNotContainsString($marker, implode("\n", array_map('strval', $answers)));
         $this->assertSame([], $log->messages('error'), 'A token refused is an expected answer, not an error.');
     }

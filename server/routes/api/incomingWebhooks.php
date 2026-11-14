@@ -51,7 +51,7 @@ Route::post('/incomingWebhooks/{incomingWebhookId}/replays', [ReplayIncomingWebh
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CallNotKept),
+    DeclareRefusals::using(RefusalCode::CallNotKept, RefusalCode::PluginSwitchedOff, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(202),
 ]);

@@ -19,7 +19,7 @@ final class AuditScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemAuditView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries']);
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries', 'recordsNotFollowed' => 0]);
 
         $response = $this->get('/admin/audit')->assertOk();
 
@@ -43,7 +43,7 @@ final class AuditScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemAuditView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
         $from = Carbon::now('America/New_York')->subDays(2)->setTime(8, 0);
 
         $this->get('/admin/audit?'.http_build_query([
@@ -70,7 +70,7 @@ final class AuditScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemAuditView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries']);
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries', 'recordsNotFollowed' => 0]);
 
         $response = $this->get('/admin/audit?aboutPersonId='.self::PERSON_ID)->assertOk();
 
@@ -83,7 +83,7 @@ final class AuditScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemAuditView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries']);
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries', 'recordsNotFollowed' => 0]);
 
         $response = $this->get('/admin/audit?settingKey=backupStaleAfterHours')->assertOk();
 
@@ -96,7 +96,7 @@ final class AuditScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemAuditView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries']);
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries', 'recordsNotFollowed' => 0]);
 
         $response = $this->get('/admin/audit?settingKey=backupStaleAfterHours&aboutPersonId='.self::PERSON_ID)->assertOk();
 
@@ -110,7 +110,7 @@ final class AuditScreenTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemAuditView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null, 'recordsNotFollowed' => 0]);
 
         $this->get('/admin/audit?recordKind=person&recordId='.self::RECORD_ID.'&cursor=theNextPage')->assertOk();
 

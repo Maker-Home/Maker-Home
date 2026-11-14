@@ -59,4 +59,15 @@ interface SettingsReader
      * @throws \LogicException When the setting is not declared, or not declared as structured.
      */
     public function structured(string $name): array;
+
+    /**
+     * A text setting as it is stored now, read past the process's snapshot, which it leaves as it was:
+     * for a check made under a lock that every writer of the setting takes first, which must see the
+     * last value committed and not the one the process started with (INT-15, R213).
+     *
+     * @param  string  $name  The setting's name.
+     *
+     * @throws \LogicException When the setting is not declared, or not declared as text.
+     */
+    public function storedText(string $name): string;
 }

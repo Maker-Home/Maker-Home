@@ -9,6 +9,7 @@ use App\Http\Resources\Imports\ImportRun;
 use App\Models\People\Person;
 use App\Services\Imports\ImportLinks;
 use App\Services\Imports\ImportRuns;
+use App\Services\Permissions\HoldingNames;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -25,10 +26,12 @@ final readonly class RefreshPersonFromImport
     /**
      * @param  ImportLinks  $links  Which source the person came from.
      * @param  ImportRuns  $runs  Starts the run.
+     * @param  HoldingNames  $names  Whether the caller may see the name of each person a run names.
      */
     public function __construct(
         private ImportLinks $links,
         private ImportRuns $runs,
+        private HoldingNames $names,
     ) {}
 
     /**
@@ -55,6 +58,6 @@ final readonly class RefreshPersonFromImport
             return $run;
         }
 
-        return ImportRun::of($this->runs->views([$run])[0]);
+        return ImportRun::of($this->runs->views([$run])[0], $this->names->idsShownTo(Caller::of($request)));
     }
 }

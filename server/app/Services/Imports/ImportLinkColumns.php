@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
+use App\Enums\Imports\ImportLinkEnd;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Which of the later columns of the import's links are there to be read (codingStandards, Database
- * changes: code survives a pending migration). While the end of a link is not there, as when the code is
- * in place and its migration not yet applied, every link reads as live, nothing can be ended, and the
- * operations that end or settle a link by hand are refused; while the person of a membership record's
- * link is not there, it is neither written nor read, and a membership's link reads as naming no person.
+ * Which of the later columns of the import's links are there to be read, and which of the later ends a
+ * link can be written with (codingStandards, Database changes: code survives a pending migration). While
+ * the end of a link is not there, as when the code is in place and its migration not yet applied, every
+ * link reads as live, nothing can be ended, and the operations that end or settle a link by hand are
+ * refused; while the person of a membership record's link is not there, it is neither written nor read,
+ * a membership's link reads as naming no person, and those operations are refused too; while a link
+ * cannot end for a move to another plan, a run that ends a membership for that move leaves its links
+ * live.
  *
- * A column once seen is remembered for as long as this object lives; one not seen is asked about again,
- * so a migration applied while a worker runs is followed at its next read.
+ * A column or an end once seen is remembered for as long as this object lives; one not seen is asked
+ * about again, so a migration applied while a worker runs is followed at its next read.
  */
 final class ImportLinkColumns
 {
@@ -26,7 +30,10 @@ final class ImportLinkColumns
     /** The column that names the person of a membership record's link. */
     private const string PERSON_REFERENCE = 'person_reference';
 
-    /** @var array<string, true> The columns seen, by name. */
+    /** The check that holds a link's end to the ends it may have. */
+    private const string END_CHECK = 'import_links_end_known';
+
+    /** @var array<string, true> The columns and ends seen, by name. */
     private array $seen = [];
 
     /**
@@ -48,6 +55,25 @@ final class ImportLinkColumns
     public function keepsPerson(): bool
     {
         return $this->has(self::PERSON_REFERENCE);
+    }
+
+    /**
+     * Whether a link can end because its membership was ended for a move to another plan.
+     */
+    public function endsForMove(): bool
+    {
+        $end = 'end:'.ImportLinkEnd::MovedPlan->value;
+        if (isset($this->seen[$end])) {
+            return true;
+        }
+        $row = $this->database->selectOne("select exists (select 1 from pg_constraint where conrelid = 'import_links'::regclass and conname = ? and position(? in pg_get_constraintdef(oid)) > 0) as present", [self::END_CHECK, "'".ImportLinkEnd::MovedPlan->value."'"]);
+        if ($this->ends() && is_object($row) && ($row->present ?? false) === true) {
+            $this->seen[$end] = true;
+
+            return true;
+        }
+
+        return false;
     }
 
     /**

@@ -186,6 +186,28 @@ final class ReadHealthTest extends SystemTestCase
         $this->assertSame('failing', $pastItsOwn, 'Past its own limit no worker holds it, and the run behind it waits for none.');
     }
 
+    public function test_a_killed_import_workers_claim_on_its_own_queue_is_judged_by_that_connections_hand_on_time(): void
+    {
+        AuditTestTables::ensure();
+        // The other classes' runs left waiting on the import queue are not due before a day from now.
+        $this->beforeEverything();
+        $limit = 1800;
+        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch(new RunImport('h4Tq9ZsLw2RxK7nVb5McJr', $limit)));
+        $this->assertNotNull($this->app->make(QueueFactory::class)->connection(RunImport::CONNECTION)->pop(RunImport::CONNECTION), 'A worker takes the run and is killed holding it.');
+        $handOn = (int) config('queue.connections.'.RunImport::CONNECTION.'.retry_after');
+
+        $this->travel($limit + 30 + 60)->seconds();
+        $this->tick();
+        $pastItsLimit = $this->callOperation('GET', '/api/v1/health')->json('status');
+        $this->travel($handOn - ($limit + 30 + 60) + SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 60)->seconds();
+        $this->tick();
+        $pastTheHandOn = $this->callOperation('GET', '/api/v1/health')->json('status');
+
+        $this->assertSame('ok', $pastItsLimit, 'Past its limit no worker holds it, and no worker could take it again before the import connection hands it on: the stuck job watch\'s matter.');
+        $this->assertSame('failing', $pastTheHandOn, 'Handed on and waited for past the wait, with no worker taking it.');
+        $this->assertGreaterThan($limit + 30 + 60, $handOn);
+    }
+
     public function test_the_workers_leave_the_time_limit_of_a_job_as_queue_work_has_it(): void
     {
         $commands = [

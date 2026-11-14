@@ -8,8 +8,9 @@ namespace App\Support\Settings;
  * What one walk of the re-encryptable stores found under old keys (docs/design.md SEC-64), held as counts
  * and never as the values: how many each store keeps under each set of keys, split into the values a
  * store can encrypt again and those it can only count, and the first few of each by name, for a table an
- * operator can read; and how many name a master key the walking process does not hold, by its version,
- * which nothing in that process can read. So a walk over any number of values holds a few rows.
+ * operator can read; how many name a master key the walking process does not hold, by its version,
+ * which nothing in that process can read; and the values not in the encrypted form at all, by their store
+ * and id, the first few named. So a walk over any number of values holds a few rows.
  */
 final class ReencryptionSurvey
 {
@@ -27,6 +28,12 @@ final class ReencryptionSurvey
 
     /** @var array<int, int> How many values name a master key the process does not hold, by its version. */
     private array $notHeld = [];
+
+    /** @var list<list<string>> The first values not in the encrypted form, as store, value and why. */
+    private array $damaged = [];
+
+    /** How many values are not in the encrypted form. */
+    private int $damagedCount = 0;
 
     /**
      * @param  int  $listed  How many values of each kind are named one by one; past it they are counted only.
@@ -65,6 +72,40 @@ final class ReencryptionSurvey
     public function addNotHeld(int $masterVersion): void
     {
         $this->notHeld[$masterVersion] = ($this->notHeld[$masterVersion] ?? 0) + 1;
+    }
+
+    /**
+     * Note one value that is not in the encrypted form, so no key can read it. It is counted by
+     * {@see add()} as well.
+     *
+     * @param  string  $store  The store's name.
+     * @param  string  $id  The value, as the store names it.
+     * @param  string  $why  What is wrong with it.
+     */
+    public function addDamaged(string $store, string $id, string $why): void
+    {
+        $this->damagedCount++;
+        if (count($this->damaged) < $this->listed) {
+            $this->damaged[] = [$store, $id, $why];
+        }
+    }
+
+    /**
+     * How many values are not in the encrypted form.
+     */
+    public function damagedCount(): int
+    {
+        return $this->damagedCount;
+    }
+
+    /**
+     * The first values not in the encrypted form, as store, value and why.
+     *
+     * @return list<list<string>>
+     */
+    public function damaged(): array
+    {
+        return $this->damaged;
     }
 
     /**

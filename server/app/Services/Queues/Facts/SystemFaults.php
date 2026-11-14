@@ -36,9 +36,9 @@ use Psr\Clock\ClockInterface;
  *   when it is replayed, and when its subscription is removed;
  * - a backup gone stale, while {@see BackupStatus} says it is, as the newest line its watch logged about
  *   that staleness, which the watch logs again when the stored log holds none;
- * - a plugin in a state it is handed in that does not fit, so is handed to nothing, while the registry
- *   says so, as the newest line reported about it ({@see UnfitPluginReports}), one item a plugin
- *   however often it is looked for.
+ * - a plugin in a state it is handed in that does not fit, or whose folder is not found, so is handed to
+ *   nothing, while the registry says so, as the newest line reported about it ({@see UnfitPluginReports}),
+ *   one item a plugin however often it is looked for.
  *
  * A plugin's fault and a line of the stored log at error have no fact that changes afterwards, so each
  * leaves by age, after the hours a setting gives (R40). A plugin's fault names its plugin, and the
@@ -300,6 +300,13 @@ final readonly class SystemFaults implements QueueReader
                 // The fact makes its own item: reported now, its line is the item from the next read on.
                 $this->unfitReports->report($plugin);
             }
+            if ($line !== null && ($only === null || ($line->public_id ?? null) === $only)) {
+                $lines[] = $line;
+            }
+        }
+        // A plugin whose folder is gone is reported as the registry finds it, and its line is its item.
+        foreach ($this->plugins->missing() as $missing) {
+            $line = $this->unfitReports->newest($missing->name);
             if ($line !== null && ($only === null || ($line->public_id ?? null) === $only)) {
                 $lines[] = $line;
             }

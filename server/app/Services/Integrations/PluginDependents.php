@@ -10,6 +10,7 @@ use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
+use App\Support\Settings\SettingChecks;
 
 /**
  * What still depends on a plugin (docs/design.md INT-15, INT-13, R213): a plugin is wound down or
@@ -47,12 +48,14 @@ final class PluginDependents
      * Both are found when a check runs, not when the parts boot and add their checks, so a check reads
      * the settings and the plugins the process has then.
      *
-     * @param  \Closure(): SettingsReader  $settings  What each declared setting names.
+     * @param  \Closure(): SettingsReader  $settings  What each declared setting names, as stored now.
      * @param  \Closure(): PluginRegistry  $registry  The other plugins in use, for a setting left empty.
+     * @param  \Closure(): SettingChecks  $checks  Where a choosing setting's writers are given the lock of the plugins' states.
      */
     public function __construct(
         private readonly \Closure $settings,
         private readonly \Closure $registry,
+        private readonly \Closure $checks,
     ) {}
 
     /**
@@ -92,7 +95,7 @@ final class PluginDependents
     public function namedBySetting(string $setting, \Closure $serves, string $work): void
     {
         $this->chosen[] = function (InstalledPlugin $plugin) use ($setting, $serves, $work): ?string {
-            $named = ($this->settings)()->text($setting);
+            $named = ($this->settings)()->storedText($setting);
             if ($named === $plugin->id->value) {
                 return "The setting {$setting} names it as the plugin {$work}; name another there first.";
             }
@@ -112,7 +115,10 @@ final class PluginDependents
     /**
      * Declare a text setting that sends work to the plugin it names, with the check its part makes of
      * a value as it is saved (INT-13, INT-15): a value that names a plugin that takes on no new work is
-     * refused there, and a value already stored that does is listed by {@see strandedSettings()}.
+     * refused there, and a value already stored that does is listed by {@see strandedSettings()}. A save
+     * of it takes the lock every change of a plugin's state holds before its check, and each check of
+     * what depends on a plugin reads the setting as stored, not as the process first read it, so naming
+     * a plugin and winding it down at one moment cannot both pass.
      *
      * @param  string  $setting  The setting's name.
      * @param  \Closure(string): ?string  $problem  What is wrong with a value, in words for an admin; null
@@ -121,6 +127,7 @@ final class PluginDependents
     public function choosingSetting(string $setting, \Closure $problem): void
     {
         $this->choosing[$setting] = $problem;
+        ($this->checks)()->lockFirst($setting, PluginAdministration::STATE_LOCK);
     }
 
     /**

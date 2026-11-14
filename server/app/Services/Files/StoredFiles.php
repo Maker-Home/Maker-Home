@@ -34,6 +34,7 @@ use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
+use App\Support\Settings\StoredSecret;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionInterface;
@@ -447,22 +448,19 @@ final readonly class StoredFiles implements PersonReferenceHolder
     }
 
     /**
-     * The files whose own keys are kept under keys other than the current ones (SEC-64), oldest first.
+     * The files whose own keys are kept under keys other than the current ones (SEC-64), oldest first,
+     * read a chunk of rows at a time with their id and key alone, so no number of files is held at once.
      *
-     * @return list<StoredFile>
-     *
-     * @throws \RuntimeException When a stored key is not in the encrypted form.
+     * @return \Generator<int, StoredSecret> Each by the file's public id.
      */
-    public function keysUnderOldKeys(): array
+    public function keysUnderOldKeys(): \Generator
     {
-        $found = [];
-        foreach (StoredFile::query()->whereNotNull('encrypted_key')->orderBy('id')->lazyById() as $file) {
-            if ($this->keyring->needsReencryption(self::keyPurpose(), (string) $file->encrypted_key)) {
-                $found[] = $file;
+        foreach (StoredFile::query()->whereNotNull('encrypted_key')->select(['id', 'public_id', 'encrypted_key'])->lazyById() as $file) {
+            $key = (string) $file->encrypted_key;
+            if ($this->keyring->needsReencryption(self::keyPurpose(), $key)) {
+                yield new StoredSecret($file->public_id, StoredSecret::keysOf($key));
             }
         }
-
-        return $found;
     }
 
     /**

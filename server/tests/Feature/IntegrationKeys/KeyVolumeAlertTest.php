@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IntegrationKeys;
 
+use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Queues\QueueRecordKind;
@@ -306,6 +307,7 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
             $this->app->make(SettingsReader::class),
             $this->app->make(LoggerInterface::class),
             $this->app->make(ConnectionInterface::class),
+            $this->app->make(NamedLock::class),
         );
 
         try {

@@ -79,8 +79,8 @@ use Psr\Clock\ClockInterface;
  * restart (`queue:restart`; each exits after its job and its restart rule starts it again). PHP-FPM
  * reads the new files on its next request, and the scheduler starts each minute's run as a new process.
  *
- * On a developer's machine packages are installed where each app's PHP runs, and both worker containers
- * are restarted. The migrations run through `mh db upgrade`, which adds the deferred steps.
+ * On a developer's machine packages are installed where each app's PHP runs, and the worker containers
+ * are brought up, which makes one that is missing, and restarted. The migrations run through `mh db upgrade`, which adds the deferred steps.
  *
  *     mh update --for=<person id>        In production
  *     mh update                          On a developer's machine
@@ -107,6 +107,9 @@ final readonly class UpdateCommand
 
     /** The services every step of a production host's update runs in, made again on a new image. */
     private const array STEP_SERVICES = [Workplace::SERVICE, Workplace::FRONTEND_SERVICE];
+
+    /** The worker services a developer's machine brings up and restarts on the new code. */
+    private const array DEVELOPMENT_WORKERS = ['mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker'];
 
     /** The worker service whose number of containers is kept through an update. */
     private const string WORKER_SERVICE = 'mh-worker';
@@ -208,7 +211,8 @@ final readonly class UpdateCommand
     }
 
     /**
-     * The update on a developer's machine: pull, install every package, migrate, restart both workers.
+     * The update on a developer's machine: pull, install every package, migrate, bring every worker up and
+     * restart it.
      */
     private function updateDevelopment(): int
     {
@@ -230,9 +234,17 @@ final readonly class UpdateCommand
 
             return ExitCode::Error->value;
         }
+        // Brought up first: a restart restarts only the containers that exist, so a worker service added
+        // since the machine last ran `up -d` would otherwise never start, and its queue would wait.
         $this->terminal->line('Restarting the workers.');
-        if ($this->processes->run($this->workplace->compose(['restart', 'mh-worker', 'mh-webhook-worker', 'mh-payment-worker', 'mh-import-worker']), $this->workplace->root) !== 0) {
-            $this->terminal->error('The workers did not restart; run docker compose restart mh-worker mh-webhook-worker mh-payment-worker mh-import-worker.');
+        $workers = implode(' ', self::DEVELOPMENT_WORKERS);
+        if ($this->processes->run($this->workplace->compose(['up', '-d', ...self::DEVELOPMENT_WORKERS]), $this->workplace->root) !== 0) {
+            $this->terminal->error("The workers did not come up; run docker compose up -d {$workers}.");
+
+            return ExitCode::Error->value;
+        }
+        if ($this->processes->run($this->workplace->compose(['restart', ...self::DEVELOPMENT_WORKERS]), $this->workplace->root) !== 0) {
+            $this->terminal->error("The workers did not restart; run docker compose restart {$workers}.");
 
             return ExitCode::Error->value;
         }

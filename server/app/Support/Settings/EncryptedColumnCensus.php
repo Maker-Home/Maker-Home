@@ -7,7 +7,6 @@ namespace App\Support\Settings;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
-use App\Support\Secrets\UnreadableSecret;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
@@ -54,8 +53,6 @@ final readonly class EncryptedColumnCensus implements ReencryptableStore
      * at a time.
      *
      * @return \Generator<int, StoredSecret>
-     *
-     * @throws UnreadableSecret When a value is not in the encrypted form.
      */
     #[\Override]
     public function underOldKeys(): \Generator

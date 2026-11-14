@@ -10,12 +10,13 @@ use Tests\Unit\Api\RouteWalkTest;
  * What each operation of the tag `people` declares, written by hand: the table the route walk holds
  * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
  * and a declaration changed on a route is changed here too, on purpose. A row holds `namesPerson`
- * always, and says its answer status, `firstParty`, `ownTransactions`, `rateLimitTarget` and
- * `idempotencyKeyRequired` only where they hold: one it leaves out reads as the walk's default.
+ * always, and says the classes of its path's person it asks (`pathPersonClasses`), its answer status,
+ * `firstParty`, `ownTransactions`, `rateLimitTarget` and `idempotencyKeyRequired` only where they hold:
+ * one it leaves out reads as the walk's default.
  */
 final class People
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'addGuardian' => [
             'permission' => 'members.guardian.manage',
@@ -23,7 +24,8 @@ final class People
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
-            'namesPerson' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['guardianNotAdult', 'notUnder18', 'sameRecord'],
         ],
@@ -34,6 +36,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['inChargeElsewhere', 'ownRecord'],
         ],
@@ -44,6 +47,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['inChargeElsewhere'],
         ],
@@ -75,6 +79,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -85,6 +90,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['billingDayConflict', 'dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'signInOnRecord', 'unknownReference'],
         ],
@@ -95,6 +101,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['billingDayConflict', 'dateOfBirthConflict', 'householdConflict', 'ownRecord', 'roleHolder', 'sameRecord', 'unknownReference'],
         ],
@@ -115,6 +122,7 @@ final class People
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -124,7 +132,8 @@ final class People
             'freshProof' => 'each',
             'scopes' => ['everything'],
             'ownRecords' => false,
-            'namesPerson' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -134,7 +143,8 @@ final class People
             'freshProof' => 'none',
             'scopes' => ['everything'],
             'ownRecords' => false,
-            'namesPerson' => false,
+            'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => [],
         ],
@@ -145,6 +155,7 @@ final class People
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['alreadySuspended'],
         ],
@@ -155,6 +166,7 @@ final class People
             'scopes' => ['everything', 'personalToken'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['name'],
             'idempotencyKey' => false,
             'refusals' => ['inChargeElsewhere'],
         ],

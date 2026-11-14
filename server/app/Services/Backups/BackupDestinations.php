@@ -8,6 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\BackupDestinationAbility;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PluginWork;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Backups\BackupSettings;
 use App\Support\Backups\ChosenDestination;
@@ -32,8 +33,11 @@ final readonly class BackupDestinations
     ) {}
 
     /**
-     * Whether backups go to a plugin: the setting names it, or names none and it is the one destination
-     * handed out. While they do, it is not switched off (INT-15).
+     * Whether backups go to a plugin: the setting names it, or names none and it is in a state that takes
+     * on new work while no other destination is handed out. While they do, it is neither wound down nor
+     * switched off (INT-15). The plugin's state is asked, not whether it is handed out now: one whose
+     * update waits is handed nothing until a change of state accepts the folder, and winding it down is
+     * such a change. The setting is read as stored, under the lock of the plugins' states.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */
@@ -42,13 +46,20 @@ final readonly class BackupDestinations
         if ($plugin->manifest->capability !== Capability::BackupDestinationInterface) {
             return false;
         }
-        $named = trim($this->settings->text(BackupSettings::DESTINATION));
+        $named = trim($this->settings->storedText(BackupSettings::DESTINATION));
         if ($named !== '') {
             return $named === $plugin->name();
         }
-        $handed = $this->registry->ofCapability(Capability::BackupDestinationInterface);
+        if (! PluginWork::New->allowedIn($plugin->state)) {
+            return false;
+        }
+        foreach ($this->registry->ofCapability(Capability::BackupDestinationInterface) as $other) {
+            if ($other->name() !== $plugin->name()) {
+                return false;
+            }
+        }
 
-        return count($handed) === 1 && $handed[0]->name() === $plugin->name();
+        return true;
     }
 
     /**

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Files;
 
 use App\Contracts\Settings\ReencryptableStore;
-use App\Models\Files\StoredFile;
 use App\Support\Settings\StoredSecret;
 
 /**
@@ -31,19 +30,14 @@ final readonly class StoredFileKeys implements ReencryptableStore
     }
 
     /**
-     * The keys under old keys.
+     * The keys under old keys, a chunk of rows at a time.
      *
-     * @return list<StoredSecret>
-     *
-     * @throws \RuntimeException When a stored key is not in the encrypted form.
+     * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function underOldKeys(): \Generator
     {
-        return array_map(
-            static fn (StoredFile $file): StoredSecret => new StoredSecret($file->public_id, StoredSecret::keysOf((string) $file->encrypted_key)),
-            $this->files->keysUnderOldKeys(),
-        );
+        yield from $this->files->keysUnderOldKeys();
     }
 
     /**

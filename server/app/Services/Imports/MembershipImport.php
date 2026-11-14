@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
 use App\Contracts\SettingsReader;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkKind;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Integrations\ImportKind;
@@ -61,11 +62,12 @@ use Illuminate\Database\Eloquent\Builder;
  * A source keys a person's membership by its own id for it, or by the person and the plan together, so a
  * person who moves to another plan at the source brings a new record (R208). Once the run has placed it,
  * the membership the person's old record was linked to, which no record read in the run leads to, ends,
- * as {@see endMoved()} says, whether the new record is their own or a household's they joined. It is
- * listed as a difference. A person whose record is simply gone from the source ends nothing (rule 8 of
- * the gap rulings). A record linked to a membership whose person's record leads to nobody here writes
- * nothing and is listed; one linked to one person's membership that another person holds, as after its
- * person's link was undone and made again to the right person, is placed afresh for its person (R253).
+ * as {@see endMoved()} says, whether the new record is their own or a household's they joined, and the
+ * links that led to it end with it. It is listed as a difference, once. A person whose record is simply
+ * gone from the source ends nothing (rule 8 of the gap rulings). A record linked to a membership whose
+ * person's record leads to nobody here writes nothing and is listed; one linked to one person's
+ * membership that another person holds, as after its person's link was undone and made again to the
+ * right person, is placed afresh for its person (R253).
  */
 final readonly class MembershipImport
 {
@@ -475,8 +477,12 @@ final readonly class MembershipImport
      * below the span's own first day: on the day before the earliest first day of their records placed
      * now where that day comes after the old membership began, as with a source that gives each level its
      * own first day; else on the day before the run, since a source that keeps one member-since day across
-     * a change of level says nothing of when the level changed. The difference names the day its spans
-     * now end on. One this system bills is left and listed.
+     * a change of level says nothing of when the level changed. Every live link that led to it ends, as
+     * moved to another plan, in the transaction that corrects its spans, so later runs neither count it
+     * as no longer given nor list it again; while the migration that allows that end is pending the links
+     * stay live. The difference says only that it was ended, since the day a membership is paid through
+     * is a field of its holder's account that a line's readers may not see (SEC-10, API-5). One this
+     * system bills is left and listed.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  array<int, list<array{membershipId: int, startsOn: ?string, personReference: string}>>  $written  What each person's records write now, by the person's row key.
@@ -522,10 +528,16 @@ final readonly class MembershipImport
                 $began = $periods->min('starts_on');
                 $endsOn = is_string($began) && $newStart > $began ? MembershipFacts::addDays($newStart, -1) : $yesterday;
                 try {
-                    $ended = $this->database->transaction(function () use ($periods, $endsOn): bool {
+                    $ended = $this->database->transaction(function () use ($periods, $endsOn, $links): bool {
                         $any = false;
                         foreach ($periods as $period) {
                             $any = $this->shorten($period, $this->memberships->paidThrough($period), $endsOn) || $any;
+                        }
+                        if ($this->links->canEndForMove()) {
+                            foreach ($links as $link) {
+                                $this->links->end($link, ImportLinkEnd::MovedPlan);
+                            }
+                            $any = true;
                         }
 
                         return $any;
@@ -537,8 +549,7 @@ final readonly class MembershipImport
                 }
                 $tally->ended($old->id);
                 if ($ended) {
-                    $reads = self::latestOf(array_values(array_map(fn (MembershipPeriod $period): ?string => $this->memberships->paidThrough($period), $periods->all())));
-                    $tally->difference(ImportKind::Memberships->value, $reference, 'Its holder moved to another plan at the source, so its spans now end on '.($reads ?? $endsOn).'.', $personId);
+                    $tally->difference(ImportKind::Memberships->value, $reference, 'Its holder moved to another plan at the source, so it was ended.', $personId);
                 }
             }
         }

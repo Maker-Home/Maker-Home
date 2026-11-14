@@ -18,6 +18,9 @@ final class SettingChecks
     /** @var array<string, Closure(string|int|bool|array<array-key, mixed>): ?string> */
     private array $checks = [];
 
+    /** @var array<string, string> The lock a writer of a setting takes before its check, by the setting's name. */
+    private array $firstLocks = [];
+
     /**
      * Add the check of one setting.
      *
@@ -33,6 +36,35 @@ final class SettingChecks
             throw new \LogicException("The setting {$name} is given two checks.");
         }
         $this->checks[$name] = $check;
+    }
+
+    /**
+     * Have every writer of a setting take a named lock before its value is checked, for a check that reads
+     * what another writer changes under the same lock: a setting that names a plugin is checked against
+     * the plugin's state, which every change of state holds its own lock to change, so the two never
+     * pass at one moment on what each read before the other committed.
+     *
+     * @param  string  $name  The setting's name.
+     * @param  string  $lock  The lock, held until the writer's transaction ends.
+     *
+     * @throws \LogicException When the setting is given a lock already.
+     */
+    public function lockFirst(string $name, string $lock): void
+    {
+        if (isset($this->firstLocks[$name])) {
+            throw new \LogicException("The setting {$name} is given two locks.");
+        }
+        $this->firstLocks[$name] = $lock;
+    }
+
+    /**
+     * The lock a writer of a setting takes before its check; null when it takes none.
+     *
+     * @param  string  $name  The setting's name.
+     */
+    public function firstLockOf(string $name): ?string
+    {
+        return $this->firstLocks[$name] ?? null;
     }
 
     /**

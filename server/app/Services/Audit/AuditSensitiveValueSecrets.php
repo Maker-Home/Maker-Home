@@ -8,6 +8,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\UnreadableSecret;
+use App\Support\Settings\KeptValueReading;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -62,8 +63,6 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
      * a time, each naming the lock on its record's kept-apart values.
      *
      * @return \Generator<int, StoredSecret>
-     *
-     * @throws UnreadableSecret When a value is not in the encrypted form.
      */
     #[\Override]
     public function underOldKeys(): \Generator
@@ -98,24 +97,55 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
     }
 
     /**
-     * Whether one kept-apart value decrypts with the keys this process holds.
+     * How one kept-apart value reads with the keys this process holds, and what it belongs to. Read
+     * locked, it is read under the lock on its record's kept-apart values, taken as {@see reencrypt()}
+     * takes it, so what it says holds until the caller's transaction ends.
      *
      * @param  string  $valueId  The value's public id.
-     * @return ?bool Null when there is no such value.
+     * @param  bool  $locked  Whether to read it under the lock, inside the caller's transaction.
+     * @return ?KeptValueReading Null when there is no such value.
+     *
+     * @throws \LogicException Read locked outside a transaction.
+     * @throws \RuntimeException When the lock is not taken in the time it is waited for.
      */
-    public function decrypts(string $valueId): ?bool
+    public function read(string $valueId, bool $locked = false): ?KeptValueReading
     {
-        $stored = $this->connections->connection()->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId)->value('encrypted_values');
-        if (! is_string($stored)) {
+        $connection = $this->connections->connection();
+        if ($locked) {
+            if ($connection->transactionLevel() === 0) {
+                throw new \LogicException('A kept-apart value is read under its lock only inside a transaction.');
+            }
+            /** @var ?object{record_kind: string, record_public_id: string} $named */
+            $named = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId)->first(['record_kind', 'record_public_id']);
+            if ($named === null) {
+                return null;
+            }
+            $lock = AuditPath::keptApartValuesLock($named->record_kind, $named->record_public_id);
+            if (! $this->locks->takeForTransaction($lock, 0, $connection) && ! $this->locks->takeForTransaction($lock, AuditPath::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
+                throw new \RuntimeException('The kept-apart values of a record are being removed or encrypted again for longer than the wait.');
+            }
+        }
+        $query = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $valueId);
+        /** @var ?object{record_kind: string, record_public_id: string, field: string, encrypted_values: string} $row */
+        $row = ($locked ? $query->lockForUpdate() : $query)->first(['record_kind', 'record_public_id', 'field', 'encrypted_values']);
+        if ($row === null) {
             return null;
         }
         try {
-            $this->keyring->decrypt(AuditChainWriter::sensitiveValuePurpose(), $stored);
-        } catch (UnreadableSecret) {
-            return false;
+            $this->keyring->decrypt(AuditChainWriter::sensitiveValuePurpose(), $row->encrypted_values);
+            $notRead = null;
+        } catch (UnreadableSecret $unreadable) {
+            $notRead = $unreadable->getMessage();
         }
+        $encrypted = $this->keyring->isEncrypted($row->encrypted_values);
 
-        return true;
+        return new KeptValueReading(
+            $notRead,
+            $encrypted ? $this->keyring->masterVersionOf($row->encrypted_values) : null,
+            $encrypted && $this->keyring->holdsMasterKeyOf($row->encrypted_values),
+            $row->record_kind.' '.$row->record_public_id,
+            $row->field,
+        );
     }
 
     /**

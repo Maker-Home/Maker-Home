@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Api;
 
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\IdempotencyClaim;
@@ -22,7 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  * A row is working state, not a record: it is written here, through the working store, and nowhere else. An answer's body can carry
  * a secret shown once, so it is kept encrypted under its own derived key. A key is answered from its row
  * for `idempotencyKeyHours`; after that the key is free, its next use writes its row again, and the
- * daily purge removes the row ({@see purge()}).
+ * daily purge removes the row ({@see purge()}). A row also names the people whose records the answer held,
+ * with the visibility classes of each that it showed, so a repeat is answered from it only while the
+ * caller may still see as much (R129); a row kept before that was recorded names nobody.
  */
 final readonly class IdempotencyKeyStore
 {
@@ -61,7 +64,7 @@ final readonly class IdempotencyKeyStore
             ->where('operation_id', $claim->operationId)
             ->where('key', $claim->key)
             ->where('created_at', '>', $this->oldestKept()->format('Y-m-d H:i:s.uP'))
-            ->first(['request_fingerprint', 'status', 'content_type', 'body']);
+            ->first(['request_fingerprint', 'status', 'content_type', 'body', 'answered_people']);
         if ($row === null) {
             return null;
         }
@@ -71,7 +74,25 @@ final readonly class IdempotencyKeyStore
             (int) $row->status,
             $row->content_type === null ? null : (string) $row->content_type,
             $this->keyring->decrypt(self::purpose(), (string) $row->body),
+            self::people($row->answered_people === null ? null : (string) $row->answered_people),
         );
+    }
+
+    /**
+     * The people a kept answer held, as its row writes them.
+     *
+     * @param  ?string  $written  The column's text, a JSON object of lists of class values, or null for a row kept before it was recorded.
+     * @return array<string, list<string>>
+     */
+    private static function people(?string $written): array
+    {
+        $decoded = $written === null ? [] : json_decode($written, true, 4, JSON_THROW_ON_ERROR);
+        $people = [];
+        foreach (is_array($decoded) ? $decoded : [] as $personId => $classes) {
+            $people[(string) $personId] = array_values(array_filter(is_array($classes) ? $classes : [], 'is_string'));
+        }
+
+        return $people;
     }
 
     /**
@@ -80,8 +101,10 @@ final readonly class IdempotencyKeyStore
      *
      * @param  IdempotencyClaim  $claim  The caller, operation, key and request.
      * @param  Response  $response  The answer.
+     * @param  array<string, list<VisibilityClass>>  $people  The people whose records it held, by their public
+     *                                                        id, with the classes of their fields it showed.
      */
-    public function keep(IdempotencyClaim $claim, Response $response): void
+    public function keep(IdempotencyClaim $claim, Response $response, array $people = []): void
     {
         $contentType = $response->headers->get('Content-Type');
         $row = [
@@ -92,12 +115,13 @@ final readonly class IdempotencyKeyStore
             'status' => $response->getStatusCode(),
             'content_type' => $contentType,
             'body' => $this->keyring->encrypt(self::purpose(), (string) $response->getContent()),
+            'answered_people' => json_encode((object) array_map(static fn (array $classes): array => array_map(static fn (VisibilityClass $class): string => $class->value, $classes), $people), JSON_THROW_ON_ERROR),
             'created_at' => $this->clock->now()->format('Y-m-d H:i:s.uP'),
         ];
         $this->working->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->upsert(
             [$row],
             ['caller', 'operation_id', 'key'],
-            ['request_fingerprint', 'status', 'content_type', 'body', 'created_at'],
+            ['request_fingerprint', 'status', 'content_type', 'body', 'answered_people', 'created_at'],
         ));
     }
 

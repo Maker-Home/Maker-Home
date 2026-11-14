@@ -117,5 +117,6 @@ final class RefusalCodes
         'idempotencyKeyNeeded' => 400,
         // The incoming webhooks part.
         'callNotKept' => 409,
+        'pluginSwitchedOff' => 409,
     ];
 }

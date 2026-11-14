@@ -28,6 +28,7 @@ use App\Support\Api\Caller;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\System\SystemSettings;
@@ -44,6 +45,9 @@ use Tests\Support\FakeActorContext;
  */
 final class ImportHouseholdMembershipsTest extends ImportsTestCase
 {
+    /** The line of a membership ended because its holder moved to another plan at the source, which names no day of it. */
+    private const string MOVED = 'Its holder moved to another plan at the source, so it was ended.';
+
     private Households $households;
 
     private StandingService $standings;
@@ -261,8 +265,10 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame([$this->day(-6)], $this->endsOf($old), 'The old one ends the day before the new one begins.');
         $this->assertSame(Standing::Good, $this->standingOn($source, 'p1', $this->day(10)));
         $this->assertSame($new->id, $this->standings->personOn($this->person($source, 'p1'), $this->day(10))->membership?->id);
-        $this->assertContains([ImportKind::Memberships->value, 'p1:one', "Its holder moved to another plan at the source, so its spans now end on {$this->day(-6)}.", $this->person($source, 'p1')->id], $this->differencesOf($run));
+        $this->assertContains([ImportKind::Memberships->value, 'p1:one', self::MOVED, $this->person($source, 'p1')->id], $this->differencesOf($run));
         $this->assertNotContains('p1:one', array_map(static fn (array $line): string => $line[2] === 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.' ? $line[1] : '', $this->differencesOf($run)), 'It is listed once, as ended.');
+        $this->assertSame(ImportLinkEnd::MovedPlan, $this->link($source, ImportLinkKind::Membership, 'p1:one')->end_kind, 'Its record\'s link ends with it.');
+        $this->assertASecondRunCountsListsAndWritesNothingOf($source, 'p1:one');
     }
 
     public function test_a_change_of_level_that_keeps_the_first_day_ends_the_old_membership_yesterday_and_says_so(): void
@@ -281,7 +287,8 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([$this->day(-1)], $this->endsOf($old), 'A member-since day kept across the change says nothing of when it was made: the old one ends the day before the run.');
-        $this->assertContains([ImportKind::Memberships->value, 'p1:one', "Its holder moved to another plan at the source, so its spans now end on {$this->day(-1)}.", $this->person($source, 'p1')->id], $this->differencesOf($run));
+        $this->assertContains([ImportKind::Memberships->value, 'p1:one', self::MOVED, $this->person($source, 'p1')->id], $this->differencesOf($run));
+        $this->assertASecondRunCountsListsAndWritesNothingOf($source, 'p1:one');
     }
 
     public function test_a_member_who_joins_another_persons_group_has_their_own_old_membership_ended(): void
@@ -363,6 +370,27 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame(0, DB::table('audit_entries')->where('id', '>', $last)->count(), 'Nothing but the run itself is written.');
         $this->assertSame([$real->madeCount, $real->changedCount, $real->unplacedCount], [$dry->madeCount, $dry->changedCount, $dry->unplacedCount], 'The dry run said what the real run did.');
         $this->assertGreaterThan(0, $real->madeCount);
+    }
+
+    /**
+     * Run again what the source holds, and hold the old record of a change of level to having been ended
+     * for good: the run counts it as no longer given nowhere, lists nothing of it, and writes nothing.
+     *
+     * @param  InstalledPlugin  $source  The source.
+     * @param  string  $reference  The source's id for the old record.
+     */
+    private function assertASecondRunCountsListsAndWritesNothingOf(InstalledPlugin $source, string $reference): void
+    {
+        $counts = $this->counts();
+        $last = (int) DB::table('audit_entries')->max('id');
+
+        $again = $this->importFrom($source);
+
+        $this->assertContains(['memberships here that the source no longer gives', 0, 0], $this->comparison($again), 'The old record is not counted as gone.');
+        $this->assertSame([], array_values(array_filter($this->unplacedOf($again), static fn (UnplacedEntry $line): bool => $line->sourceReference === $reference)), 'Nor listed.');
+        $this->assertSame([0, 0, 0], [$again->madeCount, $again->changedCount, $again->refusedCount]);
+        $this->assertSame($counts, $this->counts());
+        $this->assertSame(0, DB::table('audit_entries')->where('id', '>', $last)->count(), 'Nothing but the run itself is written.');
     }
 
     /**

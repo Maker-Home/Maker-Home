@@ -15,6 +15,7 @@ use App\Models\People\Person;
 use App\Services\Memberships\MembershipService;
 use App\Services\Memberships\PlanService;
 use App\Support\Api\Caller;
+use App\Support\Contract\FieldPresence;
 use App\Support\Refusal;
 
 /**
@@ -25,8 +26,9 @@ use App\Support\Refusal;
  * second one (API-4, R64).
  *
  * A person or a plan that does not exist, or a person merged into another, is `unknownReference`. So is
- * a person whose name or account the caller may not see, exactly as one that does not exist, before
- * anything is written (R129, SEC-10): the answer would hold that person whole. The operation is for a
+ * a person of whom the caller may not see what a membership needs, exactly as one that does not exist,
+ * before anything is written (R129, SEC-10): the answer would hold that person whole, and what it needs
+ * of them is what the step for records asks of a membership ({@see FieldPresence::classesToGive()}). The operation is for a
  * person only, so the caller always names the admin who assigns. On a family plan the person's household
  * must fit: it is covered only by a plan that covers at least as many people as it holds, and is refused
  * with `stillDependedOn` otherwise. An end before today is refused.
@@ -87,7 +89,8 @@ final readonly class AssignMembership
     }
 
     /**
-     * Whether the caller may be given a membership of the person: they see the person's name and account.
+     * Whether the caller may be given a membership of the person: they see every class of the person that
+     * a membership's answer needs, as the step for records asks it of `readMembership` and `endMembership`.
      *
      * @param  Person  $holder  The person given it.
      * @param  Caller  $caller  Who is calling.
@@ -96,6 +99,8 @@ final readonly class AssignMembership
     {
         $seen = $this->permissions->visibleClasses($caller, $holder->publicId());
 
-        return in_array(VisibilityClass::Name, $seen, true) && in_array(VisibilityClass::Account, $seen, true);
+        $values = static fn (array $classes): array => array_map(static fn (VisibilityClass $class): string => $class->value, $classes);
+
+        return array_diff($values(FieldPresence::classesToGive(Membership::class)), $values($seen)) === [];
     }
 }

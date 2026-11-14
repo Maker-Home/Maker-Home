@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Contracts\ActorContext;
 use App\Contracts\FreshProofVerifier;
 use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\ActorKind;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\TokenScope;
@@ -14,6 +15,7 @@ use App\Enums\CredentialKind;
 use App\Enums\LogContextKey;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Support\Api\AddressFacts;
+use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Api\OperationDeclarations;
@@ -37,7 +39,9 @@ use Symfony\Component\HttpFoundation\Response;
  * claim, finds it taken once the first commits, and is answered `freshProofNeeded` before its code runs.
  * The operation and its answer then run inside the transaction. A successful answer commits, keeping the
  * first answer to an idempotency key in the same transaction; any other answer, a refusal or a failure,
- * rolls everything back, the claim on a proof included, so a refused call changes nothing.
+ * rolls everything back, the claim on a proof included, so a refused call changes nothing. Where the
+ * answer writer withheld the whole answer of an operation that is not public, the refusal is counted
+ * against the caller once the transaction has ended ({@see AnswerWithheld}, SEC-28).
  *
  * A successful answer to a key alone, from an operation whose permission reads personal data, that held
  * people's records is an export, written on the audit path in the same transaction before it commits:
@@ -67,6 +71,7 @@ final readonly class WrapInTransaction
      * @param  IdempotencyKeyStore  $idempotency  Keeps the first answer to a key.
      * @param  Context  $context  Laravel's Context, which holds the request id.
      * @param  IntegrationKeyVerifier  $keys  Records a key's export.
+     * @param  RefusedPermissions  $refusals  Counts a withheld answer as a refusal.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -76,6 +81,7 @@ final readonly class WrapInTransaction
         private IdempotencyKeyStore $idempotency,
         private Context $context,
         private IntegrationKeyVerifier $keys,
+        private RefusedPermissions $refusals,
     ) {}
 
     /**
@@ -91,7 +97,10 @@ final readonly class WrapInTransaction
         $actor = $this->actorFor($request);
         $route = $request->route();
         if ($route instanceof Route && KeepsOwnTransactions::isDeclaredOn($route)) {
-            return $this->actors->actingAs($actor, static fn (): Response => $next($request));
+            $response = $this->actors->actingAs($actor, static fn (): Response => $next($request));
+            $this->countWithheld($request);
+
+            return $response;
         }
         $this->database->beginTransaction();
         try {
@@ -115,16 +124,33 @@ final readonly class WrapInTransaction
         }
         if (! $response->isSuccessful()) {
             $this->database->rollBack();
+            $this->countWithheld($request);
 
             return $response;
         }
         $claim = IdempotencyClaim::on($request);
         if ($claim !== null) {
-            $this->idempotency->keep($claim, $response);
+            $this->idempotency->keep($claim, $response, PeopleAnswered::classesOf($request));
         }
         $this->database->commit();
 
         return $response;
+    }
+
+    /**
+     * Count a refusal against the caller where the answer writer withheld the whole answer of an operation
+     * that is not public, as the step for records counts one for a record the caller may not reach.
+     *
+     * @param  Request  $request  The request, answered, with no transaction of the layer's open.
+     */
+    private function countWithheld(Request $request): void
+    {
+        $route = $request->route();
+        $caller = Caller::of($request);
+        if (! AnswerWithheld::of($request) || ! $route instanceof Route || $caller->isNobody() || $this->operations->read($route)->permission === null) {
+            return;
+        }
+        $this->refusals->refusedPermission($caller->logName());
     }
 
     /**

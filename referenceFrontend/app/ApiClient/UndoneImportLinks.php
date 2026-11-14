@@ -17,13 +17,15 @@ final readonly class UndoneImportLinks
      * @param  string  $personId  The person whose links were undone.
      * @param  list<string>|null  $sourceReferences  The source's own ids for the person's records whose links were undone. Each waits to be linked again by hand.
      * @param  list<string>|null  $membershipIds  The memberships those records placed that no record of the source leads to now. The source no longer writes them, and nothing of them changed: each still reads as its spans say until an admin settles it.
-     * @param  string|null  $householdId  The household the source brought that the person still has a place in, which the undoing leaves as it is. Null for none.
+     * @param  string|null  $householdId  The household the source brought that the person still pays for, and so still has a place in: they stay until a run gives it another payer, and that run takes them out. Null for none.
+     * @param  string|null  $leftHouseholdId  The household the source brought that the undoing took the person out of, their place in it closed today, so from tomorrow they stand through its membership no more. Null for none.
      */
     public function __construct(
         public string $personId,
         public ?array $sourceReferences,
         public ?array $membershipIds,
         public ?string $householdId,
+        public ?string $leftHouseholdId,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class UndoneImportLinks
             sourceReferences: ($data['sourceReferences'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['sourceReferences'] ?? null)),
             membershipIds: ($data['membershipIds'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['membershipIds'] ?? null)),
             householdId: ($data['householdId'] ?? null) === null ? null : Decode::asString($data['householdId'] ?? null),
+            leftHouseholdId: ($data['leftHouseholdId'] ?? null) === null ? null : Decode::asString($data['leftHouseholdId'] ?? null),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class UndoneImportLinks
         $fields['sourceReferences'] = $this->sourceReferences;
         $fields['membershipIds'] = $this->membershipIds;
         $fields['householdId'] = $this->householdId;
+        $fields['leftHouseholdId'] = $this->leftHouseholdId;
 
         return $fields;
     }

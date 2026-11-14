@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Imports;
 
 /**
- * Why a link from a source's record ended (docs/design.md MIG-3, R251, R253). An ended link leads
+ * Why a link from a source's record ended (docs/design.md MIG-3, R208, R251, R253). An ended link leads
  * nowhere: its record matches nobody and places nothing through it.
  */
 enum ImportLinkEnd: string
@@ -18,4 +18,7 @@ enum ImportLinkEnd: string
 
     /** An admin settled a record the source no longer gives. */
     case Settled = 'settled';
+
+    /** A membership record's link, ended by the run that ended its membership because its person moved to another plan at the source. */
+    case MovedPlan = 'movedPlan';
 }

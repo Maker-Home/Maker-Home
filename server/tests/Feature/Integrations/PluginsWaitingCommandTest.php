@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
+use App\Contracts\ActorContext;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRecords;
+use Tests\Support\Integrations\TestPluginFolders;
+
 /**
  * `mh plugins waiting` (docs/design.md INT-12, SEC-25): after an update it names each plugin in use
  * whose folder changed, which the registry hands to nothing until an admin gives it its state again, and
@@ -35,6 +40,8 @@ final class PluginsWaitingCommandTest extends IntegrationsTestCase
         file_put_contents($manifest, str_replace('"1.0.0"', '"2.0.0"', (string) file_get_contents($manifest)));
         $this->placePlugin();
         $this->enable($plugin->name());
+
+        TestPluginFolders::switchOffTheGone($this->app->make(PluginFolders::class), $this->app->make(PluginRecords::class), $this->app->make(ActorContext::class));
 
         [$exit, $output] = $this->runCommand('mh:plugins:waiting');
 

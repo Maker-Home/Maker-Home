@@ -34,8 +34,6 @@ final readonly class WebhookSigningSecrets implements ReencryptableStore
      * The secrets under old keys.
      *
      * @return list<StoredSecret>
-     *
-     * @throws \RuntimeException When a stored secret is not in the encrypted form.
      */
     #[\Override]
     public function underOldKeys(): array

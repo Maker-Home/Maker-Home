@@ -25,7 +25,6 @@ use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Queue\Events\Looping;
-use Illuminate\Queue\Events\WorkerStopping;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
@@ -76,15 +75,24 @@ final class SettingsServiceProvider extends ServiceProvider
             ->newLazyProxy(static fn (): AuditSensitiveValueSecrets => $app->make(AuditSensitiveValueSecrets::class)));
         $this->app->when(RemoveUnreadableValueCommand::class)->needs(IdempotentAnswerSecrets::class)->give(static fn (Application $app): IdempotentAnswerSecrets => (new \ReflectionClass(IdempotentAnswerSecrets::class))
             ->newLazyProxy(static fn (): IdempotentAnswerSecrets => $app->make(IdempotentAnswerSecrets::class)));
-        // Counted as running for the queue's time for a claimed job, which is longer than any job runs.
+        // Counted as running for as long as its own queue connection could still hand its job on.
+        $handOn = [];
+        $connections = config('queue.connections');
+        foreach (is_array($connections) ? $connections : [] as $name => $connection) {
+            if (is_array($connection) && is_int($connection['retry_after'] ?? null)) {
+                $handOn[(string) $name] = $connection['retry_after'];
+            }
+        }
+        $default = config('queue.default');
         $this->app->singleton(ProcessMasterKeys::class, static fn (Application $app): ProcessMasterKeys => (new \ReflectionClass(ProcessMasterKeys::class))
-            ->newLazyGhost(static function (ProcessMasterKeys $keys) use ($app): void {
+            ->newLazyGhost(static function (ProcessMasterKeys $keys) use ($app, $handOn, $default): void {
                 $keys->__construct(
                     $app->make(WorkingStore::class),
                     $app->make(Keyring::class),
                     $app->make(ClockInterface::class),
                     (string) gethostname(),
-                    (int) config('queue.connections.database.retry_after') + ProcessMasterKeys::REPORT_SECONDS,
+                    $handOn,
+                    is_string($default) ? $default : 'database',
                     ! $app->runningUnitTests(),
                 );
             }));
@@ -95,10 +103,11 @@ final class SettingsServiceProvider extends ServiceProvider
      * is not null would stop it.
      *
      * @param  string  $kind  What the process is.
+     * @param  ?string  $connection  The queue connection a worker drains; null for the scheduler.
      */
-    private function reported(string $kind): null
+    private function reported(string $kind, ?string $connection = null): null
     {
-        $this->app->make(ProcessMasterKeys::class)->report($kind);
+        $this->app->make(ProcessMasterKeys::class)->report($kind, $connection);
 
         return null;
     }
@@ -110,10 +119,7 @@ final class SettingsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(ReencryptableStores::class)->add('settings', fn (): SettingSecrets => $this->app->make(SettingSecrets::class));
-        Event::listen(Looping::class, fn (): null => $this->reported('worker'));
-        Event::listen(WorkerStopping::class, function (): void {
-            $this->app->make(ProcessMasterKeys::class)->stopped('worker');
-        });
+        Event::listen(Looping::class, fn (Looping $looping): null => $this->reported('worker', $looping->connectionName));
         Event::listen(CommandStarting::class, function (CommandStarting $starting): void {
             if (in_array($starting->command, self::SCHEDULER_COMMANDS, true)) {
                 $this->reported('scheduler');

@@ -4,45 +4,53 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Settings;
 
+use App\Console\Commands\OneOff\RemoveUnreadableValueCommand;
 use App\Contracts\ActorContext;
 use App\Contracts\OperatorFacts;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\WorkingTable;
+use App\Models\People\Person;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\PublicIdGenerator;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorFacts;
+use Tests\Support\MemoryLogger;
 use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
 /**
  * The one-off remove-unreadable-value (docs/design.md SEC-64): a value the audit trail keeps apart, or a
- * kept idempotent answer, that no key this process holds decrypts is removed, the first through the audit
- * path with an entry naming its field and for the person named; a value that decrypts, and an id that
- * names nothing, are refused; a dry run removes nothing.
+ * kept idempotent answer, that no key this process holds decrypts is removed for a system admin, the
+ * first through the audit path with an entry naming its field, the second with a line in the log; a value
+ * under a master key this process does not hold is refused, naming the version to put back, unless that
+ * version is said to be lost; the confirm shows why the value does not read, its record and its field; a
+ * value that decrypts, and an id that names nothing, are refused; a dry run removes nothing.
  */
 final class RemoveUnreadableValueCommandTest extends TestCase
 {
-    public function test_a_kept_apart_value_no_key_decrypts_is_removed_with_an_entry_and_one_that_decrypts_is_refused(): void
+    public function test_a_kept_apart_value_whose_key_is_lost_is_removed_with_an_entry_once_the_operator_says_so_and_one_that_decrypts_is_refused(): void
     {
         AuditTestTables::ensure();
         $thing = $this->acting(static fn (): AuditedThing => DB::transaction(static fn (): AuditedThing => Things::create(['name' => 'lost key', 'contact_email' => 'lost-key@example.org'])));
         $valueId = (string) DB::table('audit_sensitive_values')->where('record_public_id', $thing->public_id)->value('public_id');
         $made = $this->app->make(Keyring::class);
-        $next = MasterKey::fromText(($made->currentMasterVersion() + 1).':'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $madeVersion = $made->currentMasterVersion();
+        $next = MasterKey::fromText(($madeVersion + 1).':'.bin2hex(random_bytes(MasterKey::BYTES)));
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
         $retiredText = config('app.keyring.master_key');
@@ -51,17 +59,28 @@ final class RemoveUnreadableValueCommandTest extends TestCase
         $this->useKeyring(new Keyring($next, [MasterKey::fromText($retiredText)], $this->app->make(RandomSource::class)));
         [$refusedExit, $refused] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptApartValue', 'valueId' => $valueId, '--dry-run' => 'no', '--for' => $admin->public_id]);
         $this->useKeyring(new Keyring($next, [], $this->app->make(RandomSource::class)));
-        [$dryExit, $dry] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptApartValue', 'valueId' => $valueId]);
-        $keptByDryRun = DB::table('audit_sensitive_values')->where('public_id', $valueId)->count();
-        [$exit, $output] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptApartValue', 'valueId' => $valueId, '--dry-run' => 'no', '--for' => $admin->public_id]);
+        [$notHeldExit, $notHeld] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptApartValue', 'valueId' => $valueId, '--dry-run' => 'no', '--for' => $admin->public_id]);
+        [$wrongVersionExit, $wrongVersion] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptApartValue', 'valueId' => $valueId, '--key-lost' => (string) ($madeVersion + 5), '--dry-run' => 'no', '--for' => $admin->public_id]);
+        [$dryExit, $dry] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptApartValue', 'valueId' => $valueId, '--key-lost' => (string) $madeVersion]);
+        $keptByRefusalsAndDryRun = DB::table('audit_sensitive_values')->where('public_id', $valueId)->count();
+        [$exit, $output] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptApartValue', 'valueId' => $valueId, '--key-lost' => (string) $madeVersion, '--dry-run' => 'no', '--for' => $admin->public_id]);
         [$noneExit, $none] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptApartValue', 'valueId' => $valueId, '--dry-run' => 'no', '--for' => $admin->public_id]);
         $this->useKeyring($made);
 
         $this->assertSame(1, $refusedExit);
         $this->assertStringContainsString('decrypts with the keys this process holds', $refused);
+        $this->assertSame(1, $notHeldExit, $notHeld);
+        $this->assertStringContainsString("is under master key version {$madeVersion}, which this process does not hold", $notHeld);
+        $this->assertStringContainsString('put it in MH_ENCRYPTION_KEY_PREVIOUS', $notHeld);
+        $this->assertStringContainsString("--key-lost={$madeVersion}", $notHeld);
+        $this->assertSame(1, $wrongVersionExit, $wrongVersion);
+        $this->assertStringContainsString("is under master key version {$madeVersion}", $wrongVersion);
         $this->assertSame(0, $dryExit, $dry);
         $this->assertStringContainsString('Dry run: nothing was written.', $dry);
-        $this->assertSame(1, $keptByDryRun);
+        $this->assertStringContainsString('auditedThing '.$thing->public_id, $dry, 'The confirm names the record the value belongs to.');
+        $this->assertStringContainsString('contactEmail', $dry, 'And its field.');
+        $this->assertStringContainsString("master key version {$madeVersion}, which this process does not hold", $dry, 'And why it does not read.');
+        $this->assertSame(1, $keptByRefusalsAndDryRun);
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('Removed '.$valueId.'.', $output);
         $this->assertSame(0, DB::table('audit_sensitive_values')->where('public_id', $valueId)->count());
@@ -74,25 +93,45 @@ final class RemoveUnreadableValueCommandTest extends TestCase
         $this->assertStringContainsString('No such value in keptApartValue', $none);
     }
 
-    public function test_a_kept_answer_no_key_decrypts_is_removed_and_its_key_is_free(): void
+    public function test_a_kept_answer_whose_key_is_lost_is_removed_its_key_freed_and_its_removal_logged_for_the_person_named(): void
     {
         $claim = new IdempotencyClaim($this->app->make(PublicIdGenerator::class)->next()->value, 'sampleOperation', 'key-'.bin2hex(random_bytes(6)), 'fingerprint');
         $made = $this->app->make(Keyring::class);
-        $lost = new Keyring(MasterKey::fromText(($made->currentMasterVersion() + 1).':'.bin2hex(random_bytes(MasterKey::BYTES))), [], $this->app->make(RandomSource::class));
+        $lostVersion = $made->currentMasterVersion() + 1;
+        $lost = new Keyring(MasterKey::fromText($lostVersion.':'.bin2hex(random_bytes(MasterKey::BYTES))), [], $this->app->make(RandomSource::class));
         DB::transaction(function () use ($lost, $claim): void {
             $this->keeper($lost)->keep($claim, new Response('{"secret":"shown once"}', 201));
         });
         $row = (string) DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $claim->key)->value('id');
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
+        $log = new MemoryLogger;
+        $this->app->when(RemoveUnreadableValueCommand::class)->needs(LoggerInterface::class)->give(static fn (): LoggerInterface => $log);
+        $this->useKeyring($made);
 
-        [$exit, $output] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptAnswer', 'valueId' => $row, '--dry-run' => 'no', '--for' => $admin->public_id]);
+        [$refusedExit, $refused] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptAnswer', 'valueId' => $row, '--dry-run' => 'no', '--for' => $admin->public_id]);
+        [$exit, $output] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptAnswer', 'valueId' => $row, '--key-lost' => (string) $lostVersion, '--dry-run' => 'no', '--for' => $admin->public_id]);
         [$unknownExit, $unknown] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'settings', 'valueId' => $row, '--dry-run' => 'no', '--for' => $admin->public_id]);
 
+        $this->assertSame(1, $refusedExit, $refused);
+        $this->assertStringContainsString("--key-lost={$lostVersion}", $refused);
         $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString('sampleOperation', $output, 'The confirm names the operation the answer answered.');
         $this->assertSame(0, DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $claim->key)->count());
+        $this->assertTrue($log->has('info', 'A kept answer no key decrypts was removed'));
+        $this->assertSame(['keptAnswer' => $row, 'operationId' => 'sampleOperation', 'forPersonId' => $admin->public_id], $log->entries()[0]['context']);
         $this->assertSame(1, $unknownExit);
         $this->assertStringContainsString('The store is keptApartValue or keptAnswer', $unknown);
+    }
+
+    public function test_a_removal_is_refused_for_a_person_who_is_no_system_admin(): void
+    {
+        $member = $this->acting(fn (): Person => $this->app->make(PersonFixture::class)->person());
+
+        [$exit, $output] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptAnswer', 'valueId' => '1', '--key-lost' => '9', '--dry-run' => 'no', '--for' => $member->public_id]);
+
+        $this->assertSame(1, $exit);
+        $this->assertStringContainsString('--for: the person named holds no role with the global admin permission', $output);
     }
 
     /**

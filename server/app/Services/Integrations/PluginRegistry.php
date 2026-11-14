@@ -22,6 +22,7 @@ use App\Enums\Integrations\PluginWork;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Container\Container;
@@ -113,6 +114,35 @@ final readonly class PluginRegistry
         }
 
         return $installed;
+    }
+
+    /**
+     * Each plugin an admin gave a state it is handed in whose folder is not found, because an update
+     * removed it or its manifest no longer reads (INT-12, R220). Each is reported, once while it holds,
+     * as a plugin that does not fit is ({@see UnfitPluginReports::reportMissing()}), since what it was
+     * given has stopped with nothing else to say so.
+     *
+     * @return list<MissingPlugin> In name order.
+     */
+    public function missing(): array
+    {
+        $found = [];
+        foreach ($this->folders->found() as $folder) {
+            $found[$folder->manifest->name] = true;
+        }
+        $records = $this->records->byName();
+        ksort($records, SORT_STRING);
+        $missing = [];
+        foreach ($records as $name => $record) {
+            if (isset($found[$name]) || ! $record->state->isHanded()) {
+                continue;
+            }
+            $plugin = new MissingPlugin($name, $record->publicId(), $record->state, $record->id);
+            $this->unfit->reportMissing($plugin);
+            $missing[] = $plugin;
+        }
+
+        return $missing;
     }
 
     /**

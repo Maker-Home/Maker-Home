@@ -54,9 +54,10 @@ use Illuminate\Database\ConnectionInterface;
  *
  * A household is placed after every person is, as {@see placeHouseholds()} says: found by its link, or
  * made with the one person the source names as its payer, given each of its people not yet in it, its
- * payer changed where the source's has, and left by each person the source no longer puts in it. One
- * named by nobody as its payer, or by two, is listed as not placed, and nothing about it changes. A
- * person made who looks like someone on record is listed by the person made (MEM-14).
+ * payer changed where the source's has, and left by each person the source no longer puts in it and by
+ * a payer it replaced whom no record of the source leads to any more. One named by nobody as its payer,
+ * or by two, is listed as not placed, and nothing about it changes. A person made who looks like someone
+ * on record is listed by the person made (MEM-14).
  *
  * A record that names a chat account ties the person to it, as {@see ImportedChatAccounts} says, unless
  * the person signs in here.
@@ -102,6 +103,8 @@ final readonly class PeopleImport
 
             return;
         }
+        // The source still gives the household a record names, whether or not the record is placed (MIG-3).
+        $tally->householdNamed($imported->householdReference);
         $link = $this->links->find($pluginId, ImportLinkKind::Person, $imported->outsideId);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
@@ -398,11 +401,13 @@ final readonly class PeopleImport
         if ($plan['payer'] !== null && $household->payer_person_id !== $plan['payer']) {
             $payer = Person::query()->whereKey($plan['payer'])->firstOrFail();
             if ($this->households->of($payer)?->id === $household->id) {
+                $replaced = $household->payer_person_id;
                 $changed = $this->households->changePayer($household, $payer);
                 if ($changed instanceof Refusal) {
                     throw new RecordRefused($changed);
                 }
                 $outcome = self::stronger($outcome, ImportOutcome::Changed);
+                $this->takeOutReplaced($pluginId, $household, $replaced);
             }
         }
         $payerLeaves = false;
@@ -440,6 +445,32 @@ final readonly class PeopleImport
         }
 
         return [$outcome, $waits];
+    }
+
+    /**
+     * Take out of a household the payer a run has just replaced where no record of the source leads to
+     * them any more, as after their link was undone (R253): nothing else would, since a run moves only
+     * the people it places.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  Household  $household  The household, with its new payer.
+     * @param  int  $replaced  The row key of the payer replaced.
+     *
+     * @throws RecordRefused When the people part refuses it.
+     */
+    private function takeOutReplaced(int $pluginId, Household $household, int $replaced): void
+    {
+        if ($this->links->isLinked($pluginId, ImportLinkKind::Person, $replaced)) {
+            return;
+        }
+        $person = Person::query()->whereKey($replaced)->first();
+        if ($person === null || $person->merged_into_person_id !== null || $this->households->of($person)?->id !== $household->id) {
+            return;
+        }
+        $removed = $this->households->remove($household, $person);
+        if ($removed instanceof Refusal) {
+            throw new RecordRefused($removed);
+        }
     }
 
     /**

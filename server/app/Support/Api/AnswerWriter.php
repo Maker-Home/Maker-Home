@@ -42,7 +42,8 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * marked {@see MayBeLeftOut} is left out. Which field is always there is {@see FieldPresence}'s rule,
  * the one the contract is written from. In a list a record not given is left out of the list; as the
  * whole answer it is answered as not found, as a record the caller may not reach is, and the API layer
- * then rolls back whatever the operation wrote.
+ * then rolls back whatever the operation wrote and counts the refusal against the caller, as it counts
+ * one for a record it may not reach ({@see AnswerWithheld}).
  *
  * Null is an answer with no body, 204 unless the operation declares otherwise. A refusal is the one
  * envelope. A stored file ({@see StoredFileDownload}, what {@see StoredFiles::download()}
@@ -98,11 +99,12 @@ final readonly class AnswerWriter
         $people = [];
         $fields = $this->given($result, $caller, $people);
         if ($fields === null) {
-            PeopleAnswered::keep($request, 0);
+            PeopleAnswered::keep($request, []);
+            AnswerWithheld::mark($request);
 
             return new RefusalResponse(StandardRefusals::notFound());
         }
-        PeopleAnswered::keep($request, count($people));
+        PeopleAnswered::keep($request, array_map(static fn (array $person): array => array_values($person[1]), $people));
         foreach ($people as [$personId, $classes]) {
             if ($caller->personId === null || ! $caller->personId->equals($personId)) {
                 $this->shown->shown($caller, $personId, array_values($classes));

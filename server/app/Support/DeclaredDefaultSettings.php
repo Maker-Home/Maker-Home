@@ -50,6 +50,19 @@ final readonly class DeclaredDefaultSettings implements SettingsReader
     }
 
     /**
+     * A text setting's default: nothing is stored, so it is what is stored now as well.
+     *
+     * @param  string  $name  The setting's name.
+     *
+     * @throws \LogicException When it is not declared as text.
+     */
+    #[\Override]
+    public function storedText(string $name): string
+    {
+        return $this->text($name);
+    }
+
+    /**
      * A whole-number setting's default.
      *
      * @param  string  $name  The setting's name.

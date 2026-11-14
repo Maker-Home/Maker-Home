@@ -203,12 +203,12 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     }
 
     /**
-     * An admin who holds the permission to change a sign-in address for another, and no role in the
-     * members area.
+     * An admin who holds the permission to change a sign-in address for another, and the members area at
+     * view alone, so that they may see the name of the person they change it for (R129).
      */
     private function addressAdmin(): Person
     {
-        return $this->staff(Level::None, [Permission::MembersSignInAddressChangeForAnother]);
+        return $this->staff(Level::View, [Permission::MembersSignInAddressChangeForAnother]);
     }
 
     /**

@@ -10,8 +10,14 @@ use App\Contracts\NamedLock;
 use App\Contracts\OperatorFacts;
 use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
+use App\Contracts\SettingsReader;
 use App\Enums\SettingType;
+use App\Enums\WorkingTable;
 use App\Models\People\Person;
+use App\Services\Api\IdempotencyKeyStore;
+use App\Services\Api\IdempotentAnswerSecrets;
+use App\Services\Audit\AuditPath;
+use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\WorkingStore;
 use App\Services\SecondFactor\AuthenticatorSecrets;
 use App\Services\SecondFactor\SecondFactorService;
@@ -19,6 +25,7 @@ use App\Services\Settings\ProcessMasterKeys;
 use App\Services\Settings\SettingSecrets;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
+use App\Support\Api\IdempotencyClaim;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
@@ -35,15 +42,26 @@ use App\Support\Settings\StoredSecret;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use Illuminate\Queue\Events\WorkerStopping;
+use Illuminate\Queue\WorkerOptions;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use PragmaRX\Google2FA\Google2FA;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Audit\AuditedThing;
+use Tests\Support\Audit\AuditTestTables;
+use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorFacts;
 use Tests\Support\OneValueStore;
+use Tests\Support\Settings\AbsentTableConnections;
 use Tests\Support\Settings\HeldByAnotherRunLock;
 use Tests\Support\Settings\MemoryStore;
+use Tests\Support\Settings\RefusedTransactionLock;
+use Tests\Support\Settings\RunningProcesses;
 use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
@@ -78,6 +96,13 @@ final class ReencryptSecretsCommandTest extends TestCase
         'app/Support/Api/CursorPager.php' => null,
     ];
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        RunningProcesses::none($this->app);
+    }
+
     public function test_a_dry_run_lists_the_secrets_under_the_retired_key_and_a_write_run_encrypts_them_again(): void
     {
         $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
@@ -94,6 +119,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->onlyStores(['settings' => fn (): ReencryptableStore => $this->onlySetting($setting->name)]);
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $forPerson = SystemAdminFor::make($this->app);
+        RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
 
         [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
         $this->assertStringStartsWith('{enc:7.1}', (string) DB::table('settings')->where('name', $setting->name)->value('encrypted_value'));
@@ -117,6 +143,8 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertSame('commandLine', $entry->actor_kind);
         $this->assertSame($forPerson->public_id, $entry->for_person_id);
         $this->assertStringContainsString('Retired master key version 7 can leave MH_ENCRYPTION_KEY_PREVIOUS once every server process has been made again', $output);
+        $this->assertStringContainsString('Workers and schedulers heard from: 2.', $output);
+        $this->assertStringContainsString('docker compose ps', $output);
         [$againExit, $again] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
         $this->assertSame(0, $againExit);
         $this->assertStringNotContainsString($setting->name, $again);
@@ -140,11 +168,25 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertStringNotContainsString('Nothing the stores keep', $output);
     }
 
+    public function test_a_version_below_the_one_the_process_runs_on_is_said_to_be_not_the_environments_and_no_recreate_is_asked(): void
+    {
+        $this->useKeyring(new Keyring(MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES))), [MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)))], $this->app->make(RandomSource::class)));
+        $this->onlyStores([]);
+
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '7']);
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('Version 7 is not the master key the environment now carries: this process runs on version 8, the one in MH_ENCRYPTION_KEY.', $output);
+        $this->assertStringNotContainsString('--force-recreate', $output);
+        $this->assertStringNotContainsString('made before the environment was changed', $output);
+    }
+
     public function test_a_process_that_holds_no_retired_key_never_says_one_can_leave(): void
     {
         $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $this->useKeyring(new Keyring($current, [], $this->app->make(RandomSource::class)));
         $this->onlyStores([]);
+        RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
 
         [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
 
@@ -213,29 +255,148 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertStringNotContainsString('Nothing the stores keep', $output);
     }
 
-    public function test_a_worker_still_on_the_retired_key_fails_every_run_and_no_key_is_said_free_to_leave_until_it_is_made_again(): void
+    public function test_a_worker_still_on_the_retired_key_fails_every_run_and_no_key_is_said_free_to_leave_until_its_row_ages_out(): void
     {
         $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
         $random = $this->app->make(RandomSource::class);
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $this->onlyStores([]);
-        $staleWorker = $this->processOn(new Keyring($retired, [], $random), 'worker-of-the-old-environment');
-        $staleWorker->report('worker');
+        RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
+        $staleWorker = RunningProcesses::process($this->app, new Keyring($retired, [], $random), 'worker-of-the-old-environment');
+        $staleWorker->report('worker', 'database');
 
         [$dryExit, $dry] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
-        $staleWorker->stopped('worker');
-        $this->processOn(new Keyring($current, [$retired], $random), 'worker-made-again')->report('worker');
+        Event::dispatch(new WorkerStopping(0, new WorkerOptions));
+        [$stoppedExit, $stopped] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+        $this->travel($this->app->make(ProcessMasterKeys::class)->countedForSeconds('database') + 1)->seconds();
+        RunningProcesses::process($this->app, new Keyring($current, [$retired], $random), 'worker-made-again')->report('worker', 'database');
+        RunningProcesses::process($this->app, new Keyring($current, [$retired], $random), 'scheduler-made-again')->report('scheduler');
         [$afterExit, $after] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+        $this->travelBack();
 
         $this->assertSame(1, $dryExit, $dry);
         $this->assertStringContainsString('On another master key: 1 processes heard from lately.', $dry);
         $this->assertStringContainsString('worker-of-the-old-environment worker', $dry);
         $this->assertStringContainsString('version 7', $dry);
         $this->assertStringNotContainsString('can leave', $dry);
+        $this->assertSame(1, $stoppedExit, 'A worker that stopped may be started again on the environment it was made with, so its row stays until it ages out.');
+        $this->assertStringContainsString('worker-of-the-old-environment worker', $stopped);
         $this->assertSame(0, $afterExit, $after);
+        $this->assertStringNotContainsString('worker-of-the-old-environment', $after);
         $this->assertStringContainsString('Retired master key version 7 can leave', $after);
-        $this->processOn(new Keyring($current, [], $random), 'worker-made-again')->stopped('worker');
+    }
+
+    public function test_with_no_worker_or_no_scheduler_heard_from_or_no_table_no_key_is_said_free_to_leave(): void
+    {
+        $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $random = $this->app->make(RandomSource::class);
+        $this->useKeyring(new Keyring($current, [$retired], $random));
+        $this->onlyStores([]);
+
+        [$silentExit, $silent] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+        RunningProcesses::process($this->app, $this->app->make(Keyring::class), 'only-a-scheduler')->report('scheduler');
+        [$noWorkerExit, $noWorker] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+        $this->app->instance(ProcessMasterKeys::class, new ProcessMasterKeys(new WorkingStore(new AbsentTableConnections(DB::connection())), $this->app->make(Keyring::class), $this->app->make(ClockInterface::class), 'machine', ['database' => 180], 'database', false));
+        $this->resetArtisan();
+        [$noTableExit, $noTable] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+
+        $this->assertSame(1, $silentExit, $silent);
+        $this->assertStringContainsString('Workers and schedulers heard from: 0.', $silent);
+        $this->assertStringContainsString('No scheduler was heard from on master key version 8.', $silent);
+        $this->assertStringContainsString('No worker was heard from on master key version 8.', $silent);
+        $this->assertStringNotContainsString('can leave', $silent);
+        $this->assertSame(1, $noWorkerExit, $noWorker);
+        $this->assertStringContainsString('only-a-scheduler scheduler', $noWorker);
+        $this->assertStringContainsString('No worker was heard from', $noWorker);
+        $this->assertStringNotContainsString('No scheduler was heard from', $noWorker);
+        $this->assertStringNotContainsString('can leave', $noWorker);
+        $this->assertSame(1, $noTableExit, $noTable);
+        $this->assertStringContainsString('is missing, so nothing says which key any of them holds', $noTable);
+        $this->assertStringNotContainsString('can leave', $noTable);
+    }
+
+    public function test_a_worker_that_first_says_the_retired_key_during_a_write_run_is_listed_after_it_and_fails_it(): void
+    {
+        $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $random = $this->app->make(RandomSource::class);
+        $this->useKeyring(new Keyring($current, [$retired], $random));
+        RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
+        $lateWorker = RunningProcesses::process($this->app, new Keyring($retired, [], $random), 'worker-started-during-the-run');
+        $memory = new MemoryStore(['first']);
+        $this->onlyStores(['memory' => static fn (): ReencryptableStore => new readonly class($memory, $lateWorker) implements ReencryptableStore
+        {
+            /**
+             * @param  MemoryStore  $store  The values.
+             * @param  ProcessMasterKeys  $lateWorker  A worker on the old key that first says so while the run encrypts.
+             */
+            public function __construct(private MemoryStore $store, private ProcessMasterKeys $lateWorker) {}
+
+            /**
+             * As the store.
+             */
+            #[\Override]
+            public function name(): string
+            {
+                return $this->store->name();
+            }
+
+            /**
+             * As the store.
+             *
+             * @return iterable<StoredSecret>
+             */
+            #[\Override]
+            public function underOldKeys(): iterable
+            {
+                return $this->store->underOldKeys();
+            }
+
+            /**
+             * As the store.
+             *
+             * @return list<string>
+             */
+            #[\Override]
+            public function reaches(): array
+            {
+                return $this->store->reaches();
+            }
+
+            /**
+             * As the store.
+             */
+            #[\Override]
+            public function canReencrypt(): bool
+            {
+                return true;
+            }
+
+            /**
+             * Encrypt it again, while the late worker says its key.
+             *
+             * @param  StoredSecret  $secret  The value.
+             */
+            #[\Override]
+            public function reencrypt(StoredSecret $secret): bool
+            {
+                $this->lateWorker->report('worker', 'database');
+
+                return $this->store->reencrypt($secret);
+            }
+        }]);
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $admin = SystemAdminFor::make($this->app);
+
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('Encrypted again: 1.', $output);
+        $this->assertStringContainsString('On another master key: 1 processes heard from lately.', $output);
+        $this->assertStringContainsString('worker-started-during-the-run worker', $output);
+        $this->assertStringNotContainsString('can leave', $output);
     }
 
     public function test_a_second_run_while_one_holds_the_lock_is_refused_and_does_nothing(): void
@@ -259,6 +420,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->useKeyring(new Keyring(MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES))), [], $this->app->make(RandomSource::class)));
         $store = new MemoryStore(['a', 'b', 'c'], null, false, ['a' => 'lock.c', 'b' => 'lock.a', 'c' => 'lock.b']);
         $this->onlyStores(['memory' => static fn (): ReencryptableStore => $store]);
+        RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
 
@@ -292,6 +454,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $stuck = new MemoryStore(['stuck'], null, true);
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
+        RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
 
         $this->onlyStores(['memory' => static fn (): ReencryptableStore => $store]);
         [$dryExit, $dry] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
@@ -312,6 +475,91 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->assertStringContainsString('Encrypted again: 1.', $stuckOutput);
         $this->assertStringContainsString('Still under an old key when the stores were read again: 1 values.', $stuckOutput);
         $this->assertStringNotContainsString('can leave', $stuckOutput);
+    }
+
+    public function test_a_value_not_in_the_encrypted_form_is_named_by_its_store_and_id_and_fails_the_run_while_every_other_value_is_encrypted_again(): void
+    {
+        $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $random = $this->app->make(RandomSource::class);
+        $old = new Keyring($retired, [], $random);
+        $keeper = new IdempotencyKeyStore($this->app->make(WorkingStore::class), $old, $this->app->make(ClockInterface::class), $this->app->make(SettingsReader::class));
+        $ids = [];
+        foreach (['damaged', 'whole'] as $which) {
+            $claim = new IdempotencyClaim($this->app->make(PublicIdGenerator::class)->next()->value, 'sampleOperation', $which.'-'.bin2hex(random_bytes(6)), 'fingerprint');
+            DB::transaction(static function () use ($keeper, $claim, $which): void {
+                $keeper->keep($claim, new Response('{"kept":"'.$which.'"}', 201));
+            });
+            $ids[$which] = (string) DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $claim->key)->value('id');
+        }
+        // Damage no code makes: the stored body loses its prefix, as a bad restore or a hand edit would leave it.
+        $damagedId = (int) $ids['damaged'];
+        $this->app->make(WorkingStore::class)->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->where('id', $damagedId)->update(['body' => 'enc:7.1 damaged']));
+        $this->useKeyring(new Keyring($current, [$retired], $random));
+        $this->onlyStores(['keptAnswers' => fn (): ReencryptableStore => new OneValueStore($this->app->make(IdempotentAnswerSecrets::class), array_values($ids))]);
+        RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $admin = SystemAdminFor::make($this->app);
+
+        [$dryExit, $dry] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
+
+        $this->assertSame(1, $dryExit, $dry);
+        $this->assertStringContainsString('Not in the encrypted form: 1 values.', $dry);
+        $this->assertMatchesRegularExpression('/Kept idempotent answers\s*\|\s*'.$ids['damaged'].'\s*\|\s*The value is not in the encrypted form/', $dry);
+        $this->assertStringContainsString($ids['whole'], $dry, 'The values after it are walked.');
+        $this->assertStringNotContainsString('can leave', $dry);
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('Encrypted again: 1.', $output);
+        $this->assertStringContainsString('Not read: 1 values', $output);
+        $this->assertStringNotContainsString('can leave', $output);
+        $this->assertStringStartsWith('{enc:8.', (string) DB::table(WorkingTable::IdempotencyKeys->value)->where('id', (int) $ids['whole'])->value('body'));
+        $this->assertSame('enc:7.1 damaged', DB::table(WorkingTable::IdempotencyKeys->value)->where('id', $damagedId)->value('body'));
+    }
+
+    public function test_a_write_run_that_fails_after_a_committed_batch_keeps_it_and_a_second_run_finishes_the_rest(): void
+    {
+        AuditTestTables::ensure();
+        $retiredText = config('app.keyring.master_key');
+        $this->assertIsString($retiredText);
+        $retired = MasterKey::fromText($retiredText);
+        $current = MasterKey::fromText(($retired->version + 1).':'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $actors = $this->app->make(ActorContext::class);
+        $things = $actors->actingAs(FakeActorContext::person(), static fn (): array => DB::transaction(static fn (): array => array_map(
+            static fn (int $index): AuditedThing => Things::create(['name' => 'batch '.$index, 'contact_email' => 'batch-'.$index.'@example.org']),
+            range(1, ReencryptSecretsCommand::BATCH + 1),
+        )));
+        $records = array_map(static fn (AuditedThing $thing): string => $thing->public_id, $things);
+        $valueIds = DB::table('audit_sensitive_values')->whereIn('record_public_id', $records)->orderBy('public_id')->pluck('public_id')->map(static fn (mixed $id): string => (string) $id)->all();
+        $this->assertCount(ReencryptSecretsCommand::BATCH + 1, $valueIds);
+        $lastRecord = (string) DB::table('audit_sensitive_values')->where('public_id', end($valueIds))->value('record_public_id');
+        $replaced = new Keyring($current, [$retired], $this->app->make(RandomSource::class));
+        $this->useKeyring($replaced);
+        $locks = $this->app->make(NamedLock::class);
+        $connections = $this->app->make(ConnectionResolverInterface::class);
+        $store = static fn (NamedLock $lock): ReencryptableStore => new OneValueStore(new AuditSensitiveValueSecrets($connections, $replaced, $lock), array_values($valueIds));
+        RunningProcesses::onKeyOf($this->app, $replaced);
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $admin = SystemAdminFor::make($this->app);
+        $underCurrent = static fn (): int => DB::table('audit_sensitive_values')->whereIn('public_id', $valueIds)->where('encrypted_values', 'like', '{enc:'.$current->version.'.%')->count();
+
+        $this->onlyStores(['keptApart' => static fn (): ReencryptableStore => $store(new RefusedTransactionLock($locks, AuditPath::keptApartValuesLock('auditedThing', $lastRecord)))]);
+        [$failedExit, $failed] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => (string) $current->version, '--dry-run' => 'no', '--for' => $admin->public_id]);
+        $afterFailure = $underCurrent();
+        $this->onlyStores(['keptApart' => static fn (): ReencryptableStore => $store($locks)]);
+        [$againExit, $again] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => (string) $current->version, '--dry-run' => 'no', '--for' => $admin->public_id]);
+        $afterAgain = $underCurrent();
+        foreach ($records as $record) {
+            $actors->actingAs(FakeActorContext::person(), fn (): int => DB::transaction(fn (): int => $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', $record)));
+        }
+
+        $this->assertSame(1, $failedExit, $failed);
+        $this->assertStringContainsString('are being removed for longer than the', $failed);
+        $this->assertSame(ReencryptSecretsCommand::BATCH, $afterFailure, 'The batch committed before the failure is kept.');
+        $this->assertSame(0, $againExit, $again);
+        $this->assertStringContainsString('Encrypted again: 1.', $again);
+        $this->assertSame(ReencryptSecretsCommand::BATCH + 1, $afterAgain);
+        $this->assertStringContainsString('Retired master key version '.$retired->version.' can leave', $again);
     }
 
     public function test_a_write_is_refused_for_a_person_not_on_file_and_for_one_who_is_no_system_admin(): void
@@ -352,6 +600,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->onlyStores(['authenticatorSecrets' => fn (): ReencryptableStore => new OneValueStore($this->app->make(AuthenticatorSecrets::class), [$authenticatorId])]);
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = SystemAdminFor::make($this->app);
+        RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
 
         [$dryExit, $dry] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
         [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
@@ -455,18 +704,6 @@ final class ReencryptSecretsCommandTest extends TestCase
 
         $this->assertSame(1, $exit);
         $this->assertStringContainsString('--for', $output);
-    }
-
-    /**
-     * The master key a process on another machine says it encrypts under, as a worker or the scheduler
-     * says it.
-     *
-     * @param  Keyring  $keyring  That process's keyring.
-     * @param  string  $machine  Its machine's name.
-     */
-    private function processOn(Keyring $keyring, string $machine): ProcessMasterKeys
-    {
-        return new ProcessMasterKeys($this->app->make(WorkingStore::class), $keyring, $this->app->make(ClockInterface::class), $machine, ProcessMasterKeysTest::HEARD_WITHIN_SECONDS);
     }
 
     /**
@@ -603,6 +840,16 @@ final class ReencryptSecretsCommandTest extends TestCase
                 return $this->store->reencrypt($secret);
             }
         };
+    }
+
+    /**
+     * Make the commands again, so they take what the test bound since.
+     */
+    private function resetArtisan(): void
+    {
+        /** @var ConsoleKernel $console The application's own kernel, which the contract names. */
+        $console = $this->app->make(Kernel::class);
+        $console->setArtisan(null);
     }
 
     /**

@@ -65,7 +65,7 @@ final readonly class ImportComparison
         $rows = [];
         $kinds = [
             [ImportLinkKind::Person, $tally->readOf(ImportKind::People)],
-            [ImportLinkKind::Household, array_map(strval(...), array_keys($tally->households()))],
+            [ImportLinkKind::Household, $tally->householdsNamed()],
             [ImportLinkKind::Membership, $tally->readOf(ImportKind::Memberships)],
         ];
         foreach ($kinds as [$linkKind, $read]) {
@@ -233,7 +233,9 @@ final readonly class ImportComparison
 
     /**
      * What a gone person's line adds where they are still in a household the source brought, which
-     * settling their record takes them out of, unless they pay for it (R117).
+     * settling their record takes them out of, unless they pay for it (R117); nothing where another live
+     * record of the source leads to them, as for a person merged from two, since that record keeps them
+     * where it puts them and settling this one changes nothing of it (MEM-14).
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLink  $link  The link of the person's record.
@@ -243,6 +245,9 @@ final readonly class ImportComparison
         $person = Person::query()->whereKey($link->localId())->first();
         $household = $person === null ? null : $this->households->of($person);
         if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkKind::Household, $household->id)) {
+            return '';
+        }
+        if ($this->links->personReferences($pluginId, [$person->id]) !== [$link->source_reference]) {
             return '';
         }
 

@@ -23,7 +23,7 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/secondFactorResets', [ResetSecondFactor::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersSecondFactorReset),
+    CheckPermission::namingPerson(Permission::MembersSecondFactorReset),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),

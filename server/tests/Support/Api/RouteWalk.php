@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
+use App\Contracts\Permissions\RecordOfPerson;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\Relationship;
+use App\Http\Middleware\CheckPermission;
+use App\Models\People\Person;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use Illuminate\Foundation\Application;
@@ -18,6 +24,14 @@ use Illuminate\Support\Facades\Route as RouteFacade;
  * declarations made where they apply, first-party only and keeping its own transactions
  * ({@see OperationDeclarations}). A file named `frontend*.php` is loaded under the first-party
  * declaration, as {@see OperationDeclarations::routeFileMiddleware()} says.
+ *
+ * It also holds a census of the operations about a person (R129, SEC-10, R255): an operation whose
+ * controller is given a person, or a record of one person, for a parameter of its path names that person,
+ * so a caller who may not see them is answered as for an id that names nobody. It passes only where the
+ * operation says so ({@see CheckPermission::namingPerson()}, or an answer that is that person's record),
+ * where its permission is one no role and no key gives for another's record, only the relationship own,
+ * or where it is in {@see self::notNamingPerson()} with its reason. Any other fails by name, so a
+ * declaration of false is never passed because a row was written to match it.
  */
 final readonly class RouteWalk
 {
@@ -91,8 +105,70 @@ final readonly class RouteWalk
                 $findings[] = "{$where}: {$controller} is the controller of two routes";
             }
             $controllers[$controller] = true;
+            if (! $this->namesItsPerson($operations, $route)) {
+                $findings[] = "{$where}: is given the person its path names and does not name them: it declares neither namingPerson nor an answer that is their record, and its permission is not one only the relationship own gives";
+            }
         }
 
         return $findings;
+    }
+
+    /**
+     * Whether an operation passes the census: it is given no person, or no record of one person, by its
+     * path; or it names that person; or its permission reaches another's record by nothing but the
+     * relationship own; or it is on the list with its reason. One that does not declare itself whole, or
+     * has no single-action controller, is reported for that and passes here.
+     *
+     * @param  OperationDeclarations  $operations  The reader of declarations.
+     * @param  Route  $route  An operation's route.
+     */
+    private function namesItsPerson(OperationDeclarations $operations, Route $route): bool
+    {
+        try {
+            $declared = $operations->read($route);
+        } catch (\LogicException) {
+            return true;
+        }
+        if (! class_exists($declared->controller) || ! method_exists($declared->controller, '__invoke')) {
+            return true;
+        }
+        if ($declared->namesPathPerson || array_key_exists($declared->operationId, self::notNamingPerson())) {
+            return true;
+        }
+        $permission = $declared->permission;
+        if ($permission !== null && self::ownAlone($permission)) {
+            return true;
+        }
+        foreach ((new \ReflectionMethod($declared->controller, '__invoke'))->getParameters() as $parameter) {
+            $type = $parameter->getType();
+            if (in_array($parameter->getName(), $route->parameterNames(), true) && $type instanceof \ReflectionNamedType
+                && (is_a($type->getName(), Person::class, true) || is_a($type->getName(), RecordOfPerson::class, true))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether a permission is held for a record by the relationship own alone: no level of a role
+     * includes it, no key may hold it, and no relationship but own gives it.
+     *
+     * @param  Permission  $permission  The permission.
+     */
+    private static function ownAlone(Permission $permission): bool
+    {
+        return $permission->level() === Level::None && $permission->personOnly() && $permission->relationships() === [Relationship::Own];
+    }
+
+    /**
+     * The operations given the person their path names that do not name that person, each with its
+     * reason. None is: an operation added here is a review point.
+     *
+     * @return array<string, string> The operation's id to its reason.
+     */
+    public static function notNamingPerson(): array
+    {
+        return [];
     }
 }

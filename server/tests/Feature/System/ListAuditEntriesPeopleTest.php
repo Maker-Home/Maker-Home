@@ -22,6 +22,7 @@ use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\People\Guardianship;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
+use App\Services\Audit\AuditReader;
 use App\Services\Memberships\MembershipService;
 use App\Services\People\HouseholdService;
 use App\Services\Permissions\PermissionFunction;
@@ -183,6 +184,28 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->assertContains($pause->auditRecordKind().' '.$pause->public_id, $adultsHistory, 'So is its pause.');
         $this->assertContains($household->auditRecordKind().' '.$household->public_id, $adultsHistory, 'So is the household, with its change of payer.');
         $this->assertContains($household->auditRecordKind().' '.$household->public_id, $payersHistory, 'The household is the history of the payer it had.');
+    }
+
+    public function test_past_the_ceiling_of_records_followed_the_answer_says_the_history_is_cut_short_and_by_how_many_records(): void
+    {
+        $memberships = $this->app->make(MembershipFixture::class);
+        $holder = $this->person(36);
+        $membership = $this->asSomeone(fn (): Membership => $memberships->inGoodStanding(null, $holder));
+        $period = (new MembershipPeriod)->newQuery()->where('membership_id', $membership->id)->firstOrFail();
+        $this->assertInstanceOf(MembershipPeriod::class, $period);
+        $reader = $this->staff(Level::Work);
+        $this->give($reader, $this->auditReader());
+        $as = $this->signedIn($reader);
+
+        // Past a ceiling of one, the membership the person's id names is followed no further, to its period.
+        $this->app->when(AuditReader::class)->needs('$recordCeiling')->give(static fn (): int => 1);
+        $cut = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&kind=change&aboutPersonId='.$holder->public_id, headers: $as)->assertStatus(200);
+
+        $records = array_map(static fn (array $entry): string => $entry['record']['kind'].' '.$entry['record']['id'], (array) $cut->json('items'));
+        $this->assertContains($membership->auditRecordKind().' '.$membership->public_id, $records);
+        $this->assertNotContains($period->auditRecordKind().' '.$period->public_id, $records);
+        $this->assertGreaterThan(0, $cut->json('recordsNotFollowed'), 'The answer says the history was cut short.');
+        $this->assertNull($cut->json('nextCursor'), 'Its last page reads as the last, so only the field says what is missing.');
     }
 
     public function test_a_persons_history_paged_two_at_a_time_across_kinds_of_record_holds_every_entry_once_newest_first(): void

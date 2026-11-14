@@ -3,8 +3,11 @@
     value, the way to its entries in the audit trail, and the forms that change it, each field shaped by the
     setting's declared type: the value replaced (a structured one as JSON), an object also changed part by
     part, keeping it a secret and putting it back to its default (the confirm shows both values) each behind
-    a confirm. A secret's field left empty keeps its value, and clearing a secret text is its own tick. The API asks for a fresh proof when a form is sent, and the person comes back here once it is
-    given. A field the API finds at fault is marked.
+    a confirm. A secret's field left empty keeps its value, and clearing a secret text is its own tick. A
+    setting kept by key is changed only part by part, whatever its value holds, a secret one included: it
+    is offered no whole value, no secret and no return to its default, each of which the API refuses. The
+    API asks for a fresh proof when a form is sent, and the person comes back here once it is given. A
+    field the API finds at fault is marked.
 --}}
 @php
     use App\ApiClient\SettingType;
@@ -49,51 +52,56 @@
                         @if ($refusal !== null)
                             <x-refusal :refusal="$refusal" />
                         @endif
-                        <form method="post" action="{{ route('admin.settings.set', ['settingKey' => $settingKey]) }}" id="settingSet" data-testid="settingSet" novalidate>
-                            @csrf
-                            <input type="hidden" name="type" value="{{ $type->value }}">
-                            @if ($setting->secret)
-                                <input type="hidden" name="wasSecret" value="1">
-                            @endif
-                            <div class="mb-3">
-                                <label class="form-label required" for="value">{{ $type === SettingType::Structured ? 'The whole value' : 'New value' }}</label>
-                                @if ($type === SettingType::Boolean)
-                                    <select @class(['form-select', 'is-invalid' => $refusal?->concerns('value')]) id="value" name="value" @if ($refusal?->concerns('value')) aria-describedby="valueError" aria-invalid="true" @endif>
-                                        <option value="true" @selected(old('value', $current) === 'true')>true</option>
-                                        <option value="false" @selected(old('value', $current) !== 'true')>false</option>
-                                    </select>
-                                @elseif ($type === SettingType::Structured)
-                                    <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $refusal?->concerns('value')]) id="value" name="value" rows="8" spellcheck="false" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $refusal?->concerns('value') ? ' valueError' : '' }}">{{ $setting->secret ? '' : old('value', $current) }}</textarea>
-                                    <div class="form-hint" id="valueHelp">The whole value as JSON: an object, such as {"name": "value"}, or a list, such as ["one", "two"]. It replaces what is there.</div>
-                                @else
-                                    <input @class(['form-control', 'is-invalid' => $refusal?->concerns('value')])
-                                           type="{{ $type === SettingType::Integer ? 'number' : 'text' }}"
-                                           @if ($type === SettingType::Integer) step="1" @endif
-                                           id="value" name="value" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" spellcheck="false"
-                                           value="{{ $setting->secret ? '' : old('value', $current) }}"
-                                           @if ($refusal?->concerns('value')) aria-describedby="valueError" aria-invalid="true" @endif>
+                        @if (! $setting->keyed)
+                            <form method="post" action="{{ route('admin.settings.set', ['settingKey' => $settingKey]) }}" id="settingSet" data-testid="settingSet" novalidate>
+                                @csrf
+                                <input type="hidden" name="type" value="{{ $type->value }}">
+                                @if ($setting->secret)
+                                    <input type="hidden" name="wasSecret" value="1">
                                 @endif
-                                @if ($refusal?->concerns('value'))
-                                    <div class="invalid-feedback" id="valueError">{{ $refusal->fields['value'] }}</div>
+                                <div class="mb-3">
+                                    <label class="form-label required" for="value">{{ $type === SettingType::Structured ? 'The whole value' : 'New value' }}</label>
+                                    @if ($type === SettingType::Boolean)
+                                        <select @class(['form-select', 'is-invalid' => $refusal?->concerns('value')]) id="value" name="value" @if ($refusal?->concerns('value')) aria-describedby="valueError" aria-invalid="true" @endif>
+                                            <option value="true" @selected(old('value', $current) === 'true')>true</option>
+                                            <option value="false" @selected(old('value', $current) !== 'true')>false</option>
+                                        </select>
+                                    @elseif ($type === SettingType::Structured)
+                                        <textarea @class(['form-control', 'font-monospace', 'is-invalid' => $refusal?->concerns('value')]) id="value" name="value" rows="8" spellcheck="false" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" aria-describedby="valueHelp{{ $refusal?->concerns('value') ? ' valueError' : '' }}">{{ $setting->secret ? '' : old('value', $current) }}</textarea>
+                                        <div class="form-hint" id="valueHelp">The whole value as JSON: an object, such as {"name": "value"}, or a list, such as ["one", "two"]. It replaces what is there.</div>
+                                    @else
+                                        <input @class(['form-control', 'is-invalid' => $refusal?->concerns('value')])
+                                               type="{{ $type === SettingType::Integer ? 'number' : 'text' }}"
+                                               @if ($type === SettingType::Integer) step="1" @endif
+                                               id="value" name="value" autocomplete="{{ $setting->secret ? 'new-password' : 'off' }}" spellcheck="false"
+                                               value="{{ $setting->secret ? '' : old('value', $current) }}"
+                                               @if ($refusal?->concerns('value')) aria-describedby="valueError" aria-invalid="true" @endif>
+                                    @endif
+                                    @if ($refusal?->concerns('value'))
+                                        <div class="invalid-feedback" id="valueError">{{ $refusal->fields['value'] }}</div>
+                                    @endif
+                                </div>
+                                @if ($setting->secret)
+                                    <p class="form-hint" data-testid="secretHint">This setting is a secret: what is typed is stored encrypted, and stays a secret. Left empty, it keeps the value it has. Putting it back to its default removes the value.</p>
+                                    @if ($setting->isSet && $type === SettingType::Text)
+                                        <label class="form-check mb-3">
+                                            <input class="form-check-input" type="checkbox" name="clear" value="1">
+                                            <span class="form-check-label">Clear it: store empty text in its place, whatever the field holds</span>
+                                        </label>
+                                    @endif
                                 @endif
-                            </div>
-                            @if ($setting->secret)
-                                <p class="form-hint" data-testid="secretHint">This setting is a secret: what is typed is stored encrypted, and stays a secret. Left empty, it keeps the value it has. Putting it back to its default removes the value.</p>
-                                @if ($setting->isSet && $type === SettingType::Text)
-                                    <label class="form-check mb-3">
-                                        <input class="form-check-input" type="checkbox" name="clear" value="1">
-                                        <span class="form-check-label">Clear it: store empty text in its place, whatever the field holds</span>
-                                    </label>
-                                @endif
-                            @endif
-                            <div class="btn-list">
-                                <button type="submit" class="btn btn-primary">Save the value</button>
-                                @if (! $setting->secret)
-                                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#secretModal">Save it as a secret</button>
-                                @endif
-                            </div>
-                        </form>
-                        @if ($type === SettingType::Structured && $setting->value instanceof \stdClass)
+                                <div class="btn-list">
+                                    <button type="submit" class="btn btn-primary">Save the value</button>
+                                    @if (! $setting->secret)
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#secretModal">Save it as a secret</button>
+                                    @endif
+                                </div>
+                            </form>
+                        @endif
+                        @if ($setting->keyed)
+                            <p class="form-hint" data-testid="keyedHint">This setting is changed one entry at a time, so that no change made meanwhile is taken back: it is never replaced or put back to its default whole. To empty it, set each entry to null.</p>
+                        @endif
+                        @if ($setting->keyed || ($type === SettingType::Structured && $setting->value instanceof \stdClass))
                             <form method="post" action="{{ route('admin.settings.patch', ['settingKey' => $settingKey]) }}" class="mt-4" data-testid="settingPatch" novalidate>
                                 @csrf
                                 <div class="mb-3">
@@ -107,7 +115,7 @@
                                 <button type="submit" class="btn btn-primary">Change the parts</button>
                             </form>
                         @endif
-                        @if ($setting->isSet)
+                        @if ($setting->isSet && ! $setting->keyed)
                             <div class="mt-4">
                                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#unsetModal">Put it back to its default</button>
                             </div>
@@ -118,7 +126,7 @@
             </div>
         </div>
 
-        @if (! $setting->secret)
+        @if (! $setting->secret && ! $setting->keyed)
             <div class="modal modal-blur fade" id="secretModal" tabindex="-1" aria-labelledby="secretModalTitle" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered" role="document">
                     <div class="modal-content" data-testid="secretConfirm">
@@ -138,7 +146,7 @@
                 </div>
             </div>
         @endif
-        @if ($setting->isSet)
+        @if ($setting->isSet && ! $setting->keyed)
             <div class="modal modal-blur fade" id="unsetModal" tabindex="-1" aria-labelledby="unsetModalTitle" aria-hidden="true">
                 <div class="modal-dialog modal-dialog-centered" role="document">
                     <form class="modal-content" method="post" action="{{ route('admin.settings.unset', ['settingKey' => $settingKey]) }}" data-testid="unsetConfirm">

@@ -14,8 +14,9 @@ namespace App\Services\Contract;
  * null), enum values, format, fields, required fields, extra fields, items and visibility. An input also
  * keeps its bounds and pattern, which decide what the server accepts, and its default, which decides what
  * the server does with an input left out. An answer keeps the names of its headers, in lower case. A person's record keeps its
- * required fields like any other: the fields every caller who reaches it sees. `x-ownRecords` and
- * `x-namesPerson` are each read as true where it is written true and false otherwise. The security is each
+ * required fields like any other: the fields every caller who reaches it sees. `x-ownRecords` is read
+ * as true where it is written true and false otherwise, and `x-namesPerson` as the classes it lists,
+ * sorted, none where it is not written. The security is each
  * alternative as its schemes' names joined by `+`, the empty name for no credential.
  */
 final readonly class CallerView
@@ -131,7 +132,7 @@ final readonly class CallerView
             'x-freshProof' => $operation['x-freshProof'] ?? null,
             'x-scopes' => $scopes,
             'x-ownRecords' => ($operation['x-ownRecords'] ?? false) === true,
-            'x-namesPerson' => ($operation['x-namesPerson'] ?? false) === true,
+            'x-namesPerson' => self::classList(is_array($operation['x-namesPerson'] ?? null) ? $operation['x-namesPerson'] : []),
             'security' => $this->security($operation['security'] ?? null),
             'parameters' => $parameters,
             'body' => $this->body($contract, $operation['requestBody'] ?? null, ! $sent),
@@ -354,5 +355,19 @@ final readonly class CallerView
         }
 
         return $item;
+    }
+
+    /**
+     * The classes an operation's `x-namesPerson` lists, sorted; none where it lists none.
+     *
+     * @param  array<mixed>  $written  What the contract writes there: a list of class names; empty where it writes none.
+     * @return list<string>
+     */
+    private static function classList(array $written): array
+    {
+        $classes = array_values(array_filter($written, 'is_string'));
+        sort($classes);
+
+        return $classes;
     }
 }

@@ -6,6 +6,7 @@ namespace Tests\Feature\Api;
 
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
@@ -13,6 +14,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Http\Resources\Memberships\Membership as MembershipAnswer;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
@@ -20,9 +22,11 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\Contract\FieldPresence;
 use App\Support\People\NewPerson;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\Refusal;
 use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
@@ -134,6 +138,48 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->assertSame($entries, $this->entriesAbout($hidden));
         $this->assertSame([], $this->announced(HookName::MembershipStarted));
         $this->assertSame(0, DB::table('idempotency_keys')->where('key', $retry['Idempotency-Key'])->count());
+    }
+
+    public function test_a_repeat_of_an_assignment_after_the_caller_lost_the_view_of_its_person_is_answered_as_for_nobody_and_assigns_nothing_more(): void
+    {
+        $plan = $this->app->make(MembershipFixture::class)->plan();
+        $as = $this->person([], [Area::Members->value => Level::Manage]);
+        $holder = $this->people->person();
+        $hiding = $this->hiding();
+        $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'kind' => 'sponsored', 'reason' => 'A reason.'];
+        $retry = ['Idempotency-Key' => 'assign-'.$this->ids->next()->value];
+
+        $first = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry])->assertStatus(201);
+        $shown = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry]);
+        $hiding->hide($holder->publicId(), VisibilityClass::Name);
+        $again = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry]);
+        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), $as);
+
+        $this->assertSame($first->getContent(), $shown->getContent(), 'A repeat is answered with the first answer while its person is shown.');
+        $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'));
+        $this->assertSame($nobody->getContent(), $again->getContent(), 'A repeat after the view of its person was lost is answered as for nobody.');
+        $this->assertSame(1, DB::table('memberships')->where('person_id', $holder->id)->count(), 'Nothing more is assigned.');
+    }
+
+    public function test_assigning_a_membership_asks_of_its_person_each_class_the_step_for_records_asks_of_a_membership(): void
+    {
+        $plan = $this->app->make(MembershipFixture::class)->plan();
+        $as = $this->person([], [Area::Members->value => Level::Manage]);
+        $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'kind' => 'sponsored', 'reason' => 'A reason.'];
+        $hiding = $this->hiding();
+        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), $as);
+        $classes = FieldPresence::classesToGive(MembershipAnswer::class);
+        $this->assertNotSame([], $classes);
+
+        foreach ($classes as $class) {
+            $hidden = $this->people->person();
+            $hiding->hide($hidden->publicId(), $class);
+
+            $assigned = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), $as);
+
+            $this->assertSame($nobody->assertStatus(422)->getContent(), $assigned->getContent(), "A person whose {$class->value} fields are hidden is answered as nobody.");
+            $this->assertSame(0, DB::table('memberships')->where('person_id', $hidden->id)->count());
+        }
     }
 
     public function test_a_persons_memberships_and_possible_duplicates_answer_a_hidden_person_as_an_unknown_id(): void
@@ -267,6 +313,110 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         }
     }
 
+    public function test_the_writes_and_the_list_a_key_makes_about_a_person_it_may_not_name_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
+    {
+        $key = $this->key(['members.guardian.manage', 'messages.record.view', 'members.person.update']);
+        $as = $this->withKey($key['key']);
+        $child = $this->people->person(12);
+        $guardian = $this->people->person(44);
+        $guarded = $this->people->person(10);
+        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $guarded));
+        $unknown = $this->ids->next()->value;
+        $calls = [
+            'addGuardian' => ['PUT', $child->public_id.'/guardians/'.$guardian->public_id, $unknown.'/guardians/'.$guardian->public_id],
+            'removeGuardian' => ['DELETE', $guarded->public_id.'/guardians/'.$guardian->public_id, $unknown.'/guardians/'.$guardian->public_id],
+            'sendEmailConfirmationLink' => ['POST', $child->public_id.'/emailConfirmationLinks', $unknown.'/emailConfirmationLinks'],
+            'listPersonMessages' => ['GET', $guarded->public_id.'/messages?limit=1', $unknown.'/messages?limit=1'],
+        ];
+        foreach ($calls as $operation => [$method, $hidden, $nobody]) {
+            $rows = $this->rowCounts();
+            $retry = $method === 'POST' ? ['Idempotency-Key' => $operation.'-'.$this->ids->next()->value] : [];
+            $bad = $method === 'GET' ? [$hidden.'&undeclared=1', null] : [$hidden, ['undeclared' => true]];
+
+            $badInput = $this->callOperation($method, '/api/v1/people/'.$bad[0], $bad[1], $as);
+            $written = $this->callOperation($method, '/api/v1/people/'.$hidden, null, [...$as, ...$retry]);
+            $unknownId = $this->callOperation($method, '/api/v1/people/'.$nobody, null, $as);
+
+            $this->assertSame($unknownId->assertStatus(404)->getContent(), $badInput->getContent(), "{$operation} answers bad input about a hidden person as for nobody.");
+            $this->assertSame($unknownId->getContent(), $written->getContent(), "{$operation} answers a call about a hidden person as for nobody.");
+            $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
+        }
+        $this->assertSame([], array_map(static fn (Person $one): string => $one->public_id, $this->app->make(Guardianships::class)->guardiansOf($child)), 'Nobody was made a guardian.');
+        $this->assertSame([$guardian->public_id], array_map(static fn (Person $one): string => $one->public_id, $this->app->make(Guardianships::class)->guardiansOf($guarded)), 'The guardian was not removed.');
+    }
+
+    public function test_the_writes_a_holder_of_a_permission_apart_makes_about_a_person_they_may_not_name_are_answered_as_for_an_unknown_id_with_or_without_a_proof(): void
+    {
+        $as = $this->person([Permission::MembersPersonSuspend, Permission::MembersSignInAddressChangeForAnother, Permission::MembersSecondFactorReset]);
+        $hidden = $this->people->withSignIn();
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($hidden, 'A reason.', $this->people->person()));
+        $calls = [
+            'reinstatePerson' => ['DELETE', '/suspension', null],
+            'changeSignInAddressForPerson' => ['POST', '/signInAddressChanges', ['newAddress' => 'changed-'.$this->ids->next()->value.'@example.org', 'idKindSeen' => 'Passport']],
+            'resetSecondFactor' => ['POST', '/secondFactorResets', null],
+        ];
+        foreach ($calls as $operation => [$method, $tail, $body]) {
+            $rows = $this->rowCounts();
+            $retry = $operation === 'changeSignInAddressForPerson' ? ['Idempotency-Key' => $operation.'-'.$this->ids->next()->value] : [];
+            $this->proofs->given = false;
+
+            $noProof = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, ['undeclared' => true], $as);
+            $unknown = $this->callOperation($method, '/api/v1/people/'.$this->ids->next()->value.$tail, ['undeclared' => true], $as);
+            $this->proofs->given = true;
+            $proven = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, $body, [...$as, ...$retry]);
+
+            $this->assertSame($unknown->assertStatus(404)->getContent(), $noProof->getContent(), "{$operation} answers a hidden person without a proof as for nobody.");
+            $this->assertSame($unknown->getContent(), $proven->getContent(), "{$operation} answers a hidden person with a proof as for nobody.");
+            $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
+        }
+        $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($hidden), 'The suspension still holds.');
+    }
+
+    public function test_a_merge_with_a_sign_in_into_a_person_the_caller_may_not_name_is_answered_as_for_an_unknown_id_and_merges_nothing(): void
+    {
+        $as = $this->person([Permission::MembersPersonMergeWithSignIn]);
+        $hidden = $this->people->withSignIn();
+        $merged = $this->people->person();
+        $body = ['mergedPersonId' => $merged->public_id, 'keepSignInOfPersonId' => $hidden->public_id];
+        $rows = $this->rowCounts();
+        $this->proofs->given = false;
+
+        $noProof = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/signInMerges', ['undeclared' => true], $as);
+        $unknown = $this->callOperation('POST', '/api/v1/people/'.$this->ids->next()->value.'/signInMerges', ['undeclared' => true], $as);
+        $this->proofs->given = true;
+        $proven = $this->callOperation('POST', '/api/v1/people/'.$hidden->public_id.'/signInMerges', $body, $as);
+
+        $this->assertSame($unknown->assertStatus(404)->getContent(), $noProof->getContent());
+        $this->assertSame($unknown->getContent(), $proven->getContent());
+        $this->assertNull($this->stored($merged)->merged_into_person_id, 'Nothing was merged.');
+        $this->assertSame($rows, $this->rowCounts(), 'No row, job, hook or kept answer.');
+    }
+
+    public function test_a_merge_that_names_in_its_body_a_person_the_caller_may_not_name_is_answered_as_for_an_unknown_id_and_merges_nothing(): void
+    {
+        $as = $this->person([Permission::MembersPersonMergeWithSignIn], [Area::Members->value => Level::Manage]);
+        $kept = $this->people->withSignIn();
+        $plainKept = $this->people->person();
+        $hidden = $this->people->person();
+        $this->hiding()->hide($hidden->publicId(), VisibilityClass::Name);
+        $unknown = $this->ids->next()->value;
+        $calls = [
+            'mergePeople' => ['/api/v1/people/'.$plainKept->public_id.'/merges', static fn (string $id): array => ['mergedPersonId' => $id]],
+            'mergePeopleWithSignIn' => ['/api/v1/people/'.$kept->public_id.'/signInMerges', static fn (string $id): array => ['mergedPersonId' => $id, 'keepSignInOfPersonId' => $kept->public_id]],
+        ];
+        foreach ($calls as $operation => [$path, $body]) {
+            $rows = $this->rowCounts();
+
+            $nobody = $this->callOperation('POST', $path, $body($unknown), $as);
+            $merged = $this->callOperation('POST', $path, $body($hidden->public_id), $as);
+
+            $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'), $operation);
+            $this->assertSame($nobody->getContent(), $merged->getContent(), "{$operation} answers a hidden person in its body as for nobody.");
+            $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
+        }
+        $this->assertNull($this->stored($hidden)->merged_into_person_id, 'The hidden person was not merged.');
+    }
+
     public function test_a_persons_possible_duplicates_leave_out_the_people_the_caller_may_not_name_before_the_page_is_cut(): void
     {
         $person = $this->people->person();
@@ -315,6 +465,21 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->assertSame($afterHidden + 1, $this->refusals($subject), 'An id that names nobody is counted as a hidden one is.');
     }
 
+    public function test_a_household_whose_answer_is_withheld_and_an_unknown_id_each_count_one_refusal_against_the_caller(): void
+    {
+        $key = $this->key(['members.membership.view']);
+        $household = $this->people->household()['household'];
+        $subject = 'integrationKey:'.$key['id'];
+
+        $before = $this->refusals($subject);
+        $withheld = $this->callOperation('GET', '/api/v1/households/'.$household->public_id, headers: $this->withKey($key['key']));
+        $afterWithheld = $this->refusals($subject);
+        $unknown = $this->callOperation('GET', '/api/v1/households/'.$this->ids->next()->value, headers: $this->withKey($key['key']));
+
+        $this->assertSame($unknown->assertStatus(404)->getContent(), $withheld->getContent());
+        $this->assertSame([$before + 1, $afterWithheld + 1], [$afterWithheld, $this->refusals($subject)], 'A household the answer writer withholds is counted as an unknown id is.');
+    }
+
     public function test_a_guardian_reads_their_child_without_the_childs_other_guardian_they_may_not_name(): void
     {
         $guardian = $this->people->withSignIn(42);
@@ -340,7 +505,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
      */
     private function key(array $permissions): array
     {
-        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage], [Permission::ReportsPersonalDataExport]);
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Members->value => Level::Manage, Area::Messages->value => Level::View], [Permission::ReportsPersonalDataExport]);
 
         return $this->makeKey($admin['headers'], $permissions, ['endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')]);
     }
@@ -380,14 +545,14 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     }
 
     /**
-     * How many rows the tables hold that a write of the ledger leaves behind.
+     * How many rows the tables hold that a write about a person, or of the ledger, leaves behind.
      *
      * @return array<string, int> By table.
      */
     private function rowCounts(): array
     {
         $counts = [];
-        foreach (['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'credit_payout_orders', 'credit_payouts', 'hook_outbox', 'jobs', 'idempotency_keys', 'audit_entries'] as $table) {
+        foreach (['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'credit_payout_orders', 'credit_payouts', 'guardianships', 'suspensions', 'sign_in_address_checks', 'sign_in_links', 'messages', 'hook_outbox', 'jobs', 'idempotency_keys', 'audit_entries'] as $table) {
             $counts[$table] = DB::table($table)->count();
         }
 

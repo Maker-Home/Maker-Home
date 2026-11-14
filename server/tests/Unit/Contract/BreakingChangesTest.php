@@ -225,10 +225,10 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-ownRecords  released true  generated false']],
             'an operation made to answer a person the caller may not see as not found' => [static function (array $contract): array {
-                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-namesPerson'] = true;
+                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-namesPerson'] = ['name'];
 
                 return $contract;
-            }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-namesPerson  released false  generated true']],
+            }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-namesPerson  released []  generated ["name"]']],
             'a webhook removed' => [static function (array $contract): array {
                 unset($contract['webhooks']['noteAdded']);
 
@@ -378,6 +378,19 @@ final class BreakingChangesTest extends TestCase
     public function test_a_change_that_would_break_a_client_is_found(\Closure $change, array $found): void
     {
         $this->assertSame($found, $this->find(self::released(), $change(self::released())));
+    }
+
+    public function test_an_operation_made_to_ask_more_of_the_person_its_path_names_is_stricter_and_one_asking_less_is_not(): void
+    {
+        $released = self::released();
+        $released['paths']['/api/v1/notes/{noteId}']['get']['x-namesPerson'] = ['name'];
+        $more = $released;
+        $more['paths']['/api/v1/notes/{noteId}']['get']['x-namesPerson'] = ['account', 'name'];
+        $less = $released;
+        unset($less['paths']['/api/v1/notes/{noteId}']['get']['x-namesPerson']);
+
+        $this->assertSame(['stricter  readNote (GET /api/v1/notes/{noteId})  x-namesPerson  released ["name"]  generated ["account","name"]'], $this->find($released, $more));
+        $this->assertSame([], $this->find($released, $less));
     }
 
     public function test_a_change_that_only_adds_breaks_nobody(): void

@@ -42,8 +42,11 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class PluginAdministration
 {
-    /** The lock every change of a plugin's state holds until its transaction ends. */
-    private const string STATE_LOCK = 'plugins.state';
+    /**
+     * The lock every change of a plugin's state holds until its transaction ends, which a save of a
+     * setting that names a plugin takes too, before its check ({@see PluginDependents::choosingSetting()}).
+     */
+    public const string STATE_LOCK = 'plugins.state';
 
     /** How long a change of state waits for another to commit, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;

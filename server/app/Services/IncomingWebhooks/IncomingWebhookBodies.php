@@ -47,8 +47,6 @@ final readonly class IncomingWebhookBodies implements ReencryptableStore
      * What is kept under keys other than the current ones, by row, read a chunk of rows at a time.
      *
      * @return \Generator<int, StoredSecret>
-     *
-     * @throws UnreadableSecret When what is kept is not in the encrypted form.
      */
     #[\Override]
     public function underOldKeys(): \Generator

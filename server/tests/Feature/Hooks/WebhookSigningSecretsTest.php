@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FixedOperatorFacts;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\OneValueStore;
+use Tests\Support\Settings\RunningProcesses;
 use Tests\Support\Settings\SystemAdminFor;
 
 /**
@@ -59,6 +60,7 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $this->resetArtisan();
 
         $forPerson = SystemAdminFor::make($this->app);
+        RunningProcesses::onKeyOf($this->app, $this->app->make(Keyring::class));
 
         [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
         $afterDryRun = $this->stored($first);

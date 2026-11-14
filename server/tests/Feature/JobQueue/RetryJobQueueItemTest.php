@@ -7,9 +7,13 @@ namespace Tests\Feature\JobQueue;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Jobs\Imports\RunImport;
 use App\Services\JobQueue\JobQueueItems;
+use App\Support\JobQueue\QueuedJobFacts;
 use App\Support\JobQueue\QueueItem;
 use App\Support\Refusal;
+use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Contracts\Queue\Factory as QueueFactory;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -76,6 +80,35 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         $malformed->assertStatus(404);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->assertSame(1, DB::table('failed_jobs')->where('queue', $queue)->count());
+    }
+
+    public function test_an_import_run_that_failed_on_the_default_connection_is_tried_again_on_its_own(): void
+    {
+        // A run pushed before runs had a connection of their own, taken by a worker that was killed, and
+        // taken again once the default connection handed it on: its one try was spent, so it failed.
+        $queue = $this->ownName('importRun');
+        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJs', 1800))->onConnection('database')->onQueue($queue)));
+        $this->assertNotNull($this->app->make(QueueFactory::class)->connection('database')->pop($queue));
+        $this->travel((int) config('queue.connections.database.retry_after') + 1)->seconds();
+        [$exitCode, $output] = $this->runCommand('queue:work', ['connection' => 'database', '--queue' => $queue, '--once' => true, '--sleep' => 0]);
+        $this->assertSame(0, $exitCode, $output);
+        $this->travelBack();
+        $failed = DB::table('failed_jobs')->where('queue', $queue)->first();
+        $this->assertNotNull($failed);
+        $this->assertSame('database', $failed->connection);
+        $id = QueuedJobFacts::fromPayload((array) json_decode((string) $failed->payload, true))?->id;
+        $this->assertIsString($id);
+        $items = $this->app->make(JobQueueItems::class);
+        $item = $items->find($id);
+        $this->assertInstanceOf(QueueItem::class, $item);
+
+        $retried = DB::transaction(static fn (): QueueItem|Refusal => $items->retry($item));
+
+        $this->assertInstanceOf(QueueItem::class, $retried);
+        $this->assertSame(0, DB::table('jobs')->where('queue', $queue)->count(), 'Not back on the queue it failed on.');
+        $waiting = DB::table('jobs')->where('queue', RunImport::CONNECTION)->whereNull('reserved_at')->get(['payload'])
+            ->filter(static fn (object $row): bool => QueuedJobFacts::fromPayload((array) json_decode((string) $row->payload, true))?->id === $id);
+        $this->assertCount(1, $waiting, 'It waits on the queue of import runs, which only the import worker drains.');
     }
 
     public function test_an_undeclared_input_field_is_refused(): void

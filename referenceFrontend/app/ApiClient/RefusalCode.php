@@ -112,4 +112,5 @@ enum RefusalCode: string
     case PayoutOrderLapsed = 'payoutOrderLapsed';
     case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
     case CallNotKept = 'callNotKept';
+    case PluginSwitchedOff = 'pluginSwitchedOff';
 }

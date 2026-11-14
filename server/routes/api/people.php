@@ -42,6 +42,13 @@ $admin = static fn (Permission $permission, FreshProof $proof = FreshProof::None
     CheckFreshProof::using($proof),
     CheckScope::using(TokenScope::Everything),
 ];
+// An operation about the person its path names that answers no record of them (R129).
+$naming = static fn (Permission $permission, FreshProof $proof = FreshProof::None): array => [
+    CheckPermission::namingPerson($permission),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using($proof),
+    CheckScope::using(TokenScope::Everything),
+];
 $member = static fn (Permission $permission): array => [
     CheckPermission::using($permission),
     RateLimit::using(RateLimitClass::SignedInMember),
@@ -84,10 +91,10 @@ Route::put('/people/{personId}/suspension', [SuspendPerson::class, '__invoke'])-
     ...$admin(Permission::MembersPersonSuspend, FreshProof::Each),
     DeclareRefusals::using(RefusalCode::AlreadySuspended),
 ]);
-Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware($admin(Permission::MembersPersonSuspend, FreshProof::Each));
+Route::delete('/people/{personId}/suspension', [ReinstatePerson::class, '__invoke'])->middleware($naming(Permission::MembersPersonSuspend, FreshProof::Each));
 Route::put('/people/{personId}/guardians/{guardianPersonId}', [AddGuardian::class, '__invoke'])->middleware([
-    ...$admin(Permission::MembersGuardianManage),
+    ...$naming(Permission::MembersGuardianManage),
     DeclareRefusals::using(RefusalCode::SameRecord, RefusalCode::GuardianNotAdult, RefusalCode::NotUnder18),
 ]);
-Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware($admin(Permission::MembersGuardianManage));
+Route::delete('/people/{personId}/guardians/{guardianPersonId}', [RemoveGuardian::class, '__invoke'])->middleware($naming(Permission::MembersGuardianManage));
 Route::get('/households/{householdId}', [ReadHousehold::class, '__invoke'])->middleware($member(Permission::MembersMembershipView));

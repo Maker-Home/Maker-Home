@@ -367,6 +367,20 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringContainsString("is_file('".Workplace::PRODUCTION_ENVIRONMENT_FILE."')", (string) file_get_contents(self::root().'/mh'), 'mh knows a production host by the same file before it can load the front.');
     }
 
+    public function test_the_command_that_makes_every_server_service_again_names_each_service_that_takes_the_servers_environment(): void
+    {
+        $taking = array_keys(array_filter(self::services(self::production()), static fn (string $service): bool => str_contains($service, 'env_file: /etc/makerhome/server.env')));
+        $readme = (string) file_get_contents(self::root().'/production/README.md');
+        if (preg_match('/^## Replacing the master key\n(.*?)(?=^## |\z)/ms', $readme, $section) !== 1
+            || preg_match('/^2\. .*?`(docker compose [^`]*--force-recreate[^`]*)`/m', $section[1], $command) !== 1) {
+            $this->fail('production/README.md has no step 2 under Replacing the master key that makes services again.');
+        }
+        preg_match_all('/(?<=\s)(mh-[a-z-]+)/', $command[1], $named);
+
+        $this->assertNotSame([], $taking);
+        $this->assertSame(self::sorted($taking), self::sorted($named[1]), 'Step 2 makes again every service that takes server.env, and no other, so none still encrypts under the old key.');
+    }
+
     /**
      * The checkout's root.
      */

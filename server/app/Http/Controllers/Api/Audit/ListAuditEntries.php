@@ -111,6 +111,7 @@ final readonly class ListAuditEntries
         return new AuditEntryList(
             array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor), $read->entries),
             $read->nextBefore === null ? null : $this->pager->seal(new Cursor([self::POSITION => $read->nextBefore])),
+            $read->recordsNotFollowed,
         );
     }
 

@@ -8,6 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
 use App\Support\Imports\ImportSettings;
+use Illuminate\Support\Facades\DB;
 use Tests\Feature\System\SystemTestCase;
 
 /**
@@ -33,18 +34,22 @@ final class ReadSettingTest extends SystemTestCase
 
     public function test_the_imports_maps_answer_an_object_with_nothing_stored(): void
     {
-        [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingManage]);
+        [$adminId, $as] = $this->person([Permission::SystemSettingView]);
         foreach ([ImportSettings::PLAN_MAP, ImportSettings::CHAT_TRANSPORT] as $name) {
             $this->permissions->reachSetting($adminId, $name);
-            $this->callOperation('DELETE', '/api/v1/settings/'.$name, headers: $as)->assertStatus(204);
+            // Kept by key, so never removed whole: a map another test of the run stored is left to it.
+            $stored = DB::table('settings')->where('name', $name)->exists();
 
             $read = $this->callOperation('GET', '/api/v1/settings/'.$name, headers: $as)->assertStatus(200);
 
             $answer = json_decode((string) $read->getContent());
             $this->assertInstanceOf(\stdClass::class, $answer);
-            $this->assertEquals(new \stdClass, $answer->value, "{$name} with nothing stored answers an empty object, not a list.");
+            $this->assertInstanceOf(\stdClass::class, $answer->value, "{$name} answers an object, not a list.");
             $this->assertEquals(new \stdClass, $answer->default, "{$name}'s default is an empty object.");
-            $this->assertFalse($answer->isSet);
+            $this->assertSame($stored, $answer->isSet);
+            if (! $stored) {
+                $this->assertEquals(new \stdClass, $answer->value, "{$name} with nothing stored answers an empty object.");
+            }
         }
     }
 

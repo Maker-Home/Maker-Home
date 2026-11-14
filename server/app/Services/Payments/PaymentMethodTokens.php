@@ -34,8 +34,6 @@ final readonly class PaymentMethodTokens implements ReencryptableStore
      * The tokens under old keys, read a chunk at a time.
      *
      * @return iterable<StoredSecret>
-     *
-     * @throws \RuntimeException When a stored token is not in the encrypted form.
      */
     #[\Override]
     public function underOldKeys(): iterable

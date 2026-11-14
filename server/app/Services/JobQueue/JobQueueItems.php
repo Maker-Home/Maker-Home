@@ -7,6 +7,7 @@ namespace App\Services\JobQueue;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\JobQueue\JobQueueItemState;
 use App\Enums\WorkingTable;
+use App\Jobs\Imports\RunImport;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -49,7 +50,7 @@ final readonly class JobQueueItems
     public const int WORKER_TIMEOUT_SECONDS = 60;
 
     /** How long past its job's limit a claim is still a live worker's: the time the worker takes to stop it. */
-    private const int CLAIM_GRACE_SECONDS = 30;
+    public const int CLAIM_GRACE_SECONDS = 30;
 
     /**
      * @param  WorkingStore  $store  Reads Laravel's tables.
@@ -171,7 +172,8 @@ final readonly class JobQueueItems
     }
 
     /**
-     * Try a failed item again: it waits in its queue from now, with no attempts behind it.
+     * Try a failed item again: it waits in its queue from now, with no attempts behind it. An import run
+     * waits on the connection and queue of import runs, whichever it failed on.
      *
      * Its failed row is removed first, and the payload pushed only when this call removed it: a second
      * retry of the item at the same time waits on the first's removal and then finds nothing to remove.
@@ -205,7 +207,12 @@ final readonly class JobQueueItems
         if ($facts !== null) {
             $payload[QueuedJobFacts::PAYLOAD_KEY] = $facts->beforeFailure()->toArray();
         }
-        $this->queues->connection((string) $row->connection)->pushRaw(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), (string) $row->queue);
+        // An import run goes to the connection and queue of import runs, wherever it failed: one that
+        // failed on the default connection, before runs had their own, would there be handed to a second
+        // worker part way through.
+        $importRun = ($payload['displayName'] ?? null) === RunImport::class;
+        $this->queues->connection($importRun ? RunImport::CONNECTION : (string) $row->connection)
+            ->pushRaw(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR), $importRun ? RunImport::CONNECTION : (string) $row->queue);
 
         return $this->find($item->facts->id) ?? throw new \LogicException('The item pushed back is not in the queue.');
     }

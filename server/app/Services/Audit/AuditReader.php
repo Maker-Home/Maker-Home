@@ -176,7 +176,7 @@ final readonly class AuditReader
             );
         }
 
-        $rows = $filter->aboutPersonId === null ? $this->entries($filter, $before, $limit) : $this->aboutPerson($filter, $filter->aboutPersonId, $before, $limit);
+        [$rows, $notFollowed] = $filter->aboutPersonId === null ? [$this->entries($filter, $before, $limit), 0] : $this->aboutPerson($filter, $filter->aboutPersonId, $before, $limit);
         $more = count($rows) > $limit;
         $rows = array_slice($rows, 0, $limit);
 
@@ -184,7 +184,7 @@ final readonly class AuditReader
         $entries = array_map(fn (object $row): AuditEntryView => $this->view($row, $values), $rows);
         $last = end($entries);
 
-        return new AuditPage($entries, $more && $last !== false ? $last->position : null, $shownFor);
+        return new AuditPage($entries, $more && $last !== false ? $last->position : null, $shownFor, $notFollowed);
     }
 
     /**
@@ -212,7 +212,8 @@ final readonly class AuditReader
      * @param  string  $personId  The person.
      * @param  ?int  $before  Only entries before this position.
      * @param  int  $limit  The page size.
-     * @return list<object>
+     * @return array{0: list<object>, 1: int} The entries, and how many of the person's records were not
+     *                                        followed to the records that refer to them ({@see recordsOf()}).
      *
      * @throws \JsonException When a value cannot be written as JSON.
      */
@@ -222,15 +223,16 @@ final readonly class AuditReader
         $connection = $this->connections->connection();
         $union = $this->branch($filter, $before, $limit)->whereRaw('actor_person_id = ANY(?::text[])', [self::textArray($ids)]);
         $union->union($this->branch($filter, $before, $limit)->whereRaw('for_person_id = ANY(?::text[])', [self::textArray($ids)]));
-        foreach ($this->recordsOf($ids, $filter->personRecordKind) as $kind => $recordIds) {
+        [$records, $notFollowed] = $this->recordsOf($ids, $filter->personRecordKind);
+        foreach ($records as $kind => $recordIds) {
             $union->union($this->branch($filter, $before, $limit)->where('record_kind', $kind)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)]));
         }
         $found = $union->orderByDesc('sequence')->limit($limit + 1)->pluck('id')->all();
         if ($found === []) {
-            return [];
+            return [[], $notFollowed];
         }
 
-        return array_values($connection->table(WriteGuard::AUDIT_ENTRIES)->whereIn('id', $found)->orderByDesc('sequence')->get()->all());
+        return [array_values($connection->table(WriteGuard::AUDIT_ENTRIES)->whereIn('id', $found)->orderByDesc('sequence')->get()->all()), $notFollowed];
     }
 
     /**
@@ -256,10 +258,13 @@ final readonly class AuditReader
      * household), and every record that refers to one of those, followed {@see REFERENCE_STEPS} steps
      * down. Once more records are found than the ceiling, no further step is searched, and a warning is
      * logged: each step searches the index twice for every record found, so the ceiling bounds one call.
+     * The records found last, whose referring records were not searched, are counted, so the answer says
+     * the history was cut short and by how many records it was.
      *
      * @param  list<string>  $ids  The person's ids: theirs and those of the records merged into theirs.
      * @param  string  $personRecordKind  The kind of a person's own record.
-     * @return array<string, list<string>> Record ids by kind.
+     * @return array{0: array<string, list<string>>, 1: int} Record ids by kind, and how many records were
+     *                                                       not followed: none when the history is whole.
      *
      * @throws \JsonException When a value cannot be written as JSON.
      */
@@ -275,6 +280,7 @@ final readonly class AuditReader
             }
         }
         $step = $this->recordsMatching($named);
+        $notFollowed = 0;
         for ($steps = 0; $step !== []; $steps++) {
             $new = [];
             $newByKind = [];
@@ -302,6 +308,7 @@ final readonly class AuditReader
             if ($followed > $this->recordCeiling) {
                 // What one call costs grows with every record a person ever had; past the ceiling the deeper records are left out.
                 $this->log->warning('A person\'s history reached the ceiling of records followed', ['personId' => $ids[0], 'records' => $followed, 'ceiling' => $this->recordCeiling]);
+                $notFollowed = count($new);
 
                 break;
             }
@@ -314,7 +321,7 @@ final readonly class AuditReader
             $step = $this->recordsMatching($referring);
         }
 
-        return array_map(static fn (array $recordIds): array => array_map('strval', array_keys($recordIds)), $found);
+        return [array_map(static fn (array $recordIds): array => array_map('strval', array_keys($recordIds)), $found), $notFollowed];
     }
 
     /**

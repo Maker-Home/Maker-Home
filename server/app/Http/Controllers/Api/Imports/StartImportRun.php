@@ -8,6 +8,7 @@ use App\Http\Requests\Imports\StartImportRunRequest;
 use App\Http\Resources\Imports\ImportRun;
 use App\Services\Imports\ImportRuns;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Permissions\HoldingNames;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -26,10 +27,12 @@ final readonly class StartImportRun
     /**
      * @param  PluginRegistry  $registry  The import sources.
      * @param  ImportRuns  $runs  Starts the run.
+     * @param  HoldingNames  $names  Whether the caller may see the name of each person a run names.
      */
     public function __construct(
         private PluginRegistry $registry,
         private ImportRuns $runs,
+        private HoldingNames $names,
     ) {}
 
     /**
@@ -50,6 +53,6 @@ final readonly class StartImportRun
             return $run;
         }
 
-        return ImportRun::of($this->runs->views([$run])[0]);
+        return ImportRun::of($this->runs->views([$run])[0], $this->names->idsShownTo(Caller::of($request)));
     }
 }

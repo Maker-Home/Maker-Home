@@ -70,6 +70,17 @@ interface ChatAccounts
     public function untieMatches(Person $person): int;
 
     /**
+     * Untie the person's ties to an account that an import made, at every transport, as when the link of
+     * the source's record that tied it is undone (MIG-3, R253); a tie by hand or a match stays, and
+     * nothing is recorded as untied by hand, so the import may tie the account to the right person.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $account  The transport's own id for the account.
+     * @return int How many ties were untied.
+     */
+    public function untieImported(Person $person, string $account): int;
+
+    /**
      * Untie the person's account at a transport by hand: the match by email never ties that account to
      * them again, until it is tied to them by hand.
      *

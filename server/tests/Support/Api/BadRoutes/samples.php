@@ -7,8 +7,9 @@
  * declarations made where they apply: an operation of a Frontend folder and one that takes a secret
  * input, neither first-party only; one that keeps its own transactions and is not first-party, asks a
  * fresh proof or takes an idempotency key; a first-party operation that takes an idempotency key; a
- * first-party declaration given a value; a limit counted by target on a class that counts none; and an
- * idempotency key required where none is kept.
+ * first-party declaration given a value; a limit counted by target on a class that counts none; an
+ * idempotency key required where none is kept; and a write given the person its path names that does
+ * not say it names them.
  */
 
 declare(strict_types=1);
@@ -30,6 +31,7 @@ use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ChangeSampleSecret;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ReadSampleSignIn;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\SignInWithSample;
 use Tests\Support\Api\DeclarationSamples\TakeSampleSecret;
+use Tests\Support\Api\Operations\ForgetSamplePerson;
 use Tests\Support\Api\Operations\ReadSampleStatus;
 
 Route::get('/health', ReadSampleStatus::class)->middleware([
@@ -71,6 +73,12 @@ Route::post('/ownTransactionsWithProof', ChangeSampleSecret::class)->middleware(
 Route::post('/ownTransactionsWithKey', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, OperationDeclarations::KEEPS_OWN_TRANSACTIONS, KeepIdempotency::class]);
 Route::post('/firstPartyWithKey', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY, KeepIdempotency::class]);
 Route::post('/firstPartyWithValue', SignInWithSample::class)->middleware([...$keyAlone, OperationDeclarations::FIRST_PARTY_ONLY.':maybe']);
+Route::delete('/people/{personId}/sampleNotes', ForgetSamplePerson::class)->middleware([
+    CheckPermission::using(Permission::MembersGuardianManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
 Route::get('/uncountedTarget', ReadSampleStatus::class)->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicReading),

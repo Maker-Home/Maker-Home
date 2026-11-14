@@ -51,8 +51,10 @@ use Tests\Support\Integrations\FakePaymentPlugin;
  * test fills every registered store through its own service, so it checks every store whatever ran
  * before it. Every column a store names holds an encrypted value, and every column of the migrated
  * database that holds one, a JSON column read as its text, is named by a registered store; otherwise a
- * retired key would be said free to leave while values still need it. The hand list of the files that
- * encrypt, in the one-off's own test, is the second guard.
+ * retired key would be said free to leave while values still need it. The schema alone is read too:
+ * every column named `encrypted_` is named by a registered store, with no value needed in it, so a new
+ * one fails here whatever ran before. The hand list of the files that encrypt, in the one-off's own test,
+ * is the third guard.
  */
 final class EncryptedColumnsCensusTest extends IntegrationsTestCase
 {
@@ -82,6 +84,24 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
         $empty = array_values(array_filter(array_keys($reached), static fn (string $column): bool => ! isset($holding[$column])));
         $this->assertSame([], $empty, 'A column a store names holds no encrypted value after every store was filled, so the census proved nothing of it.');
         $this->assertSame([], array_values(array_diff(array_keys($holding), array_keys($reached))), 'A column holds values encrypted under the keyring that no registered store reaches.');
+    }
+
+    public function test_every_column_named_as_encrypted_under_the_keyring_is_reached_by_a_registered_store_whether_or_not_it_holds_a_value(): void
+    {
+        $reached = [];
+        foreach ($this->app->make(ReencryptableStores::class)->all() as $store) {
+            foreach ($store->reaches() as $column) {
+                $reached[$column] = true;
+            }
+        }
+        $named = [];
+        foreach (DB::select("SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = current_schema() AND column_name LIKE 'encrypted\\_%' ORDER BY table_name, column_name") as $column) {
+            /** @var object{table_name: string, column_name: string} $column */
+            $named[] = $column->table_name.'.'.$column->column_name;
+        }
+
+        $this->assertContains('settings.encrypted_value', $named, 'The schema is read.');
+        $this->assertSame([], array_values(array_filter($named, static fn (string $column): bool => ! isset($reached[$column]))), 'A column named encrypted_ is reached by no registered store, so its values would keep a retired key in use unseen.');
     }
 
     /**

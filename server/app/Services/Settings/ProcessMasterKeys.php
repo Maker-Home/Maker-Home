@@ -21,15 +21,19 @@ use Psr\Clock\ClockInterface;
  * that was not made again from the changed environment still encrypts under the old key: what it writes
  * after the last walk can no longer be read once the old key leaves. So each of those processes says here
  * which key it holds, as it runs and at most once a {@see REPORT_SECONDS}: a worker on each turn of its
- * loop, removing its row when it stops, and the scheduler at each tick. A row is one machine's process of
- * one kind (a container, where each service is one), so a worker that starts again after its set number
- * of jobs and the scheduler's tick of each minute keep one row. The one-off reads the processes heard
- * from within the queue's time for a claimed job, which is longer than any job runs, so a worker busy
- * with the longest job is still counted.
+ * loop, naming the queue connection it drains, and the scheduler at each tick. A row is one machine's
+ * process of one kind (a container, where each service is one), so a worker that starts again after its
+ * set number of jobs and the scheduler's tick of each minute keep one row.
  *
- * Writing its row also removes the rows of processes not heard from in that time, those killed without
- * stopping, so the table holds about the processes running. While the table's migration has not run, a
- * report writes nothing and the one-off reads no process.
+ * A worker says its key only between jobs, so a row is counted for as long as its connection could still
+ * hand a claimed job on to another worker (its `retry_after`), and a report's interval beyond that: a
+ * worker in an hour's import run is still counted. The scheduler names no connection and is counted for
+ * the default connection's time; a connection this process does not know is counted for the longest of
+ * all. A row is kept until it ages out, whether its process stopped or not: a stopped container keeps
+ * the environment it was made with, and a worker gone quiet a moment ago may be started again as it was.
+ * Writing its row also removes the rows that have aged out. While the table's migration has not run, a
+ * report writes nothing and a read answers that there is no table, which the one-off never reads as
+ * every process checked.
  */
 final class ProcessMasterKeys
 {
@@ -47,8 +51,9 @@ final class ProcessMasterKeys
      * @param  Keyring  $keyring  The master key this process holds.
      * @param  ClockInterface  $clock  The time.
      * @param  string  $machine  The name of the machine this process runs on: in a container, the container's.
-     * @param  int  $heardWithinSeconds  How long a process is counted as running after it was last heard
-     *                                   from: the queue's time for a claimed job and a report's interval.
+     * @param  array<string, int>  $handOnSeconds  Each queue connection's `retry_after`, by its name: the
+     *                                             seconds after which it hands a claimed job to another worker.
+     * @param  string  $defaultConnection  The connection a process that names none is counted by: the scheduler's.
      * @param  bool  $reports  Whether this process says its key: never in a test run, whose scheduler's
      *                         ticks are a test's and would be read by the next test as a process running.
      */
@@ -57,19 +62,43 @@ final class ProcessMasterKeys
         private readonly Keyring $keyring,
         private readonly ClockInterface $clock,
         private readonly string $machine,
-        private readonly int $heardWithinSeconds,
+        private readonly array $handOnSeconds,
+        private readonly string $defaultConnection,
         private readonly bool $reports = true,
     ) {}
 
     /**
+     * How long a process is counted after it was last heard from: its connection's `retry_after` and a
+     * report's interval.
+     *
+     * @param  ?string  $connection  The queue connection it drains; null for one that names none, the scheduler.
+     * @return int Seconds; for a connection this process does not know, the longest of any it knows.
+     */
+    public function countedForSeconds(?string $connection): int
+    {
+        $handOn = $this->handOnSeconds[$connection ?? $this->defaultConnection] ?? $this->longestHandOn();
+
+        return $handOn + self::REPORT_SECONDS;
+    }
+
+    /**
+     * The longest `retry_after` of any connection this process knows, for a connection it does not.
+     */
+    private function longestHandOn(): int
+    {
+        return $this->handOnSeconds === [] ? 0 : max($this->handOnSeconds);
+    }
+
+    /**
      * Say which master key this process holds, unless it said so within {@see REPORT_SECONDS} or it says
-     * nothing, and remove the rows of processes not heard from in the time they are counted for.
+     * nothing, and remove the rows of processes that have aged out.
      *
      * @param  string  $kind  What the process is: `worker` or `scheduler`.
+     * @param  ?string  $connection  The queue connection a worker drains; null for the scheduler.
      *
      * @throws QueryException When the database fails, but for the table not existing yet.
      */
-    public function report(string $kind): void
+    public function report(string $kind, ?string $connection = null): void
     {
         if (! $this->reports) {
             return;
@@ -79,28 +108,83 @@ final class ProcessMasterKeys
         if ($last !== null && $now->getTimestamp() - $last->getTimestamp() < self::REPORT_SECONDS) {
             return;
         }
-        $row = ['process' => $this->processName($kind), 'kind' => $kind, 'master_version' => $this->keyring->currentMasterVersion(), 'seen_at' => self::stamp($now)];
-        $gone = self::stamp($now->sub(new \DateInterval('PT'.$this->heardWithinSeconds.'S')));
-        $this->untilMigrated(fn (): int => $this->working->write(WorkingTable::ProcessMasterKeys, static function (Builder $table) use ($row, $gone): int {
-            (clone $table)->where('seen_at', '<', $gone)->delete();
+        $row = ['process' => $this->processName($kind), 'kind' => $kind, 'connection' => $connection, 'master_version' => $this->keyring->currentMasterVersion(), 'seen_at' => self::stamp($now)];
+        $agedOut = $this->agedOut($now);
+        $this->untilMigrated(fn (): int => $this->working->write(WorkingTable::ProcessMasterKeys, static function (Builder $table) use ($row, $agedOut): int {
+            (clone $table)->where($agedOut)->delete();
 
-            return $table->upsert([$row], ['process'], ['kind', 'master_version', 'seen_at']);
+            return $table->upsert([$row], ['process'], ['kind', 'connection', 'master_version', 'seen_at']);
         }));
         $this->reportedAt[$kind] = $now;
     }
 
     /**
-     * Remove this process's row, as it stops.
+     * The condition a row has aged out by, at a moment: each connection's rows last heard from before its
+     * own time, the scheduler's before the default connection's, and those of a connection not known here
+     * before the longest.
      *
-     * @param  string  $kind  What the process is.
+     * @param  \DateTimeImmutable  $now  The moment.
+     * @return \Closure(Builder): void
+     */
+    private function agedOut(\DateTimeImmutable $now): \Closure
+    {
+        $before = fn (?string $connection): string => self::stamp($now->sub(new \DateInterval('PT'.$this->countedForSeconds($connection).'S')));
+        $byConnection = [];
+        foreach (array_keys($this->handOnSeconds) as $connection) {
+            $byConnection[$connection] = $before($connection);
+        }
+        $scheduler = $before(null);
+        $longest = self::stamp($now->sub(new \DateInterval('PT'.($this->longestHandOn() + self::REPORT_SECONDS).'S')));
+
+        return static function (Builder $gone) use ($byConnection, $scheduler, $longest): void {
+            $gone->orWhere(static fn (Builder $row): Builder => $row->whereNull('connection')->where('seen_at', '<', $scheduler));
+            foreach ($byConnection as $connection => $at) {
+                $gone->orWhere(static fn (Builder $row): Builder => $row->where('connection', $connection)->where('seen_at', '<', $at));
+            }
+            $gone->orWhere(static fn (Builder $row): Builder => $row->whereNotNull('connection')->whereNotIn('connection', array_keys($byConnection))->where('seen_at', '<', $longest));
+        };
+    }
+
+    /**
+     * Every process still counted, each with the master key it last said, oldest report first: null when
+     * the table does not exist, which says nothing of any process.
+     *
+     * @return ?list<ProcessMasterKey>
      *
      * @throws QueryException When the database fails, but for the table not existing yet.
      */
-    public function stopped(string $kind): void
+    public function heard(): ?array
     {
-        $process = $this->processName($kind);
-        $this->untilMigrated(fn (): int => $this->working->write(WorkingTable::ProcessMasterKeys, static fn (Builder $table): int => $table->where('process', $process)->delete()));
-        unset($this->reportedAt[$kind]);
+        $rows = $this->untilMigrated(fn (): array => $this->working->table(WorkingTable::ProcessMasterKeys)
+            ->orderBy('seen_at')->orderBy('process')->get(['process', 'kind', 'connection', 'master_version', 'seen_at'])->all());
+        if ($rows === null) {
+            return null;
+        }
+        $now = $this->clock->now()->getTimestamp();
+        $heard = [];
+        foreach ($rows as $row) {
+            /** @var object{process: string, kind: string, connection: ?string, master_version: int|string, seen_at: string} $row */
+            $process = new ProcessMasterKey((string) $row->process, (string) $row->kind, (int) $row->master_version, new \DateTimeImmutable((string) $row->seen_at), $row->connection === null ? null : (string) $row->connection);
+            if ($now - $process->seenAt->getTimestamp() <= $this->countedForSeconds($process->connection)) {
+                $heard[] = $process;
+            }
+        }
+
+        return $heard;
+    }
+
+    /**
+     * The processes still counted whose master key is not the one given, oldest report first; none when
+     * the table does not exist.
+     *
+     * @param  int  $masterVersion  The version every process should be on.
+     * @return list<ProcessMasterKey>
+     *
+     * @throws QueryException When the database fails, but for the table not existing yet.
+     */
+    public function onAnotherKey(int $masterVersion): array
+    {
+        return array_values(array_filter($this->heard() ?? [], static fn (ProcessMasterKey $process): bool => $process->masterVersion !== $masterVersion));
     }
 
     /**
@@ -111,28 +195,6 @@ final class ProcessMasterKeys
     private function processName(string $kind): string
     {
         return $this->machine.' '.$kind;
-    }
-
-    /**
-     * The processes heard from within the time they are counted for whose master key is not the one
-     * given, oldest report first.
-     *
-     * @param  int  $masterVersion  The version every process should be on.
-     * @return list<ProcessMasterKey>
-     *
-     * @throws QueryException When the database fails, but for the table not existing yet.
-     */
-    public function onAnotherKey(int $masterVersion): array
-    {
-        $since = self::stamp($this->clock->now()->sub(new \DateInterval('PT'.$this->heardWithinSeconds.'S')));
-        $rows = $this->untilMigrated(fn (): array => $this->working->table(WorkingTable::ProcessMasterKeys)
-            ->where('seen_at', '>=', $since)->where('master_version', '<>', $masterVersion)
-            ->orderBy('seen_at')->orderBy('process')->get(['process', 'kind', 'master_version', 'seen_at'])->all()) ?? [];
-
-        return array_values(array_map(static function (object $row): ProcessMasterKey {
-            /** @var object{process: string, kind: string, master_version: int|string, seen_at: string} $row */
-            return new ProcessMasterKey((string) $row->process, (string) $row->kind, (int) $row->master_version, new \DateTimeImmutable((string) $row->seen_at));
-        }, $rows));
     }
 
     /**

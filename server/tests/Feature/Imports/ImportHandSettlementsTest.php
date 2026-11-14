@@ -190,6 +190,8 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $between = $this->importFrom($source);
         $this->assertContains(['memberships', 'x1:one', 'The person who holds it is not placed.'], array_map(static fn (UnplacedEntry $line): array => [$line->kind, $line->sourceReference, $line->reason], $this->notPlacedOf($between)));
         $this->assertSame($spans, $this->spansOf($wrongMembership), 'Nothing is written to the wrong person\'s membership.');
+        $this->assertContains(['households here that the source no longer gives', 0, 0], $this->comparison($between), 'The household its record still names is not gone.');
+        $this->assertSame([], array_values(array_filter($this->goneOf($between), static fn (array $line): bool => $line[0] === 'households')));
 
         $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'x1'], $as)->assertStatus(201);
         $placed = $this->importFrom($source);
@@ -202,6 +204,80 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertSame($spans, $this->spansOf($wrongMembership), 'The wrong person\'s membership is left as it was, for an admin to settle.');
         $this->assertSame([1, 0], [$placed->madeCount, $again->madeCount], 'Placed once, as a new one, and then unchanged.');
         $this->assertSame($rightMembership->id, $this->link($source, 'x1:one', ImportLinkKind::Membership)->localId());
+    }
+
+    public function test_an_undone_link_takes_the_wrong_member_out_of_the_household_the_source_brought_and_the_right_one_takes_the_place(): void
+    {
+        $source = $this->source();
+        [$adminId, $as] = $this->signedIn([Permission::SystemImportRun, Permission::SystemImportView]);
+        $this->mapPlans($source, ['fam' => $this->memberships->plan(3)]);
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('y0', 'Paying Sample', [ImportFields::HOUSEHOLD_REFERENCE => 'hy', ImportFields::HOUSEHOLD_PAYER => true]),
+            self::personRecord('y1', 'Mistaken Sample', [ImportFields::HOUSEHOLD_REFERENCE => 'hy', ImportFields::HOUSEHOLD_PAYER => false]),
+            self::membershipRecord('y0:fam', 'y0', 'fam', $this->day(-30), $this->day(30)),
+            self::membershipRecord('y1:fam', 'y1', 'fam', $this->day(-30), $this->day(30)),
+        );
+        $this->importFrom($source);
+        $payer = $this->stored(Person::class)->whereKey($this->link($source, 'y0')->localId())->sole();
+        $wrong = $this->stored(Person::class)->whereKey($this->link($source, 'y1')->localId())->sole();
+        $households = $this->app->make(Households::class);
+        $standings = $this->app->make(StandingService::class);
+        $household = $households->of($wrong);
+        $this->assertNotNull($household);
+        $this->assertNotNull($standings->personOn($wrong, $this->day(1))->membership);
+        $right = $this->people->person();
+        $this->permissions->reach($adminId, $wrong->public_id, $right->public_id);
+
+        $undone = $this->callOperation('DELETE', '/api/v1/people/'.$wrong->public_id.'/importLinks/'.$source->id->value, headers: $as);
+
+        $undone->assertStatus(200)->assertJsonPath('leftHouseholdId', $household->public_id)->assertJsonPath('householdId', null);
+        $this->assertNull($households->of($wrong), 'The wrong person\'s place in the household the source brought is closed.');
+        $this->assertNull($standings->personOn($wrong, $this->day(1))->membership, 'And tomorrow they stand through its membership no more.');
+        $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'y1'], $as)->assertStatus(201);
+        $this->importFrom($source);
+
+        $this->assertSame($household->id, $households->of($right)?->id, 'The right person takes the place.');
+        $this->assertSame($payer->id, $households->payer($household)->id);
+        $this->assertNull($households->of($wrong));
+        $this->assertNull($standings->personOn($wrong, $this->day(1))->membership);
+        $this->assertSame($this->link($source, 'y0:fam', ImportLinkKind::Membership)->localId(), $standings->personOn($right, $this->day(1))->membership?->id);
+    }
+
+    public function test_an_undone_payers_link_leaves_them_paying_until_the_next_run_gives_the_household_to_the_right_person_and_takes_them_out(): void
+    {
+        $source = $this->source();
+        [$adminId, $as] = $this->signedIn([Permission::SystemImportRun, Permission::SystemImportView]);
+        $this->mapPlans($source, ['fam' => $this->memberships->plan(3)]);
+        $this->held->hold(
+            $source->name(),
+            self::personRecord('z1', 'Mistaken Sample', [ImportFields::HOUSEHOLD_REFERENCE => 'hz', ImportFields::HOUSEHOLD_PAYER => true]),
+            self::personRecord('z2', 'Member Sample', [ImportFields::HOUSEHOLD_REFERENCE => 'hz', ImportFields::HOUSEHOLD_PAYER => false]),
+            self::membershipRecord('z1:fam', 'z1', 'fam', $this->day(-30), $this->day(30)),
+            self::membershipRecord('z2:fam', 'z2', 'fam', $this->day(-30), $this->day(30)),
+        );
+        $this->importFrom($source);
+        $wrong = $this->stored(Person::class)->whereKey($this->link($source, 'z1')->localId())->sole();
+        $member = $this->stored(Person::class)->whereKey($this->link($source, 'z2')->localId())->sole();
+        $shared = $this->link($source, 'z1:fam', ImportLinkKind::Membership)->localId();
+        $households = $this->app->make(Households::class);
+        $standings = $this->app->make(StandingService::class);
+        $household = $households->of($wrong);
+        $this->assertNotNull($household);
+        $right = $this->people->person();
+        $this->permissions->reach($adminId, $wrong->public_id, $right->public_id);
+
+        $undone = $this->callOperation('DELETE', '/api/v1/people/'.$wrong->public_id.'/importLinks/'.$source->id->value, headers: $as);
+
+        $undone->assertStatus(200)->assertJsonPath('householdId', $household->public_id)->assertJsonPath('leftHouseholdId', null);
+        $this->assertSame($wrong->id, $households->payer($household)->id, 'The payer stays until someone else pays for it.');
+        $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'z1'], $as)->assertStatus(201);
+        $this->importFrom($source);
+
+        $this->assertSame([$household->id, $right->id], [$households->of($right)?->id, $households->of($right)?->payer_person_id], 'The run gives the household to the right person.');
+        $this->assertNull($households->of($wrong), 'And takes out the payer it replaced, whom no record leads to.');
+        $this->assertNull($standings->personOn($wrong, $this->day(1))->membership, 'Tomorrow they stand through its membership no more.');
+        $this->assertSame([$shared, $shared], [$standings->personOn($right, $this->day(1))->membership?->id, $standings->personOn($member, $this->day(1))->membership?->id]);
     }
 
     public function test_a_person_merged_from_two_records_unlinked_takes_both_records_back(): void

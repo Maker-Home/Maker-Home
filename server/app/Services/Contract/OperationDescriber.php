@@ -9,6 +9,7 @@ use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\CountedTarget;
 use App\Support\Api\FormBodyRequest;
@@ -47,7 +48,8 @@ use Illuminate\Routing\Route;
  * - Own records. A permission the route declares for the caller's own records alone is `x-ownRecords`.
  * - The person a path names. An operation about the person its path names, which answers a caller who
  *   may not see what it needs of that person as not found ({@see OperationDeclaration::$namesPathPerson}),
- *   is `x-namesPerson`.
+ *   is `x-namesPerson`, which lists the visibility classes of that person a caller must see to be
+ *   answered ({@see OperationDeclaration::$pathPersonClasses}).
  * - First party. An operation that only a first-party frontend's marked key may call is `x-firstParty`.
  * - Target. A limit also counted by what the call is aimed at is `x-rateLimitTarget`: what it is counted
  *   by, and the field or the path's parameter that names it ({@see CountedTarget::contract()}).
@@ -202,8 +204,9 @@ final readonly class OperationDescriber
             'x-scopes' => array_map(static fn (TokenScope $scope): string => $scope->value, $declared->scopes),
             // A permission held through a relationship reaches the caller's own records alone.
             ...($declared->ownRecordsOnly ? ['x-ownRecords' => true] : []),
-            // A person the caller may not see is answered as not found, as an id that names nobody (R129).
-            ...($declared->namesPathPerson ? ['x-namesPerson' => true] : []),
+            // A person the caller may not see is answered as not found, as an id that names nobody (R129):
+            // the classes of that person a caller must see to be answered.
+            ...($declared->namesPathPerson ? ['x-namesPerson' => self::classValues($declared->pathPersonClasses)] : []),
             // Only a marked key may call it, whatever its permission (API-13).
             ...($declared->firstParty ? ['x-firstParty' => true] : []),
             // Its limit is also counted by what the call is aimed at (SEC-7, R47).
@@ -390,6 +393,20 @@ final readonly class OperationDescriber
         }
 
         return $parameters;
+    }
+
+    /**
+     * Visibility classes as the contract writes them: their values, sorted.
+     *
+     * @param  list<VisibilityClass>  $classes  The classes.
+     * @return list<string>
+     */
+    private static function classValues(array $classes): array
+    {
+        $values = array_map(static fn (VisibilityClass $class): string => $class->value, $classes);
+        sort($values);
+
+        return $values;
     }
 
     /**

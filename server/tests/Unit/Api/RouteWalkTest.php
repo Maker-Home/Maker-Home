@@ -6,6 +6,7 @@ namespace Tests\Unit\Api;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\CheckPermission;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
@@ -28,18 +29,20 @@ use Tests\TestCase;
  * names whom the caller may not see as not found, whether it takes an `Idempotency-Key`,
  * and the refusal codes its own code can answer beyond the layer's. An operation added adds its row.
  *
- * A row says five more facts only where they hold, and one that leaves a fact out reads as the default
- * written in {@see self::LEFT_OUT}: the answer status it declares beyond 200 and 204 (none), whether
+ * A row says six more facts only where they hold, and one that leaves a fact out reads as the default
+ * written in {@see self::LEFT_OUT}: the visibility classes of its path's person a caller must see to be
+ * answered, for an operation that names that person, sorted (none), so a class dropped from the check
+ * fails by the operation's name; the answer status it declares beyond 200 and 204 (none), whether
  * only a first-party frontend may call it and whether it keeps its own transactions (both false), what
  * its limit is also counted by, as `field:address`, `pathRecord:eventId` or `caller` (none), and whether
  * it is refused without an `Idempotency-Key` (false).
  *
- * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: ?string, idempotencyKeyRequired?: bool}
+ * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: ?int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: ?string, idempotencyKeyRequired?: bool}
  */
 final class RouteWalkTest extends TestCase
 {
     /** What a row that leaves a fact out says of it. */
-    private const array LEFT_OUT = ['answerStatus' => null, 'firstParty' => false, 'ownTransactions' => false, 'rateLimitTarget' => null, 'idempotencyKeyRequired' => false];
+    private const array LEFT_OUT = ['pathPersonClasses' => [], 'answerStatus' => null, 'firstParty' => false, 'ownTransactions' => false, 'rateLimitTarget' => null, 'idempotencyKeyRequired' => false];
 
     /** The sign-in pages, each by its method and path (routes/signIn/pages.php and secondFactor.php). */
     private const array SIGN_IN_PAGES = [
@@ -155,6 +158,7 @@ final class RouteWalkTest extends TestCase
             'idempotencyKey' => [true, 'false', 'true'],
             'refusals' => [['ownRoles'], '["limitNotAllowed","ownRoles","roleAlreadyHeld","unknownReference"]', '["ownRoles"]'],
             'namesPerson' => [false, 'true', 'false'],
+            'pathPersonClasses' => [['name'], '["name","roles"]', '["name"]'],
             'answerStatus' => [null, '201', 'null'],
             'rateLimitTarget' => ['caller', 'null', '"caller"'],
             'idempotencyKeyRequired' => [true, 'false', 'true'],
@@ -233,6 +237,16 @@ final class RouteWalkTest extends TestCase
 
         $this->assertContains('GET|HEAD api/v1/uncountedTarget: declares a target to count, caller, and its rate limit class publicReading counts none', $findings);
         $this->assertContains('POST api/v1/keyNotKept: declares RequireIdempotencyKey, and does not keep idempotency: it declares KeepIdempotency beside it', $findings);
+    }
+
+    public function test_the_walk_fails_an_operation_given_the_person_its_path_names_that_does_not_name_them(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
+
+        $this->assertContains('DELETE api/v1/people/{personId}/sampleNotes: is given the person its path names and does not name them: it declares neither namingPerson nor an answer that is their record, and its permission is not one only the relationship own gives', $findings);
+        $this->assertSame([], RouteWalk::notNamingPerson(), 'No operation given its path\'s person is let off naming them.');
     }
 
     public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void
@@ -337,7 +351,7 @@ final class RouteWalkTest extends TestCase
      * What an operation declares, as its row writes it.
      *
      * @param  OperationDeclaration  $declared  The operation's declarations, read from its route.
-     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int, firstParty: bool, ownTransactions: bool, rateLimitTarget: ?string, idempotencyKeyRequired: bool}
+     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus: ?int, firstParty: bool, ownTransactions: bool, rateLimitTarget: ?string, idempotencyKeyRequired: bool}
      */
     private static function facts(OperationDeclaration $declared): array
     {
@@ -345,6 +359,8 @@ final class RouteWalkTest extends TestCase
         sort($scopes);
         $refusals = array_map(static fn (RefusalCode $code): string => $code->value, $declared->refusals);
         sort($refusals);
+        $classes = array_map(static fn (VisibilityClass $class): string => $class->value, $declared->pathPersonClasses);
+        sort($classes);
 
         return [
             'permission' => $declared->permission->value ?? CheckPermission::PUBLIC,
@@ -353,6 +369,7 @@ final class RouteWalkTest extends TestCase
             'scopes' => $scopes,
             'ownRecords' => $declared->ownRecordsOnly,
             'namesPerson' => $declared->namesPathPerson,
+            'pathPersonClasses' => $classes,
             'idempotencyKey' => $declared->takesIdempotencyKey,
             'refusals' => $refusals,
             'answerStatus' => $declared->answerStatus,

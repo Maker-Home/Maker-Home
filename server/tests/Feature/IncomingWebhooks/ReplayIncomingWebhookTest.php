@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IncomingWebhooks;
 
+use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\PluginAdministration;
 use App\Support\PublicId;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
  * The operation replayIncomingWebhook (docs/design.md OPS-13, INT-9): a stored call waits again and the
  * job for its record is pushed; a refused call is given a record of its own and proven again, and stays
- * refused where its plugin cannot ask back; another person's call is not found.
+ * refused where its plugin cannot ask back; a call whose plugin is off is not played again, and a replay
+ * holds the plugin's lock on storing calls; another person's call is not found.
  */
 final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
 {
@@ -82,6 +87,47 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', ['force' => true], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['force']]]);
         $this->assertSame('waiting', $this->rows($plugin)[0]->state);
+    }
+
+    public function test_a_call_whose_plugin_is_switched_off_is_not_played_again(): void
+    {
+        $plugin = $this->receiver();
+        $this->signed($plugin, ['record' => 'r4', 'id' => 'off'])->assertStatus(204);
+        $this->workCalls($plugin->id);
+        $this->enable($this->placePlugin());
+        $this->enable($plugin->name(), PluginState::Off);
+        $id = $this->idOf($this->rows($plugin)[0]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        $this->permissions->reach($adminId, $id);
+
+        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as);
+
+        $this->assertAnswersAsDeclared($response);
+        $response->assertStatus(409)->assertJsonPath('error.code', 'pluginSwitchedOff');
+        $this->assertSame('processed', $this->rows($plugin)[0]->state, 'Nothing waits for a plugin that is off, where nothing would work it.');
+        $this->assertSame(0, $this->workCalls($plugin->id), 'No job is pushed.');
+    }
+
+    public function test_a_replay_waits_for_a_change_of_its_plugins_state_and_is_answered_unavailable_past_the_wait(): void
+    {
+        $plugin = $this->receiver();
+        $this->signed($plugin, ['record' => 'r5', 'id' => 'held'])->assertStatus(204);
+        $this->workCalls($plugin->id);
+        $id = $this->idOf($this->rows($plugin)[0]);
+        [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
+        $this->permissions->reach($adminId, $id);
+        config(['database.connections.otherChange' => config('database.connections.'.config('database.default'))]);
+        $otherChange = DB::connection('otherChange');
+        $otherChange->beginTransaction();
+        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(PluginAdministration::storingCallsLock((int) $plugin->recordId), 0, $otherChange));
+
+        $held = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as);
+        $otherChange->rollBack();
+
+        $this->assertAnswersAsDeclared($held);
+        $held->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->assertSame('processed', $this->rows($plugin)[0]->state);
+        $this->assertSame(0, $this->workCalls($plugin->id));
     }
 
     /**

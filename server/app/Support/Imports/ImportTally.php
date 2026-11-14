@@ -51,6 +51,9 @@ final class ImportTally
     /** @var array<int, true> The people who sign in here that this run first linked by a match, by row key. */
     private array $matchedSigningIn = [];
 
+    /** @var array<string, true> The source's ids of the households the people read named, placed or not. */
+    private array $householdsNamed = [];
+
     /**
      * Count one record's outcome. An unplaced record is counted by {@see unplaced()}.
      *
@@ -241,6 +244,29 @@ final class ImportTally
         }
 
         return $households;
+    }
+
+    /**
+     * Note the household a record of people read names, whether or not the record is placed.
+     *
+     * @param  ?string  $householdReference  The source's id for the household; null for none.
+     */
+    public function householdNamed(?string $householdReference): void
+    {
+        if ($householdReference !== null) {
+            $this->householdsNamed[$householdReference] = true;
+        }
+    }
+
+    /**
+     * The source's ids of every household the people read named, placed or not, in the order met: the
+     * households the source still gives.
+     *
+     * @return list<string>
+     */
+    public function householdsNamed(): array
+    {
+        return array_map(strval(...), array_keys($this->householdsNamed));
     }
 
     /**

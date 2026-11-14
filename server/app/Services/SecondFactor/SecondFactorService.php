@@ -30,6 +30,7 @@ use App\Support\SecondFactor\PasskeyAddress;
 use App\Support\SecondFactor\PasskeyCeremony;
 use App\Support\SecondFactor\SecondFactorKeys;
 use App\Support\Secrets\Keyring;
+use App\Support\Settings\StoredSecret;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\Repository;
@@ -599,22 +600,18 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * The authenticator apps whose secrets are under keys other than the current ones, in row order.
+     * The authenticator apps whose secrets are under keys other than the current ones, in row order, read
+     * a chunk of rows at a time with their id and secret alone, so no number of apps is held at once.
      *
-     * @return list<Authenticator>
-     *
-     * @throws \RuntimeException When a stored secret is not in the encrypted form.
+     * @return \Generator<int, StoredSecret> Each by the authenticator's public id.
      */
-    public function secretsUnderOldKeys(): array
+    public function secretsUnderOldKeys(): \Generator
     {
-        $found = [];
-        foreach (Authenticator::query()->orderBy('id')->get() as $authenticator) {
+        foreach (Authenticator::query()->select(['id', 'public_id', 'encrypted_secret'])->lazyById() as $authenticator) {
             if ($this->keyring->needsReencryption(SecondFactorKeys::authenticatorSecrets(), $authenticator->encrypted_secret)) {
-                $found[] = $authenticator;
+                yield new StoredSecret($authenticator->public_id, StoredSecret::keysOf($authenticator->encrypted_secret));
             }
         }
-
-        return $found;
     }
 
     /**

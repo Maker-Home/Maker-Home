@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Settings;
 
 use App\Services\Settings\SettingsStore;
+use App\Support\Refusal;
 use App\Support\SettingDeclaration;
 
 /**
  * Put a system setting back to its default. Its stored value is removed through the audit path, and the
  * setting then reads its declared default, a secret only where its declaration makes it one
  * (docs/design.md OPS-16, R133). A setting with nothing stored is answered the same, and nothing is written.
- * It asks a fresh proof each time, as every change to a setting does.
+ * It asks a fresh proof each time, as every change to a setting does. A setting kept by key is never
+ * removed whole, which would leave it empty between two steps and take back a change made meanwhile
+ * (R244): it is emptied in place with patchSetting.
  */
 final readonly class UnsetSetting
 {
@@ -24,13 +27,14 @@ final readonly class UnsetSetting
      * Put it back.
      *
      * @param  SettingDeclaration  $settingKey  The setting the path named.
+     * @return ?Refusal No body; a refusal with code `keyedSetting` for a setting kept by key.
      *
      * @throws \RuntimeException When another writer holds the setting past the wait.
      */
-    public function __invoke(SettingDeclaration $settingKey): null
+    public function __invoke(SettingDeclaration $settingKey): ?Refusal
     {
-        $this->settings->unset($settingKey);
+        $unset = $this->settings->unset($settingKey);
 
-        return null;
+        return $unset instanceof Refusal ? $unset : null;
     }
 }

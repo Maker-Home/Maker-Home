@@ -281,6 +281,27 @@ final readonly class ChatAccountService implements ChatAccounts
     }
 
     /**
+     * Untie the person's ties to an account that an import made, at every transport; a tie by hand or a
+     * match stays, and nothing is recorded as untied by hand.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $account  The account.
+     */
+    #[\Override]
+    public function untieImported(Person $person, string $account): int
+    {
+        return $this->database->transaction(function () use ($person, $account): int {
+            $untied = 0;
+            foreach (ChatAccount::query()->where('person_id', $person->id)->where('account', $account)->where('tied_by', TiedBy::Import->value)->orderBy('id')->lockForUpdate()->get() as $tie) {
+                $tie->delete();
+                $untied++;
+            }
+
+            return $untied;
+        });
+    }
+
+    /**
      * Untie the person's account at a transport by hand, and keep that it was untied, so no match ties it
      * to them again.
      *

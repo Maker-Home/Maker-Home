@@ -218,6 +218,45 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertSame('{"value":{"0":1}}', $sent[1]->body());
     }
 
+    public function test_a_setting_kept_by_key_is_offered_only_its_change_in_place(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::setting('shellAccessPersonIds', (object) ['h4Tq9ZsLw2RxK7nVb5McJp' => true], type: 'structured', overrides: ['keyed' => true, 'default' => new \stdClass]));
+
+        $response = $this->get('/admin/settings/shellAccessPersonIds')->assertOk();
+
+        $response->assertSee('data-testid="settingPatch"', false)->assertSee('name="patch"', false)->assertSee('data-testid="keyedHint"', false);
+        $response->assertDontSee('data-testid="settingSet"', false)->assertDontSee('name="value"', false);
+        $response->assertDontSee('Save it as a secret')->assertDontSee('data-testid="secretConfirm"', false);
+        $response->assertDontSee('Put it back to its default')->assertDontSee('data-testid="unsetConfirm"', false);
+        self::assertNothingInline($response);
+    }
+
+    public function test_a_setting_kept_by_key_and_stored_encrypted_is_still_offered_its_change_in_place(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/importChatTransport', 200, self::setting('importChatTransport', null, secret: true, type: 'structured', overrides: ['keyed' => true]));
+        $this->freshProofNeededFor('PATCH', '/api/v1/settings/importChatTransport');
+        $this->answer('PATCH', '/api/v1/settings/importChatTransport', 200, self::setting('importChatTransport', null, secret: true, type: 'structured', overrides: ['keyed' => true]));
+
+        $response = $this->get('/admin/settings/importChatTransport')->assertOk();
+        $this->from('/admin/settings/importChatTransport')->post('/admin/settings/importChatTransport/patch', ['patch' => '{"source": null}'])
+            ->assertRedirect('/admin/settings/importChatTransport');
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendProofs')[0]);
+        $this->sendAgainAfterTheProof('/admin/settings/importChatTransport/patch')->assertRedirect('http://localhost/admin/settings/importChatTransport');
+
+        $response->assertSee('data-testid="settingPatch"', false)->assertDontSee('data-testid="settingSet"', false);
+        $response->assertDontSee('Put it back to its default')->assertDontSee('Save it as a secret');
+        $this->assertSame('patchSetting', $asked['operationId']);
+        $this->assertSame(['settingKey' => 'importChatTransport'], $asked['pathParameters']);
+        $patches = $this->sent('PATCH', '/api/v1/settings/importChatTransport');
+        $this->assertCount(2, $patches);
+        $this->assertSame('{"patch":{"source":null}}', $patches[1]->body());
+        $this->assertEmpty(session(FreshProofs::SESSION_KEY), 'The form is sent once.');
+    }
+
     public function test_a_structured_value_that_is_not_json_is_not_sent_and_its_field_is_marked(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);

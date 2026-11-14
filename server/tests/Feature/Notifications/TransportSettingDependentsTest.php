@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
+use App\Contracts\ActorContext;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRecords;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationSettings;
 use App\Support\Refusal;
@@ -14,6 +17,7 @@ use App\Support\Settings\SettingChecks;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
+use Tests\Support\Integrations\TestPluginFolders;
 
 /**
  * The transports that email and alerts go by still depend on being there (docs/design.md INT-13, INT-15,
@@ -117,6 +121,8 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
     {
         $closing = $this->transport(['carriesEmail'], PluginState::Closing);
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $closing->id->value);
+
+        TestPluginFolders::switchOffTheGone($this->app->make(PluginFolders::class), $this->app->make(PluginRecords::class), $this->app->make(ActorContext::class));
 
         [$exit, $output] = $this->runCommand('mh:plugins:waiting');
         $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, '');

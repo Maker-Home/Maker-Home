@@ -8,6 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\SettingType;
 use App\Models\Settings\Setting;
 use App\Support\Secrets\Keyring;
+use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingValues;
 use Illuminate\Database\QueryException;
@@ -17,10 +18,13 @@ use Illuminate\Database\QueryException;
  * where none is, its declared default. A secret comes back decrypted.
  *
  * A process reads the table once, at the first setting it asks for, and keeps that snapshot for the rest
- * of its life: a value changed since reaches it when it next starts, so code never sees a setting change
- * under it part way through. That is why a shared structured setting is never read, changed and written
- * back from a snapshot ({@see SettingsStore::patch()}). A long-running process told that settings changed
- * reads them again with {@see refresh()}. While the table's migration is pending every setting reads its
+ * of its life, or, in a worker, for the rest of the job: a value changed since reaches a request when it
+ * next starts and a worker when its next job starts, so code never sees a setting change under it part
+ * way through, and a worker never runs on a value older than its job. That is why a shared structured
+ * setting is never read, changed and written back from a snapshot ({@see SettingsStore::patch()}). A
+ * long-running process told that settings changed reads them again with {@see refresh()}, as a worker
+ * does at the start of each job; a check that must see the value last committed reads it past the
+ * snapshot ({@see storedText()}). While the table's migration is pending every setting reads its
  * default, so the server still starts: whether the table is there is asked of the catalogue, never by a
  * read that fails, so a caller's transaction is never aborted by it, and the answer is kept as the
  * snapshot is.
@@ -131,7 +135,32 @@ final class StoredSettings implements SettingsReader
     }
 
     /**
-     * Forget the snapshot, so the next setting asked for reads the table again.
+     * A text setting as stored now, read from its row past the snapshot, which stays as it was.
+     *
+     * @param  string  $name  The setting's name.
+     *
+     * @throws \LogicException When it is not declared as text, or its stored value is not text.
+     * @throws \RuntimeException When a stored secret does not decrypt with the keys this process holds.
+     */
+    #[\Override]
+    public function storedText(string $name): string
+    {
+        $declaration = $this->declaredAs($name, SettingType::Text);
+        $model = new Setting;
+        $row = $model->getConnection()->getSchemaBuilder()->hasTable($model->getTable())
+            ? Setting::query()->where('name', $name)->first(['value', 'encrypted_value'])
+            : null;
+        $value = $row === null ? $declaration->default : $this->decodedRow($name, SettingType::Text, ['plain' => $row->value, 'secret' => $row->encrypted_value]);
+        if (! is_string($value)) {
+            throw new \LogicException("The setting {$name} is not text.");
+        }
+
+        return $value;
+    }
+
+    /**
+     * Forget the snapshot, so the next setting asked for reads the table again. A worker does so as each
+     * job begins, so a job reads the settings as they are when it starts and keeps them to its end.
      */
     public function refresh(): void
     {
@@ -151,13 +180,7 @@ final class StoredSettings implements SettingsReader
      */
     private function valueOf(string $name, SettingType $type): string|int|bool|array
     {
-        $declaration = $this->declarations->find($name);
-        if ($declaration === null) {
-            throw new \LogicException("The setting {$name} is not declared.");
-        }
-        if ($declaration->type !== $type) {
-            throw new \LogicException("The setting {$name} is declared as {$declaration->type->value}, not {$type->value}.");
-        }
+        $declaration = $this->declaredAs($name, $type);
         if (array_key_exists($name, $this->decoded)) {
             return $this->decoded[$name];
         }
@@ -165,6 +188,44 @@ final class StoredSettings implements SettingsReader
         if ($row === null) {
             return $declaration->default;
         }
+
+        return $this->decoded[$name] = $this->decodedRow($name, $type, $row);
+    }
+
+    /**
+     * A setting's declaration, which must be of the type the getter reads.
+     *
+     * @param  string  $name  The setting's name.
+     * @param  SettingType  $type  The type the getter reads.
+     *
+     * @throws \LogicException When it is not declared, or declared with another type.
+     */
+    private function declaredAs(string $name, SettingType $type): SettingDeclaration
+    {
+        $declaration = $this->declarations->find($name);
+        if ($declaration === null) {
+            throw new \LogicException("The setting {$name} is not declared.");
+        }
+        if ($declaration->type !== $type) {
+            throw new \LogicException("The setting {$name} is declared as {$declaration->type->value}, not {$type->value}.");
+        }
+
+        return $declaration;
+    }
+
+    /**
+     * The value a stored row holds, decrypted where it is a secret.
+     *
+     * @param  string  $name  The setting's name.
+     * @param  SettingType  $type  Its declared type.
+     * @param  array{plain: ?string, secret: ?string}  $row  The row.
+     * @return string|int|bool|array<array-key, mixed>
+     *
+     * @throws \LogicException When the stored text cannot be read, or is not of the declared type.
+     * @throws \RuntimeException When a stored secret does not decrypt with the keys this process holds.
+     */
+    private function decodedRow(string $name, SettingType $type, array $row): string|int|bool|array
+    {
         $json = $row['secret'] !== null ? $this->keyring->decrypt(SettingValues::purpose(), $row['secret']) : (string) $row['plain'];
         try {
             $value = SettingValues::decode($json);
@@ -175,7 +236,7 @@ final class StoredSettings implements SettingsReader
             throw new \LogicException("The stored setting {$name} is not {$type->value}, as it is declared.");
         }
 
-        return $this->decoded[$name] = $value;
+        return $value;
     }
 
     /**

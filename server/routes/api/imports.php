@@ -59,7 +59,7 @@ Route::get('/importRuns/{importRunId}/unplacedRecords', [ListUnplacedRecords::cl
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersPersonRefresh),
+    CheckPermission::namingPerson(Permission::MembersPersonRefresh),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
@@ -67,7 +67,7 @@ Route::post('/people/{personId}/importRefreshes', [RefreshPersonFromImport::clas
     AnswerStatus::using(202),
 ]);
 Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::SystemImportRun),
+    CheckPermission::namingPerson(Permission::SystemImportRun),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
@@ -75,7 +75,7 @@ Route::post('/people/{personId}/importLinks', [LinkImportedRecord::class, '__inv
     AnswerStatus::using(201),
 ]);
 Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImportRefresh::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersPersonRefresh),
+    CheckPermission::namingPerson(Permission::MembersPersonRefresh),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),

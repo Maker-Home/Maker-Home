@@ -6,15 +6,16 @@ namespace App\Console\Commands\Plugins;
 
 use App\Services\Integrations\PluginDependents;
 use App\Services\Integrations\PluginRegistry;
+use App\Support\Integrations\MissingPlugin;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /**
  * `mh plugins waiting`: each plugin an admin has given a state it works in that the registry hands
- * to nothing, because it does not fit, with why (docs/design.md INT-12, SEC-25, OPS-6). After an update
- * that is first of all a plugin whose folder changed, which waits for an admin to give it its state
- * again. It also names each setting that sends work to a plugin that cannot take it, off, wound down or
+ * to nothing, because it does not fit or because its folder is not found at all, with why (docs/design.md
+ * INT-12, SEC-25, OPS-6, R220). After an update that is first of all a plugin whose folder changed, which
+ * waits for an admin to give it its state again, or one whose folder the update removed. It also names each setting that sends work to a plugin that cannot take it, off, wound down or
  * not fitting, so the work it sends has stopped (INT-15). It changes nothing, so it names nobody, and it
  * exits with a failure while any plugin or setting is waiting, so an update or a monitor can run it.
  *
@@ -39,6 +40,10 @@ final class WaitingCommand extends Command
             }
             $waiting++;
             $this->line("{$plugin->name()} ({$plugin->state->value}): {$plugin->unfit}");
+        }
+        foreach ($registry->missing() as $missing) {
+            $waiting++;
+            $this->line("{$missing->name} ({$missing->state->value}): ".MissingPlugin::REASON);
         }
         $stranded = $dependents->strandedSettings();
         foreach ($stranded as $setting => $why) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PeopleSets\PeopleSet;
 use App\Contracts\PermissionAnswer;
@@ -152,7 +153,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         foreach (ShellAccessSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
         }
-        $this->app->make(SettingChecks::class)->add(ShellAccessSettings::PERSON_IDS, ShellAccessSettings::personIdsCheck());
+        $this->app->make(SettingChecks::class)->add(ShellAccessSettings::PERSON_IDS, ShellAccessSettings::personIdsCheck(fn (string $personId): bool => $this->app->make(PersonRecords::class)->find($personId) !== null));
 
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingRoles::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceEndedRoles::class);

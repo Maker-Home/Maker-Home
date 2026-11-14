@@ -241,8 +241,6 @@ final readonly class WebhookSubscriptions
      * the order they were made (SEC-64). A removed one signs nothing more and is left out.
      *
      * @return list<WebhookSubscription>
-     *
-     * @throws \RuntimeException When a stored secret is not in the encrypted form.
      */
     public function secretsUnderOldKeys(): array
     {

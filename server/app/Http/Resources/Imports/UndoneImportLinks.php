@@ -24,13 +24,15 @@ final readonly class UndoneImportLinks implements PersonRecordAnswer
      * @param  PublicId  $personId  The person whose links were undone.
      * @param  list<string>  $sourceReferences  The source's own ids for the person's records whose links were undone. Each waits to be linked again by hand.
      * @param  list<PublicId>  $membershipIds  The memberships those records placed that no record of the source leads to now. The source no longer writes them, and nothing of them changed: each still reads as its spans say until an admin settles it.
-     * @param  ?PublicId  $householdId  The household the source brought that the person still has a place in, which the undoing leaves as it is. Null for none.
+     * @param  ?PublicId  $householdId  The household the source brought that the person still pays for, and so still has a place in: they stay until a run gives it another payer, and that run takes them out. Null for none.
+     * @param  ?PublicId  $leftHouseholdId  The household the source brought that the undoing took the person out of, their place in it closed today, so from tomorrow they stand through its membership no more. Null for none.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
         #[Visibility(VisibilityClass::Account)] public array $sourceReferences,
         #[Visibility(VisibilityClass::Account)] public array $membershipIds,
         #[Visibility(VisibilityClass::Account)] public ?PublicId $householdId,
+        #[Visibility(VisibilityClass::Account)] public ?PublicId $leftHouseholdId,
     ) {}
 
     /**
@@ -46,6 +48,7 @@ final readonly class UndoneImportLinks implements PersonRecordAnswer
             array_map(static fn (ImportLink $link): string => $link->source_reference, $undone->people),
             array_map(static fn (Membership $membership): PublicId => $membership->publicId(), $undone->leftOver),
             $undone->household?->publicId(),
+            $undone->left?->publicId(),
         );
     }
 

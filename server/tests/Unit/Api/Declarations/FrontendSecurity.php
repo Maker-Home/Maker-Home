@@ -14,7 +14,7 @@ use Tests\Unit\Api\RouteWalkTest;
  */
 final class FrontendSecurity
 {
-    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, namesPerson: bool, pathPersonClasses?: list<string>, idempotencyKey: bool, refusals: list<string>, answerStatus?: int, firstParty?: bool, ownTransactions?: bool, rateLimitTarget?: string, idempotencyKeyRequired?: bool}> */
     public const array OPERATIONS = [
         'changeOwnPassword' => [
             'permission' => 'members.signIn.own',
@@ -36,6 +36,7 @@ final class FrontendSecurity
             'scopes' => ['everything'],
             'ownRecords' => false,
             'namesPerson' => true,
+            'pathPersonClasses' => ['signIn'],
             'idempotencyKey' => false,
             'refusals' => [],
             'firstParty' => true,

@@ -66,7 +66,7 @@ Route::post('/notifications/{notificationKey}/tests', [SendNotificationTest::cla
     AnswerStatus::using(202),
 ]);
 Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesRecordView),
+    CheckPermission::namingPerson(Permission::MessagesRecordView),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
@@ -85,7 +85,7 @@ Route::put('/people/{personId}/chatAccounts/{pluginId}', [TieChatAccount::class,
     DeclareRefusals::using(RefusalCode::ChatAccountTaken, RefusalCode::ChatTransportWindingDown),
 ]);
 Route::delete('/people/{personId}/chatAccounts/{pluginId}', [UntieChatAccount::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesChatAccountTie),
+    CheckPermission::namingPerson(Permission::MessagesChatAccountTie),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),

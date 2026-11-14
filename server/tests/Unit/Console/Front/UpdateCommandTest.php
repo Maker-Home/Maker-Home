@@ -46,7 +46,7 @@ final class UpdateCommandTest extends TestCase
 
     private string $checkout;
 
-    public function test_on_a_developers_machine_the_update_installs_in_the_container_migrates_and_restarts_both_workers(): void
+    public function test_on_a_developers_machine_the_update_installs_in_the_container_migrates_and_brings_up_and_restarts_every_worker(): void
     {
         $processes = new RecordingProcessRunner([], [new ProcessOutput(0, 'local')]);
 
@@ -56,6 +56,7 @@ final class UpdateCommandTest extends TestCase
             'git pull --ff-only',
             'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server composer install --no-interaction',
             'docker compose exec -T -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /srv/makerhome/server mh-server php artisan mh:db:upgrade',
+            'docker compose up -d mh-worker mh-webhook-worker mh-payment-worker mh-import-worker',
             'docker compose restart mh-worker mh-webhook-worker mh-payment-worker mh-import-worker',
         ], $processes->commandLines());
         $this->assertFileDoesNotExist($this->checkout.'/'.UpdateCommand::HISTORY_FILE, 'Development keeps no record.');

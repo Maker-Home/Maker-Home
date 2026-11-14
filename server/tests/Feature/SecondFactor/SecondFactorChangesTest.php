@@ -61,13 +61,13 @@ final class SecondFactorChangesTest extends SecondFactorTestCase
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $store = $this->app->make(AuthenticatorSecrets::class);
 
-        $found = array_map(static fn (StoredSecret $secret): string => $secret->id, $store->underOldKeys());
+        $found = array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($store->underOldKeys(), false));
         $again = DB::transaction(static fn (): bool => $store->reencrypt(new StoredSecret($id, '')));
 
         $this->assertContains($id, $found);
         $this->assertTrue($again);
         $this->assertStringStartsWith('{enc:4.', (string) (new Authenticator)->newQuery()->where('public_id', $id)->value('encrypted_secret'));
-        $this->assertNotContains($id, array_map(static fn (StoredSecret $secret): string => $secret->id, $store->underOldKeys()));
+        $this->assertNotContains($id, array_map(static fn (StoredSecret $secret): string => $secret->id, iterator_to_array($store->underOldKeys(), false)));
         $this->useKeyring(new Keyring($current, [], $random));
         $this->assertTrue($this->checks->checkCode($this->browserSession($setUp['person']), $this->codes->oathTotp($setUp['secret'], (int) $this->codes->getTimestamp() + 1)), 'The secret still proves under the current key alone.');
     }

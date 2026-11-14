@@ -21,7 +21,7 @@ use App\Support\Contract\BreakingChange;
  * and the rest), which callers send and switch on; the permission, a scope, the fresh proof, the
  * credentials taken or a field's visibility made stricter, an operation that acted on the caller's
  * own records alone (`x-ownRecords`) no longer doing so, and one made to answer a person the caller may
- * not see as not found (`x-namesPerson`); a status no longer answered, or a header of an answer no longer
+ * not see as not found, or to ask more of that person (`x-namesPerson`); a status no longer answered, or a header of an answer no longer
  * sent; an input's default changed, gone or newly given, and an input list made to take each value once.
  *
  * Beyond the operations: a webhook the server sends removed, a header of it removed, or its body judged
@@ -558,9 +558,11 @@ final readonly class BreakingChanges
         if ($was['x-ownRecords'] === true && $is['x-ownRecords'] !== true && ! $public) {
             $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-ownRecords', true, false);
         }
-        // An operation about the person its path names answers a caller who may not see them as not found.
-        if ($was['x-namesPerson'] !== true && $is['x-namesPerson'] === true && ! $public) {
-            $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-namesPerson', false, true);
+        // An operation about the person its path names answers a caller who may not see what it lists of them as not found.
+        $named = is_array($was['x-namesPerson']) ? $was['x-namesPerson'] : [];
+        $naming = is_array($is['x-namesPerson']) ? $is['x-namesPerson'] : [];
+        if (array_diff($naming, $named) !== [] && ! $public) {
+            $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-namesPerson', $named, $naming);
         }
         $proof = self::proofRank($is['x-freshProof']);
         $wasProof = self::proofRank($was['x-freshProof']);

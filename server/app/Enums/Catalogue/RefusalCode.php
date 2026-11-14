@@ -400,6 +400,12 @@ enum RefusalCode: string
     case CallNotKept = 'callNotKept';
 
     /**
+     * The call's plugin is switched off, so nothing would work the call, and it would wait for good:
+     * give the plugin a state it is handed in first (OPS-13, INT-15).
+     */
+    case PluginSwitchedOff = 'pluginSwitchedOff';
+
+    /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
     public function kind(): RefusalKind
@@ -523,7 +529,8 @@ enum RefusalCode: string
             // The API layer.
             self::IdempotencyKeyNeeded => RefusalKind::Malformed,
             // The incoming webhooks part.
-            self::CallNotKept => RefusalKind::Conflict,
+            self::CallNotKept,
+            self::PluginSwitchedOff => RefusalKind::Conflict,
         };
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Settings;
 
-use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Settings\SetSettingRequest;
 use App\Http\Resources\Settings\Setting;
 use App\Services\Settings\SettingsStore;
@@ -39,12 +38,9 @@ final readonly class SetSetting
      */
     public function __invoke(SetSettingRequest $request, SettingDeclaration $settingKey): Setting|Refusal
     {
-        if ($settingKey->keyed) {
-            return new Refusal(
-                RefusalCode::KeyedSetting,
-                'This setting is changed one entry at a time, so that no change made meanwhile is taken back; it is never replaced whole.',
-                'setSetting replaces a setting whole; a setting kept by key is changed in place with patchSetting.',
-            );
+        $refused = $this->settings->refusalToReplace($settingKey);
+        if ($refused !== null) {
+            return $refused;
         }
         $view = $this->settings->set($settingKey, $request->newValue(), $request->keepSecret());
 

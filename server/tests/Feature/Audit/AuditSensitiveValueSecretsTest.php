@@ -39,6 +39,7 @@ use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorFacts;
 use Tests\Support\MemoryLogger;
+use Tests\Support\Settings\RunningProcesses;
 use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
@@ -264,6 +265,7 @@ final class AuditSensitiveValueSecretsTest extends TestCase
         $console = $this->app->make(Kernel::class);
         $console->setArtisan(null);
         $admin = SystemAdminFor::make($this->app);
+        RunningProcesses::onKeyOf($this->app, $this->replaced);
 
         [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => (string) $this->current->version, '--dry-run' => 'no', '--for' => $admin->public_id]);
 

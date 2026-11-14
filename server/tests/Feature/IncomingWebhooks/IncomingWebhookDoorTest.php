@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IncomingWebhooks;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\NamedLock;
@@ -14,20 +15,24 @@ use App\Services\IncomingWebhooks\IncomingWebhookDoor;
 use App\Services\IncomingWebhooks\IncomingWebhookLocks;
 use App\Services\IncomingWebhooks\IncomingWebhookReplays;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
+use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\IncomingWebhooks\IncomingWebhookSettings;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
  * The door of the webhook queue against a caller who proves nothing (docs/design.md SEC-26, OPS-13, INT-9,
  * API-3): what it keeps of a refused call, how large a call it takes, what it tells the caller when the
  * plugin cannot tell, the arrival lock that numbers a record's calls in the order they commit, a call
- * never stored for a plugin switched off around it, the headers a plugin keeps, and the daily purge of the calls that are done with.
+ * never stored for a plugin switched off around it, the plugin's lock on storing calls that a call and a
+ * change of the plugin's state each take, the headers a plugin keeps, and the daily purge of the calls that are done with.
  */
 final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 {
@@ -137,6 +142,28 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::NotFound, $answer->code);
         $this->assertSame([], $this->rows($plugin), 'Nothing waits for a plugin that is off, where nothing would work it.');
+    }
+
+    public function test_while_another_holds_the_plugins_lock_on_storing_calls_a_proven_call_and_a_change_of_its_state_are_answered_unavailable(): void
+    {
+        $plugin = $this->receiver();
+        $this->enable($this->placePlugin());
+        config(['database.connections.otherChange' => config('database.connections.'.config('database.default'))]);
+        $otherChange = DB::connection('otherChange');
+        $otherChange->beginTransaction();
+        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(PluginAdministration::storingCallsLock((int) $plugin->recordId), 0, $otherChange));
+
+        $call = $this->signed($plugin, ['record' => 'held', 'id' => 'held']);
+        $change = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledPlugin|Refusal => DB::transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($this->plugin($plugin->name()), PluginState::Off)));
+        $otherChange->rollBack();
+        $after = $this->signed($plugin, ['record' => 'held', 'id' => 'after']);
+
+        $call->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->assertInstanceOf(Refusal::class, $change);
+        $this->assertSame(RefusalCode::Unavailable, $change->code);
+        $this->assertSame(PluginState::InUse, $this->plugin($plugin->name())->state, 'The change of state waited for the lock and made nothing.');
+        $after->assertStatus(204);
+        $this->assertSame([$this->recordKey('held')], array_map(static fn (\stdClass $row): ?string => $row->record_key, $this->rows($plugin)), 'The call that met the lock is not stored; the one after it is.');
     }
 
     public function test_a_stored_call_is_handed_the_headers_its_manifest_keeps_and_its_own_id_as_its_key(): void

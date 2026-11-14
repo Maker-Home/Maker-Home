@@ -10,9 +10,13 @@ use App\Contracts\People\ContactDetailsCharge;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Services\Imports\HandLinks;
 use App\Support\Imports\ImportFields;
+use App\Support\Imports\UndoneLinks;
 use App\Support\Integrations\InstalledPlugin;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 
 /**
  * When the import source last brought a person (docs/design.md MIG-29), as the person's answer carries
@@ -107,6 +111,27 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $this->importFrom($source, person: $this->linked($source, 'f2'));
 
         $this->assertEquals([$membership->id => $start->addHour()->toDateTimeImmutable()], $freshness->lastBroughtAt([$membership]), 'A member who does not pay brings the household\'s membership by their refresh.');
+    }
+
+    public function test_a_households_membership_whose_payers_link_was_undone_reads_as_not_brought_by_later_runs(): void
+    {
+        $source = $this->source();
+        $this->mapPlans($source, ['fam' => $this->memberships->plan(3)]);
+        $member = static fn (string $id, bool $pays): ImportedRecord => self::personRecord($id, 'Sample '.$id, [ImportFields::HOUSEHOLD_REFERENCE => 'hu', ImportFields::HOUSEHOLD_PAYER => $pays]);
+        $this->held->hold($source->name(), $member('u1', true), $member('u2', false), self::membershipRecord('u1:fam', 'u1', 'fam', $this->day(-10), $this->day(20)), self::membershipRecord('u2:fam', 'u2', 'fam', $this->day(-10), $this->day(20)));
+        $freshness = $this->app->make(MembershipImportFreshness::class);
+        $start = CarbonImmutable::now()->startOfSecond();
+        $this->travelTo($start);
+        $this->importFrom($source);
+        $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'u1:fam')->sole()->localId())->sole();
+        $payer = $this->linked($source, 'u1');
+        $links = $this->app->make(HandLinks::class);
+        $this->assertInstanceOf(UndoneLinks::class, $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $links->unlinkPerson($source, $payer))));
+
+        $this->travelTo($start->addHour());
+        $this->importFrom($source);
+
+        $this->assertNull($freshness->lastBroughtAt([$membership])[$membership->id], 'The one record that writes it, its payer\'s, leads to it no more, so no run brings it.');
     }
 
     /**

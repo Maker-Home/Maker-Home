@@ -31,7 +31,8 @@ use Illuminate\Pagination\Cursor;
  *
  * Every write goes through the audit path ({@see Setting}) in the caller's transaction, under a named
  * lock on the setting, and reads the row fresh inside it, so two writers of one setting go one after
- * the other and neither works from what it read before. A value is checked against its declaration's
+ * the other and neither works from what it read before. A setting whose check reads what another writer
+ * changes takes that writer's lock first, before its check ({@see SettingChecks::lockFirst()}). A value is checked against its declaration's
  * type and the part's own check before it is stored. A secret is encrypted: one declared secret, one the
  * writer asks to keep secret, and one already stored encrypted, which stays encrypted on every later
  * write. A structured setting is changed in place by {@see patch()}, which applies the change to the
@@ -129,8 +130,8 @@ final readonly class SettingsStore
             return $this->notOfType($declaration);
         }
         /** @var string|int|bool|array<array-key, mixed>|\stdClass $value It fits the type. */
-        // A keyed setting is an object however it was sent, so one with nobody in it is `{}` and not a list.
-        $json = SettingValues::encodeTree($declaration->keyed && is_array($value) ? (object) $value : $value);
+        $json = SettingValues::encodeTree(self::keyedAsObject($declaration, $value));
+        $this->lockFirst($declaration->name);
         $problem = $this->checks->problem($declaration->name, SettingValues::decode($json));
         if ($problem !== null) {
             return StandardRefusals::malformed(['value' => $problem]);
@@ -155,6 +156,28 @@ final readonly class SettingsStore
      */
     public function patch(SettingDeclaration $declaration, \stdClass $patch): SettingView|Refusal
     {
+        $patched = $this->patchAsStored($declaration, static fn (): \stdClass => $patch);
+
+        return $patched ?? throw new \LogicException('A patch that is given is always applied.');
+    }
+
+    /**
+     * Change a structured setting in place by what it holds now: the change is worked out from the value
+     * as stored now, read under the lock in the caller's transaction and decrypted where it is a secret,
+     * so whether and how to change it is never decided from a value read before, nor from a process's
+     * snapshot (R244). The caller is inside a transaction, with its actor set.
+     *
+     * @param  SettingDeclaration  $declaration  The setting.
+     * @param  \Closure(string|int|bool|array<array-key, mixed>|\stdClass): ?\stdClass  $changeOf  Given the value as stored now, or its default where none is, as a JSON tree (a setting kept by key always an object), the patch to apply, as {@see patch()} takes one; null to write nothing.
+     * @return SettingView|Refusal|null Null where the change was none and nothing is written; otherwise as
+     *                                  {@see patch()} answers.
+     *
+     * @throws \RuntimeException When another writer holds the setting past the wait, or its stored secret
+     *                           does not decrypt.
+     * @throws \JsonException When a structure holds what JSON cannot write.
+     */
+    public function patchAsStored(SettingDeclaration $declaration, \Closure $changeOf): SettingView|Refusal|null
+    {
         if ($declaration->type !== SettingType::Structured) {
             return new Refusal(
                 RefusalCode::NotStructured,
@@ -165,6 +188,10 @@ final readonly class SettingsStore
         $row = $this->lockedRow($declaration);
         // Merged as JSON trees, objects kept apart from lists, so an object keyed by numbers stays one.
         $current = $row === null ? SettingValues::encodeDefault($declaration) : $this->storedJson($row);
+        $patch = $changeOf(self::keyedAsObject($declaration, SettingValues::answer($current)));
+        if ($patch === null) {
+            return null;
+        }
         $json = SettingValues::encodeTree(MergePatch::apply(SettingValues::tree($current), $patch));
         $problem = $this->checks->problem($declaration->name, SettingValues::decode($json));
         if ($problem !== null) {
@@ -175,18 +202,41 @@ final readonly class SettingsStore
     }
 
     /**
-     * Put a setting back to its default (docs/design.md OPS-16, R133): its stored value is removed through
-     * the audit path, read under the lock in the caller's transaction, so it then reads its declared
-     * default and is a secret only where its declaration makes it one. The caller is inside a
-     * transaction, with its actor set.
+     * A setting's value as stored now, or its default where none is, decrypted where it is a secret, as a
+     * JSON tree (a setting kept by key always an object): for a part's own decision about it, read from
+     * the table and not from the process's snapshot. Never for an answer, since a secret's value is in it.
      *
      * @param  SettingDeclaration  $declaration  The setting.
-     * @return bool Whether a stored value was removed; false when none was stored, and nothing is written.
+     * @return string|int|bool|array<array-key, mixed>|\stdClass
+     *
+     * @throws \RuntimeException When its stored secret does not decrypt with the keys this process holds.
+     */
+    public function storedValue(SettingDeclaration $declaration): string|int|bool|array|\stdClass
+    {
+        $row = Setting::query()->where('name', $declaration->name)->first();
+
+        return self::keyedAsObject($declaration, SettingValues::answer($row === null ? SettingValues::encodeDefault($declaration) : $this->storedJson($row)));
+    }
+
+    /**
+     * Put a setting back to its default (docs/design.md OPS-16, R133): its stored value is removed through
+     * the audit path, read under the lock in the caller's transaction, so it then reads its declared
+     * default and is a secret only where its declaration makes it one. A setting kept by key is never
+     * removed whole ({@see refusalToReplace()}). The caller is inside a transaction, with its actor set.
+     *
+     * @param  SettingDeclaration  $declaration  The setting.
+     * @return bool|Refusal Whether a stored value was removed, false when none was stored and nothing is
+     *                      written; a refusal with code `keyedSetting` for a setting kept by key.
      *
      * @throws \RuntimeException When another writer holds the setting past the wait.
      */
-    public function unset(SettingDeclaration $declaration): bool
+    public function unset(SettingDeclaration $declaration): bool|Refusal
     {
+        $refused = $this->refusalToReplace($declaration);
+        if ($refused !== null) {
+            return $refused;
+        }
+        $this->lockFirst($declaration->name);
         $row = $this->lockedRow($declaration);
         if ($row === null) {
             return false;
@@ -194,6 +244,27 @@ final readonly class SettingsStore
         $row->delete();
 
         return true;
+    }
+
+    /**
+     * Whether a setting may be replaced or removed whole (R244, R291): one kept by key, one entry at a
+     * time, never is, since a value read before another admin's change would take that change back, and
+     * removing it would leave it empty between two steps. It is changed in place with {@see patch()}.
+     *
+     * @param  SettingDeclaration  $declaration  The setting.
+     * @return ?Refusal A refusal with code `keyedSetting` for a setting kept by key; null for any other.
+     */
+    public function refusalToReplace(SettingDeclaration $declaration): ?Refusal
+    {
+        if (! $declaration->keyed) {
+            return null;
+        }
+
+        return new Refusal(
+            RefusalCode::KeyedSetting,
+            'This setting is changed one entry at a time, so that no change made meanwhile is taken back; it is never replaced or removed whole.',
+            'A setting kept by key is changed in place with patchSetting; setSetting and unsetSetting refuse it.',
+        );
     }
 
     /**
@@ -286,6 +357,27 @@ final readonly class SettingsStore
     }
 
     /**
+     * Take the lock its part says a writer of the setting takes before the value is checked
+     * ({@see SettingChecks::lockFirst()}), until the caller's transaction ends; none for most settings.
+     *
+     * @param  string  $name  The setting's name.
+     *
+     * @throws \RuntimeException When another holds it past the wait.
+     * @throws \LogicException When no transaction is open.
+     */
+    private function lockFirst(string $name): void
+    {
+        $lock = $this->checks->firstLockOf($name);
+        if ($lock === null) {
+            return;
+        }
+        $wait = (float) max(1, $this->settings->integer(LimitRequestTime::SETTING));
+        if (! $this->locks->takeForTransaction($lock, $wait, $this->connections->connection())) {
+            throw new \RuntimeException("Another change that the setting {$name} is checked against did not finish in time.");
+        }
+    }
+
+    /**
      * Write a value through the audit path, encrypted where it must be.
      *
      * @param  SettingDeclaration  $declaration  The setting.
@@ -323,6 +415,21 @@ final readonly class SettingsStore
     }
 
     /**
+     * A value of a setting kept by key as the object it always is (R291): one sent or stored as a list,
+     * which can only be empty, since its check refuses any other, is that object with nobody in it. So
+     * a keyed setting is written and answered as `{}` and never `[]`, the empty list stored before the
+     * setting was kept by key included. Any other setting's value is as it is.
+     *
+     * @param  SettingDeclaration  $declaration  The setting.
+     * @param  string|int|bool|array<array-key, mixed>|\stdClass  $value  The value, as a JSON tree.
+     * @return string|int|bool|array<array-key, mixed>|\stdClass
+     */
+    private static function keyedAsObject(SettingDeclaration $declaration, string|int|bool|array|\stdClass $value): string|int|bool|array|\stdClass
+    {
+        return $declaration->keyed && is_array($value) ? (object) $value : $value;
+    }
+
+    /**
      * A setting as an admin is shown it: its value and its declared default as JSON trees, objects kept
      * apart from lists, and no value of a secret and no default of a declared secret.
      *
@@ -339,7 +446,7 @@ final readonly class SettingsStore
         $value = match (true) {
             $secret => null,
             $row === null => $default,
-            default => SettingValues::answer($this->storedJson($row)),
+            default => self::keyedAsObject($declaration, SettingValues::answer($this->storedJson($row))),
         };
 
         return new SettingView($declaration, $secret, $row !== null, $value, $row?->updated_at?->toDateTimeImmutable(), $default);

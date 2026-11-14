@@ -4,9 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRecords;
+use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
+use Tests\Support\FakeActorContext;
 
 /**
  * Plugin folders a test makes for itself, in the run's own temp directory, each under a name of its own
@@ -73,5 +79,35 @@ final class TestPluginFolders
         file_put_contents($this->root.'/'.$name.'/manifest.json', $raw ?? json_encode($manifest, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
 
         return $name;
+    }
+
+    /**
+     * Switch off each plugin record in a state the core is handed whose folder the folders a test reads
+     * do not find, each saved through its audited model as an admin's change is. The run's one database
+     * keeps the records every earlier test made, whose folders this test does not read, and a check of
+     * every plugin in use would list each as gone; switched off, the check reads this test's plugins
+     * alone, as it does on a real host.
+     *
+     * @param  PluginFolders  $read  The folders the test reads.
+     * @param  PluginRecords  $records  The plugins' records.
+     * @param  ActorContext  $actors  Who the changes are recorded as made by.
+     */
+    public static function switchOffTheGone(PluginFolders $read, PluginRecords $records, ActorContext $actors): void
+    {
+        $found = [];
+        foreach ($read->found() as $folder) {
+            $found[$folder->manifest->name] = true;
+        }
+        $actors->actingAs(FakeActorContext::person(), static function () use ($found, $records): void {
+            DB::transaction(static function () use ($found, $records): void {
+                foreach ($records->byName() as $name => $record) {
+                    if (isset($found[$name]) || ! $record->state->isHanded()) {
+                        continue;
+                    }
+                    $record->state = PluginState::Off;
+                    $record->save();
+                }
+            });
+        });
     }
 }

@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\NamedLock;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Support\Api\Caller;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
+use App\Support\Api\StoredAnswer;
+use App\Support\PublicId;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -29,6 +33,12 @@ use Symfony\Component\HttpFoundation\Response;
  * nothing and is not kept, so a repeat of a refused call is tried afresh. Without the header the call is
  * an ordinary one.
  *
+ * A kept answer that held people's records is answered again only while the permission function still
+ * shows the caller every class of each person that it showed (R129, SEC-10): a caller who has since lost
+ * the view of a name is never answered with it. Their repeat is passed on as a fresh call, whose own
+ * check answers as for nobody, and whose answer, if it still held the person, would be withheld and its
+ * change rolled back by the answer writer.
+ *
  * Declared on a route as `KeepIdempotency::class`.
  */
 final readonly class KeepIdempotency
@@ -46,11 +56,13 @@ final readonly class KeepIdempotency
      * @param  IdempotencyKeyStore  $store  The kept answers.
      * @param  NamedLock  $locks  The named locks.
      * @param  OperationDeclarations  $operations  Names the operation.
+     * @param  PermissionAnswer  $permissions  Says what the caller may see of each person a kept answer held.
      */
     public function __construct(
         private IdempotencyKeyStore $store,
         private NamedLock $locks,
         private OperationDeclarations $operations,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -80,10 +92,11 @@ final readonly class KeepIdempotency
         }
         try {
             $first = $this->store->find($claim);
-            if ($first !== null) {
-                return $first->requestFingerprint === $claim->requestFingerprint
-                    ? $first->response()
-                    : new RefusalResponse(StandardRefusals::idempotencyKeyReused());
+            if ($first !== null && $first->requestFingerprint !== $claim->requestFingerprint) {
+                return new RefusalResponse(StandardRefusals::idempotencyKeyReused());
+            }
+            if ($first !== null && $this->stillShown($first, Caller::of($request))) {
+                return $first->response();
             }
             $claim->keepOn($request);
 
@@ -91,5 +104,27 @@ final readonly class KeepIdempotency
         } finally {
             $this->locks->releaseSession($claim->lockName());
         }
+    }
+
+    /**
+     * Whether the caller may still see, of each person a kept answer held, every class it showed of them.
+     *
+     * @param  StoredAnswer  $first  The kept answer.
+     * @param  Caller  $caller  Who repeats the call.
+     */
+    private function stillShown(StoredAnswer $first, Caller $caller): bool
+    {
+        foreach ($first->people as $personId => $classes) {
+            $id = PublicId::fromText($personId);
+            if (! $id instanceof PublicId) {
+                return false;
+            }
+            $seen = array_map(static fn (VisibilityClass $class): string => $class->value, $this->permissions->visibleClasses($caller, $id));
+            if (array_diff($classes, $seen) !== []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

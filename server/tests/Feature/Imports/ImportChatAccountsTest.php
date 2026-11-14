@@ -13,12 +13,14 @@ use App\Enums\Notifications\TiedBy;
 use App\Models\Imports\ImportLink;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
+use App\Services\Imports\HandLinks;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\ChatAccountService;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
+use App\Support\Imports\UndoneLinks;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
@@ -205,6 +207,46 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->importFrom($source);
 
         $this->assertNull($this->tiedTo($person), 'The match the old address found is gone, so the run asks by the new one.');
+    }
+
+    public function test_an_undone_link_unties_the_account_its_record_tied_and_the_right_person_is_tied_once_linked_again(): void
+    {
+        $source = $this->source();
+        $chat = $this->chatTransport($source);
+        $account = self::account();
+        $this->held->hold($source->name(), self::personRecord('v1', 'Vetch Sample', [ImportFields::CHAT_ACCOUNT => $account]));
+        $this->importFrom($source);
+        $wrong = $this->person($source, 'v1');
+        $right = $this->people->person();
+        $links = $this->app->make(HandLinks::class);
+
+        $this->assertInstanceOf(UndoneLinks::class, $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $links->unlinkPerson($source, $wrong))));
+
+        $this->assertNull($this->tiedTo($wrong), 'The account the undone record tied is untied from the wrong person.');
+        $this->assertFalse($this->app->make(ChatAccounts::class)->wasUntiedByHand($wrong, (int) $chat->recordId, $account), 'Nothing is kept as untied by hand.');
+        $this->assertInstanceOf(ImportLink::class, $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $links->linkPerson($source, 'v1', $right))));
+        $run = $this->importFrom($source);
+
+        $tied = $this->tiedTo($right);
+        $this->assertSame([$account, TiedBy::Import], [$tied?->account, $tied?->tied_by], 'The right person is tied.');
+        $this->assertSame([], $this->unplacedOf($run), 'And nothing differs.');
+        $this->assertContains(['chat accounts', 1, 1], $this->comparison($run));
+    }
+
+    public function test_an_undone_link_leaves_an_account_tied_by_hand_since(): void
+    {
+        $source = $this->source();
+        $chat = $this->chatTransport($source);
+        $account = self::account();
+        $this->held->hold($source->name(), self::personRecord('v2', 'Violet Sample', [ImportFields::CHAT_ACCOUNT => $account]));
+        $this->importFrom($source);
+        $person = $this->person($source, 'v2');
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $chat, $account, TiedBy::Hand)));
+        $links = $this->app->make(HandLinks::class);
+
+        $this->assertInstanceOf(UndoneLinks::class, $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $links->unlinkPerson($source, $person))));
+
+        $this->assertSame([$account, TiedBy::Hand], [$this->tiedTo($person)?->account, $this->tiedTo($person)?->tied_by], 'A tie made by hand is the person\'s own.');
     }
 
     public function test_nothing_is_tied_for_a_source_whose_accounts_no_transport_is_named_for_and_the_comparison_says_so(): void

@@ -8,10 +8,12 @@ use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
+use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Permissions\PermissionHolding;
 use App\Support\PublicId;
+use Carbon\CarbonImmutable;
 
 /**
  * The roles a notification to a role tells, and who holds them (docs/design.md NTF-1, NTF-5, P13, R108):
@@ -80,6 +82,32 @@ final readonly class NotificationRoles
     public function systemAdmins(): array
     {
         return $this->counting(array_map(static fn (PermissionHolding $holding): int => $holding->person->id, $this->holdings->holders(Permission::SystemGlobalAdmin)));
+    }
+
+    /**
+     * The system admins of {@see systemAdmins()}, each with the moment their holding began: the earliest
+     * given of the holdings of theirs that count now and give the global admin permission. So a daily
+     * summary about a day is handed only to a person who held the role before that day ended (SEC-28).
+     *
+     * @return list<array{person: Person, since: CarbonImmutable}>
+     */
+    public function systemAdminsWithStart(): array
+    {
+        $holdings = $this->holdings->holders(Permission::SystemGlobalAdmin);
+        $since = [];
+        foreach ($holdings as $holding) {
+            $roleKeys = array_map(static fn (Role $role): int => $role->id, $holding->roles);
+            $first = $this->holdings->current()->where('person_id', $holding->person->id)->whereIn('role_id', $roleKeys)->orderBy('created_at')->first();
+            if ($first instanceof RoleGrant) {
+                $since[$holding->person->id] = $first->created_at;
+            }
+        }
+        $admins = [];
+        foreach ($this->counting(array_keys($since)) as $person) {
+            $admins[] = ['person' => $person, 'since' => $since[$person->id]];
+        }
+
+        return $admins;
     }
 
     /**

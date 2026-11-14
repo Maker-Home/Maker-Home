@@ -255,7 +255,7 @@ final class PersonPageTest extends AdminTestCase
             self::auditEntry(['id' => 'EntryEntryEntryEntry02', 'actor' => ['kind' => 'person', 'personId' => self::OTHER, 'integrationKeyId' => null, 'forPersonId' => null, 'cause' => null],
                 'operationId' => 'updatePersonDetails', 'record' => ['kind' => 'contactPoint', 'id' => 'PointPointPointPoint01'],
                 'changes' => [['field' => 'address', 'auditClass' => 'sensitive', 'before' => null, 'after' => null]]]),
-        ]));
+        ]) + ['recordsNotFollowed' => 0]);
         $this->api->answer('GET', self::PERSON.'/givenRoles', 200, self::page([]));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -394,7 +394,7 @@ final class PersonPageTest extends AdminTestCase
         $person = self::person(self::OTHER);
         $this->api->answer('GET', self::PERSON, 200, $person);
         $entry = self::auditEntry();
-        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::page([$entry]));
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::page([$entry]) + ['recordsNotFollowed' => 0]);
 
         $page = $this->get(self::PAGE)->assertOk();
 

@@ -9,6 +9,7 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\UnreadableSecret;
+use App\Support\Settings\KeptValueReading;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Database\Query\Builder;
 
@@ -49,8 +50,6 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
      * The kept answers under keys other than the current ones, by row, read a chunk of rows at a time.
      *
      * @return \Generator<int, StoredSecret>
-     *
-     * @throws UnreadableSecret When a body is not in the encrypted form.
      */
     #[\Override]
     public function underOldKeys(): \Generator
@@ -84,24 +83,35 @@ final readonly class IdempotentAnswerSecrets implements ReencryptableStore
     }
 
     /**
-     * Whether one kept answer decrypts with the keys this process holds.
+     * How one kept answer reads with the keys this process holds, and the operation it answered. Read
+     * locked, its row is read for update, so what it says holds until the caller's transaction ends.
      *
      * @param  string  $id  The row, as {@see underOldKeys()} names it.
-     * @return ?bool Null when there is no such row.
+     * @param  bool  $locked  Whether to read it for update, inside the caller's transaction.
+     * @return ?KeptValueReading Null when there is no such row.
      */
-    public function decrypts(string $id): ?bool
+    public function read(string $id, bool $locked = false): ?KeptValueReading
     {
-        $body = $this->working->table(WorkingTable::IdempotencyKeys)->where('id', (int) $id)->value('body');
-        if (! is_string($body)) {
+        $query = $this->working->table(WorkingTable::IdempotencyKeys)->where('id', (int) $id);
+        /** @var ?object{operation_id: string, body: string} $row */
+        $row = ($locked ? $query->lockForUpdate() : $query)->first(['operation_id', 'body']);
+        if ($row === null) {
             return null;
         }
         try {
-            $this->keyring->decrypt(IdempotencyKeyStore::purpose(), $body);
-        } catch (UnreadableSecret) {
-            return false;
+            $this->keyring->decrypt(IdempotencyKeyStore::purpose(), $row->body);
+            $notRead = null;
+        } catch (UnreadableSecret $unreadable) {
+            $notRead = $unreadable->getMessage();
         }
+        $encrypted = $this->keyring->isEncrypted($row->body);
 
-        return true;
+        return new KeptValueReading(
+            $notRead,
+            $encrypted ? $this->keyring->masterVersionOf($row->body) : null,
+            $encrypted && $this->keyring->holdsMasterKeyOf($row->body),
+            $row->operation_id,
+        );
     }
 
     /**

@@ -191,9 +191,11 @@ final readonly class SecurityEvents implements RefusedPermissions
 
     /**
      * The newest rows about some integration keys: those of the kinds given whose subject is a key's
-     * public id, a space and what was counted, at most some for each key, the newest first. Each key's
-     * rows are numbered and cut in the database, the key matched by the first part of the subject, so a
-     * key counted from many addresses costs no more than its most.
+     * public id, a space and what was counted, at most some for each key, the newest first. Each key is
+     * read by itself, through the index on the first part of the subject and the row's id, newest first,
+     * and the read stops at its most, so a key counted from many addresses costs no more than its most
+     * rows of those kinds, however many it has. Until the index is built each key's rows are read more
+     * slowly, and the answer is the same.
      *
      * @param  list<SecurityEventKind>  $kinds  The kinds, each counted about a key.
      * @param  list<string>  $keyIds  The keys' public ids.
@@ -211,13 +213,13 @@ final readonly class SecurityEvents implements RefusedPermissions
             return [];
         }
         $kindValues = array_map(static fn (SecurityEventKind $kind): string => $kind->value, $kinds);
-        $sql = 'SELECT kind, subject, first_at FROM ('
-            ."SELECT id, kind, subject, first_at, row_number() OVER (PARTITION BY split_part(subject, ' ', 1) ORDER BY id DESC) AS newest "
-            .'FROM security_events WHERE kind IN ('.implode(', ', array_fill(0, count($kindValues), '?')).') '
-            ."AND split_part(subject, ' ', 1) IN (".implode(', ', array_fill(0, count($keyIds), '?')).')'
-            .') numbered WHERE newest <= ? ORDER BY id DESC';
+        $keyIds = array_values(array_unique($keyIds));
+        $sql = 'SELECT newest.kind, newest.subject, newest.first_at FROM (VALUES '.implode(', ', array_fill(0, count($keyIds), '(?::text)')).') AS keys (key_id) '
+            .'CROSS JOIN LATERAL (SELECT id, kind, subject, first_at FROM security_events '
+            ."WHERE split_part(subject, ' ', 1) = keys.key_id AND kind IN (".implode(', ', array_fill(0, count($kindValues), '?')).') '
+            .'ORDER BY id DESC LIMIT ?) AS newest ORDER BY newest.id DESC';
 
-        return $this->select($sql, [...$kindValues, ...$keyIds, $most]);
+        return $this->select($sql, [...$keyIds, ...$kindValues, $most]);
     }
 
     /**

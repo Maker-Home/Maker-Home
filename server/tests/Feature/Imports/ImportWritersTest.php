@@ -191,6 +191,40 @@ final class ImportWritersTest extends ImportsTestCase
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w1')->sole()->ended_at, 'Nothing was ended.');
     }
 
+    public function test_the_hand_settlements_are_refused_and_nothing_is_ended_while_only_the_person_of_a_link_is_pending(): void
+    {
+        $source = $this->source();
+        $this->mapPlans($source, ['one' => $this->memberships->plan()]);
+        $this->held->hold($source->name(), self::personRecord('w2', 'Halfway Sample'), self::membershipRecord('w2:one', 'w2', 'one', $this->day(-5), $this->day(25)));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('w2', 'Halfway Sample'));
+        $this->importFrom($source);
+        $person = $this->linked($source, 'w2');
+        $other = $this->people->person();
+        $window = $this->app->make(MigrationWindow::class);
+        $app = $this->app;
+
+        $answers = DB::transaction(static function () use ($window, $app, $source, $person, $other): array {
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN person_reference TO person_reference_aside'));
+            $links = $app->make(HandLinks::class);
+            $answer = [
+                $links->unlinkPerson($source, $person),
+                $links->settleGone($source, 'memberships', 'w2:one', null),
+                $links->linkPerson($source, 'w2', $other),
+            ];
+            $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN person_reference_aside TO person_reference'));
+
+            return $answer;
+        });
+
+        foreach ($answers as $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(RefusalCode::Unavailable, $refused->code);
+        }
+        $this->assertSame(0, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->whereNotNull('ended_at')->count(), 'Nothing was ended.');
+    }
+
     public function test_a_household_is_closed_only_once_its_payer_is_alone_and_a_place_starts_in_order(): void
     {
         $payer = $this->people->person();

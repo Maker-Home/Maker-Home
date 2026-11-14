@@ -30,19 +30,14 @@ final readonly class AuthenticatorSecrets implements ReencryptableStore
     }
 
     /**
-     * The secrets under old keys.
+     * The secrets under old keys, a chunk of rows at a time.
      *
-     * @return list<StoredSecret>
-     *
-     * @throws \RuntimeException When a stored secret is not in the encrypted form.
+     * @return \Generator<int, StoredSecret>
      */
     #[\Override]
-    public function underOldKeys(): array
+    public function underOldKeys(): \Generator
     {
-        return array_map(
-            static fn (Authenticator $authenticator): StoredSecret => new StoredSecret($authenticator->public_id, StoredSecret::keysOf($authenticator->encrypted_secret)),
-            $this->factors->secretsUnderOldKeys(),
-        );
+        yield from $this->factors->secretsUnderOldKeys();
     }
 
     /**

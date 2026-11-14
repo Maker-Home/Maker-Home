@@ -30,11 +30,10 @@ interface ReencryptableStore
     /**
      * The values kept under keys other than the current ones, in a stable order. A store that can hold
      * many reads them a chunk at a time as they are asked for, so no store is ever held whole; values
-     * encrypted again while the walk goes on are not named again.
+     * encrypted again while the walk goes on are not named again. A value not in the encrypted form is
+     * given as one under old keys, so the walk names it and goes on.
      *
      * @return iterable<StoredSecret>
-     *
-     * @throws UnreadableSecret When a value is not in the encrypted form.
      */
     public function underOldKeys(): iterable;
 

@@ -27,10 +27,11 @@ use Tests\Support\StaticSettings;
 
 /**
  * The daily summary of the integration keys made and replaced (docs/design.md SEC-28, R72): each system
- * admin is told, from a decent hour of the organization's day, the names of the keys made and of those
- * given a new secret the day before; once a day, and not at all on a day with none. The day and the hour
- * are the organization's, in its own zone; a day not told by its end is told the day after; and an admin a
- * run cannot reach is handed it by a later run.
+ * admin is told, from a decent hour of the organization's day, how many keys were made and given a new
+ * secret the day before, each by its short id, with its name beside it for a confirmed address; once a
+ * day, and not at all on a day with none. The day and the hour are the organization's, in its own zone; a
+ * day not told by its end is told the day after; an admin a run cannot reach is handed it by a later run;
+ * and an admin is handed only the days that ended after they held the role.
  */
 final class KeySummariesTest extends IntegrationKeysTestCase
 {
@@ -53,7 +54,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $replaced = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
         $this->callOperation('POST', '/api/v1/integrationKeys/'.$replaced['id'].'/replacements', headers: $admin['headers'])->assertStatus(201);
-        $names = $this->namesOf([$made['id'], $replaced['id']]);
+        $shortIds = $this->shortIdsOf([$made['id'], $replaced['id']]);
         $summaries = $this->app->make(KeySummaries::class);
 
         $this->travelTo(CarbonImmutable::now('UTC')->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR)->subMinute());
@@ -63,9 +64,9 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $this->runJob();
 
         $this->assertCount(1, $this->summariesOf($admin['person']->id), 'Once a day, however often it runs.');
-        [$madeNames, $replacedNames] = $summaries->madeAndReplaced(CarbonImmutable::now('UTC')->subDay()->startOfDay(), CarbonImmutable::now('UTC')->startOfDay());
-        $this->assertSame([$names[$made['id']], $names[$replaced['id']]], array_values(array_intersect($madeNames, $names)));
-        $this->assertSame([$names[$replaced['id']]], $replacedNames, 'Only the key given a new secret is named as replaced.');
+        [$madeKeys, $replacedKeys] = $summaries->madeAndReplaced(CarbonImmutable::now('UTC')->subDay()->startOfDay(), CarbonImmutable::now('UTC')->startOfDay());
+        $this->assertSame([$shortIds[$made['id']], $shortIds[$replaced['id']]], array_values(array_intersect(array_column($madeKeys, 'shortId'), $shortIds)));
+        $this->assertSame([$shortIds[$replaced['id']]], array_column($replacedKeys, 'shortId'), 'Only the key given a new secret is named as replaced.');
     }
 
     public function test_a_day_with_no_key_made_or_replaced_sends_nothing(): void
@@ -86,7 +87,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $this->travelTo($evening);
         $admin = $this->systemAdmin();
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
-        $name = $this->namesOf([$made['id']])[$made['id']];
+        $shortId = $this->shortIdsOf([$made['id']])[$made['id']];
 
         $this->travelTo($evening->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR)->subMinute());
         $this->runJob();
@@ -99,7 +100,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $parameters = json_decode($sent[0]->parameters, true);
         $this->assertIsArray($parameters);
         $this->assertSame($evening->format('Y-m-d'), $parameters['day'], 'The day is the organization\'s, which in UTC was the next.');
-        $this->assertContains($name, explode(', ', (string) $parameters['made']));
+        $this->assertContains($shortId, explode(', ', (string) $parameters['made']));
         $this->assertSame(KeySummaries::NONE, $parameters['replaced']);
     }
 
@@ -108,7 +109,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $admin = $this->systemAdmin();
         $day = CarbonImmutable::now('UTC');
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
-        $name = $this->namesOf([$made['id']])[$made['id']];
+        $shortId = $this->shortIdsOf([$made['id']])[$made['id']];
 
         // The scheduler is down from the key's day until the morning of the day after the next.
         $this->travelTo($day->addDays(2)->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR + 1));
@@ -120,7 +121,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $parameters = json_decode($sent[0]->parameters, true);
         $this->assertIsArray($parameters);
         $this->assertSame($day->format('Y-m-d'), $parameters['day']);
-        $this->assertContains($name, explode(', ', (string) $parameters['made']));
+        $this->assertContains($shortId, explode(', ', (string) $parameters['made']));
     }
 
     public function test_where_the_clocks_go_forward_at_midnight_a_key_of_the_first_hour_of_the_day_before_is_told(): void
@@ -139,7 +140,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $this->travelTo($change->subDay()->setTime(0, 30));
         $admin = $this->systemAdmin();
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
-        $name = $this->namesOf([$made['id']])[$made['id']];
+        $shortId = $this->shortIdsOf([$made['id']])[$made['id']];
 
         $this->travelTo($change->setTime(KeySummaries::SENT_FROM_HOUR + 1, 0));
         $this->runJob();
@@ -149,7 +150,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $parameters = json_decode($sent[0]->parameters, true);
         $this->assertIsArray($parameters);
         $this->assertSame($change->subDay()->format('Y-m-d'), $parameters['day']);
-        $this->assertContains($name, explode(', ', (string) $parameters['made']));
+        $this->assertContains($shortId, explode(', ', (string) $parameters['made']));
     }
 
     public function test_an_admin_a_run_cannot_reach_is_handed_it_by_a_later_run(): void
@@ -168,6 +169,80 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $this->runJob();
 
         $this->assertCount(1, $this->summariesOf($admin['person']->id));
+    }
+
+    public function test_a_key_is_named_by_its_short_id_and_counted_whatever_its_name_says(): void
+    {
+        $admin = $this->systemAdmin();
+        $none = $this->makeKey($admin['headers'], ['system.integrationKey.view'], ['name' => KeySummaries::NONE]);
+        $renamed = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
+        $this->callOperation('PATCH', '/api/v1/integrationKeys/'.$renamed['id'], ['name' => 'Another key'], $admin['headers'])->assertStatus(200);
+        $shortIds = $this->shortIdsOf([$none['id'], $renamed['id']]);
+
+        $this->travelTo(CarbonImmutable::now('UTC')->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR));
+        $this->runJob();
+
+        $sent = $this->summariesOf($admin['person']->id);
+        $this->assertCount(1, $sent);
+        $parameters = json_decode($sent[0]->parameters, true);
+        $this->assertIsArray($parameters);
+        $made = explode(', ', (string) $parameters['made']);
+        $this->assertContains($shortIds[$none['id']], $made, 'A key named none is listed as made, by its short id.');
+        $this->assertContains($shortIds[$renamed['id']], $made, 'A key renamed is listed by the short id it had when it was made.');
+        $this->assertSame((string) count($made), $parameters['madeCount']);
+        $this->assertContains(KeySummaries::NONE, explode(', ', (string) $parameters['madeNames']), 'Its name is beside it, for a confirmed address.');
+        $this->assertContains('Another key', explode(', ', (string) $parameters['madeNames']));
+        $this->assertSame('0', $parameters['replacedCount']);
+        $this->assertSame(KeySummaries::NONE, $parameters['replaced']);
+    }
+
+    public function test_an_address_nobody_confirmed_is_told_the_short_ids_and_counts_and_no_name(): void
+    {
+        $admin = $this->admin([Area::System->value => Level::Manage]);
+        $this->app->make(SystemAdmins::class)->make($admin['person']);
+        $made = $this->makeKey($admin['headers'], ['system.integrationKey.view'], ['name' => 'Typed by its maker '.$this->ids->next()->value]);
+        $shortId = $this->shortIdsOf([$made['id']])[$made['id']];
+
+        $this->travelTo(CarbonImmutable::now('UTC')->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR));
+        $this->runJob();
+
+        $sent = $this->summariesOf($admin['person']->id);
+        $this->assertCount(1, $sent);
+        $parameters = json_decode($sent[0]->parameters, true);
+        $this->assertIsArray($parameters);
+        $this->assertContains($shortId, explode(', ', (string) $parameters['made']));
+        $this->assertSame((string) count(explode(', ', (string) $parameters['made'])), $parameters['madeCount']);
+        $this->assertSame('0', $parameters['replacedCount'], 'Nothing was replaced, and the count says so whatever the names say.');
+        $this->assertSame(KeySummaries::NONE, $parameters['replaced']);
+        $this->assertStringNotContainsString('Typed by its maker', (string) json_encode($parameters));
+        $this->assertNotSame(KeySummaries::NONE, $parameters['madeNames']);
+        $this->assertSame($parameters['madeNames'], $parameters['replacedNames'], 'Both lists of names are the same neutral words.');
+    }
+
+    public function test_an_admin_made_on_the_eighth_day_is_handed_nothing_of_the_seven_before(): void
+    {
+        $first = $this->systemAdmin();
+        $start = CarbonImmutable::now('UTC')->startOfDay();
+        for ($day = 0; $day < KeySummaries::DAYS_CAUGHT_UP; $day++) {
+            $this->travelTo($start->addDays($day)->addHours(14));
+            $this->makeKey($this->admin()['headers'], ['system.integrationKey.view']);
+        }
+        // The scheduler is down for the seven days; on the eighth a second system admin is made.
+        $this->travelTo($start->addDays(KeySummaries::DAYS_CAUGHT_UP)->addHours(7));
+        $later = $this->systemAdmin();
+        $this->makeKey($later['headers'], ['system.integrationKey.view']);
+        $this->travelTo($start->addDays(KeySummaries::DAYS_CAUGHT_UP)->addHours(KeySummaries::SENT_FROM_HOUR));
+        $this->runJob();
+
+        $this->assertCount(KeySummaries::DAYS_CAUGHT_UP, $this->summariesOf($first['person']->id), 'The first admin is handed each of the seven days.');
+        $this->assertSame([], $this->summariesOf($later['person']->id), 'The days before they held the role are not handed to them.');
+        $this->travel(1)->days();
+        $this->runJob();
+        $handed = $this->summariesOf($later['person']->id);
+        $this->assertCount(1, $handed, 'The day they were made, which they held the role before it ended, is.');
+        $parameters = json_decode($handed[0]->parameters, true);
+        $this->assertIsArray($parameters);
+        $this->assertSame($start->addDays(KeySummaries::DAYS_CAUGHT_UP)->format('Y-m-d'), $parameters['day']);
     }
 
     public function test_the_summary_is_declared_and_scheduled_every_hour(): void
@@ -232,18 +307,18 @@ final class KeySummariesTest extends IntegrationKeysTestCase
     }
 
     /**
-     * The names of keys, by their ids.
+     * The short ids of keys, by their ids.
      *
      * @param  list<string>  $ids  The keys' ids.
      * @return array<string, string>
      */
-    private function namesOf(array $ids): array
+    private function shortIdsOf(array $ids): array
     {
-        $names = [];
+        $shortIds = [];
         foreach ($ids as $id) {
-            $names[$id] = (string) $this->callOperation('GET', '/api/v1/integrationKeys/'.$id, headers: $this->admin()['headers'])->json('name');
+            $shortIds[$id] = (string) $this->callOperation('GET', '/api/v1/integrationKeys/'.$id, headers: $this->admin()['headers'])->json('publicId');
         }
 
-        return $names;
+        return $shortIds;
     }
 }

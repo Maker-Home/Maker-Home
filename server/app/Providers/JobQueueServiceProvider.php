@@ -12,6 +12,7 @@ use App\Services\JobQueue\JobQueueItemPathResolver;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\JobQueue\QueuePayloads;
 use App\Services\JobQueue\StuckJobWatch;
+use App\Services\Settings\StoredSettings;
 use App\Support\Api\PathRecords;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
@@ -31,8 +32,10 @@ use Illuminate\Support\ServiceProvider;
  * The job queue part (docs/design.md section 5.5, AUD-4, LOG-2, OPS-23): Laravel's queue on the
  * database, with what this system adds to every job.
  *
- * Every payload gets the queue's facts and bounds as it is made ({@see QueuePayloads}); a worker acts as
- * each job while it runs ({@see ActAsQueuedJob}); a job that fails for good keeps its attempts, and its
+ * Every payload gets the queue's facts and bounds as it is made ({@see QueuePayloads}); a worker reads
+ * the settings afresh as each job begins, so no job runs on a value older than itself and none sees one
+ * change part way ({@see StoredSettings::refresh()}); a worker acts as each job while it runs
+ * ({@see ActAsQueuedJob}); a job that fails for good keeps its attempts, and its
  * failure as a person may read it, in its failed row ({@see CountedFailedJobs}). The watch on stuck jobs runs every minute in the scheduler, not
  * on the queue it watches, and only reports. `jobQueueItemId` is resolved here.
  */
@@ -83,6 +86,12 @@ final class JobQueueServiceProvider extends ServiceProvider
         Queue::createPayloadUsing(function (?string $connection, ?string $queue, array $payload): array {
             /** @var array<string, mixed> $payload */
             return $this->app->make(QueuePayloads::class)->additions($payload);
+        });
+        // Before any other listener of the job's start: a worker lives up to an hour, and a setting changed
+        // in that time (the transport email goes by, named again before the old one is wound down) is what
+        // the next job must run on.
+        Event::listen(JobProcessing::class, function (): void {
+            $this->app->make(StoredSettings::class)->refresh();
         });
         Event::listen(JobProcessing::class, [ActAsQueuedJob::class, 'starting']);
         Event::listen([JobProcessed::class, JobReleasedAfterException::class, JobFailed::class], [ActAsQueuedJob::class, 'ended']);

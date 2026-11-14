@@ -27,9 +27,9 @@ final class ContractAnswersTest extends TestCase
 
     public function test_a_status_the_operation_does_not_answer_is_named(): void
     {
-        $problem = ContractAnswers::problem('DELETE', '/api/v1/settings/organization.name', 422, self::refusal('malformed'));
+        $problem = ContractAnswers::problem('GET', '/api/v1/settings/organization.name', 422, self::refusal('malformed'));
 
-        $this->assertSame('unsetSetting does not answer 422; it answers 204, 400, 401, 403, 404, 413, 429, 500, 503.', $problem);
+        $this->assertSame('readSetting does not answer 422; it answers 200, 400, 401, 403, 404, 413, 429, 500, 503.', $problem);
     }
 
     public function test_a_refusal_code_its_status_does_not_carry_is_named(): void
@@ -61,9 +61,9 @@ final class ContractAnswersTest extends TestCase
     public function test_the_scripted_transport_refuses_to_script_what_the_contract_does_not_give(): void
     {
         $this->expectException(\LogicException::class);
-        $this->expectExceptionMessage('unsetSetting does not answer 422');
+        $this->expectExceptionMessage('readSetting does not answer 422');
 
-        (new ScriptedApiTransport)->answer('DELETE', '/api/v1/settings/organization.name', 422, ['error' => ['code' => 'malformed', 'message' => 'No.', 'devMessage' => 'No.', 'fields' => new \stdClass]]);
+        (new ScriptedApiTransport)->answer('GET', '/api/v1/settings/organization.name', 422, ['error' => ['code' => 'malformed', 'message' => 'No.', 'devMessage' => 'No.', 'fields' => new \stdClass]]);
     }
 
     /**

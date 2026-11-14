@@ -8,6 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\PublicId;
 
 /**
  * Whose holdings of roles a caller may be told of (docs/design.md SEC-10, SEC-11, R129). A holding names
@@ -15,7 +16,8 @@ use App\Support\Api\Caller;
  * name, as the permission function answers for that person. A caller always sees their own. An operation
  * whose path names such a person answers as not found, in the API layer's step for records; a list keeps
  * to the holdings of the people the caller may name before it is paged, so its pages and its cursors
- * count nobody else.
+ * count nobody else. A person named beside an answer's subject by their id alone, such as who started a
+ * run, is named only to a caller who may see their name, by the same question ({@see self::idsShownTo()}).
  */
 final readonly class HoldingNames
 {
@@ -32,10 +34,23 @@ final readonly class HoldingNames
      */
     public function shownTo(Caller $caller): \Closure
     {
+        $byId = $this->idsShownTo($caller);
+
+        return static fn (Person $person): bool => $byId($person->publicId());
+    }
+
+    /**
+     * Whether the caller may see the name of a person known by their id, asked once a person.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @return \Closure(PublicId): bool
+     */
+    public function idsShownTo(Caller $caller): \Closure
+    {
         $known = [];
 
-        return function (Person $person) use ($caller, &$known): bool {
-            return $known[$person->public_id] ??= in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true);
+        return function (PublicId $personId) use ($caller, &$known): bool {
+            return $known[$personId->value] ??= in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $personId), true);
         };
     }
 }

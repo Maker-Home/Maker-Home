@@ -23,7 +23,8 @@ use Tests\TestCase;
 /**
  * What one read of a person's history costs is bounded (docs/design.md AUD-7, SEC-48): once more of
  * their records are found than the ceiling, the records that refer to them are not searched, and a
- * warning names the person; under the ceiling every step is followed.
+ * warning names the person, and the page says how many records were not followed; under the ceiling
+ * every step is followed.
  */
 final class AuditReaderCeilingTest extends TestCase
 {
@@ -45,6 +46,8 @@ final class AuditReaderCeilingTest extends TestCase
         $this->assertSame($holder->public_id, $bounded->entries()[0]['context']['personId'] ?? null);
         $this->assertContains('membershipPeriod '.$period->public_id, $whole);
         $this->assertSame([], $open->entries());
+        $this->assertGreaterThan(0, $this->page($this->reader(1, new MemoryLogger), $holder)->recordsNotFollowed, 'The page says the history was cut short.');
+        $this->assertSame(0, $this->page($this->reader(AuditReader::RECORD_CEILING, new MemoryLogger), $holder)->recordsNotFollowed);
     }
 
     /**
@@ -67,9 +70,20 @@ final class AuditReaderCeilingTest extends TestCase
      */
     private function records(AuditReader $reader, Person $person): array
     {
+        return array_values(array_unique(array_map(static fn (AuditEntryView $entry): string => $entry->recordKind.' '.$entry->recordId, $this->page($reader, $person)->entries)));
+    }
+
+    /**
+     * The first page of everything about a person.
+     *
+     * @param  AuditReader  $reader  The reader.
+     * @param  Person  $person  The person.
+     */
+    private function page(AuditReader $reader, Person $person): AuditPage
+    {
         $page = $reader->read(new AuditFilter(aboutPersonId: $person->public_id), new FixedAuditReadAllowance(false), null, AuditReader::MAXIMUM_LIMIT);
         $this->assertInstanceOf(AuditPage::class, $page);
 
-        return array_values(array_unique(array_map(static fn (AuditEntryView $entry): string => $entry->recordKind.' '.$entry->recordId, $page->entries)));
+        return $page;
     }
 }

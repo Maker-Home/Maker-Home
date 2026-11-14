@@ -25,16 +25,24 @@
  *    old one still reads.
  * 3. mh oneoff reencrypt-secrets <new version> first says which master key the process it runs in holds
  *    and refuses to go on when that is not the new version (a process step 2 did not make again). It
- *    lists every worker and scheduler heard from lately that still encrypts under another key, each
- *    saying its key as it runs, and fails while one is listed. It lists what is still under the old key;
+ *    lists every worker and scheduler heard from, each with the master key it says as it runs, and fails
+ *    while one is on another key, while no scheduler or no worker was heard from on the new version, and
+ *    while the table they say it in is missing. A worker's row stays until it ages out, whether its
+ *    process stopped or not: for its queue connection's time to hand a job on and a minute (an hour and
+ *    two minutes for the import worker), so one made again is listed once more under its new container
+ *    until the old row ages out. Compare the list with the containers running (docker compose ps): a
+ *    container running and not listed has not said its key. It lists what is still under the old key;
  *    with --dry-run=no and --for=<a system admin's person id> it encrypts all of it again through the
- *    audit path, committing a batch at a time. A failed run keeps the batches it committed and is simply
- *    run again; a value no key decrypts is listed with its store and id, left as it was, and the run goes
- *    on past it and fails (put its key back, or remove it with mh oneoff remove-unreadable-value). Every
- *    store of values kept under the master key is registered with it: settings, the plugins' settings
- *    and stores, authenticator secrets, webhook signing secrets, the token signing pair, the audit trail's
- *    kept-apart values and the kept idempotent answers. Run the dry run once more: it must list nothing
- *    and say that the retired version can leave. Only a run that ends saying so counts.
+ *    audit path, committing a batch at a time, and reads the processes again after its last walk. A
+ *    failed run keeps the batches it committed and is simply run again; a value no key decrypts, or one
+ *    not in the encrypted form, is listed with its store and id, left as it was, and the run goes on past
+ *    it and fails (put back the key it names; only where that key is lost for good, remove it with mh
+ *    oneoff remove-unreadable-value, given --key-lost=<its version>). Every store of values kept under
+ *    the master key is registered with it: settings, the plugins' settings and stores, authenticator
+ *    secrets, webhook signing secrets, the token signing pair, the audit trail's kept-apart values, the
+ *    kept idempotent answers, the stored files' own keys, the kept incoming calls and the saved payment
+ *    methods' tokens. Run the dry run once more: it must list nothing and say that the retired version
+ *    can leave. Only a run that ends saying so counts.
  * 4. Take the old key out of MH_ENCRYPTION_KEY_PREVIOUS and make every server process again, as at step
  *    2 (docker compose up -d --force-recreate). Then run the dry run, mh oneoff reencrypt-secrets <new
  *    version>, as the last act of this step: it fails, naming the version, when a value names a master key
@@ -43,14 +51,20 @@
  *    key back and go to step 3. A process that still holds a retired key it no longer needs is harmless;
  *    a process that lacks one a stored value names fails loudly on reading that value, and nothing falls
  *    back.
- * 5. Only once step 4's dry run has passed, keep the sealed copy of the old key until no kept backup was made before step 3, since a backup
- *    holds the database as it was, values under the old key included (after the setting
- *    backupKeepCount's worth of nights, or when the destination lists none). Then destroy it. The
- *    off-server copy of the audit trail holds no kept-apart value and needs no master key.
+ * 5. Keep the sealed copy of the old key until no kept backup was made before the moment step 4's last
+ *    dry run passed, since a backup made before then may hold values under the old key, from a write run
+ *    that failed and was run again among them (after the setting backupKeepCount's worth of nights from
+ *    that moment, or when the destination lists none made before it). Then destroy it. A server restored
+ *    from a backup made before that moment is given the old key's sealed copy in
+ *    MH_ENCRYPTION_KEY_PREVIOUS, and step 3 is run again after the restore. The off-server copy of the
+ *    audit trail holds no kept-apart value and needs no master key.
  *
  * What a replacement ends, by design, and nothing brings back: every refresh token and one-time code of
  * the OAuth server, whose own encryption names no key version (SEC-64), so each client signs its people
  * in again; the id derived from the master key of a plugin not yet recorded, which no record keeps;
+ * from step 2, the fingerprint of every sign-in address, made under a key derived from the master key, so every count
+ * kept by address (wrong passwords, emailed links) starts again and every browser is a stranger to the
+ * addresses it signed in with;
  * and at step 4, the browser sessions of the sign-in pages, which Laravel's key protects, and every
  * cursor of a list handed out before step 2. A queue's item about a stored log line or a security event
  * is named by an id stored with the line or the count, so its takes and notes stay with it. A passkey

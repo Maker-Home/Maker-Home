@@ -18,8 +18,11 @@ use App\Models\People\HouseholdMember;
  * run, not a dry one, of a source a live link of whose leads to the membership, that read the whole
  * source and did not list every record leading to it as gone or not placed, or that brought up to date
  * its holder, its household's payer or anyone who has had a place in the household it covers, since a
- * refresh of any of them writes the household's membership. Runs are purged after a time, so a membership
- * no run has read since reads as never brought.
+ * refresh of any of them writes the household's membership. For a membership that covers a household,
+ * the records leading to it are those of the person who pays for it now, the one record that writes it
+ * (R87): with none of theirs live it reads as never brought, though the records of the others in it
+ * still lead to it. Runs are purged after a time, so a membership no run has read since reads as never
+ * brought.
  */
 final readonly class ImportedMembershipFreshness implements MembershipImportFreshness
 {
@@ -56,8 +59,14 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
         foreach (HouseholdMember::query()->whereIn('household_id', $households)->get() as $place) {
             $placed[$place->household_id][] = $place->person_id;
         }
+        $payerRecords = $this->recordsOf(array_values(array_unique(array_values($payers))));
         foreach ($billed as $membership) {
             $theirs = $links[$membership->id] ?? [];
+            if ($membership->household_id !== null && $this->columns->keepsPerson()) {
+                $payer = $payers[$membership->household_id] ?? null;
+                $written = $payerRecords[$payer ?? 0] ?? [];
+                $theirs = array_values(array_filter($theirs, static fn (ImportLink $link): bool => isset($written[$link->plugin_id][(string) $link->person_reference])));
+            }
             if ($theirs === []) {
                 continue;
             }
@@ -74,5 +83,25 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
         }
 
         return $answers;
+    }
+
+    /**
+     * The source's ids of the live records of some people, by person and source: whose membership
+     * records a household's membership is written from.
+     *
+     * @param  list<int>  $personIds  The people's row keys.
+     * @return array<int, array<int, array<string, true>>> By the person's row key, then the source's plugin record.
+     */
+    private function recordsOf(array $personIds): array
+    {
+        if ($personIds === []) {
+            return [];
+        }
+        $records = [];
+        foreach ($this->columns->live(ImportLink::query())->where('kind', ImportLinkKind::Person->value)->whereIn('person_id', $personIds)->get() as $link) {
+            $records[(int) $link->person_id][$link->plugin_id][$link->source_reference] = true;
+        }
+
+        return $records;
     }
 }

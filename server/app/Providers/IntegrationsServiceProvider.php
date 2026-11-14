@@ -118,6 +118,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $this->app->singleton(PluginDependents::class, static fn (Application $app): PluginDependents => new PluginDependents(
             static fn (): SettingsReader => $app->make(SettingsReader::class),
             static fn (): PluginRegistry => $app->make(PluginRegistry::class),
+            static fn (): SettingChecks => $app->make(SettingChecks::class),
         ));
         $this->app->singleton(PluginResumption::class);
         $this->app->singleton(Mailers::class, LaravelMailers::class);

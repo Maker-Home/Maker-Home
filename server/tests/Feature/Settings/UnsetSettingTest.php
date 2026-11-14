@@ -9,6 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SettingType;
 use App\Services\Settings\StoredSettings;
+use App\Support\SettingDeclaration;
+use App\Support\SettingDeclarations;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\System\SystemTestCase;
 
@@ -114,6 +116,27 @@ final class UnsetSettingTest extends SystemTestCase
 
         $this->callOperation('GET', '/api/v1/settings/'.$setting->name, headers: $as)
             ->assertStatus(200)->assertJson(['secret' => true, 'isSet' => false, 'value' => null]);
+    }
+
+    public function test_a_setting_kept_by_key_is_refused_and_left_whole_and_is_emptied_by_a_patch(): void
+    {
+        $keyed = new SettingDeclaration('sample'.$this->ids->next()->value, SettingType::Structured, [], keyed: true);
+        $this->app->make(SettingDeclarations::class)->declare($keyed);
+        [$adminId, $as] = $this->person([Permission::SystemSettingManage, Permission::SystemSettingView]);
+        $this->permissions->reachSetting($adminId, $keyed->name);
+        $uri = '/api/v1/settings/'.$keyed->name;
+        $first = $this->ids->next()->value;
+        $this->callOperation('PATCH', $uri, ['patch' => [$first => true]], $as)->assertStatus(200);
+        $before = DB::table('audit_entries')->count();
+
+        $refused = $this->callOperation('DELETE', $uri, headers: $as);
+
+        $refused->assertStatus(422)->assertJsonPath('error.code', 'keyedSetting');
+        $this->assertStringContainsString('patchSetting', (string) $refused->json('error.devMessage'));
+        $this->assertSame([$first => true], json_decode((string) DB::table('settings')->where('name', $keyed->name)->value('value'), true));
+        $this->assertSame($before, DB::table('audit_entries')->count(), 'Nothing is written.');
+        $this->callOperation('PATCH', $uri, ['patch' => [$first => null]], $as)->assertStatus(200);
+        $this->assertSame('{}', DB::table('settings')->where('name', $keyed->name)->value('value'), 'Emptied in place, it is still the object.');
     }
 
     public function test_a_setting_with_nothing_stored_is_answered_the_same_and_nothing_is_written(): void

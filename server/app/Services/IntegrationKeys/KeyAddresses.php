@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\IntegrationKeys;
 
+use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Enums\WorkingTable;
@@ -28,7 +29,10 @@ use Psr\Log\LoggerInterface;
  * /64, so a host that moves inside its own network is not new. Each call adds one to its key's row for
  * that address and that UTC day, which keeps the count of calls for each key and day that the alert on
  * a volume far from a key's norm reads. The first address a key ever calls from is recorded and
- * raises nothing. While the table's migration is pending nothing is counted, so a key still works.
+ * raises nothing. Whether a key called before is read under a lock on the key, taken once its new row is
+ * written, so of two first calls at once from two addresses the later sees the earlier and raises its
+ * event, and neither address is ever seen without one. While the table's migration is pending nothing is
+ * counted, so a key still works.
  *
  * An address a key has not called from within the days a setting says
  * ({@see IntegrationKeySettings::ADDRESS_KEEP_DAYS}) is forgotten (SEC-28, R136): a call from it
@@ -49,6 +53,9 @@ final readonly class KeyAddresses
     /** How a moment is given to the database. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
+    /** How long a new address waits for another new address of its key to be judged, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 5.0;
+
     /**
      * @param  WorkingStore  $store  Writes and reads the rows.
      * @param  SecurityEvents  $events  Counts a call from a new address.
@@ -56,6 +63,7 @@ final readonly class KeyAddresses
      * @param  SettingsReader  $settings  How many days an address is remembered.
      * @param  LoggerInterface  $log  Where a new address is written.
      * @param  ConnectionInterface  $database  The one transaction of a new address's row and its event.
+     * @param  NamedLock  $locks  Puts the new addresses of one key one after another.
      */
     public function __construct(
         private WorkingStore $store,
@@ -64,6 +72,7 @@ final readonly class KeyAddresses
         private SettingsReader $settings,
         private LoggerInterface $log,
         private ConnectionInterface $database,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -100,6 +109,11 @@ final readonly class KeyAddresses
                     $this->addOne($key, $address, $day, $at);
 
                     return false;
+                }
+                // Another new address of the key, written in a transaction not yet committed, is not seen
+                // here: held one after the other, the later reads the earlier's row once it commits.
+                if (! $this->locks->takeForTransaction('integrationKey.addresses.'.$key->id, self::LOCK_WAIT_SECONDS, $this->database)) {
+                    $this->log->warning('A new address of an integration key was judged while another was still being judged', ['integrationKeyId' => $key->public_id, 'address' => $address]);
                 }
                 $rows = $this->store->table(WorkingTable::KeyAddresses)->where('integration_key_id', $key->id);
                 $seenHereLately = (clone $rows)->where('address', $address)->where('day', '<>', $day)->where('day', '>=', $remembered)->exists();

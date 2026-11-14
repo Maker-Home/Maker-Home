@@ -26,7 +26,7 @@ use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPerson::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersSignInAddressChangeForAnother),
+    CheckPermission::namingPerson(Permission::MembersSignInAddressChangeForAnother),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
@@ -35,7 +35,7 @@ Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPe
     AnswerStatus::using(202),
 ]);
 Route::post('/people/{personId}/emailConfirmationLinks', [SendEmailConfirmationLink::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MembersPersonUpdate),
+    CheckPermission::namingPerson(Permission::MembersPersonUpdate),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
