@@ -178,6 +178,20 @@ final class Keyring
     }
 
     /**
+     * The versions of the retired master keys this process holds, from `MH_ENCRYPTION_KEY_PREVIOUS`, in
+     * ascending order: none outside a replacement.
+     *
+     * @return list<int>
+     */
+    public function retiredMasterVersions(): array
+    {
+        $versions = array_values(array_diff(array_keys($this->masterKeys), [$this->currentKey->version]));
+        sort($versions);
+
+        return $versions;
+    }
+
+    /**
      * The prefix of a stored value.
      *
      * @param  int  $masterVersion  The master key's version.

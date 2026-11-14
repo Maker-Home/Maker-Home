@@ -12,6 +12,7 @@ use App\Services\SignIn\ClientService;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\SignIn\FrontendReturnAddresses;
 
 /**
  * The reference frontend as the server knows it, for a development environment and for the browser stage
@@ -20,7 +21,8 @@ use App\Support\Refusal;
  * person cannot sign in through the frontend, and the frontend's calls to the API are refused.
  *
  * The client is registered with the two addresses a frontend sends a browser back to on the server's
- * pages: its sign-in's return and, on the same host, its fresh proof's return (SEC-59).
+ * pages: its sign-in's return and, on the same host, its fresh proof's return (SEC-59,
+ * {@see FrontendReturnAddresses}), as `mh client add --frontend-key` registers a real frontend.
  *
  * Built through the client service and the key service, each in the one way they take an id, a secret or
  * a text that is given, which production refuses. Asked again for a client or a key that is already
@@ -47,7 +49,7 @@ final readonly class FrontendFixture
     public const string DEVELOPMENT_RETURN_ADDRESS = 'https://frontend.localhost:8191/signIn/return';
 
     /** The path on a frontend a fresh proof comes back to, on the host its sign-in comes back to. */
-    public const string FRESH_PROOF_RETURN_PATH = '/freshProof/return';
+    public const string FRESH_PROOF_RETURN_PATH = FrontendReturnAddresses::FRESH_PROOF_PATH;
 
     /** The name the frontend's client and key are given. */
     private const string NAME = 'Reference frontend';
@@ -119,13 +121,6 @@ final readonly class FrontendFixture
      */
     public static function freshProofReturnAddress(string $returnAddress): string
     {
-        $scheme = parse_url($returnAddress, PHP_URL_SCHEME);
-        $host = parse_url($returnAddress, PHP_URL_HOST);
-        $port = parse_url($returnAddress, PHP_URL_PORT);
-        if (! is_string($scheme) || ! is_string($host)) {
-            throw new \InvalidArgumentException('A frontend\'s return address is an absolute address.');
-        }
-
-        return $scheme.'://'.$host.(is_int($port) ? ':'.$port : '').self::FRESH_PROOF_RETURN_PATH;
+        return FrontendReturnAddresses::freshProof($returnAddress);
     }
 }

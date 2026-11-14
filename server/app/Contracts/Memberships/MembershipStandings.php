@@ -55,6 +55,17 @@ interface MembershipStandings
     public function personNow(Person $person): PersonStanding;
 
     /**
+     * Where each of some people stands now, as {@see personNow()} answers for one, in a few reads for
+     * them all (a page of a list): the people's places, the memberships that cover them, those
+     * memberships' facts and the suspensions are each read once.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ?Standing> By the people's row keys; null for one no membership covers and
+     *                               who is not suspended.
+     */
+    public function peopleNow(array $people): array;
+
+    /**
      * The plan a household's account is on now (MEM-2, D187): the plan of the membership that covers
      * the household and stands best now, the newest among equals. A membership that has ended covers it
      * no longer.

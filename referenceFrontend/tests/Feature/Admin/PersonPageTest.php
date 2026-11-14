@@ -221,7 +221,7 @@ final class PersonPageTest extends AdminTestCase
     {
         return [
             'id' => $id, 'name' => $name, 'capability' => 'messageTransport', 'interfaceVersion' => '1', 'state' => 'inUse',
-            'abilities' => $abilities, 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
+            'fits' => true, 'unfitReason' => null, 'abilities' => $abilities, 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ];
     }
 

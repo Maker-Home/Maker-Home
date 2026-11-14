@@ -8,7 +8,6 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\People\ListPeopleRequest;
 use App\Http\Resources\People\Person;
-use App\Models\People\Person as PersonRecord;
 use App\Services\People\PersonListing;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
@@ -60,6 +59,6 @@ final readonly class ListPeople
             return $page;
         }
 
-        return new Page(array_map(fn (PersonRecord $person): Person => Person::of($this->views->of($person, $caller)), $page->items), $page->nextCursor);
+        return new Page(array_map(Person::of(...), $this->views->many($page->items, $caller)), $page->nextCursor);
     }
 }

@@ -163,8 +163,9 @@ final readonly class PersonListing
             /** @var list<Person> $rows */
             $rows = array_values($paginator->items());
             $read += count($rows);
+            $standings = $this->standings->peopleNow($rows);
             foreach ($rows as $index => $person) {
-                if ($this->standings->personNow($person)->standing !== $filter->standing) {
+                if (($standings[$person->id] ?? null) !== $filter->standing) {
                     continue;
                 }
                 $kept[] = $person;

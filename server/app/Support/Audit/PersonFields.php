@@ -33,19 +33,25 @@ final readonly class PersonFields
 
     /**
      * The visibility classes a caller must see to read a field as the trail names it, by the camelCase of
-     * its column; none for a field that is not one of the person's, which nobody reads.
+     * its column, in an entry made while the record stood as given; none for a field that is not one of
+     * the person's, which nobody reads. An answer field that carries the value only in one state counts
+     * only where the record was in it.
      *
      * @param  string  $field  The field, as an entry names it (`dateOfBirth`).
+     * @param  array<string, mixed>  $state  The record's ordinary fields as they stood at the entry, by the camelCase of their columns.
      * @return list<VisibilityClass>
      *
      * @throws \LogicException When a declared field's resource property declares no visibility class.
      */
-    public function classesOf(string $field): array
+    public function classesOf(string $field, array $state = []): array
     {
         foreach ($this->fields as $column => $declared) {
             if (Str::camel($column) === $field) {
                 $classes = [];
                 foreach ($declared as $answered) {
+                    if ($answered->onlyWhere !== null && ($state[Str::camel($answered->onlyWhere)] ?? null) !== true) {
+                        continue;
+                    }
                     $class = $answered->visibilityClass();
                     $classes[$class->value] = $class;
                 }
@@ -55,6 +61,26 @@ final readonly class PersonFields
         }
 
         return [];
+    }
+
+    /**
+     * The yes-or-no fields whose state at an entry decides which classes a field is read under, by the
+     * camelCase of their columns.
+     *
+     * @return list<string>
+     */
+    public function stateFields(): array
+    {
+        $fields = [];
+        foreach ($this->fields as $declared) {
+            foreach ($declared as $answered) {
+                if ($answered->onlyWhere !== null) {
+                    $fields[Str::camel($answered->onlyWhere)] = true;
+                }
+            }
+        }
+
+        return array_keys($fields);
     }
 
     /**

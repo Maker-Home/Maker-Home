@@ -102,6 +102,17 @@ final class KeyringTest extends TestCase
         (new Keyring(MasterKey::fromText('2:'.str_repeat('bb', 32)), [], new FixedRandomSource))->decrypt($purpose, $stored);
     }
 
+    public function test_it_says_which_master_key_is_in_use_and_which_retired_ones_it_holds(): void
+    {
+        $alone = new Keyring(MasterKey::fromText('3:'.str_repeat('aa', 32)), [], new FixedRandomSource);
+        $replacing = new Keyring(MasterKey::fromText('3:'.str_repeat('aa', 32)), [MasterKey::fromText('2:'.str_repeat('bb', 32)), MasterKey::fromText('1:'.str_repeat('cc', 32))], new FixedRandomSource);
+
+        $this->assertSame(3, $alone->currentMasterVersion());
+        $this->assertSame([], $alone->retiredMasterVersions());
+        $this->assertSame(3, $replacing->currentMasterVersion());
+        $this->assertSame([1, 2], $replacing->retiredMasterVersions());
+    }
+
     public function test_two_keys_of_one_version_are_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);

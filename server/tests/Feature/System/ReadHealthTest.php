@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Feature\System;
 
+use App\Contracts\SettingsReader;
 use App\Services\Scheduling\SchedulerRuns;
 use App\Services\System\Health;
+use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Contracts\Queue\Factory as QueueFactory;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\JobQueue\WriteThingJob;
 use Tests\Support\MemoryLogger;
+use Tests\Support\StaticSettings;
 
 /**
  * The operation readHealth (docs/design.md OPS-4, OPS-10): public, for monitoring, and it says whether the
@@ -91,6 +95,48 @@ final class ReadHealthTest extends SystemTestCase
         $reasons = $this->reasons();
         $this->assertCount(1, $reasons, 'The scheduler ticked, so the worker alone is the reason.');
         $this->assertStringContainsString('no worker has taken it', $reasons[0]);
+    }
+
+    public function test_work_queued_behind_a_live_worker_is_a_backlog_and_not_a_stopped_worker(): void
+    {
+        AuditTestTables::ensure();
+        $this->beforeEverything();
+        $queue = 'health-'.$this->ids->next()->value;
+        DB::transaction(function () use ($queue): void {
+            $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('taken-'.$queue))->onQueue($queue));
+            $this->app->make(Dispatcher::class)->dispatch((new WriteThingJob('behind-'.$queue))->onQueue($queue));
+        });
+        $this->assertNotNull($this->app->make(QueueFactory::class)->connection()->pop($queue), 'A worker takes the first job and is still at it.');
+        $this->travel(SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 60)->seconds();
+        $this->tick();
+
+        $this->callOperation('GET', '/api/v1/health')->assertStatus(200)->assertExactJson(['status' => 'ok']);
+
+        $this->travel((int) config('queue.connections.database.retry_after'))->seconds();
+        $this->tick();
+        $this->callOperation('GET', '/api/v1/health')->assertExactJson(['status' => 'failing']);
+        $this->assertStringContainsString('no worker has taken it', $this->reasons()[0] ?? '', 'A claim older than the queue hands on is no live worker.');
+    }
+
+    public function test_a_fault_of_its_own_is_reported_as_itself_and_not_as_a_database_that_does_not_answer(): void
+    {
+        $this->beforeEverything();
+        $this->tick();
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $values[SystemSettings::HEALTH_SCHEDULER_QUIET_SECONDS] = 'a setting read wrong';
+        $this->app->instance(SettingsReader::class, new StaticSettings($values));
+        $this->app->forgetInstance(Health::class);
+
+        $this->callOperation('GET', '/api/v1/health')->assertStatus(200)->assertExactJson(['status' => 'failing']);
+
+        $errors = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
+        $this->assertCount(1, $errors);
+        $this->assertSame(\LogicException::class, $errors[0]['context']['exception']);
+        $this->assertStringContainsString('is not a whole number', (string) $errors[0]['context']['reason']);
+        $this->assertNotContains('The database does not answer.', $this->reasons());
     }
 
     public function test_a_database_that_does_not_answer_is_answered_failing_by_the_address_itself(): void

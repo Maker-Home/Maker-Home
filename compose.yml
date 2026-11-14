@@ -82,7 +82,8 @@ services:
     # key (OPS-21, SEC-19). It has no database at all. Its vendor/ is installed by mh-server on a fresh
     # checkout, so it serves once that has finished; mh test phpunit runs the frontend's suites in this
     # container when the host's PHP cannot. A value it lacks stops the first page that needs it.
-    # Production: the same, on the frontend's own host name.
+    # Production: the same, on the frontend's own host name, on a network it shares with mh-web alone, so
+    # it reaches neither the server's PHP-FPM nor the database.
     mh-frontend:
         image: makerhome/php:base
         pull_policy: never
@@ -202,7 +203,9 @@ services:
     # needs port 7844 out, over TCP and UDP. In the tunnel's settings each public host name is sent to
     # unix:/run/mhTunnel/server.sock or unix:/run/mhTunnel/frontend.sock. Development and the tests need
     # no front, and never start it.
-    # Production: the same container, started with everything else, its credential from the host.
+    # Production: the same container under the same profile, started by name once the install has set the
+    # front's address header and stopped by name to take the system off the internet; its credential from
+    # the host.
     mh-tunnel:
         profiles: ["tunnel"]
         image: cloudflare/cloudflared@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba

@@ -38,9 +38,10 @@ CMD ["php-fpm"]
 # service, mh-composer (production/compose.yml), which installs both vendor/ folders when mh update or
 # the written install asks for it. The services that run never carry Composer, and this stage never
 # carries the debugger.
-# Trips a newcomer: Composer's own scripts boot artisan, so the tool runs with the server's environment;
-# what they write into Laravel's cache is thrown away with the container, and mh update has each running
-# service find its packages again afterwards (artisan package:discover).
+# Trips a newcomer: the tool runs with no environment block and so holds no secret, so Composer's
+# scripts, which would boot artisan, are off (--no-scripts); the server's trim of Amazon's kit is run by
+# name (composer run-script pre-autoload-dump), and mh update has each running service find its packages
+# itself afterwards (artisan package:discover).
 FROM base AS composer
 
 RUN apt-get update \

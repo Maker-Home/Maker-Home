@@ -11,6 +11,7 @@ use App\Services\Audit\AuditChainWriter;
 use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditFingerprinter;
 use App\Services\Audit\AuditPath;
+use App\Services\Audit\AuditSensitiveValueSecrets;
 use App\Services\Audit\CurrentActorContext;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Audit\StatementClassifier;
@@ -19,6 +20,7 @@ use App\Services\Audit\WriteGuard;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\RecordServices;
 use App\Support\PublicIdGenerator;
+use App\Support\Settings\ReencryptableStores;
 use Illuminate\Console\Events\CommandFinished;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Events\MigrationsEnded;
@@ -30,8 +32,9 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The audit part: the one path a record is written by, the guard that makes it the only one, the actor
  * context and the command line's actors, the working store, the trail's reader and verifier, and the
- * kinds of record whose kept-apart values are a person's, which each part registers its own models with
- * (docs/design.md AUD-1, AUD-6, AUD-7, AUD-9, D154, OPS-31).
+ * kinds of record whose kept-apart values are a person's, which each part registers its own models with,
+ * and the kept-apart values as a store `mh oneoff reencrypt-secrets` encrypts again (docs/design.md
+ * AUD-1, AUD-6, AUD-7, AUD-9, D154, OPS-31, SEC-64).
  *
  * Every PostgreSQL connection the application makes is an {@see AuditedConnection}, each with its own
  * {@see WriteGuard}; the record services it hands to models are made at their first use. The migration
@@ -82,10 +85,16 @@ final class AuditServiceProvider extends ServiceProvider
     }
 
     /**
-     * Open the migration window while the migrator runs.
+     * Open the migration window while the migrator runs, and register the kept-apart values as a
+     * re-encryptable store.
      */
     public function boot(): void
     {
+        // Once every part has booted, so the settings' own store stays the first the command walks.
+        $this->app->booted(function (): void {
+            $this->app->make(ReencryptableStores::class)->add('auditSensitiveValues', fn (): AuditSensitiveValueSecrets => $this->app->make(AuditSensitiveValueSecrets::class));
+        });
+
         $window = $this->app->make(MigrationWindow::class);
         Event::listen([MigrationsStarted::class, MigrationStarted::class], static function () use ($window): void {
             $window->open();

@@ -13,7 +13,7 @@ final class MomentsTest extends TestCase
 {
     public function test_moments_are_shown_and_read_in_the_organizations_zone(): void
     {
-        $transport = new FakeApiTransport([[200, '{"name":"Sample","timeZone":"America/New_York","currency":"USD"}']]);
+        $transport = new FakeApiTransport([[200, '{"name":"Sample","timeZone":"America/New_York","currency":"USD","securityContact":null}']]);
         $moments = new Moments(new ApiClient($transport));
         $moment = new \DateTimeImmutable('2030-06-01T22:00:00Z');
 
@@ -28,7 +28,7 @@ final class MomentsTest extends TestCase
 
     public function test_a_field_that_is_empty_or_not_a_moment_is_told_apart(): void
     {
-        $moments = new Moments(new ApiClient(new FakeApiTransport([[200, '{"name":"Sample","timeZone":"UTC","currency":"USD"}']])));
+        $moments = new Moments(new ApiClient(new FakeApiTransport([[200, '{"name":"Sample","timeZone":"UTC","currency":"USD","securityContact":null}']])));
 
         $this->assertNull($moments->fromField(''));
         $this->assertFalse($moments->fromField('next week'));
@@ -38,7 +38,7 @@ final class MomentsTest extends TestCase
     public function test_where_the_api_does_not_answer_the_zone_moments_are_in_utc_and_say_so(): void
     {
         $refused = new Moments(new ApiClient(new FakeApiTransport([[503, '{"error":{"code":"unavailable","message":"Later.","devMessage":"Down.","fields":{}}}']])));
-        $unknown = new Moments(new ApiClient(new FakeApiTransport([[200, '{"name":"Sample","timeZone":"Nowhere/Atall","currency":"USD"}']])));
+        $unknown = new Moments(new ApiClient(new FakeApiTransport([[200, '{"name":"Sample","timeZone":"Nowhere/Atall","currency":"USD","securityContact":null}']])));
 
         $this->assertSame('1 Jun 2030, 22:00 UTC', $refused->show(new \DateTimeImmutable('2030-06-01T22:00:00Z')));
         $this->assertSame('UTC', $unknown->zone()->getName());

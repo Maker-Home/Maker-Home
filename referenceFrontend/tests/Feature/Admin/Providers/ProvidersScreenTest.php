@@ -114,6 +114,26 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['settings' => ['apiKey' => 'a new secret', 'batchSize' => 25, 'sandbox' => false]], $this->onlyCallTo('PUT', self::PROVIDER_PATH.'/settings')['body']);
     }
 
+    public function test_a_setting_with_no_value_yet_is_drawn_and_sent_in_its_type_with_its_description(): void
+    {
+        $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
+        $unset = self::provider(['settings' => [
+            ['key' => 'accountId', 'type' => 'integer', 'description' => 'The number of the account at the outside system.', 'secret' => false, 'isSet' => false, 'value' => null],
+            ['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether calls go to the test sandbox.', 'secret' => false, 'isSet' => false, 'value' => null],
+        ]]);
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, $unset);
+        $this->api->answer('GET', self::PROVIDER_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 200, $unset);
+
+        $page = $this->get('/admin/providers/'.self::PROVIDER_ID);
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, $unset);
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '271828', 'sandbox' => '1']]);
+
+        $page->assertOk()->assertSee('The number of the account at the outside system.')->assertSee('Whether calls go to the test sandbox.');
+        $page->assertSee('<input type="number"  step="1"  class="form-control" id="setting0"', false)->assertSee('<option value="" selected>Not set</option>', false);
+        $this->assertSame(['settings' => ['accountId' => 271828, 'sandbox' => true]], $this->onlyCallTo('PUT', self::PROVIDER_PATH.'/settings')['body']);
+    }
+
     public function test_an_empty_secret_is_left_as_it_is_and_nothing_changed_sends_nothing(): void
     {
         $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
@@ -239,6 +259,8 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
             'capability' => 'messageTransport',
             'interfaceVersion' => '1.2',
             'state' => 'inUse',
+            'fits' => true,
+            'unfitReason' => null,
             'abilities' => ['bounceReports'],
             'settings' => [
                 ['key' => 'senderAddress', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'isSet' => true, 'value' => 'sender@example.org'],

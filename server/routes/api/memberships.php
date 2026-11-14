@@ -81,7 +81,7 @@ Route::put('/memberships/{membershipId}/end', [EndMembership::class, '__invoke']
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotAssigned, RefusalCode::InChargeElsewhere),
+    DeclareRefusals::using(RefusalCode::NotAssigned, RefusalCode::InChargeElsewhere, RefusalCode::EndOnlyEarlier),
 ]);
 Route::get('/people/{personId}/memberships', [ListPersonMemberships::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MembersMembershipView),

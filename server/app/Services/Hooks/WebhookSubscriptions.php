@@ -32,12 +32,13 @@ use Psr\Clock\ClockInterface;
  * trail and its delivery log. Whether a caller may mark a subscription as carrying personal data, and
  * whether its address may be called, are asked before these are; they only write.
  *
- * Making a subscription, and each change that changes something, is announced as
+ * Making a subscription, each change that changes something, and removing one are announced as
  * `webhookSubscription.changed` in the same transaction (D127, INT-8): the subscription's id, whether it
- * was just made, whether it carries personal data now, and whether personal data now goes to an address
- * it did not go to before, which is when the board is told. That is a new subscription that carries it,
- * a new address for one that carries it, and one that starts to carry it. The fields that changed are
- * named as the API names them.
+ * was just made, whether it was removed, whether it carries personal data now, and whether personal data
+ * now goes to an address it did not go to before, which is when the board is told. That is a new
+ * subscription that carries it, a new address for one that carries it, and one that starts to carry it;
+ * never a removal. The fields that changed are named as the API names them. A change reads the row again
+ * under its lock before it works out what changed, so two changes at once each see the other's.
  */
 final readonly class WebhookSubscriptions
 {
@@ -95,8 +96,9 @@ final readonly class WebhookSubscriptions
 
     /**
      * Change what was sent of a subscription. A new address gets a new signing secret in the same change
-     * (R70), so whoever received at the old address cannot sign for the new one. The caller is inside the
-     * operation's transaction, with its actor set.
+     * (R70), so whoever received at the old address cannot sign for the new one. The row is read again
+     * under its lock first, and what changed is worked out from that; one removed meanwhile is answered as
+     * it stands, unchanged. The caller is inside the operation's transaction, with its actor set.
      *
      * @param  WebhookSubscription  $subscription  A subscription that holds.
      * @param  ?string  $address  The new address, already checked; null to keep it.
@@ -105,6 +107,10 @@ final readonly class WebhookSubscriptions
      */
     public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks, ?bool $carriesPersonalData): ChangedSubscription
     {
+        $subscription = WebhookSubscription::query()->whereKey($subscription->id)->lockForUpdate()->first() ?? $subscription;
+        if ($subscription->removed_at !== null) {
+            return new ChangedSubscription($subscription, null);
+        }
         $secret = null;
         $carriedBefore = $subscription->carries_personal_data;
         if ($address !== null && $address !== $subscription->address) {
@@ -129,7 +135,7 @@ final readonly class WebhookSubscriptions
 
     /**
      * Remove a subscription now: nothing more is delivered to its address, and its signing secret is
-     * erased in the same change (R65). The caller is inside the operation's transaction, with its actor set.
+     * erased in the same change (R65), which is announced. The caller is inside the operation's transaction, with its actor set.
      *
      * @param  WebhookSubscription  $subscription  A subscription that holds.
      */
@@ -138,6 +144,7 @@ final readonly class WebhookSubscriptions
         $subscription->removed_at = CarbonImmutable::instance($this->clock->now())->utc();
         $subscription->encrypted_signing_secret = null;
         $subscription->save();
+        $this->announce($subscription, false, false, [], removed: true);
     }
 
     /**
@@ -244,18 +251,20 @@ final readonly class WebhookSubscriptions
     }
 
     /**
-     * Announce a subscription made or changed.
+     * Announce a subscription made, changed or removed.
      *
      * @param  WebhookSubscription  $subscription  The subscription, saved.
      * @param  bool  $added  Whether it was just made.
      * @param  bool  $personalDataToNewAddress  Whether personal data now goes to an address it did not go to before.
      * @param  list<string>  $changedFields  The API's names of the fields that changed.
+     * @param  bool  $removed  Whether it was just removed.
      */
-    private function announce(WebhookSubscription $subscription, bool $added, bool $personalDataToNewAddress, array $changedFields): void
+    private function announce(WebhookSubscription $subscription, bool $added, bool $personalDataToNewAddress, array $changedFields, bool $removed = false): void
     {
         $this->hooks->announce(HookName::WebhookSubscriptionChanged, [
             'webhookSubscriptionId' => $subscription->public_id,
             'added' => $added,
+            'removed' => $removed,
             'carriesPersonalData' => $subscription->carries_personal_data,
             'personalDataToNewAddress' => $personalDataToNewAddress,
         ], $changedFields);

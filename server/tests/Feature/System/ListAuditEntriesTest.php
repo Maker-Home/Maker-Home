@@ -108,13 +108,46 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame($person->date_of_birth, $byAge['person']['dateOfBirth']['after']);
         $this->assertNull($byAge['contactPoint']['value']['after']);
         $this->assertNull($byProfile['person']['dateOfBirth']['after']);
-        $this->assertNull($byProfile['contactPoint']['value']['after'], 'An address that can be the sign-in address is read only by who may see that too.');
+        $this->assertStringStartsWith('person-', (string) $byProfile['contactPoint']['value']['after'], 'An address that is not the sign-in address is read by who may see the profile.');
         $this->assertStringStartsWith('person-', (string) $byAddress['contactPoint']['value']['after']);
         $this->assertNull($byAddress['person']['name']['after']);
         foreach (['name', 'dateOfBirth'] as $field) {
             $this->assertSame(['after' => null, 'auditClass' => 'sensitive', 'before' => null, 'field' => $field], $byNobody['person'][$field]);
         }
         $this->assertNull($byNobody['contactPoint']['value']['after']);
+    }
+
+    public function test_the_sign_in_address_is_read_only_by_who_may_see_the_sign_in_class_too(): void
+    {
+        $actor = FakeActorContext::person($this->ids->next()->value);
+        $person = $this->app->make(ActorContext::class)->actingAs($actor, fn (): Person => $this->app->make(PersonFixture::class)->withSignIn(30));
+        $personId = PublicId::fromText($person->public_id);
+        $this->assertInstanceOf(PublicId::class, $personId);
+        [$profileReaderId, $profileReader] = $this->person([Permission::SystemAuditView]);
+        $this->permissions->see($profileReaderId, $personId, VisibilityClass::Profile);
+        [$signInReaderId, $signInReader] = $this->person([Permission::SystemAuditView]);
+        $this->permissions->see($signInReaderId, $personId, VisibilityClass::Profile, VisibilityClass::SignIn);
+        $signInValues = function (array $as) use ($person): array {
+            $values = [];
+            /** @var list<array{record: array{kind: string}, changes: list<array{field: string, after: mixed}>}> $items */
+            $items = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordKind=contactPoint&limit=200&aboutPersonId='.$person->public_id, headers: $as)->assertStatus(200)->json('items');
+            foreach ($items as $entry) {
+                foreach ($entry['changes'] as $change) {
+                    if ($change['field'] === 'value' && $entry['record']['kind'] === 'contactPoint') {
+                        $values[] = $change['after'];
+                    }
+                }
+            }
+
+            return $values;
+        };
+
+        $byProfile = $signInValues($profileReader);
+        $bySignIn = $signInValues($signInReader);
+
+        $this->assertContains(null, $byProfile, 'The sign-in address is not read by who sees the profile alone.');
+        $this->assertNotContains(null, $bySignIn);
+        $this->assertCount(1, array_filter($bySignIn, static fn (mixed $value): bool => is_string($value) && str_starts_with($value, 'signin-')));
     }
 
     public function test_entries_are_found_by_time_with_z_or_an_offset(): void

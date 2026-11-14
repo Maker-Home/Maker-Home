@@ -65,7 +65,7 @@ final class OrganizationTimeTest extends TestCase
      */
     private static function organization(string $timeZone): string
     {
-        return (string) json_encode(['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD']);
+        return (string) json_encode(['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null]);
     }
 
     /**

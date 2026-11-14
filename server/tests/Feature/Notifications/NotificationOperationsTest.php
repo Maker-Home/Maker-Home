@@ -55,7 +55,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
             ->assertJsonPath('channels', ['email', 'chatDirectMessage'])->assertJsonPath('canBeTurnedOff', false)->assertJsonPath('timing', 'atOnce')
             ->assertJsonPath('wording.0.channel', 'email')->assertJsonPath('wording.0.subject', 'Your sign-in address was changed')
             ->assertJsonPath('wording.1.subject', null)->assertJsonPath('sharedPlaces', [])->assertJsonPath('roleIds', []);
-        $board = (new Role)->newQuery()->where('name', StartingRoles::BOARD)->whereNull('retired_at')->orderBy('id')->pluck('public_id')->all();
+        $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->orderBy('id')->pluck('public_id')->all();
         $this->callOperation('GET', '/api/v1/notifications/board.systemAdminMade', headers: $as)->assertStatus(200)
             ->assertJsonPath('audience', 'role')->assertJsonPath('roleIds', $board);
         $this->assertNotSame([], $board, 'The board\'s starting role is the one told.');

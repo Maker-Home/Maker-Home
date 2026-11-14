@@ -93,6 +93,27 @@ final readonly class MessageTransports
     }
 
     /**
+     * What is wrong with the value of a setting that names the transport one channel goes by (INT-13,
+     * LOG-5): it is empty, or the id of an installed message transport that declares it carries the
+     * channel, on or not, since a transport is set before it is put in use.
+     *
+     * @param  string  $value  The setting's value, already of an id's shape or empty.
+     * @param  Channel  $channel  The channel the setting sends on.
+     * @return ?string Null when the value may be stored.
+     */
+    public function settingProblem(string $value, Channel $channel): ?string
+    {
+        if ($value === '') {
+            return null;
+        }
+        $providerId = PublicId::fromText($value);
+        $provider = $providerId instanceof PublicId ? $this->installed($providerId) : null;
+
+        return $provider !== null && self::carries($provider, $channel)
+            ? null : 'No installed message transport with this id '.($channel->isShared() ? 'posts to a shared place' : 'carries '.$channel->value).'.';
+    }
+
+    /**
      * Whether a provider is a message transport that declares it carries a channel, a shared place too
      * for a post.
      *

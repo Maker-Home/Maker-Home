@@ -22,6 +22,12 @@ enum SecurityEventKind: string
     /** A wrong password typed on a sign-in page, counted by the caller's address (SEC-28, AUD-3). */
     case WrongPassword = 'wrongPassword';
 
+    /**
+     * A wrong password typed for one sign-in address, counted by the address's fingerprint and never the
+     * address, whatever address the guesses come from (SEC-28): guessing at one account from many sources.
+     */
+    case WrongPasswordForAddress = 'wrongPasswordForAddress';
+
     /** An integration key calling from an address it has not called from before (SEC-28). */
     case KeyNewAddress = 'keyNewAddress';
 

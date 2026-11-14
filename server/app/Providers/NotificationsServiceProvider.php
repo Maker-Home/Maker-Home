@@ -15,8 +15,12 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Integrations\ProviderState;
+use App\Enums\Notifications\Channel;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Listeners\Notifications\SendInsteadOfBounced;
+use App\Models\Notifications\ChatAccount;
+use App\Models\Notifications\Message;
 use App\Services\Integrations\ProviderDependents;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountPoints;
@@ -24,10 +28,12 @@ use App\Services\Notifications\ChatAccountService;
 use App\Services\Notifications\DefaultNotificationPreferences;
 use App\Services\Notifications\DeliveryReportService;
 use App\Services\Notifications\DoNotSendList;
+use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationPathResolver;
 use App\Services\Notifications\NotificationReferenceHolder;
 use App\Services\Queues\Facts\Unreachable;
 use App\Support\Api\PathRecords;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Hooks\HookListeners;
 use App\Support\Integrations\InstalledProvider;
@@ -76,8 +82,8 @@ final class NotificationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the setting, the path parameter and the notices; register the holder of references and,
-     * once every part has booted, the listener.
+     * Declare the setting, the path parameter and the notices; register the holder of references, the
+     * records' person fields and, once every part has booted, the listener.
      */
     public function boot(): void
     {
@@ -87,7 +93,8 @@ final class NotificationsServiceProvider extends ServiceProvider
         }
         $this->app->make(SettingChecks::class)->add(NotificationSettings::OPTIONAL_PER_DAY, SettingChecks::atLeast(1));
         $this->app->make(SettingChecks::class)->add(NotificationSettings::UNCONFIRMED_PER_DAY, SettingChecks::atLeast(1));
-        $this->app->make(SettingChecks::class)->add(NotificationSettings::EMAIL_TRANSPORT, NotificationSettings::emailTransportProblem(...));
+        $this->app->make(SettingChecks::class)->add(NotificationSettings::EMAIL_TRANSPORT, fn (string|int|bool|array $value): ?string => NotificationSettings::emailTransportProblem($value)
+            ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::Email) : null));
 
         $this->app->make(PathRecords::class)->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare(
@@ -103,12 +110,21 @@ final class NotificationsServiceProvider extends ServiceProvider
         }
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NotificationReferenceHolder::class));
-        // A chat transport people's accounts are tied to still serves them (INT-15).
+        $this->app->make(PersonFieldRecords::class)->add(Message::class, ChatAccount::class);
+        // A chat transport people's accounts are tied to still serves them (INT-15), until it is history
+        // only, when its ties are about the past.
         $this->app->make(ProviderDependents::class)->add(function (InstalledProvider $provider): ?string {
-            $tied = $provider->recordId === null ? 0 : $this->app->make(ChatAccountService::class)->countAt($provider->recordId);
+            $tied = $provider->recordId === null || $provider->state === ProviderState::HistoryOnly ? 0 : $this->app->make(ChatAccountService::class)->countAt($provider->recordId);
 
-            return $tied === 0 ? null : "{$tied} people's chat accounts are tied to it; untie them first.";
+            return $tied === 0 ? null : "{$tied} people's chat accounts are tied to it; untie them, or wind it down to history only, first.";
         });
+        // The transport email goes by still serves sign-in links and every notice (INT-13, INT-15): the one
+        // the setting names, or, while it names none, the one transport in use that carries email.
+        $this->app->make(ProviderDependents::class)->namedBySetting(
+            NotificationSettings::EMAIL_TRANSPORT,
+            static fn (InstalledProvider $provider): bool => MessageTransports::carries($provider, Channel::Email),
+            'that carries email',
+        );
 
         $this->app->booted(function (): void {
             $listeners = $this->app->make(HookListeners::class);

@@ -73,19 +73,21 @@ interface Memberships
      * and assigned again. With no day it ends at once: its last day is yesterday, so it stands ended
      * today. An end that comes true today or before is announced as `membership.ended` in the same
      * change; a later one is announced by the daily job when its day comes, once either way. Ending it
-     * again on the same day with the same reason changes nothing.
+     * again on the same day with the same reason changes nothing, and so does ending it at once again
+     * once its end has come: it is answered as it stands.
      *
      * @param  Membership  $membership  The membership.
      * @param  ?string  $endsOn  Its new last day, `Y-m-d`, from yesterday on and no later than the end
      *                           it has; null for yesterday.
      * @param  string  $reason  Why, as the admin wrote it.
      * @param  Person  $by  The admin who ends it.
-     * @return Membership|Refusal A refusal: `malformed` naming `endsOn` for a day before yesterday or
-     *                            after the end it has (one that has ended already among them),
-     *                            `notAssigned` for a membership no admin assigned, or
+     * @return Membership|Refusal A refusal: `malformed` naming `endsOn` for a day before yesterday,
+     *                            `endOnlyEarlier` for a day after the end it has or any day for one that
+     *                            has ended already, `notAssigned` for a membership no admin assigned, or
      *                            `inChargeElsewhere` from the biller guard.
      *
-     * @throws RecordGone When the holder or the admin was merged into another.
+     * @throws RecordGone When the holder or the admin was merged into another, or the membership was
+     *                    moved to another person meanwhile.
      */
     public function end(Membership $membership, ?string $endsOn, string $reason, Person $by): Membership|Refusal;
 

@@ -13,7 +13,8 @@ use App\Support\Settings\SettingChecks;
 /**
  * Which message transport sends email (docs/design.md INT-13): the one the setting names, and with no
  * choice made the first in name order that carries email; a direct message still goes by the transport
- * its account is at, whatever the setting says.
+ * its account is at, whatever the setting says. The setting takes only an installed transport that
+ * carries email.
  */
 final class EmailTransportChoiceTest extends NotificationsTestCase
 {
@@ -32,12 +33,16 @@ final class EmailTransportChoiceTest extends NotificationsTestCase
         $this->assertNull($this->handedFor(Channel::Email, $email), 'A chosen transport that is not there sends nothing, rather than another.');
     }
 
-    public function test_the_setting_takes_a_transports_id_or_nothing(): void
+    public function test_the_setting_takes_an_installed_transport_that_carries_email_or_nothing(): void
     {
         $checks = $this->app->make(SettingChecks::class);
+        $email = $this->transport(['carriesEmail']);
+        $chat = $this->transport(['carriesChat']);
 
         $this->assertNull($checks->problem(NotificationSettings::EMAIL_TRANSPORT, ''));
-        $this->assertNull($checks->problem(NotificationSettings::EMAIL_TRANSPORT, $this->ids->next()->value));
+        $this->assertNull($checks->problem(NotificationSettings::EMAIL_TRANSPORT, $email->id->value));
+        $this->assertNotNull($checks->problem(NotificationSettings::EMAIL_TRANSPORT, $chat->id->value), 'A transport that carries no email.');
+        $this->assertNotNull($checks->problem(NotificationSettings::EMAIL_TRANSPORT, $this->ids->next()->value), 'An id no transport has.');
         $this->assertNotNull($checks->problem(NotificationSettings::EMAIL_TRANSPORT, 'the first one'));
     }
 

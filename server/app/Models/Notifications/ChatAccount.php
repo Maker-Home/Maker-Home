@@ -8,6 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Notifications\TiedBy;
+use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\ProviderRecord;
@@ -15,6 +16,8 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Notifications\ChatAccountService;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -73,6 +76,16 @@ final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
             'person_id' => AuditReference::toRecord(Person::class),
             'provider_id' => AuditReference::toRecord(ProviderRecord::class),
         ];
+    }
+
+    /**
+     * The account is one of the person's contact points, read in the trail by whoever may see their
+     * contact details today; it is never the sign-in address (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(['account' => [new PersonField(PersonAnswer::class, 'contactPoints')]], 'person_id');
     }
 
     /**

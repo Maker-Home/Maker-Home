@@ -62,4 +62,5 @@ enum RefusalCode: string
     case ChatAccountTaken = 'chatAccountTaken';
     case NotAssigned = 'notAssigned';
     case NoSecondFactor = 'noSecondFactor';
+    case EndOnlyEarlier = 'endOnlyEarlier';
 }

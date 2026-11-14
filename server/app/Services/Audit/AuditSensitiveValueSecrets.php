@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Audit;
 
+use App\Contracts\NamedLock;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Support\Secrets\Keyring;
 use App\Support\Settings\StoredSecret;
@@ -19,18 +20,22 @@ use Illuminate\Database\ConnectionResolverInterface;
  * public id, entry, record and field and the same plain value under the new keys. Nothing the chain's
  * fingerprints cover changes, since they are taken without the kept-apart values (AUD-6), and the entry
  * still finds its value by the id it holds. Only the trail's own writing may do this: the write guard
- * lets the trail delete a kept-apart value and insert one, and nothing else. The row is locked first, so
- * a removal of a person's details at the same moment waits for it, or has already taken it.
+ * lets the trail delete a kept-apart value and insert one, and nothing else. The lock on the record's
+ * kept-apart values ({@see AuditPath::keptApartValuesLock()}) is taken first, and a removal of that
+ * record's values takes it before it reads them: so a removal at the same moment either ran first, and
+ * there is nothing to encrypt, or waits until the value is back, and removes it.
  */
 final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The database.
      * @param  Keyring  $keyring  Says which keys made a value, and encrypts it again.
+     * @param  NamedLock  $locks  The lock on a record's kept-apart values.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Keyring $keyring,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -74,13 +79,14 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
     }
 
     /**
-     * Encrypt one kept-apart value again, read under its row's lock.
+     * Encrypt one kept-apart value again, read under the lock on its record's kept-apart values.
      *
      * @param  StoredSecret  $secret  A value {@see underOldKeys()} named.
      * @return bool False when it was removed meanwhile or is already under the current keys.
      *
      * @throws \RuntimeException When it does not decrypt with the keys this process holds.
      * @throws \LogicException Outside a transaction, or off the guarded connection.
+     * @throws \RuntimeException When the lock is not taken in the time it is waited for.
      */
     #[\Override]
     public function reencrypt(StoredSecret $secret): bool
@@ -93,6 +99,14 @@ final readonly class AuditSensitiveValueSecrets implements ReencryptableStore
             throw new \LogicException('A kept-apart value is encrypted again only inside a transaction, so its removal and its return are one change.');
         }
         $purpose = AuditChainWriter::sensitiveValuePurpose();
+        /** @var ?object{record_kind: string, record_public_id: string} $named */
+        $named = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $secret->id)->first(['record_kind', 'record_public_id']);
+        if ($named === null) {
+            return false;
+        }
+        if (! $this->locks->takeForTransaction(AuditPath::keptApartValuesLock($named->record_kind, $named->record_public_id), AuditPath::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
+            throw new \RuntimeException('The kept-apart values of a record are being removed for longer than the wait.');
+        }
         /** @var ?object{public_id: string, audit_entry_id: int|string, record_kind: string, record_public_id: string, field: string, encrypted_values: string} $row */
         $row = $connection->table(WriteGuard::AUDIT_SENSITIVE_VALUES)->where('public_id', $secret->id)->lockForUpdate()
             ->first(['public_id', 'audit_entry_id', 'record_kind', 'record_public_id', 'field', 'encrypted_values']);

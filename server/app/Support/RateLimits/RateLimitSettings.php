@@ -71,9 +71,31 @@ final class RateLimitSettings
         return match ($kind) {
             SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume => 1,
             SecurityEventKind::PermissionRefused => 10,
-            SecurityEventKind::OverLimit, SecurityEventKind::BadCredential, SecurityEventKind::WrongPassword => 20,
+            SecurityEventKind::OverLimit, SecurityEventKind::BadCredential, SecurityEventKind::WrongPassword, SecurityEventKind::WrongPasswordForAddress => 20,
             SecurityEventKind::AddressBlocked => 100,
         };
+    }
+
+    /** The highest count of one window a kind may be set to reach the queue at: higher would silence it. */
+    public const int MOST_ALERT_AT = 1000;
+
+    /**
+     * The check of a kind's setting for the count at which it reaches the queue: exactly 1 for a key's
+     * kinds, each counted once for what it marks, so any other number would end that alert; from 1 to
+     * {@see MOST_ALERT_AT} for the rest, which no window of a working limit fails to reach when it is
+     * being abused.
+     *
+     * @param  SecurityEventKind  $kind  The kind.
+     * @return \Closure(string|int|bool|array<array-key, mixed>): ?string
+     */
+    public static function alertAtCheck(SecurityEventKind $kind): \Closure
+    {
+        if (in_array($kind, [SecurityEventKind::KeyNewAddress, SecurityEventKind::KeyUnusualVolume], true)) {
+            return static fn (string|int|bool|array $value): ?string => $value === 1 ? null : 'A key\'s new address and its unusual volume are each counted once, so each alerts at 1 and at nothing else.';
+        }
+
+        return static fn (string|int|bool|array $value): ?string => is_int($value) && $value >= 1 && $value <= self::MOST_ALERT_AT
+            ? null : 'This setting is a whole number from 1 to '.self::MOST_ALERT_AT.'.';
     }
 
     /**

@@ -75,15 +75,43 @@ final class DependenciesCommandTest extends TestCase
         $this->assertStringContainsString('The server: the dependencies could not be checked: composer audit gave no report (exit code 100): The advisory database could not be reached.', $printed);
     }
 
-    public function test_with_no_npm_the_browser_tests_are_said_not_to_be_checked(): void
+    public function test_with_no_npm_the_browser_tests_are_said_not_to_be_checked_and_the_check_fails(): void
     {
         Process::fake(['*npm*--version*' => Process::result(exitCode: 127), ...self::clean(), '*composer*audit*' => Process::result(output: self::ACCEPTED_REPORT)]);
 
         [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
 
-        $this->assertSame(0, $exitCode, $printed);
+        $this->assertSame(1, $exitCode, $printed);
         $this->assertStringContainsString('npm is not on this machine, so their packages were not checked', $printed);
+        $this->assertStringNotContainsString('The browser tests: no known vulnerability', $printed);
         Process::assertDidntRun(fn (PendingProcess $process): bool => $process->command === ['npm', 'audit', '--json', '--package-lock-only']);
+    }
+
+    public function test_an_advisory_composer_set_aside_itself_or_a_source_it_could_not_reach_fails(): void
+    {
+        foreach ([
+            'ignored-advisories' => '{"advisories":[],"ignored-advisories":{"sample/package":[{"advisoryId":"PKSA-sample","title":"Set aside","cve":null,"link":"https://example.org/b"}]},"abandoned":[]}',
+            'unreachable-repositories' => '{"advisories":[],"unreachable-repositories":["https://packages.example.org"],"abandoned":[]}',
+        ] as $part => $report) {
+            Process::fake([...self::clean(), '*composer*audit*' => Process::result(output: $report)]);
+
+            [$exitCode, $printed] = $this->runCommand('mh:lint:dependencies');
+
+            $this->assertSame(1, $exitCode, $part);
+            $this->assertStringContainsString('The server: the dependencies could not be checked: composer audit reports', $printed);
+            $this->assertStringContainsString($part, $printed);
+            $this->assertStringNotContainsString('The server: no known vulnerability', $printed);
+        }
+    }
+
+    public function test_no_composer_json_sets_an_advisory_aside_where_it_has_no_reason(): void
+    {
+        foreach ([base_path('composer.json'), base_path('../referenceFrontend/composer.json')] as $file) {
+            $manifest = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+            $this->assertIsArray($manifest);
+            $config = is_array($manifest['config'] ?? null) ? $manifest['config'] : [];
+            $this->assertArrayNotHasKey('audit', $config, "{$file} has an audit block: an advisory is accepted in AcceptedAdvisories alone, with its reason.");
+        }
     }
 
     public function test_every_acceptance_names_its_package_and_its_reason(): void

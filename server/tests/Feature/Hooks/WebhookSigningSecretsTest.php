@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FixedOperatorFacts;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\OneValueStore;
+use Tests\Support\Settings\SystemAdminFor;
 
 /**
  * The outgoing webhooks' signing secrets are encrypted again by `mh oneoff reencrypt-secrets` after the
@@ -57,9 +58,11 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $this->resetArtisan();
 
-        [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets');
+        $forPerson = SystemAdminFor::make($this->app);
+
+        [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
         $afterDryRun = $this->stored($first);
-        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['--dry-run' => 'no', '--for' => $adminId->value]);
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $forPerson->public_id]);
 
         $this->assertSame(0, $dryExit, $dryOutput);
         $this->assertStringContainsString($first, $dryOutput);
@@ -70,7 +73,7 @@ final class WebhookSigningSecretsTest extends HooksTestCase
         $this->assertStringStartsWith('{enc:8.1}', $this->stored($second));
         $entry = DB::table('audit_entries')->where('record_public_id', $first)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
-        $this->assertSame(['commandLine', $adminId->value], [$entry->actor_kind, $entry->for_person_id]);
+        $this->assertSame(['commandLine', $forPerson->public_id], [$entry->actor_kind, $entry->for_person_id]);
         $calls = new FakeOutboundHttp;
         $this->app->instance(OutboundHttp::class, $calls);
         $this->app->forgetInstance(WebhookSender::class);

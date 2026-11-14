@@ -8,12 +8,13 @@ use App\Enums\SettingType;
 use App\Enums\System\LogLevel;
 use App\Support\PublicId;
 use App\Support\SettingDeclaration;
+use App\Support\Settings\SettingChecks;
 
 /**
  * The settings of the system part (docs/design.md OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31): what the
  * organization calls itself and how it counts time and money, where a security problem is reported, the
  * stored log's level and how long it is kept, the address of the frontend people open from a message, and
- * where an error's alert is posted.
+ * where an error's alert is posted and how often one fault is.
  *
  * Nothing about the organization is a default: a fresh install has a plain placeholder for its name, the
  * zone of UTC, and the currency code ISO 4217 keeps for no currency, until a system admin sets them.
@@ -86,6 +87,15 @@ final class SystemSettings
     /** The shared place at that transport an error's alert is posted to, by the transport's own name for it. */
     public const string ALERT_PLACE = 'alertPlace';
 
+    /** The seconds in which one fault is posted once as an alert, by every process together (LOG-5). */
+    public const string ALERT_REPEAT_SECONDS = 'alertRepeatSeconds';
+
+    /** Its default: a quarter of an hour. */
+    public const int DEFAULT_ALERT_REPEAT_SECONDS = 900;
+
+    /** The fewest seconds it may be: a minute, so one fault cannot be posted every request. */
+    public const int LEAST_ALERT_REPEAT_SECONDS = 60;
+
     /** Where a problem with the system's security is reported (SEC-31): an email address or an https address. */
     public const string SECURITY_CONTACT = 'securityContact';
 
@@ -117,6 +127,7 @@ final class SystemSettings
             new SettingDeclaration(self::FRONTEND_ADDRESS, SettingType::Text, self::DEFAULT_FRONTEND_ADDRESS),
             new SettingDeclaration(self::ALERT_TRANSPORT, SettingType::Text, ''),
             new SettingDeclaration(self::ALERT_PLACE, SettingType::Text, ''),
+            new SettingDeclaration(self::ALERT_REPEAT_SECONDS, SettingType::Integer, self::DEFAULT_ALERT_REPEAT_SECONDS),
         ];
     }
 
@@ -148,6 +159,7 @@ final class SystemSettings
                 ? null : 'This is a message transport\'s id, or empty for no alert.',
             self::ALERT_PLACE => static fn (string|int|bool|array $place): ?string => is_string($place) && mb_strlen($place) <= self::NAME_MAX_LENGTH && preg_match('/[\r\n]/', $place) !== 1
                 ? null : 'A place is one line of up to '.self::NAME_MAX_LENGTH.' characters, or empty for no alert.',
+            self::ALERT_REPEAT_SECONDS => SettingChecks::atLeast(self::LEAST_ALERT_REPEAT_SECONDS),
         ];
     }
 

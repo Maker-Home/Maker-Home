@@ -6,6 +6,7 @@ namespace App\Services\Notifications;
 
 use App\Contracts\Notifications\ChatAccounts;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\ProviderWork;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
 use App\Models\Notifications\ChatAccount;
@@ -19,9 +20,10 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * People's accounts at chat transports (docs/design.md SLK-2, D149, R78). A transport is one that
- * declares it carries chat and has a record, which a provider an admin has never changed lacks; it may
- * be off, so an account can be tied before the transport is put in use.
+ * People's accounts at chat transports (docs/design.md SLK-2, D149, R78, INT-15). A transport is one
+ * that declares it carries chat and has a record, which a provider an admin has never changed lacks; it
+ * may be off, so an account can be tied before the transport is put in use, but one being wound down,
+ * closing or history only, takes no new tie, since its ties are then about the past.
  *
  * An account belongs to one person: tying one that another person holds at the same transport is
  * refused, by hand and by a match alike, and a unique index holds the rule against two ties at once. A
@@ -87,6 +89,9 @@ final readonly class ChatAccountService implements ChatAccounts
         $recordId = $provider->recordId;
         if ($recordId === null || ! MessageTransports::carries($provider, Channel::ChatDirectMessage)) {
             return StandardRefusals::notFound();
+        }
+        if ($provider->state->isHanded() && ! ProviderWork::New->allowedIn($provider->state)) {
+            return new Refusal(RefusalCode::Unavailable, "The {$provider->name()} provider is being wound down and takes no new chat account.", "A transport that is {$provider->state->value} takes on nothing new (INT-15), and a tie is new work.");
         }
 
         return $this->database->transaction(function () use ($person, $recordId, $account, $tiedBy): ChatAccount|Refusal {

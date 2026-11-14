@@ -100,4 +100,14 @@ interface Households
      * @return list<Household>
      */
     public function householdsOn(Person $person, string $day): array;
+
+    /**
+     * The households each of some people was in on a day, in one read, by the people's row keys: each
+     * person's households' row keys, none for a person in none.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return array<int, list<int>>
+     */
+    public function householdKeysOn(array $personKeys, string $day): array;
 }

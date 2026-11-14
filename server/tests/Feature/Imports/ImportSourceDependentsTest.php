@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\ProviderState;
 use App\Services\Imports\ImportEngine;
+use App\Services\Imports\ImportRuns;
 use App\Services\Integrations\ProviderAdministration;
 use App\Services\Integrations\ProviderRegistry;
 use App\Support\Imports\ImportRunRecord;
@@ -36,6 +38,40 @@ final class ImportSourceDependentsTest extends ImportsTestCase
         $this->assertStringContainsString('An import run from it is waiting or running', $waiting->message);
         $this->assertInstanceOf(InstalledProvider::class, $ended);
         $this->assertSame(ProviderState::Off, $ended->state);
+    }
+
+    public function test_a_run_its_worker_abandoned_does_not_keep_the_source_from_being_switched_off(): void
+    {
+        $source = $this->source();
+        $abandoned = $this->runs()->start($source, true, null, $this->ids->next());
+        $this->assertInstanceOf(ImportRunRecord::class, $abandoned);
+        $this->assertNotNull($this->runs()->markRunning($abandoned), 'The worker took it, and then stopped with the run lock free.');
+
+        $off = $this->switchOff($source);
+
+        $this->assertInstanceOf(InstalledProvider::class, $off);
+        $this->assertSame(ProviderState::Off, $off->state);
+        $this->assertSame(ImportRunState::Failed, $this->reread($abandoned)->state);
+    }
+
+    public function test_a_run_a_live_worker_holds_keeps_the_source_on(): void
+    {
+        $source = $this->source();
+        $working = $this->runs()->start($source, true, null, $this->ids->next());
+        $this->assertInstanceOf(ImportRunRecord::class, $working);
+        $this->assertNotNull($this->runs()->markRunning($working));
+        $worker = $this->otherConnection();
+        $worker->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([ImportRuns::RUN_LOCK.$source->recordId]);
+
+        try {
+            $refused = $this->switchOff($source);
+        } finally {
+            $worker->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([ImportRuns::RUN_LOCK.$source->recordId]);
+        }
+
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
+        $this->assertSame(ImportRunState::Running, $this->reread($working)->state);
     }
 
     /**

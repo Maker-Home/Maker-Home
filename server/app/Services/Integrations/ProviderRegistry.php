@@ -40,10 +40,11 @@ use Psr\Log\LoggerInterface;
  * admin can test it before enabling it. A provider's incoming calls are taken in any state but off, since
  * a call about the past is one a provider winding down still answers.
  *
- * On a developer's machine a provider that reaches an outside system
- * ({@see ProviderFolders::reachesOutside()}) does not fit, whatever an admin gave it: it is listed with
- * the reason, cannot be given a state it is handed in, and is handed to nothing, so no worker there sends
- * through it (OPS-6). The machine runs on the development providers instead.
+ * On a developer's machine the guard fails closed: a provider fits there only when it is a development
+ * provider or its manifest declares it local and names no way out ({@see ProviderFolders::runsOnDevelopment()}).
+ * Any other does not fit, whatever an admin gave it: it is listed with the reason, cannot be given a state
+ * it is handed in, and is handed to nothing, so no worker there sends through it (OPS-6). The machine
+ * runs on the development providers instead.
  */
 final readonly class ProviderRegistry
 {
@@ -56,7 +57,8 @@ final readonly class ProviderRegistry
      * @param  ProviderGuard  $guard  The boundary of every call.
      * @param  Container  $container  Makes a provider of the class its manifest names.
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine.
-     * @param  ProviderLog  $log  The log a provider is given where it names the log.
+     * @param  ProviderLog  $log  The log a provider is given where it names the log, which is the core's
+     *                            own: the registry says there that a provider in use is handed to nothing.
      * @param  Repository  $cache  Where each provider's memory is kept.
      * @param  AfterTransactions  $after  Writes a provider's memory outside any transaction.
      */
@@ -85,8 +87,8 @@ final readonly class ProviderRegistry
         $development = $this->environment->name === EnvironmentName::Local;
         $installed = [];
         foreach ($this->folders->found() as $found) {
-            $held = $development && $found->unfit === null && ProviderFolders::reachesOutside($found->manifest);
-            $heldReason = $held ? 'It reaches an outside system, and this is a developer\'s machine, which runs on fake providers (OPS-6).' : null;
+            $held = $development && $found->unfit === null && ! ProviderFolders::runsOnDevelopment($found);
+            $heldReason = $held ? 'It is not a development provider and does not declare that it reaches nothing outside this machine, and this is a developer\'s machine, which runs on fake providers (OPS-6).' : null;
             $record = $records[$found->manifest->name] ?? null;
             if ($record === null) {
                 $installed[] = new InstalledProvider($found->manifest, $this->ids->forName($found->manifest->name), ProviderState::Off, null, $heldReason ?? $found->unfit, $found->manifestHash, false, $held);
@@ -127,7 +129,7 @@ final readonly class ProviderRegistry
 
     /**
      * The providers of a capability the core may be handed now for some work: those that fit and whose
-     * state takes it.
+     * state takes it. One whose state takes it and that does not fit is left out and said at error.
      *
      * @param  Capability  $capability  The capability.
      * @param  ProviderWork  $work  What they are wanted for; new work unless the caller says otherwise.
@@ -135,10 +137,20 @@ final readonly class ProviderRegistry
      */
     public function ofCapability(Capability $capability, ProviderWork $work = ProviderWork::New): array
     {
-        return array_values(array_filter(
-            $this->installed(),
-            static fn (InstalledProvider $provider): bool => $provider->manifest->capability === $capability && $provider->unfit === null && $work->allowedIn($provider->state),
-        ));
+        $handed = [];
+        foreach ($this->installed() as $provider) {
+            if ($provider->manifest->capability !== $capability || ! $work->allowedIn($provider->state)) {
+                continue;
+            }
+            if ($provider->unfit !== null) {
+                $this->unhanded($provider);
+
+                continue;
+            }
+            $handed[] = $provider;
+        }
+
+        return $handed;
     }
 
     /**
@@ -248,6 +260,10 @@ final readonly class ProviderRegistry
     {
         $fits = $provider->fits();
         if ($fits instanceof Refusal) {
+            if ($work !== null && $work->allowedIn($provider->state)) {
+                $this->unhanded($provider);
+            }
+
             return $fits;
         }
         if ($capability !== null && $provider->manifest->capability !== $capability) {
@@ -272,6 +288,17 @@ final readonly class ProviderRegistry
             fn (): mixed => $this->container->make($provider->manifest->class, ['context' => $context]),
             static fn (mixed $made): bool => $made instanceof Provider,
         );
+    }
+
+    /**
+     * Say at error that a provider whose state takes work is handed to nothing because it does not fit:
+     * what an admin enabled has stopped, and an admin should look (INT-12, SEC-25, OPS-6).
+     *
+     * @param  InstalledProvider  $provider  The provider, which does not fit.
+     */
+    private function unhanded(InstalledProvider $provider): void
+    {
+        $this->log->error('A provider in use is handed to nothing: it does not fit', ['provider' => $provider->name(), 'state' => $provider->state->value, 'reason' => $provider->unfit]);
     }
 
     /**

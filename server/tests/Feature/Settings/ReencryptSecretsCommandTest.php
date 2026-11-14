@@ -9,11 +9,16 @@ use App\Contracts\OperatorFacts;
 use App\Contracts\RandomSource;
 use App\Contracts\Settings\ReencryptableStore;
 use App\Enums\SettingType;
+use App\Models\People\Person;
+use App\Services\SecondFactor\AuthenticatorSecrets;
+use App\Services\SecondFactor\SecondFactorService;
 use App\Services\Settings\SettingSecrets;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
+use App\Support\SecondFactor\FactorSetUp;
+use App\Support\SecondFactor\SecondFactorKeys;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
 use App\Support\SettingDeclaration;
@@ -23,22 +28,44 @@ use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingValues;
 use App\Support\Settings\SettingView;
 use App\Support\Settings\StoredSecret;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Support\Facades\DB;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorFacts;
+use Tests\Support\OneValueStore;
+use Tests\Support\Settings\SystemAdminFor;
 use Tests\TestCase;
 
 /**
  * The one-off reencrypt-secrets (docs/design.md SEC-64, OPS-31): after the master key is replaced, every
  * value of every registered store made under the retired key is listed by a dry run and encrypted again
- * under the current one by a write run, through the audit path, for the person named; what a store can
- * only count is listed as not covered and fails the run, dry or not.
+ * under the current one by a write run, through the audit path, for the system admin named; what a store
+ * can only count is listed as not covered and fails the run, dry or not. It says which master keys the
+ * process holds, refuses a process that runs on another version than the one given, and says a retired
+ * key can leave only when it holds one and nothing is under it.
  */
 final class ReencryptSecretsCommandTest extends TestCase
 {
+    /** Every file that encrypts under the keyring, with the store that encrypts what it keeps again; null for one that keeps nothing. */
+    private const array ENCRYPTING = [
+        'app/Services/Api/IdempotencyKeyStore.php' => 'Kept idempotent answers',
+        'app/Services/Api/IdempotentAnswerSecrets.php' => 'Kept idempotent answers',
+        'app/Services/Audit/AuditChainWriter.php' => 'Audit trail kept-apart values',
+        'app/Services/Audit/AuditSensitiveValueSecrets.php' => 'Audit trail kept-apart values',
+        'app/Services/Hooks/WebhookSubscriptions.php' => 'Outgoing webhook signing secrets',
+        'app/Services/Integrations/ProviderSettingValues.php' => 'Provider secrets',
+        'app/Services/Integrations/ProviderStores.php' => 'Provider secrets',
+        'app/Services/SecondFactor/SecondFactorService.php' => 'Authenticator app secrets',
+        'app/Services/Settings/SettingsStore.php' => 'Settings',
+        'app/Services/SignIn/SigningKeys.php' => 'Token signing key pair',
+        // A cursor is handed to the caller and kept by nobody.
+        'app/Support/Api/CursorPager.php' => null,
+    ];
+
     public function test_a_dry_run_lists_the_secrets_under_the_retired_key_and_a_write_run_encrypts_them_again(): void
     {
         $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
@@ -54,13 +81,14 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->useKeyring(new Keyring($current, [$retired], $random));
         $this->onlyStores(['settings' => fn (): ReencryptableStore => $this->onlySetting($setting->name)]);
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
-        $forPerson = $this->app->make(PublicIdGenerator::class)->next();
+        $forPerson = SystemAdminFor::make($this->app);
 
-        [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets');
+        [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
         $this->assertStringStartsWith('{enc:7.1}', (string) DB::table('settings')->where('name', $setting->name)->value('encrypted_value'));
-        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['--dry-run' => 'no', '--for' => $forPerson->value]);
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $forPerson->public_id]);
 
         $this->assertSame(0, $dryExit, $dryOutput);
+        $this->assertStringContainsString('Master key in use: version 8. Retired master keys held: version 7.', $dryOutput);
         $this->assertStringContainsString($setting->name, $dryOutput);
         $this->assertStringContainsString('{enc:7.1}', $dryOutput);
         $this->assertStringContainsString('Dry run: nothing was written.', $dryOutput);
@@ -75,13 +103,127 @@ final class ReencryptSecretsCommandTest extends TestCase
         $entry = DB::table('audit_entries')->where('record_public_id', $row->public_id)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame('commandLine', $entry->actor_kind);
-        $this->assertSame($forPerson->value, $entry->for_person_id);
-        $this->assertStringContainsString('Nothing the stores keep is under a retired key now', $output);
-        [$againExit, $again] = $this->runCommand('mh:oneoff:reencrypt-secrets');
+        $this->assertSame($forPerson->public_id, $entry->for_person_id);
+        $this->assertStringContainsString('Retired master key version 7 can leave MH_ENCRYPTION_KEY_PREVIOUS once every server process has been made again', $output);
+        [$againExit, $again] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
         $this->assertSame(0, $againExit);
         $this->assertStringNotContainsString($setting->name, $again);
-        $this->assertStringContainsString('Nothing the stores keep is under a retired key now', $again);
-        $this->assertStringNotContainsString('Nothing the stores keep is under a retired key now', $dryOutput, 'A dry run that found values under a retired key does not say the key can go.');
+        $this->assertStringContainsString('Retired master key version 7 can leave', $again);
+        $this->assertStringNotContainsString('can leave', $dryOutput, 'A dry run that found values under a retired key does not say the key can go.');
+    }
+
+    public function test_a_process_made_before_the_environment_changed_is_refused_and_says_no_key_can_leave(): void
+    {
+        $old = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $this->useKeyring(new Keyring($old, [], $this->app->make(RandomSource::class)));
+        $this->onlyStores([]);
+
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('Master key in use: version 7. Retired master keys held: none.', $output);
+        $this->assertStringContainsString('This process runs on master key version 7, not 8', $output);
+        $this->assertStringContainsString('--force-recreate', $output);
+        $this->assertStringNotContainsString('can leave', $output);
+        $this->assertStringNotContainsString('Nothing the stores keep', $output);
+    }
+
+    public function test_a_process_that_holds_no_retired_key_never_says_one_can_leave(): void
+    {
+        $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $this->useKeyring(new Keyring($current, [], $this->app->make(RandomSource::class)));
+        $this->onlyStores([]);
+
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString('Retired master keys held: none.', $output);
+        $this->assertStringContainsString('This process holds no retired master key, so it can say nothing about one leaving the environment.', $output);
+        $this->assertStringNotContainsString('can leave', $output);
+    }
+
+    public function test_a_value_no_held_key_decrypts_stops_the_run_and_changes_nothing_in_any_store(): void
+    {
+        $lost = MasterKey::fromText('6:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $random = $this->app->make(RandomSource::class);
+        $first = $this->declare();
+        $second = $this->declare();
+        $this->useKeyring(new Keyring($retired, [], $random));
+        $this->storeSetting($first, 'first');
+        $this->useKeyring(new Keyring($lost, [], $random));
+        $this->storeSetting($second, 'second');
+        $this->useKeyring(new Keyring($current, [$retired], $random));
+        $this->onlyStores([
+            'first' => fn (): ReencryptableStore => $this->onlySetting($first->name),
+            'second' => fn (): ReencryptableStore => $this->onlySetting($second->name),
+        ]);
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $admin = SystemAdminFor::make($this->app);
+        $entriesBefore = DB::table('audit_entries')->count();
+
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString('does not decrypt with the keys this process holds', $output);
+        $this->assertStringContainsString('Nothing was changed', $output);
+        $this->assertStringNotContainsString('Encrypted again', $output);
+        $this->assertStringNotContainsString('can leave', $output);
+        $this->assertStringStartsWith('{enc:7.1}', (string) DB::table('settings')->where('name', $first->name)->value('encrypted_value'), 'The first store\'s value is rolled back to the retired key.');
+        $this->assertStringStartsWith('{enc:6.1}', (string) DB::table('settings')->where('name', $second->name)->value('encrypted_value'));
+        $this->assertSame($entriesBefore, DB::table('audit_entries')->count(), 'No entry is written.');
+    }
+
+    public function test_a_write_is_refused_for_a_person_not_on_file_and_for_one_who_is_no_system_admin(): void
+    {
+        $this->onlyStores([]);
+        $nobody = $this->app->make(PublicIdGenerator::class)->next();
+        $member = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
+        $current = $this->app->make(Keyring::class)->currentMasterVersion();
+
+        [$unknownExit, $unknown] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => (string) $current, '--dry-run' => 'no', '--for' => $nobody->value]);
+        [$memberExit, $notAdmin] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => (string) $current, '--dry-run' => 'no', '--for' => $member->public_id]);
+
+        $this->assertSame(1, $unknownExit);
+        $this->assertStringContainsString('--for: no person on file has the id '.$nobody->value, $unknown);
+        $this->assertStringNotContainsString('Master key in use', $unknown);
+        $this->assertSame(1, $memberExit);
+        $this->assertStringContainsString('--for: the person named holds no role with the global admin permission', $notAdmin);
+        $this->assertStringNotContainsString('Master key in use', $notAdmin);
+    }
+
+    public function test_an_authenticator_apps_secret_under_the_retired_key_is_encrypted_again_and_still_checks_codes(): void
+    {
+        $retired = MasterKey::fromText('7:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $current = MasterKey::fromText('8:'.bin2hex(random_bytes(MasterKey::BYTES)));
+        $random = $this->app->make(RandomSource::class);
+        $this->useKeyring(new Keyring($retired, [], $random));
+        [$authenticatorId, $secret] = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), function (): array {
+            $person = $this->app->make(PersonFixture::class)->person();
+            $factors = $this->app->make(SecondFactorService::class);
+            $secret = $factors->newAuthenticator($person)->secret;
+            $setUp = $factors->setUpAuthenticator($person, 'Phone', $secret, (new Google2FA)->getCurrentOtp($secret));
+            $this->assertInstanceOf(FactorSetUp::class, $setUp);
+
+            return [(string) $factors->authenticatorsOf($person)[0]->public_id, $secret];
+        });
+        $this->assertStringStartsWith('{enc:7.1}', $this->authenticatorSecret($authenticatorId));
+        $this->useKeyring(new Keyring($current, [$retired], $random));
+        $this->onlyStores(['authenticatorSecrets' => fn (): ReencryptableStore => new OneValueStore($this->app->make(AuthenticatorSecrets::class), [$authenticatorId])]);
+        $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
+        $admin = SystemAdminFor::make($this->app);
+
+        [$dryExit, $dry] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $admin->public_id]);
+
+        $this->assertSame(0, $dryExit, $dry);
+        $this->assertStringContainsString('Authenticator app secrets', $dry);
+        $this->assertStringContainsString($authenticatorId, $dry);
+        $this->assertSame(0, $exit, $output);
+        $this->assertStringContainsString('Encrypted again: 1.', $output);
+        $this->assertStringStartsWith('{enc:8.1}', $this->authenticatorSecret($authenticatorId));
+        $this->assertSame($secret, (new Keyring($current, [], $random))->decrypt(SecondFactorKeys::authenticatorSecrets(), $this->authenticatorSecret($authenticatorId)), 'The app keeps its secret, read with the retired key gone.');
     }
 
     public function test_values_a_store_cannot_encrypt_again_are_listed_and_fail_every_run_while_the_rest_are_encrypted_again(): void
@@ -105,17 +247,17 @@ final class ReencryptSecretsCommandTest extends TestCase
             'sample' => fn (): ReencryptableStore => $this->only($census, $counted->name),
         ]);
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
-        $forPerson = $this->app->make(PublicIdGenerator::class)->next();
+        $forPerson = SystemAdminFor::make($this->app);
 
-        [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets');
-        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['--dry-run' => 'no', '--for' => $forPerson->value]);
+        [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $forPerson->public_id]);
 
         $this->assertSame(1, $dryExit);
         $this->assertStringContainsString('Not covered: 1 values', $dryOutput);
         $this->assertStringContainsString('Sample column', $dryOutput);
         $this->assertStringContainsString($counted->name, $dryOutput);
         $this->assertStringContainsString('Keep the retired key', $dryOutput);
-        $this->assertStringNotContainsString('under a retired key now', $output);
+        $this->assertStringNotContainsString('can leave', $output);
         $this->assertSame(1, $exit, $output);
         $this->assertStringContainsString('Encrypted again: 1.', $output);
         $this->assertStringContainsString($counted->name, $output);
@@ -129,16 +271,45 @@ final class ReencryptSecretsCommandTest extends TestCase
         $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $stores);
         $counted = array_map(static fn (ReencryptableStore $store): string => $store->name(), array_values(array_filter($stores, static fn (ReencryptableStore $store): bool => ! $store->canReencrypt())));
 
-        $this->assertSame('Settings', $names[0] ?? null);
+        $this->assertSame([
+            'Settings',
+            'Token signing key pair',
+            'Kept idempotent answers',
+            'Audit trail kept-apart values',
+            'Outgoing webhook signing secrets',
+            'Provider secrets',
+            'Authenticator app secrets',
+        ], $names);
         $this->assertSame([], $counted, 'A store that only counts keeps the retired key in the environment for good.');
-        foreach (['Audit trail kept-apart values', 'Kept idempotent answers'] as $expected) {
-            $this->assertContains($expected, $names);
+    }
+
+    public function test_every_value_the_keyring_encrypts_and_keeps_is_reached_by_a_registered_store(): void
+    {
+        $registered = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
+        $found = [];
+        foreach ([base_path('app'), base_path('providers')] as $root) {
+            if (! is_dir($root)) {
+                continue;
+            }
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+                if ($file instanceof \SplFileInfo && $file->getExtension() === 'php' && preg_match('/->encrypt\(/', (string) file_get_contents($file->getPathname())) === 1) {
+                    $found[] = substr($file->getPathname(), strlen(base_path()) + 1);
+                }
+            }
+        }
+        sort($found);
+
+        $this->assertSame(array_keys(self::ENCRYPTING), $found, 'A class that encrypts under the keyring is named in ENCRYPTING with the store that encrypts its values again, or with null when it keeps nothing.');
+        foreach (self::ENCRYPTING as $file => $store) {
+            if ($store !== null) {
+                $this->assertContains($store, $registered, "{$file} keeps values that no registered store encrypts again.");
+            }
         }
     }
 
     public function test_a_write_run_that_names_nobody_writes_nothing(): void
     {
-        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['--dry-run' => 'no']);
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no']);
 
         $this->assertSame(1, $exit);
         $this->assertStringContainsString('--for', $output);
@@ -153,6 +324,30 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->app->make(SettingDeclarations::class)->declare($declaration);
 
         return $declaration;
+    }
+
+    /**
+     * Store a secret setting's value as a person acting.
+     *
+     * @param  SettingDeclaration  $setting  The setting.
+     * @param  string  $value  Its value.
+     */
+    private function storeSetting(SettingDeclaration $setting, string $value): void
+    {
+        $stored = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): SettingView|Refusal => DB::transaction(
+            fn (): SettingView|Refusal => $this->app->make(SettingsStore::class)->set($setting, $value),
+        ));
+        $this->assertInstanceOf(SettingView::class, $stored);
+    }
+
+    /**
+     * An authenticator app's secret as its table holds it.
+     *
+     * @param  string  $authenticatorId  The authenticator's public id.
+     */
+    private function authenticatorSecret(string $authenticatorId): string
+    {
+        return (string) DB::table('authenticators')->where('public_id', $authenticatorId)->value('encrypted_secret');
     }
 
     /**
@@ -252,6 +447,7 @@ final class ReencryptSecretsCommandTest extends TestCase
         $this->app->instance(Keyring::class, $keyring);
         $this->app->forgetInstance(SettingsStore::class);
         $this->app->forgetInstance(StoredSettings::class);
+        $this->app->forgetInstance(SecondFactorService::class);
         /** @var ConsoleKernel $console The application's own kernel, which the contract names. */
         $console = $this->app->make(Kernel::class);
         $console->setArtisan(null);

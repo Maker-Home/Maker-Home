@@ -43,7 +43,7 @@ final class CommandCatalogue
         }
         $listing = $this->workplace->capture(['php', 'artisan', 'list', '--format=json']);
         if ($listing->exitCode !== 0) {
-            throw new \RuntimeException('artisan list exited with '.$listing->exitCode.'; is the server container up (docker compose up -d)?');
+            throw new \RuntimeException('artisan list exited with '.$listing->exitCode.'; is the server container up ('.implode(' ', $this->workplace->compose(['up', '-d'])).')?');
         }
 
         return $this->commands = self::fromListing($listing->output);

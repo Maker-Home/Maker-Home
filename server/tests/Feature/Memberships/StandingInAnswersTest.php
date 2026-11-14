@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Memberships\AssignmentKind;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
+use App\Support\Refusal;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A person's own standing and a household's plan in the people part's answers (docs/design.md MEM-6,
  * MEM-2, PRM-15, D187, ADM-2): readPerson and listPeople carry where the person stands now, derived as
  * it is read, to whoever may see the person's memberships; readHousehold carries the plan the account is
- * on, which a person under 18 on it reads too. Nothing read is stored.
+ * on, which a person under 18 on it reads too. Nothing read is stored. A key sees standing only as its
+ * permissions show the account, and cannot learn it from a list's filters either (SEC-10, PRM-12).
  */
 final class StandingInAnswersTest extends MembershipsTestCase
 {
@@ -68,6 +73,34 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $this->assertSame([$adult->public_id => 'good'], array_column((array) $page->json('items'), 'standing', 'id'), 'A person their household\'s membership covers stands in good standing on the list.');
     }
 
+    public function test_the_people_list_derives_everyone_s_standing_as_each_is_read_alone_in_reads_that_do_not_grow_with_the_page(): void
+    {
+        [$admin, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::MembersMembershipView]);
+        $tag = 'Batch'.bin2hex(random_bytes(4));
+        $good = $this->people->person(name: "{$tag} Good");
+        $this->fixture->inGoodStanding(holder: $good);
+        $none = $this->people->person(name: "{$tag} None");
+        $suspended = $this->people->person(name: "{$tag} Suspended");
+        $this->fixture->inGoodStanding(holder: $suspended);
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', $admin));
+        $wider = 'Wide'.bin2hex(random_bytes(4));
+        for ($n = 0; $n < 6; $n++) {
+            $this->fixture->inGoodStanding(holder: $this->people->person(name: "{$wider} Member {$n}"));
+        }
+
+        $few = $this->membershipReads(fn (): mixed => $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $as)->assertStatus(200)->json('items'));
+        $many = $this->membershipReads(fn (): mixed => $this->callOperation('GET', '/api/v1/people?search='.$wider, headers: $as)->assertStatus(200)->json('items'));
+        $kept = $this->callOperation('GET', '/api/v1/people?search='.$tag.'&standing=suspended', headers: $as)->assertStatus(200);
+
+        $this->assertSame([$good->public_id => 'good', $none->public_id => null, $suspended->public_id => 'suspended'], array_column((array) $few['answer'], 'standing', 'id'));
+        foreach ([$good, $none, $suspended] as $person) {
+            $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->json('standing'), array_column((array) $few['answer'], 'standing', 'id')[$person->public_id]);
+        }
+        $this->assertCount(6, (array) $many['answer']);
+        $this->assertSame($few['reads'], $many['reads'], 'Twice the people, the same reads of the memberships.');
+        $this->assertSame([$suspended->public_id], array_column((array) $kept->json('items'), 'id'));
+    }
+
     public function test_a_household_names_the_plan_its_account_is_on_for_everyone_on_it_and_none_where_nothing_covers_it(): void
     {
         ['membership' => $membership, 'household' => $household, 'payer' => $payer, 'minor' => $minor] = $this->fixture->family();
@@ -100,5 +133,68 @@ final class StandingInAnswersTest extends MembershipsTestCase
         ['household' => $uncovered, 'payer' => $alone] = $this->people->household();
         [, $asAlone] = $this->signedIn(person: $alone);
         $this->callOperation('GET', '/api/v1/households/'.$uncovered->public_id, headers: $asAlone)->assertStatus(200)->assertJsonPath('plan', null);
+    }
+
+    public function test_a_key_that_may_read_a_person_and_not_their_memberships_sees_no_standing_and_no_household(): void
+    {
+        ['adult' => $adult] = $this->fixture->family();
+        $key = $this->key([Permission::MembersPersonView]);
+
+        $read = (array) $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $key)->assertStatus(200)->json();
+
+        $this->assertSame($adult->public_id, $read['id'] ?? null);
+        $this->assertArrayNotHasKey('standing', $read);
+        $this->assertArrayNotHasKey('householdId', $read);
+    }
+
+    public function test_a_key_that_may_only_list_memberships_cannot_learn_standing_from_the_filters(): void
+    {
+        ['membership' => $membership, 'household' => $household] = $this->fixture->family();
+        $plan = $this->stored(Plan::class)->whereKey($membership->plan_id)->firstOrFail();
+        $key = $this->key([Permission::MembersMembershipList]);
+
+        foreach (['standing=good', 'planId='.$plan->public_id, 'householdId='.$household->public_id, 'sort=paidThrough'] as $asked) {
+            $this->callOperation('GET', '/api/v1/memberships?'.$asked, headers: $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        }
+        [, $accounts] = $this->signedIn([Permission::MembersMembershipList, Permission::MembersMembershipView]);
+        $this->callOperation('GET', '/api/v1/memberships?householdId='.$household->public_id, headers: $accounts)->assertStatus(200)->assertJsonPath('items.0.id', $membership->public_id);
+    }
+
+    /**
+     * An integration key given some permissions, made through the operation by an admin who holds them.
+     *
+     * @param  list<Permission>  $permissions  What it is given.
+     * @return array<string, string> The header that presents it.
+     */
+    private function key(array $permissions): array
+    {
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$permissions]);
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Key '.$this->ids->next()->value,
+            'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),
+            'endsAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+        ], $admin);
+        $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
+
+        return ['MH-Integration-Key' => (string) $made->json('key')];
+    }
+
+    /**
+     * What a call answers, and how many statements it ran that read the memberships table.
+     *
+     * @param  \Closure(): mixed  $call  The call.
+     * @return array{answer: mixed, reads: int}
+     */
+    private function membershipReads(\Closure $call): array
+    {
+        $reads = 0;
+        DB::listen(static function (QueryExecuted $query) use (&$reads): void {
+            if (str_contains($query->sql, 'from "memberships"')) {
+                $reads++;
+            }
+        });
+        $answer = $call();
+
+        return ['answer' => $answer, 'reads' => $reads];
     }
 }

@@ -17,6 +17,7 @@ use App\Enums\SettingType;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Services\Api\IdempotencyKeyStore;
+use App\Services\Api\IdempotentAnswerSecrets;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\ApiControllerDispatcher;
 use App\Support\Api\ConnectionOnlyCallerAddress;
@@ -34,6 +35,7 @@ use App\Support\Api\RefusingHookAnnouncer;
 use App\Support\Api\RefusingPermissionAnswer;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
+use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Http\FormRequest;
@@ -43,7 +45,8 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The API layer (docs/design.md section 5.2, SEC-47): the steps every request passes through, the
- * answer writer, the declarations of operations, the path resolvers, the pager and the idempotency keys.
+ * answer writer, the declarations of operations, the path resolvers, the pager and the idempotency keys,
+ * whose kept answers are a store `mh oneoff reencrypt-secrets` encrypts again (SEC-64).
  *
  * The seams the layer stands on belong to later parts, and each is bound here only when no part has
  * bound it already, to a stand-in that refuses or answers plainly: no person's token and no key is
@@ -79,11 +82,17 @@ final class ApiServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the layer's settings and their floors, refuse undeclared input in every form request, and give each rate
-     * limit class a limiter until the rate limits part defines its own.
+     * Declare the layer's settings and their floors, refuse undeclared input in every form request, give each rate
+     * limit class a limiter until the rate limits part defines its own, and register the kept answers as a
+     * re-encryptable store.
      */
     public function boot(): void
     {
+        // Once every part has booted, so the settings' own store stays the first the command walks.
+        $this->app->booted(function (): void {
+            $this->app->make(ReencryptableStores::class)->add('idempotentAnswers', fn (): IdempotentAnswerSecrets => $this->app->make(IdempotentAnswerSecrets::class));
+        });
+
         $settings = $this->app->make(SettingDeclarations::class);
         $settings->declare(new SettingDeclaration(LimitRequestSize::SETTING, SettingType::Integer, LimitRequestSize::DEFAULT_BYTES));
         $settings->declare(new SettingDeclaration(LimitRequestTime::SETTING, SettingType::Integer, LimitRequestTime::DEFAULT_SECONDS));

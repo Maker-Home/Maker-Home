@@ -11,5 +11,6 @@
   ],
   "leastAuthority": "Write, read and remove files in the one folder, as the server's own account.",
   "services": ["App\\Support\\Backups\\ApplicationFolders", "Psr\\Clock\\ClockInterface"],
-  "listensTo": []
+  "listensTo": [],
+  "local": true
 }

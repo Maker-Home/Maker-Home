@@ -172,7 +172,7 @@ final readonly class PlanService
     {
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->where('plan_id', $plan->id)->whereNotNull('household_id')->orderBy('id')->get()->all());
-        $standings = $this->standings->standingsAt($memberships, $this->days->now());
+        $standings = $this->standings->ownStandingsAt($memberships, $this->days->now());
         $largest = 0;
         foreach ($memberships as $membership) {
             if ($standings[$membership->id] === Standing::Ended) {

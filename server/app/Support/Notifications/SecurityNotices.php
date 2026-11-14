@@ -34,7 +34,9 @@ use App\Support\Permissions\StartingRoles;
  * made a system admin, a key that reads personal data made, a provider's keys changed, and an
  * outgoing webhook set to send personal data to an address it did not go to before. Each holder is told
  * by name, with the name of the person it is about or, for a provider or a webhook, of the person who
- * did it.
+ * did it, and with the id of the role, key, provider or webhook it is about, so two such actions of one
+ * person in one minute are two notices, each saying which. The board's role is found by the key it keeps
+ * (R108), never by its name.
  */
 final readonly class SecurityNotices
 {
@@ -79,14 +81,14 @@ final readonly class SecurityNotices
             self::notice('people.merged', HookName::PersonMerged, 'Your records were merged',
                 'Hello {name}. Two records of yours at {organization} were made into one at {when}. Where one of them signed in with an address of its own, that address no longer signs in. If this is wrong, tell an admin.',
                 MergeReceivers::class),
-            self::toBoard('board.systemAdminMade', HookName::RoleGranted, ['carriesGlobalAdmin' => true], 'Someone was made a system admin',
-                'Hello {name}. {person} was given a role that makes them a system admin of {organization} at {when}.'),
-            self::toBoard('board.personalDataKeyMade', HookName::IntegrationKeyCreated, ['readsPersonalData' => true], 'A key that reads personal data was made',
-                'Hello {name}. {person} made an integration key that reads personal data in {organization} at {when}.'),
-            self::toBoard('board.providerSettingsChanged', HookName::ProviderChanged, ['keysChanged' => true], 'A provider\'s keys were changed',
-                'Hello {name}. {person} changed the keys of a provider of {organization} at {when}.'),
-            self::toBoard('board.personalDataToNewAddress', HookName::WebhookSubscriptionChanged, ['personalDataToNewAddress' => true], 'Personal data goes to a new outside address',
-                'Hello {name}. {person} set an outgoing webhook of {organization} to send personal data to an address it did not go to before, at {when}.'),
+            self::toBoard('board.systemAdminMade', HookName::RoleGranted, ['carriesGlobalAdmin' => true], 'roleId', 'Someone was made a system admin',
+                'Hello {name}. {person} was given the role {record}, which makes them a system admin of {organization}, at {when}.'),
+            self::toBoard('board.personalDataKeyMade', HookName::IntegrationKeyCreated, ['readsPersonalData' => true], 'integrationKeyId', 'A key that reads personal data was made',
+                'Hello {name}. {person} made the integration key {record}, which reads personal data in {organization}, at {when}.'),
+            self::toBoard('board.providerSettingsChanged', HookName::ProviderChanged, ['keysChanged' => true], 'providerId', 'A provider\'s keys were changed',
+                'Hello {name}. {person} changed the keys of the provider {record} of {organization} at {when}.'),
+            self::toBoard('board.personalDataToNewAddress', HookName::WebhookSubscriptionChanged, ['personalDataToNewAddress' => true], 'webhookSubscriptionId', 'Personal data goes to a new outside address',
+                'Hello {name}. {person} set the outgoing webhook {record} of {organization} to send personal data to an address it did not go to before, at {when}.'),
         ];
     }
 
@@ -123,10 +125,11 @@ final readonly class SecurityNotices
      * @param  string  $key  Its key.
      * @param  HookName  $hook  The hook that causes it.
      * @param  array<string, bool>  $onlyWhen  The facts the hook carries when the board is told.
+     * @param  string  $namesRecord  The hook's id of the record it is about, named in the notice by its id.
      * @param  string  $subject  Its subject by email.
      * @param  string  $body  Its body on both channels.
      */
-    private static function toBoard(string $key, HookName $hook, array $onlyWhen, string $subject, string $body): NotificationEntry
+    private static function toBoard(string $key, HookName $hook, array $onlyWhen, string $namesRecord, string $subject, string $body): NotificationEntry
     {
         return new NotificationEntry(
             key: $key,
@@ -138,10 +141,11 @@ final readonly class SecurityNotices
             everywhere: false,
             timing: Timing::AtOnce,
             defaults: [new Wording(Channel::Email, $subject, $body), new Wording(Channel::ChatDirectMessage, null, $body)],
-            samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person'],
+            samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsLw2RxK7nVb5McJp'],
             roleNames: [StartingRoles::BOARD],
             typedParameters: self::TYPED_FOR_ROLES,
             onlyWhen: $onlyWhen,
+            namesRecord: $namesRecord,
         );
     }
 }

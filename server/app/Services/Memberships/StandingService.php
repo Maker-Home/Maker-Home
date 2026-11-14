@@ -139,6 +139,50 @@ final readonly class StandingService implements MembershipStandings
     }
 
     /**
+     * Where each of some people stands now.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ?Standing> By the people's row keys; null for one no membership covers and
+     *                               who is not suspended.
+     */
+    #[\Override]
+    public function peopleNow(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $at = $this->days->now();
+        $day = $this->days->dayOf($at);
+        $personKeys = array_values(array_unique(array_map(static fn (Person $person): int => $person->id, $people)));
+        $householdKeys = $this->households->householdKeysOn($personKeys, $day);
+        $allHouseholds = array_values(array_unique(array_merge(...array_values($householdKeys))));
+        /** @var list<Membership> $memberships */
+        $memberships = array_values(Membership::query()
+            ->where(static function (Builder $query) use ($personKeys, $allHouseholds): void {
+                $query->whereIn('person_id', $personKeys);
+                if ($allHouseholds !== []) {
+                    $query->orWhereIn('household_id', $allHouseholds);
+                }
+            })
+            ->orderBy('id')->get()->all());
+        $own = $this->ownStandingsAt($memberships, $at);
+        $suspended = $this->suspendedAt($personKeys, $at);
+        $standings = [];
+        foreach ($personKeys as $personKey) {
+            $best = null;
+            foreach ($memberships as $membership) {
+                $covers = $membership->person_id === $personKey || ($membership->household_id !== null && in_array($membership->household_id, $householdKeys[$personKey], true));
+                if ($covers && ($best === null || $own[$membership->id]->rank() >= $best->rank())) {
+                    $best = $own[$membership->id];
+                }
+            }
+            $standings[$personKey] = $suspended[$personKey] ? Standing::Suspended : $best;
+        }
+
+        return $standings;
+    }
+
+    /**
      * The plan a household's account is on now.
      *
      * @param  Household  $household  The household.
@@ -149,7 +193,7 @@ final readonly class StandingService implements MembershipStandings
         $memberships = array_values(Membership::query()->where('household_id', $household->id)->orderBy('id')->get()->all());
         $best = null;
         $bestStanding = null;
-        foreach ($this->standingsAt($memberships, $this->days->now()) as $id => $standing) {
+        foreach ($this->ownStandingsAt($memberships, $this->days->now()) as $id => $standing) {
             if ($standing !== Standing::Ended && ($bestStanding === null || $standing->rank() >= $bestStanding->rank())) {
                 [$best, $bestStanding] = [$id, $standing];
             }
@@ -181,6 +225,28 @@ final readonly class StandingService implements MembershipStandings
         $standings = [];
         foreach ($memberships as $membership) {
             $standings[$membership->id] = $facts[$membership->id]->standingOn($day, $suspended[$membership->person_id]);
+        }
+
+        return $standings;
+    }
+
+    /**
+     * The standing of each of some memberships at one moment as memberships, leaving their holders'
+     * suspensions out, by their row keys: the one answer to whether a membership still covers what it
+     * covers (MEM-2, D187). A suspended holder's membership that has ended has ended, and one that has
+     * not still covers its household, so a suspension never changes which plan a household is on.
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, Standing>
+     */
+    public function ownStandingsAt(array $memberships, \DateTimeImmutable $at): array
+    {
+        $facts = $this->factsOf($memberships);
+        $day = $this->days->dayOf($at);
+        $standings = [];
+        foreach ($memberships as $membership) {
+            $standings[$membership->id] = $facts[$membership->id]->standingOn($day, false);
         }
 
         return $standings;

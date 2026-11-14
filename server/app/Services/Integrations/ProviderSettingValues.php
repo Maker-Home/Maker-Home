@@ -93,11 +93,14 @@ final readonly class ProviderSettingValues
      * @param  ProviderRecord  $record  The provider's record.
      * @param  ProviderManifest  $manifest  Its manifest.
      * @param  array<string, string|int|float|bool|null>  $values  The values, by key.
+     * @return list<string> The keys whose stored value this wrote or took away, in the order given; a
+     *                      value equal to the one stored, and a null for a key with none, are not among them.
      *
      * @throws \InvalidArgumentException When a key is not one the manifest declares.
      */
-    public function change(ProviderRecord $record, ProviderManifest $manifest, #[\SensitiveParameter] array $values): void
+    public function change(ProviderRecord $record, ProviderManifest $manifest, #[\SensitiveParameter] array $values): array
     {
+        $written = [];
         $stored = [];
         foreach (ProviderSetting::query()->where('provider_id', $record->id)->lockForUpdate()->get() as $row) {
             $stored[$row->key] = $row;
@@ -109,7 +112,10 @@ final readonly class ProviderSettingValues
             }
             $row = $stored[$key] ?? null;
             if ($value === null) {
-                $row?->delete();
+                if ($row !== null) {
+                    $row->delete();
+                    $written[] = $key;
+                }
 
                 continue;
             }
@@ -126,7 +132,10 @@ final readonly class ProviderSettingValues
                 $row->encrypted_value = null;
             }
             $row->save();
+            $written[] = $key;
         }
+
+        return $written;
     }
 
     /**

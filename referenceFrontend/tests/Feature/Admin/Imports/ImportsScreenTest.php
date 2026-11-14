@@ -186,6 +186,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'capability' => 'importSource',
             'interfaceVersion' => '1.0',
             'state' => 'inUse',
+            'fits' => true,
+            'unfitReason' => null,
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,

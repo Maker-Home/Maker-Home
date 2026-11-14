@@ -13,6 +13,7 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -26,24 +27,27 @@ use Psr\Clock\ClockInterface;
  * One row counts one subject's refusals of one kind in one window, so a flood of refusals is one row
  * that grows and not a row each. For a limit, the window is the wait the limiter gave, and a row whose
  * window has not ended is a source or target that is over its limit now; for any other kind it is the
- * hour. Rows are purged by age. While the table's migration is pending nothing is counted, so a refusal
- * still leaves as it should. The security events queue reads the rows whose count reached its kind's
+ * hour. Each row has a random id of its own, made when the row is, which the queue names its item by.
+ * Rows are purged by age. While the table's migration, or that of its id, is pending nothing is counted
+ * or read, so a refusal still leaves as it should. The security events queue reads the rows whose count reached its kind's
  * number ({@see SecurityAlerts}).
  */
 final readonly class SecurityEvents implements RefusedPermissions
 {
-    /** PostgreSQL's code for a table that does not exist. */
-    private const string UNDEFINED_TABLE = '42P01';
+    /** PostgreSQL's codes for a table, and a column, that does not exist: a migration still pending. */
+    private const array PENDING = ['42P01', '42703'];
 
     /**
      * @param  WorkingStore  $store  Writes the working table.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list of hits.
+     * @param  PublicIdGenerator  $ids  The id of a new row.
      */
     public function __construct(
         private WorkingStore $store,
         private ClockInterface $clock,
         private CursorPager $pager,
+        private PublicIdGenerator $ids,
     ) {}
 
     /**
@@ -94,7 +98,8 @@ final readonly class SecurityEvents implements RefusedPermissions
      *
      * @param  array<string, int>  $countAtLeast  The least count, by kind.
      * @param  \DateTimeInterface  $since  The earliest a row may have been last counted.
-     * @return list<\stdClass> Each row with `id`, `kind`, `subject`, `count`, `first_at` and `last_at`.
+     * @return list<\stdClass> Each row with `id`, `public_id`, `kind`, `rate_limit_class`, `counted_by`, `subject`,
+     *                         `count`, `first_at` and `last_at`.
      */
     public function pastCounts(array $countAtLeast, \DateTimeInterface $since): array
     {
@@ -103,7 +108,7 @@ final readonly class SecurityEvents implements RefusedPermissions
         }
         try {
             $rows = $this->store->table(WorkingTable::SecurityEvents)
-                ->select(['id', 'kind', 'subject', 'count', 'first_at', 'last_at'])
+                ->select(['id', 'public_id', 'kind', 'rate_limit_class', 'counted_by', 'subject', 'count', 'first_at', 'last_at'])
                 ->where('last_at', '>', self::stamp(CarbonImmutable::instance($since)->utc()))
                 ->where(static function (Builder $query) use ($countAtLeast): void {
                     foreach ($countAtLeast as $kind => $least) {
@@ -112,7 +117,7 @@ final readonly class SecurityEvents implements RefusedPermissions
                 })
                 ->orderBy('id')->get();
         } catch (QueryException $exception) {
-            if ($exception->getCode() !== self::UNDEFINED_TABLE) {
+            if (! in_array($exception->getCode(), self::PENDING, true)) {
                 throw $exception;
             }
 
@@ -179,14 +184,14 @@ final readonly class SecurityEvents implements RefusedPermissions
         try {
             $this->store->statement(
                 WorkingTable::SecurityEvents,
-                'INSERT INTO security_events (kind, rate_limit_class, counted_by, subject, count, first_at, last_at, window_ends_at) '
-                .'VALUES (?, ?, ?, ?, 1, ?, ?, ?) '
+                'INSERT INTO security_events (public_id, kind, rate_limit_class, counted_by, subject, count, first_at, last_at, window_ends_at) '
+                .'VALUES (?, ?, ?, ?, ?, 1, ?, ?, ?) '
                 .'ON CONFLICT (kind, rate_limit_class, counted_by, subject, window_ends_at) '
                 .'DO UPDATE SET count = security_events.count + 1, last_at = EXCLUDED.last_at',
-                [$kind->value, $class?->value, $countedBy?->value, $subject, self::stamp($now), self::stamp($now), self::stamp($windowEndsAt)],
+                [$this->ids->next()->value, $kind->value, $class?->value, $countedBy?->value, $subject, self::stamp($now), self::stamp($now), self::stamp($windowEndsAt)],
             );
         } catch (QueryException $exception) {
-            if ($exception->getCode() !== self::UNDEFINED_TABLE) {
+            if (! in_array($exception->getCode(), self::PENDING, true)) {
                 throw $exception;
             }
         }

@@ -21,8 +21,11 @@ use Symfony\Component\Process\Exception\ProcessStartFailedException;
  *
  * The advisory databases are asked over the network each run. A check that cannot run or whose answer
  * cannot be read fails, and says why: a check that passes when it could not look would say nothing is
- * wrong when nobody knows. A machine with no `npm` (the server's container) says so and checks the
- * Composer packages alone; the developer's own machine and the browser stage have it.
+ * wrong when nobody knows. So does an advisory Composer set aside itself, by an `audit` block in a
+ * `composer.json`, and a package source it could not reach: the one place an advisory is accepted is
+ * {@see AcceptedAdvisories}, with its reason. On a machine with no `npm` (the server's container) the
+ * browser tests' packages are not checked, and the command says so and fails: it never says they are
+ * clean. The developer's own machine and the browser stage have it.
  */
 #[Signature('mh:lint:dependencies')]
 #[Description('Check the dependencies for known vulnerabilities')]
@@ -30,6 +33,12 @@ final class DependenciesCommand extends Command
 {
     /** The browser tests' packages, from the server's folder. */
     public const string BROWSER_TESTS = '../tests/e2e';
+
+    /** The parts of Composer's report that say something was not judged here, and what each means. */
+    private const array SET_ASIDE = [
+        'ignored-advisories' => 'advisories set aside by an audit block in composer.json',
+        'unreachable-repositories' => 'package sources it could not reach',
+    ];
 
     /** How long one audit may take, in seconds: each asks a database over the network. */
     private const int TIMEOUT_SECONDS = 180;
@@ -116,6 +125,11 @@ final class DependenciesCommand extends Command
         if (! is_array($report) || ! isset($report['advisories']) || ! is_array($report['advisories'])) {
             return 'composer audit gave no report (exit code '.($result->exitCode() ?? 'none').'): '.trim($result->errorOutput() ?: $result->output());
         }
+        foreach (self::SET_ASIDE as $part => $why) {
+            if (isset($report[$part]) && $report[$part] !== []) {
+                return "composer audit reports {$why} ({$part}: ".json_encode($report[$part], JSON_UNESCAPED_SLASHES).'). An advisory is accepted in AcceptedAdvisories alone, and a source that cannot be reached is not checked.';
+            }
+        }
         $found = [];
         foreach ($report['advisories'] as $package => $advisories) {
             foreach (is_array($advisories) ? $advisories : [] as $advisory) {
@@ -140,7 +154,7 @@ final class DependenciesCommand extends Command
      *
      * @param  Factory  $processes  Laravel's process runner.
      * @param  string  $folder  The folder of the `package-lock.json`.
-     * @return list<array{package: string, ids: list<string>, title: string, link: string}>|string The advisories, or why they could not be read.
+     * @return list<array{package: string, ids: list<string>, title: string, link: string}>|string The advisories, or why they could not be read: npm missing among the reasons.
      */
     private function npmAdvisories(Factory $processes, string $folder): array|string
     {
@@ -148,7 +162,7 @@ final class DependenciesCommand extends Command
         if (is_string($npm) || ! $npm->successful()) {
             $this->warn('The browser tests: npm is not on this machine, so their packages were not checked. Run mh lint where npm is.');
 
-            return [];
+            return 'npm is not on this machine.';
         }
         $result = $this->runAudit($processes, $folder, ['npm', 'audit', '--json', '--package-lock-only']);
         if (is_string($result)) {

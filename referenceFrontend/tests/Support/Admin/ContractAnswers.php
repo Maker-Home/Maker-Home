@@ -72,7 +72,7 @@ final class ContractAnswers
      */
     public static function organization(string $timeZone = 'UTC'): array
     {
-        return ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD'];
+        return ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null];
     }
 
     /**

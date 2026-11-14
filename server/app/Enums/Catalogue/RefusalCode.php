@@ -187,6 +187,9 @@ enum RefusalCode: string
     /** The person has no second factor set up, so there is nothing to reset (SEC-61). */
     case NoSecondFactor = 'noSecondFactor';
 
+    /** A membership's end moves earlier, never later: it ended already, or the day asked is after the end it has (MEM-11). */
+    case EndOnlyEarlier = 'endOnlyEarlier';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -229,7 +232,8 @@ enum RefusalCode: string
             self::OwnAddress,
             self::PauseNotAllowed,
             self::OwnRecord,
-            self::NotAssigned => RefusalKind::Rule,
+            self::NotAssigned,
+            self::EndOnlyEarlier => RefusalKind::Rule,
             self::IdempotencyKeyReused,
             self::IdempotencyKeyInFlight,
             self::LastSystemAdmin,

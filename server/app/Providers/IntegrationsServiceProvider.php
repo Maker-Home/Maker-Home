@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\Capabilities\Mailers;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\SettingsReader;
 use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
 use App\Jobs\Integrations\PurgeProviderFaults;
@@ -53,14 +54,16 @@ final class IntegrationsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(ProviderFolders::class, static fn (Application $app): ProviderFolders => new ProviderFolders(
-            $app->make(RuntimeEnvironment::class)->name === EnvironmentName::Local
-                ? [$app->basePath('providers'), $app->basePath(self::DEVELOPMENT_PROVIDERS)]
-                : [$app->basePath('providers')],
-            $app->make(LoggerInterface::class),
-        ));
+        $this->app->singleton(ProviderFolders::class, static function (Application $app): ProviderFolders {
+            $development = $app->make(RuntimeEnvironment::class)->name === EnvironmentName::Local ? [$app->basePath(self::DEVELOPMENT_PROVIDERS)] : [];
+
+            return new ProviderFolders([$app->basePath('providers'), ...$development], $app->make(LoggerInterface::class), $development);
+        });
         $this->app->singleton(ProviderRegistry::class);
-        $this->app->singleton(ProviderDependents::class);
+        $this->app->singleton(ProviderDependents::class, static fn (Application $app): ProviderDependents => new ProviderDependents(
+            static fn (): SettingsReader => $app->make(SettingsReader::class),
+            static fn (): ProviderRegistry => $app->make(ProviderRegistry::class),
+        ));
         $this->app->singleton(ProviderResumption::class);
         $this->app->singleton(Mailers::class, LaravelMailers::class);
         $this->app->singleton(IncomingWebhookAddresses::class, static fn (): IncomingWebhookAddresses => new IncomingWebhookAddresses((string) config('app.url')));

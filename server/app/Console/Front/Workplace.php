@@ -27,7 +27,10 @@ namespace App\Console\Front;
  * every `docker compose` the front runs names the shared file and the production file itself
  * ({@see PRODUCTION_COMPOSE_FILES}), so the development file, which Docker Compose would otherwise merge
  * by itself, never reaches production. There Composer is not in the services' image, so it runs in the
- * one-shot tool service mh-composer.
+ * one-shot tool service mh-composer. And there mh runs only as the account that owns the checkout, the
+ * service account every container runs as ({@see accountRefusal()}): a command handed to a container as
+ * root, or as nobody the front could name, would write files the services cannot read, the token
+ * signing pair among them.
  */
 final readonly class Workplace
 {
@@ -86,6 +89,29 @@ final readonly class Workplace
         }
 
         return [...$command, ...$words];
+    }
+
+    /**
+     * Why mh may not run here as the account running it: on a production host it runs only as the
+     * account that owns the checkout, and only when it can tell which account that is.
+     *
+     * @return ?string What to do instead; null when it may run, and always elsewhere.
+     */
+    public function accountRefusal(): ?string
+    {
+        if (! $this->productionHost) {
+            return null;
+        }
+        $owner = @fileowner($this->root);
+        $account = $this->host->userAndGroup();
+        if ($account === null || $owner === false) {
+            return 'on a production host mh runs only as the account that owns the checkout, and it cannot tell which account runs it here: PHP\'s posix extension is needed (production/README.md). Nothing was done.';
+        }
+        if ((int) explode(':', $account)[0] !== $owner) {
+            return 'on a production host mh runs only as the account that owns the checkout, and this is another one: open a shell as that account (sudo -iu makerhome, production/README.md) and run it there. Nothing was done.';
+        }
+
+        return null;
     }
 
     /**

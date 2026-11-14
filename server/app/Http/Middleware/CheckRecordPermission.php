@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\RateLimits\RefusedPermissions;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\RefusalResponse;
@@ -24,17 +25,21 @@ use Symfony\Component\HttpFoundation\Response;
  * not permitted, as the step for the operation refuses. Where the caller's roles would give it and their
  * powers are not live, the answer, for a list and for a record alike, is that the second factor is needed
  * (SEC-21). An operation on the caller's own records alone declares so
- * ({@see CheckPermission::ownRecords()}) and is not asked.
+ * ({@see CheckPermission::ownRecords()}) and is not asked. Each refusal is counted as a security event
+ * against the caller, as the step for the operation counts its own (SEC-28): a caller trying record after
+ * record that is not theirs is answered not found each time, and the count is what shows it.
  */
 final readonly class CheckRecordPermission
 {
     /**
      * @param  PermissionAnswer  $permissions  The permission function.
      * @param  OperationDeclarations  $operations  Reads the permission the operation declares.
+     * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private OperationDeclarations $operations,
+        private RefusedPermissions $refusals,
     ) {}
 
     /**
@@ -54,12 +59,16 @@ final readonly class CheckRecordPermission
             if ($records === [] && $declared->asksForEveryRecord()) {
                 $everyRecord = $this->permissions->holdsForEveryRecord($caller, $permission);
                 if ($everyRecord !== true) {
+                    $this->refusals->refusedPermission($caller->logName());
+
                     return new RefusalResponse($everyRecord);
                 }
             }
             foreach ($records as $record) {
                 $answer = $this->permissions->forRecord($caller, $permission, $record);
                 if ($answer !== true) {
+                    $this->refusals->refusedPermission($caller->logName());
+
                     return new RefusalResponse($answer);
                 }
             }

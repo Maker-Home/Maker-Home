@@ -47,21 +47,30 @@ final readonly class JobQueueItems
      * @param  SectionPager  $pager  Pages the two tables as one list.
      * @param  QueueFactory  $queues  Pushes a job back.
      * @param  FailedJobProviderInterface  $failed  Laravel's store of failed jobs.
+     * @param  int  $claimLastsSeconds  How long a worker's claim on a job lasts before the queue hands
+     *                                  the job to another: the queue's `retry_after`, in seconds.
      */
     public function __construct(
         private WorkingStore $store,
         private SectionPager $pager,
         private QueueFactory $queues,
         private FailedJobProviderInterface $failed,
+        private int $claimLastsSeconds,
     ) {}
 
     /**
-     * Since when the job that has waited longest has been due and taken by no worker (OPS-4): a job held
-     * back to be tried later is not due until its time. Null when none waits.
+     * Since when the job that has waited longest has been due on a queue no worker is taking (OPS-4): a
+     * job held back to be tried later is not due until its time, and a queue one of whose jobs a worker
+     * claimed within the time a claim lasts has a worker at it, which is behind and has not stopped. Null
+     * when no such job waits.
+     *
+     * @param  CarbonImmutable  $now  The time now.
      */
-    public function oldestWaitingSince(): ?CarbonImmutable
+    public function oldestUntakenSince(CarbonImmutable $now): ?CarbonImmutable
     {
-        $since = $this->store->table(WorkingTable::Jobs)->whereNull('reserved_at')->min('available_at');
+        $worked = $this->store->table(WorkingTable::Jobs)->whereNotNull('reserved_at')
+            ->where('reserved_at', '>', $now->getTimestamp() - $this->claimLastsSeconds)->distinct()->pluck('queue')->all();
+        $since = $this->store->table(WorkingTable::Jobs)->whereNull('reserved_at')->whereNotIn('queue', $worked)->min('available_at');
 
         return $since === null ? null : CarbonImmutable::createFromTimestampUTC((int) $since);
     }

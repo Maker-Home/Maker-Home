@@ -27,8 +27,9 @@ use App\Enums\Notifications\Timing;
  * later than what caused it, the check that its reason still holds (NTF-4); whether it is a link a
  * person asked for on the sign-in pages, which goes to an address on the do-not-send list as well
  * (MSG-6, R79); for a notification to a role, the names of the starting roles it tells, as a queue
- * names its roles (NTF-5); and the facts of its hook it is sent for, where it is not sent for every
- * hook of its name.
+ * names its roles (NTF-5), and the id of its hook that names the record it is about, which it names so
+ * that two such notices are two messages and say which record each is about; and the facts of its hook it
+ * is sent for, where it is not sent for every hook of its name.
  *
  * An email's wording has a subject that is not blank and a chat's has none, and no subject names a
  * secret parameter, since a subject is shown in places a body is not ({@see subjectProblem()}).
@@ -61,6 +62,8 @@ final readonly class NotificationEntry
      * @param  bool  $askedFor  Whether it is a link a person asked for on the sign-in pages (R79).
      * @param  array<string, string|int|bool>  $onlyWhen  The facts its hook must carry for it to be sent;
      *                                                    empty for every hook of its name.
+     * @param  ?string  $namesRecord  For a notification to a role, the name of its hook's id of the record it
+     *                                is about, which fills the parameter `record`; null for none.
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
      *                                   channel, wording for another channel, naming a parameter it has
@@ -85,6 +88,7 @@ final readonly class NotificationEntry
         public array $typedParameters = [],
         public bool $askedFor = false,
         public array $onlyWhen = [],
+        public ?string $namesRecord = null,
     ) {
         if (preg_match(self::KEY_PATTERN, $key) !== 1 || strlen($key) > self::KEY_MAX_LENGTH) {
             throw new \InvalidArgumentException("The notification key {$key} is not of the catalogue's shape.");

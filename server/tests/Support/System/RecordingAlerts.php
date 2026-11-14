@@ -18,6 +18,9 @@ final class RecordingAlerts implements Alerts
     /** @var list<array{text: string, idempotencyKey: string}> The alerts posted, in order. */
     public array $posted = [];
 
+    /** @var list<string> The idempotency key of every post tried, refused or not, in order. */
+    public array $tried = [];
+
     /** Whether the next posts are refused. */
     public bool $refusing = false;
 
@@ -34,6 +37,7 @@ final class RecordingAlerts implements Alerts
     public function post(string $text, string $idempotencyKey): true|Refusal
     {
         $this->faultLog?->error('A fault while posting');
+        $this->tried[] = $idempotencyKey;
         if ($this->refusing) {
             return new Refusal(RefusalCode::Unavailable, 'Not now.', 'The fake was told to refuse.');
         }

@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Console\Commands\Scheduling\RunScheduledJobCommand;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
 use App\Contracts\System\Alerts;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Notifications\Channel;
 use App\Http\Controllers\System\SecurityContactFile;
 use App\Http\Controllers\System\SpecificationPage;
 use App\Http\Middleware\IdentifyCaller;
@@ -16,10 +18,13 @@ use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Jobs\System\PurgeLogEntries;
 use App\Services\Audit\WorkingStore;
+use App\Services\Integrations\ProviderDependents;
+use App\Services\Notifications\MessageTransports;
 use App\Services\Queues\Facts\SystemFaults;
 use App\Services\System\ChannelAlerts;
 use App\Services\System\StoredLog;
 use App\Support\Api\CursorPager;
+use App\Support\Integrations\InstalledProvider;
 use App\Support\PublicIdGenerator;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
@@ -31,13 +36,17 @@ use App\Support\System\AttachStoredLog;
 use App\Support\System\NamedConnectionResolver;
 use App\Support\System\StoredLogHandler;
 use App\Support\System\SystemSettings;
+use Illuminate\Cache\DatabaseStore;
+use Illuminate\Cache\Repository;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Cache\Repository as Cache;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Console\Input\ArgvInput;
 
 /**
  * The system part (docs/design.md OPS-4, OPS-9, API-9, LOG-4, LOG-6, SEC-31): what the organization
@@ -47,16 +56,35 @@ use Psr\Log\LoggerInterface;
  * The stored log is one more destination of the configured log channel, added as a tap on it, so the
  * channel and where it writes stay as the environment says (LOG-7). It writes on a connection of its
  * own, a copy of the default one's configuration, so its lines are kept whether or not the request's
- * transaction commits. The alert is another tap (LOG-5), added only in a web process and in the worker
- * and the scheduler, and never in a test run: it posts each error to the place the settings name.
+ * transaction commits. The alert is another tap (LOG-5), added only in a web process and in the worker,
+ * the scheduler and the process that runs a scheduled row, and never in a test run ({@see alerted()}): it
+ * posts each error to the place the settings name. The transport alerts go by is checked against the
+ * installed transports when it is set, and cannot be switched off while the setting names it.
  */
 final class SystemServiceProvider extends ServiceProvider
 {
     /** Where the specification's page is served. */
     public const string SPECIFICATION_PAGE = '/specification';
 
-    /** The artisan commands whose process carries the alert: the worker and the scheduler. */
-    public const array ALERTED_COMMANDS = ['queue:work', 'schedule:work', 'schedule:run'];
+    /**
+     * The artisan commands whose process carries the alert: the worker, the scheduler, and the process
+     * of its own that runs a scheduled row or a migration's deferred steps.
+     *
+     * @var list<string>
+     */
+    public const array ALERTED_COMMANDS = ['queue:work', 'schedule:work', 'schedule:run', RunScheduledJobCommand::NAME];
+
+    /**
+     * Whether a process carries the alert: a web process and an unattended command do, a person's command
+     * and a test run never.
+     *
+     * @param  bool  $testRun  Whether this is a test run.
+     * @param  ?string  $command  The artisan command the process runs; null for a web process.
+     */
+    public static function alerted(bool $testRun, ?string $command): bool
+    {
+        return ! $testRun && ($command === null || in_array($command, self::ALERTED_COMMANDS, true));
+    }
 
     /**
      * Add the stored log's connection, its tap and the alert's on the configured channel, and bind the
@@ -70,15 +98,24 @@ final class SystemServiceProvider extends ServiceProvider
         $channel = config('logging.default');
         if (is_string($channel)) {
             $taps = config("logging.channels.{$channel}.tap");
-            $alerted = ! $this->app->runningUnitTests() && (! $this->app->runningInConsole() || $this->app->runningConsoleCommand(self::ALERTED_COMMANDS));
+            $alerted = self::alerted($this->app->runningUnitTests(), $this->app->runningInConsole() ? (string) new ArgvInput()->getFirstArgument() : null);
             config(["logging.channels.{$channel}.tap" => [...(is_array($taps) ? $taps : []), AttachStoredLog::class, ...($alerted ? [AttachAlert::class] : [])]]);
         }
         $this->app->singleton(Alerts::class, ChannelAlerts::class);
+        $cachePrefix = config('cache.prefix');
+        $cachePrefix = is_string($cachePrefix) ? $cachePrefix : '';
         $this->app->singleton(AlertHandler::class, static fn (Application $app): AlertHandler => new AlertHandler(
             static fn (): SettingsReader => $app->make(SettingsReader::class),
             static fn (): Alerts => $app->make(Alerts::class),
+            // On the database store the guard is written on the stored log's own connection, outside the
+            // request's transaction, so a transaction that failed or rolls back neither stops nor undoes it.
+            static fn (): Cache => config('cache.default') === 'database'
+                ? new Repository(new DatabaseStore($app->make(ConnectionResolverInterface::class)->connection(StoredLog::CONNECTION), 'cache', $cachePrefix))
+                : $app->make(Cache::class),
             $app->make(ClockInterface::class),
             static fn (): LoggerInterface => $app->make(LoggerInterface::class),
+            $app->environment('production'),
+            $app->basePath(),
         ));
 
         $this->app->singleton(StoredLog::class, static fn (Application $app): StoredLog => new StoredLog(
@@ -108,8 +145,13 @@ final class SystemServiceProvider extends ServiceProvider
         }
         $checks = $this->app->make(SettingChecks::class);
         foreach (SystemSettings::checks() as $name => $check) {
-            $checks->add($name, $check);
+            $checks->add($name, $name === SystemSettings::ALERT_TRANSPORT
+                ? fn (string|int|bool|array $value): ?string => $check($value) ?? (is_string($value) ? $this->app->make(MessageTransports::class)->settingProblem($value, Channel::ChatChannel) : null)
+                : $check);
         }
+        // The transport alerts are posted at still serves them while the setting names it (INT-15).
+        $this->app->make(ProviderDependents::class)->add(fn (InstalledProvider $provider): ?string => $this->app->make(SettingsReader::class)->text(SystemSettings::ALERT_TRANSPORT) === $provider->id->value
+            ? 'Alerts are posted at it; change the setting '.SystemSettings::ALERT_TRANSPORT.' first.' : null);
 
         // Outside the api group, so each is given the steps a public operation has before its work: who
         // calls, from where (a blocked address is refused), and the public reading rate limit.

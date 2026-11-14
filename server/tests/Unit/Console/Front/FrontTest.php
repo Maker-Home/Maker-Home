@@ -139,6 +139,25 @@ final class FrontTest extends TestCase
         $this->assertSame('mh config', $prompter->asked()[0]['label']);
     }
 
+    public function test_on_a_production_host_as_another_account_than_the_checkouts_owner_nothing_runs(): void
+    {
+        $checkout = sys_get_temp_dir();
+        $workplace = new Workplace(new FixedHostFacts([], '0:0'), $this->processes, $checkout, true);
+        $front = new Front(
+            new CommandCatalogue($workplace),
+            $workplace,
+            new Menu(new ScriptedPrompter([])),
+            new UpdateCommand($workplace, $this->processes, $this->terminal->terminal, new MockClock('2030-06-01 12:00:00', 'UTC')),
+            new TestCommand($workplace, new FixedHostFacts, $this->terminal->terminal, null),
+            new FixedHostFacts,
+            $this->terminal->terminal,
+        );
+
+        $this->assertSame(1, $front->run(['db', 'status']));
+        $this->assertSame([], $this->processes->commandLines());
+        $this->assertStringContainsString('only as the account that owns the checkout', $this->terminal->errors());
+    }
+
     /**
      * Line up a host with the driver, artisan's sample listing, and a terminal in memory.
      */

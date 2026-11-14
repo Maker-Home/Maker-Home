@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Providers;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeProviderSettingsRequest;
 use App\ApiClient\Provider;
+use App\ApiClient\ProviderSettingType;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
@@ -22,9 +23,10 @@ use Illuminate\Http\Response;
  *
  * Only what the person changed is sent. A secret is sent only where something was typed into it, and is
  * never kept as old input or drawn back into the page; an ordinary setting is sent where it differs from
- * what is set, in the type of the value set (a whole number, a number, yes or no) and as text where
- * nothing is set yet, and emptied it is sent as null. The API takes only the keys the manifest declares
- * and says what is wrong with any other.
+ * what is set, in the type the API says the setting has (a whole number, a number, yes or no), whether a
+ * value is set yet or not, and emptied it is sent as null. What does not read as that type is sent as
+ * typed, and the API says what is wrong with it in its own words, as it does for any key the manifest
+ * does not declare.
  */
 final readonly class ChangeProviderSettings
 {
@@ -73,7 +75,7 @@ final readonly class ChangeProviderSettings
     }
 
     /**
-     * The settings to send: each one the person changed, in the type of the value set.
+     * The settings to send: each one the person changed, in the setting's type.
      *
      * @param  Provider  $provider  The provider as it stands.
      * @param  array<string, string>  $typed  What was typed, by key.
@@ -97,7 +99,7 @@ final readonly class ChangeProviderSettings
             if ($text === self::shown($setting->value)) {
                 continue;
             }
-            $changes[$setting->key] = self::typedLike($setting->value, $text);
+            $changes[$setting->key] = self::typedAs($setting->type, $text);
         }
 
         return $changes;
@@ -119,22 +121,23 @@ final readonly class ChangeProviderSettings
     }
 
     /**
-     * What was typed, in the type of the value set: text where it does not read as that type, which the
-     * API then refuses in its own words; null for an emptied field.
+     * What was typed, in the setting's type: text where it does not read as that type, which the API
+     * then refuses in its own words; null for an emptied field.
      *
-     * @param  string|int|float|bool|null  $current  The value set.
+     * @param  ProviderSettingType|string  $type  The setting's type, as the API gives it; a type this
+     *                                            client does not know is sent as text.
      * @param  string  $text  What was typed.
      */
-    private static function typedLike(string|int|float|bool|null $current, string $text): string|int|float|bool|null
+    private static function typedAs(ProviderSettingType|string $type, string $text): string|int|float|bool|null
     {
         if ($text === '') {
             return null;
         }
 
         return match (true) {
-            is_bool($current) && in_array($text, ['0', '1'], true) => $text === '1',
-            is_int($current) && preg_match('/^-?\d+$/', $text) === 1 => (int) $text,
-            is_float($current) && is_numeric($text) => (float) $text,
+            $type === ProviderSettingType::Boolean && in_array($text, ['0', '1'], true) => $text === '1',
+            $type === ProviderSettingType::Integer && preg_match('/^-?\d+$/', $text) === 1 => (int) $text,
+            $type === ProviderSettingType::Number && is_numeric($text) => (float) $text,
             default => $text,
         };
     }

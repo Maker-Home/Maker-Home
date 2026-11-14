@@ -40,9 +40,11 @@ final readonly class EndMembership
      * @param  EndMembershipRequest  $request  The reason and the new last day.
      * @param  MembershipRecord  $membershipId  The membership the path named.
      * @return Membership|Refusal A refusal with code `malformed` naming `endsOn` for a day before
-     *                            yesterday or after the end it has, `notAssigned` for a membership no
-     *                            admin assigned, or `inChargeElsewhere` while the import source is in
-     *                            charge of it.
+     *                            yesterday, `endOnlyEarlier` for a day after the end it has or for one
+     *                            that has ended already, `notAssigned` for a membership no admin
+     *                            assigned, or `inChargeElsewhere` while the import source is in charge
+     *                            of it. An end at once sent again once it has come is answered with the
+     *                            membership as it stands.
      *
      * @throws \LogicException When the caller names no person on file, which a call for a person only
      *                         that passed the fresh proof never does.

@@ -26,6 +26,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\Audit\RecordGone;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\MembershipFilter;
 use App\Support\Memberships\MembershipView;
@@ -175,15 +176,21 @@ final readonly class MembershipService implements Memberships
     {
         $today = $this->days->today();
         $yesterday = MembershipFacts::addDays($today, -1);
+        $asked = $endsOn;
         $endsOn ??= $yesterday;
         if ($endsOn < $yesterday) {
             return StandardRefusals::malformed(['endsOn' => 'A membership is ended from yesterday on: its last day is yesterday or later.']);
         }
 
-        return $this->database->transaction(function () use ($membership, $endsOn, $reason, $by, $today): Membership|Refusal {
-            $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
-            $holder = Person::query()->whereKey($stored->person_id)->firstOrFail();
+        return $this->database->transaction(function () use ($membership, $asked, $endsOn, $reason, $by, $today): Membership|Refusal {
+            // The people first, then the membership, the order a merge takes them in.
+            $holderId = Membership::query()->whereKey($membership->id)->value('person_id');
+            $holder = Person::query()->whereKey($holderId)->firstOrFail();
             $this->people->hold($holder, $by);
+            $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
+            if ($stored->person_id !== $holder->id) {
+                throw new RecordGone('The membership was moved to another person while it was being ended.');
+            }
             $refusal = $this->guard($stored, $this->writerOf(MembershipWriter::Assignment));
             if ($refusal !== null) {
                 return $refusal;
@@ -191,12 +198,17 @@ final readonly class MembershipService implements Memberships
             if ($stored->assignment_kind === null) {
                 return new Refusal(RefusalCode::NotAssigned, 'Only a membership an admin assigned is ended here.', 'endMembership ends a membership assignMembership made (MEM-11); a paid one is canceled (MEM-9).');
             }
-            if ($stored->ends_on !== null && $endsOn > $stored->ends_on) {
-                $ended = $stored->ends_on < $today;
+            $ended = $stored->ends_on !== null && $stored->ends_on < $today;
+            if ($ended && $asked === null) {
+                // An end at once sent again once it has come: the membership as it stands, unchanged.
+                $membership->setRawAttributes($stored->getAttributes(), true);
 
-                return StandardRefusals::malformed(['endsOn' => $ended
-                    ? 'This membership ended already, its last day '.$stored->ends_on.'.'
-                    : 'An end moves earlier, never later: this membership\'s last day is '.$stored->ends_on.'.']);
+                return $stored;
+            }
+            if ($stored->ends_on !== null && $endsOn > $stored->ends_on) {
+                return $ended
+                    ? new Refusal(RefusalCode::EndOnlyEarlier, 'This membership ended already, its last day '.$stored->ends_on.'.', 'An end moves earlier, never later (MEM-11), and this membership has ended.')
+                    : new Refusal(RefusalCode::EndOnlyEarlier, 'An end moves earlier, never later: this membership\'s last day is '.$stored->ends_on.'.', 'The day asked is after the end the membership has (MEM-11).');
             }
             $stored->ends_on = $endsOn;
             $stored->end_reason = $reason;
@@ -568,15 +580,16 @@ final readonly class MembershipService implements Memberships
 
     /**
      * Every membership with the two days a list can be ordered by, derived from its spans: the last day
-     * paid for, each span read by its latest correction, and the first day, each the last day of all
-     * where it has none or no end.
+     * paid for, each span read by its latest correction and none past the membership's end, and the
+     * first day, each the last day of all where it has none or no end, as {@see MembershipFacts} reads
+     * them.
      *
      * @return Builder<Membership>
      */
     private function ordered(): Builder
     {
         return Membership::query()->select('memberships.*')
-            ->selectRaw('coalesce((select case when bool_or('.self::SPAN_END.' is null) then null else max('.self::SPAN_END.') end from membership_periods spans where spans.membership_id = memberships.id), ?::date) as paid_through_order', [self::LAST_DAY])
+            ->selectRaw('coalesce(case when exists (select 1 from membership_periods spans where spans.membership_id = memberships.id) then least((select case when bool_or('.self::SPAN_END.' is null) then null else max('.self::SPAN_END.') end from membership_periods spans where spans.membership_id = memberships.id), memberships.ends_on) end, ?::date) as paid_through_order', [self::LAST_DAY])
             ->selectRaw('coalesce((select min(spans.starts_on) from membership_periods spans where spans.membership_id = memberships.id), ?::date) as started_on_order', [self::LAST_DAY]);
     }
 

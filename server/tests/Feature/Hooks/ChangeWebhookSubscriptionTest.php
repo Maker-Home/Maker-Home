@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Hooks;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Hooks\WebhookSignature;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FakeOutboundHttp;
 
 /**
@@ -109,7 +112,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
             $row->caused_by_person,
         ], DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)
             ->whereIn('ids->webhookSubscriptionId', [$plain, $carrying])->orderBy('id')->get()->all());
-        $facts = static fn (bool $added, bool $carries, bool $toNewAddress): array => ['added' => $added, 'carriesPersonalData' => $carries, 'personalDataToNewAddress' => $toNewAddress];
+        $facts = static fn (bool $added, bool $carries, bool $toNewAddress): array => ['added' => $added, 'removed' => false, 'carriesPersonalData' => $carries, 'personalDataToNewAddress' => $toNewAddress];
         $this->assertSame([
             [$plain, $facts(true, false, false), [], $adminId->value],
             [$carrying, $facts(true, true, true), [], $adminId->value],
@@ -118,6 +121,30 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
             [$carrying, $facts(false, true, false), ['hooks'], $adminId->value],
             [$carrying, $facts(false, true, true), ['address'], $adminId->value],
         ], $announced, 'A change that changes nothing is not announced, and only personal data sent where it did not go before is marked.');
+    }
+
+    public function test_a_change_works_out_what_changed_from_the_row_as_it_stands_under_its_lock(): void
+    {
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        $this->permissions->hold($adminId, Permission::ReportsPersonalDataExport);
+        [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
+        $subscriptions = $this->app->make(WebhookSubscriptions::class);
+        $readBefore = $subscriptions->find($id);
+        $this->assertNotNull($readBefore);
+        // Another request marks it as carrying personal data after this one read it.
+        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['carriesPersonalData' => true], $as)->assertStatus(200);
+
+        $address = $this->otherListener;
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static function () use ($subscriptions, $readBefore, $address): bool {
+            DB::transaction(static fn (): mixed => $subscriptions->change($readBefore, $address, null, null));
+
+            return true;
+        });
+
+        $last = DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)->where('ids->webhookSubscriptionId', $id)->orderByDesc('id')->first();
+        $this->assertNotNull($last);
+        $this->assertTrue(json_decode((string) $last->facts, true)['personalDataToNewAddress'], 'The board is told of the new address personal data now goes to.');
+        $this->assertSame(['address'], json_decode((string) $last->changed_fields, true));
     }
 
     public function test_a_subscription_the_caller_does_not_reach_is_not_found(): void

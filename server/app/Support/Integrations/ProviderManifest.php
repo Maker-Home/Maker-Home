@@ -25,7 +25,8 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "leastAuthority": "A key that can only send.",
  *       "services": ["Psr\\Clock\\ClockInterface"],
  *       "webhook": {"contractVersion": "1", "headers": ["x-event-kind"]},
- *       "listensTo": []
+ *       "listensTo": [],
+ *       "local": false
  *     }
  *
  * `webhook` is null or left out for a provider that receives no calls, and its `headers` name the headers
@@ -33,7 +34,9 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * those of its capability and, for one that receives calls, those of the webhook receiver. `services`
  * names each core service the provider's classes take besides their context (SEC-25, INT-6): the
  * registry compares it with what their constructors ask for and with the services a provider may take
- * at all. Reading refuses a manifest whose fields are missing or of the wrong kind, whose name is not its
+ * at all. `local`, false when it is left out, says the provider reaches nothing beyond this machine
+ * whatever library it uses, so it may run on a developer's machine (OPS-6); review checks the claim, and
+ * the registry still holds one that names a way out. Reading refuses a manifest whose fields are missing or of the wrong kind, whose name is not its
  * folder's, whose capability, ability, setting type or hook is not one there is, or whose settings repeat
  * a key; one with a secret setting that states no least authority (INT-6); one that keeps a header that
  * carries a credential; and one that listens to hooks, since nothing yet hands a hook to a provider.
@@ -59,6 +62,7 @@ final readonly class ProviderManifest
      * @param  list<HookName>  $listensTo  The hooks it listens to.
      * @param  list<string>  $services  The core services its classes take besides their context, by class or interface name.
      * @param  list<string>  $webhookHeaders  The headers of a call it needs after the door, by lower-case name.
+     * @param  bool  $local  Whether it declares that it reaches nothing beyond this machine.
      */
     public function __construct(
         public string $name,
@@ -73,6 +77,7 @@ final readonly class ProviderManifest
         public array $listensTo,
         public array $services = [],
         public array $webhookHeaders = [],
+        public bool $local = false,
     ) {}
 
     /**
@@ -116,6 +121,10 @@ final readonly class ProviderManifest
                 throw new ManifestRefused("The manifest of {$folder} takes a secret, {$setting->key}, and does not state the least authority its key needs.");
             }
         }
+        $local = $data['local'] ?? false;
+        if (! is_bool($local)) {
+            throw new ManifestRefused("The manifest of {$folder} says whether it is local as something other than true or false.");
+        }
         $listensTo = self::hooks($data['listensTo'] ?? [], $folder);
         if ($listensTo !== []) {
             throw new ManifestRefused("The manifest of {$folder} listens to hooks, and nothing yet hands a hook to a provider.");
@@ -134,6 +143,7 @@ final readonly class ProviderManifest
             $listensTo,
             self::names($data['services'] ?? [], $folder, 'services'),
             $webhook === null ? [] : self::headers($webhook['headers'] ?? [], $folder),
+            $local,
         );
     }
 

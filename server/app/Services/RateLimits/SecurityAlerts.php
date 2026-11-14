@@ -11,69 +11,63 @@ use App\Enums\RateLimits\SecurityEventKind;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
 use App\Support\RateLimits\RateLimitSettings;
-use App\Support\Secrets\KeyPurpose;
-use App\Support\Secrets\Keyring;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The items of the security events queue (docs/design.md SEC-28, QUE-2, QUE-4): each count of the
- * security events that reached the number its kind's setting gives, in one window, last counted within
- * the hours another setting gives. A count has no fact that changes afterwards, so it leaves by age, as a
- * logged error leaves the system faults queue; a person's step (blocking the address, revoking the key)
- * is theirs, and the queue does none. The queue can post each new item to an admin channel, so a
- * security event reaches a person at once without a watch of its own.
+ * The items of the security events queue (docs/design.md SEC-28, QUE-2, QUE-4): the counts of the security
+ * events that reached the number its kind's setting gives, in one window, last counted within the hours
+ * another setting gives. A count has no fact that changes afterwards, so it leaves by age, as a logged
+ * error leaves the system faults queue; a person's step (blocking the address, revoking the key) is
+ * theirs, and the queue does none. The queue can post each new item to an admin channel, so a security
+ * event reaches a person at once without a watch of its own: a post goes for each item and each moment it
+ * holds since.
  *
- * A key calling from an address it has not called from before is one item about that key, the record a
- * person opens to revoke it, whatever the number of new addresses, since the first. Every other count is
- * an item of its own, about no person, whose id is made from its row key under a key of this part's own:
- * the same count always has the same id, and nobody can work a row key out of it.
+ * A key calling from an address it has not called from before, or far above its own recent days, is one
+ * item about that key, the record a person opens to revoke it, held since the newest such count: so each
+ * new address is a new moment, posted again and ending a take of the item, however many came before it.
+ * Every other count is folded with the others of its kind, class and subject into one item, about no
+ * person, so one source that stays over a limit for window after window is one item and one post. The
+ * item is named by the random id stored with the row of the fold's first count: nobody can work a subject
+ * or a row key out of it, and it does not change when the master key is replaced, so a take or a note
+ * stays with its item (SEC-64). It is held since the first of its counts after a quiet spell as long as
+ * the hours the queue keeps them; the counts are read back over twice those hours, the start of that
+ * reach moving in steps of the hours, so one source that never stops is posted again once in each such
+ * step, as an item named by the first count still read, and not once a window.
  */
 final readonly class SecurityAlerts implements QueueReader
 {
-    /** The derived key that makes an id for a count. */
-    public const string ID_PURPOSE_NAME = 'securityEventIds';
-
     /**
      * @param  SecurityEvents  $events  The counts.
      * @param  SettingsReader  $settings  Each kind's number, and how long an item stays.
-     * @param  Keyring  $keyring  The key an id of a count is made under.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private SecurityEvents $events,
         private SettingsReader $settings,
-        private Keyring $keyring,
         private ClockInterface $clock,
     ) {}
 
     /**
-     * Every count in the queue now.
+     * Every item in the queue now.
      *
      * @return list<QueueFact>
      */
     #[\Override]
     public function items(): array
     {
-        $least = [];
-        foreach (SecurityEventKind::cases() as $kind) {
-            $least[$kind->value] = max(1, $this->settings->integer(RateLimitSettings::alertAt($kind)));
-        }
-        $since = CarbonImmutable::instance($this->clock->now())->utc()->subHours(max(1, $this->settings->integer(RateLimitSettings::SECURITY_ALERT_HOURS)));
+        [$keys, $folds, $kept] = $this->read();
         $items = [];
-        $keys = [];
-        foreach ($this->events->pastCounts($least, $since) as $row) {
-            $first = CarbonImmutable::parse((string) $row->first_at)->toDateTimeImmutable();
-            $keyId = $row->kind === SecurityEventKind::KeyNewAddress->value ? PublicId::fromText(explode(' ', (string) $row->subject)[0]) : null;
-            if ($keyId instanceof PublicId) {
-                $keys[$keyId->value] ??= new QueueFact(QueueRecordKind::IntegrationKey, $keyId, null, $first);
-
-                continue;
+        foreach ($keys as [$keyId, $since]) {
+            $items[] = new QueueFact(QueueRecordKind::IntegrationKey, $keyId, null, $since->toDateTimeImmutable());
+        }
+        foreach ($folds as $held) {
+            if ($held['last']->getTimestamp() > $kept) {
+                $items[] = new QueueFact(QueueRecordKind::SecurityEvent, $held['id'], null, $held['since']->toDateTimeImmutable());
             }
-            $items[] = new QueueFact(QueueRecordKind::SecurityEvent, $this->countId((int) $row->id), null, $first);
         }
 
-        return [...array_values($keys), ...$items];
+        return $items;
     }
 
     /**
@@ -86,11 +80,11 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
-     * The item about one key or one count, while it is in the queue. A count's id is made under a key and
-     * cannot be read back to its row, so the counts in the queue are read and the one named is kept; they
-     * are only those past their number within the hours the queue keeps them.
+     * The item about one key or one fold of counts, while it is in the queue: the items are read and the
+     * one named is kept; they are only the counts past their number within twice the hours the queue keeps
+     * them.
      *
-     * @param  PublicId  $recordId  The key's id, or the count's id as an item gives it.
+     * @param  PublicId  $recordId  The key's id, or the fold's id as an item gives it.
      */
     #[\Override]
     public function find(PublicId $recordId): ?QueueFact
@@ -105,14 +99,84 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
-     * The id of a count as an item gives it.
+     * The id the counts of one kind, class and subject are folded under now: the stored id of the first
+     * count of the fold that is read back, whether or not the fold is still in the queue.
      *
-     * @param  int  $rowKey  The count's row key.
+     * @param  SecurityEventKind  $kind  The kind.
+     * @param  ?string  $rateLimitClass  The limit's class, for a limit.
+     * @param  ?string  $countedBy  What the limit counts, for a limit.
+     * @param  string  $subject  What the counts are against.
+     * @return ?PublicId Null when no count of them past its number is read back.
      */
-    public function countId(int $rowKey): PublicId
+    public function itemId(SecurityEventKind $kind, ?string $rateLimitClass, ?string $countedBy, string $subject): ?PublicId
     {
-        $key = $this->keyring->derivedKey(new KeyPurpose(self::ID_PURPOSE_NAME, 1));
+        return $this->read()[1][self::fold($kind->value, $rateLimitClass, $countedBy, $subject)]['id'] ?? null;
+    }
 
-        return PublicId::fromBits(substr(hash_hmac('sha256', 'securityEvent:'.$rowKey, $key, true), 0, 16));
+    /**
+     * The counts read back, as the keys' items and the folds, with the earliest moment a fold's last count
+     * may be to stay in the queue.
+     *
+     * @return array{0: array<string, array{0: PublicId, 1: CarbonImmutable}>, 1: array<string, array{id: PublicId, since: CarbonImmutable, last: CarbonImmutable}>, 2: int}
+     */
+    private function read(): array
+    {
+        $least = [];
+        foreach (SecurityEventKind::cases() as $kind) {
+            $least[$kind->value] = max(1, $this->settings->integer(RateLimitSettings::alertAt($kind)));
+        }
+        $hours = max(1, $this->settings->integer(RateLimitSettings::SECURITY_ALERT_HOURS));
+        $now = CarbonImmutable::instance($this->clock->now())->utc();
+        $kept = $now->subHours($hours)->getTimestamp();
+        $span = $hours * 3600;
+        $reach = CarbonImmutable::createFromTimestampUTC(intdiv($now->getTimestamp(), $span) * $span - $span);
+        $keys = [];
+        $folds = [];
+        foreach ($this->events->pastCounts($least, $reach) as $row) {
+            $first = CarbonImmutable::parse((string) $row->first_at)->utc();
+            $last = CarbonImmutable::parse((string) $row->last_at)->utc();
+            $keyId = in_array($row->kind, [SecurityEventKind::KeyNewAddress->value, SecurityEventKind::KeyUnusualVolume->value], true)
+                ? PublicId::fromText(explode(' ', (string) $row->subject)[0]) : null;
+            if ($keyId instanceof PublicId) {
+                if ($last->getTimestamp() > $kept && (! isset($keys[$keyId->value]) || $first->greaterThan($keys[$keyId->value][1]))) {
+                    $keys[$keyId->value] = [$keyId, $first];
+                }
+
+                continue;
+            }
+            $countId = PublicId::fromText((string) $row->public_id);
+            if (! $countId instanceof PublicId) {
+                continue;
+            }
+            $fold = self::fold(
+                (string) $row->kind,
+                is_string($row->rate_limit_class) ? $row->rate_limit_class : null,
+                is_string($row->counted_by) ? $row->counted_by : null,
+                (string) $row->subject,
+            );
+            $held = $folds[$fold] ?? null;
+            $restarts = $held === null || $first->getTimestamp() - $held['last']->getTimestamp() > $span;
+            $folds[$fold] = [
+                'id' => $restarts ? $countId : $held['id'],
+                'since' => $restarts ? $first : $held['since'],
+                'last' => $held === null || $last->greaterThan($held['last']) ? $last : $held['last'],
+            ];
+        }
+
+        return [$keys, $folds, $kept];
+    }
+
+    /**
+     * The key a fold is held under while the counts are read: the kind, class, what is counted and the
+     * subject, one a line. It never leaves this class.
+     *
+     * @param  string  $kind  The kind's value.
+     * @param  ?string  $rateLimitClass  The limit's class, for a limit.
+     * @param  ?string  $countedBy  What the limit counts, for a limit.
+     * @param  string  $subject  What the counts are against.
+     */
+    private static function fold(string $kind, ?string $rateLimitClass, ?string $countedBy, string $subject): string
+    {
+        return implode("\n", [$kind, $rateLimitClass ?? '', $countedBy ?? '', $subject]);
     }
 }

@@ -46,7 +46,8 @@ use Psr\Clock\ClockInterface;
  * with `runInProgress` when it cannot have it or while another run of that source waits or runs, and
  * the database holds the same rule by a partial unique index. A run is worked by whoever holds its
  * source's run lock. A run left running, or left waiting past its own time limit, while nobody holds
- * that lock, is marked failed when the next start finds it so, and never worked again. A run that is
+ * that lock, is marked failed when the next start, or the question whether the source is still at work,
+ * finds it so, and never worked again. A run that is
  * started is either pushed to the job queue in the transaction that writes it, waiting, or written as
  * running for a starter that holds the run lock and works it at once, so no run is ever left waiting
  * with nothing to work it.
@@ -158,12 +159,15 @@ final readonly class ImportRuns
 
     /**
      * Whether a run of a source is waiting or running: while one is, the source is still at work and is
-     * not switched off (INT-15).
+     * not switched off (INT-15). A run nobody works is failed first ({@see failStale()}), so only one a
+     * worker holds, or one still waiting within its time limit, keeps the source at work.
      *
      * @param  int  $providerId  The source's row key.
      */
     public function underWay(int $providerId): bool
     {
+        $this->failStale($providerId);
+
         return $this->rows()->where('provider_id', $providerId)->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->exists();
     }
 

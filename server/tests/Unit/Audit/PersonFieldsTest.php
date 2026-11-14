@@ -19,10 +19,72 @@ use Tests\TestCase;
 /**
  * Which kept-apart values in the trail are a person's fields (docs/design.md AUD-7, AUD-9, SEC-10): each
  * is declared on its model beside its audit class, names the answer fields its visibility class is read
- * from, and every model that declares any is registered, so none is left shown to nobody by mistake.
+ * from, and every model that declares any is registered; a sensitive column of a record that refers to
+ * a person is declared or named here as read by nobody, so none is left shown to nobody by mistake.
  */
 final class PersonFieldsTest extends TestCase
 {
+    /** The sensitive columns of records that refer to a person and that no answer carries, which nobody reads in the trail, each with why. */
+    private const array READ_BY_NOBODY = [
+        'App\Models\Notifications\Message' => ['parameters' => 'the values a notification was filled with, which no answer gives'],
+        'App\Models\People\SignInAddressChange' => ['previous_address' => 'the sign-in part\'s record of a change, whose addresses the contact point\'s own history carries', 'address' => 'as the previous address'],
+        'App\Models\People\SignInAddressCheck' => ['new_address' => 'an address a volunteer checked against an ID before it was given, kept as the check\'s evidence'],
+        'App\Models\SignInPages\SignInLink' => ['new_address' => 'the address a link was sent to confirm, which the contact point carries once confirmed'],
+        'App\Models\Queues\QueueItemNote' => ['text' => 'a note by the person who wrote it, about a queue item, not a field of a person'],
+        'App\Models\Memberships\MembershipPause' => ['reason' => 'why an admin paused a membership, which no answer gives'],
+    ];
+
+    public function test_every_sensitive_column_of_a_record_that_refers_to_a_person_is_declared_or_named_as_read_by_nobody(): void
+    {
+        $findings = [];
+        foreach (AuditedModelCensus::applicationModels() as $model) {
+            $refersToPerson = false;
+            foreach ($model::auditReferences() as $reference) {
+                $refersToPerson = $refersToPerson || $reference->record === Person::class;
+            }
+            if (! $refersToPerson && $model !== Person::class) {
+                continue;
+            }
+            $declared = $model::auditPersonFields()->fields ?? [];
+            foreach ($model::auditClasses() as $column => $class) {
+                if ($class === AuditClass::Sensitive && ! isset($declared[$column]) && ! isset(self::READ_BY_NOBODY[$model][$column])) {
+                    $findings[] = "{$model}: {$column}";
+                }
+            }
+        }
+
+        $this->assertSame([], $findings, 'A sensitive column of a person\'s record is read in the trail by whoever may see it, so it is declared in auditPersonFields(), or named in READ_BY_NOBODY with why.');
+    }
+
+    public function test_a_contact_point_is_read_under_the_sign_in_class_only_where_it_was_the_sign_in_address(): void
+    {
+        $point = $this->app->make(PersonFieldRecords::class)->forKind('contactPoint');
+        $this->assertNotNull($point);
+
+        $this->assertSame([VisibilityClass::Profile], $point->classesOf('value', ['forSignIn' => false]));
+        $this->assertSame([VisibilityClass::Profile], $point->classesOf('value'));
+        $this->assertSame([VisibilityClass::Profile, VisibilityClass::SignIn], $point->classesOf('value', ['forSignIn' => true]));
+        $this->assertSame(['forSignIn'], $point->stateFields());
+    }
+
+    public function test_the_sensitive_fields_of_memberships_messages_and_chat_accounts_are_their_persons(): void
+    {
+        $records = $this->app->make(PersonFieldRecords::class);
+        $membership = $records->forKind('membership');
+        $message = $records->forKind('message');
+        $account = $records->forKind('chatAccount');
+        $this->assertNotNull($membership);
+        $this->assertNotNull($message);
+        $this->assertNotNull($account);
+
+        $this->assertSame([VisibilityClass::Account, VisibilityClass::Admin], $membership->classesOf('assignmentReason'));
+        $this->assertSame([VisibilityClass::Account, VisibilityClass::Admin], $membership->classesOf('endReason'));
+        $this->assertSame('personId', $membership->personField());
+        $this->assertSame([VisibilityClass::Messages, VisibilityClass::Profile], $message->classesOf('address'));
+        $this->assertSame([], $message->classesOf('parameters'));
+        $this->assertSame([VisibilityClass::Profile], $account->classesOf('account'));
+    }
+
     public function test_every_declared_person_field_is_a_sensitive_column_whose_class_the_answer_declares_and_its_person_a_reference(): void
     {
         $findings = [];
@@ -77,7 +139,7 @@ final class PersonFieldsTest extends TestCase
         $this->assertSame([VisibilityClass::Profile], $person->classesOf('emergencyContactPhone'));
         $this->assertSame([], $person->classesOf('mergedIntoPersonId'));
         $this->assertNull($person->personField());
-        $this->assertSame([VisibilityClass::Profile, VisibilityClass::SignIn], $point->classesOf('value'));
+        $this->assertSame([VisibilityClass::Profile, VisibilityClass::SignIn], $point->classesOf('value', ['forSignIn' => true]));
         $this->assertSame('personId', $point->personField());
     }
 

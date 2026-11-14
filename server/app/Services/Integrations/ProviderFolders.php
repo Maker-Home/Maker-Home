@@ -49,8 +49,9 @@ final class ProviderFolders
     ];
 
     /**
-     * The services through which a provider reaches an outside system: the only ways out it may be given,
-     * so a provider whose manifest names none of them reaches nothing beyond this machine.
+     * The services through which a provider reaches an outside system among those it may be given. A
+     * provider whose manifest names none of them may still reach out another way (a library that opens
+     * its own connection), so naming none proves nothing: {@see runsOnDevelopment()} asks more.
      */
     public const array OUTSIDE_SERVICES = [
         OutboundHttp::class,
@@ -66,10 +67,12 @@ final class ProviderFolders
      *                               developer's machine the development providers' folder after it, and
      *                               in a test the test's own.
      * @param  LoggerInterface  $log  The log.
+     * @param  list<string>  $developmentRoots  Those of the roots that hold the development providers.
      */
     public function __construct(
         private readonly array $roots,
         private readonly LoggerInterface $log,
+        private readonly array $developmentRoots = [],
     ) {}
 
     /**
@@ -97,7 +100,7 @@ final class ProviderFolders
 
                     continue;
                 }
-                $byName[$folder] = new FoundProvider($manifest, self::unfit($manifest), hash('sha256', $text));
+                $byName[$folder] = new FoundProvider($manifest, self::unfit($manifest), hash('sha256', $text), in_array($root, $this->developmentRoots, true));
             }
         }
         ksort($byName, SORT_STRING);
@@ -115,14 +118,25 @@ final class ProviderFolders
     }
 
     /**
-     * Whether a provider reaches an outside system: its manifest names a service of
-     * {@see OUTSIDE_SERVICES}.
+     * Whether a provider's manifest names a way out: a service of {@see OUTSIDE_SERVICES}.
      *
      * @param  ProviderManifest  $manifest  Its manifest.
      */
     public static function reachesOutside(ProviderManifest $manifest): bool
     {
         return array_intersect($manifest->services, self::OUTSIDE_SERVICES) !== [];
+    }
+
+    /**
+     * Whether a provider may run on a developer's machine (OPS-6, INT-5): it is one of the development
+     * providers, or its manifest declares it local and names no way out. Any other may reach an outside
+     * system by a way its manifest does not name, such as a library of its own, so it is held there.
+     *
+     * @param  FoundProvider  $found  The provider's folder as read.
+     */
+    public static function runsOnDevelopment(FoundProvider $found): bool
+    {
+        return $found->development || ($found->manifest->local && ! self::reachesOutside($found->manifest));
     }
 
     /**

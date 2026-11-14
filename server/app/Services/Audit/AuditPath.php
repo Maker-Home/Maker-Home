@@ -6,6 +6,7 @@ namespace App\Services\Audit;
 
 use App\Contracts\ActorContext;
 use App\Contracts\AuditedRecord;
+use App\Contracts\NamedLock;
 use App\Enums\AuditAction;
 use App\Enums\AuditClass;
 use App\Enums\AuditEntryKind;
@@ -56,16 +57,34 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class AuditPath
 {
+    /** How long a removal of kept-apart values waits for one being encrypted again, in seconds. */
+    public const int KEPT_APART_LOCK_WAIT_SECONDS = 30;
+
     /**
      * @param  ActorContext  $actors  Who is acting.
      * @param  ClockInterface  $clock  When.
      * @param  ConnectionResolverInterface  $connections  The database, for removing kept-apart values.
+     * @param  NamedLock  $locks  The lock on one record's kept-apart values, which their removal and their encryption again both take.
      */
     public function __construct(
         private ActorContext $actors,
         private ClockInterface $clock,
         private ConnectionResolverInterface $connections,
+        private NamedLock $locks,
     ) {}
+
+    /**
+     * The name of the lock on one record's kept-apart values (AUD-8, SEC-64): their removal takes it
+     * before it reads them, and so does each encryption again of one of them, which takes the value's row
+     * out and puts it back. So a removal never runs between the two and misses the value put back.
+     *
+     * @param  string  $recordKind  The kind of record.
+     * @param  string  $recordPublicId  The record's public id.
+     */
+    public static function keptApartValuesLock(string $recordKind, string $recordPublicId): string
+    {
+        return 'audit.keptApartValues.'.$recordKind.'.'.$recordPublicId;
+    }
 
     /**
      * Run one save or delete of a record model and hold its entry.
@@ -263,13 +282,16 @@ final readonly class AuditPath
     /**
      * Remove the values kept apart from every entry of one record (AUD-8, SEC-5). The entries stay and
      * their chain is unbroken, since no kept-apart value is in a fingerprint. The removal is itself an
-     * entry on the record, naming the fields, and is written at commit like any other.
+     * entry on the record, naming the fields, and is written at commit like any other. It takes the lock
+     * on the record's kept-apart values first ({@see keptApartValuesLock()}), so a value being encrypted
+     * again is removed as it is put back, never skipped.
      *
      * @param  string  $recordKind  The kind of record.
      * @param  string  $recordPublicId  The record's public id.
      * @return int How many kept-apart values were removed; none, and no entry, when it had none.
      *
      * @throws AuditPathViolation Outside a transaction or with nobody acting.
+     * @throws \RuntimeException When the lock is not taken in the time a removal waits for it.
      */
     public function removeSensitiveValues(string $recordKind, string $recordPublicId): int
     {
@@ -278,6 +300,9 @@ final readonly class AuditPath
             throw new AuditPathViolation('The audit trail is kept only on the guarded connection.');
         }
         $actor = $this->requireContext($connection);
+        if (! $this->locks->takeForTransaction(self::keptApartValuesLock($recordKind, $recordPublicId), self::KEPT_APART_LOCK_WAIT_SECONDS, $connection)) {
+            throw new \RuntimeException('The kept-apart values of the record are being encrypted again for longer than a removal waits. Nothing was removed; try again.');
+        }
 
         $recordTable = $connection->table(WriteGuard::AUDIT_ENTRIES)
             ->where('record_kind', $recordKind)->where('record_public_id', $recordPublicId)

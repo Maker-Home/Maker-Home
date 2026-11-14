@@ -165,20 +165,24 @@ final readonly class MembershipFacts
     }
 
     /**
-     * The last day paid for, across every span; null while none is recorded, and null for a membership
-     * without charge with a span that has no end.
+     * The last day paid for, across every span, and never past the day it ends where one is set (MEM-11):
+     * a membership ended early is paid for no longer. Null while no span is recorded, and null for a
+     * membership without charge with a span that has no end and no end of its own.
      */
     public function paidThrough(): ?string
     {
+        if ($this->spans === []) {
+            return null;
+        }
         $last = null;
         foreach ($this->spans as $span) {
             if ($span->paidThrough === null) {
-                return null;
+                return $this->endsOn;
             }
             $last = $last === null ? $span->paidThrough : max($last, $span->paidThrough);
         }
 
-        return $last;
+        return $this->endsOn === null ? $last : min($last, $this->endsOn);
     }
 
     /**

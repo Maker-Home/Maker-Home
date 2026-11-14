@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\Suspensions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Memberships\AssignmentKind;
+use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
+use App\Support\Refusal;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -137,6 +142,20 @@ final class PlanOperationsTest extends MembershipsTestCase
         $this->assertSame(4, $this->stored(Plan::class)->whereKey($plan->id)->firstOrFail()->people_covered);
 
         $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['peopleCovered' => 3], $as)->assertStatus(200)->assertJsonPath('peopleCovered', 3);
+    }
+
+    public function test_a_family_membership_that_has_ended_holds_its_plan_to_no_size_while_its_holder_is_suspended(): void
+    {
+        [$admin] = $this->signedIn();
+        ['payer' => $payer] = $this->people->household();
+        $plan = $this->fixture->plan(4);
+        $assigned = $this->app->make(Memberships::class)->assign($payer, $plan, AssignmentKind::Sponsored, 'Sponsored.', null, $admin);
+        $this->assertInstanceOf(Membership::class, $assigned);
+        $this->assertInstanceOf(Membership::class, DB::transaction(fn (): mixed => $this->app->make(Memberships::class)->end($assigned, null, 'Ended.', $admin)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', $admin));
+        [, $as] = $this->signedIn([Permission::MoneyPlanManage]);
+
+        $this->callOperation('PATCH', '/api/v1/plans/'.$plan->public_id, ['peopleCovered' => 2], $as)->assertStatus(200)->assertJsonPath('peopleCovered', 2);
     }
 
     public function test_a_change_that_sends_nothing_or_half_a_price_or_an_unknown_field_is_refused_and_an_unknown_plan_is_not_found(): void

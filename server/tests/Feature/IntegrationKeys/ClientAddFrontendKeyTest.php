@@ -20,8 +20,9 @@ use Tests\Support\FixedOperatorFacts;
  * from the server also makes the frontend's integration key, so a real install can make its first call.
  * The key holds the one permission a frontend's key holds, is made for the system admin named, is
  * printed once beside the client's id and secret, and is written on the audit path as the command line's
- * for that person; the frontend then states a caller's address with it. Without the option only the
- * client is made.
+ * for that person; the frontend then states a caller's address with it. The client is registered with
+ * the frontend's fresh proof's return address beside its sign-in's. Without the option only the client
+ * is made, with only the addresses given.
  */
 final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
 {
@@ -56,6 +57,21 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $signedIn = $this->callers->admin($admin);
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: [...$signedIn['headers'], ...$this->withKey($text), 'MH-Caller-Address' => '198.51.100.31'])->assertStatus(200);
         $this->assertSame($key->public_id, $this->app->make(Context::class)->get(LogContextKey::VouchingIntegrationKeyId->value));
+    }
+
+    public function test_a_frontend_is_registered_with_its_fresh_proofs_return_address_beside_its_sign_ins(): void
+    {
+        $admin = $this->app->make(PersonFixture::class)->withSignIn();
+        $this->app->make(SystemAdmins::class)->make($admin);
+        $host = 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org';
+
+        [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => [$host.'/signIn/return'], '--frontend-key' => true]);
+        [$plainExit, $plainOutput] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Client '.$this->ids->next()->value, '--return-address' => [$host.'/back']]);
+
+        $this->assertSame([0, 0], [$exit, $plainExit], $output.$plainOutput);
+        $registered = static fn (string $id): mixed => json_decode((string) DB::table('oauth_clients')->where('public_id', $id)->value('redirect_uris'), true);
+        $this->assertSame([$host.'/signIn/return', $host.'/freshProof/return'], $registered($this->printed('Client id', $output)));
+        $this->assertSame([$host.'/back'], $registered($this->printed('Client id', $plainOutput)), 'A client that is not a frontend gets what it was given.');
     }
 
     public function test_without_the_option_no_key_is_made(): void

@@ -131,7 +131,7 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function organizationIn(string $timeZone = 'America/New_York'): void
     {
-        $this->answer('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD']);
+        $this->answer('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null]);
     }
 
     /**

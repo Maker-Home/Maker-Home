@@ -14,6 +14,7 @@ use App\Services\SignIn\ClientService;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\SignIn\FrontendReturnAddresses;
 use App\Support\SignIn\RegisteredClientSecret;
 use App\Support\SignIn\ReturnAddress;
 use Illuminate\Console\Attributes\Description;
@@ -39,7 +40,10 @@ use Illuminate\Database\ConnectionInterface;
  * made for the same person, who must also hold that permission and the one to make keys, and is named as
  * the client is. Its text is printed once beside the client's id and secret. The client and the key are
  * made in one transaction, so neither is left without the other, and each is written on the audit path
- * as the command line's, for that person (OPS-31). Without the option nothing but the client is made.
+ * as the command line's, for that person (OPS-31). The client is a frontend then, so beside each return
+ * address given it is registered with the address its fresh proof comes back to on the same host
+ * ({@see FrontendReturnAddresses}), as the sample data's frontend is, since a fresh proof is refused for
+ * an address the client did not register. Without the option nothing but the client is made.
  *
  *     mh client add --for=<person id> --name="Members' app" --return-address=https://app.example.org/signedIn
  *     mh client add --for=<person id>        Asks for the name and the return addresses
@@ -49,7 +53,7 @@ use Illuminate\Database\ConnectionInterface;
     {--name= : The client\'s name, as people will see it}
     {--return-address=* : An exact address it may send people back to; give it once for each}
     {--for= : The id of the system admin the client is registered for}
-    {--frontend-key : Also make the frontend\'s integration key for this client and print it once (awaiting the project lead\'s confirmation)}')]
+    {--frontend-key : Also make the frontend\'s integration key for this client and print it once, and register its fresh proof\'s return address beside each one given (awaiting the project lead\'s confirmation)}')]
 #[Description('Register a client and print its id and its secret once, and with --frontend-key the frontend\'s key as well')]
 final class AddCommand extends Command
 {
@@ -102,6 +106,12 @@ final class AddCommand extends Command
             $refused = strlen($address) > self::RETURN_ADDRESS_MAX ? 'A return address is at most '.self::RETURN_ADDRESS_MAX.' characters.' : ReturnAddress::refusal($address);
             if ($refused !== null) {
                 return $this->refuse("{$address}: {$refused}");
+            }
+        }
+        if ($withKey) {
+            $addresses = FrontendReturnAddresses::withFreshProofs($addresses);
+            if (count($addresses) > self::RETURN_ADDRESSES_MAX) {
+                return $this->refuse('A client has 1 to '.self::RETURN_ADDRESSES_MAX.' return addresses, its fresh proofs\' among them: give fewer --return-address.');
             }
         }
 

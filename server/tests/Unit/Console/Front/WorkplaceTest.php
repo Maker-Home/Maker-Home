@@ -133,4 +133,16 @@ final class WorkplaceTest extends TestCase
         $this->assertSame('/checkout', $processes->runs()[0]['workingDirectory']);
         $this->assertSame('/checkout/server', $processes->runs()[1]['workingDirectory']);
     }
+
+    public function test_on_a_production_host_mh_runs_only_as_the_account_that_owns_the_checkout(): void
+    {
+        $checkout = sys_get_temp_dir();
+        $owner = (int) fileowner($checkout);
+        $processes = new RecordingProcessRunner;
+
+        $this->assertNull((new Workplace(new FixedHostFacts([], $owner.':'.$owner), $processes, $checkout, true))->accountRefusal());
+        $this->assertStringContainsString('sudo -iu makerhome', (string) (new Workplace(new FixedHostFacts([], ($owner + 1).':0'), $processes, $checkout, true))->accountRefusal());
+        $this->assertStringContainsString('posix extension', (string) (new Workplace(new FixedHostFacts([], null), $processes, $checkout, true))->accountRefusal());
+        $this->assertNull((new Workplace(new FixedHostFacts([], null), $processes, $checkout))->accountRefusal(), 'A developer\'s machine asks nothing.');
+    }
 }

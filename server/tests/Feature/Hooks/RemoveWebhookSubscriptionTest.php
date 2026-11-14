@@ -12,8 +12,8 @@ use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The operation removeWebhookSubscription (docs/design.md INT-8): a subscription ends now, audited, and
- * nothing more is delivered to its address.
+ * The operation removeWebhookSubscription (docs/design.md INT-8): a subscription ends now, audited and
+ * announced, and nothing more is delivered to its address.
  */
 final class RemoveWebhookSubscriptionTest extends HooksTestCase
 {
@@ -28,6 +28,9 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertNotNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('removed_at'));
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_kind', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
+        $removal = DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)->where('ids->webhookSubscriptionId', $id)->orderByDesc('id')->first();
+        $this->assertNotNull($removal);
+        $this->assertSame(['added' => false, 'removed' => true, 'carriesPersonalData' => false, 'personalDataToNewAddress' => false], json_decode((string) $removal->facts, true), 'The removal is announced.');
         $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(404);
         $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
         $this->workAll();

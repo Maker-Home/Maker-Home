@@ -26,7 +26,9 @@ use Psr\Log\LoggerInterface;
  *
  * Each change is announced as `provider.changed` in the same transaction (SEC-59, D127, NTF-5): the
  * provider's id, its capability and state now, whether this change made its record (it was installed),
- * and whether a secret setting, its keys at the outside system, was given, changed or taken away. The
+ * and whether a secret setting, its keys at the outside system, was given, changed or taken away. A
+ * save or a state that writes nothing, compared by what the writers wrote, is announced only where it
+ * made the record. The
  * board's notice reads that last fact. The hook names the fields that changed (`settings`, `state`), never
  * a value: a setting's value can be a secret, and the hook goes to outside subscribers too.
  */
@@ -89,13 +91,15 @@ final readonly class ProviderAdministration
         if ($record instanceof Refusal) {
             return $record;
         }
-        $this->settings->change($record, $provider->manifest, $values);
+        $written = $this->settings->change($record, $provider->manifest, $values);
         $keysChanged = false;
-        foreach (array_keys($values) as $key) {
+        foreach ($written as $key) {
             $keysChanged = $keysChanged || $provider->manifest->setting($key)?->secret === true;
         }
-        $this->announce($record, $provider, ['settings'], $keysChanged);
-        $this->log->info('Provider settings changed', ['provider' => $provider->name(), 'keys' => array_keys($values)]);
+        if ($written !== [] || $record->wasRecentlyCreated) {
+            $this->announce($record, $provider, $written === [] ? [] : ['settings'], $keysChanged);
+            $this->log->info('Provider settings changed', ['provider' => $provider->name(), 'keys' => $written]);
+        }
 
         return $provider->withRecord($record->state, $record->id);
     }
@@ -128,9 +132,10 @@ final readonly class ProviderAdministration
         if ($record instanceof Refusal) {
             return $record;
         }
-        $this->records->changeState($record, $state, $provider);
-        $this->announce($record, $provider, ['state'], false);
-        $this->log->info('Provider state changed', ['provider' => $provider->name(), 'state' => $state->value, 'version' => $provider->manifest->version]);
+        if ($this->records->changeState($record, $state, $provider) || $record->wasRecentlyCreated) {
+            $this->announce($record, $provider, ['state'], false);
+            $this->log->info('Provider state changed', ['provider' => $provider->name(), 'state' => $state->value, 'version' => $provider->manifest->version]);
+        }
         $changed = $provider->withRecord($record->state, $record->id, $state->isHanded());
         if ($state->isHanded()) {
             $this->resumption->resume($changed);

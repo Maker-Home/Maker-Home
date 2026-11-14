@@ -24,8 +24,17 @@
 #   any other committed file (OPS-26, SEC-4).
 # - The database publishes no port; its superuser is postgres, with its password from the host, and the
 #   server connects as an account of its own that is not a superuser.
-# - The web server publishes HTTPS only, with the real host names and certificates from the host, and the
-#   tunnel's connector starts with everything else.
+# - The web server publishes HTTPS only, with the real host names and certificates from the host. The
+#   tunnel's connector stays under its profile, so no later up -d starts it again once it is stopped to
+#   take the system off the internet: it is started by name, once the server believes the front's header
+#   (production/README.md, step 10), and stopped by name.
+# - Two networks in place of one: the frontend, the internet-facing app, shares one with the web server
+#   alone, and the web server, the server's four services, the database and the Composer tool share the
+#   other. So the frontend reaches the API as http://mh-web, as any client does, and never PHP-FPM's
+#   port of the server, which answers anyone who can reach it with the master key behind it, nor the
+#   database.
+# - The Composer tool is given no environment block: it installs with Composer's scripts off and runs
+#   the one script that matters by name, so no package's code runs beside a secret.
 # - Every service logs to the host's journal.
 # - A different project name, so a command typed without these files (which would merge the development
 #   file) reaches none of production's containers or volumes.
@@ -61,6 +70,9 @@ services:
     # certificate is read after docker compose exec mh-web nginx -s reload.
     mh-web:
         env_file: /etc/makerhome/web.env
+        networks:
+            - frontend
+            - server
         environment:
             # Only the host's own variables are filled into the site file, never nginx's $-variables.
             NGINX_ENVSUBST_FILTER: "^MH_"
@@ -81,6 +93,8 @@ services:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php-fpm"]
         env_file: /etc/makerhome/server.env
+        networks:
+            - server
         working_dir: /srv/makerhome
         volumes:
             - .:/srv/makerhome:ro
@@ -96,6 +110,8 @@ services:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php-fpm"]
         env_file: /etc/makerhome/frontend.env
+        networks:
+            - frontend
         working_dir: /srv/makerhome/referenceFrontend
         volumes:
             - ./referenceFrontend:/srv/makerhome/referenceFrontend:ro
@@ -110,6 +126,8 @@ services:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/srv/makerhome/server/artisan", "schedule:work"]
         env_file: /etc/makerhome/server.env
+        networks:
+            - server
         working_dir: /srv/makerhome
         volumes:
             - .:/srv/makerhome:ro
@@ -126,6 +144,8 @@ services:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3"]
         env_file: /etc/makerhome/server.env
+        networks:
+            - server
         working_dir: /srv/makerhome
         volumes:
             - .:/srv/makerhome:ro
@@ -140,6 +160,8 @@ services:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/srv/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=256", "--sleep=3", "--queue=webhookDeliveries"]
         env_file: /etc/makerhome/server.env
+        networks:
+            - server
         working_dir: /srv/makerhome
         volumes:
             - .:/srv/makerhome:ro
@@ -153,23 +175,29 @@ services:
     # installs the disk probe (mh db disk-probe).
     mh-db:
         env_file: /etc/makerhome/database.env
+        networks:
+            - server
         environment:
             POSTGRES_USER: postgres
             POSTGRES_DB: postgres
         logging: *journal
 
-    # The tunnel's connector, started with everything else here; its credential is TUNNEL_TOKEN in
-    # tunnel.env.
+    # The tunnel's connector, under its profile as in development, so nothing but a command that names it
+    # starts it: docker compose ... --profile tunnel up -d mh-tunnel. Stopping it (docker compose ... stop
+    # mh-tunnel) takes the system off the internet, and it stays off through every later up -d, an update
+    # and going back included. Its credential is TUNNEL_TOKEN in tunnel.env.
     mh-tunnel:
-        profiles: !reset []
         environment: !reset {}
         env_file: /etc/makerhome/tunnel.env
         logging: *journal
 
     # Composer, for mh update and the install only, never left running: docker compose ... run --rm
-    # mh-composer composer install --no-dev ... It writes both vendor/ folders as the checkout's owner,
-    # with the server's environment, since Composer's scripts boot artisan; its Laravel storage is a
-    # folder of the container's own, thrown away when it ends.
+    # mh-composer composer install --no-dev --no-scripts ... It writes both vendor/ folders as the
+    # checkout's owner, with the network open and no environment block: Composer's scripts, which would
+    # boot artisan, are off, and the one the server needs, the trim of Amazon's kit (pre-autoload-dump),
+    # is run by name afterwards (composer run-script pre-autoload-dump). Each running app then finds its
+    # packages itself (artisan package:discover). Its Laravel storage is a folder of the container's own,
+    # thrown away when it ends.
     mh-composer:
         profiles: ["tools"]
         build:
@@ -179,19 +207,21 @@ services:
         image: makerhome/php:composer
         pull_policy: build
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        env_file: /etc/makerhome/server.env
         environment:
             LARAVEL_STORAGE_PATH: /tmp/makerhome/storage
-            APP_SERVICES_CACHE: /tmp/makerhome/storage/bootstrapCache/services.php
-            APP_PACKAGES_CACHE: /tmp/makerhome/storage/bootstrapCache/packages.php
-            APP_CONFIG_CACHE: /tmp/makerhome/storage/bootstrapCache/config.php
-            APP_ROUTES_CACHE: /tmp/makerhome/storage/bootstrapCache/routes.php
-            APP_EVENTS_CACHE: /tmp/makerhome/storage/bootstrapCache/events.php
             COMPOSER_HOME: /tmp/composer
+        networks:
+            - server
         working_dir: /srv/makerhome
         volumes:
             - .:/srv/makerhome
         logging: *journal
+
+networks:
+    # The frontend and the web server, and nothing else.
+    frontend:
+    # The web server, the server's four services, the database and the Composer tool.
+    server:
 
 volumes:
     # The one storage volume of the server's four services.

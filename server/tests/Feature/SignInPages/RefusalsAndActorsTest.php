@@ -13,7 +13,8 @@ use Tests\Support\MemoryLogger;
 
 /**
  * Who the trail and the watch see on the sign-in pages (docs/design.md AUD-1, AUD-3, SEC-28): a wrong
- * password is logged as a warning and counted as a security event against the caller's address, with
+ * password is logged as a warning and counted as a security event against the caller's address and the
+ * fingerprint of the address it was typed for, with
  * the same work for an address on file and one that is not, and never with the address or the password;
  * and what a signed-in person does on their own pages is theirs in the trail, naming the session it
  * was done in, with the password they typed recorded as a proof of its own.
@@ -45,6 +46,21 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
 
         $this->signInWithPassword($known);
         $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count'), 'A right password is not counted.');
+    }
+
+    public function test_wrong_passwords_for_one_address_from_two_sources_are_counted_against_its_fingerprint_and_not_the_address(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $known = $this->addressOf($person);
+        $fingerprint = hash('sha256', mb_strtolower($known));
+
+        $this->signInWithPassword($known, 'not the password at all');
+        $this->browserAddress = '2001:db8:21:'.bin2hex(random_bytes(2)).'::8';
+        $this->signInWithPassword($known, 'not the password either');
+
+        $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPasswordForAddress->value)->where('subject', $fingerprint)->sum('count'), 'Two sources guessing at one account are one count.');
+        $this->assertSame(0, DB::table('security_events')->where('subject', $known)->count(), 'The address itself is never a subject.');
     }
 
     public function test_a_change_on_the_security_page_is_the_signed_in_persons_naming_their_session(): void

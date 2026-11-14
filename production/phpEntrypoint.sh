@@ -11,6 +11,11 @@
 # server/ or referenceFrontend/ mounted under /srv/makerhome. setpriv is util-linux's, in the base image.
 # Trips a newcomer: a checkout owned by root is refused, since everything would then run as root. PHP-FPM
 # started as an ordinary account says once that it ignores its pool's user setting; that is expected.
+# The container's standard output and error are pipes Docker made as root, and PHP-FPM writes its own log
+# by opening /proc/self/fd/2 again (the image's error_log), which the pipe's owner alone may do: so the
+# two streams are given to the account before root is dropped, as the official images' entrypoints do,
+# and the service's log still reaches the container's log, the host's journal. Where a stream is not one
+# that can change hands, nothing opens it again by name, so a refusal there is said and let pass.
 # Development: dev/phpEntrypoint.sh, which opens the storage folder to every account instead.
 set -euo pipefail
 
@@ -36,5 +41,7 @@ for folder in app/private framework/cache/data framework/sessions framework/view
 done
 chown -R "$owner" "$storage"
 chmod 0700 "$storage"
+
+chown --dereference "$owner" "/proc/$$/fd/1" "/proc/$$/fd/2" || true
 
 exec setpriv --reuid="${owner%%:*}" --regid="${owner##*:}" --clear-groups env HOME=/tmp "$@"

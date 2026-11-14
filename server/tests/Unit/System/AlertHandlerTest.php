@@ -7,6 +7,8 @@ namespace Tests\Unit\System;
 use App\Enums\LogContextKey;
 use App\Support\System\AlertHandler;
 use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\Repository as Cache;
 use Monolog\Level;
 use Monolog\Logger;
 use Monolog\LogRecord;
@@ -18,9 +20,11 @@ use Tests\TestCase;
 
 /**
  * The alert as a destination (docs/design.md LOG-5): an error is posted with the organization's name, its
- * message and its request, and nothing of its context; a line below error is not; one message is posted
- * once a quarter of an hour; nothing is posted while no place is set; a refusal pauses it for a minute,
- * said once on the configured destination; a line logged while it posts is never posted.
+ * message and its request, and nothing of its context; an exception by its class and where it was thrown,
+ * never its message; a line below error is not; one fault is posted once a window by every handler
+ * together, the window a setting; no more than a cap a minute; nothing is posted while no place is set,
+ * which production says at error; a refusal pauses every handler for a minute, said once at error; a line
+ * logged while it posts is never posted.
  */
 final class AlertHandlerTest extends TestCase
 {
@@ -40,7 +44,9 @@ final class AlertHandlerTest extends TestCase
             SystemSettings::ORGANIZATION_NAME => 'Sample Organization',
             SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsLw2RxK7nVb5McJp',
             SystemSettings::ALERT_PLACE => 'placeholderAlerts',
+            SystemSettings::ALERT_REPEAT_SECONDS => SystemSettings::DEFAULT_ALERT_REPEAT_SECONDS,
         ]);
+        $this->app->make(Cache::class)->clear();
     }
 
     public function test_an_error_is_posted_with_its_message_and_request_and_nothing_of_its_context(): void
@@ -58,18 +64,76 @@ final class AlertHandlerTest extends TestCase
         $this->assertStringNotContainsString('secretPersonId', $text);
     }
 
-    public function test_one_message_is_posted_once_a_quarter_of_an_hour(): void
+    public function test_one_fault_is_posted_once_a_window_by_every_handler_together(): void
+    {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200));
+
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        $this->handler()->handle($this->record(Level::Critical, 'The same fault'));
+        $this->handler()->handle($this->record(Level::Error, 'Another fault'));
+        $this->travel(SystemSettings::DEFAULT_ALERT_REPEAT_SECONDS - 60)->seconds();
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        $this->travel(61)->seconds();
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+
+        $this->assertCount(3, $this->alerts->posted, 'A fresh handler, as each request and each tick has, posts a fault of the window once.');
+        $this->assertStringContainsString('The same fault', $this->alerts->posted[2]['text']);
+        $this->assertNotSame($this->alerts->posted[0]['idempotencyKey'], $this->alerts->posted[2]['idempotencyKey']);
+    }
+
+    public function test_the_window_is_the_setting(): void
+    {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200));
+        $this->settings->set(SystemSettings::ALERT_REPEAT_SECONDS, 120);
+
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        $this->travel(119)->seconds();
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        $this->travel(2)->seconds();
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+
+        $this->assertCount(2, $this->alerts->posted);
+    }
+
+    public function test_a_retry_of_one_fault_in_its_window_carries_the_same_idempotency_key(): void
+    {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200));
+        $this->alerts->refusing = true;
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+        $this->alerts->refusing = false;
+        $this->travel(AlertHandler::PAUSE_SECONDS + 1)->seconds();
+
+        $this->handler()->handle($this->record(Level::Error, 'The same fault'));
+
+        $this->assertCount(1, $this->alerts->posted, 'A fault whose post was refused is posted after the pause.');
+        $this->assertSame($this->alerts->tried[0], $this->alerts->posted[0]['idempotencyKey']);
+    }
+
+    public function test_no_more_than_the_cap_is_posted_a_minute(): void
+    {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200));
+
+        for ($fault = 0; $fault < AlertHandler::MOST_A_MINUTE + 5; $fault++) {
+            $this->handler()->handle($this->record(Level::Error, 'Fault number '.$fault));
+        }
+        $this->travel(60)->seconds();
+        $this->handler()->handle($this->record(Level::Error, 'Fault number '.(AlertHandler::MOST_A_MINUTE + 1)));
+
+        $this->assertCount(AlertHandler::MOST_A_MINUTE + 1, $this->alerts->posted, 'A fault left out by the cap is posted in a later minute.');
+    }
+
+    public function test_an_exception_is_posted_by_its_class_and_where_it_was_thrown_and_never_its_message(): void
     {
         $handler = $this->handler();
+        $thrown = new \RuntimeException('Could not parse sample.person@example.org');
 
-        $handler->handle($this->record(Level::Error, 'The same fault'));
-        $handler->handle($this->record(Level::Critical, 'The same fault'));
-        $handler->handle($this->record(Level::Error, 'Another fault'));
-        $this->travel(AlertHandler::REPEAT_SECONDS + 1)->seconds();
-        $handler->handle($this->record(Level::Error, 'The same fault'));
+        $handler->handle($this->record(Level::Error, 'Could not parse sample.person@example.org', ['exception' => $thrown]));
+        $handler->handle($this->record(Level::Error, 'Could not parse another.person@example.org', ['exception' => $thrown]));
 
-        $this->assertSame(3, count($this->alerts->posted));
-        $this->assertNotSame($this->alerts->posted[0]['idempotencyKey'], $this->alerts->posted[2]['idempotencyKey']);
+        $this->assertCount(1, $this->alerts->posted, 'The same exception at the same place is one fault, whatever value it failed on.');
+        $text = $this->alerts->posted[0]['text'];
+        $this->assertStringContainsString('RuntimeException thrown at tests/Unit/System/AlertHandlerTest.php:'.$thrown->getLine(), $text);
+        $this->assertStringNotContainsString('example.org', $text);
     }
 
     public function test_nothing_is_posted_or_said_while_no_place_is_set(): void
@@ -83,20 +147,33 @@ final class AlertHandlerTest extends TestCase
         $this->assertSame([], $this->logger->entries());
     }
 
-    public function test_a_refusal_pauses_it_for_a_minute_and_says_so_once(): void
+    public function test_production_says_once_a_window_at_error_that_no_place_is_set(): void
+    {
+        $this->settings->set(SystemSettings::ALERT_PLACE, '');
+
+        $this->handler(production: true)->handle($this->record(Level::Error, 'First'));
+        $this->handler(production: true)->handle($this->record(Level::Error, 'Second'));
+
+        $this->assertSame([], $this->alerts->posted);
+        $this->assertCount(1, $this->logger->entries());
+        $this->assertSame('error', $this->logger->entries()[0]['level']);
+        $this->assertStringContainsString('no alert place is set', $this->logger->entries()[0]['message']);
+    }
+
+    public function test_a_refusal_pauses_every_handler_for_a_minute_and_says_so_once_at_error(): void
     {
         $this->alerts->refusing = true;
         $handler = $this->handler();
 
         $handler->handle($this->record(Level::Error, 'First'));
         $this->assertFalse($handler->isHandling($this->record(Level::Error)));
-        $handler->handle($this->record(Level::Error, 'Second'));
+        $this->handler()->handle($this->record(Level::Error, 'Second'));
         $this->alerts->refusing = false;
         $this->travel(61)->seconds();
-        $handler->handle($this->record(Level::Error, 'Third'));
+        $this->handler()->handle($this->record(Level::Error, 'Third'));
 
-        $this->assertCount(1, $this->logger->entries());
-        $this->assertSame('warning', $this->logger->entries()[0]['level']);
+        $this->assertCount(1, $this->logger->entries(), 'Another handler, as another request has, waits out the pause too.');
+        $this->assertSame('error', $this->logger->entries()[0]['level']);
         $this->assertStringContainsString('Alerts stopped', $this->logger->entries()[0]['message']);
         $this->assertCount(1, $this->alerts->posted);
         $this->assertStringContainsString('Third', $this->alerts->posted[0]['text']);
@@ -126,15 +203,19 @@ final class AlertHandlerTest extends TestCase
     }
 
     /**
-     * A handler over this test's settings, alerts and logger.
+     * A new handler, as each request and each scheduler tick makes, over this test's settings, alerts,
+     * logger and the one cache they all share.
+     *
+     * @param  bool  $production  Whether it is a production install.
      */
-    private function handler(): AlertHandler
+    private function handler(bool $production = false): AlertHandler
     {
         $settings = $this->settings;
         $alerts = $this->alerts;
         $logger = $this->logger;
+        $cache = $this->app->make(Cache::class);
 
-        return new AlertHandler(static fn (): StaticSettings => $settings, static fn (): RecordingAlerts => $alerts, $this->app->make(ClockInterface::class), static fn (): MemoryLogger => $logger);
+        return new AlertHandler(static fn (): StaticSettings => $settings, static fn (): RecordingAlerts => $alerts, static fn (): Cache => $cache, $this->app->make(ClockInterface::class), static fn (): MemoryLogger => $logger, $production, $this->app->basePath());
     }
 
     /**
@@ -142,7 +223,7 @@ final class AlertHandlerTest extends TestCase
      *
      * @param  Level  $level  The level.
      * @param  string  $message  Its message.
-     * @param  array<string, string>  $context  Its named fields.
+     * @param  array<string, mixed>  $context  Its named fields.
      * @param  ?string  $requestId  The request the Context names.
      */
     private function record(Level $level, string $message = 'A line', array $context = [], ?string $requestId = null): LogRecord

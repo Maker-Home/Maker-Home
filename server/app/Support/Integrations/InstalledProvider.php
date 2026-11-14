@@ -15,7 +15,7 @@ use App\Support\Refusal;
  * state an admin gave it, and whether it fits the contracts this server has. A provider that does not
  * fit is still listed, so an admin sees why it is refused, and the registry hands it to nobody. So is one
  * whose folder has changed since an admin last accepted it (SEC-25): giving it a state again accepts it.
- * So is one that reaches an outside system, on a developer's machine (OPS-6): it fits nowhere there.
+ * So is one that may reach an outside system, on a developer's machine (OPS-6): it fits nowhere there.
  */
 final readonly class InstalledProvider
 {
@@ -28,7 +28,7 @@ final readonly class InstalledProvider
      * @param  string  $manifestHash  The SHA-256 of the manifest in its folder now, in hex.
      * @param  bool  $updateWaiting  Whether the only reason it does not fit is that its folder changed
      *                               since an admin accepted it.
-     * @param  bool  $heldOnDevelopment  Whether it does not fit because it reaches an outside system and
+     * @param  bool  $heldOnDevelopment  Whether it does not fit because it may reach an outside system and
      *                                   this is a developer's machine.
      */
     public function __construct(
@@ -64,7 +64,7 @@ final readonly class InstalledProvider
         if ($this->heldOnDevelopment) {
             return new Refusal(
                 RefusalCode::RealSystemInDevelopment,
-                "The provider {$this->manifest->name} reaches an outside system, and this is a developer's machine, which runs on fake providers.",
+                "The provider {$this->manifest->name} may reach an outside system, and this is a developer's machine, which runs on fake providers.",
                 $this->unfit,
             );
         }

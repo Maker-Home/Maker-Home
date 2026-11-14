@@ -19,7 +19,9 @@ use App\Support\System\SystemSettings;
 /**
  * Posts an alert to the shared place the settings name, at the message transport they name
  * (docs/design.md LOG-5, SLK-6, MSG-1): straight to the transport, inside its guard, with no message
- * record and no job, so an alert still goes out when the job queue or the scheduler is what failed.
+ * record and no job, so an alert still goes out when the job queue or the scheduler is what failed. Where
+ * it goes is read from the database, so an outage of the database itself posts nothing: the health
+ * address is what reports that (OPS-4).
  *
  * The transport is the one the setting names by its id, only while it is on and carries posts to a
  * shared place; the core never names a provider. Nothing is posted while either setting is empty.

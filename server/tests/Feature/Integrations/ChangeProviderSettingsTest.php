@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FixedOperatorFacts;
 use Tests\Support\OneValueStore;
+use Tests\Support\Settings\SystemAdminFor;
 
 /**
  * The operation changeProviderSettings (docs/design.md INT-6, SEC-4, SEC-25, SEC-65, AUD-9): only the
@@ -91,10 +92,10 @@ final class ChangeProviderSettingsTest extends IntegrationsTestCase
         $this->app->instance(ReencryptableStores::class, $stores);
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $this->resetArtisan();
-        $forPerson = $this->ids->next();
+        $forPerson = SystemAdminFor::make($this->app);
 
-        [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets');
-        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['--dry-run' => 'no', '--for' => $forPerson->value]);
+        [$dryExit, $dryOutput] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8']);
+        [$exit, $output] = $this->runCommand('mh:oneoff:reencrypt-secrets', ['masterVersion' => '8', '--dry-run' => 'no', '--for' => $forPerson->public_id]);
 
         $this->assertSame(0, $dryExit, $dryOutput);
         $this->assertStringContainsString('Provider secrets', $dryOutput);
@@ -102,7 +103,7 @@ final class ChangeProviderSettingsTest extends IntegrationsTestCase
         $this->assertStringContainsString('Encrypted again: 1.', $output);
         $this->assertStringStartsWith('{enc:8.', (string) DB::table('provider_settings')->where('public_id', $row->public_id)->value('encrypted_value'));
         $this->assertSame('kept-across-keys', $this->app->make(ProviderSettingValues::class)->settingsOf($this->provider($name))->text('signingSecret'));
-        $this->assertSame($forPerson->value, DB::table('audit_entries')->where('record_public_id', $row->public_id)->orderByDesc('sequence')->value('for_person_id'));
+        $this->assertSame($forPerson->public_id, DB::table('audit_entries')->where('record_public_id', $row->public_id)->orderByDesc('sequence')->value('for_person_id'));
     }
 
     public function test_a_null_takes_a_value_away(): void

@@ -8,7 +8,9 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\Level;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
@@ -21,6 +23,7 @@ use App\Services\Notifications\NotificationWordings;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -28,6 +31,8 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Notifications\Wording;
 use App\Support\People\DetailsChange;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -135,18 +140,19 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->transport();
         $boardMember = $this->knownPerson();
         $bystander = $this->knownPerson();
-        $board = (new Role)->newQuery()->where('name', StartingRoles::BOARD)->whereNull('retired_at')->firstOrFail();
+        $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($boardMember, $board, null, null));
         $newAdmin = $this->people->person(name: 'Sample New Admin');
 
         $this->listen($this->hook(HookName::RoleGranted, ['personId' => $newAdmin->public_id, 'carriesGlobalAdmin' => false]));
         $this->assertSame([], $this->boardMessages($boardMember), 'A role that is not a system admin\'s tells the board nothing.');
-        $this->listen($this->hook(HookName::RoleGranted, ['personId' => $newAdmin->public_id, 'carriesGlobalAdmin' => true]));
+        $roleId = $this->ids->next()->value;
+        $this->listen($this->hook(HookName::RoleGranted, ['personId' => $newAdmin->public_id, 'roleId' => $roleId, 'carriesGlobalAdmin' => true]));
 
         $told = $this->boardMessages($boardMember);
         $this->assertCount(1, $told);
         $this->assertSame('board.systemAdminMade', $told[0]->notification_key);
-        $this->assertStringContainsString('Sample New Admin was given a role that makes them a system admin', $this->outbox->to($this->emailOf($boardMember))[0]->text);
+        $this->assertStringContainsString('Sample New Admin was given the role '.$roleId.', which makes them a system admin', $this->outbox->to($this->emailOf($boardMember))[0]->text);
         $this->assertSame([], $this->boardMessages($bystander), 'Only the board\'s holders are told.');
     }
 
@@ -154,7 +160,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
     {
         $this->transport();
         $boardMember = $this->knownPerson();
-        $board = (new Role)->newQuery()->where('name', StartingRoles::BOARD)->whereNull('retired_at')->firstOrFail();
+        $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($boardMember, $board, null, null));
         $maker = $this->people->person();
 
@@ -179,8 +185,8 @@ final class NoticeReceiversTest extends NotificationsTestCase
 
         $this->assertSame(['board.providerSettingsChanged', 'board.providerSettingsChanged'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
         $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->emailOf($boardMember)));
-        $this->assertStringContainsString('Sample Provider Admin changed the keys of a provider', $texts[0]);
-        $this->assertStringContainsString(RoleHoldersOfEntry::NOBODY_NAMED.' changed the keys of a provider', $texts[1], 'A change no person made still names a doer.');
+        $this->assertStringContainsString('Sample Provider Admin changed the keys of the provider ', $texts[0]);
+        $this->assertStringContainsString(RoleHoldersOfEntry::NOBODY_NAMED.' changed the keys of the provider ', $texts[1], 'A change no person made still names a doer.');
         $this->assertSame([], $this->messagesOf($changer), 'The person who changed it is not told as the board is.');
     }
 
@@ -196,7 +202,70 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->listen($this->hook(HookName::WebhookSubscriptionChanged, $about(true), ['address'], causedBy: $admin));
 
         $this->assertSame(['board.personalDataToNewAddress'], array_map(static fn (Message $message): ?string => $message->notification_key, $this->boardMessages($boardMember)));
-        $this->assertStringContainsString('Sample Webhook Admin set an outgoing webhook', $this->outbox->to($this->emailOf($boardMember))[0]->text);
+        $this->assertStringContainsString('Sample Webhook Admin set the outgoing webhook ', $this->outbox->to($this->emailOf($boardMember))[0]->text);
+    }
+
+    public function test_two_board_notices_of_one_person_in_one_minute_are_two_messages_each_naming_its_record(): void
+    {
+        $this->transport();
+        $boardMember = $this->boardMember();
+        $changer = $this->people->person(name: 'Sample Provider Admin');
+        $first = $this->ids->next()->value;
+        $second = $this->ids->next()->value;
+
+        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $first, 'keysChanged' => true], causedBy: $changer));
+        $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $second, 'keysChanged' => true], causedBy: $changer));
+
+        $this->assertCount(2, $this->boardMessages($boardMember), 'Two providers changed in one minute by one person are two notices.');
+        $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->emailOf($boardMember)));
+        $this->assertStringContainsString('the provider '.$first.' of', $texts[0]);
+        $this->assertStringContainsString('the provider '.$second.' of', $texts[1]);
+    }
+
+    public function test_the_board_is_found_by_the_key_its_role_keeps_and_never_by_a_name(): void
+    {
+        $this->transport();
+        $boardMember = $this->boardMember();
+        $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
+        $roles = $this->app->make(RoleService::class);
+        $impostor = $this->knownPerson();
+        $named = $roles->create(new RoleDefinition(StartingRoles::BOARD, new AreaLevels(array_fill_keys(array_map(static fn (Area $area): string => $area->value, Area::cases()), Level::None)), []));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($impostor, $named, null, null));
+        $this->assertInstanceOf(Role::class, DB::transaction(static fn (): mixed => $roles->change($board, 'Renamed board '.bin2hex(random_bytes(3)), null, null, null)));
+        try {
+            $this->listen($this->hook(HookName::ProviderChanged, ['providerId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person()));
+        } finally {
+            DB::transaction(static fn (): mixed => $roles->change($board, StartingRoles::BOARD, null, null, null));
+            DB::transaction(static fn (): mixed => $roles->retire($named, null));
+        }
+
+        $this->assertCount(1, $this->boardMessages($boardMember), 'The board renamed is still told.');
+        $this->assertSame([], $this->boardMessages($impostor), 'A role an admin made under the board\'s name is not the board.');
+    }
+
+    public function test_a_notice_to_a_role_that_reaches_nobody_but_who_caused_it_logs_an_error(): void
+    {
+        $this->transport();
+        $entry = new NotificationEntry(
+            key: 'test.toRole'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
+            hook: HookName::PersonUpdated,
+            receivers: RoleHoldersOfEntry::class,
+            audience: Audience::Role,
+            channels: [Channel::Email],
+            canBeTurnedOff: false,
+            everywhere: false,
+            timing: Timing::AtOnce,
+            defaults: [new Wording(Channel::Email, 'Something', 'Hello {name}. {person} changed at {when}.')],
+            samples: ['name' => 'Sample Person', 'person' => 'Another Person', 'when' => 'a moment'],
+            roleNames: ['A role the system never started with'],
+        );
+        $this->app->make(NotificationCatalogue::class)->declare($entry);
+
+        $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $this->people->person()->public_id]));
+
+        $errors = array_values(array_filter($this->log->entries(), static fn (array $line): bool => $line['level'] === 'error' && $line['message'] === 'A notice to a role reaches nobody but the person who caused it'));
+        $this->assertCount(1, $errors);
+        $this->assertSame($entry->key, $errors[0]['context']['notificationKey']);
     }
 
     public function test_a_post_reaches_the_shared_places_set_for_it_and_a_notice_to_people_never_reaches_one(): void
@@ -259,7 +328,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
     private function boardMember(): Person
     {
         $person = $this->knownPerson();
-        $board = (new Role)->newQuery()->where('name', StartingRoles::BOARD)->whereNull('retired_at')->firstOrFail();
+        $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $board, null, null));
 
         return $person;

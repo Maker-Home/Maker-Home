@@ -16,6 +16,8 @@ final readonly class Provider
      *
      * @param  string  $name  The name in the provider's manifest.
      * @param  string  $interfaceVersion  The version of the interface the provider was built for (INT-12).
+     * @param  bool  $fits  Whether the registry hands it out at all. A provider that does not fit is handed to nothing, whatever its state says: one built for another version of its interface, one whose folder has changed since an admin accepted it (an update waiting), and on a developer's machine one that may reach an outside system.
+     * @param  string|null  $unfitReason  Why it does not fit, for an admin, saying what to do where there is something to do; null when it fits.
      * @param  list<string>  $abilities  The optional abilities of its interface that the provider declares (INT-4).
      * @param  list<ProviderSetting>  $settings
      * @param  string|null  $leastAuthority  The least authority the provider's key needs at the outside system, as its manifest states it (INT-6).
@@ -28,6 +30,8 @@ final readonly class Provider
         public Capability|string $capability,
         public string $interfaceVersion,
         public ProviderState|string $state,
+        public bool $fits,
+        public ?string $unfitReason,
         public array $abilities,
         public array $settings,
         public ?string $leastAuthority,
@@ -51,6 +55,8 @@ final readonly class Provider
             capability: Decode::caseOrValue(Capability::class, Decode::asString(Decode::field($data, 'capability'))),
             interfaceVersion: Decode::asString(Decode::field($data, 'interfaceVersion')),
             state: Decode::caseOrValue(ProviderState::class, Decode::asString(Decode::field($data, 'state'))),
+            fits: Decode::asBool(Decode::field($data, 'fits')),
+            unfitReason: (Decode::field($data, 'unfitReason')) === null ? null : Decode::asString(Decode::field($data, 'unfitReason')),
             abilities: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'abilities'))),
             settings: array_map(static fn (mixed $item): ProviderSetting => ProviderSetting::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'settings'))),
             leastAuthority: (Decode::field($data, 'leastAuthority')) === null ? null : Decode::asString(Decode::field($data, 'leastAuthority')),
@@ -73,6 +79,8 @@ final readonly class Provider
         $fields['capability'] = ($this->capability instanceof Capability ? $this->capability->value : $this->capability);
         $fields['interfaceVersion'] = $this->interfaceVersion;
         $fields['state'] = ($this->state instanceof ProviderState ? $this->state->value : $this->state);
+        $fields['fits'] = $this->fits;
+        $fields['unfitReason'] = $this->unfitReason;
         $fields['abilities'] = $this->abilities;
         $fields['settings'] = array_map(static fn (ProviderSetting $item): array => $item->toArray(), $this->settings);
         $fields['leastAuthority'] = $this->leastAuthority;

@@ -16,6 +16,7 @@ use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Memberships\Standing;
 use App\Enums\Notifications\Channel;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
@@ -78,6 +79,33 @@ final readonly class PersonViews
      */
     public function of(Person $person, Caller $caller): PersonView
     {
+        return $this->built($person, $caller, $this->standings->personNow($person)->standing);
+    }
+
+    /**
+     * Everything about each of some people, for a caller, in their order: a page of a list, with
+     * everyone's standing derived in one pass (MEM-6).
+     *
+     * @param  list<Person>  $people  The people.
+     * @param  Caller  $caller  Who is asking.
+     * @return list<PersonView>
+     */
+    public function many(array $people, Caller $caller): array
+    {
+        $standings = $this->standings->peopleNow($people);
+
+        return array_map(fn (Person $person): PersonView => $this->built($person, $caller, $standings[$person->id] ?? null), $people);
+    }
+
+    /**
+     * Everything about one person, for a caller, with their standing as derived.
+     *
+     * @param  Person  $person  The person.
+     * @param  Caller  $caller  Who is asking.
+     * @param  ?Standing  $standing  Where they stand now; null for nowhere.
+     */
+    private function built(Person $person, Caller $caller, ?Standing $standing): PersonView
+    {
         $email = $this->people->email($person);
         $points = [];
         if ($email !== null) {
@@ -100,7 +128,7 @@ final readonly class PersonViews
             $this->households->of($person)?->publicId(),
             $suspension,
             $suspendedBy?->publicId(),
-            $this->standings->personNow($person)->standing,
+            $standing,
         );
     }
 

@@ -9,6 +9,8 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Memberships\AssignmentKind;
 use App\Enums\Memberships\MembershipBiller;
+use App\Http\Resources\Memberships\Membership as MembershipAnswer;
+use App\Http\Resources\Memberships\MembershipAssignment;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\People\Household;
@@ -16,6 +18,8 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Memberships\MembershipService;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -100,6 +104,23 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'household_id' => AuditReference::toRecord(Household::class),
             'assigned_by_person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * Why a membership was assigned without charge and why it was ended early are fields of its holder,
+     * read in the trail by whoever may see them on the holder today: the account class that carries the
+     * assignment and the admin class of its reasons (AUD-7, AUD-9).
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(
+            [
+                'assignment_reason' => [new PersonField(MembershipAnswer::class, 'assignment'), new PersonField(MembershipAssignment::class, 'reason')],
+                'end_reason' => [new PersonField(MembershipAnswer::class, 'assignment'), new PersonField(MembershipAssignment::class, 'endReason')],
+            ],
+            'person_id',
+        );
     }
 
     /**

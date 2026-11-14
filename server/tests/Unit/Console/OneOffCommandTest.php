@@ -7,6 +7,8 @@ namespace Tests\Unit\Console;
 use App\Console\OneOffCommand;
 use App\Console\OneOffRun;
 use App\Contracts\OperatorFacts;
+use App\Contracts\People\PersonRecords;
+use App\Models\People\Person;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Console\Kernel;
 use Tests\Support\FixedOperatorFacts;
@@ -117,6 +119,15 @@ final class OneOffCommandTest extends TestCase
         $this->assertStringContainsString('--for:', $printed);
     }
 
+    public function test_a_person_who_is_not_on_file_is_refused_before_the_script_runs(): void
+    {
+        [$exit, $printed] = $this->runCommand('mh:oneoff:sample-rename', ['label' => 'new', '--dry-run' => 'no', '--for' => 'P3rsonFor000000000002b']);
+
+        $this->assertSame(1, $exit);
+        $this->assertStringContainsString('--for: no person on file has the id P3rsonFor000000000002b', $printed);
+        $this->assertSame([], $this->script->runs);
+    }
+
     public function test_a_one_off_script_is_named_under_oneoff(): void
     {
         $this->expectException(\LogicException::class);
@@ -146,6 +157,10 @@ final class OneOffCommandTest extends TestCase
         parent::setUp();
 
         $this->app->instance(OperatorFacts::class, new FixedOperatorFacts('test-host', 'operator'));
+        // The one person on file, so a run for anyone else is refused before the script runs.
+        $people = $this->createStub(PersonRecords::class);
+        $people->method('find')->willReturnCallback(static fn (string $publicId): ?Person => $publicId === self::PERSON ? new Person : null);
+        $this->app->instance(PersonRecords::class, $people);
 
         $this->script = new SampleOneOffCommand;
         $this->app->make(Kernel::class)->registerCommand($this->script);

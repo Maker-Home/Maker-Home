@@ -171,25 +171,7 @@ final class AuditReaderTest extends TestCase
             $note->save();
         });
         DB::transaction(fn (): ?bool => $note->delete());
-        $firstOnly = new class($first->public_id) implements AuditReadAllowance
-        {
-            /**
-             * @param  string  $allowedId  The one person whose fields may be seen.
-             */
-            public function __construct(private readonly string $allowedId) {}
-
-            /**
-             * Only that person's.
-             *
-             * @param  string  $personId  The person.
-             * @param  VisibilityClass  $class  The class.
-             */
-            #[\Override]
-            public function maySee(string $personId, VisibilityClass $class): bool
-            {
-                return $personId === $this->allowedId;
-            }
-        };
+        $firstOnly = $this->onlyFor($first->public_id);
 
         $entries = $this->page(AuditFilter::forRecord('auditedNote', $note->public_id), $firstOnly)->entries;
         $shown = array_map(fn (AuditEntryView $entry): bool => $this->change($entry, 'text')->shown, $entries);
@@ -200,6 +182,8 @@ final class AuditReaderTest extends TestCase
         $everyone = $this->page(AuditFilter::forRecord('auditedNote', $note->public_id), new FixedAuditReadAllowance(true))->entries;
         $this->assertSame('still the second', $this->change($everyone[0], 'text')->before);
         $this->assertSame('moved to the second', $this->change($everyone[2], 'text')->after);
+        $secondOnly = array_map(fn (AuditEntryView $entry): bool => $this->change($entry, 'text')->shown, $this->page(AuditFilter::forRecord('auditedNote', $note->public_id), $this->onlyFor($second->public_id))->entries);
+        $this->assertSame([true, true, false, false], $secondOnly, 'The entry that moved the note to the second holds the value it had for the first, so only a caller who may see it on both reads it.');
     }
 
     public function test_a_sensitive_value_of_a_record_whose_fields_are_no_persons_is_shown_to_nobody(): void
@@ -234,6 +218,34 @@ final class AuditReaderTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $this->reader->read($filter, $allowance, null, 0));
         $this->assertInstanceOf(Refusal::class, $this->reader->read($filter, $allowance, null, 201));
         $this->assertInstanceOf(Refusal::class, $this->reader->read($filter, $allowance, 0));
+    }
+
+    /**
+     * An allowance that lets the caller see one person's fields alone.
+     *
+     * @param  string  $allowedId  The one person whose fields may be seen.
+     */
+    private function onlyFor(string $allowedId): AuditReadAllowance
+    {
+        return new readonly class($allowedId) implements AuditReadAllowance
+        {
+            /**
+             * @param  string  $allowedId  The one person whose fields may be seen.
+             */
+            public function __construct(private string $allowedId) {}
+
+            /**
+             * Only that person's.
+             *
+             * @param  string  $personId  The person.
+             * @param  VisibilityClass  $class  The class.
+             */
+            #[\Override]
+            public function maySee(string $personId, VisibilityClass $class): bool
+            {
+                return $personId === $this->allowedId;
+            }
+        };
     }
 
     /**

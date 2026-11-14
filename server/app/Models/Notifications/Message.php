@@ -9,6 +9,8 @@ use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
+use App\Http\Resources\Messages\MessageRecord;
+use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\ProviderRecord;
@@ -16,6 +18,8 @@ use App\Models\People\Person;
 use App\Models\People\WritesMoments;
 use App\Services\Notifications\MessageRecords;
 use App\Support\Audit\AuditReference;
+use App\Support\Audit\PersonField;
+use App\Support\Audit\PersonFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -101,6 +105,20 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'person_id' => AuditReference::toRecord(Person::class),
             'provider_id' => AuditReference::toRecord(ProviderRecord::class),
         ];
+    }
+
+    /**
+     * The address a message went to is one of the ways to reach the person it was for, read in the trail
+     * by whoever may see both their messages and their contact details today (AUD-7, AUD-9). Its
+     * parameters are no field of theirs any answer carries, and nobody reads them.
+     */
+    #[\Override]
+    public static function auditPersonFields(): PersonFields
+    {
+        return new PersonFields(
+            ['address' => [new PersonField(MessageRecord::class, 'channel'), new PersonField(PersonAnswer::class, 'contactPoints')]],
+            'person_id',
+        );
     }
 
     /**

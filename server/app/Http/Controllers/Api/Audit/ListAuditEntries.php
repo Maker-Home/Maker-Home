@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Audit;
 
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRelationships;
 use App\Contracts\PermissionAnswer;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Resources\Audit\AuditEntry;
 use App\Http\Resources\Audit\AuditEntryList;
+use App\Services\Audit\AuditPath;
 use App\Services\Audit\AuditReader;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
@@ -27,9 +29,16 @@ use Illuminate\Pagination\Cursor;
  *
  * An ordinary field's values are shown to anyone the operation lets in; a sensitive field's kept-apart
  * values only where the field is a person's and the caller may see that field on that person today, by
- * its visibility class ({@see PermittedAuditReading}); a secret field's never. Before and after are always given, null where there is nothing to
- * show. The page's position is sealed into the cursor. An entry made by or for a person whose record was
- * merged since names the person kept, as the people part answers; the entry itself is not changed (R73).
+ * its visibility class ({@see PermittedAuditReading}); a secret field's never. Before and after are
+ * always given, null where there is nothing to show. The page's position is sealed into the cursor. An
+ * entry made by or for a person whose record was merged since names the person kept, as the people part
+ * answers; the entry itself is not changed (R73).
+ *
+ * A page that shows a person's kept-apart values to a caller who reaches them by a role or a key's grant,
+ * and not as the person or through a relationship to them, is another person's record opened, as
+ * readPerson is (AUD-2): one sensitive read is recorded on each such person, in the request's
+ * transaction. Such an entry is of the kind `sensitiveRead`, with the operation `listAuditEntries`, and
+ * names the person's record and no field; a change is of the kind `change`.
  */
 final readonly class ListAuditEntries
 {
@@ -41,12 +50,16 @@ final readonly class ListAuditEntries
      * @param  CursorPager  $pager  Seals and opens the cursor.
      * @param  PersonRecords  $people  The person a merged record's id leads to, and the records merged into a person.
      * @param  PermissionAnswer  $permissions  Which of a person's fields the caller may see.
+     * @param  PersonRelationships  $relationships  How the caller is related to a person whose values the page shows.
+     * @param  AuditPath  $audit  Records the sensitive reads.
      */
     public function __construct(
         private AuditReader $reader,
         private CursorPager $pager,
         private PersonRecords $people,
         private PermissionAnswer $permissions,
+        private PersonRelationships $relationships,
+        private AuditPath $audit,
     ) {}
 
     /**
@@ -72,10 +85,12 @@ final readonly class ListAuditEntries
         }
         $about = $request->aboutPersonId();
         $filter = $request->filter($about === null ? [] : $this->people->mergedInto($about));
-        $read = $this->reader->read($filter, new PermittedAuditReading(Caller::of($request), $this->permissions, $this->people), $before, $page->limit);
+        $caller = Caller::of($request);
+        $read = $this->reader->read($filter, new PermittedAuditReading($caller, $this->permissions, $this->people), $before, $page->limit);
         if (! $read instanceof AuditPage) {
             return $read;
         }
+        $this->recordReadings($caller, $read->shownFor);
 
         $named = [];
         foreach ($read->entries as $entry) {
@@ -87,5 +102,32 @@ final readonly class ListAuditEntries
             array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor), $read->entries),
             $read->nextBefore === null ? null : $this->pager->seal(new Cursor([self::POSITION => $read->nextBefore])),
         );
+    }
+
+    /**
+     * Record a sensitive read on each person whose kept-apart values the page shows to a caller who
+     * reaches them by no relationship: by a role or a key's grant (AUD-2), once a person, under the person
+     * kept where the trail names a record merged since.
+     *
+     * @param  Caller  $caller  Who read the page.
+     * @param  list<string>  $shownFor  The people whose values the page shows, as the trail names them.
+     */
+    private function recordReadings(Caller $caller, array $shownFor): void
+    {
+        if ($shownFor === []) {
+            return;
+        }
+        $keptFor = $this->people->keptFor($shownFor);
+        $recorded = [];
+        foreach ($shownFor as $personId) {
+            $person = $this->people->find($keptFor[$personId] ?? $personId);
+            if ($person === null || isset($recorded[$person->public_id])) {
+                continue;
+            }
+            $recorded[$person->public_id] = true;
+            if ($caller->personId === null || $this->relationships->between($caller->personId, $person) === []) {
+                $this->audit->recordSensitiveRead($person);
+            }
+        }
     }
 }

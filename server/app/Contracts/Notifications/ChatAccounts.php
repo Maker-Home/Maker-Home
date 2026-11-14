@@ -36,7 +36,9 @@ interface ChatAccounts
      * @param  TiedBy  $tiedBy  How it was found.
      * @return ChatAccount|Refusal A refusal with code `notFound` for a provider that is not a chat
      *                             transport the system can use; `chatAccountTaken` when another person
-     *                             holds the account there, which does not say who (R78).
+     *                             holds the account there, which does not say who (R78);
+     *                             `unavailable` for a transport being wound down, closing or history
+     *                             only, which takes no new tie (INT-15).
      *
      * @throws RecordGone When the person was merged into another meanwhile.
      */

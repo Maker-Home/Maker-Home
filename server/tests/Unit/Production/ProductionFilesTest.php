@@ -55,7 +55,7 @@ final class ProductionFilesTest extends TestCase
 
     public function test_every_service_is_set_up_for_a_real_host(): void
     {
-        $compose = (string) file_get_contents(self::root().'/'.Workplace::PRODUCTION_COMPOSE_FILES[1]);
+        $compose = self::production();
         $services = self::services($compose);
 
         $this->assertStringNotContainsString('development', implode("\n", $services), 'No service takes the development stage.');
@@ -88,6 +88,41 @@ final class ProductionFilesTest extends TestCase
         $this->assertStringContainsString('target: composer', $services[Workplace::COMPOSER_SERVICE]);
         $this->assertStringContainsString('FROM base AS composer', (string) file_get_contents(self::root().'/dev/Dockerfile'));
         $this->assertStringContainsString(Workplace::PRODUCTION_ENVIRONMENT_FILE, $services['mh-server'], 'mh knows a production host by the file the server reads.');
+        $this->assertStringNotContainsString('env_file', $services[Workplace::COMPOSER_SERVICE], 'No package installed by the tool runs beside a secret.');
+        $this->assertStringContainsString('profiles: ["tunnel"]', (string) self::services(self::shared())['mh-tunnel']);
+        $this->assertStringNotContainsString('profiles:', $services['mh-tunnel'], 'The connector stays under its profile, so only a command naming it starts it.');
+    }
+
+    public function test_what_runs_is_the_shared_file_with_the_production_file_over_it_and_the_shared_file_publishes_nothing(): void
+    {
+        $shared = self::services(self::shared());
+        $production = self::services(self::production());
+
+        $this->assertDoesNotMatchRegularExpression('/^\s+ports:/m', self::shared(), 'A port in the shared file would reach production through the merge.');
+        foreach ($shared as $service => $text) {
+            $this->assertTrue(
+                isset($production[$service]) || str_contains($text, 'profiles:'),
+                "{$service} of compose.yml is neither set up by the production file nor kept under a profile.",
+            );
+        }
+    }
+
+    public function test_the_frontend_reaches_the_web_server_alone_and_never_the_servers_php_or_the_database(): void
+    {
+        $shared = self::services(self::shared());
+        $production = self::services(self::production());
+        $expected = ['mh-web' => ['frontend', 'server'], 'mh-frontend' => ['frontend']];
+        foreach ([...self::SERVER_SERVICES, 'mh-db', Workplace::COMPOSER_SERVICE] as $service) {
+            $expected[$service] = ['server'];
+        }
+
+        foreach ($expected as $service => $networks) {
+            $this->assertSame($networks, self::networks($production[$service]), $service);
+            if (isset($shared[$service])) {
+                $this->assertStringNotContainsString('networks:', $shared[$service], "{$service}: a network in the shared file would be merged in.");
+            }
+        }
+        $this->assertSame(1, preg_match('/^networks:\n    # .*\n    frontend:\n    # .*\n    server:\n/m', self::production()), 'The production file declares both networks.');
     }
 
     public function test_the_site_file_fills_in_only_the_host_names_web_env_gives_and_logs_no_query_string(): void
@@ -104,14 +139,23 @@ final class ProductionFilesTest extends TestCase
             $this->assertStringNotContainsString($withQuery, $format[1]);
         }
         $this->assertStringNotContainsString('listen 80 ssl', $site);
+        $this->assertStringContainsString('"$request_method $makerHomeLoggedPath"', $format[1], 'The path is logged as the map below gives it.');
+        $this->assertSame(1, preg_match('/map \$uri \$makerHomeLoggedPath \{\s*~\^\/signIn\/links\/ \/signIn\/links\/-;\s*default \$uri;\s*\}/', $site), 'A link\'s path is logged as a fixed word.');
     }
 
     public function test_the_entrypoint_runs_and_the_update_record_is_kept_out_of_git(): void
     {
+        $entrypoint = (string) file_get_contents(self::root().'/production/phpEntrypoint.sh');
         $this->assertTrue(is_executable(self::root().'/production/phpEntrypoint.sh'));
+        $this->assertLessThan(
+            (int) strpos($entrypoint, 'exec setpriv'),
+            (int) strpos($entrypoint, 'chown --dereference "$owner" "/proc/$$/fd/1" "/proc/$$/fd/2"'),
+            'The container\'s streams are the account\'s before root is dropped, so PHP-FPM can open its log.',
+        );
         $ignored = (string) file_get_contents(self::root().'/production/.gitignore');
         $this->assertContains('/'.basename(UpdateCommand::HISTORY_FILE), explode("\n", $ignored));
         $this->assertSame('production', dirname(UpdateCommand::HISTORY_FILE));
+        $this->assertStringContainsString("is_file('".Workplace::PRODUCTION_ENVIRONMENT_FILE."')", (string) file_get_contents(self::root().'/mh'), 'mh knows a production host by the same file before it can load the front.');
     }
 
     /**
@@ -120,6 +164,38 @@ final class ProductionFilesTest extends TestCase
     private static function root(): string
     {
         return dirname(__DIR__, 4);
+    }
+
+    /**
+     * The shared compose file, which production merges its own over.
+     */
+    private static function shared(): string
+    {
+        return (string) file_get_contents(self::root().'/'.Workplace::PRODUCTION_COMPOSE_FILES[0]);
+    }
+
+    /**
+     * The production compose file.
+     */
+    private static function production(): string
+    {
+        return (string) file_get_contents(self::root().'/'.Workplace::PRODUCTION_COMPOSE_FILES[1]);
+    }
+
+    /**
+     * The networks one service of a compose file names, in the file's order.
+     *
+     * @param  string  $service  The service's lines.
+     * @return list<string>
+     */
+    private static function networks(string $service): array
+    {
+        if (preg_match('/^        networks:\n((?:            - .*\n)+)/m', $service, $block) !== 1) {
+            return [];
+        }
+        preg_match_all('/- (\S+)/', $block[1], $names);
+
+        return $names[1];
     }
 
     /**

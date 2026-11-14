@@ -9,6 +9,7 @@ use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Jobs\Memberships\AnnounceStandingChanges;
+use App\Models\Memberships\Membership;
 use App\Services\Memberships\MembershipAnnouncements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPathResolver;
@@ -19,6 +20,7 @@ use App\Services\Memberships\PlanService;
 use App\Services\Memberships\StandingService;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\PathRecords;
+use App\Support\Audit\PersonFieldRecords;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Scheduling\Schedule;
@@ -51,7 +53,8 @@ final class MembershipsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Resolve the part's path parameters, register its holder and its job, and schedule the job.
+     * Resolve the part's path parameters, register its holder, its record's person fields and its job,
+     * and schedule the job.
      */
     public function boot(): void
     {
@@ -60,6 +63,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $paths->register('membershipId', fn (): PathRecordResolver => $this->app->make(MembershipPathResolver::class));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(MembershipReferenceHolder::class));
+        $this->app->make(PersonFieldRecords::class)->add(Membership::class);
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceStandingChanges::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {

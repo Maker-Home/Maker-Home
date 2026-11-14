@@ -87,6 +87,7 @@ final class JobQueueTest extends TestCase
         $id = QueuedJobFacts::fromPayload((array) json_decode((string) DB::table('jobs')->where('queue', $queue)->value('payload'), true))?->id;
         $this->assertIsString($id);
 
+        $this->freezeSecond();
         $delays = [];
         for ($attempt = 1; $attempt < QueuePayloads::TRIES; $attempt++) {
             $this->work($queue);
@@ -115,6 +116,7 @@ final class JobQueueTest extends TestCase
         $this->assertIsArray($payload);
         $this->assertSame([QueuePayloads::TRIES, '10,60,300,1800'], [$payload['maxTries'], $payload['backoff']]);
 
+        $this->freezeSecond();
         $delays = [];
         for ($attempt = 1; $attempt < QueuePayloads::TRIES; $attempt++) {
             $this->work($queue);

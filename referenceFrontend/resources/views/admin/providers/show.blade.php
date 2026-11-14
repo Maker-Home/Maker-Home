@@ -4,6 +4,7 @@
     API sends none, and its field is always empty.
 --}}
 @php
+    use App\ApiClient\ProviderSettingType;
     use App\ApiClient\ProviderState;
     use App\Http\Controllers\Admin\Providers\ChangeProviderSettings;
     use App\Support\Admin\IntegrationWords;
@@ -66,15 +67,24 @@
                                     <label class="form-label" for="{{ $fieldId }}">{{ $setting->key }}</label>
                                     @if ($setting->secret)
                                         <input type="password" @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="" autocomplete="off" aria-describedby="{{ $fieldId }}Hint{{ $atFault ? ' '.$fieldId.'Error' : '' }}" @if ($atFault) aria-invalid="true" @endif>
-                                        <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->isSet ? 'A secret, set. It is never shown again: type a new one only to replace it.' : 'A secret, not set yet. It is never shown again once saved.' }}</div>
-                                    @elseif (is_bool($setting->value))
-                                        <select @class(['form-select', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" @if ($atFault) aria-invalid="true" aria-describedby="{{ $fieldId }}Error" @endif>
+                                        <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? 'A secret, set. It is never shown again: type a new one only to replace it.' : 'A secret, not set yet. It is never shown again once saved.' }}</div>
+                                    @elseif ($setting->type === ProviderSettingType::Boolean)
+                                        <select @class(['form-select', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" aria-describedby="{{ $fieldId }}Hint{{ $atFault ? ' '.$fieldId.'Error' : '' }}" @if ($atFault) aria-invalid="true" @endif>
+                                            <option value="" @selected(old($fieldName, ChangeProviderSettings::shown($setting->value)) === '')>Not set</option>
                                             <option value="1" @selected(old($fieldName, ChangeProviderSettings::shown($setting->value)) === '1')>Yes</option>
                                             <option value="0" @selected(old($fieldName, ChangeProviderSettings::shown($setting->value)) === '0')>No</option>
                                         </select>
+                                        <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }}</div>
                                     @else
-                                        <input type="text" @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="{{ old($fieldName, ChangeProviderSettings::shown($setting->value)) }}" autocomplete="off" aria-describedby="{{ $fieldId }}Hint{{ $atFault ? ' '.$fieldId.'Error' : '' }}" @if ($atFault) aria-invalid="true" @endif>
-                                        <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->isSet ? 'Set.' : 'Not set yet.' }}</div>
+                                        @php
+                                            $inputType = match ($setting->type) {
+                                                ProviderSettingType::Integer, ProviderSettingType::Number => 'number',
+                                                ProviderSettingType::Address => 'url',
+                                                default => 'text',
+                                            };
+                                        @endphp
+                                        <input type="{{ $inputType }}" @if ($setting->type === ProviderSettingType::Integer) step="1" @elseif ($setting->type === ProviderSettingType::Number) step="any" @endif @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="{{ old($fieldName, ChangeProviderSettings::shown($setting->value)) }}" autocomplete="off" aria-describedby="{{ $fieldId }}Hint{{ $atFault ? ' '.$fieldId.'Error' : '' }}" @if ($atFault) aria-invalid="true" @endif>
+                                        <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? 'Set.' : 'Not set yet.' }}</div>
                                     @endif
                                     @if ($atFault)
                                         <div class="invalid-feedback" id="{{ $fieldId }}Error">{{ $refusal->fields[$fieldName] }}</div>

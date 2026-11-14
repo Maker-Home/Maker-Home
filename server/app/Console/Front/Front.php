@@ -13,6 +13,7 @@ namespace App\Console\Front;
  * no arguments on a terminal it shows a menu built from artisan's own list ({@see CommandCatalogue});
  * off a terminal, or with `help`, it prints the help. A group named without its command asks for one on
  * a terminal and lists the group's commands otherwise. A person who chooses "back" returns to the menu.
+ * On a production host it does nothing as any account but the checkout's owner ({@see Workplace}).
  */
 final readonly class Front
 {
@@ -43,6 +44,12 @@ final readonly class Front
      */
     public function run(array $arguments): int
     {
+        $refused = $this->workplace->accountRefusal();
+        if ($refused !== null) {
+            $this->terminal->error('mh: '.$refused);
+
+            return ExitCode::Error->value;
+        }
         try {
             if ($arguments === [] && $this->host->isInteractive()) {
                 $chosen = $this->menu->choose($this->catalogue->commands());

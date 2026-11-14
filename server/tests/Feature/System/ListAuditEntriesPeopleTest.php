@@ -1,0 +1,244 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\System;
+
+use App\Contracts\ActorContext;
+use App\Contracts\IntegrationKeyVerifier;
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\KeyPermissions;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Enums\CredentialKind;
+use App\Http\Requests\Audit\ListAuditEntriesRequest;
+use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Services\Permissions\PermissionFunction;
+use App\Support\Api\Caller;
+use App\Support\People\DetailsChange;
+use App\Support\Refusal;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Feature\People\PeopleOperationsTestCase;
+use Tests\Support\Api\RecordingKeyVerifier;
+use Tests\Support\FakeActorContext;
+use Tests\Support\Permissions\FixedKeyPermissions;
+
+/**
+ * The operation listAuditEntries over real people and the real permission function (docs/design.md
+ * AUD-2, AUD-7, PRM-15, R73): everything about a person, their contact points changed by someone else
+ * included, under their id and the ids merged into theirs; a kept-apart value read by whoever may see it
+ * on that person, as their own, as a guardian, as a payer, by a role or by a key; and a reading by a
+ * role's or a key's grant recorded as a sensitive read on the person, where a relationship's is not.
+ */
+final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
+{
+    public function test_a_guardian_reads_their_childs_profile_values_and_no_reading_is_recorded(): void
+    {
+        ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
+        $this->give($guardian, $this->auditReader());
+        $this->changedBySomeoneElse($minor, '+15550100'.random_int(10, 99));
+
+        $values = $this->valuesAbout($minor, $this->signedIn($guardian));
+
+        $this->assertSame($minor->name, $values['person']['name']);
+        $this->assertNull($values['person']['dateOfBirth'], 'A guardian does not see the age class.');
+        $this->assertStringStartsWith('+1555', (string) $values['contactPoint']['value'], 'A phone number, changed by someone else, is the child\'s and is read by who sees their profile.');
+        $this->assertSame(0, $this->readingsOf($minor));
+    }
+
+    public function test_a_person_reads_their_own_values_and_no_reading_is_recorded(): void
+    {
+        $person = $this->person(30);
+        $this->give($person, $this->auditReader());
+
+        $values = $this->valuesAbout($person, $this->signedIn($person));
+
+        $this->assertSame($person->name, $values['person']['name']);
+        $this->assertSame($person->date_of_birth, $values['person']['dateOfBirth']);
+        $this->assertNotNull($values['contactPoint']['value']);
+        $this->assertSame(0, $this->readingsOf($person));
+    }
+
+    public function test_a_payer_reads_what_the_household_lets_them_and_no_reading_is_recorded(): void
+    {
+        ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
+        $this->give($payer, $this->auditReader());
+
+        $values = $this->valuesAbout($adult, $this->signedIn($payer));
+
+        $this->assertSame($adult->name, $values['person']['name']);
+        $this->assertNull($values['person']['dateOfBirth']);
+        $this->assertNull($values['contactPoint']['value'] ?? null, 'A payer does not see another adult\'s profile.');
+        $this->assertSame(0, $this->readingsOf($adult));
+    }
+
+    public function test_a_role_reads_another_persons_values_and_each_reading_is_recorded_on_them(): void
+    {
+        $reader = $this->staff(Level::Work);
+        $this->give($reader, $this->auditReader());
+        $other = $this->person(41);
+        $as = $this->signedIn($reader);
+
+        $values = $this->valuesAbout($other, $as);
+        $this->valuesAbout($other, $as);
+
+        $this->assertSame($other->date_of_birth, $values['person']['dateOfBirth']);
+        $this->assertSame(2, $this->readingsOf($other), 'One sensitive read for each page that showed the values.');
+        $reading = DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $other->public_id)
+            ->where('kind', 'sensitiveRead')->orderByDesc('sequence')->first();
+        $this->assertNotNull($reading);
+        $this->assertSame(['listAuditEntries', $reader->public_id, '[]'], [$reading->operation_id, $reading->actor_person_id, $reading->changes]);
+        $this->assertSame(0, $this->readingsOf($reader), 'Nobody is recorded whose values the page did not show.');
+    }
+
+    public function test_a_key_reads_the_values_its_permissions_give_and_its_reading_is_recorded(): void
+    {
+        $other = $this->person(52);
+        [$withAge, $without] = $this->keysHolding(
+            [Permission::SystemAuditView, Permission::MembersPersonView, Permission::MembersPersonViewAge],
+            [Permission::SystemAuditView],
+        );
+
+        $seen = $this->valuesAbout($other, $withAge);
+        $this->assertSame(1, $this->readingsOf($other));
+        $unseen = $this->valuesAbout($other, $without);
+
+        $this->assertSame($other->date_of_birth, $seen['person']['dateOfBirth']);
+        $this->assertSame($other->name, $seen['person']['name']);
+        $this->assertNull($unseen['person']['dateOfBirth']);
+        $this->assertNull($unseen['person']['name']);
+        $this->assertSame(1, $this->readingsOf($other), 'A key that saw nothing of the person read nothing of theirs.');
+    }
+
+    public function test_a_merged_records_entries_are_the_kept_persons_and_are_read_as_theirs(): void
+    {
+        $kept = $this->person(33);
+        $merged = $this->person(33);
+        $done = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
+        $this->assertInstanceOf(Person::class, $done);
+        $reader = $this->staff(Level::Work);
+        $this->give($reader, $this->auditReader());
+
+        $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&aboutPersonId='.$kept->public_id, headers: $this->signedIn($reader))->assertStatus(200);
+
+        $datesOfBirth = [];
+        /** @var list<array{record: array{kind: string, id: string}, changes: list<array{field: string, after: mixed}>}> $items */
+        $items = (array) $response->json('items');
+        foreach ($items as $entry) {
+            foreach ($entry['record'] === ['kind' => 'person', 'id' => $merged->public_id] ? $entry['changes'] : [] as $change) {
+                if ($change['field'] === 'dateOfBirth') {
+                    $datesOfBirth[] = $change['after'];
+                }
+            }
+        }
+        $this->assertContains($merged->date_of_birth, $datesOfBirth, 'The merged record\'s own history is the kept person\'s, and its values are read as theirs.');
+        $this->assertSame(1, $this->readingsOf($kept), 'The merged record\'s values are read on the person kept.');
+        $this->assertSame(0, DB::table('audit_entries')->where('record_public_id', $merged->public_id)->where('kind', 'sensitiveRead')->count());
+    }
+
+    /**
+     * Forget the audit list's form request after each call too.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        $this->app->forgetInstance(ListAuditEntriesRequest::class);
+
+        return $response;
+    }
+
+    /**
+     * A role that reads the trail and sees nobody's fields by itself.
+     */
+    private function auditReader(): Role
+    {
+        return $this->role(['system' => Level::View->value]);
+    }
+
+    /**
+     * Give a person a phone number, as another person acting.
+     *
+     * @param  Person  $person  The person.
+     * @param  string  $phone  The number.
+     */
+    private function changedBySomeoneElse(Person $person, string $phone): void
+    {
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($this->ids->next()->value), fn (): Person => $this->app->make(PersonRecords::class)->changeDetails(
+            $person,
+            new DetailsChange(changesPhone: true, phone: $phone),
+        ));
+    }
+
+    /**
+     * The newest value after of each field of each kind of record, in everything about a person, as a
+     * caller reads it: null where it is not shown.
+     *
+     * @param  Person  $about  The person.
+     * @param  array<string, string>  $as  The caller's header.
+     * @return array<string, array<string, mixed>>
+     */
+    private function valuesAbout(Person $about, array $as): array
+    {
+        $response = $this->callOperation('GET', '/api/v1/auditEntries?limit=200&kind=change&aboutPersonId='.$about->public_id, headers: $as)->assertStatus(200);
+        $values = [];
+        /** @var list<array{record: array{kind: string}, changes: list<array{field: string, after: mixed}>}> $items */
+        $items = (array) $response->json('items');
+        foreach ($items as $entry) {
+            foreach ($entry['changes'] as $change) {
+                if (! array_key_exists($change['field'], $values[$entry['record']['kind']] ?? [])) {
+                    $values[$entry['record']['kind']][$change['field']] = $change['after'];
+                }
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * How many readings of a person's values through the audit list are recorded on them.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function readingsOf(Person $person): int
+    {
+        return DB::table('audit_entries')->where('record_kind', 'person')->where('record_public_id', $person->public_id)
+            ->where('kind', 'sensitiveRead')->where('operation_id', 'listAuditEntries')->count();
+    }
+
+    /**
+     * The headers of integration keys calling alone, each given exactly some permissions.
+     *
+     * @param  list<Permission>  ...$held  What each key holds.
+     * @return list<array<string, string>>
+     */
+    private function keysHolding(array ...$held): array
+    {
+        $given = [];
+        $headers = [];
+        foreach ($held as $permissions) {
+            $keyId = $this->ids->next();
+            $given[$keyId->value] = $permissions;
+            $token = $this->ids->next()->value;
+            $this->callers->accept($token, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+            $headers[] = ['Authorization' => 'Bearer '.$token];
+        }
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions($given));
+        $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
+        $this->app->forgetInstance(PermissionFunction::class);
+        $this->app->forgetInstance(PermissionAnswer::class);
+
+        return $headers;
+    }
+}

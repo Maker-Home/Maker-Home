@@ -87,14 +87,15 @@ final class ContactPoint extends Model implements AuditedRecord
 
     /**
      * The address is a field of the person the point belongs to, read in the trail by whoever may see it
-     * wherever an answer can carry it: as one of the ways to reach them and, since a point can be or
-     * become the sign-in address, as that (AUD-7, AUD-9).
+     * wherever an answer carried it at that entry: as one of the ways to reach them and, where the point
+     * was the sign-in address then, as that too (AUD-7, AUD-9). A phone number, or an address not for
+     * signing in, is read by whoever may see the person's profile.
      */
     #[\Override]
     public static function auditPersonFields(): PersonFields
     {
         return new PersonFields(
-            ['value' => [new PersonField(PersonAnswer::class, 'contactPoints'), new PersonField(PersonAnswer::class, 'signInAddress')]],
+            ['value' => [new PersonField(PersonAnswer::class, 'contactPoints'), new PersonField(PersonAnswer::class, 'signInAddress', onlyWhere: 'for_sign_in')]],
             'person_id',
         );
     }

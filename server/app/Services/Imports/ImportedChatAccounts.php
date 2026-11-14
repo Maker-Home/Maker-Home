@@ -75,9 +75,11 @@ final readonly class ImportedChatAccounts
         }
         $answer = $this->accounts->tie($person, $transport, $account, TiedBy::Import);
         if ($answer instanceof Refusal) {
-            return $answer->code === RefusalCode::ChatAccountTaken
-                ? 'Its chat account is tied to another person here, so it is not tied to this one.'
-                : 'Its chat account is not tied: the provider named for this source\'s chat accounts is not a chat transport.';
+            return match ($answer->code) {
+                RefusalCode::ChatAccountTaken => 'Its chat account is tied to another person here, so it is not tied to this one.',
+                RefusalCode::Unavailable => 'Its chat account is not tied: the chat transport named for this source\'s chat accounts is being wound down.',
+                default => 'Its chat account is not tied: the provider named for this source\'s chat accounts is not a chat transport.',
+            };
         }
 
         return true;

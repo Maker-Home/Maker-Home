@@ -211,6 +211,27 @@ final readonly class HouseholdService implements Households
     }
 
     /**
+     * The households each of some people was in on a day, by the people's row keys.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return array<int, list<int>>
+     */
+    #[\Override]
+    public function householdKeysOn(array $personKeys, string $day): array
+    {
+        $keys = array_fill_keys($personKeys, []);
+        if ($personKeys === []) {
+            return $keys;
+        }
+        foreach (self::placesOn($day)->whereIn('person_id', $personKeys)->orderBy('household_id')->get(['person_id', 'household_id']) as $place) {
+            $keys[$place->person_id][] = $place->household_id;
+        }
+
+        return $keys;
+    }
+
+    /**
      * The households a person was in on a day.
      *
      * @param  Person  $person  The person.

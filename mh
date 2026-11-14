@@ -25,7 +25,12 @@ use App\Support\CarbonClock;
 
 $autoloader = __DIR__.'/server/vendor/autoload.php';
 if (! is_file($autoloader)) {
-    fwrite(STDERR, "mh: server/vendor/ is missing. Start the containers (docker compose up -d), which install it.\n");
+    // A production host is known by its environment file (App\Console\Front\Workplace, which cannot be
+    // loaded yet). There the development file must never be merged, so the development command is not named.
+    fwrite(STDERR, is_file('/etc/makerhome/server.env')
+        ? "mh: server/vendor/ is missing. On this production host it is installed by the Composer tool, as step 4 of production/README.md says:\n"
+            ."docker compose -f compose.yml -f production/compose.yml run --rm -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts\n"
+        : "mh: server/vendor/ is missing. Start the containers (docker compose up -d), which install it.\n");
     exit(1);
 }
 require $autoloader;

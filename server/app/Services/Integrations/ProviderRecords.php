@@ -107,16 +107,20 @@ final readonly class ProviderRecords
      * @param  ProviderRecord  $record  The record.
      * @param  ProviderState  $state  The state.
      * @param  InstalledProvider  $provider  The provider, with its folder as it is now.
+     * @return bool Whether the record changed: false for the state it had, with its folder accepted already.
      */
-    public function changeState(ProviderRecord $record, ProviderState $state, InstalledProvider $provider): void
+    public function changeState(ProviderRecord $record, ProviderState $state, InstalledProvider $provider): bool
     {
         $record->state = $state;
         if ($state->isHanded()) {
             $record->manifest_version = $provider->manifest->version;
             $record->manifest_hash = $provider->manifestHash;
         }
-        if ($record->isDirty()) {
-            $record->save();
+        if (! $record->isDirty()) {
+            return false;
         }
+        $record->save();
+
+        return true;
     }
 }

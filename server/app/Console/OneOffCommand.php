@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Console;
 
 use App\Contracts\ActorContext;
+use App\Contracts\People\PersonRecords;
+use App\Models\People\Person;
 use App\Services\Audit\CommandLineActors;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -27,6 +29,9 @@ use Illuminate\Contracts\Console\PromptsForMissingInput;
  *   nobody named. A write run is made as the command line acting for that person, on the host and as the
  *   account it was run from ({@see CommandLineActors}), so the audit trail records each entry as the
  *   command line's, for that person. A dry run acts as nobody, so it cannot write a record at all.
+ * - The person named is found through the people part before the run, dry or not: an id that names
+ *   nobody, or a record merged into another, is refused, and so is a person the script itself refuses
+ *   ({@see refuseFor()}), so no entry names a person who is not on file.
  *
  * The script's work is {@see perform()}. Before it writes, it shows what would change with
  * {@see confirmChanges()}, which in a dry run stops there.
@@ -65,8 +70,9 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
      *
      * @param  ActorContext  $actors  Who is acting, set for a write run.
      * @param  CommandLineActors  $commandLine  Makes the command line's actor.
+     * @param  PersonRecords  $people  Finds the person a run is made for.
      */
-    final public function handle(ActorContext $actors, CommandLineActors $commandLine): int
+    final public function handle(ActorContext $actors, CommandLineActors $commandLine, PersonRecords $people): int
     {
         $dryRunOption = $this->option('dry-run');
         $dryRunText = strtolower(trim(is_string($dryRunOption) ? $dryRunOption : 'yes'));
@@ -96,6 +102,18 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
 
                 return self::FAILURE;
             }
+            $person = $people->find($read->value);
+            if ($person === null) {
+                $this->error("--for: no person on file has the id {$read->value}, or that record was merged into another. Nothing was done.");
+
+                return self::FAILURE;
+            }
+            $refused = $this->refuseFor($person);
+            if ($refused !== null) {
+                $this->error("--for: {$refused} Nothing was done.");
+
+                return self::FAILURE;
+            }
             $forPerson = $read;
         }
 
@@ -110,6 +128,19 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
         }
 
         return $actors->actingAs($commandLine->forPerson($forPerson), fn (): int => $this->perform($run));
+    }
+
+    /**
+     * Why the script refuses to run for a person who is on file, or null when it does not: a script whose
+     * changes are for one kind of person only says so here. Every script runs for anyone on file unless it
+     * says otherwise.
+     *
+     * @param  Person  $person  The person named with `--for`, who stands.
+     * @return ?string The reason, a sentence ending in a full stop; null to run.
+     */
+    protected function refuseFor(Person $person): ?string
+    {
+        return null;
     }
 
     /**

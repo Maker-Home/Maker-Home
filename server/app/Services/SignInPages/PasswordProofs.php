@@ -21,7 +21,9 @@ use Psr\Log\LoggerInterface;
  * counted so far ask ({@see WrongPasswords}); a right password, and a right one that is too short, are
  * taken back off the count. A wrong one is recorded: a warning in the log naming the person's id where
  * the address named one and the fingerprint of the address, never the address or the password; and a
- * security event of its own kind against the caller's address, so the watch can alert. The same work is
+ * security event of its own kind against the caller's address, and another against the fingerprint of the
+ * address it was typed for, so the watch alerts on many guesses from one source and on many sources guessing
+ * at one account alike. The same work is
  * done for an address on file and one that is not (SEC-16). It runs outside any transaction, as the
  * count asks.
  */
@@ -33,7 +35,7 @@ final readonly class PasswordProofs
     /**
      * @param  Passwords  $passwords  Checks the password.
      * @param  WrongPasswords  $wrongPasswords  Counts and slows guesses at one address.
-     * @param  SecurityEvents  $events  Counts a wrong password against the caller's address.
+     * @param  SecurityEvents  $events  Counts a wrong password against the caller's address and the address typed.
      * @param  LoggerInterface  $log  Where a wrong password is logged.
      */
     public function __construct(
@@ -62,12 +64,14 @@ final readonly class PasswordProofs
 
             return $checked;
         }
+        $fingerprint = hash('sha256', mb_strtolower(trim($countedAs)));
         $this->log->warning('Wrong password on a sign-in page', [
             'personId' => $person?->public_id,
-            'addressFingerprint' => hash('sha256', mb_strtolower(trim($countedAs))),
+            'addressFingerprint' => $fingerprint,
             'page' => $request->path(),
         ]);
         $this->events->countRefusal(SecurityEventKind::WrongPassword, AddressFacts::of($request)->callerAddress());
+        $this->events->countRefusal(SecurityEventKind::WrongPasswordForAddress, $fingerprint);
 
         return PasswordCheck::Wrong;
     }

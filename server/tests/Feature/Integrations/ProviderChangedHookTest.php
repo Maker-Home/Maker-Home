@@ -37,6 +37,8 @@ final class ProviderChangedHookTest extends IntegrationsTestCase
     public function test_enabling_and_switching_off_are_each_announced_with_the_state_now(): void
     {
         $provider = $this->provider($this->placeProvider());
+        // Another transport in use carries email, so email does not depend on this one (INT-13).
+        $this->enable($this->placeProvider());
         [$adminId, $as] = $this->person([Permission::SystemProviderManage]);
         $this->permissions->reach($adminId, $provider->id);
 
@@ -46,6 +48,30 @@ final class ProviderChangedHookTest extends IntegrationsTestCase
         $hooks = $this->hooksOf($provider->id);
         $this->assertSame([['state'], ['state']], array_column($hooks, 'changedFields'));
         $this->assertSame([['inUse', true], ['off', false]], array_map(static fn (array $hook): array => [$hook['facts']['state'], $hook['facts']['installed']], $hooks));
+    }
+
+    public function test_a_save_or_a_state_that_changes_nothing_announces_nothing(): void
+    {
+        $provider = $this->provider($this->placeProvider());
+        [$adminId, $as] = $this->person([Permission::SystemProviderManage, Permission::SystemProviderChangeKeys]);
+        $this->permissions->reach($adminId, $provider->id);
+        $secret = 'same-secret-'.$this->ids->next()->value;
+        $settings = ['settings' => ['signingSecret' => $secret, 'fromName' => 'Front desk']];
+        $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/settings', $settings, $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+        $before = $this->hooksOf($provider->id);
+        $entries = DB::table('audit_entries')->where('record_public_id', $provider->id->value)->count();
+
+        $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/settings', $settings, $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/settings', ['settings' => ['endpoint' => null]], $as)->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+
+        $this->assertSame($before, $this->hooksOf($provider->id), 'The same secret sent again is no change of keys, and a value taken away that was never set is no change.');
+        $this->assertSame($entries, DB::table('audit_entries')->where('record_public_id', $provider->id->value)->count());
+        $this->callOperation('PUT', '/api/v1/providers/'.$provider->id->value.'/settings', ['settings' => ['fromName' => 'Back desk', 'signingSecret' => $secret]], $as)->assertStatus(200);
+        $last = $this->hooksOf($provider->id);
+        $this->assertCount(count($before) + 1, $last);
+        $this->assertSame(false, $last[count($last) - 1]['facts']['keysChanged'], 'Only the ordinary setting was written.');
     }
 
     public function test_a_refused_change_announces_nothing(): void

@@ -21,8 +21,12 @@ use Symfony\Component\Console\Output\OutputInterface;
  * restore test refuses to make its scratch database. This writes nothing and connects to nothing: it
  * prints SQL on standard output alone, for the superuser to run against the server's database in one
  * transaction, after a comment naming that database. The schema and the account are the ones the server
- * connects with. Running it again replaces the probe with the one this code writes, which is how an
- * earlier probe that an upgrade stops at is replaced.
+ * connects with. The statements remove any probe there first and make it anew, so the probe is always
+ * the superuser's own: `CREATE OR REPLACE` keeps a function's owner, and a probe that a restore made
+ * (`pg_restore --no-owner` makes every object the restoring account's) would otherwise stay the
+ * server's account's, which may not run a program, and the disk would stay unknown. So running it again
+ * is how a restored database's probe is repaired, and how an earlier probe that an upgrade stops at is
+ * replaced.
  *
  *     mh db disk-probe | docker compose -f compose.yml -f production/compose.yml exec -T mh-db \
  *         psql -U postgres -d makerhome -v ON_ERROR_STOP=1 --single-transaction
@@ -50,6 +54,7 @@ final class DiskProbeCommand extends Command
 
         $this->sql("-- The disk probe for the database {$database}, run once by a database superuser, in one transaction.");
         $this->sql('SET LOCAL search_path TO '.self::identifier($schema).';');
+        $this->sql(DatabaseHostDiskProbe::removeStatement().';');
         foreach (DatabaseHostDiskProbe::installStatements() as $statement) {
             $this->sql($statement.';');
         }
