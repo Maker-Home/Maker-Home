@@ -4,7 +4,7 @@
 
 How to read one: the numbered steps are who does what, in order. **Who**, **Starts when**, **Ends with** and **Goes wrong** appear where they add something. **Needs** lists the requirements in `design.md` that the workflow relies on, by id. The detail is in the requirement and is not repeated here. **Open** names a question in `design.md` section 20 that is not yet answered. Where two workflows share ground, one line says which of them covers it. Words from the vocabulary in `design.md` section 4 mean the same here.
 
-Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it. *Withdrawn* is no longer part of the design; its number is kept so that references do not shift.
+Marks: *Next* is planned for after launch. *Later* is a good idea with no commitment. *Future* is not planned, and is written up only so the architecture leaves room for it. *Proposed* is not yet decided, and the workflow says what it waits on. *Withdrawn* is no longer part of the design; its number is kept so that references do not shift.
 
 ## Index
 
@@ -54,6 +54,8 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-31 | A broken device: reported, out of service, back in service | Member, shop steward |
 | W-32 | Putting a new reader into service | System admin |
 | W-89 | An admin builds a reader for the laser cutter | Admin, shop steward, system admin |
+| W-116 | An admin makes a printed code for a person, and a reader checks it | Admin, system admin, the person |
+| W-117 | An admin types what a reader shows while it waits (*Proposed*) | Admin |
 | W-33 | Another system asks whether a person may use something | Integration |
 | **Certifications** | | |
 | W-34 | Setting up a certification, its course and what it unlocks | Events, shop steward |
@@ -91,6 +93,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-57 | Joining and leaving a mailing list | Anyone |
 | W-58 | An email bounces | System, admins |
 | W-59 | Choosing how to be notified | Member |
+| W-118 | Confirming a phone number by a texted code (*Proposed*) | Member |
 | W-60 | Slack accounts matched, and channels that follow the roll | System, admins |
 | W-61 | Addressing a notification to a Slack channel | System admin |
 | **Sign-in, directory and pages** | | |
@@ -187,7 +190,7 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 2. The person gets a link. It leads to the sign-in pages, where they set up their own sign-in (W-107).
 3. Signed in, they sign their own agreements.
 4. They take the tour and orientation like anyone else (W-1, W-3) and get their own card.
-5. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, changes the payment method, or adds and takes off a person.
+5. From then on every adult on the account can view the entire account, the payer or not. Only the payer pays, and never from another member's saved method. Only the payer changes the payment method, or adds and takes off a person.
 
 **Ends with:** a second member on the same household, with their own sign-in, credentials, certifications and vote.
 **Goes wrong:** the address is already someone's sign-in address (the page answers the payer the same way whether it is on file or not, and never says whose it is); the person has no address of their own, as a young child has none (they are on record with no sign-in, and their guardian acts for them from the guardian's own, W-87); the person's date of birth is not on record (until it is, they see of the account what a person under 18 sees, PRM-15).
@@ -215,6 +218,7 @@ Front desk mode (ADM-8) makes step 1 smoother later.
 A legacy PayPal subscriber's payment is W-101.
 
 **Ends with:** nothing for anyone to do.
+**Goes wrong:** the payment company never answers a charge that was sent (it is never charged again; past a set age it is reported as a fault on every run, and an admin settles it by hand, with a fresh proof, W-108: they state what the payment company's own records show, taken, with its reference and the day, or not taken, PAY-16).
 **Needs:** PAY-5, PAY-6, PAY-7, PAY-13, PAY-16.
 
 ### W-6 A renewal fails and is recovered
@@ -222,7 +226,7 @@ A legacy PayPal subscriber's payment is W-101.
 1. The system reads the reason. "Try again later" schedules retries on days 3 and 7; "this method will never work" skips them. "Payment company fault" is retried the same way, and "the payer must act" is not retried (proposed, PAY-21).
 2. A recovery case opens for the dues, and a separate one for each service that was on the same charge (PAY-34). The membership's standing becomes **grace** for 14 days: the member still gets in.
 3. The member gets an email and sees a banner in the portal, each with a one-tap link.
-4. If nothing changes, the next step adds a Slack direct message and a text.
+4. If nothing changes, the next step adds a Slack direct message and a text. Each step goes on the channels the member chose (W-59), and a text goes only to a member who agreed to texts, at a confirmed number.
 5. Each time the member badges in, the reader's display says a payment is due.
 6. On day 7 the case appears in the "Payments to recover" queue and in the admin channel's daily summary. An admin contacts the member and logs it (W-83).
 7. The member taps the link. The page shows what is owed on that case, and opening it does nothing more. They enter a card in the payment company's fields and pay.
@@ -232,8 +236,8 @@ A legacy PayPal subscriber's payment is W-101.
 Replacing a saved card any other way asks for a fresh proof, and is W-8.
 
 **Ends with:** dues collected and a record of what it took.
-**Goes wrong:** the link is opened after the case was paid (it no longer works); the new card is also declined (the case stays open, the reason is shown); card after card is tried through one link (the tries are counted against that link and against the limits on card testing, W-69); the member says they will pay on a certain day (admins record the promise and the sequence holds until then).
-**Needs:** PAY-8, PAY-9, PAY-20 to PAY-27, PAY-31, PAY-34, NTF-4, NTF-6, SEC-12, SEC-32, QUE-3, SLK-6, SLK-9.
+**Goes wrong:** the link is opened after the case was paid (it no longer works); the new card is also declined (the case stays open, the reason is shown); card after card is tried through one link (the declines are counted against that link, which is refused past its number until the window passes, and in the one count of every public payment form together, W-69); the member says they will pay on a certain day (admins record the promise and the sequence holds until then).
+**Needs:** PAY-8, PAY-9, PAY-20 to PAY-27, PAY-31, PAY-34, NTF-3, NTF-4, NTF-6, MSG-9, SEC-12, SEC-32, QUE-3, SLK-6, SLK-9.
 
 ### W-7 A renewal fails and is never fixed
 **Who:** the system and admins. **Starts when:** the grace period runs out with the case still open (W-6).
@@ -318,10 +322,11 @@ A renewal that has already failed is W-6: the card entered from its link is save
 ### W-15 Recording an outside payment, and refunding
 **Who:** the treasurer.
 1. For cash or a check: open the invoice, record the payment with a note. The paid-through date moves as for any payment.
-2. For a refund: open the payment and choose the amount. A refund asks for a fresh proof every time (W-108): the sign-in page names the amount and the person. The payment company then returns the money and the ledger gains a refund row. The refund moves no paid-through day by itself: where the membership should also stop, it is ended as a second act (proposed and asked, PAY-10).
-3. To correct an invoice: open it and adjust the line, with a recent proof. Waiving an amount forgives what is owed of the line, and the payer keeps what the line was for. A void takes the line, or part of it, back, and what was paid of a line voided whole comes back to the payer as a credit (PAY-5; the rule is ruled and not yet built).
+2. For a refund: open the payment and choose the amount. A refund asks for a fresh proof (W-108): where one is asked, the dialog names the amount and the person. The payment company then returns the money and the ledger gains a refund row. The refund moves no paid-through day by itself: where the membership should also stop, it is ended as a second act (proposed and asked, PAY-10).
+3. To correct an invoice: open it and adjust the line, with a fresh proof (W-108). Waiving an amount forgives what is owed of the line, and the payer keeps what the line was for. A void takes the line, or part of it, back, and what was paid of a line voided whole comes back to the payer as a credit (PAY-5).
 
-**Needs:** PAY-10, PAY-12, PAY-5, SEC-2, SEC-59.
+**Goes wrong:** the invoice is one that the import brought (while its source is in use or closing it is never charged here, takes no payment recorded by hand and has no credit spent on it, MIG-23); a refund was sent and the payment company never answered (past a set age it is reported as a fault on every run, until an admin settles it by hand as a stuck charge is, W-5, stating whether the money was given back; proposed and not yet built, PAY-10).
+**Needs:** PAY-10, PAY-12, PAY-5, PAY-16, MIG-23, SEC-2, SEC-59.
 
 ### W-16 A chargeback arrives
 **Who:** the treasurer. **Starts when:** the payment company reports a dispute.
@@ -374,7 +379,7 @@ A card entered from a failed-payment link is W-6.
 4. The payment is recorded against the member's dues and their paid-through date moves forward.
 
 **Ends with:** the member paid up, with nobody having touched anything.
-**Goes wrong:** nobody matches, or two people share the email (the payment waits, whole, in the treasurer's queue until it is assigned); PayPal does not confirm a message (it is discarded and counted); PayPal cannot be asked, or the settings that confirm a message are missing (the message is not refused: it waits and is asked about again, and while the settings are missing PayPal is answered so that it sends the message again; ruled and not yet built, INT-9, PAY-55); PayPal reports a failed or skipped payment (a recovery case opens as in W-6, asking the member to fix it at PayPal or to save a card); no notification comes when one was due (the same case opens once it is some days late); the listener is down (PayPal sends again for up to four days).
+**Goes wrong:** nobody matches, or two people share the email (the payment waits, whole, in the treasurer's queue until it is assigned); PayPal does not confirm a message (it is discarded and counted); PayPal cannot be asked, or the settings that confirm a message are missing (the message is not refused: it waits and is asked about again, and while the settings are missing PayPal is answered so that it sends the message again, INT-9, PAY-55); a message holds what reads as a card's number, in any field but the one that holds PayPal's own id for the payment (it is refused and listed, for the treasurer to record by hand, and nothing of it is kept; ruled and not yet built, PAY-55); PayPal reports a failed or skipped payment (a recovery case opens as in W-6, asking the member to fix it at PayPal or to save a card); no notification comes when one was due (the same case opens once it is some days late); the listener is down (PayPal sends again for up to four days).
 **Needs:** PAY-52 to PAY-58, INT-9, INT-16, QUE-3, OPS-13, SEC-26, SEC-28.
 
 ### W-102 A legacy PayPal subscriber moves to a saved card
@@ -417,6 +422,8 @@ A card entered from a failed-payment link is W-6.
 2. They confirm. From then on, anyone signing signs the new version.
 3. Everyone who signed an earlier version stays current. Nobody is asked to sign again because the wording changed, and no reader refuses anyone over it.
 4. The record still shows which version each person signed.
+
+Where an agreement is set to hold a membership's standing until it is signed, a hold that is switched on today reaches only what begins tomorrow or later. So switching one on sends nobody who has already joined back to pending (AGR-3).
 
 **Needs:** AGR-1, AGR-2, AGR-3.
 
@@ -487,14 +494,18 @@ A card entered from a failed-payment link is W-6.
 2. Power comes on and a session starts.
 3. On a device set to "on only", it switches off by itself after its set time. On a device set to "on and off", the member badges off or presses Done, and a time limit ends it if they forget. Either way the session is recorded.
 
+Devices and their sessions are phase 4. The first slice of access, which comes before it, knows no device and opens no session: its reader holds its latch for the time in its own settings (W-116).
+
 **Goes wrong:** someone else has a session (`inUse`); the device is out of service (`outOfService`).
-**Needs:** ACC-9, CERT-2, ACC-12.
+**Needs:** ACC-8, ACC-9, CERT-2, ACC-12.
 
 ### W-28 Refused at a reader
-1. The reader shows the first reason in two short lines: "Not certified / Take Laser Basics".
+1. The reader shows the first reason in two short lines, which are the server's words: "Not certified / Take Laser Basics".
 2. The member opens the device in the portal and sees every reason and what to do about each, with a link to the next class or the payment page.
 
-**Needs:** ACC-3, CERT-10, POR-7.
+The first slice of access answers the reasons that come from a person's standing, and a code that belongs to nobody (W-116). Its refusal never names the person (proposed, `design.md` R514). The other reasons, and the portal's part, come with phase 4.
+
+**Needs:** ACC-3, ACC-8, CERT-10, POR-7.
 
 ### W-29 The network is down
 **Starts when:** the building's own network, or the server, is down. Losing the internet alone changes nothing at a door or a device, because the server is inside the building.
@@ -527,30 +538,65 @@ A card entered from a failed-payment link is W-6.
 2. The steward or the system admin sets up the device or area, a door to the shop included: the shop it belongs to, what it requires, which credentials it accepts and what it does when the network is down.
 3. They create the reader's key, with a fresh proof (W-108). All they choose is what the key guards and which kinds of credential the reader's hardware can read. Everything else about a reader's key is fixed. They mark it as expected to call regularly.
 4. The key is shown once and loaded into the reader.
-5. The reader's first call shows on the list of integration keys with when it was last heard from. System admins see the new key in their daily summary.
-6. A test scan with an admin's badge confirms the relay acts.
+5. The reader reads its key's own state: the key's name, what it holds now, how often it is expected to call, and its end. So it learns before any scan whether it may check.
+6. The reader's first call shows on the list of integration keys with when it was last heard from, and with the name and version of the program that its calls state. System admins see the new key in their daily summary.
+7. A test scan with an admin's badge confirms the relay acts.
 
-Building a reader is W-89.
+Building a reader is W-89. A reader's own kind of key, with its fixed shape and its rule by network, is phase 4. Until then the first slice of access gives a reader a general key. The read of a key's own state, and what a key last said of itself, come with that slice (W-116).
 
 **Goes wrong:** the reader calls from an address that is not on the building's own network (refused, and it alerts); the reader sends a kind of credential its key was not made for, as a card's number from a reader that reads only badges (answered as a code that belongs to nobody); a steward tries to set up something outside their own shop (refused).
-**Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60. **Open:** question 19.
+**Needs:** ACC-7, ACC-10, ACC-11, ACC-24, ACC-29, API-22, INT-14, PRM-5, SEC-22, SEC-28, SEC-59, SEC-60.
 
 ### W-89 An admin builds a reader for the laser cutter
 **Who:** an admin, who builds the reader, and the laser's shop steward. **Starts when:** the laser is to be opened only to people signed off on it.
 1. The builder gathers the parts listed in `design.md` section 10.7.
 2. The shop steward sets up the laser as a device in their shop: the certification it requires, its line for each age band, and "refuse" for when the network is down.
 3. The shop steward creates the reader's key, with a fresh proof, and gives it to the builder once (W-32). The key guards that laser, and says that its reader reads badges.
-4. The builder sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the key and the reader's program. The program checks the server's certificate, trusting the authority that issues it.
+4. The builder sets the scanner to serial mode, wires the relay into the laser's enable circuit so that off means disabled, and loads the key and the reader's program, which is the reference reader (`design.md` D205, which answers question 19). The program checks the server's certificate, trusting the authority that issues it.
 5. They run three tests: a person signed off (the laser is enabled, and Done disables it), a person not signed off (red light, "Not certified"), and the network cable out (the laser stays off).
-6. The reader shows on the list of integration keys with when it was last heard from, and the laser's sessions start to appear on its record.
+6. The reader shows on the list of integration keys with when it was last heard from and what its program last said of itself, and the laser's sessions start to appear on its record.
+
+This is a reader as phase 4 delivers it. Before then a reader on a bench is tried against the first slice of access, with a printed code and a general key (W-116).
 
 **Ends with:** a laser that runs only for members signed off on it, and a record of who used it and for how long.
 **Goes wrong:** the scanner changes characters (it is in keyboard mode; switch it to serial); the badge will not scan (the phone's clock is wrong, or its screen is dim); the reader is tried away from the building, as on a bench at home (refused: its key works only from the building's own network); the reader is taken (one key to revoke, W-70).
-**Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, ACC-24, ACC-29, INT-14, SEC-22, SEC-24, SEC-57, SEC-59, SEC-60. **Open:** question 19.
+**Needs:** ACC-7, ACC-8, ACC-9, ACC-11, ACC-23, ACC-24, ACC-29, INT-14, SEC-22, SEC-24, SEC-57, SEC-59, SEC-60.
+
+### W-116 An admin makes a printed code for a person, and a reader checks it
+**Who:** an admin who holds the permission to make printed codes; a system admin, who makes the reader's key; and the person the code is for. **Starts when:** a person is to be recognized at a reader by a printed code. It is the first kind of credential built, in the first slice of access, which lets the reference reader ask the real server.
+1. A system admin makes an integration key that holds the access check, with a fresh proof (W-108). It is a general key: it holds the check only while its maker's roles give it, and it works from any address. The key is shown once and loaded into the reader.
+2. The reader reads its key's own state, and so learns before any scan whether it may check. The list of integration keys shows when the key last called, and the name and version of the program that its calls state.
+3. An admin opens the person and makes a printed code for them, with a label that the admin types and a fresh proof (W-108).
+4. The code is shown once, as text and as a QR image. The admin prints it or hands it over. The server keeps its fingerprint alone.
+5. The person holds the code to the reader. The reader sends what it scanned, in one request.
+6. The one decider answers from the person's standing. Good standing and grace allow. A suspended person is refused. So are a pending, a lapsed and a paused membership, and a person with no membership, each with a reason of its own. An admin role lets nobody in yet.
+7. The reader shows the server's two lines. On an allowed answer it switches its latch for the time in its own settings, and no session is opened. In grace the second line says that a payment is overdue.
+8. Each check for a scan is recorded: who asked, the person if known, the kind of credential if known, the moment, the answer and the reason. What was scanned is never kept.
+9. A lost code is revoked and a new one made. A person may hold several codes, and each is revoked by itself.
+
+The slice is decided and not yet built (`design.md` D209). What it builds of each requirement is said in `design.md` section 10, and the choices behind it are proposals there (R504 to R520). Nothing changes at the hackerspace's doors. Devices, areas, sessions, the badge, cards, a reader's own kind of key and the cap on unknown codes stay in phase 4 (W-26, W-27, W-32, W-112).
+
+**Ends with:** a person allowed or refused by the one decider, from their standing, and a record of the check.
+**Goes wrong:** what was scanned is no code, a code never made, a revoked code or the code of a person who no longer stands (each is answered alike, as a code that belongs to nobody); the page is closed before the code is copied (it is never shown again: that code is revoked and another is made); the key's maker no longer holds the role that gives the check (the key no longer holds it, and the reader learns so from its key's own state, before a scan); someone holds made-up codes to the scanner (the check is counted by the key alone and never by the code, and nothing caps unknown codes until phase 4, W-112); the person did not know that a code was made for them (they are not told until phase 4, and the audit trail says who made each code).
+**Needs:** ACC-1 to ACC-4, ACC-8, ACC-13, ACC-24, ACC-25, API-22, INT-14, PRM-12, PRM-14, SEC-59, NTF-9, AUD-1.
+
+### W-117 An admin types what a reader shows while it waits (*Proposed*)
+**Who:** an admin who may manage integration keys. **Starts when:** a reader with a screen should say something while nobody is scanning, such as where the person is and what to do there.
+1. The admin opens the reader's key and types what its screen shows while it waits: the name of a screen that the reader's program knows, and a few short lines of words for it.
+2. The words are kept with the key, and the change is recorded as any change to a key is.
+3. The reader learns them when it reads its key's own state (W-116), and shows them until a person scans. After an answer it goes back to them.
+
+This is proposed with the first slice of access, and is not yet built (`design.md` INT-14, R519). The words that the server works out itself, and a screen's name on the access check's answer, wait for phase 4.
+
+**Ends with:** a reader that says what the hackerspace wants said, with the words kept on the server and not in each reader.
+**Goes wrong:** no words are set (the reader shows the words in its own settings); the reader's program does not know the screen's name (it shows the lines it was given, plainly). Both are the reader's own rules (`referenceReader/README.md`).
+**Needs:** INT-14, API-22, ACC-8.
 
 ### W-33 Another system asks whether a person may use something
 1. Another system asks "may this person use this device now?" Its integration key holds the permission to ask, which is a permission of its own.
 2. It makes the same access check a reader makes, saying it is only asking. It gets the same answer and reasons. Nothing is opened and no access record is written: the question shows only in the request log.
+
+Asking with no scan comes with phase 4: the first slice of access does not build it (W-116).
 
 **Goes wrong:** a reader's key or the card system's key is used to ask (refused: neither ever holds the permission, so a key taken from a reader cannot try codes without a record of each).
 **Needs:** ACC-13, ACC-14, ACC-24, API-7.
@@ -559,12 +605,14 @@ Building a reader is W-89.
 
 ### W-34 Setting up a certification, its course and what it unlocks
 1. Create the certification: name, how long it stays valid, who may grant it by hand, and whether its expiry or revocation takes a person out of the course's Slack channel. That option starts as no.
-2. Create the course that grants it: description, the certifications required first, default price, length and seats, and the certification its teacher must hold. Name a Slack channel for the people who complete it, if it should have one.
+2. Create the course that grants it: description, the certifications required first, default prices, length and seats, and the certification its teacher must hold. A course may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one.
 3. If it expires, name its refresher course.
 4. On each device it unlocks, add it to the device's requirements.
 5. On the course, and on each device and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved.
 
-**Needs:** CERT-1, CERT-2, CERT-5, CERT-7, CERT-11, AGE-4, AGE-10, PRM-13, SLK-12.
+A course's name, description, default prices, length and seats are built with the first slice of events (W-39). What it requires, what it grants, its channel and its pay arrangement come with the rest of phase 3 (EVT-1).
+
+**Needs:** CERT-1, CERT-2, CERT-3, CERT-5, CERT-7, CERT-11, EVT-1, AGE-4, AGE-10, PRM-13, SLK-12.
 
 ### W-35 Signing a person off by hand
 1. A person allowed to grant the certification opens the member, chooses it, adds a note and confirms.
@@ -596,44 +644,55 @@ Building a reader is W-89.
 ## Events and classes
 
 ### W-39 Scheduling a class or an event
-1. For a class, pick the course; its description, requirements, price and seats are filled in and can be changed for this offering. For a general event, start from blank or from a previous one.
-2. Set the time or the repeating pattern, the room or "online", prices for members and nonmembers, the cancellation deadline, and whether it is members only.
-3. Name the instructor, or instructors. Each must be approved to teach the course. From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
-4. Set how people get in: the instructor opens the room and devices (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and devices it opens, how long before the start and after the end it works, and for each device whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
-5. The system refuses a room clash and warns if an instructor is already teaching then.
-6. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this kind of event. By default only free public events go to Meetup.
-7. Publish. It appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
+1. For a class, pick the course. Its description, prices, length, seats and age lines are filled in and can be changed for this offering. They are then the event's own, and a later change to the course changes no event. For a general event, start from blank or from a previous one, which fills in what is left out.
+2. Set its meetings, each with a start and an end. An event with several meetings is a series, registered for as one.
+3. Set the place: a room, online, or elsewhere, which is one line of words for a place that is no room of the hackerspace. Name its categories, one or several, which the calendar filters on.
+4. Say who it is for, everyone or members, and how a person comes: they register here, they need no registration, or they sign up elsewhere. An event that needs no registration is a drop-in, and it is free. Elsewhere is for an event that the hackerspace lists and does not run, and its description says how to sign up.
+5. Where people register here, set a member's price, a nonmember's price and any materials fee, the number of seats, the cancellation deadline, and when registration closes. Nothing is free by default: a zero is typed. An event for members states no nonmember's price. The seats count the people who attend, and an instructor never takes one.
+6. To repeat the event, choose a pattern: every one to eight weeks, each month on the same numbered weekday, or each month on the last such weekday. One act makes the repeats, 52 at most, and each is an event of its own. A night that runs every week with no end is made a year at a time, and what an admin reads of an event says the day its run ends.
+7. Name the instructor, or instructors. Each must be approved to teach the course. From now on they can edit the text about this class (W-94), see its roster and check people in (W-95).
+8. Set how people get in: the instructor opens the room and devices (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and devices it opens, how long before the start and after the end it works, and for each device whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise.
+9. The system refuses a save that would clash with another event in the room, a draft's as much as a published event's, and names that event and its time. Two meetings that only touch do not clash, and one clash among the repeats refuses them all. It warns if an instructor is already teaching then.
+10. Choose where it is posted: the Meetup group, the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this kind of event. By default only free public events go to Meetup. A run of repeats may be prepared as one listing.
+11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
 
-**Needs:** EVT-1, EVT-5, EVT-11, EVT-13, EVT-14, EVT-15, EVT-17, EVT-25, EVT-29, EVT-32 to EVT-34, EVT-38, SLK-5, QUE-3.
+A private use of a room is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` D207, section 18). It records no instructor, so it can publish a class with none on record. The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors, the ways in and the outside listings come with the rest of phase 3.
+
+**Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); a room, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one).
+**Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, SLK-5, QUE-3. **Open:** question 81.
 
 ### W-40 A member registers
-1. The member opens the event in the portal and sees the member price.
+1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's.
 2. They confirm. A saved method is charged if there is a fee.
 3. They get a confirmation with a code for check-in and a calendar entry.
 
-**Needs:** EVT-3, EVT-5, EVT-12.
+**Goes wrong:** registration has closed (an event may state when it closes, and without that it closes when the event starts).
+**Needs:** EVT-2, EVT-3, EVT-5, EVT-12.
 
 ### W-41 A nonmember registers and pays
-1. The nonmember opens the event on the public calendar and chooses Register.
-2. They give a name and email, and sign the waiver if the event needs it.
+1. The nonmember opens the event on the public calendar. Its page shows both prices, the member's and the nonmember's, and says which they would pay today. They choose Register.
+2. They give a name and email, and sign the waiver if the event needs it. Where the event asks the waiver they also give an emergency contact. One registration is one person.
 3. A seat is held while they pay in the payment company's fields.
 4. They get a confirmation that carries three separate things: a link that manages the registration, a button that proves their email address, and a QR code. No account was needed.
 5. They press the button, and then the one on the page it opens, since opening a link never acts by itself. Their address is now proven, and only then can the registration join a record they already have.
 6. The code checks them in on the day and, where the class is set to, is their pass through the door (W-93). They show it on their phone or printed on paper, and the confirmation is laid out so that it prints clearly. It can do nothing else: it is a different value from the link that manages the registration.
 
-**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92).
-**Needs:** EVT-4, EVT-5, EVT-6, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36.
+**Goes wrong:** checkout is abandoned (the seat is released when the hold ends); a script is hammering the form (limits, then a challenge; W-69); they never press the button (the code still checks them in, and as a pass it opens no door; the other way in is W-92); a mail scanner opens the links before they do (nothing is used up: a link that works once is spent by the act and never by an opening, which is ruled and not yet built, SEC-32); the class is for members (a visitor finds it in no list, and its page refuses in words that say who it is for; whether a visitor should see that it exists is question 81).
+**Needs:** EVT-2, EVT-4, EVT-5, EVT-6, EVT-33, EVT-34, AGR-4, AGR-5, PAY-1, PAY-2, SEC-12 to SEC-16, SEC-32, SEC-36. **Open:** question 81.
 
 ### W-42 Refused for a missing requirement
-1. Registration is refused, and the page says exactly why: a certification not held or expired, members only, an unpaid no-show fee, an age limit.
-2. Each reason has its way forward: the class that grants the certification, the join page, the invoice.
+1. The event's page says beforehand what the event asks, in the server's words: that it is for members, an age, the waiver.
+2. Registration is refused, and the page says exactly why: a certification not held or expired, members only, an unpaid no-show fee, an age limit.
+3. Each reason has its way forward: the class that grants the certification, the join page, the invoice.
+
+The first slice of events states what an event asks and checks none of it for a person. The check comes with a member's registration, and certifications and an unpaid fee with the rest of phase 3 (EVT-12).
 
 **Needs:** EVT-12, CERT-5, PAY-19.
 
 ### W-43 A full class and its waitlist
 1. The person joins the waitlist and sees their place. No payment is taken.
 2. A seat frees. The first person waiting is told at once, on the channels they chose, how long they have to confirm. The seat is held for them.
-3. They confirm, paying if there is a fee, and the seat is theirs. Or they decline, and it passes on at once. Each is a press on the page the message opens: opening the link does neither.
+3. They confirm, paying if there is a fee, and the seat is theirs. Or they decline, and it passes on at once. Each is a press on the page the message opens: opening the link does neither. A link that works once is used up by the act and never by an opening, so a mail scanner that opens it first spends nothing (ruled and not yet built, SEC-32).
 4. If they do neither, they are reminded before the time runs out. When it does, the seat is offered to the next person. The first person is told it has passed and keeps their place for the next opening.
 5. Close to the start, everyone still waiting is offered the seat together and the first to confirm has it.
 
@@ -713,14 +772,14 @@ The marks, the Hand in button and what handing in grants are W-95.
 1. The card shows the class: its time and room, how many are registered, how many have arrived.
 2. They press **Start class**. The time they really started is recorded against them.
 3. The roster lists everyone registered, with two marks beside each name. As people arrive the instructor taps **showed up**, or scans the code the person shows, which is their ticket to the class: a member's badge, or a nonmember's pass, on their phone or printed on paper. The card answers each scan. For a person registered for this class it shows their name and their waiver state, and sets **showed up**. Anyone whose waiver is not signed is flagged and signs before they are marked.
-4. At the end they tap **passed** for each person who completed the class, and press **End class**. The time they stopped is recorded.
+4. At the end they tap **passed** for each person who completed the class, and press **End class**. The time they stopped is recorded. Where the course gives more than one certification, they mark who earned which.
 5. They press **Hand in**. Attendance is closed, and everyone marked as passed holds the certification from that moment. If the course names a Slack channel, they are added to it.
 
 The other ways to check in, and people not on the roster, are W-45. Attendance that is not handed in is W-46.
 
 **Ends with:** a class on record with who came, who passed, and when its instructor started and stopped. Everything the pay and the no-show rules need follows from it (W-96, W-47).
 **Goes wrong:** the instructor forgets Start or End (the scheduled time stands, marked as not recorded, and the treasurer's report lists it); a second instructor is teaching too (each has their own Start and End on their own phone, and either can mark the roster); the internet is down (the card works on the building's network); a code is scanned for a person who is already checked in (the card says so, with the time, and changes nothing, which is how a copy of a pass shown by a second person is seen); the pass is for another class or another day (the card says which, and checks nobody in); the registration was canceled or refunded (the card says so); a member who is not registered shows their badge (the card says so, and offers to add them if a seat is free, W-45); the code cannot be read or is not known, or the badge has run out (the card says which).
-**Needs:** POR-12, INS-1, INS-2, EVT-9, EVT-10, EVT-24, EVT-33, EVT-35, AGR-6, SLK-12.
+**Needs:** POR-12, INS-1, INS-2, EVT-9, EVT-10, EVT-24, EVT-33, EVT-35, CERT-3, AGR-6, SLK-12.
 
 ### W-96 What an instructor earned is worked out
 **Who:** the system, then the treasurer. **Starts when:** attendance for a class is handed in.
@@ -769,11 +828,15 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 **Needs:** EVT-22, PAY-5, SEC-32.
 
 ### W-49 The hackerspace moves or cancels an event
-1. Admins change the time or room, or cancel, giving a reason. An instructor asks the events role for any of these (W-94).
-2. Everyone registered is told. For a cancellation, refunds are made; for a move, each person can keep their seat or cancel with a refund.
-3. Outside listings and calendar feeds update. A listing that was posted by hand waits in the "Listings to post" queue to be changed by hand.
+1. Admins change the time or room, or cancel, and give a reason each time. An instructor asks the events role for any of these (W-94).
+2. A canceled event stays on the calendar, marked canceled with its reason, until it is over: nobody is registered for a drop-in, and the calendar is how they learn. An event that is moved after it was published keeps when it was moved and why, and the calendar shows both.
+3. Everyone registered is told. For a cancellation, refunds are made; for a move, each person can keep their seat or cancel with a refund.
+4. Outside listings and calendar feeds update. A listing that was posted by hand waits in the "Listings to post" queue to be changed by hand.
 
-**Needs:** EVT-8, EVT-11, EVT-13, EVT-14, EVT-38.
+Each event of a run of repeats is moved or canceled by itself. A week that is skipped is canceled, and the calendar says so. The first slice of events builds steps 1 and 2. Telling the people registered and refunding them come with registration, and the outside listings with the rest of phase 3 (EVT-8).
+
+**Goes wrong:** the move would clash with another event in the room (refused, naming that event and its time, and nothing is saved); a published event should come off the calendar, or should have been private (it is never taken back and never made private: it is canceled).
+**Needs:** EVT-1, EVT-8, EVT-11, EVT-13, EVT-14, EVT-15, EVT-25, EVT-26, EVT-38.
 
 ### W-50 Asking for a class
 1. A person opens a course that has nothing scheduled and chooses "Ask for this class", with the days and times that suit them. Or they suggest a class that does not exist.
@@ -799,16 +862,23 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 **Needs:** EVT-19.
 
 ### W-53 Open Make Night
-1. The event repeats weekly on the calendar with no registration.
+1. The night is on the calendar every week as a drop-in: nobody registers, a person just comes, and it is free. Each week is an event of its own, made by repeating the night a year at a time (W-39). A week that is skipped is canceled, and the calendar says so (W-49).
 2. Visitors sign the waiver and are checked in on a tablet, so the hackerspace knows how many came and who. The tablet is set up for the event as in W-45: it holds a token of its own, shows no roster, and can be left at the door.
 3. A visitor who takes the tour has it recorded (W-1).
+4. New member orientation is held during the night. It is a class of its own, at its own time, and no event is inside another (W-3).
 
-**Needs:** EVT-28, EVT-15, AGR-5, ADM-7.
+The first slice of events builds step 1. Check-ins come with the rest of phase 3 (EVT-28).
+
+**Needs:** EVT-1, EVT-28, EVT-15, AGR-5, ADM-7.
 
 ### W-54 Booking a room for a private event
-1. Admins create a private event in the room for the period.
-2. The room is held. Scheduling anything else there is refused. The public calendar hides it or shows only that the room is in use.
+1. Admins create a private event in the room for the period. A private use of a room is a private event.
+2. The room is held, as by any event. Scheduling anything else there for that time is refused, and the refusal names the private event and its time (W-39).
+3. Admins see it on their own list. It is never published: no public list and no page shows it to anyone, a member included, and nothing is announced for it.
 
+Showing on the public calendar only that the room is in use is left to the rest of phase 3. The first slice of events builds the hidden half (EVT-26).
+
+**Goes wrong:** the booking was made as an ordinary event and published (a published event is never made private: it is canceled, W-49, and a private event is made in its place).
 **Needs:** EVT-25, EVT-26.
 
 ### W-55 Declaring a closure
@@ -825,13 +895,15 @@ The other ways to check in, and people not on the roster, are W-45. Attendance t
 ### W-56 Sending a blast
 1. Communications writes the message and picks the lists: computed ones (all members in good standing, holders of a certification) or subscribed ones (the newsletter).
 2. They preview it, see the number of recipients after duplicates and opt-outs are removed, and send themselves a test.
-3. They choose how it goes: by email, to a Slack channel, or by text to the people on the list who agreed to texts.
+3. They choose how it goes: by email, to a Slack channel, or by text. A text goes only to the people on the list who agreed to texts, at a number that is confirmed (W-118).
 4. They send now or schedule it. Afterwards they see delivered, bounced, complained and unsubscribed.
 
-**Needs:** MSG-3, MSG-4, MSG-5, MSG-7. **Open:** question 35.
+Texts leave through a plugin, as email does. No plugin sends a text yet, and nothing confirms a phone number, so no text leaves the system (MSG-9).
+
+**Needs:** MSG-3, MSG-4, MSG-5, MSG-7, MSG-9. **Open:** question 35.
 
 ### W-57 Joining and leaving a mailing list
-1. Anyone enters their email on the public sign-up. They are added only after confirming from an email: its link opens a page, and a press there adds the address.
+1. Anyone enters their email on the public sign-up. They are added only after confirming from an email: its link opens a page, and a press there adds the address. The link is used up by that press and never by an opening (ruled and not yet built, SEC-32).
 2. Every blast has a one-click unsubscribe that needs no sign-in.
 
 **Needs:** MSG-3, MSG-5, SEC-14, SEC-32.
@@ -849,11 +921,28 @@ An address whose owner marked a message as spam goes on the list too. It still g
 
 ### W-59 Choosing how to be notified
 1. The member opens their preferences and picks channels per kind of notification.
-2. For the kinds that cannot be switched off, at least one channel stays on.
-3. Agreeing to texts records their consent; replying STOP withdraws it.
-4. An email address they type for their own messages is confirmed before it is trusted. A link goes to it. The page it opens names the address, and a press there confirms it, in any browser. Until then the address is sent only a few messages a day, and none carries a value that a person typed. The address they sign in with needs no such link, and neither does one the import brought.
+2. For the kinds that cannot be switched off, the member picks the channel and at least one stays on.
+3. Their choice is read at each step of a notice that comes as a series, as a failed payment's does (W-6). A step goes on the channels they chose that the step names. A notice that cannot be switched off is never silent: where a step names none of their channels, it still goes on one they chose. A text is the exception, and goes only in a step that names text. Only where no channel they chose works at all does such a notice fall back to other channels. A notice that can be switched off goes only on the channels they chose that the step names, and never falls back.
+4. Agreeing to texts records their consent, with the wording they were shown. A text goes only to a number that is confirmed (W-118). Replying STOP withdraws the consent. When the wording changes, they are not texted until they agree again.
+5. An email address they type for their own messages is confirmed before it is trusted. A link goes to it. The page it opens names the address, and a press there confirms it, in any browser. Until then the address is sent only a few messages a day, and none carries a value that a person typed. The address they sign in with needs no such link, and neither does one the import brought.
 
-**Needs:** NTF-3, NTF-7, MSG-9, SEC-14, SEC-32.
+Preferences, sequences and consent to texts are built on the server and have no screen yet. Two things here are ruled and not yet built: how a step follows the member's choice, in step 3 (NTF-3), and that a change of the wording asks for the consent again (MSG-9).
+
+**Goes wrong:** the text service refuses a text because the number opted out there (it is taken as a reply of STOP: the consent is withdrawn, and the notice goes by its next channel); the member replies with anything but STOP or HELP (the reply is not kept, and nobody reads it; both of these are proposed and not yet built); they want to agree to texts on a device an admin hands them (a hand-over cannot give that consent, W-76).
+**Needs:** NTF-3, NTF-4, NTF-6, NTF-7, MSG-9, SEC-14, SEC-32, SEC-33.
+
+### W-118 Confirming a phone number by a texted code (*Proposed*)
+**Who:** a member. **Starts when:** they want texts, and nothing has yet confirmed that the phone number on their record is theirs.
+1. The member enters their phone number and asks for a code.
+2. A text with a six-digit code goes to the number. It goes at any hour, since its owner has just asked for it, and it is the only text that goes to a number before it is confirmed.
+3. The member types the code back within ten minutes. The number is confirmed, and it comes off the do-not-send list if it was on it.
+4. They can now agree to texts (W-59). Only then does any other text go to the number.
+
+This is a proposal, and it waits on question 80: the system texts for three things only, and the code would be a fourth (`design.md` R382, MSG-9). Until it is answered nothing confirms a phone number, so nobody can agree to texts and no text leaves the system.
+
+**Ends with:** a number known to be its owner's, before a single notice is texted to it.
+**Goes wrong:** the code is typed wrong five times (it ends, and they ask for another); the code has run out (they ask for another); codes are asked for over and over (asking is limited for the person, for the number and for the address the ask comes from); the number has no country code (it is read with the organization's own, a setting, and while that setting is empty it is no number for texts); the number came with the import together with a consent to texts (it counts as confirmed and needs no code; proposed, MSG-11); it is tried on a device that an admin hands over (a hand-over cannot give consent to texts, and whether it may, with the number confirmed there by its code, is question 87).
+**Needs:** MSG-6, MSG-9, MSG-11, NTF-7, SEC-14, SEC-33. **Open:** questions 80 and 87.
 
 ### W-60 Slack accounts matched, and channels that follow the roll
 1. The system finds the member's Slack account by itself: from the account id the import brought from Wild Apricot, or else by matching the email address they sign in with, or one the import brought. The match is made when they gain or change a sign-in address, and by a job that runs every ten minutes for people who have no account yet. The member does nothing.
@@ -866,12 +955,10 @@ A course's own channel is named in W-34 and filled in W-95.
 **Needs:** SLK-2, SLK-3, SLK-4, MIG-2.
 
 ### W-61 Addressing a notification to a Slack channel
-1. A system admin opens a notification in the catalogue, adds a Slack channel to who it is sent to, and sends a test. A post to a channel carries the notification's short version, as a direct message and a text do, and email carries the long one. The same screen edits both versions.
+1. A system admin opens a notification in the catalogue, adds a Slack channel to who it is sent to, and sends a test. A post to a channel carries the notification's short version, as a direct message and a text do, and email carries the long one (`design.md` D201). The same screen edits both versions.
 2. From then on each occurrence posts there. Nothing personal can be addressed to a public channel.
 
 **Goes wrong:** the test cannot be sent (the admin is told so, and it is never shown as sent).
-
-The long and the short version are decided and not yet built (`design.md` D201). As built, the screen sets a wording for each channel.
 
 **Needs:** NTF-1, SLK-5, SLK-9.
 
@@ -879,7 +966,7 @@ The long and the short version are decided and not yet built (`design.md` D201).
 
 ### W-107 Signing in
 **Who:** a member or an admin. **Starts when:** they choose Sign in on the public pages, or open the portal or an admin screen while signed out.
-1. The frontend shows its own sign-in form. Their browser stays at the frontend's address throughout: the frontend passes what they type to the server, which checks it, and keeps none of it.
+1. The frontend shows its own sign-in form (`design.md` D199). Their browser stays at the frontend's address throughout: the frontend passes what they type to the server, which checks it, and keeps none of it.
 2. They give their email address, and either type their password or ask for a one-time link by email.
 3. For a link, they open it within minutes. It lands on the frontend, on a page that says whose sign-in it is and what is about to happen, and they press the button there. The browser that opened the link is the one signed in.
 4. An admin then gives their second factor, and so does a member who has turned one on (W-109).
@@ -890,31 +977,32 @@ The long and the short version are decided and not yet built (`design.md` D201).
 
 A person with no sign-in yet sets one up from a link sent to them: on joining (W-2), on being added to a Family plan (W-4), on claiming a record (W-72), or from the command line tool (W-113), whose link opens a page of the server. A page that asks for a new password says the least length and suggests a longer one (SEC-20).
 
-Signing in on the frontend is decided and not yet built (`design.md` D199). As built, the frontend shows no sign-in form: it sends the browser to the server's sign-in pages for steps 2 to 4, and the browser comes back with the code.
-
 **Ends with:** a sign-in session in that browser, with what the person's own roles allow.
-**Goes wrong:** the address is not on file, or the password is wrong (the answer is the same, takes the same time, and never says which part was wrong); wrong guesses are repeated (after the first few for one address from one place, the next answer from that place is refused unchecked and says how long to wait, a few seconds at first and half a minute at most; someone who guesses from elsewhere does not make the person wait; a browser that has signed in before as that person is not held to it, a sign-in by an emailed link never is, and nobody is locked out); an address is guessed at from many places (past a day's ceiling for the address, a password is checked only in a browser that has signed in before as that person, and an emailed link still signs them in); the password is right but shorter than the least length that applies to the person now (the page says so, and they come in by an emailed link and choose a longer one); wrong second-factor codes are repeated (after the first few, the next answer waits, a minute at first and an hour at most, and a browser where the second factor was already given is not held to it); the link has run out or was already used (they ask for another); they ask for a second link while the first still works (a second one is sent and is never dropped as a repeat, and the first goes on working); the button on the link's page is pressed twice (it counts as one press); someone else keeps asking for links to the person's address (a link that has not expired still works, and a browser that has signed in before as that person is not held to the limit); the password is forgotten (a reset link, which works once and for minutes, leads to the page that sets a new one; the new password ends every other sign-in session, and the person is told); the browser is already signed in (it is not asked again); the person's only passkeys were made at another address (the step says so, and offers a recovery code); the frontend's own key may not sign people in (a plain page says so, and names the admin's step that mends it, W-113).
+**Goes wrong:** the address is not on file, or the password is wrong (the answer is the same, takes the same time, and never says which part was wrong); wrong guesses are repeated (after the first few for one address from one place, the next answer from that place is refused unchecked and says how long to wait, a few seconds at first and half a minute at most; someone who guesses from elsewhere does not make the person wait; a browser that has signed in before as that person is not held to it, a sign-in by an emailed link never is, and nobody is locked out); an address is guessed at from many places (past a day's ceiling for the address, a password is checked only in a browser that has signed in before as that person, and an emailed link still signs them in); the password is right but shorter than the least length that applies to the person now (the page says so, and they come in by an emailed link and choose a longer one); wrong second-factor codes are repeated (after the first few, the next answer waits, a minute at first and an hour at most, and a browser where the second factor was already given is not held to it); the link has run out or was already used (they ask for another); they ask for a second link while the first still works (a second one is sent and is never dropped as a repeat, and the first goes on working); the button on the link's page is pressed twice (it counts as one press); the button is pressed on a page whose link is no longer the one open in that browser, because another link was opened since (nothing changes, and the page is drawn again and names the link now open; ruled and not yet built, SEC-20); someone else keeps asking for links to the person's address (a link that has not expired still works, and a browser that has signed in before as that person is not held to the limit); the password is forgotten (a reset link, which works once and for minutes, leads to the page that sets a new one; the new password ends every other sign-in session, and the person is told); the browser is already signed in (it is not asked again); the person's only passkeys were made at another address (the step says so, and offers a recovery code); the frontend's own key may not sign people in (a plain page says so, and names the admin's step that mends it, W-113).
 **Needs:** API-13 to API-17, SEC-2, SEC-16, SEC-20, SEC-21, SEC-63, NTF-7, POR-16, ACC-28, MSG-2.
 
 ### W-108 An action that asks for proof again
-**Who:** a member or an admin, signed in. **Starts when:** they start one of the actions that ask for a fresh proof. The two tables in SEC-59 are the list.
+**Who:** a member or an admin, signed in. **Starts when:** they start one of the actions that ask for a fresh proof. The two tables in SEC-59 are the list, and they say which of the actions ask each time.
 1. The person starts the action: a member replaces their saved card, or an admin makes a refund.
-2. A dialog opens over the page they are on. It says in the server's own words what is about to be done: "Refund this amount to this person".
-3. They prove again who they are, once, in the dialog. An admin gives their second factor. A member gives theirs where they have one, and otherwise their password, or asks for a new emailed link and opens it in the same browser.
-4. On a right answer the action is done at once, with no further press. The proof counts for that one action and no other.
-5. For some everyday actions of low risk, a proof given in the last few minutes is enough, and the person is not asked again within that time.
-6. The proof, and what it was for, are recorded. For the few actions of highest impact, the board's role is also told afterwards.
+2. Where a proof that they gave a little while ago still stands, the action is done at once and nothing is asked. A proof stands for a set time, which starts at fifteen minutes, in the browser and the sign-in session it was given in.
+3. Otherwise a dialog opens over the page they are on (`design.md` D200). It says in the server's own words what is about to be done: "Refund this amount to this person".
+4. They prove again who they are, once, in the dialog. An admin gives their second factor. A member gives theirs where they have one, and otherwise their password, or asks for a new emailed link and opens it in the same browser.
+5. On a right answer the action is done at once, with no further press. The proof then stands, and covers every other action that asks for one, so a person who does several such things in a row is asked once.
+6. The actions that change how the person signs in are the exception, and ask each time: changing a password, changing the sign-in address, setting up or removing a second factor, and making new recovery codes. A proof given for one of them counts for that one action and never stands, and no standing proof covers one.
+7. The proof, and what it was for, are recorded. For the few actions of highest impact, the board's role is also told afterwards.
 
-A change of password or of sign-in address asks for its proof in the page's own form, with the password in use beside it. A client that is not the reference frontend sends the person to the server's proof page and brings them back. The dialog is decided and not yet built (`design.md` D200): as built, the reference frontend does that too, and the person presses again to finish.
+A change of password or of sign-in address asks for its proof in the page's own form, with the password in use beside it. A client that is not the reference frontend sends the person to the server's proof page and brings them back.
+
+That a proof stands for a while is decided and not yet built (`design.md` D208). As built, most of the actions ask each time, where the proof counts for one action and no other, and some everyday ones take a proof given in the last few minutes.
 
 **Ends with:** the action done by a person who was there to prove it, and a record that says so.
-**Goes wrong:** the person cannot give the proof (nothing is done; a wrong answer brings the dialog back, and what they filled in is kept meanwhile); the browser is no longer signed in to the session that asked (it gives no proof; the frontend shows the sign-in form, and offers the form again after the sign-in); the action is tried with a personal token, from a link in a message, in a hand-over or at a check-in tablet (refused: none of those can give a proof); an admin has lost their second factor (W-109).
+**Goes wrong:** the person cannot give the proof (nothing is done; a wrong answer brings the dialog back, and what they filled in is kept meanwhile); the proof was given in another browser, or in another sign-in session (it does not stand here, and they are asked); the browser is no longer signed in to the session that asked (it gives no proof; the frontend shows the sign-in form, and offers the form again after the sign-in); the action is tried with a personal token, from a link in a message, in a hand-over or at a check-in tablet (refused: none of those can give a proof); an admin has lost their second factor (W-109).
 **Needs:** SEC-59, SEC-2, API-10, API-13, API-15, API-24, AUD-3, NTF-5.
 
 ### W-109 Setting up, losing and resetting a second factor
 **Who:** an admin or a member; a system admin for a reset. **Starts when:** a person is given a role (W-65), a member chooses to turn a second factor on, or a person has lost theirs.
 1. A person given a role is told so. The next time they sign in they are led to the page that sets a second factor up, before they are sent on to where they were going. The role's powers do not start until they have set one up. A member who wants one turns it on from the sign-in and security page of the portal.
-2. On the portal's own security pages they give a fresh proof (W-108) and choose the kind: a code from an authenticator app, or a passkey or security key. A passkey belongs to the address it was made at, so one made there works on the frontend. A code sent by email or by text does not count as one.
+2. On the portal's own security pages (`design.md` D199) they give a fresh proof and choose the kind: a code from an authenticator app, or a passkey or security key. Setting a second factor up changes how the person signs in, so the proof is asked each time, in the page's own form (W-108). A passkey belongs to the address it was made at, so one made there works on the frontend. A code sent by email or by text does not count as one.
 3. They are shown recovery codes, once.
 4. From then on they sign in with it (W-107). They are told that it was set up.
 5. A person who has lost theirs asks a system admin.
@@ -922,7 +1010,7 @@ A change of password or of sign-in address asks for its proof in the page's own 
 7. The person is told on every channel they have, and every system admin is told. Every other sign-in session of the person ends.
 8. The person signs in and sets up a new one.
 
-A member who no longer wants theirs turns it off from the same page, with a fresh proof. The portal's security pages are decided and not yet built (`design.md` D199): as built, the portal sends the person to the server's sign-in pages for step 2.
+A member who no longer wants theirs turns it off from the same page, with a fresh proof, asked each time as setting one up is. Making new recovery codes asks the same way.
 
 **Ends with:** a second factor that only its holder has, and a record of each time one was set up, removed or reset.
 **Goes wrong:** the person who lost theirs is a system admin (another system admin resets it; where no system admin can sign in, it is the command line tool on the server, W-113); the person has no second factor set up (the reset is refused, and nobody is signed out or told); the person did not ask for the reset (the notices on every channel are how they hear of it, and every system admin hears too).
@@ -930,7 +1018,7 @@ A member who no longer wants theirs turns it off from the same page, with a fres
 
 ### W-110 Changing a sign-in address
 **Who:** a member; or an admin who holds the permission, for a person standing in front of them. **Starts when:** a person's email address changes, or the address on file is dead or is shared with someone else.
-1. By the member: signed in, they choose to change the address they sign in with. On the portal's security pages they enter the new address, with the password in use where they have one, and give a fresh proof in the same form (W-108).
+1. By the member: signed in, they choose to change the address they sign in with. On the portal's security pages they enter the new address, with the password in use where they have one, and give a fresh proof in the same form. This proof is asked each time, whatever proof was given before (W-108).
 2. At the door, for a person who cannot do that: the admin checks a photo ID against the person in front of them, records the kind of ID seen, and enters the new address with a fresh proof of their own.
 3. Either way a message goes to the new address, and nothing changes until the change is confirmed from there. The link in it opens a page of the server, in any browser.
 4. The new address then replaces the old. A notice goes to the old address, and the person is told on every channel they have. Every other sign-in session of the person ends, and every link sent to them before stops working.
@@ -974,18 +1062,24 @@ An app that other people use is W-100.
 **Needs:** SSO-2, SSO-6, SEC-34. **Open:** question 44.
 
 ### W-81 The directory: being listed, and finding someone
-1. A member opens their directory settings and chooses to be listed and what to show: name, photo, skills, how to reach them, certifications.
-2. Another member searches for a skill or a certification and finds them.
-3. When the membership ends, the listing disappears.
+1. A member opens their directory settings and chooses to be listed, and each thing that is shown: a photo, interests and skills, how to reach them, the certifications they hold. Their name always shows: choosing to be listed is choosing to show the name.
+2. Another member, signed in and in good standing, searches by name, skill or certification and finds them. A search matches only what an entry shows.
+3. The entry shows only while they are in good standing or in grace. When the membership ends, the listing disappears.
 
-**Needs:** DIR-1 to DIR-4, POR-14. **Open:** question 37.
+The directory is built on the server and has no screen yet. That a listed name always shows, and how a search reads the entries, are ruled and not yet built (DIR-1, DIR-2).
+
+**Goes wrong:** the member is under 18, or has no date of birth on record (they show by name alone, and their own listing says so; what the directory shows of such a member is not decided, question 86).
+**Needs:** DIR-1 to DIR-4, POR-14. **Open:** questions 37 and 86.
 
 ### W-82 Publishing a members-only page
-1. Admins write the page, attach any files, and choose its audience.
-2. It appears in the portal for the people who may see it. Anyone else following a link is asked to sign in, or told why they cannot see it.
-3. Each later change is kept as a version.
+1. Admins write the page, attach any files, and choose its audience. The text takes a few plain marks, for a heading, a list, emphasis, a link, and a file or a picture of the page. Everything else is shown as typed.
+2. It appears in the portal for the people who may see it. A signed-out person who follows a link is asked to sign in. A person outside the audience is told why they cannot see it, in words that name the plan or the role the page is for.
+3. Each later change is kept as a version, with who made it. Putting, replacing or removing a file makes a version too, and each version lists the files the page then held.
 
-**Needs:** CNT-1 to CNT-4, POR-15. **Open:** question 45.
+Pages and their files are built on the server and have no screen yet. The marks, the naming of the plan or the role, and what a version says of a page's files are ruled and not yet built (CNT-1, CNT-2, CNT-4).
+
+**Goes wrong:** a file was attached that should not have been (once it is replaced or removed its bytes are not kept, and the version says so: a file is served only for the page as it stands); a member's script asks for a members' page with a personal token (refused: a personal token carries none of its person's roles, and a page for everyone needs no token).
+**Needs:** CNT-1 to CNT-4, API-18, POR-15. **Open:** question 45.
 
 ## Admins
 
@@ -993,8 +1087,8 @@ An app that other people use is W-100.
 1. They sign in with their second factor (W-107) and see their role's queues with a count on each.
 2. They open a queue, take an item so nobody else duplicates the work, and act on it. A take holds for a set time and is then free again, so an item is never stuck with someone who forgot it.
 3. The item leaves the queue when the fact behind it changes.
-4. The role's powers stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using the role again asks for the second factor. A dialog asks for it over the page they are on, and on a right answer the page is shown or the form is sent, with no further press. Where the action also asks for a fresh proof, the one answer does both (W-108). A browser that is no longer signed in is shown the sign-in form, and is offered the form again afterwards. The dialog is decided and not yet built: as built, the screen sends them to the address on the server's sign-in pages where a second factor is given again, and brings them back to the page or the form they were on.
-5. The most sensitive actions ask for it every time, and some everyday ones when it was last given more than a few minutes ago (W-108).
+4. The role's powers stay live for a set time after the second factor was last given, and for a shorter time when they sit idle. After that the sign-in is a member's: the portal goes on working, and using the role again asks for the second factor. A dialog asks for it over the page they are on, and on a right answer the page is shown or the form is sent, with no further press. Where the action also asks for a fresh proof, the one answer does both (W-108). A browser that is no longer signed in is shown the sign-in form, and is offered the form again afterwards.
+5. An action that asks for a fresh proof asks only where none stands: a proof that was given covers, for a set time, every other action that asks for one. The actions that change how a person signs in ask each time (W-108).
 
 Which roles work a queue, and whether and where it posts, are set on the queue's settings screen, by an admin who holds the permission for it. The screen that lists every queue leads there, also for an admin who works none.
 
@@ -1003,17 +1097,23 @@ A screen that is refused for a missing permission says which permission was miss
 **Needs:** QUE-1 to QUE-4, API-13, SEC-2, SEC-21, SEC-59, PRM-8.
 
 ### W-63 The monthly board summary
-1. On its schedule the summary is built and sent to the board role and posted to the board's channel.
-2. Each number links to the report behind it, which can be run for any past date.
+1. An admin who holds the permissions for it makes the schedule once: the report or a saved view of it, monthly, to the board role and to the board's channel. A saved view's parameters are copied onto the schedule, so a later change to the view changes nothing that is sent. Where the report holds personal data, making the schedule asks for a fresh proof (W-108), and the board's role is told.
+2. On its schedule the summary is built and sent to the board role and posted to the board's channel. Who is in the role is worked out when it is sent. A post to the channel for a report that holds personal data carries the report's name and its day, and no count.
+3. At every send the schedule checks its maker again: that they are on file, are not suspended, and still hold the permissions the schedule needs.
+4. Each number links to the report behind it, which can be run for any past date.
 
-**Needs:** REP-1, REP-2, REP-4, REP-5. **Open:** question 36.
+The reports engine and its schedules are built on the server and have no screen yet. Four things here are ruled and not yet built: the copy of a view's parameters, the board's notice when such a schedule is made, the check of the maker at every send, and what a post to a channel leaves out (REP-5, REP-7).
+
+**Goes wrong:** the schedule's maker has left, is suspended or no longer holds a permission it needs (nothing is sent, the list of schedules shows that the schedule has outlived its maker, and each send that was due is a fault in the system faults queue, W-62).
+**Needs:** REP-1, REP-2, REP-4, REP-5, REP-7, SEC-59. **Open:** question 36.
 
 ### W-64 The voting roll
 1. A board member runs the roll for the day of the meeting: who may vote and who may stand, by the rules on continuous good standing.
 2. They export it. The roll is personal data about many people, so the export needs the permission for that and a fresh proof (W-108), and it is recorded.
 3. The vote itself is run outside the member system (`design.md` section 22).
 
-**Needs:** MEM-17, REP-2, REP-7, SEC-59.
+**Goes wrong:** the rule reaches back to days before the first import run that brought a membership (the import claims no paid day before that run, so the history here does not hold those days, which is ruled and not yet built, MIG-2; how far back a person's past standing must be right, and where the earlier days then come from, is question 82).
+**Needs:** MEM-17, MIG-2, REP-2, REP-7, SEC-59. **Open:** question 82.
 
 ### W-113 The first system admin, and restoring access
 **Who:** whoever installs the system; afterwards, a system admin who has a shell on the server. **Starts when:** the system is freshly installed, or no system admin can sign in.
@@ -1024,25 +1124,25 @@ A screen that is refused for a missing permission says which permission was miss
 5. Signed in, they are asked for what makes the install the hackerspace's own: its name, its logo and the rest. They give the other roles (W-65). The plans are entered by the treasurer's role, which alone creates and changes them.
 6. Later, when no system admin can sign in, as when the only one has lost their second factor, the same tool restores access. Run for that person, it asks to confirm, resets their second factor and prints a new one-time link. Only the named holders of a shell on the server can run it, and it is recorded the same way.
 
-A frontend whose key has no mark cannot sign anyone in, and nobody can then sign in on it to make a new key on a screen. On the server, `mh client add-key` makes a marked key for the client on file, for a named system admin, and offers to revoke that client's other frontend keys in the same step. The new key is put in the frontend's environment. The mark and that command are decided and not yet built (`design.md` D199).
+A frontend whose key has no mark cannot sign anyone in, and nobody can then sign in on it to make a new key on a screen. On the server, `mh client add-key` makes a marked key for the client on file, for a named system admin, and offers to revoke that client's other frontend keys in the same step. The new key is put in the frontend's environment. As built, the command gives the mark only where its option asks for it. Three things are ruled and not yet built: the command makes a marked key unless an option asks for an unmarked one, and never offers to revoke a marked key while it makes an unmarked one (OPS-31); every system admin is told the first time a marked key is used, and from where (SEC-28); and the board's role is told when a marked key is made (SEC-59).
 
-A later client is registered, changed or removed by a signed-in system admin, with a fresh proof each time (W-108, API-14). On a development machine the sample data makes a sample system admin, who signs in at once with nothing to set up (OPS-37). On a real host these steps are part of the install, which is written with the production arrangement, in the folder `production/` (OPS-19).
+A later client is registered, changed or removed by a signed-in system admin, with a fresh proof (W-108, API-14). On a development machine the sample data makes a sample system admin, who signs in at once with nothing to set up (OPS-37). On a real host these steps are part of the install, which is written with the production arrangement, in the folder `production/` (OPS-19).
 
 **Ends with:** a system admin who can sign in, and a record of how that came about.
 **Goes wrong:** the last system admin is about to be removed (refused); a person who has left the role still has a shell (the list of who has one is reviewed with the report of roles and their last use).
-**Needs:** OPS-9, OPS-14, OPS-19, OPS-31, OPS-37, API-13, API-14, SEC-2, SEC-59, SEC-61, AUD-1, PRM-3, PRM-7, PRM-8.
+**Needs:** OPS-9, OPS-14, OPS-19, OPS-31, OPS-37, API-13, API-14, API-17, SEC-2, SEC-28, SEC-59, SEC-61, AUD-1, PRM-3, PRM-7, PRM-8.
 
 ### W-114 The nightly backup, and testing a restore
 **Who:** the system; a system admin who has a shell on the server. **Starts when:** each night, by itself; and when a restore is to be tested.
-1. Every night a scheduled job backs up the database, encrypts the backup and sends it to the destination set in settings, which for now is a folder. The copy of the audit trail leaves the server the same way. Stored files go with the backup too, which is ruled and not yet built: as built they are in no backup (OPS-3).
+1. Every night a scheduled job backs up the database, encrypts the backup and sends it to the destination set in settings, which for now is a folder. The copy of the audit trail leaves the server the same way. Stored files go with the backup too (OPS-3).
 2. An admin screen shows the last good backup and the last tested restore.
-3. To test a restore, a system admin runs the command for it on the server. It restores a backup into a scratch database and checks it.
+3. To test a restore, a system admin runs the command for it on the server. It restores a backup into a scratch database and checks it, and checks that each restored record of a file has its file.
 4. When a backup is needed for real, as after a lost server, a system admin restores it with the command for that, into a new and empty database and never over the live one (proposed, OPS-35).
 
-Getting a copy off the premises is left to how that folder is set up, and a destination off the site is added later (OPS-34). Who watches the backups and who holds the keys is the hackerspace's own procedure (D139).
+Getting a copy off the premises is left to how that folder is set up, and a destination off the site is added later (OPS-34). Who watches the backups and who holds the keys is the hackerspace's own procedure (D139). No real restore of stored files has been run on a host yet (OPS-3).
 
 **Ends with:** a backup in the folder every night, and a restore that is known to work.
-**Goes wrong:** a backup fails, or the last good one is older than the set time (a fault in the system faults queue, W-62); the drive the folder is on is not mounted (the backup is refused and reported, and nothing is written to the server's own disk in its place).
+**Goes wrong:** a backup fails, or the last good one is older than the set time (a fault in the system faults queue, W-62); the drive the folder is on is not mounted (the backup is refused and reported, and nothing is written to the server's own disk in its place); one stored file cannot be read (the database still gets its backup; the backup of the stored files is recorded as failed and names the files, and the newest backup that holds every file whole is never rotated out); the backup to be tested was made by an earlier version of the code (the test stops before it reads a row and says so, and that backup is restored and tested with the version that made it; ruled and not yet built, OPS-35).
 **Needs:** OPS-3, OPS-12, OPS-14, OPS-30, OPS-31, OPS-34 to OPS-36, AUD-6, QUE-3.
 
 ### W-65 Giving a person a role
@@ -1054,7 +1154,7 @@ Getting a copy off the premises is left to how that folder is set up, and a dest
 
 When a role ends or its holder is suspended, an integration key they made with chosen permissions holds only what they still hold. A system admin who holds those permissions replaces the key to take it over (PRM-12).
 
-**Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused).
+**Goes wrong:** someone without the global admin permission tries to give, change or end a role (refused); the admin tries to change their own roles (refused); the role is to be limited to a kind of record that none of its permissions can be limited to (refused); a role held with a limit is taken for the role itself (it never counts as the role held: it gives only the permissions that can be limited to that kind of record, on the records under its limit, and it makes nobody a system admin).
 **Needs:** PRM-2 to PRM-7, PRM-12, SEC-2, SEC-3, SEC-11, SEC-59. **Open:** question 68.
 
 ### W-88 Changing what a role or an age band may do
@@ -1064,6 +1164,8 @@ When a role ends or its holder is suspended, an integration key they made with c
 3. For the age bands, they set where the lines between them fall and each band's default for a newly added device, room or class. The lines for one particular device, room or class are set on that thing (W-34).
 4. Before saving, the screen shows who is affected and what each gains or loses. They confirm with a fresh proof (W-108).
 5. The change applies at once, everywhere: screens, the API and the readers.
+
+The bands' default lines are not built yet. Until they are, a band with no line of its own on a course or an event reads as alone (AGE-3).
 
 **Ends with:** one place that says who may do what, and a record of who changed it.
 **Goes wrong:** the system admin raises what a role they hold themselves gives (refused: another system admin makes that change); a change would leave no system admin (refused).
@@ -1079,8 +1181,8 @@ When a role ends or its holder is suspended, an integration key they made with c
 6. The person is checked in (W-45).
 
 **Ends with:** a complete, current record entered by the person it belongs to, and an admin who never typed anyone's card or saw another member's data on a shared screen.
-**Goes wrong:** the person walks off with the device mid-form (it locks by itself when idle, and holds only the hand-over: the admin's own sign-in is parked on the server); the person tries to leave the forms (there is nowhere to go); the PIN is typed wrong a few times, or too late (a full sign-in is needed); the person wants a different saved card (not in a hand-over: they do it signed in, W-8, or from a failed-payment link, W-6); the person needs a new sign-in address (not in a hand-over: W-110).
-**Needs:** ADM-10, ADM-11, SEC-33, API-20, AUD-5, AGR-5, MEM-18, MEM-21, PAY-9, PAY-36, EVT-9.
+**Goes wrong:** the person walks off with the device mid-form (it locks by itself when idle, and holds only the hand-over: the admin's own sign-in is parked on the server); the person tries to leave the forms (there is nowhere to go); the PIN is typed wrong a few times, or too late (a full sign-in is needed); the person wants a different saved card (not in a hand-over: they do it signed in, W-8, or from a failed-payment link, W-6); the person needs a new sign-in address (not in a hand-over: W-110); the person wants to agree to texts (not in a hand-over: agreeing to texts is not among its forms, and whether it should be is question 87).
+**Needs:** ADM-10, ADM-11, SEC-33, API-20, AUD-5, AGR-5, MEM-18, MEM-21, PAY-9, PAY-36, EVT-9. **Open:** question 87.
 
 ### W-83 Who is behind on what
 **Who:** the membership role or the treasurer. **Starts when:** they open the payments board.
@@ -1102,7 +1204,7 @@ Withdrawn (D148). Members are not asked to confirm their details on a schedule. 
 3. They run its test and enable it. Nothing in the core changed.
 4. A change to a plugin's keys is told to the board's role afterwards.
 
-**Goes wrong:** an address in its settings points at a private address, such as one inside the building (the call is refused, in the test and at every call after it).
+**Goes wrong:** an address in its settings points at a private address, such as one inside the building (the call is refused, in the test and at every call after it); a setting that its manifest says is needed is unset (the plugin cannot be switched on, and the refusal names each one; ruled and not yet built, INT-6).
 **Needs:** INT-1 to INT-6, INT-12, SEC-25, SEC-59, SEC-65.
 
 ### W-67 Telling an outside system when something happens
@@ -1122,11 +1224,15 @@ Withdrawn (D148). Members are not asked to confirm their details on a schedule. 
 **Needs:** SEC-5, SEC-3, SEC-35, SEC-59, AUD-8. **Open:** question 37.
 
 ### W-69 Someone is testing stolen cards on the checkout
-1. Declines pile up from a few addresses. The tries are counted across every public payment form together: an event's checkout, the donation page, joining, a payment link and paying one invoice another way. Limits slow them.
-2. Past a first threshold, a challenge goes on every checkout, and admins are alerted in Slack. An honest person pays with one more step.
-3. Only past a second, higher threshold does public checkout pause by itself. Admins are alerted again. Nobody can buy a class or join until an admin resumes it.
-4. A system admin blocks the range, reviews what got through, refunds any successful test charges, and resumes checkout.
+1. Declines pile up. Every decline on a public payment form is counted: an event's checkout, the donation page, joining, a payment link and paying one invoice another way.
+2. Each source has a count of its own: an address, a typed email address, a link, a signed-in payer. A source that reaches the number for one source is refused checkout until the window passes. Nobody else is touched. No alert is posted for it, and it shows on the list of alerts.
+3. One more count holds all the sources together, with a challenge number and a pause number of its own, each above the number for one source. When it reaches the first, a challenge goes on every public checkout, and admins are alerted in Slack. An honest person pays with one more step.
+4. Only when it reaches the second, higher number does public checkout pause by itself. Admins are alerted again. Nobody can buy a class or join until an admin resumes it.
+5. A system admin reads the list of alerts, blocks the range, reviews what got through, refunds any successful test charges, and resumes checkout.
 
+A signed-in member paying their own invoice is never asked a challenge and never paused. The guard is built on the server, with the pause and the step that resumes it (W-115), and there is no public checkout yet for it to guard. The count of all sources together is ruled and not yet built: as built, each source is counted alone, and the count of any one source acts on everybody (SEC-12).
+
+**Goes wrong:** a challenge is due and none can be shown or judged (checkout closes: the pause is recorded with that cause, and the alert says that checkout is closed and why); the tester spreads the tries over many addresses (every decline still adds to the count of all together, and an address held at its own number posts no alert, so the alert of a pause is not buried); someone types another person's email address until it is held (that typed address is refused until the window passes, which anyone who knows an address can do to it); a signed-in payer's own card keeps being declined (past the number their own checkouts are refused, and theirs alone).
 **Needs:** SEC-7, SEC-12, SEC-15, SEC-28, SEC-29, SEC-63.
 
 ### W-70 A reader is stolen or a key leaks
@@ -1150,6 +1256,8 @@ A key that has not been taken, and whose secret is to change, is replaced and no
 4. Admins decide what to do. Revoking the key, if it may have been taken, is a person's step (W-70).
 5. Unknown codes are answered again when the cap resets.
 
+The caps are phase 4. The first slice of access counts the access check by the key alone, and caps no unknown codes (W-116).
+
 **Ends with:** a guesser held to the few tries the caps allow, and a reader that never stopped answering members.
 **Goes wrong:** the code is of a kind that reader's key was not made for, as a card's number sent with the key of a reader that reads only badges (answered as a code that belongs to nobody); the codes being guessed are class passes (capped like any other unknown code).
 **Needs:** ACC-24, ACC-25, SEC-7, SEC-23, SEC-28, SEC-36, SEC-63.
@@ -1171,20 +1279,20 @@ A key that has not been taken, and whose secret is to change, is replaced and no
 
    One person's sign-in in the wrong hands is not one of these. That person is suspended, which ends every sign-in session they have, or their second factor is reset (W-14, W-109).
 2. They make the response, the narrowest one first. Each is one action, and none waits for a second person. What each is, as it is built:
-   - **Revoke a key.** *Who:* a system admin, with a fresh proof given in the last few minutes (W-108). *Action:* on the admin screens, Integration keys, the key's page, "Revoke the key". *Ends:* that key, at once and for good. It stays on the list as revoked. *Does not end:* any other key, any token or any sign-in session. *Undone:* it is not. A new key is made and put where the program keeps it. A frontend whose own key is revoked stops working until that is done, and nobody can sign in on it meanwhile. So for a frontend's key the new one is made first, on the server, with `mh client add-key`, which offers to revoke the old one in the same step (W-113; not yet built).
+   - **Revoke a key.** *Who:* a system admin, with a fresh proof (W-108). *Action:* on the admin screens, Integration keys, the key's page, "Revoke the key". *Ends:* that key, at once and for good. It stays on the list as revoked. *Does not end:* any other key, any token or any sign-in session. *Undone:* it is not. A new key is made and put where the program keeps it. A frontend whose own key is revoked stops working until that is done, and nobody can sign in on it meanwhile. So for a frontend's key the new one is made first, on the server, with `mh client add-key`, which offers to revoke the old one in the same step (W-113).
    - **Sign everyone out.** *Who:* a system admin with a shell on the server. No screen, no operation and no permission does it. *Action:* `mh admin sign-everyone-out --for=<person id>`, naming the system admin it is run for. On a terminal it asks to confirm. *Ends:* every sign-in session and every personal token, with every token, renewal value and one-time code issued under them. It also uses up every unused link of the sign-in pages (SEC-20). *Does not end:* any integration key, a frontend's included, any client's secret or any plugin's keys. *Undone:* it is not. Everyone signs in again, admins with their second factor, and a member makes their personal tokens again.
    - **Replace the key pair that signs tokens.** *Who:* a system admin with a shell on the server. *Action:* `mh signIn make-signing-key --replace`. *Ends:* every token and every personal token, at once, because the server checks a token against the one public key. *Does not end:* sign-in sessions, renewal values or keys. A client renews and carries on, and nobody signs in again. *Undone:* it is not. A member makes their personal tokens again.
-   - **Replace the master key.** *Who:* a system admin with a shell on the server, and the roles that hold its sealed copies (OPS-30). *Action:* four steps and not yet one. `mh config generate-key` prints a new key of the next version, and a sealed copy of it is put where the old one's is kept before it is used. The new key is put in the server's environment as `MH_ENCRYPTION_KEY`, the old one is moved to `MH_ENCRYPTION_KEY_PREVIOUS`, and every server service is made again, with `--force-recreate`, because a service that is only restarted keeps the environment it was made with. `mh oneoff reencrypt-secrets <new version>` first says which master key its process holds, and refuses to go on where that is not the new version. It lists what is still kept under the old key, and `mh oneoff reencrypt-secrets <new version> --dry-run=no --for=<person id>` encrypts it again. The run encrypts again every store of encrypted values, the values the audit trail keeps apart (AUD-9) and the kept answers of idempotent calls among them. When a dry run then lists nothing left under the old key and says that the retired key can leave, the old key is taken out of the environment, every server service is made again the same way, and the sealed copies are replaced. The sealed copy of the old key is kept until no kept backup was made before the run. The same steps are written with the server's configuration, where an operator finds them (SEC-64). *Ends:* every renewal value, so each client gets its tokens again through the sign-in pages (SEC-64). *Does not end:* anything the old key already opened in a copy that was taken with it. So each secret it protected is replaced where it came from as well: a plugin's keys at the outside system, a webhook's signing secret, and the key pair that signs tokens. *Undone:* it is not, and the old key is kept beside the new one until the run succeeds. The backups' key is a key of its own and is replaced the same way, through its own two variables (OPS-30).
-   - **Disable a plugin.** *Who:* a system admin, with a fresh proof each time. *Action:* on the admin screens, Plugins, the plugin's page, "Change the state", Off. *Ends:* everything the plugin does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue, chat accounts tied at it, backups that go to it, or an import run from it that is under way (INT-15). Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. A plugin that a setting names, as the transport that email or the alert goes by or as a queue's posting place, is refused for History only as well until the setting names another. A plugin that does not fit is refused none of this, so a broken one can always be switched off (INT-15). A failed call that nothing will settle is given up by an admin on the call's own page, so that it no longer holds the plugin (INT-15). *Does not end:* the keys the plugin holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
+   - **Replace the master key.** *Who:* a system admin with a shell on the server, and the roles that hold its sealed copies (OPS-30). *Action:* four steps and not yet one. `mh config generate-key` prints a new key of the next version, and a sealed copy of it is put where the old one's is kept before it is used. The new key is put in the server's environment as `MH_ENCRYPTION_KEY`, the old one is moved to `MH_ENCRYPTION_KEY_PREVIOUS`, and every server service is made again, with `--force-recreate`, because a service that is only restarted keeps the environment it was made with. `mh oneoff reencrypt-secrets <new version>` first says which master key its process holds, and refuses to go on where that is not the new version. It lists what is still kept under the old key, and `mh oneoff reencrypt-secrets <new version> --dry-run=no --for=<person id>` encrypts it again. The run encrypts again every store of encrypted values, the values the audit trail keeps apart (AUD-9) and the kept answers of idempotent calls among them. The run counts every process that can write a secret, each worker and the scheduler, and prints each one it heard from with the key it holds. The operator compares that list with the containers that are running. The run never says that a key can leave while no scheduler and no worker was heard from on the new version. When a dry run then lists nothing left under the old key and says that the retired key can leave, the old key is taken out of the environment, every server service is made again the same way, and the sealed copies are replaced. A value that names a version of the master key that the process does not hold is never removed as unreadable: `mh oneoff remove-unreadable-value` refuses it and names the version to put back, unless the operator says that key is lost and names its version. The sealed copy of the old key is kept until no kept backup was made before the run. The same steps are written with the server's configuration, where an operator finds them (SEC-64). *Ends:* every renewal value, so each client gets its tokens again through the sign-in pages (SEC-64). *Does not end:* anything the old key already opened in a copy that was taken with it. So each secret it protected is replaced where it came from as well: a plugin's keys at the outside system, a webhook's signing secret, and the key pair that signs tokens. *Undone:* it is not, and the old key is kept beside the new one until the run succeeds. The backups' key is a key of its own and is replaced the same way, through its own two variables (OPS-30).
+   - **Disable a plugin.** *Who:* a system admin, with a fresh proof (W-108). *Action:* on the admin screens, Plugins, the plugin's page, "Change the state", Off. *Ends:* everything the plugin does. The core is no longer handed it, and its address for incoming calls stops answering. *Refused:* while something still depends on it, which as built means incoming calls for it that still wait or have failed on the webhook queue, chat accounts tied at it, backups that go to it, or an import run from it that is under way (INT-15). Until those are settled it is set to History only, where it does nothing new but still takes incoming calls, and then to Off. A plugin that a setting names, as the transport that email or the alert goes by or as a queue's posting place, is refused for History only as well until the setting names another. A plugin that does not fit is refused none of this, so a broken one can always be switched off (INT-15). A failed call that nothing will settle is given up by an admin on the call's own page, so that it no longer holds the plugin (INT-15). Giving up a call that was never proven clears what was kept of it, and it cannot be replayed afterwards, which the confirm says (ruled and not yet built, INT-9). *Does not end:* the keys the plugin holds at the outside system. Those are replaced there, and the new ones entered in its settings (W-66). *Undone:* the state is set back to In use on the same screen.
    - **Block an address range.** *Who:* a system admin, signed in as themselves. A key cannot do it, and no fresh proof is asked. *Action:* on the admin screens, Rate limits, Blocked addresses, "Block an address": one address or a range, a reason, and an end if it is to lift by itself. *Ends:* every request from that range, from then on. A range that holds the admin's own address is refused unless the box that says to block it anyway is ticked. *Does not end:* a sign-in session or a key already in the attacker's hands, which work from any other address. *Undone:* "Lift the block" on the same screen, or the block's own end.
-   - **Pause public checkout.** *Not built.* There is no public checkout until payments are built in phase 2, and the pause, its alert and the step that resumes it are built with it (W-69, SEC-12).
+   - **Pause public checkout.** *Who:* an admin who holds the permission to manage checkout. No fresh proof is asked, so that the response is never held up (SEC-59). *Action:* the operation `pausePublicCheckout`. It is built on the server and no screen offers it yet, and there is no public checkout to pause until the phase's checkout is built (W-69, SEC-12). *Ends:* every start of a checkout on a public payment form, from then on. *Does not end:* a signed-in member paying their own invoice. *Undone:* the operation `resumePublicCheckout`, which ends the pause that holds, whether an admin or the guard made it.
    - **Take the system off the internet.** *Who:* a system admin with a shell on the server. *Action:* stopping the tunnel's connector (SEC-51). In the containers as they are built the connector is the service `mh-tunnel`, and it is stopped on the host with `docker compose --profile tunnel stop mh-tunnel`. On a real host the same service is stopped as the service account, with both compose files named, as every command there is (`production/README.md`, OPS-19). *Not tried on a real host:* the production arrangement is built and has not been run on one yet. *Ends:* every request from outside the building, calls from outside systems included. *Does not end:* anything inside the building: requests on the building's own network go straight to the server, so the admin screens, doors, readers and check-in carry on. It ends no sign-in session and no key. *Undone:* the connector is started again, `docker compose --profile tunnel up -d mh-tunnel`.
-3. They read what was done with the credential while it was in the wrong hands, in the audit trail and the logs, and tell the board.
+3. They read what was done with the credential while it was in the wrong hands, in the audit trail and the logs, and tell the board. Where a frontend's host was read, a one-off command lists from the audit trail every person who signed in, set a password or was shown a new secret or recovery codes through that frontend's key since a moment (ruled and not yet built, `design.md` R455).
 4. They put back what the response took away: a new key in its program's settings, a frontend given its new key, people told to sign in again.
 
 **Ends with:** the credential, the key or the route that was in the wrong hands no longer works, and the record says who closed it and when.
 **Goes wrong:** the only system admin cannot sign in (the command line restores access and resets their second factor, W-113); the admin blocks a range that holds their own address (refused unless they say to, and a block made by mistake is lifted from another address); a plugin cannot be switched off yet (History only meanwhile); a response made on the server is needed and nobody who has a shell can be reached (the list of who has one is kept short on purpose, and is reviewed with the report of roles, OPS-31).
-**Needs:** SEC-29, SEC-4, SEC-7, SEC-12, SEC-20, SEC-21, SEC-51, SEC-59, SEC-63, SEC-64, API-15, API-17, API-22, INT-15, OPS-14, OPS-19, OPS-28, OPS-30, OPS-31, AUD-1, AUD-9, PRM-12, PRM-14.
+**Needs:** SEC-29, SEC-4, SEC-7, SEC-12, SEC-20, SEC-21, SEC-51, SEC-59, SEC-63, SEC-64, API-15, API-17, API-22, INT-9, INT-15, OPS-14, OPS-19, OPS-28, OPS-30, OPS-31, AUD-1, AUD-9, PRM-12, PRM-14.
 
 ### W-99 A request from outside the building
 **Who:** a member or an admin who is not at the hackerspace. **Starts when:** they do something from home or from their phone.
@@ -1213,82 +1321,95 @@ Two parts of this exist from launch and are not Later. A member's own script has
 ### W-106 The treasurer sets what is taxed
 **Who:** the treasurer. **Starts when:** the accountant has confirmed what is taxable, or a rate changes.
 1. The treasurer opens the tax table. Every kind of charge is listed, each marked taxed or not. At the start nothing is taxed.
-2. They name the taxes that apply to class materials, with their rates and the day they start, and then mark the class as taxed. They note on whose advice, and save the change with a fresh proof (W-108). A class is marked taxed only once it has a rate (PAY-66; ruled and not yet built).
+2. They name the taxes that apply to class materials, with their rates and the day they start, and then mark the class as taxed. They note on whose advice, and save the change with a fresh proof (W-108). A class is marked taxed only once it has a rate (PAY-66).
 3. From that day a checkout that includes a materials fee shows the tax as its own amount, and so does the receipt.
 4. At the end of the period the tax report gives the figures for the return (PAY-69), with the register's sales beside them.
 
 **Ends with:** tax collected where it is owed and nowhere else, and a report that matches the return.
-**Goes wrong:** a rate changes during the year (the new rate gets a start day, and invoices already raised keep theirs); a rate was typed wrongly (a newer rate for the same day puts it right, while that day is today or later; ruled and not yet built); a taxed line is refunded (the tax goes back with it, and the report shows it); one class's materials turn out not to be goods (that class's line is put in an untaxed class).
+**Goes wrong:** a rate changes during the year (the new rate gets a start day, and invoices already raised keep theirs); a rate was typed wrongly (a newer rate for the same day puts it right, while that day is today or later); a taxed line is refunded (the tax goes back with it, and the report shows it); one class's materials turn out not to be goods (that class's line is put in an untaxed class).
 **Needs:** PAY-65 to PAY-72, PAY-15, MIG-40, SEC-59.
 
 ## Leaving Wild Apricot
 
 ### W-71 An import run and its comparison
 1. A system admin starts a dry run. Nothing is written. A person at the source is matched to a person here by their email address (MIG-3).
-2. The comparison shows the counts and totals on both sides, and every record that could not be placed (MIG-3).
-3. Problems are fixed at the source or in the importer, and the run is repeated until the comparison is clean. Then it runs for real, and again on a schedule.
-4. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23).
-5. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9).
+2. Every contact comes as a person. A membership comes only where the source has it in force, which in Wild Apricot is a membership that is switched on, whatever its level and status say. A record that is not in force opens no membership here. It is counted, and it is not listed as not placed.
+3. The comparison shows the counts and totals on both sides, and every record that could not be placed (MIG-3). It counts as memberships the records that the source has in force. The records that the source keeps switched off are a line of their own, and none of them may still stand good or in grace here. What the source says it gave back of its payments is one more line, against none here, since no refund is brought yet.
+4. Problems are fixed at the source or in the importer, and the run is repeated until the comparison is clean. Then it runs for real, and again on a schedule.
+5. A real account is too large to read in full in one run. So each run reads the contacts whole and the outlines of the invoices and payments whole, and reads in full only what is new here or changed at the source, the people whose membership is in force first. The first bring of an account takes several runs, and the comparison says how many documents are still to bring.
+6. Nothing is announced because a record was imported, and imported history is kept and never acted on (MIG-22, MIG-23). The import also keeps what the source says of each membership, whether it renews automatically among it. Nothing here acts on that: it is kept for matching the saved cards (W-78).
+7. What is not in Wild Apricot comes in by its own one-off import, each checked by the people who know it (MIG-9). Some of what Wild Apricot holds waits for the part that takes it: the member groups for certifications and for access, the access card numbers, the Meetup ids, the PayPal fields, the signatures, and the consent and directory choices. A group that is a role is never taken as a role. Events are mirrored once phase 3 has built the rest of them (MIG-6).
 
-**Goes wrong:** a source record's email address is held here only as an address a person typed for their own messages, or by two people (the record is listed as not placed, and a system admin links it to a person from the list of the newest whole run, with a fresh proof, W-108; the next run brings the person up to date from it, and the link is refused while a run is under way); a record was linked to the wrong person (a system admin undoes the link, with a fresh proof; the person's details stay as they stand, and the source is no longer in charge of them); a run is cut short (it is failed, and the next run brings what it missed); a person or a membership here is no longer given by the source (the run lists it by name and ends nothing, and an admin settles it; a household's membership is not listed because one member left it; a read that failed lists nothing); the source shortens a paid period it gave before (the period stays as written, and a correction says when it now ends); a member changes level at the source (a new membership is opened, and the old one ends on the day the source says); the person who pays for a household leaves it (they lose standing through it from their last day, and the membership stays with the household and its new payer).
-**Needs:** MIG-2, MIG-3, MIG-6, MIG-9, MIG-22, MIG-23, MIG-25, MIG-29, MIG-30, MEM-2, SEC-59, MSG-11, DIR-5, CNT-6, CERT-12.
+Steps 2, 3 and 5 as they stand here, and what the import keeps of the source's word, are ruled from the check of the import against the real account. They are not yet built (MIG-2, MIG-3).
+
+**Goes wrong:** the source switches a membership off (a membership here that the source bills is ended at once, on the day before the run or on its last paid day where that is earlier, and it reads ended and never in grace; one that this system bills is left and listed; switched on again, the record is placed afresh as a new membership); a membership's days before the first run that brought it are asked for (the import claims none of them, no lapse filled in and no first day joined: how far back a person's past standing must be right is question 82); the source's refunds are wanted in the ledger (whether the import brings them is question 84); the source cannot show one of its lists whole (the run fails and counts nothing as gone); the source has allocated a payment since it was brought (it is listed as refused, saying so, since the import never rewrites a row of the ledger); a source record's email address is held here only as an address a person typed for their own messages, or by two people (the record is listed as not placed, and a system admin links it to a person from the list of the newest whole run, with a fresh proof, W-108; the next run brings the person up to date from it, and the link is refused while a run is under way); a record was linked to the wrong person (a system admin undoes the link, with a fresh proof; the person's details stay as they stand, and the source is no longer in charge of them; where the record had put them in a household and they are not its payer, the undo takes them out of it and names the household, and it unties a chat account that the record's own id had tied); a run is cut short (it is failed, and the next run brings what it missed); a person or a membership here is no longer given by the source (the run lists it by name and ends nothing, and an admin settles it; a household's membership is not listed because one member left it; a read that failed lists nothing); the source shortens a paid period it gave before (the period stays as written, and a correction says when it now ends); a member changes level at the source (a new membership is opened, and the old one ends on the day the source says); the person who pays for a household leaves it (they lose standing through it from their last day, and the membership stays with the household and its new payer).
+**Needs:** MIG-2, MIG-3, MIG-6, MIG-9, MIG-22, MIG-23, MIG-25, MIG-29, MIG-30, MEM-2, MEM-17, SEC-59, MSG-11, DIR-5, CNT-6, CERT-12. **Open:** questions 82 and 84.
 
 ### W-72 Members claim their records
 1. Each person gets an email, at the address on file, with a link to claim their record. The emails go out in order of need, members in good standing first.
-2. The link works once, for a set number of days. It leads to the sign-in pages and only sets up the sign-in (W-107). It shows nothing from the record until that is done.
+2. The link works once, for a set number of days. It leads to the sign-in pages, as a sign-in link does, and only sets up the sign-in (W-107). It shows nothing from the record until that is done.
 3. Signed in, they confirm their details, sign any agreement not on file, and install the portal.
 4. Where the claimed record holds a saved payment method or a role, the person is told of the claim on every other channel on file.
+
+Claiming is not built. Its link is to be built as the sign-in links are, which is proposed, and the frontend's own claim page comes with the frontend's screens (MIG-4).
 
 **Goes wrong:** two people share the address on file (only one of them can claim with it, and the other gives an address of their own); the address is dead or shared, or the person never claims (they keep their record, and an admin gives them a sign-in at the door after checking a photo ID, W-110); the person has not been seen for longer than a set time (no link is sent, since the address may now be someone else's, and they claim at the door).
 **Needs:** MIG-4, MIG-24, MEM-20, MEM-21, API-13, NTF-9, AGR-5, MSG-10.
 
 ### W-77 Proving the saved cards can be used
 **Who:** the treasurer, whoever writes the script, and two or three members who agree. **Starts when:** before any payment work begins.
-1. Reading only: with the hackerspace's own AffiniPay credentials, list the saved payment methods and recurring charges on the account. Nothing is changed.
+1. Reading only: with the hackerspace's own AffiniPay credentials, list the saved payment methods and recurring charges on the account. The read also says how many of each there are, whether recent renewals carry a schedule's id, whether a recent renewal's card is among the saved cards, and where the account sends its event notifications. Nothing is changed.
 2. Check that the ones Wild Apricot created are in the list, and whether AffiniPay holds a schedule for each member or Wild Apricot starts each charge.
 3. A member on automatic renewal agrees to a test. A small amount is authorized on their saved card, not captured, and voided. No money moves.
 4. One real charge is taken on that card and refunded. The member reports what their statement shows.
-5. In parallel, AffiniPay is asked in writing what revoking Wild Apricot's authorization does to the saved cards.
-6. The result is written up and accepted by the treasurer and a second board member. It picks the path: adopt the cards as they are, have them reassigned, or ask members to re-enter them.
+5. In parallel, AffiniPay's support is asked the written questions of MIG-11. Among them: whether the account holds saved cards that its own login does not show, what revoking Wild Apricot's authorization does to them, and whether one charge can be made from a past charge.
+6. The result is written up and accepted by the treasurer and a second board member. It picks the path: adopt the cards where they are, have them reassigned, take each member over from the charge of their last renewal, or ask members to re-enter them.
+
+Found so far, from one renewal read on AffiniPay's dashboard, and to confirm for every member: Wild Apricot starts each renewal itself, from a card that it holds, and no schedule at AffiniPay stands behind it. The account's card vault, as the hackerspace's own login shows it, lists no card (`design.md` section 16.1).
 
 **Ends with:** a known answer in place of "should work", before anything is built on it.
-**Goes wrong:** step 1 shows nothing (the cards may belong to Wild Apricot's own connection; this is the question for AffiniPay); step 3 is refused (the same). Each step is run only if the one before succeeded, and nothing in Wild Apricot is touched.
+**Goes wrong:** step 1 shows nothing (the cards may be held by Wild Apricot's own connection and not at AffiniPay at all; this is the question for AffiniPay, and so is whether a member can then be taken over from a past charge); step 3 is refused (the same). Each step is run only if the one before succeeded, and nothing in Wild Apricot is touched.
 **Needs:** MIG-10, MIG-11, MIG-12, MIG-20. **Open:** questions 43 and 46.
 
 ### W-85 Taking an inventory of what is in Wild Apricot
-**Who:** a system admin with a Wild Apricot API key. **Starts when:** before the importer is built; it shapes what the importer has to bring.
+**Who:** a system admin with a read-only Wild Apricot API key. **Starts when:** before the importer is built; it shapes what the importer has to bring.
 1. The read-only test is run against the account. It reads; it changes nothing.
 2. It reports counts (people, members by plan and status, events, invoices, payments), every field the hackerspace has added with how well each is filled, and the rest of what MIG-21 lists. That includes the field that holds the PayPal subscription value (W-104) and whether sales tax is charged today.
 3. The report contains no person's data and is shared as it is.
 4. What it shows is written into the design: what the importer brings, what has to come from somewhere else, and what Wild Apricot will not give.
+5. What the account could not answer is confirmed by a person, each named in MIG-21: whether any tax is set up, which the treasurer reads on Wild Apricot's own tax screen; which day a renewal falls on; what the legacy program writes in place of a payment; what a deleted or a merged contact leaves behind; and whether one kind of tender is money received.
+
+The inventory has been run, and its result is in the design (MIG-21). It changed the plan in four places. A contact is a member only while their membership is switched on, and a full read of the account does not fit in one run (W-71). Wild Apricot records on each member whether they renew automatically (W-78). And it holds no payment from the legacy program (W-104). It found no tax on the invoices it read, which is to confirm (MIG-40).
 
 **Ends with:** the importer's scope set from what is really there.
-**Needs:** MIG-21, MIG-2, MIG-13, MIG-20.
+**Needs:** MIG-21, MIG-2, MIG-13, MIG-20, MIG-40.
 
 ### W-104 Confirming the PayPal fields and replacing the legacy program
 **Who:** a system admin and the treasurer. **Starts when:** the account inventory is run.
-1. The fields in Wild Apricot that hold each legacy member's PayPal subscription id and PayPal address are named (`migrationPlan.md`, step 2.9). The inventory test (W-85) confirms them, and checks the subscription id against the PayPal payments on record.
-2. The legacy program's code, settings and logs are read, and what it does is written down.
+1. The fields in Wild Apricot that hold each legacy member's PayPal subscription id and PayPal address are named (`migrationPlan.md`, step 2.9). The inventory test (W-85) has confirmed them. Wild Apricot holds no payment from the legacy program, so the id cannot be checked against payments there: it is checked against the live subscriptions at PayPal, in step 3.
+2. The legacy program's code, settings and logs are read, and what it does is written down, what it writes into Wild Apricot in place of a payment among it.
 3. The live subscriptions in the PayPal account are counted and compared with the field.
-4. The importer copies each value across with its member.
-5. For a monthly cycle the member system's listener (W-101) is given the same notifications, and what it would have recorded is compared with what Wild Apricot recorded.
+4. The importer copies each value across with its member, once the record that holds it is built, with the listener. Until then a legacy subscriber is brought as any other member: no payment is claimed for them, and nothing is made up from a paid day that moved.
+5. For a monthly cycle the member system's listener (W-101) is given the same notifications, and what it would have recorded is checked. What it is checked against is not decided, since Wild Apricot has no record of those payments to set beside it (question 83).
 6. In one step the notifications are pointed at the member system and the legacy program is turned off. The old address goes on answering for as long as any subscription calls it.
 
 **Ends with:** legacy members paying exactly as before, and one less program to keep alive.
 **Goes wrong:** members with PayPal payments and no value in the field (they are matched by email today, and each is given their id from their next notification); a subscription at PayPal that belongs to nobody (explained before the switch); a difference during the comparison (the switch waits).
-**Needs:** MIG-33 to MIG-39, MIG-21, PAY-53 to PAY-55.
+**Needs:** MIG-33 to MIG-39, MIG-21, PAY-53 to PAY-55. **Open:** question 83.
 
 ### W-78 Shadow billing, then switching members in groups
 **Who:** the treasurer and a system admin. **Starts when:** the cards are proven (W-77) and billing is built.
-1. Every member on automatic renewal is matched to exactly one saved card (MIG-13). Anything unmatched on either side is explained by a person. Members who pay by invoice, cash or check are listed as a group of their own. Legacy PayPal subscribers are W-104.
-2. For a full monthly cycle the member system works out each day what it would charge, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained.
-3. The first group, admins, is switched. In one step each membership's biller changes, its renewal in Wild Apricot is stopped, and any schedule at AffiniPay is canceled.
-4. Their first charges are watched. Then a small group, then everyone else, each watched before the next.
-5. Each member is told before their group: nothing to do, and the charge on their statement looks the same.
+1. Every member on automatic renewal is matched to exactly one saved card (MIG-13). The list of those members comes from the import, which brings what Wild Apricot records on each member (W-71).
+2. The match is exact where it can be. Each renewal's charge at AffiniPay carries Wild Apricot's own id for the member and its invoice number, so a charge names its member. Where a charge carries neither, the match falls back to the card's last digits and to the amount and day of its recent charges, and is accepted only when exactly one member fits.
+3. Anything unmatched on either side is explained by a person. Members who pay by invoice, cash or check are listed as a group of their own. Legacy PayPal subscribers are W-104.
+4. For a full monthly cycle the member system works out each day what it would charge, charges nothing, and is compared with what Wild Apricot really charged. Every difference is explained.
+5. The first group, admins, is switched. In one step each membership's biller changes, its renewal in Wild Apricot is stopped, and any schedule at AffiniPay is canceled. No schedule was found behind the one renewal read so far, which is to confirm for every member (question 43).
+6. Their first charges are watched. Then a small group, then everyone else, each watched before the next.
+7. Each member is told before their group: nothing to do, and the charge on their statement looks the same.
 
 **Ends with:** every membership billed by exactly one system at every moment.
-**Goes wrong:** a member is charged twice or not at all (flagged the same day and put right; that membership can be handed back to Wild Apricot, W-86); the member system is asked to charge a membership Wild Apricot still bills (it refuses).
-**Needs:** MIG-13 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, PAY-14.
+**Goes wrong:** a member is charged twice or not at all (flagged the same day and put right; that membership can be handed back to Wild Apricot, W-86); the member system is asked to charge a membership Wild Apricot still bills (it refuses); a saved card fits nobody, as a recurring donation's or a departed member's (it is marked as unused, and never guessed at).
+**Needs:** MIG-2, MIG-13 to MIG-17, MIG-19, MIG-20, MIG-26, MIG-27, MIG-28, PAY-14. **Open:** question 43.
 
 ### W-73 A saved card that cannot be taken over
 1. The member is asked to enter a card, by the same widening sequence as a failed payment (W-6). Nothing is owed, so the message carries no one-tap link: it leads to their payment page in the portal, where they sign in, as in W-91 (proposed and asked, PAY-49).

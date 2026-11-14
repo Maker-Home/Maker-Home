@@ -21,7 +21,7 @@
 - **Useful**: not asked for by name, but it makes the rest work well.
 - **Safe**: needed to run a public site that takes money.
 
-The last column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a device is a machine, and a certification is a sign-off.
+The last column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a device is a machine, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
 ### Members and plans
 | Feature | When | Why | Requirement |
@@ -50,7 +50,7 @@ The last column gives the requirement, decision, section or question in `design.
 | The voting roll for any date | Launch | Hand | MEM-17 |
 | Running board elections | Future | WA | `design.md` section 22.1 |
 | Nonmember sign-in at a visit, and nonmembers a member brings | Next | Useful | MEM-15 |
-| Member directory in the portal, by each member's choice | Launch | WA | DIR-1 to DIR-5, POR-14 |
+| Member directory in the portal, by each member's choice. What it shows of a member under 18 is not decided | Launch | WA | DIR-1 to DIR-5, POR-14, question 86 |
 | Finding a member by skill or certification | Launch | Useful | DIR-3 |
 
 ### Liability waiver and agreements
@@ -132,7 +132,7 @@ The last column gives the requirement, decision, section or question in `design.
 | Revocation | Launch | Useful | CERT-9 |
 | "What can I use, and what would it take" for each member, in the portal | Launch | Useful | CERT-10, POR-7 |
 | Who may teach a course | Launch | Hand | CERT-11 |
-| Existing sign-offs brought in | Launch | Hand | CERT-12 |
+| Existing sign-offs brought in, from the member groups that record them in Wild Apricot today | Launch | Hand | CERT-12, MIG-21 |
 | Granted from an online course and quiz | Next | Hand | CERT-14 |
 | Regular use counts as a refresher | Later | Useful | question 24 |
 
@@ -142,6 +142,8 @@ The last column gives the requirement, decision, section or question in `design.
 | One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 |
 | A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 |
 | A simple reader API a small device can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 |
+| The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | D205, ACC-8 |
+| A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: a printed code that an admin makes for a person and revokes, the answer worked out from that person's standing, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | D209, ACC-1, ACC-4, ACC-8, ACC-13, INT-14 |
 | One reader guarding several devices | Launch | Useful | ACC-20 |
 | Rotating badge on the phone, made offline | Launch | Asked | ACC-5 |
 | Let in by either the QR badge, where the reader has a camera, or the assigned access card | Launch | Asked | ACC-4 |
@@ -167,20 +169,20 @@ The last column gives the requirement, decision, section or question in `design.
 ### Events and classes
 | Feature | When | Why | Requirement |
 |---|---|---|---|
-| Classes and general events on one public calendar | Launch | Asked | EVT-1, EVT-2 |
+| Classes and general events on one public calendar. Its first slice is built ahead of the rest, beside membership and billing, so that the calendar on the landing page shows real events: rooms, categories, courses and events for admins, the public list of events and the page of one event | Launch | Asked | EVT-1, EVT-2, D207 |
 | Member registration at member prices | Launch | WA | EVT-3 |
 | One or several instructors recorded on each class, with the right to edit its text, see its roster and run its check-in | Launch | Asked | EVT-11 |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 |
 | A QR code in the confirmation that grants limited access on the day: named doors and devices, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven | Launch | Asked | EVT-33 to EVT-37 |
 | Nonmember registration and payment without an account | Launch | Asked | EVT-4, EVT-5 |
-| Members-only events; free-to-members classes | Launch | WA | EVT-5, EVT-12 |
+| Members-only events; free-to-members classes. A visitor does not see a members-only event on the calendar. Whether a visitor should see its title and time is not decided | Launch | WA | EVT-2, EVT-5, EVT-12, question 81 |
 | Seat holds, and waitlists that offer a freed seat by themselves | Launch | WA | EVT-6 |
 | A waitlist offer must be confirmed in time, or it passes to the next person | Launch | Asked | EVT-31 |
 | Cancellation deadline and refund policy per event | Launch | WA | EVT-7 |
 | Moving or canceling an event tells everyone and refunds | Launch | WA | EVT-8 |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 |
-| Series and repeating events | Launch | WA | EVT-15 |
-| Drop-in events with no registration | Launch | WA | EVT-28 |
+| Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 |
+| Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 |
 | Categories, rooms and online events | Launch | WA | EVT-29 |
 | Room clashes refused; private room bookings | Launch | Hand | EVT-25, EVT-26 |
 | Posted to Meetup, a Slack channel, Google Calendar and social media: by program where the place allows it, as prepared text for an admin where it does not. The Meetup listing is posted by hand | Launch | Asked | EVT-13, EVT-38 |
@@ -238,7 +240,7 @@ The last column gives the requirement, decision, section or question in `design.
 ### Notifications, mailing lists and blasts
 | Feature | When | Why | Requirement |
 |---|---|---|---|
-| A messaging interface with Amazon SES first | Launch | Asked | MSG-1 |
+| A messaging interface with a plugin for each service that carries messages: Amazon SES first, for email, and Twilio first, for texts | Launch | Asked | MSG-1, D206 |
 | One catalogue of notifications, with editable wording in a long version and a short version | Launch | Asked | NTF-1, MSG-2, D201 |
 | Per-person channel choices | Launch | Asked | NTF-3, D150 |
 | Multi-step sequences that stop when the reason goes away | Launch | Asked | NTF-4 |
@@ -249,8 +251,9 @@ The last column gives the requirement, decision, section or question in `design.
 | Blasts: preview, test, schedule, results | Launch | Asked | MSG-4 |
 | One-click unsubscribe and consent records | Launch | Safe | MSG-5 |
 | Bounce and complaint handling | Launch | Safe | MSG-6 |
-| Text messages for the urgent few: a payment problem, a waitlist place to confirm, a closure | Launch | Asked | MSG-9 |
-| A blast sent by text to the people who agreed to texts | Launch | Asked | MSG-4 |
+| Text messages for the urgent few: a payment problem, a waitlist place to confirm, a closure. A text goes only to a confirmed number of a person who agreed to texts | Launch | Asked | MSG-9, D206 |
+| A blast sent by text to the people who agreed to texts | Launch | Asked | MSG-4, D206 |
+| Proposed, and waiting on the project lead: a phone number is confirmed by a code sent to it by text and typed back, before any other text goes to it. Nothing confirms a phone number yet, so until this is answered nobody can be texted | Launch | Useful | MSG-9, question 80 |
 
 ### Slack
 Slack is one of the message channels, beside email and text, not a separate kind of integration (`design.md` section 14.4). It has a table of its own here only so its features are easy to find.
@@ -284,7 +287,7 @@ Slack is one of the message channels, beside email and text, not a separate kind
 | The report catalogue, board summary first | Launch | Asked | REP-4 |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10, D150 |
 | Reports through the API | Launch | Asked | REP-6 |
-| Hand-over: a person fills in their own details on an admin's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address | Launch | Asked | ADM-10, SEC-33 |
+| Hand-over: a person fills in their own details on an admin's device, on forms that start empty. It can save a payment method where none is saved, and changes neither a saved one nor the sign-in address. Whether a person may agree to texts there is not decided | Launch | Asked | ADM-10, SEC-33, question 87 |
 | The same forms on the person's own phone, from a scanned code that works once and for a few minutes | Launch | Asked | ADM-11 |
 | Front desk mode | Next | Useful | ADM-8 |
 
@@ -324,7 +327,7 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | Card-testing defenses: a challenge on checkout first, and an automatic pause of public checkout past a higher threshold | Launch | Safe | SEC-12 |
 | Challenge on public forms when needed | Launch | Safe | SEC-15 |
 | A second factor for everyone who holds a role, and for a member who turns one on: a code from an authenticator app, or a passkey or security key. A system admin resets a lost one | Launch | Safe | SEC-2, SEC-61 |
-| Sensitive actions ask a person to prove again who they are at that moment, in one dialog that is asked once: changing a sign-in address or a saved card, a refund, a change of role, an export and the like. Each is then done at once and recorded, and the board is told afterwards of the five with the most at stake | Launch | Asked | SEC-59, D200 |
+| Sensitive actions ask a person to prove again who they are, in one dialog: changing a saved card, a refund, a change of role, an export and the like. A proof given lasts a little while, so a person who does several such things in a row is asked once. An action that changes how the person signs in, such as a new password or sign-in address, asks each time. Each action is then done at once and recorded, and the board is told afterwards of the five with the most at stake | Launch | Asked | SEC-59, D200, D208 |
 | Single-purpose links in messages | Launch | Safe | SEC-32 |
 | Full audit of every change and of sensitive reading, which nobody can alter | Launch | Asked | AUD-1 to AUD-9 |
 | Detailed logs, tied together by one id for each request | Launch | Asked | LOG-1 to LOG-6 |
@@ -362,25 +365,26 @@ Not built now. At launch people sign in to the member system only, and the wiki 
 | The import matches a person by their email address, and the name and the date of birth need not agree | Launch | Asked | MIG-3, D189 |
 | The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Meetup id, the Slack account id, and a legacy subscriber's PayPal address and subscription id | Launch | Asked | MIG-2, D193 |
 | The copy of Wild Apricot's data grows with the phases: people, households, plans and memberships after the first, and each other kind of record once its phase has built it | Launch | Asked | MIG-6, D179 |
+| A person comes across as a member only while Wild Apricot has their membership switched on. Wild Apricot keeps no record of past lapses, so the import claims no membership for the days before its first run. How far back a member's past standing must be right is not decided | Launch | Safe | MIG-2, MEM-17, question 82 |
 | An early proof that the saved cards can be used | First | Asked | MIG-10 |
-| A read-only inventory of what is in the Wild Apricot account | First | Asked | MIG-21 |
+| A read-only inventory of what is in the Wild Apricot account. It has been run, and what it found is in `design.md` section 16.2 | First | Asked | MIG-21 |
 | The checklist of everything Wild Apricot does, each row decided | First | Useful | MIG-1 |
 | An import announces nothing to members | Launch | Safe | MIG-22 |
 | Imported history is kept and never acted on | Launch | Safe | MIG-23 |
 | Existing members are not treated as new on the first day | Launch | Safe | MIG-24 |
 | One system in charge of each kind of record while both run | Launch | Safe | MIG-25 |
-| Cards matched to members by last digits, amount and day | Launch | Safe | MIG-13 |
+| Cards matched to members exactly, by the member's id that each renewal's charge carries, and by last digits, amount and day where a charge carries none | Launch | Safe | MIG-13 |
 | Storage moved by a count of the racks, with one biller per unit | Launch | Hand | MIG-28 |
 | Every door rehearsed before it changes over | Launch | Safe | MIG-32 |
 | Members told, and admins shown, before each stage | Launch | Safe | MIG-31 |
 | A written result accepted by two people at the end of each stage | Launch | Safe | MIG-20 |
 | Opt-outs and consent to texts brought across before the first blast | Launch | Safe | MSG-11 |
-| Saved cards taken over where they are; nobody re-enters a card | Launch | Asked | MIG-5, MIG-12 |
+| Saved cards taken over, so that nobody re-enters a card: where they are, through an application of the hackerspace's own, or from each member's last renewal, whichever the proof shows to work. If none does, each member enters a card once | Launch | Asked | MIG-5, MIG-12 |
 | One biller per membership, so nobody is charged twice | Launch | Safe | MIG-14 |
 | Shadow billing compared with Wild Apricot before any switch | Launch | Safe | MIG-15 |
 | Members switched in groups, each watched | Launch | Safe | MIG-16, MIG-17 |
 | Members claim their records by an emailed link that works once and only sets up their sign-in; a person whose address is dead or shared is given a sign-in at the door, after a photo ID check | Launch | WA | MIG-4, MEM-21 |
-| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named, and is confirmed and checked against the account, and the small program that records their payments in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 |
+| Legacy PayPal subscribers keep paying as they do: the field that ties each to their subscription is named and confirmed, and is checked against the live subscriptions at PayPal, and the small program that keeps them current in Wild Apricot today is replaced in one step | Launch | Asked | MIG-33 to MIG-39 |
 | Wild Apricot's member roll kept in step while it is still used: active at no charge, ended the day a member lapses, new members added | Launch | Safe | MIG-26, MIG-42 |
 | Whatever Wild Apricot taxes today stays taxed, unless the treasurer decides it should stop | Launch | Safe | MIG-40 |
 | No tool is left depending on Wild Apricot to sign people in | Launch | Safe | MIG-41 |
@@ -402,12 +406,14 @@ A future feature is not scheduled. The design leaves room for it.
 
 ## 3. The order of work
 
-The foundation, phase 1, is built and its last fixes are being made, and phase 2 is being built beside them. Of phase 2 these parts are built: the record of what is charged, owed and paid, prices with sales tax and discount codes, the keeping of files, and the connections to three payment companies. None of the three has been tried against a real account, and nothing takes a payment yet. Where the phase stands is `design.md` section 18. The phases are built back to back, and nothing is released to the public between them (D183).
+The foundation, phase 1, is built and its last fixes are being made. Phase 2 is being built, with the first slice of events beside it (D207). Of phase 2 these parts are built, on the server: the record of what is charged, owed and paid, prices with sales tax and discount codes, the keeping of files, the connections to three payment companies, the permissions the phase needs, agreements and signing them, charging a saved card, extra services, the import of invoices and payments, notification choices with sequences and texts, the guard on checkout, single-purpose links, the profile and the directory, pages and their files, and the reports engine. The last six have no screen yet. On the website, a person signs in on its own pages, and confirming it is you is one dialog.
 
-Two small tests are still to be run, because the plan leans on their answers. The foundation does not wait for them, and moving the billing does:
+Nothing has taken money. None of the three payment plugins has taken a payment at a real account or in a sandbox, and nothing takes a payment from a card that is not already saved. No text leaves the system either: the plugin that sends texts is not built, and nothing confirms a phone number yet (question 80). Where the phase stands is `design.md` section 18. The phases are built back to back, and nothing is released to the public between them (D183).
 
-1. **Can the saved cards be used?** Members' cards are saved with AffiniPay, in an account the hackerspace owns. The test shows whether MakerHome can see and charge them, so that nobody has to enter a card again.
-2. **What is in Wild Apricot?** A test that changes nothing counts what is there. It also confirms the fields the import is to bring, the one that ties a member to their PayPal subscription among them, and reports whether sales tax is charged there today.
+Two small tests come before the work that leans on their answers. The foundation did not wait for them, and moving the billing does:
+
+1. **Can the saved cards be used?** Still to be run. Wild Apricot charges members' cards through AffiniPay, in an account the hackerspace owns. The test shows whether MakerHome can charge them, so that nobody has to enter a card again. One renewal has been read on AffiniPay's dashboard: Wild Apricot started it itself, from a card that it holds, and the account's own list of saved cards shows none. So where the cards are held is the first thing to settle, and it is to confirm for every member.
+2. **What is in Wild Apricot?** Run, reading only, and its result is in `design.md` section 16.2. It counted what is there and confirmed the fields the import brings, the one that ties a member to their PayPal subscription among them. It found no sales tax on the newest invoices. The treasurer still confirms on Wild Apricot's own tax screen whether any tax is set up.
 
 The phases, in the order decided (D151):
 
@@ -415,9 +421,16 @@ The phases, in the order decided (D151):
 |---|---|---|
 | 1. Foundation | Sign-in, roles, messages, the to-do lists, backups, and a copy of Wild Apricot's people, plans and memberships kept up to date. The copy grows as each later phase is built | In use |
 | 2. Membership and billing | Joining, dues, storage, failed payments, the member page, mailing lists, money reports | Billing moves, in groups |
-| 3. Events | The calendar, registration, check-in, waivers, sign-offs, no-shows | Events move |
-| 4. Access | Doors, machines, the phone badge | Until now the access cards work as they do today |
+| 3. Events | The calendar, registration, check-in, waivers, sign-offs, no-shows. Its first slice is built beside phase 2 (D207) | Events move |
+| 4. Access | Doors, machines, the phone badge. A first slice is built ahead of the phase, for the reference reader (D209) | Until now the access cards work as they do today |
 | 5. Shutdown | Old web addresses redirected, an archive kept | Gone |
+
+Two slices are built ahead of their phases:
+
+- **The first slice of events** is being built beside phase 2, so that the calendar on the landing page shows real events. It builds rooms, categories, courses and events for admins, the public list of events and the page of one event. A member's registration, a nonmember's registration with its checkout, and the waitlist follow as phase 2's checkout lands (D207).
+- **A first slice of access** is decided and not yet built. An admin makes a printed code for a person, and the reference reader on a bench scans it, asks the real server and acts on a real answer, which is worked out from that person's standing (D209).
+
+The rest of each phase keeps its place, and the order of the move off Wild Apricot does not change. Nothing changes at the hackerspace's doors until phase 4.
 
 ## 4. Moving off Wild Apricot
 
@@ -434,7 +447,7 @@ The full plan is `migrationPlan.md`. Whether the move goes in its stages or in o
 
 What could go wrong, and the answer to each:
 
-- **The saved cards cannot be taken over.** The first test finds out before any payment work is built. If it fails, members are asked to enter a card again.
+- **The saved cards cannot be taken over.** The first test, and AffiniPay's written answers, find out before anything is built that leans on the cards. There are three ways to take them over: where they are, through an application of the hackerspace's own, or from each member's last renewal, which is to confirm. If none works, each member is asked to enter a card once.
 - **A member is charged twice, or not at all, during the switch.** One system bills each membership, the month of comparison comes first, and the first groups are small.
 - **A stage goes badly.** Until the very end, a membership can be handed back to Wild Apricot.
 - **Everything depends on one server in the building.** It has a battery, it is backed up every night, and restoring from a backup is tested. Whether a copy of the backup is kept away from the building depends on how the backup folder is set up.
@@ -445,6 +458,9 @@ The decisions made so far are listed in `design.md` section 19, and the open que
 
 - Who builds it, who looks after it, and on what budget.
 - Whether members on a PayPal subscription are asked to move to a saved card, and when.
+- Whether the system may text the code that confirms a phone number. Until it may, nobody can be texted (question 80).
+- Whether visitors see on the public calendar that a members-only class exists (question 81).
+- How far back a member's past standing must be right, since Wild Apricot keeps no record of past lapses (question 82).
 - Which extra services are offered besides storage, and whether each is billed by the month or the year.
 - Which admin roles exist, and what each may do.
 - Whether MakerHome gets a registered name of its own for its web addresses.
@@ -462,7 +478,7 @@ The files below are in the `docs/` folder, next to this one.
 | The move off Wild Apricot, stage by stage | `migrationPlan.md` |
 | How the code is to be written and tested | `codingStandards.md` |
 | What is protected, from whom, how, and what is left | `threatReview.md` |
-| The two tests to run first | The `proofOfConceptsToTestFirst/` folder |
+| The two tests that come first | The `proofOfConceptsToTestFirst/` folder |
 
 ---
 
@@ -475,28 +491,33 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Wild Apricot does | What happens to it |
 |---|---|
 | Contact and member database | Replaced: MEM-1 |
-| Membership levels and automatic renewals | Replaced: MEM-3, PAY-6 |
+| Membership levels and automatic renewals | Replaced: MEM-3, PAY-6. Wild Apricot records on each member whether they renew automatically, and the import brings that, to match the cards (MIG-13) |
 | Family bundles | Replaced: MEM-2. A bundle becomes a household on a family plan, and its coordinator the payer (D194) |
 | Online join form and onboarding paperwork | Replaced: MEM-4, section 7.1 |
-| Card payments and saved cards | Replaced: section 8. The saved cards are taken over, not re-entered: section 16.1 |
+| Card payments and saved cards | Replaced: section 8. Wild Apricot starts each renewal itself, from a card that it holds. Taking the cards over, so that nobody re-enters one, is proven first: section 16.1 |
 | Invoices, payment records, receipts | Replaced: PAY-5, PAY-13 |
 | Discount codes | Replaced: PAY-17 |
 | Donation page | Replaced: PAY-18 |
-| Sales tax on invoices | Replaced: PAY-65 to PAY-72. The account inventory reports whether it is in use today (MIG-40) |
+| Sales tax on invoices | Replaced: PAY-65 to PAY-72. The account inventory found no tax on the newest invoices. Whether any tax is set up is to confirm on Wild Apricot's own tax screen (MIG-40) |
 | Event calendar and event pages | Replaced: EVT-1, EVT-2 |
 | Event registration with member prices | Replaced: EVT-3 to EVT-5 |
-| Members-only events | Replaced: EVT-12 |
+| Members-only events, which a visitor is asked to log in to see | Replaced: EVT-12. What a visitor sees of one is question 81 |
 | Waitlists | Replaced: EVT-6, EVT-31 |
+| An event made by copying an earlier one, which is how every event is made today | Replaced: EVT-15 |
+| Free events answered by an RSVP, events nobody registers for, and outside events listed with registration off | Replaced: EVT-5, EVT-28 |
+| A host's ticket on each class, opened by a code, which puts the instructor on the roster in a seat | Replaced: the instructors are recorded on the class (EVT-11). A host's ticket is brought across as an instructor of the event, never as a seat (MIG-6) |
+| A room booked for a private use, posted as an event | Replaced: EVT-26 |
 | Event calendar feed | Replaced: EVT-14 |
 | Member phone app (register, cancel) | Replaced: the portal, POR-2 |
 | Admin phone app (scan attendees) | Replaced: the teacher card, POR-12 |
 | Email blasts and newsletters | Replaced: MSG-3, MSG-4 |
 | Automatic emails (renewals, event reminders) | Replaced: NTF-1 |
-| Text messages | Replaced: MSG-9 |
+| Text messages | Replaced: MSG-9, sent through a plugin, Twilio first (D206). Consent to texts is a field on each contact today, and is brought across (MSG-11) |
 | Web pages on the membership site | Replaced by the member system's public pages |
 | Members-only pages and files | Replaced: section 12.1 |
 | Member directory | Replaced: section 7.3 |
 | Custom member fields | Replaced: MEM-13. The fields the hackerspace keeps there for its other systems are brought across by the import (MIG-2, D193) |
+| Member groups, which record today each orientation, tool sign-off, door and role | Replaced: certifications (CERT-1) and the access decision (ACC-2). The groups are the record of sign-offs that the import brings (CERT-12, MIG-21). A group that is a role gives nobody a role: a system admin gives roles (PRM-7) |
 | Saved searches and built-in reports | Replaced: ADM-1, section 13.2 |
 | Exports to spreadsheets | Replaced: ADM-1 |
 | Sign-in for other sites | Not replaced at launch: each tool is confirmed to sign people in by itself before shutdown (MIG-41). Signing in through the member system is a future feature (section 5.6) |
@@ -513,15 +534,15 @@ Ids, sections and questions are those of `design.md`.
 |---|---|---|
 | Square | Storage fees, the store, donations | Becomes one of the payment companies. The store stays in Square, and what is taken there is read into the member system's ledger. Storage moves into the member system as a service (section 7.2), and the member system takes donations itself (PAY-18). |
 | PayPal | Legacy members' dues, through subscriptions that PayPal runs itself | Stays for them. The member system records each payment PayPal reports, and they can move to a saved card when they choose. Also a payment company for one-time payments. |
-| The legacy PayPal program | Receives PayPal's notifications and tries to record each payment in Wild Apricot | Replaced by the member system. |
-| AffiniPay | The payment company Wild Apricot charges members' saved cards through, in an account the hackerspace owns | Stays, as the first payment company. The saved cards are taken over where they are (section 16.1). |
+| The legacy PayPal program | Receives PayPal's notifications and keeps each member current in Wild Apricot. It records no payment there: only the member's last paid day moves | Replaced by the member system, which records each payment (PAY-54). |
+| AffiniPay | The payment company Wild Apricot charges members' cards through, in an account the hackerspace owns. Wild Apricot starts each renewal itself, from a card that it holds | Stays, as the first payment company. Taking the cards over is proven first, and the ways to do it are in section 16.1 (MIG-12). |
 | QuickBooks Online | The treasurer's books | Stays. It gets a plain file export at launch and a direct export after (PAY-15). |
 | Meetup | Promoting free and public events | Stays. MakerHome prepares the text, the picture and the link, and an admin posts it, because the group's standard plan gives a program no way in (EVT-38). |
 | Slack | The main channel for members and admins | Stays, and becomes a first-class place the system reaches people (section 14.4). |
 | Online course site (Moodle) | At least one certification's video and quiz | Stays. Passes are reported in through `learningInterface` (CERT-14). Question 24. |
 | Wiki | Policies, tool pages, how-to | Stays. The member system links to tool pages from devices. |
 | Shared drives | Release forms, manuals, the storage policy | Signed release forms come into the member system (AGR-7). The rest stays. |
-| Text message service | Announcements and reminders to people who opted in | Reached through a text transport (`messageTransportInterface`), or replaced by a service that is. Question 34. |
+| Text message service | Announcements and reminders to people who opted in | The member system sends its texts through a plugin, and Twilio is the first (D206). Still to find: which service sends texts today, what it sends, where its record of who agreed is kept, and whether it is already a Twilio account that the hackerspace holds (question 34). |
 | Access card system | Reads the access cards and looks them up in a database of its own | Stays. It will ask the member system's API about each card and learn only yes or no (ACC-21). Most likely retired over time (ACC-22). |
 | The public website | Information, links to join and to classes | Stays, and can embed the calendar (EVT-16). |
 
@@ -562,7 +583,7 @@ For whoever builds it. The reasons behind the plan, and the ideas the design hol
 
 - **A server with a published API, and a separate website that uses only that API.** An API is the list of operations a program can ask the server to carry out. Anything the website can do, another program can do too, once the hackerspace has registered it or given it a key. Many different programs are meant to connect, and the website is only the first example of one. So the description of the API that they all build against is written from what the code declares, with nothing guessed, and a check stops any change that would break a program already using it.
 - **Built on Laravel.** The server and the website are each built on Laravel, a widely used framework for PHP. It supplies the everyday plumbing, so that is not written by hand: handling requests, the database and changes to it, background work, scheduled jobs and the command line. The project lead's own ways of working are kept on top of it: a database change can carry slow steps that run afterwards, every scheduled run leaves a record, and every notice that arrives from an outside system is kept in a log and can be played again. What MakerHome builds itself is what is its own: the audit trail, the one place that decides who may do what, the plug-in parts and the rules of signing in.
-- **A plugin for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack and text), event listings (Google Calendar, Slack, social media; the Meetup listing is posted by hand). Each outside system is connected by a separate part, called a plugin, that can be added or swapped without changing the rest.
+- **A plugin for everything outside.** Payments (AffiniPay first, then PayPal and Square), messages (Amazon SES for email, then Slack, and Twilio for texts), event listings (Google Calendar, Slack, social media; the Meetup listing is posted by hand). Each outside system is connected by a separate part, called a plugin, that can be added or swapped without changing the rest.
 - **The hackerspace owns its own business.** When a renewal is due, what is owed and who is in good standing are decided by MakerHome. A payment company only takes a payment when told, so a member, or the whole hackerspace, can move from one payment company to another and the memberships are untouched. The one exception is the PayPal subscriptions some members set up long ago, which PayPal runs and MakerHome only records.
 - **The server is inside the building.** Doors, machines and check-in keep working when the internet is down. It is kept in a locked enclosure, has a battery for short power cuts, and is backed up every night to a folder. Getting a copy out of the building is left to how that folder is set up, and a destination off the site is added later. People outside reach it through Cloudflare, a service that filters out bad traffic and bots before they reach the building. The server opens that connection outward itself, as a tunnel, and there is no other way in from the internet. Where a person is makes no difference to what they can do: that depends on who they are and what their role allows. The server runs MakerHome in containers, which are packaged copies of each part that run the same on any machine, and a developer's machine runs the same ones. That is the one supported way to run it (D196).
 - **One address for the website, and one place that checks a sign-in.** The public pages, the member page and the admin screens are one website, on one address. The server has an address of its own, for the API and for its own sign-in page. A person signs in on the website itself, which passes what they type to the server: the server checks it, and the website keeps none of it. Any other program sends the person to the server's sign-in page and never sees the password. Either way the program receives the person's sign-in by OAuth 2, the standard protocol for it, and it comes from a widely used library. Nothing about it is home-made, and another program can use ordinary tools for it.
