@@ -12,7 +12,7 @@ test('this browser is listed, a token is made through a fresh proof, shown once 
 
     await openPortalPage(page, '/portal/security');
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
-    await expect(page.getByRole('link', { name: 'Change how you sign in' })).toHaveAttribute('href', `${stage.serverUrl}/signIn/security`);
+    await expect(page.getByRole('link', { name: 'Change how you sign in' })).toHaveAttribute('href', `${stage.frontendUrl}/signInAndSecurity?returnTo=%2Fportal%2Fsecurity`);
     await page.getByLabel('What it is for').fill(name);
     await page.getByRole('button', { name: 'Make the token' }).click();
     await giveFreshProofWithPassword(page);

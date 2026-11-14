@@ -62,6 +62,18 @@ final class ShellTest extends PortalTestCase
         $this->assertSame([], $this->api->calls);
     }
 
+    public function test_the_shell_opens_no_session_so_its_background_fetches_use_up_nothing_kept_for_the_next_page(): void
+    {
+        $this->signInAsMember();
+        $this->app->make('session.store')->flash('portalShellSample', 'kept for the next page');
+
+        foreach (['/portal/serviceWorker.js', '/portal/manifest.webmanifest', '/portal/offline', '/portal/serviceWorker.js'] as $path) {
+            $this->get($path)->assertOk()->assertCookieMissing((string) config('session.cookie'));
+        }
+
+        $this->assertSame('kept for the next page', $this->app->make('session.store')->get('portalShellSample'));
+    }
+
     public function test_the_worker_keeps_only_what_it_fetched_itself_with_no_cookie(): void
     {
         $source = (string) file_get_contents(public_path(PortalShell::WORKER));

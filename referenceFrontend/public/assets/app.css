@@ -105,6 +105,14 @@ main:focus {
     position: relative;
 }
 
+/*
+ * A link inside a sentence is underlined: the kit tells it from the text around it by its color alone,
+ * which WCAG 2.1 AA does not allow where the two colors are close, as they are on the muted text.
+ */
+p a:not(.btn) {
+    text-decoration: underline;
+}
+
 /* The portal is made for a phone first: its buttons are big enough to press with a thumb. */
 .mh-portal .btn {
     min-height: 2.75rem;

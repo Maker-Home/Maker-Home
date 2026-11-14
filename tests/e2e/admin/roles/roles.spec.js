@@ -39,7 +39,7 @@ test('an admin gives a role, sees it in the report, and ends it', async ({ page,
     await openAdminPage(page, '/admin/roles/holdings');
     await expect(page.getByTestId('holdings')).toContainText('Never');
 
-    await openAdminPage(page, `/admin/roles/people/${person.publicId}`);
+    await page.goto(`/admin/roles/people/${person.publicId}`);
     await page.getByRole('button', { name: 'End it' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'End the role' }).click();
     await giveFreshProof(page, admin);

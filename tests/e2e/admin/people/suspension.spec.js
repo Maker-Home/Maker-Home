@@ -11,14 +11,11 @@ import { giveFreshProof, ownWord, signInAsAdmin } from '../adminSession.js';
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 
 test('a person is suspended through a fresh proof, and the suspension is lifted the same way', async ({ page, request }) => {
-    const admin = await signInAsAdmin(page, request, AS_ADMIN);
-    const name = ownWord('Suspended');
-    await runFixture(request, 'adminScreens', 'personNamed', { name });
-    await openPage(page, '/admin/people');
-    await page.getByLabel('Name or email').fill(name);
-    await page.getByRole('button', { name: 'Find' }).click();
-    await page.getByTestId('people').getByRole('link', { name }).click();
-    const personPage = new URL(page.url()).pathname;
+    // Finding a person on the roll is the people spec's; this one starts on the person's page.
+    const person = await runFixture(request, 'adminScreens', 'personNamed', { name: ownWord('Suspended') });
+    const personPage = `/admin/people/${person.publicId}`;
+    // Signing in lands on the person's page; it is checked as every page is once it shows the suspension.
+    const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: personPage });
 
     const suspension = page.getByTestId('suspensionForm');
     await suspension.getByLabel('Why').fill('Left the door propped open.');

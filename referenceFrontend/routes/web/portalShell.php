@@ -14,9 +14,14 @@ use App\Http\Controllers\Portal\Shell\ShowManifest;
 use App\Http\Controllers\Portal\Shell\ShowOffline;
 use App\Http\Controllers\Portal\Shell\ShowServiceWorker;
 use App\Http\Controllers\Portal\Shell\ShowUpdateBrowser;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-Route::prefix('portal')->name('portal.shell.')->group(function (): void {
+// None opens the browser's session either: the worker's script is fetched again in the background, with
+// the browser's cookie, at moments the page does not choose, and a request that opens the session uses
+// up what the session kept for the next page, such as the sentence that says an action was done.
+Route::prefix('portal')->name('portal.shell.')->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class])->group(function (): void {
     Route::get('/manifest.webmanifest', ShowManifest::class)->name('manifest');
     Route::get('/serviceWorker.js', ShowServiceWorker::class)->name('worker');
     Route::get('/offline', ShowOffline::class)->name('offline');

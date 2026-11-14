@@ -50,12 +50,13 @@ test('a queue\'s settings are changed from the list of queues and put back', asy
         await form.getByLabel('Posts a daily summary').check();
         await form.getByRole('button', { name: 'Save the settings' }).click();
         await expect(page.getByTestId('done')).toHaveText(before === 'dailySummary' ? 'Nothing was changed.' : 'The queue\'s settings were saved.');
-        await openPage(page, '/admin/queues/goneQuiet/settings');
+        // Each page passed its checks above; it is opened again only to read what was saved.
+        await page.goto('/admin/queues/goneQuiet/settings');
         await expect(page.getByTestId('queueSettingsForm').getByLabel('Posts a daily summary')).toBeChecked();
-        await openPage(page, '/admin/queues');
+        await page.goto('/admin/queues');
         await expect(page.getByTestId('queueSettings-goneQuiet')).toContainText('Posts a daily summary');
     } finally {
-        await openPage(page, '/admin/queues/goneQuiet/settings');
+        await page.goto('/admin/queues/goneQuiet/settings');
         await page.getByTestId('queueSettingsForm').locator(`input[name="mode"][value="${before}"]`).check();
         await page.getByTestId('queueSettingsForm').getByRole('button', { name: 'Save the settings' }).click();
         await expect(page.getByTestId('done')).toBeVisible();

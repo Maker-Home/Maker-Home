@@ -65,7 +65,7 @@
                         @foreach ($entries as $entry)
                             @php $entryLevel = is_string($entry->level) ? $entry->level : $entry->level->value; @endphp
                             <tr data-testid="logEntry">
-                                <td><a href="{{ route('admin.log', ['id' => $entry->id]) }}" aria-label="This line alone"><x-moment :at="$entry->at" /></a></td>
+                                <td><a href="{{ route('admin.log', ['id' => $entry->id]) }}"><x-moment :at="$entry->at" /><span class="visually-hidden">, this line alone</span></a></td>
                                 <td><span @class(['badge', 'bg-danger-lt' => $entryLevel === 'error', 'bg-warning-lt' => $entryLevel === 'warning', 'bg-info-lt' => $entryLevel === 'info', 'bg-secondary-lt' => $entryLevel === 'debug'])>{{ $entryLevel }}</span></td>
                                 <td>{{ $entry->message }}</td>
                                 <td>
