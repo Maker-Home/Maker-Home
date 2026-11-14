@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Notifications;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Capability;
 use App\ApiClient\Notification;
+use App\ApiClient\NotificationAudience;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\ProviderList;
 use App\Contracts\RandomSource;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -22,7 +25,8 @@ use Illuminate\Http\Response;
  * manage notifications is offered the form that changes the wording and the shared places it is posted
  * to, a preview of each channel with the wording in the form, saved or not, and a test sent to
  * themselves alone. Each test form carries a new idempotency key each time the page is drawn, so a test
- * sent twice is sent once (API-4).
+ * sent twice is sent once (API-4). A shared place's message provider is chosen by name from the message
+ * transports, by `listProviders`, where the person may list providers; otherwise it is typed by its id.
  */
 final readonly class ShowNotification
 {
@@ -31,6 +35,9 @@ final readonly class ShowNotification
 
     /** How many random bytes an idempotency key is made of. */
     private const int IDEMPOTENCY_BYTES = 16;
+
+    /** The most message transports offered: more than any installation has. */
+    private const int MOST_TRANSPORTS = 200;
 
     /**
      * @param  ApiClient  $api  The API.
@@ -61,8 +68,15 @@ final readonly class ShowNotification
             return $this->answers->unreadable($notification, 'readNotification', 'Notification');
         }
 
+        $showPlaces = $notification->audience === NotificationAudience::Channel || $notification->sharedPlaces !== [];
+        $transports = $showPlaces && $this->permissions->holds(PermissionKey::SystemProviderView)
+            ? $this->api->listProviders(Capability::MessageTransport, null, null, self::MOST_TRANSPORTS)
+            : null;
+
         return $this->views->make('admin.notifications.show', [
             'notification' => $notification,
+            'showPlaces' => $showPlaces,
+            'transports' => $transports instanceof ProviderList ? $transports->items : null,
             'mayManage' => $this->permissions->holds(PermissionKey::MessagesNotificationManage),
             'testKey' => bin2hex($this->random->bytes(self::IDEMPOTENCY_BYTES)),
             'preview' => $this->feedback->kept(self::PREVIEW),

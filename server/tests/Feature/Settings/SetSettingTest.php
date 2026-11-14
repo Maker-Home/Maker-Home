@@ -28,7 +28,7 @@ final class SetSettingTest extends SystemTestCase
 
         $response = $this->callOperation('PUT', '/api/v1/settings/'.$setting->name, ['value' => 'after'], $as);
 
-        $response->assertStatus(200)->assertJson(['key' => $setting->name, 'secret' => false, 'isSet' => true, 'structured' => false, 'value' => 'after']);
+        $response->assertStatus(200)->assertJson(['key' => $setting->name, 'secret' => false, 'isSet' => true, 'type' => 'text', 'value' => 'after']);
         $this->assertNotNull($response->json('updatedAt'));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame('"after"', DB::table('settings')->where('name', $setting->name)->value('value'));

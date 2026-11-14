@@ -1,12 +1,18 @@
 {{--
     One person's roles (App\Http\Controllers\Admin\Roles\ShowPersonRoles): each holding with its end,
     changed or ended behind a dialog; what the person may do and which role gives it; and giving a role.
+    A refused change of one holding's end is marked on that holding's form, never on the Give form.
 --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
     $title = $name === null ? 'A person\'s roles' : $name.'\'s roles';
+    // The holding whose end was sent, when the form that came back is a holding's: its fault and what was
+    // typed are drawn on that form, and the Give form is drawn as it stands.
+    $sentHolding = old('holding');
+    $sentHolding = is_string($sentHolding) ? $sentHolding : null;
+    $endFault = $refused?->concerns('endsAt') === true ? $refused->fields['endsAt'] : null;
 @endphp
 <x-layouts.admin :title="$title">
     <div class="page-header d-print-none">
@@ -29,9 +35,15 @@
                                     <form method="post" action="{{ route('admin.roles.changeGiven', ['personId' => $personId, 'givenRoleId' => $holding->id]) }}" class="row g-2 align-items-end">
                                         @csrf
                                         @method('PATCH')
+                                        <input type="hidden" name="holding" value="{{ $holding->id }}">
+                                        @php($thisSent = $sentHolding === $holding->id)
                                         <div class="col">
                                             <label class="form-label" for="ends-{{ $holding->id }}">Ends</label>
-                                            <input type="datetime-local" class="form-control" id="ends-{{ $holding->id }}" name="endsAt" value="{{ $moments->forField($holding->endsAt) }}">
+                                            <input type="datetime-local" @class(['form-control', 'is-invalid' => $thisSent && $endFault !== null]) id="ends-{{ $holding->id }}" name="endsAt" value="{{ $thisSent ? old('endsAt', '') : $moments->forField($holding->endsAt) }}" aria-describedby="ends-{{ $holding->id }}-hint ends-{{ $holding->id }}-error">
+                                            <div class="form-hint" id="ends-{{ $holding->id }}-hint">Empty for no end. Times are in {{ $moments->zone()->getName() }}.</div>
+                                            @if ($thisSent && $endFault !== null)
+                                                <div class="invalid-feedback d-block" id="ends-{{ $holding->id }}-error">{{ $endFault }}</div>
+                                            @endif
                                         </div>
                                         <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Change the end</button></div>
                                     </form>
@@ -78,16 +90,18 @@
                             <select @class(['form-select', 'is-invalid' => $refused?->concerns('roleId')]) id="giveRoleId" name="roleId" required aria-describedby="giveRoleIdError">
                                 <option value="">Choose a role</option>
                                 @foreach ($roles as $role)
-                                    <option value="{{ $role->id }}" @selected(old('roleId') === $role->id)>{{ $role->name }}</option>
+                                    <option value="{{ $role->id }}" @selected($sentHolding === null && old('roleId') === $role->id)>{{ $role->name }}</option>
                                 @endforeach
                             </select>
                             <x-admin.field-error field="roleId" id="giveRoleIdError" />
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="giveEndsAt">Ends</label>
-                            <input type="datetime-local" @class(['form-control', 'is-invalid' => $refused?->concerns('endsAt')]) id="giveEndsAt" name="endsAt" value="{{ old('endsAt', '') }}" aria-describedby="giveEndsAtHint giveEndsAtError">
+                            <input type="datetime-local" @class(['form-control', 'is-invalid' => $sentHolding === null && $endFault !== null]) id="giveEndsAt" name="endsAt" value="{{ $sentHolding === null ? old('endsAt', '') : '' }}" aria-describedby="giveEndsAtHint giveEndsAtError">
                             <div class="form-hint" id="giveEndsAtHint">Leave it empty for a role held until it is ended. Times are in {{ $moments->zone()->getName() }}.</div>
-                            <x-admin.field-error field="endsAt" id="giveEndsAtError" />
+                            @if ($sentHolding === null && $endFault !== null)
+                                <div class="invalid-feedback d-block" id="giveEndsAtError">{{ $endFault }}</div>
+                            @endif
                         </div>
                         <p class="form-hint">Giving a role asks you to prove it is you again. Its powers start once the person has set up a second factor.</p>
                         <button type="submit" class="btn btn-primary">Give the role</button>

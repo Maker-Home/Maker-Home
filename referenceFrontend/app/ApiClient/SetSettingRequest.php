@@ -12,11 +12,11 @@ final readonly class SetSettingRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|int|float|bool|array<mixed>|null  $value  The value. Its shape belongs to the setting, and the server checks it against that setting's own definition.
-     * @param  bool|Omitted  $secret  True to store the value encrypted. A setting once encrypted stays encrypted on every later change.
+     * @param  string|int|float|bool|list<mixed>|\stdClass|null  $value  The value. Its shape belongs to the setting, and the server checks it against that setting's own definition.
+     * @param  bool|Omitted  $secret  True to store the value encrypted. A setting once encrypted stays encrypted on every later change, until it is put back to its default (unsetSetting).
      */
     public function __construct(
-        public string|int|float|bool|array|null $value,
+        public string|int|float|bool|array|\stdClass|null $value,
         public bool|Omitted $secret = Omitted::Field,
     ) {}
 
@@ -30,7 +30,7 @@ final readonly class SetSettingRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            value: Decode::asValue(Decode::field($data, 'value')),
+            value: Decode::asTree(Decode::field($data, 'value')),
             secret: array_key_exists('secret', $data) ? (Decode::asBool($data['secret'])) : Omitted::Field,
         );
     }

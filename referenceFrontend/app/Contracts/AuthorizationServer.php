@@ -29,8 +29,9 @@ interface AuthorizationServer
      * @param  string  $code  The code the browser came back with.
      * @param  string  $verifier  The sign-in's secret.
      * @param  string  $redirectUri  The same return address the browser was sent with.
-     * @return TokenGrant|SignInRefusal Refused when the token address refuses the code, Unavailable when it
-     *                                  cannot be reached or does not answer with a token.
+     * @return TokenGrant|SignInRefusal Refused when the token address says the code or the client is not
+     *                                  good, OverLimit when its limit holds the call back, Unavailable
+     *                                  for anything else.
      */
     public function exchange(string $code, string $verifier, string $redirectUri): TokenGrant|SignInRefusal;
 
@@ -38,9 +39,9 @@ interface AuthorizationServer
      * Renew a token with its renewal value (API-15).
      *
      * @param  string  $refreshToken  The renewal value.
-     * @return TokenGrant|SignInRefusal Refused when the token address refuses the value, which ends the
-     *                                  sign-in; Unavailable when it cannot be reached or does not answer
-     *                                  with a token.
+     * @return TokenGrant|SignInRefusal Refused when the token address says the value or the client is not
+     *                                  good, which ends the sign-in; OverLimit when its limit holds the
+     *                                  call back and Unavailable for anything else, each of which ends nothing.
      */
     public function renew(string $refreshToken): TokenGrant|SignInRefusal;
 }

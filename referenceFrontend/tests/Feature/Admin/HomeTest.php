@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Home\ShowHome;
 
 /**
  * The admin home (docs/design.md QUE-1): the person's queues with a count on each, and the menu, which
@@ -73,15 +74,16 @@ final class HomeTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions'));
     }
 
-    public function test_a_person_the_api_holds_nothing_for_is_offered_only_the_home(): void
+    public function test_a_person_the_api_holds_nothing_for_is_offered_only_the_home_and_their_own_sessions(): void
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
         $html = (string) $this->get('/admin')->getContent();
 
-        $this->assertSame(1, preg_match_all('/<span class="nav-link-title">/', $html));
+        $this->assertSame(2, preg_match_all('/<span class="nav-link-title">/', $html));
         $this->assertStringContainsString('<span class="nav-link-title">Home</span>', $html);
+        $this->assertStringContainsString('<span class="nav-link-title">Sign-in sessions</span>', $html, 'Every signed-in person manages their own sign-in.');
     }
 
     public function test_when_the_api_will_not_say_who_the_person_is_nothing_is_offered(): void
@@ -94,5 +96,70 @@ final class HomeTest extends AdminTestCase
 
         $this->assertStringNotContainsString('<span class="nav-link-title">People</span>', $html);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.self::ME.'/permissions'));
+    }
+
+    public function test_a_queue_key_this_frontend_does_not_know_is_shown_with_its_count_and_no_link(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([
+            ['key' => 'laterQueue', 'count' => 4],
+            ['key' => 'unreachable', 'count' => 1],
+        ]));
+
+        $response = $this->get('/admin')->assertOk();
+
+        $response->assertSee('Later queue')->assertSee('data-testid="unknownQueue"', false)->assertSee('needs updating');
+        $response->assertDontSee('href="http://localhost/admin/queues/laterQueue"', false);
+        $response->assertSee('href="http://localhost/admin/queues/unreachable"', false);
+    }
+
+    public function test_until_the_organizations_details_are_set_the_home_leads_to_each_one_not_set(): void
+    {
+        $this->holding(PermissionKey::SystemSettingView);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        $this->api->answer('GET', '/api/v1/settings/organizationName', 200, self::setting('organizationName', false, 'Organization name'));
+        $this->api->answer('GET', '/api/v1/settings/organizationTimeZone', 200, self::setting('organizationTimeZone', true, 'America/New_York'));
+        $this->api->answer('GET', '/api/v1/settings/organizationCurrency', 200, self::setting('organizationCurrency', false, 'XXX'));
+
+        $response = $this->get('/admin')->assertOk();
+
+        $response->assertSee('data-testid="organizationUnset"', false)->assertSee('Set the organization\'s details', false);
+        $response->assertSee('href="http://localhost/admin/settings/organizationName"', false)->assertSee('href="http://localhost/admin/settings/organizationCurrency"', false);
+        $response->assertDontSee('href="http://localhost/admin/settings/organizationTimeZone"', false);
+        self::assertNothingInline($response);
+    }
+
+    public function test_once_the_details_are_set_no_card_is_shown(): void
+    {
+        $this->holding(PermissionKey::SystemSettingView);
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+        foreach (array_keys(ShowHome::ORGANIZATION_SETTINGS) as $key) {
+            $this->api->answer('GET', '/api/v1/settings/'.$key, 200, self::setting($key, true, 'set'));
+        }
+
+        $this->get('/admin')->assertOk()->assertDontSee('data-testid="organizationUnset"', false);
+    }
+
+    public function test_no_setting_is_asked_of_a_person_who_may_not_see_the_settings(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
+
+        $this->get('/admin')->assertOk()->assertDontSee('data-testid="organizationUnset"', false);
+
+        $this->assertSame([], array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/settings/')));
+    }
+
+    /**
+     * A setting as readSetting answers it.
+     *
+     * @param  string  $key  Its key.
+     * @param  bool  $isSet  Whether a value is stored.
+     * @param  string  $value  The value it reads.
+     * @return array<string, mixed>
+     */
+    private static function setting(string $key, bool $isSet, string $value): array
+    {
+        return ['key' => $key, 'secret' => false, 'isSet' => $isSet, 'structured' => false, 'type' => 'text', 'value' => $value, 'updatedAt' => $isSet ? self::at('-1 day') : null];
     }
 }

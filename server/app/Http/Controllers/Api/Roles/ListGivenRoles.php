@@ -16,6 +16,8 @@ use App\Support\Refusal;
  * of one role if asked, so that powers nobody uses can be taken back. A role that is not in use holds
  * nothing to list. The list names no person, so the API layer lets only a caller who holds
  * `system.role.view` for everyone reach it.
+ * A holding names its person whole, so one whose person's name the caller may not see is left out of the
+ * page by the answer writer (R129).
  */
 final readonly class ListGivenRoles
 {

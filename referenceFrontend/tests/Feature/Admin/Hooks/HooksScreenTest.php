@@ -92,12 +92,29 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
         $this->api->answer('POST', '/api/v1/webhookSubscriptions', 422, self::refusal('addressRefused', 'That address cannot be sent to.', ['address' => 'It points inside the network.']));
 
-        $this->post('/admin/webhooks', ['address' => 'https://192.0.2.1/in', 'hooks' => ['person.created']])
+        $this->post('/admin/webhooks', ['address' => 'https://192.0.2.1/in', 'hooks' => ['person.created', 'membership.lapsed'], 'carriesPersonalData' => '1'])
             ->assertRedirect('http://localhost/admin/webhooks/new');
 
         $page = $this->get('/admin/webhooks/new');
         $page->assertSee('That address cannot be sent to.')->assertSee('It points inside the network.');
         $page->assertSee('class="form-control is-invalid" id="subscriptionAddress" name="address" value="https://192.0.2.1/in"', false);
+        $page->assertSee('value="person.created" checked', false)->assertSee('value="membership.lapsed" checked', false)->assertDontSee('value="person.updated" checked', false);
+        $page->assertSee('name="carriesPersonalData" value="1" checked', false);
+    }
+
+    public function test_a_refused_change_comes_back_with_the_hooks_and_the_tick_as_sent(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionManage);
+        $this->api->always('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 422, self::refusal('exportPermissionNeeded', 'Carrying personal data needs the permission to export it.', ['carriesPersonalData' => 'You may not export personal data.']));
+
+        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['membership.lapsed'], 'carriesPersonalData' => '1'])
+            ->assertRedirect('http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID);
+        $page = $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID);
+
+        $page->assertSee('You may not export personal data.');
+        $page->assertSee('value="membership.lapsed" checked', false)->assertDontSee('value="person.created" checked', false);
+        $page->assertSee('name="carriesPersonalData" value="1" checked', false);
     }
 
     public function test_adding_asks_for_a_fresh_proof_and_finishes_with_the_kept_form(): void
@@ -145,7 +162,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
         $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(), 'signingSecret' => null]);
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
 
         $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created']])
             ->assertRedirect('http://localhost/admin/webhooks/'.self::SUBSCRIPTION_ID)
@@ -180,11 +197,11 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, ['address' => 'https://hooks.example.org/in', 'hooks' => ['person.created'], 'carriesPersonalData' => '1'])
             ->assertRedirectContains('/freshProof/prove?state=');
         $state = $this->askedState();
-        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription(), 'signingSecret' => null]);
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
 
         $this->sendAgainAfterTheProof('PATCH', '/admin/webhooks/'.self::SUBSCRIPTION_ID)->assertSessionHas('admin.notice', 'The subscription was changed.');
         $this->assertSame(['hooks' => ['person.created'], 'carriesPersonalData' => true], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH)[1]['body']);
-        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, [FreshProofs::STATE_FIELD => $state])->assertNotFound();
+        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, [FreshProofs::STATE_FIELD => $state])->assertStatus(409);
         $this->assertCount(2, $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
     }
 
@@ -278,6 +295,23 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['providerId' => 'ProviderId000000000001', 'state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
     }
 
+    public function test_the_providers_are_offered_by_name_and_a_refused_filter_keeps_the_form_with_its_field_marked(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemProviderView);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/providers', 200, ['items' => [self::receivingProvider()], 'nextCursor' => null]);
+
+        $listed = $this->get('/admin/incomingWebhooks?providerId=ProviderId000000000001');
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 400, self::refusal('malformed', 'Check the filters.', ['providerId' => 'This is not a provider id.']));
+        $refused = $this->get('/admin/incomingWebhooks?providerId=mistyped');
+
+        $listed->assertOk()->assertSee('<option value="ProviderId000000000001" selected>Sample chat</option>', false);
+        $listed->assertSeeInOrder([self::shown('-5 minutes'), 'Sample chat', 'Refused']);
+        $refused->assertStatus(400)->assertSee('data-testid="incomingFilters"', false)->assertSee('Check the filters.')->assertSee('This is not a provider id.');
+        $refused->assertSee('class="form-select is-invalid" id="filterProvider" name="providerId"', false);
+        self::assertAnAdminPage($refused);
+    }
+
     public function test_one_incoming_webhook_shows_its_message_as_plain_text_and_replays(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
@@ -312,7 +346,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', '/api/v1/incomingWebhooks', 403, self::freshProofNeeded());
         $this->api->answer('POST', '/api/v1/freshProofRequests', 422, self::refusal('returnAddressRefused', 'This frontend cannot be returned to.'));
 
-        $this->get('/admin/incomingWebhooks')->assertStatus(400)->assertSee('This frontend cannot be returned to.');
+        $this->get('/admin/incomingWebhooks')->assertStatus(422)->assertSee('This frontend cannot be returned to.');
     }
 
     /**
@@ -352,7 +386,6 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'lastAttemptAt' => self::at('-30 minutes'),
             'nextAttemptAt' => null,
             'lastStatus' => 500,
-            'body' => null,
         ], ...$overrides];
     }
 
@@ -371,7 +404,30 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'state' => 'refused',
             'attempts' => 1,
             'lastError' => 'The signature did not match.',
-            'body' => null,
         ], ...$overrides];
+    }
+
+    /**
+     * A provider that receives calls, as `listProviders` answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function receivingProvider(): array
+    {
+        return [
+            'id' => 'ProviderId000000000001',
+            'name' => 'Sample chat',
+            'capability' => 'messageTransport',
+            'interfaceVersion' => '1.0',
+            'state' => 'inUse',
+            'fits' => true,
+            'unfitReason' => null,
+            'abilities' => [],
+            'settings' => [],
+            'leastAuthority' => null,
+            'incomingWebhookAddress' => 'https://server.mh.test/api/v1/providers/ProviderId000000000001/incomingWebhooks',
+            'listensTo' => [],
+            'recentFaultCount' => 0,
+        ];
     }
 }

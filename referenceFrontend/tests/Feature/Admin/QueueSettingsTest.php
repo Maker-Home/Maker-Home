@@ -1,0 +1,159 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\ApiClient\PermissionKey;
+
+/**
+ * A queue's settings (docs/design.md QUE-3, QUE-4, D155): the roles that work it and where it posts,
+ * read with readQueue and listRoles and changed with changeQueue, offered to a person the API says may
+ * manage queues, from a list of every queue and from the queue's own page.
+ */
+final class QueueSettingsTest extends AdminTestCase
+{
+    private const string QUEUE = '/api/v1/queues/securityEvents';
+
+    private const string HELPERS = 'RoleHelpersHelpers0001';
+
+    private const string BOARD = 'RoleBoardBoardBoard001';
+
+    private const string PROVIDER = 'ProviderChatChatChat01';
+
+    public function test_a_manager_is_offered_every_queues_settings_from_the_menu(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage);
+        foreach (['guardianMissing', 'unreachable', 'goneQuiet', 'systemFaults', 'securityEvents'] as $key) {
+            $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([], 'none', [], $key));
+        }
+
+        $page = $this->get('/admin/queues')->assertOk();
+
+        $page->assertSee('<span class="nav-link-title">Queues</span>', false);
+        foreach (['guardianMissing', 'unreachable', 'goneQuiet', 'systemFaults', 'securityEvents'] as $key) {
+            $page->assertSee('href="http://localhost/admin/queues/'.$key.'/settings"', false);
+        }
+        self::assertNothingInline($page);
+    }
+
+    public function test_a_person_who_may_not_manage_queues_is_not_offered_them(): void
+    {
+        $this->holding(PermissionKey::SystemQueueWork);
+        $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
+
+        $this->get('/admin/queues/securityEvents')->assertOk()->assertDontSee('href="http://localhost/admin/queues/securityEvents/settings"', false)
+            ->assertDontSee('<span class="nav-link-title">Queues</span>', false);
+    }
+
+    public function test_a_queues_settings_show_its_roles_ticked_and_where_it_posts_and_are_linked_from_the_queue(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemQueueWork, PermissionKey::SystemRoleView);
+        $this->api->answer('GET', '/api/v1/queues/securityEvents/items', 200, self::page([]));
+        $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'dailySummary', [['providerId' => self::PROVIDER, 'place' => 'adminAlerts']]));
+        $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers'), self::role(self::BOARD, 'Board')]));
+
+        $this->get('/admin/queues/securityEvents')->assertSee('href="http://localhost/admin/queues/securityEvents/settings"', false);
+        $page = $this->get('/admin/queues/securityEvents/settings')->assertOk();
+
+        $page->assertSee('Board')->assertSee('Helpers');
+        $content = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('#value="'.self::BOARD.'"\s+checked#', $content);
+        $this->assertDoesNotMatchRegularExpression('#value="'.self::HELPERS.'"\s+checked#', $content);
+        $this->assertMatchesRegularExpression('#value="dailySummary"\s+required\s+checked#', $content);
+        $page->assertSee('value="adminAlerts"', false);
+        $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/roles')[0]['query']['limit']);
+        self::assertEveryFormCarriesTheToken($page);
+        self::assertNothingInline($page);
+    }
+
+    public function test_saving_sends_the_roles_ticked_and_the_posting_whole_and_says_so(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage);
+        $this->api->answer('PATCH', self::QUEUE, 200, self::queue([self::HELPERS, self::BOARD], 'eachItem', []));
+
+        $this->post('/admin/queues/securityEvents/settings', [
+            'roleIds' => [self::HELPERS, self::BOARD],
+            'mode' => 'eachItem',
+            'places' => [
+                ['providerId' => self::PROVIDER, 'place' => 'adminAlerts'],
+                ['providerId' => '', 'place' => ''],
+                ['providerId' => self::PROVIDER, 'place' => 'second place'],
+            ],
+        ])->assertRedirect('http://localhost/admin/queues/securityEvents/settings')->assertSessionHas('adminDone', 'The queue\'s settings were saved.');
+
+        $this->assertSame([
+            'roleIds' => [self::BOARD, self::HELPERS],
+            'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [
+                ['providerId' => self::PROVIDER, 'place' => 'adminAlerts'],
+                ['providerId' => self::PROVIDER, 'place' => 'second place'],
+            ]],
+        ], $this->api->callsTo('PATCH', self::QUEUE)[0]['body']);
+    }
+
+    public function test_no_role_ticked_takes_the_queue_from_every_role(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage);
+        $this->api->answer('PATCH', self::QUEUE, 200, self::queue([], 'none', []));
+
+        $this->post('/admin/queues/securityEvents/settings', ['mode' => 'none', 'places' => [['providerId' => '', 'place' => '']]])->assertStatus(303);
+
+        $this->assertSame(['roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []]], $this->api->callsTo('PATCH', self::QUEUE)[0]['body']);
+    }
+
+    public function test_a_refused_change_comes_back_beside_the_form_in_the_apis_words_with_what_was_typed(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemRoleView);
+        $this->api->answer('PATCH', self::QUEUE, 422, self::refusal('notAnAdminPlace', 'Nothing personal is posted to a place that is not a private admin channel.', ['posting.sharedPlaces.0.place' => 'This place is not a private admin channel.']));
+        $this->api->answer('GET', self::QUEUE, 200, self::queue([], 'none', []));
+        $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers')]));
+
+        $this->post('/admin/queues/securityEvents/settings', ['roleIds' => [self::HELPERS], 'mode' => 'eachItem', 'places' => [['providerId' => self::PROVIDER, 'place' => 'general']]])
+            ->assertRedirect('http://localhost/admin/queues/securityEvents/settings');
+        $page = $this->get('/admin/queues/securityEvents/settings');
+
+        $page->assertSee('Nothing personal is posted to a place that is not a private admin channel.')->assertSee('data-code="notAnAdminPlace"', false);
+        $page->assertSee('This place is not a private admin channel.')->assertSee('value="general"', false);
+        $content = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('#value="'.self::HELPERS.'"\s+checked#', $content);
+        $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', $content);
+    }
+
+    public function test_a_queue_the_api_will_not_show_is_its_refusal_and_an_unknown_key_is_not_found(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', self::QUEUE, 403, self::refusal('permissionMissing', 'You may not manage queues.'));
+
+        $this->get('/admin/queues/securityEvents/settings')->assertForbidden()->assertSee('You may not manage queues.');
+        $this->get('/admin/queues/noSuchQueue/settings')->assertNotFound();
+        $this->post('/admin/queues/noSuchQueue/settings', ['mode' => 'none'])->assertNotFound();
+    }
+
+    /**
+     * A queue as readQueue answers it.
+     *
+     * @param  list<string>  $roleIds  The roles it is given to.
+     * @param  string  $mode  How it posts.
+     * @param  list<array{providerId: string, place: string}>  $places  Where.
+     * @param  string  $key  Its key.
+     * @return array<string, mixed>
+     */
+    private static function queue(array $roleIds, string $mode, array $places, string $key = 'securityEvents'): array
+    {
+        return ['key' => $key, 'count' => 0, 'roleIds' => $roleIds, 'posting' => ['mode' => $mode, 'sharedPlaces' => $places]];
+    }
+
+    /**
+     * A role as listRoles answers it.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    private static function role(string $id, string $name): array
+    {
+        $levels = array_fill_keys(['members', 'money', 'events', 'certifications', 'access', 'messages', 'reports', 'system'], 'none');
+
+        return ['id' => $id, 'name' => $name, 'levels' => $levels, 'permissionsApart' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
+    }
+}

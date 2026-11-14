@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Admin;
 
 use App\Support\Admin\FormInput;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
 
@@ -36,11 +37,15 @@ final class FormInputTest extends TestCase
     {
         $request = Request::create('/form', 'POST', ['every' => '300', 'empty' => '', 'words' => 'often', 'negative' => '-5', 'decimal' => '1.5']);
 
-        $this->assertSame(300, FormInput::wholeNumber($request, 'every'));
-        $this->assertNull(FormInput::wholeNumber($request, 'empty'));
-        $this->assertFalse(FormInput::wholeNumber($request, 'words'));
-        $this->assertFalse(FormInput::wholeNumber($request, 'negative'));
-        $this->assertFalse(FormInput::wholeNumber($request, 'decimal'));
+        $this->assertSame(300, FormInput::wholeNumber($request, 'every', 'How often is a number.'));
+        $this->assertNull(FormInput::wholeNumber($request, 'empty', 'How often is a number.'));
+        foreach (['words', 'negative', 'decimal'] as $field) {
+            $refused = FormInput::wholeNumber($request, $field, 'How often is a number.');
+            $this->assertInstanceOf(ShownRefusal::class, $refused, $field);
+            $this->assertSame('malformed', $refused->code);
+            $this->assertSame('How often is a number.', $refused->message);
+            $this->assertSame([$field], array_keys($refused->fields), 'The refusal marks the field.');
+        }
     }
 
     public function test_the_query_gives_text_and_yes_or_no(): void

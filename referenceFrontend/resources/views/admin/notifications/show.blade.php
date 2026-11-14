@@ -4,7 +4,6 @@
 --}}
 @php
     use App\ApiClient\Channel;
-    use App\ApiClient\NotificationAudience;
     use App\Support\Admin\IntegrationWords;
     $saved = [];
     foreach ($notification->wording as $channelWording) {
@@ -12,7 +11,6 @@
     }
     $channels = array_values(array_filter($notification->channels, static fn (Channel|string $channel): bool => $channel instanceof Channel));
     $places = $notification->sharedPlaces;
-    $showPlaces = $notification->audience === NotificationAudience::Channel || $places !== [];
 @endphp
 <x-layouts.admin :title="$notification->key">
     <div class="page-header d-print-none">
@@ -104,15 +102,50 @@
                                 <fieldset class="mb-4" data-testid="sharedPlaces">
                                     <legend class="h4">Shared places it is posted to</legend>
                                     <p class="form-hint">Nothing personal can be addressed to a shared place. Leave a row empty to remove it.</p>
-                                    @foreach ([...$places, null] as $place)
-                                        <div class="row g-2 mb-2">
+                                    @php
+                                        // One row for each place saved and each row the form sent back, and one empty row.
+                                        $sentRows = old('places');
+                                        $rowCount = count($places) + 1;
+                                        if (is_array($sentRows) && $sentRows !== []) {
+                                            $rowCount = max($rowCount, max(array_map('intval', array_keys($sentRows))) + 1);
+                                        }
+                                    @endphp
+                                    @foreach (range(0, $rowCount - 1) as $row)
+                                        @php
+                                            $place = $places[$row] ?? null;
+                                            $providerField = 'places.'.$row.'.providerId';
+                                            $placeField = 'places.'.$row.'.place';
+                                            $providerAtFault = $refusal !== null && $refusal->concerns($providerField);
+                                            $placeAtFault = $refusal !== null && $refusal->concerns($placeField);
+                                            $chosen = old($providerField, $place?->providerId ?? '');
+                                        @endphp
+                                        <div class="row g-2 mb-2" data-testid="sharedPlace">
                                             <div class="col-12 col-md-6">
-                                                <label class="form-label" for="placeProvider{{ $loop->index }}">Message provider id</label>
-                                                <input type="text" class="form-control" id="placeProvider{{ $loop->index }}" name="places[{{ $loop->index }}][providerId]" value="{{ old('places.'.$loop->index.'.providerId', $place?->providerId ?? '') }}" autocomplete="off">
+                                                <label class="form-label" for="placeProvider{{ $row }}">Message provider</label>
+                                                @if ($transports !== null)
+                                                    <select @class(['form-select', 'is-invalid' => $providerAtFault]) id="placeProvider{{ $row }}" name="places[{{ $row }}][providerId]" @if ($providerAtFault) aria-invalid="true" aria-describedby="placeProvider{{ $row }}Error" @endif>
+                                                        <option value="">None</option>
+                                                        @foreach ($transports as $transport)
+                                                            <option value="{{ $transport->id }}" @selected($chosen === $transport->id)>{{ $transport->name }}</option>
+                                                        @endforeach
+                                                        @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Provider $transport): string => $transport->id, $transports), true))
+                                                            <option value="{{ $chosen }}" selected>{{ $chosen }}</option>
+                                                        @endif
+                                                    </select>
+                                                @else
+                                                    <input type="text" @class(['form-control', 'is-invalid' => $providerAtFault]) id="placeProvider{{ $row }}" name="places[{{ $row }}][providerId]" value="{{ $chosen }}" autocomplete="off" aria-describedby="placeProvider{{ $row }}Hint{{ $providerAtFault ? ' placeProvider'.$row.'Error' : '' }}" @if ($providerAtFault) aria-invalid="true" @endif>
+                                                    <div class="form-hint" id="placeProvider{{ $row }}Hint">The message provider's id, shown on its page.</div>
+                                                @endif
+                                                @if ($providerAtFault)
+                                                    <div class="invalid-feedback" id="placeProvider{{ $row }}Error">{{ $refusal->fields[$providerField] }}</div>
+                                                @endif
                                             </div>
                                             <div class="col-12 col-md-6">
-                                                <label class="form-label" for="placeName{{ $loop->index }}">Place</label>
-                                                <input type="text" class="form-control" id="placeName{{ $loop->index }}" name="places[{{ $loop->index }}][place]" value="{{ old('places.'.$loop->index.'.place', $place?->place ?? '') }}" autocomplete="off">
+                                                <label class="form-label" for="placeName{{ $row }}">Place</label>
+                                                <input type="text" @class(['form-control', 'is-invalid' => $placeAtFault]) id="placeName{{ $row }}" name="places[{{ $row }}][place]" value="{{ old($placeField, $place?->place ?? '') }}" autocomplete="off" @if ($placeAtFault) aria-invalid="true" aria-describedby="placeName{{ $row }}Error" @endif>
+                                                @if ($placeAtFault)
+                                                    <div class="invalid-feedback" id="placeName{{ $row }}Error">{{ $refusal->fields[$placeField] }}</div>
+                                                @endif
                                             </div>
                                         </div>
                                     @endforeach

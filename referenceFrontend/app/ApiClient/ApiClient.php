@@ -33,7 +33,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return CurrentToken::fromArray(Decode::asObject($response->json()));
+        return CurrentToken::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -69,7 +69,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return FreshProofRequest::fromArray(Decode::asObject($response->json()));
+        return FreshProofRequest::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -97,7 +97,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return SignInSessionList::fromArray(Decode::asObject($response->json()));
+        return SignInSessionList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -164,7 +164,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PersonalTokenList::fromArray(Decode::asObject($response->json()));
+        return PersonalTokenList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -184,7 +184,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return MadePersonalToken::fromArray(Decode::asObject($response->json()));
+        return MadePersonalToken::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -275,7 +275,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ClientList::fromArray(Decode::asObject($response->json()));
+        return ClientList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -294,7 +294,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return RegisteredClient::fromArray(Decode::asObject($response->json()));
+        return RegisteredClient::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -313,7 +313,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Client::fromArray(Decode::asObject($response->json()));
+        return Client::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -333,7 +333,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Client::fromArray(Decode::asObject($response->json()));
+        return Client::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -407,7 +407,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PersonList::fromArray(Decode::asObject($response->json()));
+        return PersonList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -426,7 +426,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return CreatedPerson::fromArray(Decode::asObject($response->json()));
+        return CreatedPerson::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -445,7 +445,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->json()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -465,7 +465,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->json()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -485,7 +485,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->json()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -505,7 +505,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->json()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -533,7 +533,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PersonSummaryList::fromArray(Decode::asObject($response->json()));
+        return PersonSummaryList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -553,7 +553,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->json()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -573,7 +573,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->json()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -593,7 +593,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->json()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -671,7 +671,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Household::fromArray(Decode::asObject($response->json()));
+        return Household::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -698,7 +698,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PlanList::fromArray(Decode::asObject($response->json()));
+        return PlanList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -717,7 +717,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Plan::fromArray(Decode::asObject($response->json()));
+        return Plan::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -736,7 +736,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Plan::fromArray(Decode::asObject($response->json()));
+        return Plan::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -756,7 +756,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Plan::fromArray(Decode::asObject($response->json()));
+        return Plan::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -799,7 +799,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return MembershipList::fromArray(Decode::asObject($response->json()));
+        return MembershipList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -818,7 +818,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Membership::fromArray(Decode::asObject($response->json()));
+        return Membership::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -837,7 +837,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Membership::fromArray(Decode::asObject($response->json()));
+        return Membership::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -857,7 +857,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Membership::fromArray(Decode::asObject($response->json()));
+        return Membership::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -885,7 +885,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return MembershipList::fromArray(Decode::asObject($response->json()));
+        return MembershipList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -912,7 +912,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PermissionList::fromArray(Decode::asObject($response->json()));
+        return PermissionList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -940,7 +940,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PermissionHolderList::fromArray(Decode::asObject($response->json()));
+        return PermissionHolderList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -967,7 +967,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return RoleList::fromArray(Decode::asObject($response->json()));
+        return RoleList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -986,7 +986,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Role::fromArray(Decode::asObject($response->json()));
+        return Role::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1005,7 +1005,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Role::fromArray(Decode::asObject($response->json()));
+        return Role::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1025,7 +1025,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Role::fromArray(Decode::asObject($response->json()));
+        return Role::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1075,7 +1075,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return GivenRoleList::fromArray(Decode::asObject($response->json()));
+        return GivenRoleList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1103,7 +1103,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return GivenRoleList::fromArray(Decode::asObject($response->json()));
+        return GivenRoleList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1123,7 +1123,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return GivenRole::fromArray(Decode::asObject($response->json()));
+        return GivenRole::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1144,7 +1144,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return GivenRole::fromArray(Decode::asObject($response->json()));
+        return GivenRole::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1192,7 +1192,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PersonPermissionList::fromArray(Decode::asObject($response->json()));
+        return PersonPermissionList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1219,7 +1219,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return QueueList::fromArray(Decode::asObject($response->json()));
+        return QueueList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1238,7 +1238,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Queue::fromArray(Decode::asObject($response->json()));
+        return Queue::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1258,7 +1258,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Queue::fromArray(Decode::asObject($response->json()));
+        return Queue::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1290,7 +1290,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return QueueItemList::fromArray(Decode::asObject($response->json()));
+        return QueueItemList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1310,7 +1310,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return QueueItem::fromArray(Decode::asObject($response->json()));
+        return QueueItem::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1351,7 +1351,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return QueueItem::fromArray(Decode::asObject($response->json()));
+        return QueueItem::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1378,7 +1378,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return NotificationList::fromArray(Decode::asObject($response->json()));
+        return NotificationList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1397,7 +1397,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Notification::fromArray(Decode::asObject($response->json()));
+        return Notification::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1417,7 +1417,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Notification::fromArray(Decode::asObject($response->json()));
+        return Notification::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1437,7 +1437,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return NotificationPreview::fromArray(Decode::asObject($response->json()));
+        return NotificationPreview::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1490,7 +1490,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return MessageRecordList::fromArray(Decode::asObject($response->json()));
+        return MessageRecordList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1511,7 +1511,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Person::fromArray(Decode::asObject($response->json()));
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1566,7 +1566,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return IntegrationKeyList::fromArray(Decode::asObject($response->json()));
+        return IntegrationKeyList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1585,7 +1585,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return MadeIntegrationKey::fromArray(Decode::asObject($response->json()));
+        return MadeIntegrationKey::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1604,7 +1604,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return IntegrationKey::fromArray(Decode::asObject($response->json()));
+        return IntegrationKey::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1624,7 +1624,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return IntegrationKey::fromArray(Decode::asObject($response->json()));
+        return IntegrationKey::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1662,7 +1662,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return MadeIntegrationKey::fromArray(Decode::asObject($response->json()));
+        return MadeIntegrationKey::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1697,7 +1697,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ProviderList::fromArray(Decode::asObject($response->json()));
+        return ProviderList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1716,7 +1716,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Provider::fromArray(Decode::asObject($response->json()));
+        return Provider::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1736,7 +1736,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Provider::fromArray(Decode::asObject($response->json()));
+        return Provider::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1756,7 +1756,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Provider::fromArray(Decode::asObject($response->json()));
+        return Provider::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1780,7 +1780,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ProviderTestResult::fromArray(Decode::asObject($response->json()));
+        return ProviderTestResult::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1808,7 +1808,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ProviderFaultList::fromArray(Decode::asObject($response->json()));
+        return ProviderFaultList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1835,7 +1835,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return WebhookSubscriptionList::fromArray(Decode::asObject($response->json()));
+        return WebhookSubscriptionList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1854,7 +1854,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return AddedWebhookSubscription::fromArray(Decode::asObject($response->json()));
+        return AddedWebhookSubscription::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1873,7 +1873,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return WebhookSubscription::fromArray(Decode::asObject($response->json()));
+        return WebhookSubscription::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1893,7 +1893,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ChangedWebhookSubscription::fromArray(Decode::asObject($response->json()));
+        return ChangedWebhookSubscription::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1951,7 +1951,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return WebhookDeliveryList::fromArray(Decode::asObject($response->json()));
+        return WebhookDeliveryList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1970,7 +1970,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return WebhookDelivery::fromArray(Decode::asObject($response->json()));
+        return WebhookDelivery::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1989,7 +1989,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return WebhookDelivery::fromArray(Decode::asObject($response->json()));
+        return WebhookDelivery::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2047,7 +2047,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return IncomingWebhookList::fromArray(Decode::asObject($response->json()));
+        return IncomingWebhookList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2066,7 +2066,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return IncomingWebhook::fromArray(Decode::asObject($response->json()));
+        return IncomingWebhook::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2085,7 +2085,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return IncomingWebhook::fromArray(Decode::asObject($response->json()));
+        return IncomingWebhook::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2112,7 +2112,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return SchedulableJobList::fromArray(Decode::asObject($response->json()));
+        return SchedulableJobList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2139,7 +2139,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ScheduledJobList::fromArray(Decode::asObject($response->json()));
+        return ScheduledJobList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2158,7 +2158,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ScheduledJob::fromArray(Decode::asObject($response->json()));
+        return ScheduledJob::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2216,7 +2216,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ScheduledJobRunList::fromArray(Decode::asObject($response->json()));
+        return ScheduledJobRunList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2251,7 +2251,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return JobQueueItemList::fromArray(Decode::asObject($response->json()));
+        return JobQueueItemList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2270,7 +2270,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return JobQueueItem::fromArray(Decode::asObject($response->json()));
+        return JobQueueItem::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2337,7 +2337,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return AuditEntryList::fromArray(Decode::asObject($response->json()));
+        return AuditEntryList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2388,7 +2388,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return LogEntryList::fromArray(Decode::asObject($response->json()));
+        return LogEntryList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2419,7 +2419,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return RateLimitHitList::fromArray(Decode::asObject($response->json()));
+        return RateLimitHitList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2446,7 +2446,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return BlockedAddressList::fromArray(Decode::asObject($response->json()));
+        return BlockedAddressList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2465,7 +2465,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return BlockedAddress::fromArray(Decode::asObject($response->json()));
+        return BlockedAddress::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2511,7 +2511,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return SettingList::fromArray(Decode::asObject($response->json()));
+        return SettingList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2530,7 +2530,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Setting::fromArray(Decode::asObject($response->json()));
+        return Setting::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2550,7 +2550,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Setting::fromArray(Decode::asObject($response->json()));
+        return Setting::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2570,7 +2570,26 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Setting::fromArray(Decode::asObject($response->json()));
+        return Setting::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Put a system setting back to its default.
+     *
+     * `DELETE /api/v1/settings/{settingKey}`, permission system.setting.manage.
+     *
+     * @param  string  $settingKey  The setting's key.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function unsetSetting(string $settingKey): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/settings/{settingKey}', ['{settingKey}' => rawurlencode((string) $settingKey)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
     }
 
     /**
@@ -2605,7 +2624,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ImportRunList::fromArray(Decode::asObject($response->json()));
+        return ImportRunList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2624,7 +2643,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ImportRun::fromArray(Decode::asObject($response->json()));
+        return ImportRun::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2643,7 +2662,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ImportRun::fromArray(Decode::asObject($response->json()));
+        return ImportRun::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2671,7 +2690,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return UnplacedRecordList::fromArray(Decode::asObject($response->json()));
+        return UnplacedRecordList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2690,7 +2709,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return ImportRun::fromArray(Decode::asObject($response->json()));
+        return ImportRun::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2707,7 +2726,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Health::fromArray(Decode::asObject($response->json()));
+        return Health::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2726,7 +2745,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Decode::asObject($response->json());
+        return Decode::asObject($response->object());
     }
 
     /**
@@ -2743,7 +2762,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Organization::fromArray(Decode::asObject($response->json()));
+        return Organization::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -2760,7 +2779,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return BackupStatus::fromArray(Decode::asObject($response->json()));
+        return BackupStatus::fromArray(Decode::asObject($response->object()));
     }
 
     /**

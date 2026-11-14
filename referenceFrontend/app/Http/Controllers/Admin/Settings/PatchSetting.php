@@ -20,7 +20,9 @@ use Illuminate\Http\Request;
  * `POST /admin/settings/{settingKey}/patch`: change the named parts of a structured setting in place and
  * leave the rest as it is (patchSetting, docs/design.md OPS-16), which asks for a fresh proof each time
  * (SEC-59). The parts are typed as a JSON object, a part set to null removing it; the server checks the
- * result against the setting's own definition. What is not a JSON object with a part in it is not sent.
+ * result against the setting's own definition. The object is sent as typed, objects kept apart from lists,
+ * so a part set to `{}` stays an object and an object keyed by numbers is not made a list. What is not a
+ * JSON object with a part in it is not sent.
  */
 final readonly class PatchSetting implements ProvenAction
 {
@@ -78,9 +80,7 @@ final readonly class PatchSetting implements ProvenAction
                 ['patch' => 'Write a JSON object with at least one part, such as {"name": "value"}.'],
             );
         }
-        /** @var array<string, mixed> $parts */
-        $parts = json_decode((string) json_encode($decoded), true);
-        $patched = $this->api->patchSetting($settingKey, new PatchSettingRequest($parts));
+        $patched = $this->api->patchSetting($settingKey, new PatchSettingRequest($decoded));
         if ($patched instanceof Refusal) {
             return $this->refusals->forPerson($patched, 'patchSetting');
         }

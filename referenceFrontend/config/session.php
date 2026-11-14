@@ -12,13 +12,18 @@
  * `sessionLocks` store shared by every PHP worker (config/cache.php), from before the session is read
  * until after it is written. So a token renewed by one request is the token the next one reads, and a
  * renewal value is never sent twice, which the server would take as a replay and end the whole sign-in
- * (API-15). A request waits for the one before it at most thirty seconds, longer than any call to the
- * server may take.
+ * (API-15). The lock lasts longer than the longest a request may run, the web server's limit
+ * (`fastcgi_read_timeout` in dev/site.conf and production/site.conf.template) and a margin, so it never
+ * lapses while its request still runs. A request waits for the one before it no longer than the lock
+ * lasts, and less than the web server's limit, so a request that cannot get the lock in that time is
+ * answered with the page that says to try again (resources/views/errors/busy.blade.php) and not cut off.
+ * A configuration test holds the three to that.
  */
 
 declare(strict_types=1);
 
-$blockSeconds = 30;
+/** The longest a request to the frontend may run, the web server's limit, in seconds. */
+$requestLimitSeconds = 60;
 
 return [
     'driver' => 'file',
@@ -39,6 +44,6 @@ return [
     'partitioned' => false,
     'block' => true,
     'block_store' => 'sessionLocks',
-    'block_lock_seconds' => $blockSeconds,
-    'block_wait_seconds' => $blockSeconds,
+    'block_lock_seconds' => $requestLimitSeconds + 15,
+    'block_wait_seconds' => $requestLimitSeconds - 10,
 ];

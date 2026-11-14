@@ -2,7 +2,7 @@
 
 /*
  * The admin screens' plans and memberships (docs/design.md MEM-3, MEM-6, MEM-11): plans listed, made and
- * changed; memberships listed, read and assigned.
+ * changed; memberships listed and read, and one assigned to a person, at an address under the person's.
  */
 
 declare(strict_types=1);
@@ -26,7 +26,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/plans/{planId}', ShowPlan::class)->name('plans.show');
     Route::post('/plans/{planId}', ChangePlan::class)->name('plans.change');
     Route::get('/memberships', ListMemberships::class)->name('memberships.index');
-    Route::get('/memberships/new', ShowAssignMembership::class)->name('memberships.create');
-    Route::post('/memberships', AssignMembership::class)->name('memberships.store');
     Route::get('/memberships/{membershipId}', ShowMembership::class)->name('memberships.show');
+    Route::get('/people/{personId}/memberships/new', ShowAssignMembership::class)->name('people.memberships.create');
+    Route::post('/people/{personId}/memberships', AssignMembership::class)->name('people.memberships.store');
 });

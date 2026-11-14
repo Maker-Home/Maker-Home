@@ -195,7 +195,7 @@ final class SignInRoundTripTest extends TestCase
         $this->assertTrue($held->get());
         config(['session.block_wait_seconds' => 0]);
 
-        $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/callsTheApi')->assertStatus(500);
+        $this->asANewProcess()->withCookie('__Host-mhSession', $id)->get('/callsTheApi')->assertStatus(503)->assertSee('data-testid="busy"', false);
         Http::assertNothingSent();
 
         $held->release();

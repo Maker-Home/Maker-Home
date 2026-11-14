@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Queues;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\Queue;
+use App\ApiClient\QueueKey;
+use App\Services\Api\RefusalsForPeople;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/queues`: every queue there is, each with how many roles it is given to and where it posts
+ * (docs/design.md QUE-3, QUE-4, readQueue), leading to its settings. The queues are the catalogue's queue
+ * keys, so a holder of the manage permission who works no queue still reaches every queue's settings.
+ * A queue the API refuses shows its refusal in its place.
+ */
+final readonly class ListQueueSettings
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  RefusalsForPeople  $refusals  Makes a queue's refusal fit to show.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private RefusalsForPeople $refusals,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     */
+    public function __invoke(): Response
+    {
+        $queues = [];
+        foreach (QueueKey::cases() as $key) {
+            $queue = $this->api->readQueue($key);
+            $queues[$key->value] = $queue instanceof Queue ? $queue : $this->refusals->forPerson($queue, 'readQueue');
+        }
+
+        return new Response($this->views->make('admin.queues.index', ['queues' => $queues])->render());
+    }
+}

@@ -9,9 +9,11 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\CredentialKind;
+use App\Http\Resources\Roles\PersonSummary;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
+use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -22,8 +24,8 @@ use Tests\Support\Api\Operations\SampleChange;
 use Tests\Support\Api\ScriptedPermissionAnswer;
 
 /**
- * What an operation returns becomes its answer: typed fields in order, each value in its API form, and a
- * person's fields only where the caller may see their class.
+ * What an operation returns becomes its answer: typed fields in order, each value in its API form, a
+ * person's fields only where the caller may see their class, and a record given whole or not at all.
  */
 final class AnswerWriterTest extends TestCase
 {
@@ -140,5 +142,76 @@ final class AnswerWriterTest extends TestCase
         $this->assertSame('{"error":{"code":"lastSystemAdmin","message":"No.","devMessage":"The last one.","fields":{"roleId":"Kept."}}}', $refused->getContent());
         $this->assertSame(204, $empty->getStatusCode());
         $this->assertSame('', $empty->getContent());
+    }
+
+    public function test_a_list_leaves_out_an_item_whose_required_person_the_caller_may_not_name(): void
+    {
+        $other = PublicId::fromBits(str_repeat("\5", 16));
+        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Name);
+        $list = $this->holdings([$this->holding($this->subject, 'Sample Person'), $this->holding($other, 'Hidden Person')]);
+
+        $fields = (new AnswerWriter($this->permissions))->fields($list, $this->caller);
+
+        $this->assertEquals(['items' => [(object) ['person' => (object) ['id' => $this->subject->value, 'name' => 'Sample Person'], 'note' => 'kept']]], $fields);
+    }
+
+    public function test_a_whole_answer_whose_required_person_the_caller_may_not_name_is_not_found(): void
+    {
+        $request = Request::create('/');
+        $this->caller->keepOn($request);
+
+        $written = (new AnswerWriter($this->permissions))->write($this->holding($this->subject, 'Hidden Person'), $request);
+
+        $this->assertSame(404, $written->getStatusCode());
+        $this->assertStringContainsString('"code":"notFound"', (string) $written->getContent());
+        $this->assertStringNotContainsString('Hidden Person', (string) $written->getContent());
+    }
+
+    public function test_a_field_not_required_that_holds_a_record_not_given_is_left_out_and_the_rest_is_answered(): void
+    {
+        $answer = new readonly class($this->holding($this->subject, 'Hidden Person'))
+        {
+            /**
+             * @param  object  $holding  A record that may be left out.
+             */
+            public function __construct(public object $holding, public string $kept = 'yes') {}
+        };
+
+        $fields = (new AnswerWriter($this->permissions))->fields($answer, $this->caller);
+
+        $this->assertSame(['kept' => 'yes'], $fields);
+    }
+
+    /**
+     * A holding that names its person whole, as the contract requires.
+     *
+     * @param  PublicId  $person  Whose it is.
+     * @param  string  $name  Their name.
+     */
+    private function holding(PublicId $person, string $name): object
+    {
+        return new readonly class(new PersonSummary($person, $name))
+        {
+            /**
+             * @param  PersonSummary  $person  The person, always there.
+             */
+            public function __construct(#[AlwaysPresent] public PersonSummary $person, public string $note = 'kept') {}
+        };
+    }
+
+    /**
+     * A list of holdings.
+     *
+     * @param  list<object>  $items  The holdings.
+     */
+    private function holdings(array $items): object
+    {
+        return new readonly class($items)
+        {
+            /**
+             * @param  list<object>  $items  The holdings.
+             */
+            public function __construct(public array $items) {}
+        };
     }
 }

@@ -6,7 +6,6 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\FreshProofs;
-use App\Support\Admin\Words;
 
 /**
  * The actions of a person's page beyond the record's own forms (docs/design.md ADM-2, MEM-21, SLK-2,
@@ -55,18 +54,44 @@ final class PersonPageTest extends AdminTestCase
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }
 
-    public function test_a_sign_in_address_the_api_refuses_comes_back_beside_the_form_in_its_words(): void
+    public function test_a_sign_in_address_the_api_refuses_after_the_proof_comes_back_beside_the_form_in_its_words(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInAddressChangeForAnother);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'old@example.org']));
+        $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/freshProofRequests', 201, ['id' => 'ProofProofProofProof01', 'proofAddress' => 'https://signin.mh.test/signIn/freshProof/ProofProofProofProof01', 'expiresAt' => self::at('+10 minutes')]);
         $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 403, self::refusal('roleHolder', 'For a person who holds a role, a system admin changes the sign-in address.'));
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'old@example.org']));
 
-        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idKindSeen' => 'Passport'])->assertRedirect('http://localhost'.self::PAGE);
+        $this->get(self::PAGE)->assertOk();
+        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'new@example.org', 'idKindSeen' => 'Passport', 'idempotencyKey' => str_repeat('ab', 16)])
+            ->assertRedirectContains('/freshProof/prove?state=');
+        $asked = $this->api->callsTo('POST', '/api/v1/freshProofRequests')[0]['body'];
+        $this->assertIsArray($asked);
+        $this->assertIsString($asked['state']);
+        $this->get('/freshProof/return?state='.$asked['state'])->assertOk();
+        $this->post(self::PAGE.'/signInAddress', [FreshProofs::STATE_FIELD => $asked['state']])->assertRedirect('http://localhost'.self::PAGE);
 
         $page = $this->get(self::PAGE)->assertOk();
         $page->assertSee('For a person who holds a role, a system admin changes the sign-in address.')->assertSee('data-code="roleHolder"', false);
-        $page->assertSee('value="new@example.org"', false)->assertSee('Change the sign-in address')->assertSee('Signs in with old@example.org.');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
+        $page->assertSee('value="new@example.org"', false)->assertSee('value="Passport"', false)->assertSee('Change the sign-in address')->assertSee('Signs in with old@example.org.');
+        $this->assertCount(2, $this->api->callsTo('POST', self::PERSON.'/signInAddressChanges'));
+    }
+
+    public function test_after_a_sending_whose_outcome_is_not_known_the_form_keeps_its_idempotency_key_and_otherwise_draws_a_new_one(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSignInAddressChangeForAnother);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
+        $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 503, self::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->answer('POST', self::PERSON.'/signInAddressChanges', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['newAddress' => 'This is not an email address.']));
+        $sent = str_repeat('cd', 16);
+
+        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'given@example.org', 'idKindSeen' => 'Passport', 'idempotencyKey' => $sent])->assertRedirect('http://localhost'.self::PAGE);
+        $again = $this->get(self::PAGE)->assertOk();
+        $this->post(self::PAGE.'/signInAddress', ['newAddress' => 'not an address', 'idKindSeen' => 'Passport', 'idempotencyKey' => $sent])->assertRedirect('http://localhost'.self::PAGE);
+        $afterFault = $this->get(self::PAGE)->assertOk();
+
+        $again->assertSee('name="idempotencyKey" value="'.$sent.'"', false)->assertSee('The system cannot answer just now.');
+        $afterFault->assertDontSee('name="idempotencyKey" value="'.$sent.'"', false);
     }
 
     public function test_no_action_of_another_screen_is_offered_to_a_person_who_may_not_use_it(): void
@@ -101,7 +126,8 @@ final class PersonPageTest extends AdminTestCase
         $this->post(self::PAGE.'/chatAccounts', ['account' => 'U0SAMPLE03'])->assertSessionHas('adminRefusal.fields.providerId', 'Choose the chat transport.');
 
         $this->assertSame(['capability' => 'messageTransport', 'state' => 'inUse'], $this->api->callsTo('GET', '/api/v1/providers')[0]['query']);
-        $page->assertSee('<option value="'.self::TRANSPORT.'">Sample chat</option>', false)->assertDontSee('Sample mail');
+        $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*>Sample chat</option>#', (string) $page->getContent());
+        $page->assertDontSee('Sample mail')->assertDontSee('data-testid="tieReplaces"', false);
         $this->assertSame(['account' => 'U0SAMPLE01'], $this->api->callsTo('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT)[0]['body']);
         $this->assertCount(2, $this->api->callsTo('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT), 'A form with no transport reaches no address.');
         self::assertEveryFormCarriesTheToken($page);
@@ -120,7 +146,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page->assertSee('data-testid="chatAccount"', false)->assertSee('Tied by hand')->assertSee('data-bs-target="#untieChat-'.self::TRANSPORT.'"', false);
         $page->assertSee('action="http://localhost'.self::PAGE.'/chatAccounts/'.self::TRANSPORT.'/removal"', false);
-        $page->assertSee('No chat transport you may see is in use.')->assertDontSee('Tie the account');
+        $page->assertSee('data-testid="chatTiedByAdmin"', false)->assertSee('A system admin ties a chat account by hand')->assertDontSee('Tie the account');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/providers'));
         $this->assertCount(2, $this->api->callsTo('DELETE', self::PERSON.'/chatAccounts/'.self::TRANSPORT));
     }
@@ -138,7 +164,7 @@ final class PersonPageTest extends AdminTestCase
         $this->post(self::PAGE.'/importRefresh')->assertRedirect('http://localhost'.self::PAGE);
 
         $page->assertSee('data-testid="importRefresh"', false)->assertSee('Bring up to date now');
-        $page->assertSee('Last brought from the import source '.Words::moment(new \DateTimeImmutable($importedAt)).'.');
+        $page->assertSee('Last brought from the import source', false)->assertSee(self::shown('-2 hours'));
         $this->get(self::PAGE)->assertSee('A run of this source is already under way.')->assertSee('data-code="runInProgress"', false);
         $this->assertCount(2, $this->api->callsTo('POST', self::PERSON.'/importRefreshes'));
     }
@@ -164,8 +190,9 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        // The changes alone: every view of the page is a read on the record's trail, and would fill the card.
-        $this->assertSame(['kind' => 'change', 'aboutPersonId' => self::OTHER, 'limit' => '5'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
+        // The record's own changes alone: every view of the page is a read on the record's trail, and would
+        // fill the card, and what the person did to other records is not this record's history.
+        $this->assertSame(['recordKind' => 'person', 'recordId' => self::OTHER, 'kind' => 'change', 'limit' => '5'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
         $page->assertSee('data-testid="historyEntry"', false)->assertSee('through updatePersonDetails')->assertSee('phone, email');
         $page->assertSee('href="http://localhost/admin/audit?recordKind=person&amp;recordId='.self::OTHER.'"', false);
         $page->assertSee('href="http://localhost/admin/audit?actorPersonId='.self::OTHER.'"', false);
@@ -197,6 +224,52 @@ final class PersonPageTest extends AdminTestCase
 
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="testMessage"'));
         $this->assertMatchesRegularExpression('#membership\.lapsed\s*<span class="badge bg-info-lt" data-testid="testMessage">An admin\'s test</span>#', (string) $page->getContent());
+    }
+
+    public function test_no_second_factor_reset_is_offered_for_a_person_who_has_none_set_up(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersSecondFactorReset);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => false]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $page->assertSee('Not set up')->assertDontSee('Reset the second factor')->assertDontSee('id="resetSecondFactor"', false)->assertDontSee('data-testid="signIn"', false);
+    }
+
+    public function test_a_tie_at_a_transport_the_person_has_an_account_at_says_which_it_replaces_and_a_refused_transport_is_kept_and_marked(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesChatAccountTie, PermissionKey::SystemProviderView);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()]]));
+        $this->api->always('GET', '/api/v1/providers', 200, self::page([
+            self::transport('OtherChatOtherChatOt01', 'Another chat', ['carriesChat']),
+            self::transport(self::TRANSPORT, 'Sample chat', ['carriesChat']),
+        ]));
+        $this->api->answer('PUT', self::PERSON.'/chatAccounts/'.self::TRANSPORT, 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['providerId' => 'That transport cannot tie an account.']));
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $this->post(self::PAGE.'/chatAccounts', ['providerId' => self::TRANSPORT, 'account' => 'U0SAMPLE09'])->assertRedirect('http://localhost'.self::PAGE);
+        $refused = $this->get(self::PAGE)->assertOk();
+
+        $page->assertSee('Sample chat, replacing U0SAMPLE01')->assertSee('data-testid="tieReplaces"', false)->assertSee('At Sample chat the person already has the account U0SAMPLE01.');
+        $page->assertDontSee('Another chat, replacing');
+        $this->assertMatchesRegularExpression('#<option value="'.self::TRANSPORT.'"\s*selected#', (string) $refused->getContent());
+        $refused->assertSee('class="form-select is-invalid" id="chatAccount-providerId"', false)->assertSee('That transport cannot tie an account.');
+    }
+
+    public function test_the_cards_show_their_times_in_the_organizations_time_zone(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemAuditView);
+        $person = self::person(self::OTHER);
+        $this->api->answer('GET', self::PERSON, 200, $person);
+        $entry = self::auditEntry();
+        $this->api->answer('GET', '/api/v1/auditEntries', 200, self::page([$entry]));
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        $at = new \DateTimeImmutable((string) $entry['at']);
+        $page->assertSee($at->setTimezone(new \DateTimeZone(self::ZONE))->format('j M Y, H:i T'));
+        $page->assertSee((new \DateTimeImmutable((string) $person['createdAt']))->setTimezone(new \DateTimeZone(self::ZONE))->format('j M Y, H:i T'));
+        $page->assertDontSee($at->setTimezone(new \DateTimeZone('UTC'))->format('j M Y, H:i').' UTC');
     }
 
     /**

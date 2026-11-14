@@ -10,6 +10,7 @@
                     <a class="btn btn-primary" href="{{ route('admin.roles.new') }}">New role</a>
                     <a class="btn btn-outline-secondary" href="{{ route('admin.roles.holdings') }}">Who holds which role</a>
                     <a class="btn btn-outline-secondary" href="{{ route('admin.roles.permissions') }}">Permissions</a>
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.roles.ageBands') }}">Age bands</a>
                     <a class="btn btn-outline-secondary" href="{{ route('admin.roles.people') }}">Give a role</a>
                 </div>
             </div>

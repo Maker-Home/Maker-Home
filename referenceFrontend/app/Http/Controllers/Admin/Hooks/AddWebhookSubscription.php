@@ -55,7 +55,7 @@ final readonly class AddWebhookSubscription
             $this->views,
             $this->urls,
             new ProofFor([], $request),
-            ['address' => $address],
+            ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0'],
         );
     }
 
@@ -83,7 +83,7 @@ final readonly class AddWebhookSubscription
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ?ProofFor  $proof  The record and the form, for a fresh proof the API asks for.
-     * @param  array<string, string>  $typed  What was typed, to fill the form again.
+     * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again.
      */
     public static function answer(AddedWebhookSubscription|Refusal $answer, IntegrationScreenAnswers $answers, Factory $views, UrlGenerator $urls, ?ProofFor $proof, array $typed): View|RedirectResponse
     {

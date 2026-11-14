@@ -2,7 +2,7 @@
     The blocked addresses (App\Http\Controllers\Admin\Limits\ListBlockedAddresses), a page at a time: the
     form that blocks one, and lifting each behind a dialog.
 --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
@@ -67,8 +67,8 @@
                         @csrf
                         <div class="mb-3">
                             <label class="form-label required" for="blockRange">Address or range</label>
-                            <input type="text" @class(['form-control', 'font-monospace', 'is-invalid' => $refused?->concerns('range')]) id="blockRange" name="range" value="{{ old('range', '') }}" required maxlength="64" spellcheck="false" aria-describedby="blockRangeHint blockRangeError">
-                            <div class="form-hint" id="blockRangeHint">One address, or a range written as 203.0.113.0/24.</div>
+                            <input type="text" @class(['form-control', 'font-monospace', 'is-invalid' => $refused?->concerns('range')]) id="blockRange" name="range" value="{{ old('range', '') }}" required minlength="2" maxlength="49" spellcheck="false" aria-describedby="blockRangeHint blockRangeError">
+                            <div class="form-hint" id="blockRangeHint">One address, or a range written as 203.0.113.0/24: at least 2 and at most 49 characters.</div>
                             <x-admin.field-error field="range" id="blockRangeError" />
                         </div>
                         <div class="mb-3">

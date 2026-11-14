@@ -1,6 +1,8 @@
 {{--
     Resetting another person's second factor (App\Http\Controllers\Admin\Sessions\FindPersonForReset):
-    find the person, then reset behind a dialog that says what happens.
+    find the person, each shown with the email address the API answers, then reset behind a dialog that
+    says what happens. A person the API says has no second factor is offered no reset; where it does not
+    say, the reset is offered and the API answers it.
 --}}
 <x-layouts.admin title="Second factor resets">
     <div class="page-header d-print-none">
@@ -13,9 +15,10 @@
             <form method="get" action="{{ route('admin.sessions.resets') }}" role="search">
                 <label class="form-label" for="search">Name or email address</label>
                 <div class="input-group">
-                    <input type="search" class="form-control" id="search" name="search" value="{{ $search ?? '' }}" maxlength="200">
+                    <input type="search" class="form-control" id="search" name="search" value="{{ $search ?? '' }}" minlength="2" maxlength="100" aria-describedby="searchHint">
                     <button type="submit" class="btn btn-primary">Find</button>
                 </div>
+                <div class="form-hint" id="searchHint">At least 2 letters, at most 100.</div>
             </form>
         </div>
     </section>
@@ -29,12 +32,22 @@
                 @forelse ($people->items as $person)
                     <div class="list-group-item">
                         <div class="row align-items-center g-2">
-                            <div class="col">{{ $person->name }}</div>
+                            <div class="col" data-testid="personFound">
+                                {{ $person->name }}
+                                @if ($person->email !== null)
+                                    <span class="text-secondary d-block">{{ $person->email }}</span>
+                                @endif
+                            </div>
                             <div class="col-auto">
-                                <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#reset-{{ $person->id }}">Reset the second factor<span class="visually-hidden"> of {{ $person->name }}</span></button>
+                                @if ($person->secondFactorSetUp === false)
+                                    <span class="text-secondary">No second factor to reset</span>
+                                @else
+                                    <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#reset-{{ $person->id }}">Reset the second factor<span class="visually-hidden"> of {{ $person->name }}</span></button>
+                                @endif
                             </div>
                         </div>
                     </div>
+                    @continue($person->secondFactorSetUp === false)
                     <div class="modal modal-blur fade" id="reset-{{ $person->id }}" tabindex="-1" aria-labelledby="reset-{{ $person->id }}-title" aria-hidden="true">
                         <div class="modal-dialog modal-dialog-centered" role="document">
                             <div class="modal-content">

@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The operations of the settings tag (docs/design.md OPS-9, OPS-16, SEC-4): the system settings, read
- * and changed. Loaded under /api/v1 in the api group.
+ * The operations of the settings tag (docs/design.md OPS-9, OPS-16, SEC-4, R133): the system settings,
+ * read, changed and put back to their defaults. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\Settings\ListSettings;
 use App\Http\Controllers\Api\Settings\PatchSetting;
 use App\Http\Controllers\Api\Settings\ReadSetting;
 use App\Http\Controllers\Api\Settings\SetSetting;
+use App\Http\Controllers\Api\Settings\UnsetSetting;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
@@ -47,4 +48,10 @@ Route::patch('/settings/{settingKey}', [PatchSetting::class, '__invoke'])->middl
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotStructured),
+]);
+Route::delete('/settings/{settingKey}', [UnsetSetting::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::SystemSettingManage),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::Each),
+    CheckScope::using(TokenScope::Everything),
 ]);

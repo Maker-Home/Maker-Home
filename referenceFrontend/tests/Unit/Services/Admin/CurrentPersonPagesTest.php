@@ -59,7 +59,7 @@ final class CurrentPersonPagesTest extends TestCase
     {
         $this->currentToken();
         $this->api->answer('GET', self::PERMISSIONS_PATH, 200, ['items' => [self::item('system.provider.view')], 'nextCursor' => 'second']);
-        $this->api->answer('GET', self::PERMISSIONS_PATH, 503, ['error' => ['code' => 'unavailable', 'message' => 'Not now.', 'devMessage' => 'Down.', 'fields' => new \stdClass]]);
+        $this->api->answer('GET', self::PERMISSIONS_PATH, 429, ['error' => ['code' => 'overLimit', 'message' => 'Not now.', 'devMessage' => 'Over the limit.', 'fields' => new \stdClass]]);
 
         $this->assertFalse($this->permissions(signedIn: true)->holds(PermissionKey::SystemProviderView));
     }

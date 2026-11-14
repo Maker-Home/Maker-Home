@@ -14,7 +14,8 @@
     @endif
     <div class="mb-3">
         <label class="form-label required" for="clientName">Name</label>
-        <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="clientName" name="name" value="{{ old('name', $client?->name ?? '') }}" required maxlength="80" aria-describedby="clientNameError">
+        <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="clientName" name="name" value="{{ old('name', $client?->name ?? '') }}" required maxlength="100" aria-describedby="clientNameHint clientNameError">
+        <div class="form-hint" id="clientNameHint">At most 100 characters.</div>
         <x-admin.field-error field="name" id="clientNameError" />
     </div>
     <div class="mb-3">

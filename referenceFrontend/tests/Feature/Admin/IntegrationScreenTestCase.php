@@ -30,6 +30,9 @@ abstract class IntegrationScreenTestCase extends TestCase
     /** The signed-in person's id. */
     protected const string PERSON_ID = 'AdminPersonId000000001';
 
+    /** The organization's time zone, which is not UTC, so a moment shown in UTC is told apart. */
+    protected const string ZONE = 'America/New_York';
+
     /** The API as the test scripts it. */
     protected ScriptedApiTransport $api;
 
@@ -43,6 +46,7 @@ abstract class IntegrationScreenTestCase extends TestCase
         self::$now = CarbonImmutable::now()->utc()->startOfMinute();
         $this->travelTo(self::$now);
         $this->api = new ScriptedApiTransport;
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null]);
         $this->app->instance(ApiTransport::class, $this->api);
         $this->app->instance(RandomSource::class, new FixedRandomSource);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', self::$now->getTimestamp() + 600))->toArray()]);
@@ -87,13 +91,14 @@ abstract class IntegrationScreenTestCase extends TestCase
     }
 
     /**
-     * A moment as the pages show it, relative to the test's own.
+     * A moment as the pages show it, relative to the test's own: in the organization's zone, which is
+     * not UTC, with the zone named, worked out with Carbon and never with the frontend's helper.
      *
      * @param  string  $change  How far from the test's moment.
      */
     protected static function shown(string $change): string
     {
-        return self::moment($change)->format('Y-m-d H:i').' UTC';
+        return self::moment($change)->setTimezone(self::ZONE)->format('j M Y, H:i T');
     }
 
     /**

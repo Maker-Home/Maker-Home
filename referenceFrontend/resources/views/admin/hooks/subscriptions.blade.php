@@ -46,7 +46,7 @@
                                         Ids and changed fields only
                                     @endif
                                 </td>
-                                <td><x-admin.moment :at="$subscription->lastDeliveredAt" /></td>
+                                <td><x-moment :at="$subscription->lastDeliveredAt" /></td>
                             </tr>
                         @endforeach
                     </tbody>

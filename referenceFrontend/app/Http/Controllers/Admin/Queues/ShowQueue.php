@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Queues;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\QueueKey;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminPages;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -16,9 +17,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /admin/queues/{queueKey}`: a queue's items (docs/design.md QUE-2, listQueueItems), each with the
- * record it is about, since when, who took it and its notes, with taking, letting go and adding a note.
- * The list pages by the API's cursor and can be narrowed to items taken or not. An item leaves when its
- * fact changes, so there is nothing here to tick off.
+ * record it is about and the way to where it is fixed ({@see RecordLinks}), since when, who took it and
+ * its notes, with taking, taking again to keep it (a take lapses after a while, R105), letting go and
+ * adding a note. The list pages by the API's cursor and can be narrowed to items taken or not. An item
+ * leaves when its fact changes, so there is nothing here to tick off. A holder of the queue's settings
+ * is led to them.
  */
 final readonly class ShowQueue
 {
@@ -28,13 +31,15 @@ final readonly class ShowQueue
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  Who the person is, to offer letting go of what they took.
-     * @param  AdminPages  $pages  The page for a refusal.
+     * @param  AdminAnswers  $pages  The page for a refusal.
+     * @param  RecordLinks  $links  Where each item leads.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $access,
-        private AdminPages $pages,
+        private AdminAnswers $pages,
+        private RecordLinks $links,
         private Factory $views,
     ) {}
 
@@ -55,7 +60,12 @@ final readonly class ShowQueue
         $cursor = is_string($cursor) && $cursor !== '' ? $cursor : null;
         $items = $this->api->listQueueItems($queue, $takenFilter === null ? null : self::TAKEN[$takenFilter], $cursor);
         if ($items instanceof Refusal) {
-            return $this->pages->refused($items, 'listQueueItems', 'Queue');
+            return $this->pages->refusedPage($items, 'listQueueItems', 'Queue');
+        }
+
+        $links = [];
+        foreach ($items->items as $item) {
+            $links[$item->id] = $item->person === null ? $this->links->for($item) : null;
         }
 
         return new Response($this->views->make('admin.queues.show', [
@@ -64,6 +74,8 @@ final readonly class ShowQueue
             'takenFilter' => $takenFilter,
             'cursor' => $cursor,
             'personId' => $this->access->id(),
+            'links' => $links,
+            'mayManage' => $this->access->holds(PermissionKey::SystemQueueManage),
         ])->render());
     }
 }

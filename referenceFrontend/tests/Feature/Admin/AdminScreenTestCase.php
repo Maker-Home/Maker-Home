@@ -37,6 +37,7 @@ abstract class AdminScreenTestCase extends TestCase
     {
         parent::setUp();
         $this->api = new RoutedApiTransport;
+        $this->api->fallback('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->app->instance(ApiTransport::class, $this->api);
         $this->personId = A::id('signedIn');
         $this->sessionId = A::id('thisBrowser');

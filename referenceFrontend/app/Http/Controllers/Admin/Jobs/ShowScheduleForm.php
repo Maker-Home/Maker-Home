@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SchedulableJob;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
@@ -59,7 +60,7 @@ final readonly class ShowScheduleForm
             'findRefusal' => $found instanceof ShownRefusal ? $found : null,
             'zone' => $this->time->zone(),
             'refusal' => $this->answers->refusal(),
-        ])->render(), $found instanceof ShownRefusal ? SystemScreenAnswers::status($found) : 200);
+        ])->render(), $found instanceof ShownRefusal ? AdminAnswers::statusOf($found) : 200);
     }
 
     /**

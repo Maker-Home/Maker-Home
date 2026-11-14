@@ -1,7 +1,7 @@
 // The providers screens, driven as an admin does (docs/design.md ADM-4, INT-2, INT-6, INT-11): the list
-// of installed providers, one provider's manifest and settings with no secret drawn back, and its
-// self-test run from its page. Every page passes the shared checks (axe, 360 pixels wide, the policy)
-// under the console watch.
+// of installed providers, one provider's id, manifest and settings with no secret drawn back or offered
+// to the browser's password store, and its self-test run from its page. Every page passes the shared
+// checks (axe, 360 pixels wide, the policy) under the console watch.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -20,8 +20,10 @@ test('the providers are listed and one opens with its manifest and its settings'
 
     await expect(page.getByTestId('manifest')).toBeVisible();
     await openPage(page, new URL(page.url()).pathname);
+    await expect(page.getByTestId('providerId')).toBeVisible();
     for (const secret of await page.locator('input[type="password"]').all()) {
         await expect(secret).toHaveValue('');
+        await expect(secret).toHaveAttribute('autocomplete', 'new-password');
     }
 });
 

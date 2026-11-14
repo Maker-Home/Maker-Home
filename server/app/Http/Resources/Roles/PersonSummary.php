@@ -13,7 +13,8 @@ use App\Support\PublicId;
 
 /**
  * Enough of a person to name them (docs/design.md SEC-10): their id and their name, both of the
- * visibility class `name`.
+ * visibility class `name`. It is always whole: an answer that carries it is given only to a caller who may
+ * see the name, and the answer writer leaves out any other (R129).
  */
 final readonly class PersonSummary implements PersonRecordAnswer
 {

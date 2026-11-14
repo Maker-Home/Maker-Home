@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Jobs;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
@@ -59,6 +60,6 @@ final readonly class ListScheduledJobs
             'zone' => $this->time->zone(),
             'done' => $this->answers->done(),
             'refusal' => $this->answers->refusal(),
-        ])->render(), $refused === null ? 200 : SystemScreenAnswers::status($refused));
+        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

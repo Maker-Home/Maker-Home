@@ -1,6 +1,6 @@
 // The people screens (docs/design.md ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: finding a person on
 // the roll, changing their details, making a new person, tying a guardian, and merging two lookalikes.
-// Suspending asks a fresh proof on the sign-in pages each time, which these specs do not give.
+// Suspending asks a fresh proof on the sign-in pages each time; suspension.spec.js gives it.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -58,6 +58,8 @@ test('an adult found on the roll is added as a young person\'s guardian, and the
 
     await openPage(page, `/admin/people/${minor.publicId}?find=${adult}`);
     await page.getByTestId('found').getByRole('button', { name: 'Add as guardian' }).click();
+    const confirm = page.getByRole('dialog', { name: `Add ${adult} as ${young}'s guardian?` });
+    await confirm.getByRole('button', { name: 'Add as guardian' }).click();
 
     await expect(page.getByTestId('done')).toHaveText('The guardian was added.');
     await expect(page.getByTestId('guardians')).toContainText(adult);

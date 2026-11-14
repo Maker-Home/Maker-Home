@@ -60,8 +60,8 @@
                             <tr data-testid="run">
                                 <td>{{ $run->job }}</td>
                                 <td><span @class(['badge', 'bg-success-lt' => $runStatus === 'succeeded', 'bg-danger-lt' => $runStatus === 'failed', 'bg-info-lt' => $runStatus === 'running'])>{{ $runStatus }}</span></td>
-                                <td><x-moment :at="$run->startedAt" :zone="$zone" /></td>
-                                <td><x-moment :at="$run->endedAt" :zone="$zone" /></td>
+                                <td><x-moment :at="$run->startedAt" /></td>
+                                <td><x-moment :at="$run->endedAt" /></td>
                                 <td>{{ $run->host }}</td>
                                 <td>{{ $run->processId }}</td>
                             </tr>

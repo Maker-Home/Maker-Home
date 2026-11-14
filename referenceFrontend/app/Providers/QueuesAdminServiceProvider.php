@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\ApiClient\PermissionKey;
+use App\Support\Admin\AdminMenu;
+use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\FormFaults;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
@@ -11,12 +14,27 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screens' queues (docs/design.md QUE-2): a queue's items and their forms, in
- * routes/web/adminQueues.php. They have no menu entry: a queue is opened from the admin home, which
- * lists the person's queues. Each page is given what its last form left ({@see FormFaults}).
+ * The admin screens' queues (docs/design.md QUE-2, QUE-3): a queue's items and their forms, and the
+ * queues' settings, in routes/web/adminQueues.php. A queue's items are opened from the admin home, which
+ * lists the queues the person works; the menu offers the queues' settings to a person who may manage
+ * them. Each page is given what its last form left ({@see FormFaults}).
  */
 final class QueuesAdminServiceProvider extends ServiceProvider
 {
+    /** Where the queues' settings stand in the menu. */
+    public const int MENU_POSITION = 10;
+
+    /**
+     * Add the queues' settings to the menu.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
+            $menu->add(new AdminMenuEntry('Queues', 'admin.queues.index', self::MENU_POSITION, PermissionKey::SystemQueueManage));
+        });
+    }
+
     /**
      * Give the queue pages what their last form left.
      */

@@ -44,6 +44,23 @@ final class SessionSignInStoreTest extends TestCase
         $this->assertEquals($grant, $store->grant());
     }
 
+    public function test_signing_in_forgets_what_was_typed_and_flashed_for_whoever_was_here_before(): void
+    {
+        $store = new SessionSignInStore($this->session, $this->context);
+        $this->session->flash('admin.refusal', ['code' => 'notFound', 'message' => 'Not found.', 'fields' => []]);
+        $this->session->flashInput(['name' => 'Typed by the person before']);
+        $this->session->ageFlashData();
+        $this->session->flash('admin.done', 'Saved.');
+
+        $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
+
+        $this->assertFalse($this->session->has('admin.refusal'));
+        $this->assertFalse($this->session->has('admin.done'));
+        $this->assertNull($this->session->getOldInput('name'));
+        $this->assertSame([], $this->session->get('_flash.new'));
+        $this->assertSame([], $this->session->get('_flash.old'));
+    }
+
     public function test_a_renewal_replaces_the_token_in_place(): void
     {
         $store = new SessionSignInStore($this->session, $this->context);

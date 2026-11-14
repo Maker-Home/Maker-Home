@@ -33,11 +33,11 @@
                         <dt class="col-sm-5">Personal data</dt>
                         <dd class="col-sm-7">{{ $subscription->carriesPersonalData ? 'Carries personal data' : 'Ids and changed fields only' }}</dd>
                         <dt class="col-sm-5">Added</dt>
-                        <dd class="col-sm-7"><x-admin.moment :at="$subscription->createdAt" /></dd>
+                        <dd class="col-sm-7"><x-moment :at="$subscription->createdAt" /></dd>
                         <dt class="col-sm-5">Changed</dt>
-                        <dd class="col-sm-7"><x-admin.moment :at="$subscription->updatedAt" /></dd>
+                        <dd class="col-sm-7"><x-moment :at="$subscription->updatedAt" /></dd>
                         <dt class="col-sm-5">Last delivered</dt>
-                        <dd class="col-sm-7"><x-admin.moment :at="$subscription->lastDeliveredAt" /></dd>
+                        <dd class="col-sm-7"><x-moment :at="$subscription->lastDeliveredAt" /></dd>
                     </dl>
                 </div>
             </section>
@@ -50,7 +50,7 @@
                         <form method="post" action="{{ route('admin.webhooks.change', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="changeSubscriptionForm" novalidate>
                             @csrf
                             @method('PATCH')
-                            @include('admin.hooks.hookChoices', ['address' => old('address', $subscription->address), 'chosen' => $hookNames, 'carries' => $subscription->carriesPersonalData])
+                            @include('admin.hooks.hookChoices', ['address' => old('address', $subscription->address), 'chosen' => array_values(array_filter((array) old('hooks', $hookNames), is_string(...))), 'carries' => old('carriesPersonalData', $subscription->carriesPersonalData ? '1' : '0') === '1'])
                             <p class="text-secondary">A new address gets a new signing secret, shown once. Saving asks you to prove it is you again.</p>
                             <div class="btn-list">
                                 <button type="submit" class="btn btn-primary">Save the subscription</button>

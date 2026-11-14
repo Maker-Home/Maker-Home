@@ -19,9 +19,9 @@ final class SessionsScreensTest extends AdminScreenTestCase
     /** A personal token as the API makes one. */
     private const string TOKEN = 'eyJpersonalTokenShownThisOnceAndNeverAgain';
 
-    public function test_the_person_sees_their_own_sessions_and_tokens(): void
+    public function test_the_person_sees_their_own_sessions_and_tokens_offered_though_they_hold_no_role(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([
             A::signInSession('thisBrowser', 'A browser on a laptop', current: true),
             A::signInSession('phone', 'A browser on a phone'),
@@ -41,7 +41,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_ending_another_session_keeps_this_browser_signed_in(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.A::id('phone'), 204);
 
         $answer = $this->delete('/admin/sessions/'.A::id('phone'));
@@ -52,7 +52,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_ending_this_browsers_session_signs_it_out_here_too(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
 
         $answer = $this->delete('/admin/sessions/'.$this->sessionId);
@@ -62,7 +62,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_signing_out_everywhere_ends_every_session_and_this_browsers(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions', 204);
 
         $answer = $this->delete('/admin/sessions');
@@ -73,7 +73,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_a_session_the_api_does_not_find_is_shown_in_its_words(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $this->api->answer('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.A::id('gone'), 404, A::refusal('notFound', 'There is no such session.'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([]));
@@ -83,7 +83,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_making_a_token_asks_for_a_proof_each_time_and_shows_it_once_and_keeps_it_nowhere(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $path = '/api/v1/people/'.$this->personId.'/personalTokens';
 
         $answer = $this->sendThroughFreshProof('POST', $path, 201, ['personalToken' => A::personalToken('script', 'Calendar script'), 'token' => self::TOKEN], '/admin/sessions', 'POST', '/admin/sessions/personalTokens', ['name' => 'Calendar script'], 'makePersonalToken', ['personId' => $this->personId]);
@@ -96,7 +96,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_a_token_the_api_refuses_comes_back_with_its_field_marked(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 400, A::refusal('malformed', 'The token could not be made.', ['name' => 'Say what the token is for.']));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([]));
@@ -106,7 +106,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_revoking_a_token_names_it(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $path = '/api/v1/people/'.$this->personId.'/personalTokens/'.A::id('script');
         $this->api->answer('DELETE', $path, 204);
 
@@ -116,7 +116,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_a_person_who_may_reset_finds_a_person_and_resets_through_a_proof(): void
     {
-        $this->signInHolding(['members.signIn.own', 'members.secondFactor.reset', 'members.person.list']);
+        $this->signInHolding(['members.secondFactor.reset', 'members.person.list']);
         $this->api->answer('GET', '/api/v1/people', 200, A::list([A::person('sam', 'Sample Holder')]));
         $personId = A::id('sam');
 
@@ -131,7 +131,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_resetting_ones_own_second_factor_shows_the_apis_refusal(): void
     {
-        $this->signInHolding(['members.signIn.own', 'members.secondFactor.reset']);
+        $this->signInHolding(['members.secondFactor.reset']);
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/secondFactorResets', 422, A::refusal('ownSecondFactor', 'Another system admin resets your second factor.'));
 
         $this->assertBackWithRefusal($this->from('/admin/sessions/secondFactorResets')->post('/admin/sessions/secondFactorResets/'.$this->personId), '/admin/sessions/secondFactorResets', 'Another system admin resets your second factor.');
@@ -139,12 +139,43 @@ final class SessionsScreensTest extends AdminScreenTestCase
 
     public function test_a_search_the_api_refuses_is_shown_under_the_box(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $this->api->answer('GET', '/api/v1/people', 403, A::refusal('permissionMissing', 'You may not list people.'));
 
         $page = $this->get('/admin/sessions/secondFactorResets?search=Sample');
 
-        self::assertAdminPage($page, 422);
+        self::assertAdminPage($page, 403);
         $page->assertSee('You may not list people.')->assertSee('name="search"', false);
+    }
+
+    public function test_people_found_for_a_reset_are_told_apart_by_email_and_a_reset_is_offered_only_where_there_is_one(): void
+    {
+        $this->signInHolding(['members.secondFactor.reset', 'members.person.list']);
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([
+            ['id' => A::id('first'), 'name' => 'Sample Holder', 'email' => 'first@example.org', 'secondFactorSetUp' => true],
+            ['id' => A::id('second'), 'name' => 'Sample Holder', 'email' => 'second@example.org', 'secondFactorSetUp' => false],
+            ['id' => A::id('third'), 'name' => 'Sample Holder'],
+        ]));
+
+        $found = $this->get('/admin/sessions/secondFactorResets?search=Sample');
+
+        self::assertAdminPage($found);
+        $found->assertSeeInOrder(['Sample Holder', 'first@example.org', 'Reset the second factor', 'Sample Holder', 'second@example.org', 'No second factor to reset', 'Sample Holder', 'Reset the second factor']);
+        $found->assertSee('action="http://localhost/admin/sessions/secondFactorResets/'.A::id('first').'"', false);
+        $found->assertDontSee('action="http://localhost/admin/sessions/secondFactorResets/'.A::id('second').'"', false);
+        $found->assertSee('action="http://localhost/admin/sessions/secondFactorResets/'.A::id('third').'"', false);
+        $found->assertSee('minlength="2" maxlength="100"', false);
+    }
+
+    public function test_a_reset_of_a_person_with_no_second_factor_is_shown_in_the_apis_words(): void
+    {
+        $this->signInHolding(['members.secondFactor.reset']);
+        $personId = A::id('third');
+
+        $answer = $this->sendThroughFreshProof('POST', '/api/v1/people/'.$personId.'/secondFactorResets', 409, A::refusal('noSecondFactor', 'This person has no second factor to reset.'), '/admin/sessions/secondFactorResets?search=Sample', 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
+
+        $answer->assertRedirect('/admin/sessions/secondFactorResets?search=Sample')->assertSessionMissing(AdminAnswers::DONE);
+        $this->api->answer('GET', '/api/v1/people', 200, A::list([]));
+        $this->get('/admin/sessions/secondFactorResets?search=Sample')->assertSee('data-code="noSecondFactor"', false)->assertSee('This person has no second factor to reset.');
     }
 }

@@ -1,10 +1,12 @@
 {{--
-    A moment as an admin screen shows it: in the organization's time zone, with the zone named, inside a
-    time element that carries it in UTC for a machine. A moment that is not there shows a dash.
+    A moment as every page shows it: in the organization's time zone, with the zone named
+    (App\Services\Admin\OrganizationTime, the one helper for moments), inside a time element that carries
+    it in UTC for a machine. A moment that is not there shows a dash.
 --}}
-@props(['at', 'zone'])
-@if ($at === null)
-    <span class="text-secondary">—</span>
+@props(['at' => null])
+@inject('organizationTime', 'App\Services\Admin\OrganizationTime')
+@if ($at instanceof \DateTimeInterface)
+    <time datetime="{{ \DateTimeImmutable::createFromInterface($at)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') }}">{{ $organizationTime->show($at) }}</time>
 @else
-    <time datetime="{{ $at->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z') }}">{{ $at->setTimezone($zone)->format('Y-m-d H:i:s T') }}</time>
+    <span class="text-secondary">—</span>
 @endif

@@ -13,7 +13,8 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/plans/{planId}`: change a plan, its price included (docs/design.md MEM-3, changePlan).
- * Every field of the form is sent as it stands. A change the plan's memberships still depend on is
+ * Only the fields typed otherwise than the page was drawn with are sent ({@see PlanInput::toChange()}),
+ * and a form with nothing changed calls nothing. A change the plan's memberships still depend on is
  * refused, in the API's words.
  */
 final readonly class ChangePlan
@@ -39,6 +40,9 @@ final readonly class ChangePlan
     {
         $backTo = $this->urls->route('admin.plans.show', ['planId' => $planId]);
         $change = (new PlanInput($request))->toChange();
+        if ($change === null) {
+            return $this->outcome->done($request, $backTo, 'Nothing was changed.');
+        }
         $changed = $change instanceof Refusal ? $change : $this->api->changePlan($planId, $change);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changePlan', 'plan', $backTo);

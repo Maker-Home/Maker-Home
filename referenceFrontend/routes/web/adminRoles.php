@@ -3,7 +3,9 @@
 /*
  * The admin screens for roles (docs/design.md PRM-3 to PRM-8): the roles, the catalogue of permissions
  * and who holds each, the report of who holds which role, and one person's roles. Each page asks the API
- * and shows what it answers; App\Providers\AdminRolesServiceProvider adds the menu entry.
+ * and shows what it answers; App\Providers\AdminRolesServiceProvider adds the menu entry. The report
+ * also saves who has a shell on the server, a setting (R132). The age bands are shown, read only, beside
+ * the permissions (PRM-9).
  */
 
 declare(strict_types=1);
@@ -19,6 +21,8 @@ use App\Http\Controllers\Admin\Roles\ListPermissionHolders;
 use App\Http\Controllers\Admin\Roles\ListPermissions;
 use App\Http\Controllers\Admin\Roles\ListRoles;
 use App\Http\Controllers\Admin\Roles\RetireRole;
+use App\Http\Controllers\Admin\Roles\SaveShellAccess;
+use App\Http\Controllers\Admin\Roles\ShowAgeBands;
 use App\Http\Controllers\Admin\Roles\ShowNewRole;
 use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
 use App\Http\Controllers\Admin\Roles\ShowRole;
@@ -33,7 +37,9 @@ Route::prefix('admin/roles')->middleware(RequireSignIn::ALIAS)->name('admin.role
     Route::post('/', CreateRole::class)->name('create');
     Route::get('/permissions', ListPermissions::class)->name('permissions');
     Route::get('/permissions/{permissionKey}', ListPermissionHolders::class)->where('permissionKey', '[a-z][A-Za-z]*(\.[a-z][A-Za-z]*)+')->name('holders');
+    Route::get('/ageBands', ShowAgeBands::class)->name('ageBands');
     Route::get('/holdings', ListGivenRoles::class)->name('holdings');
+    Route::put('/shellAccess', SaveShellAccess::class)->name('shellAccess');
     Route::get('/people', FindPerson::class)->name('people');
     Route::get('/people/{personId}', ShowPersonRoles::class)->where('personId', $id)->name('person');
     Route::post('/people/{personId}', GiveRole::class)->where('personId', $id)->name('give');

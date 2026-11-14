@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Providers;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeProviderSettingsRequest;
 use App\ApiClient\Provider;
+use App\ApiClient\ProviderSetting;
 use App\ApiClient\ProviderSettingType;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
@@ -21,12 +22,15 @@ use Illuminate\Http\Response;
  * Sends a provider's settings form (docs/design.md INT-6, SEC-4), by `changeProviderSettings`, which
  * asks for a fresh proof each time.
  *
- * Only what the person changed is sent. A secret is sent only where something was typed into it, and is
- * never kept as old input or drawn back into the page; an ordinary setting is sent where it differs from
- * what is set, in the type the API says the setting has (a whole number, a number, yes or no), whether a
- * value is set yet or not, and emptied it is sent as null. What does not read as that type is sent as
- * typed, and the API says what is wrong with it in its own words, as it does for any key the manifest
- * does not declare.
+ * Only what the person changed is sent, each value as the type the manifest declares and never as the
+ * type of the value set now, so a setting with no value yet can be given its first: a whole number and a
+ * number go as numbers, a yes or no ticked or not goes as true or false, and text and an address go as
+ * text. What does not read as its type goes as the text typed, and the API says what is wrong with it.
+ * An ordinary setting emptied is sent as null, which removes its value; a yes or no never set and left
+ * unticked is left as it is. A secret is sent only where something was typed into it, so an emptied
+ * secret field is left unchanged, and is removed (sent as null) only where its "clear" tick is set. A
+ * secret is never kept as old input or drawn back into the page. The API takes only the keys the
+ * manifest declares and says what is wrong with any other.
  */
 final readonly class ChangeProviderSettings
 {
@@ -46,7 +50,7 @@ final readonly class ChangeProviderSettings
     /**
      * Send the changed settings.
      *
-     * @param  Request  $request  The form, with `settings[<key>]`.
+     * @param  Request  $request  The form, with `settings[<key>]` and, for a secret to remove, `clear[<key>]`.
      * @param  string  $providerId  The installed provider's id.
      */
     public function __invoke(Request $request, string $providerId): RedirectResponse|Response
@@ -57,7 +61,7 @@ final readonly class ChangeProviderSettings
         }
         $page = $this->urls->route('admin.providers.show', ['providerId' => $providerId]);
         $typed = FormInput::named($request, 'settings');
-        $changes = self::changes($provider, $typed);
+        $changes = self::changes($provider, $typed, array_keys(array_filter(FormInput::named($request, 'clear'), static fn (string $tick): bool => $tick === '1')));
         if ($changes === []) {
             $this->feedback->done('Nothing was changed.');
 
@@ -75,31 +79,35 @@ final readonly class ChangeProviderSettings
     }
 
     /**
-     * The settings to send: each one the person changed, in the setting's type.
+     * The settings to send: each one the person changed, as the type its manifest declares.
      *
      * @param  Provider  $provider  The provider as it stands.
      * @param  array<string, string>  $typed  What was typed, by key.
+     * @param  list<string>  $cleared  The secrets whose "clear" tick was set.
      * @return array<string, string|int|float|bool|null>
      */
-    public static function changes(Provider $provider, #[\SensitiveParameter] array $typed): array
+    public static function changes(Provider $provider, #[\SensitiveParameter] array $typed, array $cleared = []): array
     {
         $changes = [];
         foreach ($provider->settings as $setting) {
             $text = $typed[$setting->key] ?? null;
-            if ($text === null) {
-                continue;
-            }
             if ($setting->secret) {
-                if ($text !== '') {
+                if (in_array($setting->key, $cleared, true) && $setting->isSet) {
+                    $changes[$setting->key] = null;
+                } elseif ($text !== null && $text !== '') {
                     $changes[$setting->key] = $text;
                 }
 
                 continue;
             }
-            if ($text === self::shown($setting->value)) {
+            if ($text === null || $text === self::shown($setting->value)) {
                 continue;
             }
-            $changes[$setting->key] = self::typedAs($setting->type, $text);
+            $type = $setting->type instanceof ProviderSettingType ? $setting->type : ProviderSettingType::Text;
+            if ($type === ProviderSettingType::Boolean && $setting->value === null && $text === '0') {
+                continue;
+            }
+            $changes[$setting->key] = self::typedAs($type, $text);
         }
 
         return $changes;
@@ -121,16 +129,26 @@ final readonly class ChangeProviderSettings
     }
 
     /**
-     * What was typed, in the setting's type: text where it does not read as that type, which the API
-     * then refuses in its own words; null for an emptied field.
+     * The type a setting's field is drawn as: the one its manifest declares, or text for a type this
+     * client does not know, which a newer server may send.
      *
-     * @param  ProviderSettingType|string  $type  The setting's type, as the API gives it; a type this
-     *                                            client does not know is sent as text.
+     * @param  ProviderSetting  $setting  The setting.
+     */
+    public static function fieldType(ProviderSetting $setting): ProviderSettingType
+    {
+        return $setting->type instanceof ProviderSettingType ? $setting->type : ProviderSettingType::Text;
+    }
+
+    /**
+     * What was typed, as the type the manifest declares: text where it does not read as that type,
+     * which the API then refuses in its own words; null for an emptied field.
+     *
+     * @param  ProviderSettingType  $type  The declared type.
      * @param  string  $text  What was typed.
      */
-    private static function typedAs(ProviderSettingType|string $type, string $text): string|int|float|bool|null
+    private static function typedAs(ProviderSettingType $type, string $text): string|int|float|bool|null
     {
-        if ($text === '') {
+        if ($text === '' && $type !== ProviderSettingType::Boolean) {
             return null;
         }
 

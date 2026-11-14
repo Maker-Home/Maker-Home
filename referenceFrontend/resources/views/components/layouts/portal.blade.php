@@ -1,7 +1,9 @@
 {{--
     The member portal's layout, made for a phone first (docs/design.md section 12, POR-1): one column, a
     top bar whose menu folds away below the desktop width, and the sign-out form, which carries the
-    forgery secret. The menu is $portalMenu, which the service providers feed (App\Support\Portal\PortalMenu),
+    forgery secret; the menu ends with the way to the server's own security page (SEC-2). The brand is the
+    organization's name as the API answers it (OPS-9), and the system's own on the offline page, which
+    reads nothing from the API. The menu is $portalMenu, which the service providers feed (App\Support\Portal\PortalMenu),
     and the banners at the top of every page are the views later packages add (App\Support\Portal\PortalSlots);
     a page never edits this file to add itself.
 
@@ -14,7 +16,9 @@
 @props(['title', 'offline' => false])
 @inject('shell', 'App\Support\Portal\PortalShell')
 @inject('slots', 'App\Support\Portal\PortalSlots')
-<x-layouts.page :title="$title" body-class="mh-portal">
+@inject('organization', 'App\Services\Admin\OrganizationTime')
+@php($siteName = $offline ? \App\Services\Admin\OrganizationTime::NO_NAME : $organization->name())
+<x-layouts.page :title="$title" body-class="mh-portal" :site-name="$siteName">
     <x-slot:head>
         <link rel="manifest" href="{{ route('portal.shell.manifest', [], false) }}">
     </x-slot:head>
@@ -28,7 +32,7 @@
                         aria-controls="portalMenu" aria-expanded="false" aria-label="Show the menu">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <a class="navbar-brand pe-0 pe-lg-3" href="{{ route('portal.home') }}">MakerHome</a>
+                <a class="navbar-brand pe-0 pe-lg-3" href="{{ route('portal.home') }}" data-testid="organizationName">{{ $siteName }}</a>
                 @unless ($offline)
                     <div class="navbar-nav flex-row order-lg-last">
                         <form method="post" action="{{ route('signOut') }}" data-mh-sign-out>
@@ -55,6 +59,13 @@
                                 </li>
                             @endif
                         @endforeach
+                        @unless ($offline)
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ route('signIn.security', ['returnTo' => request()->getRequestUri()]) }}" data-testid="signInAndSecurity">
+                                    <span class="nav-link-title">Sign-in and security</span>
+                                </a>
+                            </li>
+                        @endunless
                     </ul>
                 </div>
             </div>

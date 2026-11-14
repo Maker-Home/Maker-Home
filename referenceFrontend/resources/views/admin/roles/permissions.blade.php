@@ -2,7 +2,7 @@
 <x-layouts.admin title="Permissions">
     <div class="page-header d-print-none">
         <h1 class="page-title">Permissions</h1>
-        <p class="text-secondary mb-0">In each area a level gives its own permissions and those of the levels below it. Those that stand apart are given one by one.</p>
+        <p class="text-secondary mb-0">In each area a level gives its own permissions and those of the levels below it. Those that stand apart are given one by one. <a href="{{ route('admin.roles.ageBands') }}">The age bands</a></p>
     </div>
     <section class="card" aria-labelledby="catalogueTitle" data-testid="permissions">
         <div class="card-header"><h2 class="card-title" id="catalogueTitle">The catalogue</h2></div>

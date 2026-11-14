@@ -32,7 +32,19 @@ final class LogScreenTest extends SystemScreenTestCase
         $response->assertSee('&quot;attempt&quot;: 2', false);
         $response->assertSee('href="http://localhost/admin/log?requestId=Request0000000000000000001"', false);
         $response->assertSee('href="http://localhost/admin/audit?requestId=Request0000000000000000001"', false);
+        $response->assertSee('href="http://localhost/admin/log?id=Line000000000000000000001"', false);
         self::assertNothingInline($response);
+    }
+
+    public function test_one_line_is_opened_by_its_own_id(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
+
+        $this->get('/admin/log?id=Line000000000000000000001')->assertOk()->assertSee('name="id" value="Line000000000000000000001"', false);
+
+        $this->assertSame(['id' => 'Line000000000000000000001'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
     }
 
     public function test_the_search_sends_its_filters(): void
@@ -45,6 +57,17 @@ final class LogScreenTest extends SystemScreenTestCase
 
         $this->assertSame(['requestId' => 'Request0000000000000000001', 'personId' => self::PERSON_ID, 'level' => 'error'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
         $response->assertSee('cursor=more', false)->assertSee('<option value="error" selected>', false);
+    }
+
+    public function test_one_line_is_asked_for_by_its_own_id(): void
+    {
+        $this->signInHolding(PermissionKey::SystemLogView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/logEntries', 200, ['items' => [], 'nextCursor' => null]);
+
+        $this->get('/admin/log?id=LineLineLineLineLine01')->assertOk();
+
+        $this->assertSame(['id' => 'LineLineLineLineLine01'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
     }
 
     public function test_reading_without_a_recent_proof_goes_to_the_proof_page_and_back_to_the_same_search(): void

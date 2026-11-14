@@ -1,6 +1,7 @@
 {{--
     The stored log (App\Http\Controllers\Admin\Log\ListLogEntries): a search by time, by request, by
-    person and by level, and the lines found, each with its named context. The log never holds a secret.
+    person, by a line's id and by level, and the lines found, each with its named context and a link to
+    the line alone. The log never holds a secret.
 --}}
 <x-layouts.admin title="Log">
     <div class="page-header d-print-none">
@@ -16,6 +17,7 @@
                     'to' => ['Before, in '.$zone->getName(), 'datetime-local'],
                     'requestId' => ['Request id', 'text'],
                     'personId' => ['About what this person did', 'text'],
+                    'id' => ['One line, by its id', 'text'],
                 ] as $filterName => [$filterLabel, $filterType])
                     <div class="col-12 col-md-6 col-xl-2">
                         <label class="form-label" for="log-{{ $filterName }}">{{ $filterLabel }}</label>
@@ -63,7 +65,7 @@
                         @foreach ($entries as $entry)
                             @php $entryLevel = is_string($entry->level) ? $entry->level : $entry->level->value; @endphp
                             <tr data-testid="logEntry">
-                                <td><x-moment :at="$entry->at" :zone="$zone" /></td>
+                                <td><a href="{{ route('admin.log', ['id' => $entry->id]) }}" aria-label="This line alone"><x-moment :at="$entry->at" /></a></td>
                                 <td><span @class(['badge', 'bg-danger-lt' => $entryLevel === 'error', 'bg-warning-lt' => $entryLevel === 'warning', 'bg-info-lt' => $entryLevel === 'info', 'bg-secondary-lt' => $entryLevel === 'debug'])>{{ $entryLevel }}</span></td>
                                 <td>{{ $entry->message }}</td>
                                 <td>

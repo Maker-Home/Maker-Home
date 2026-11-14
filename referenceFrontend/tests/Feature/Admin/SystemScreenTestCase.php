@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Home\ShowHome;
 use App\Services\Admin\FreshProofs;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -13,6 +14,7 @@ use Illuminate\Http\Client\Request as SentRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\ContractAnswers;
 use Tests\TestCase;
 
 /**
@@ -21,8 +23,9 @@ use Tests\TestCase;
  * and its real transport, and only Laravel's HTTP client is faked, so the key, the token and the stated
  * address travel as in production and every call is recorded with its query and body.
  *
- * An answer scripted for an operation is given to its calls in order, the last one again to every call
- * after it. A call nothing was scripted for is answered as not found and fails the test.
+ * Every answer scripted is one the contract gives ({@see ContractAnswers}), or the test fails as it
+ * scripts it. An answer scripted for an operation is given to its calls in order, the last one again to
+ * every call after it. A call nothing was scripted for is answered as not found and fails the test.
  */
 abstract class SystemScreenTestCase extends TestCase
 {
@@ -64,7 +67,9 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function answer(string $method, string $path, int $status, ?array $body = null): void
     {
-        $this->answers[$method.' '.$path][] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR)];
+        $json = $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR);
+        ContractAnswers::assertGiven($method, $path, $status, $json);
+        $this->answers[$method.' '.$path][] = [$status, $json];
     }
 
     /**
@@ -117,11 +122,15 @@ abstract class SystemScreenTestCase extends TestCase
     }
 
     /**
-     * Script the admin home's own call: the person has no queues to work.
+     * Script the admin home's own calls: the person has no queues to work, and the organization's
+     * details, which the home reads for a person who may see the settings, are all set.
      */
     protected function homeWithNoQueues(): void
     {
         $this->answer('GET', '/api/v1/queues', 200, ['items' => [], 'nextCursor' => null]);
+        foreach (array_keys(ShowHome::ORGANIZATION_SETTINGS) as $key) {
+            $this->answer('GET', '/api/v1/settings/'.$key, 200, ['key' => $key, 'secret' => false, 'isSet' => true, 'type' => 'text', 'value' => 'Set', 'updatedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600)]);
+        }
     }
 
     /**
@@ -252,6 +261,9 @@ abstract class SystemScreenTestCase extends TestCase
     private function answerTo(SentRequest $request): PromiseInterface
     {
         $key = $request->method().' '.parse_url($request->url(), PHP_URL_PATH);
+        if ($key === 'GET /api/v1/organization' && ! isset($this->answers[$key])) {
+            return Http::response(['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null], 200);
+        }
         if (! str_starts_with($request->url(), self::API.'/') || ! isset($this->answers[$key])) {
             $this->unscripted[] = $key;
 

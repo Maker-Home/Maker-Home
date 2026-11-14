@@ -14,10 +14,13 @@ use App\ApiClient\Provider;
 use App\ApiClient\ProviderList;
 use App\ApiClient\ProviderState;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Contracts\RandomSource;
-use App\Services\Admin\AdminPages;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -38,17 +41,31 @@ use Illuminate\Http\Response;
  * date from the import source (MIG-29). The API still answers each. What the import source is in charge
  * of (the name, the date of birth, the email address and the phone) is shown read-only with the reason,
  * and the postal address and the emergency contact are still entered (MIG-25). `find` in the query
- * searches the roll (listPeople) for a guardian to add or a record to merge.
+ * searches the roll (listPeople) for a guardian to add or a record to merge, a page at a time by its
+ * own cursor, each person found shown with their email address where the API answers it.
  *
- * The page leads to what is kept on other screens (ADM-2, AUD-7): the newest entries of the record's
- * audit trail (listAuditEntries on the person's record) with the way to the whole of it and to what the
- * person did, their roles, and resetting their second factor. The chat transports a tie can name are the
+ * The page leads to what is kept on other screens (ADM-2, AUD-7): the newest changes to the person's
+ * record (listAuditEntries on that record, changes only, so the page's own reads and what the person did
+ * to other records are left to the whole trail) with the way to the whole of it and to what the person
+ * did, their roles, and resetting their second factor. The chat transports a tie can name are the
  * message transports in use that carry chat (listProviders), asked only of a person who may see providers.
+ * Times are shown in the organization's time zone.
+ *
+ * The sign-in address form's idempotency key is drawn anew for each view, but for the view after a
+ * sending whose outcome is not known (`unavailable`, `unexpected`, `idempotencyKeyInFlight`): there the
+ * key that was sent is put back, so that pressing again repeats that sending and is answered with its
+ * first result (API-4, R64).
  */
 final readonly class ShowPerson
 {
     /** The query's names of the parts' cursors. */
     public const array CURSORS = ['memberships' => 'membershipsCursor', 'roles' => 'rolesCursor', 'messages' => 'messagesCursor'];
+
+    /** The query's name of the search's cursor. */
+    public const string FIND_CURSOR = 'findCursor';
+
+    /** The refusals after which a sending's outcome is not known, so its idempotency key is kept for a repeat. */
+    private const array UNSURE = [RefusalCode::Unavailable, RefusalCode::Unexpected, RefusalCode::IdempotencyKeyInFlight];
 
     /** How many people the duplicates and the search show. */
     private const int FEW = 10;
@@ -68,17 +85,19 @@ final readonly class ShowPerson
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminPages  $pages  The page for a refusal.
+     * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes a part's refusal fit to show.
      * @param  RandomSource  $random  The idempotency key of the sign-in address form.
+     * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $access,
-        private AdminPages $pages,
+        private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private RandomSource $random,
+        private OrganizationTime $time,
         private Factory $views,
     ) {}
 
@@ -92,7 +111,7 @@ final readonly class ShowPerson
     {
         $person = $this->api->readPerson($personId);
         if ($person instanceof Refusal) {
-            return $this->pages->refused($person, 'readPerson', 'Person');
+            return $this->pages->refusedPage($person, 'readPerson', 'Person');
         }
         $cursors = [];
         foreach (self::CURSORS as $part => $name) {
@@ -101,6 +120,8 @@ final readonly class ShowPerson
         }
         $find = $request->query('find');
         $find = is_string($find) && $find !== '' ? $find : null;
+        $findCursor = $request->query(self::FIND_CURSOR);
+        $findCursor = is_string($findCursor) && $findCursor !== '' ? $findCursor : null;
         $may = [];
         foreach (PermissionKey::cases() as $permission) {
             $may[$permission->value] = $this->access->holds($permission);
@@ -113,11 +134,12 @@ final readonly class ShowPerson
             'may' => $may,
             'cursors' => $cursors,
             'find' => $find,
+            'findCursor' => $findCursor,
             'looksLike' => self::looksLike($request),
             'duplicates' => $listsPeople
                 ? $this->part($this->api->listPossibleDuplicates($personId, null, self::FEW), 'listPossibleDuplicates') : null,
             'found' => $find !== null && $listsPeople
-                ? $this->part($this->api->listPeople($find, limit: self::FEW), 'listPeople') : null,
+                ? $this->part($this->api->listPeople($find, cursor: $findCursor, limit: self::FEW), 'listPeople') : null,
             'household' => $person->householdId !== null && $seesMemberships
                 ? $this->part($this->api->readHousehold($person->householdId), 'readHousehold') : null,
             'memberships' => $seesMemberships
@@ -127,10 +149,29 @@ final readonly class ShowPerson
             'messages' => $this->access->holds(PermissionKey::MessagesRecordView)
                 ? $this->part($this->api->listPersonMessages($personId, $cursors['messages']), 'listPersonMessages') : null,
             'history' => $this->access->holds(PermissionKey::SystemAuditView)
-                ? $this->part($this->api->listAuditEntries(kind: AuditEntryKind::Change, aboutPersonId: $personId, limit: self::HISTORY), 'listAuditEntries') : null,
+                ? $this->part($this->api->listAuditEntries(recordKind: self::PERSON_RECORD, recordId: $personId, kind: AuditEntryKind::Change, limit: self::HISTORY), 'listAuditEntries') : null,
             'chatTransports' => $this->chatTransports($person),
-            'signInKey' => bin2hex($this->random->bytes(self::IDEMPOTENCY_BYTES)),
+            'signInKey' => $this->signInKey($request),
+            'zone' => $this->time->zone(),
         ])->render());
+    }
+
+    /**
+     * The idempotency key of the sign-in address form: the one last sent, where its outcome is not known,
+     * and otherwise a new one.
+     *
+     * @param  Request  $request  The request, with what the last sending of the form left.
+     */
+    private function signInKey(Request $request): string
+    {
+        $refused = $request->session()->get(FormFaults::REFUSAL_KEY);
+        $sent = $request->old('idempotencyKey');
+        if (is_array($refused) && ($refused['form'] ?? null) === 'signInAddress' && is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1
+            && in_array(RefusalCode::tryFrom(is_string($refused['code'] ?? null) ? $refused['code'] : ''), self::UNSURE, true)) {
+            return $sent;
+        }
+
+        return bin2hex($this->random->bytes(self::IDEMPOTENCY_BYTES));
     }
 
     /**

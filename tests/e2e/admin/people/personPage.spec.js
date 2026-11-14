@@ -1,12 +1,12 @@
 // A person's page beyond the record's own forms (docs/design.md ADM-2, AUD-7, MEM-21, MIG-25), on a
 // desktop: the history of the record after a change, with the way to the whole trail, and a sign-in
-// address given after a photo ID is checked, which asks a fresh proof on the sign-in pages. These specs
-// go as far as the proof page and do not give the proof, as the people specs do for a suspension.
+// address given after a photo ID is checked, through a fresh proof given on the sign-in pages, with the
+// check of the ID read back from the audit trail.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { ownWord, signInAsAdmin } from '../adminSession.js';
+import { giveFreshProof, ownWord, signInAsAdmin } from '../adminSession.js';
 
 test('a change to a person shows in the history of their record and in the whole trail', async ({ page, request }) => {
     await signInAsAdmin(page, request);
@@ -32,7 +32,7 @@ test('a change to a person shows in the history of their record and in the whole
 });
 
 test('a sign-in address is given after a photo ID is checked, through a fresh proof', async ({ page, request }) => {
-    await signInAsAdmin(page, request);
+    const admin = await signInAsAdmin(page, request);
     const name = ownWord('Unsigned');
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
 
@@ -43,5 +43,10 @@ test('a sign-in address is given after a photo ID is checked, through a fresh pr
     await form.getByRole('button', { name: 'Give the sign-in' }).click();
 
     await expect(page).toHaveURL(/\/freshProof\/prove\?state=/);
-    await expect(page.getByRole('link', { name: /prove it is you/i })).toBeVisible();
+    await giveFreshProof(page, admin);
+    await expect(page.getByTestId('done')).toHaveText('A message went to the new address if it can be used. The sign-in address changes once the person confirms it from there.');
+    await expect(page).toHaveURL(new RegExp(`/admin/people/${person.publicId}$`));
+
+    await openPage(page, `/admin/audit?operationId=changeSignInAddressForPerson&actorPersonId=${admin.person.publicId}`);
+    await expect(page.getByTestId('auditEntry').first()).toContainText('changeSignInAddressForPerson');
 });

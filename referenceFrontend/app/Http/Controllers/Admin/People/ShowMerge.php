@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminPages;
+use App\Services\Admin\AdminAnswers;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -21,12 +21,12 @@ final readonly class ShowMerge
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminPages  $pages  The page for a refusal.
+     * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminPages $pages,
+        private AdminAnswers $pages,
         private Factory $views,
     ) {}
 
@@ -40,11 +40,11 @@ final readonly class ShowMerge
     {
         $kept = $this->api->readPerson($personId);
         if ($kept instanceof Refusal) {
-            return $this->pages->refused($kept, 'readPerson', 'Merge');
+            return $this->pages->refusedPage($kept, 'readPerson', 'Merge');
         }
         $merged = $this->api->readPerson($mergedPersonId);
         if ($merged instanceof Refusal) {
-            return $this->pages->refused($merged, 'readPerson', 'Merge');
+            return $this->pages->refusedPage($merged, 'readPerson', 'Merge');
         }
 
         return new Response($this->views->make('admin.people.merge', ['kept' => $kept, 'merged' => $merged])->render());

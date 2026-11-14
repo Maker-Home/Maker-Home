@@ -9,7 +9,7 @@ use App\ApiClient\BlockAddressRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\Moments;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -26,13 +26,13 @@ final readonly class BlockAddress
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  Back to the blocked addresses.
-     * @param  Moments  $moments  Reads the end in the organization's zone.
+     * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
      * @param  UrlGenerator  $urls  The blocked addresses' page.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
-        private Moments $moments,
+        private OrganizationTime $moments,
         private UrlGenerator $urls,
     ) {}
 
@@ -43,9 +43,9 @@ final readonly class BlockAddress
      */
     public function __invoke(Request $request): RedirectResponse
     {
-        $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'));
-        if ($endsAt === false) {
-            return $this->answers->back(new ShownRefusal('malformed', 'The end is not a date and time.', ['endsAt' => 'Give a date and a time, or leave it empty.']), $request);
+        $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'), 'endsAt');
+        if ($endsAt instanceof ShownRefusal) {
+            return $this->answers->back($endsAt, $request);
         }
         $blocked = $this->api->blockAddress(new BlockAddressRequest(
             FormInput::text($request, 'range'),

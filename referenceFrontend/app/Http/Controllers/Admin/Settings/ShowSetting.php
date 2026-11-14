@@ -7,6 +7,8 @@ namespace App\Http\Controllers\Admin\Settings;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
+use App\ApiClient\SettingType;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
@@ -15,10 +17,12 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/settings/{settingKey}`: one system setting (readSetting, docs/design.md OPS-16, SEC-4) and
- * the form that changes it. A structured setting is changed in place, part by part (patchSetting); any
- * other is replaced (setSetting), its field shaped by the value it holds now. Both ask for a fresh proof
- * each time, which the API says when the form is sent. A secret's value is never shown: only whether
- * it is set.
+ * the forms that change it, each shaped by the type the setting is declared with and never by the value
+ * it holds now, so a secret whole number is still sent as a number. A structured setting is replaced
+ * whole as JSON (setSetting), which is how a list is changed, and an object is also changed in place,
+ * part by part (patchSetting). A setting that is set can be put back to its default (unsetSetting,
+ * R133), behind a confirm. Each asks for a fresh proof each time, which the API says when the form is
+ * sent. A secret's value is never shown: only whether it is set.
  */
 final readonly class ShowSetting
 {
@@ -50,27 +54,41 @@ final readonly class ShowSetting
         return new Response($this->views->make('admin.settings.show', [
             'settingKey' => $settingKey,
             'setting' => $setting instanceof Setting ? $setting : null,
-            'kind' => $setting instanceof Setting ? self::kindOf($setting) : SetSetting::KIND_TEXT,
+            'type' => $setting instanceof Setting ? self::typeOf($setting) : SettingType::Text,
+            'current' => $setting instanceof Setting ? self::currentText($setting) : '',
             'readRefusal' => $refused,
             'zone' => $this->time->zone(),
             'done' => $this->answers->done(),
             'refusal' => $this->answers->refusal(),
-        ])->render(), $refused === null ? 200 : SystemScreenAnswers::status($refused));
+        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 
     /**
-     * What the field for a new value is, from the value the setting holds now: text where that says
-     * nothing, as for a secret or a setting not yet set.
+     * The type the setting's field takes: the one it is declared with, or text for a type this client
+     * does not know, which a newer server may send.
      *
      * @param  Setting  $setting  The setting.
      */
-    private static function kindOf(Setting $setting): string
+    private static function typeOf(Setting $setting): SettingType
     {
+        return $setting->type instanceof SettingType ? $setting->type : SettingType::Text;
+    }
+
+    /**
+     * The value the field starts with: nothing for a secret, the JSON of a structured value, and the
+     * value as text for any other.
+     *
+     * @param  Setting  $setting  The setting.
+     */
+    private static function currentText(Setting $setting): string
+    {
+        $value = $setting->value;
+
         return match (true) {
-            is_bool($setting->value) => SetSetting::KIND_BOOLEAN,
-            is_int($setting->value) => SetSetting::KIND_INTEGER,
-            is_float($setting->value) => SetSetting::KIND_NUMBER,
-            default => SetSetting::KIND_TEXT,
+            $setting->secret, $value === null => '',
+            is_bool($value) => $value ? 'true' : 'false',
+            is_array($value), $value instanceof \stdClass => (string) json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION),
+            default => (string) $value,
         };
     }
 }

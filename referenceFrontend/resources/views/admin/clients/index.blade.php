@@ -1,5 +1,5 @@
 {{-- The registered clients (App\Http\Controllers\Admin\Clients\ListClients), a page at a time. --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Clients">
     <div class="page-header d-print-none">
         <div class="row align-items-center g-2">

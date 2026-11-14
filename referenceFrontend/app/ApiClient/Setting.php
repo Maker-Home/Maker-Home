@@ -14,15 +14,15 @@ final readonly class Setting
     /**
      * The fields, as the contract names them.
      *
-     * @param  bool  $structured  Whether the value is structured, and so is changed in place with patchSetting.
-     * @param  string|int|float|bool|array<mixed>|null  $value  The value, whose shape belongs to the setting. Always null for a secret (SEC-4).
+     * @param  SettingType|string  $type  The type the setting is declared with. A structured value is changed in place with patchSetting.
+     * @param  string|int|float|bool|list<mixed>|\stdClass|null  $value  The value, whose shape belongs to the setting. Always null for a secret (SEC-4).
      */
     public function __construct(
         public string $key,
         public bool $secret,
         public bool $isSet,
-        public bool $structured,
-        public string|int|float|bool|array|null $value,
+        public SettingType|string $type,
+        public string|int|float|bool|array|\stdClass|null $value,
         public ?\DateTimeImmutable $updatedAt,
     ) {}
 
@@ -39,8 +39,8 @@ final readonly class Setting
             key: Decode::asString(Decode::field($data, 'key')),
             secret: Decode::asBool(Decode::field($data, 'secret')),
             isSet: Decode::asBool(Decode::field($data, 'isSet')),
-            structured: Decode::asBool(Decode::field($data, 'structured')),
-            value: Decode::asValue(Decode::field($data, 'value')),
+            type: Decode::caseOrValue(SettingType::class, Decode::asString(Decode::field($data, 'type'))),
+            value: Decode::asTree(Decode::field($data, 'value')),
             updatedAt: (Decode::field($data, 'updatedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'updatedAt')),
         );
     }
@@ -56,7 +56,7 @@ final readonly class Setting
         $fields['key'] = $this->key;
         $fields['secret'] = $this->secret;
         $fields['isSet'] = $this->isSet;
-        $fields['structured'] = $this->structured;
+        $fields['type'] = ($this->type instanceof SettingType ? $this->type->value : $this->type);
         $fields['value'] = $this->value;
         $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);
 

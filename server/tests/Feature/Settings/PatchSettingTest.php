@@ -24,7 +24,7 @@ final class PatchSettingTest extends SystemTestCase
         [$setting, $as] = $this->structured(['a' => 1, 'b' => ['c' => 2, 'd' => 3]]);
 
         $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['b' => ['c' => 9], 'e' => 'new']], $as)
-            ->assertStatus(200)->assertJson(['isSet' => true, 'structured' => true, 'value' => ['a' => 1, 'b' => ['c' => 9, 'd' => 3], 'e' => 'new']]);
+            ->assertStatus(200)->assertJson(['isSet' => true, 'type' => 'structured', 'value' => ['a' => 1, 'b' => ['c' => 9, 'd' => 3], 'e' => 'new']]);
         $removed = $this->callOperation('PATCH', '/api/v1/settings/'.$setting->name, ['patch' => ['a' => null]], $as);
 
         $removed->assertStatus(200);

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\RefusalCode;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
@@ -140,17 +142,21 @@ final class FormInput
      * A field that holds a whole number.
      *
      * @param  Request  $request  The form.
-     * @param  string  $field  The field's name.
-     * @return int|false|null Null for an empty field, false for one that is not a whole number.
+     * @param  string  $field  The field's name, as the operation names it, which a refusal marks.
+     * @param  string  $sentence  What the refusal says, for the person: what the field holds.
+     * @return int|ShownRefusal|null Null for an empty field; `malformed`, marking the field, for one that
+     *                               is not a whole number.
      */
-    public static function wholeNumber(Request $request, string $field): int|false|null
+    public static function wholeNumber(Request $request, string $field, string $sentence): int|ShownRefusal|null
     {
         $value = self::text($request, $field);
         if ($value === '') {
             return null;
         }
 
-        return preg_match('/^[0-9]{1,18}$/', $value) === 1 ? (int) $value : false;
+        return preg_match('/^[0-9]{1,18}$/', $value) === 1
+            ? (int) $value
+            : new ShownRefusal(RefusalCode::Malformed->value, $sentence, [$field => 'Give a whole number, or leave it empty.']);
     }
 
     /**

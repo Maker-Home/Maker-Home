@@ -11,8 +11,8 @@ use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
-use App\Support\FrontendWiring;
 use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -27,14 +27,11 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowSecurity
 {
-    /** The server's security page, under the sign-in pages' address. */
-    public const string SERVER_SECURITY_PATH = '/signIn/security';
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose sessions these are.
      * @param  PortalAnswers  $answers  The page when the API refuses.
-     * @param  FrontendWiring  $wiring  The sign-in pages' address.
+     * @param  UrlGenerator  $urls  The way to the server's security page, which comes back here.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
      */
@@ -42,7 +39,7 @@ final readonly class ShowSecurity
         private ApiClient $api,
         private PortalPerson $person,
         private PortalAnswers $answers,
-        private FrontendWiring $wiring,
+        private UrlGenerator $urls,
         private Session $session,
         private Factory $views,
     ) {}
@@ -71,7 +68,7 @@ final readonly class ShowSecurity
             'sessions' => $sessions,
             'tokens' => $tokens,
             'faults' => FormFaults::fromSession($this->session),
-            'serverSecurity' => $this->wiring->signInUrl().self::SERVER_SECURITY_PATH,
+            'serverSecurity' => $this->urls->route('signIn.security', ['returnTo' => $this->urls->route('portal.security', [], false)]),
         ])->render());
     }
 }

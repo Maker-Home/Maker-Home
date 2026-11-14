@@ -2,8 +2,17 @@
     An API refusal as a page shows it: the person's sentence, and under it what is wrong with each field
     the refusal names (App\Support\Api\ShownRefusal). The developer's message is never here. Every value
     came from the API, so each is escaped.
+
+    A refusal because the role's powers have lapsed (`secondFactorNeeded`, docs/design.md SEC-21) on a
+    page leads on to give the second factor again and come back to the page (App\Services\Admin\FreshProofs::wayOn()).
+    Straight after that round trip, or for a form's refusal, it offers instead to sign out and in again,
+    and the way to the server's security page, where a second factor is set up.
 --}}
 @props(['refusal'])
+@php
+    $lapsed = $refusal->code === \App\ApiClient\RefusalCode::SecondFactorNeeded->value;
+    $wayOn = $lapsed ? app(\App\Services\Admin\FreshProofs::class)->wayOn($refusal, request()) : null;
+@endphp
 <div class="alert alert-danger" role="alert" data-testid="refusal" data-code="{{ $refusal->code }}">
     <div class="d-flex">
         <div class="me-2">
@@ -17,6 +26,20 @@
                         <li>{{ $fieldMessage }}</li>
                     @endforeach
                 </ul>
+            @endif
+            @if ($lapsed)
+                <div class="btn-list mt-3" data-testid="secondFactorWay">
+                    @if ($wayOn !== null)
+                        <a class="btn btn-primary" href="{{ $wayOn }}" data-testid="secondFactorAgain">Give your second factor</a>
+                    @else
+                        <p class="w-100 mb-2">Sign out and sign in again to bring your role's powers back.</p>
+                        <form method="post" action="{{ route('signOut') }}">
+                            @csrf
+                            <button type="submit" class="btn btn-primary">Sign out</button>
+                        </form>
+                    @endif
+                    <a class="btn btn-secondary" href="{{ route('signIn.security', ['returnTo' => request()->getRequestUri()]) }}">Sign-in and security</a>
+                </div>
             @endif
         </div>
     </div>

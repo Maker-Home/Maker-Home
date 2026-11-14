@@ -26,7 +26,7 @@
                 <dt class="col-6 col-md-3">Paid through</dt><dd class="col-6 col-md-9">{{ $membership->paidThrough ?? '—' }}</dd>
                 <dt class="col-6 col-md-3">Ends</dt><dd class="col-6 col-md-9">{{ $membership->endsOn ?? '—' }}</dd>
                 @if ($membership->canceledAt !== null)
-                    <dt class="col-6 col-md-3">Canceled</dt><dd class="col-6 col-md-9">{{ Words::moment($membership->canceledAt) }}</dd>
+                    <dt class="col-6 col-md-3">Canceled</dt><dd class="col-6 col-md-9"><x-moment :at="$membership->canceledAt" /></dd>
                 @endif
                 @if ($membership->assignment !== null)
                     <dt class="col-6 col-md-3">Assigned as</dt><dd class="col-6 col-md-9" data-testid="assignmentKind">{{ Words::of($membership->assignment->kind) }}</dd>
@@ -37,7 +37,7 @@
                         <dt class="col-6 col-md-3">Assigned by</dt><dd class="col-6 col-md-9"><a href="{{ route('admin.people.show', ['personId' => $membership->assignment->assignedByPersonId]) }}">Who assigned it</a></dd>
                     @endif
                 @endif
-                <dt class="col-6 col-md-3">Last changed</dt><dd class="col-6 col-md-9">{{ Words::moment($membership->updatedAt) }}</dd>
+                <dt class="col-6 col-md-3">Last changed</dt><dd class="col-6 col-md-9"><x-moment :at="$membership->updatedAt" /></dd>
             </dl>
         </div>
     </section>

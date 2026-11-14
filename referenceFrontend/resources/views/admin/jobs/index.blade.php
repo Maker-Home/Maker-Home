@@ -45,12 +45,12 @@
                                 <td>
                                     {{ is_string($job->schedule) ? $job->schedule : $job->schedule->value }}
                                     @if ($job->runAt !== null)
-                                        <div class="small"><x-moment :at="$job->runAt" :zone="$zone" /></div>
+                                        <div class="small"><x-moment :at="$job->runAt" /></div>
                                     @endif
                                 </td>
                                 <td>@include('admin.jobs.parameters', ['parameters' => $job->parameters])</td>
-                                <td><x-moment :at="$job->lastRunAt" :zone="$zone" /></td>
-                                <td><x-moment :at="$job->lastSuccessAt" :zone="$zone" /></td>
+                                <td><x-moment :at="$job->lastRunAt" /></td>
+                                <td><x-moment :at="$job->lastSuccessAt" /></td>
                                 <td>
                                     <div class="btn-list flex-nowrap">
                                         <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.jobs.runs', $job->id === null ? ['job' => $job->job] : ['scheduledJobId' => $job->id]) }}">Runs<span class="visually-hidden"> of {{ $job->job }}</span></a>

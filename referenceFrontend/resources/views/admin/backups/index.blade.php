@@ -41,7 +41,7 @@
                         @else
                             <dl class="row">
                                 <dt class="col-sm-4">Made and sent</dt>
-                                <dd class="col-sm-8"><x-moment :at="$backups->lastGoodBackup->finishedAt" :zone="$zone" /></dd>
+                                <dd class="col-sm-8"><x-moment :at="$backups->lastGoodBackup->finishedAt" /></dd>
                                 <dt class="col-sm-4">Size, encrypted</dt>
                                 <dd class="col-sm-8">{{ number_format($backups->lastGoodBackup->sizeBytes) }} bytes</dd>
                                 <dt class="col-sm-4">Destination</dt>
@@ -57,7 +57,7 @@
                             @php $restoreOutcome = is_string($backups->lastRestoreTest->outcome) ? $backups->lastRestoreTest->outcome : $backups->lastRestoreTest->outcome->value; @endphp
                             <dl class="row mb-0">
                                 <dt class="col-sm-4">Ended</dt>
-                                <dd class="col-sm-8"><x-moment :at="$backups->lastRestoreTest->finishedAt" :zone="$zone" /></dd>
+                                <dd class="col-sm-8"><x-moment :at="$backups->lastRestoreTest->finishedAt" /></dd>
                                 <dt class="col-sm-4">Outcome</dt>
                                 <dd class="col-sm-8 mb-0"><span @class(['badge', 'bg-success-lt' => $restoreOutcome === 'succeeded', 'bg-danger-lt' => $restoreOutcome !== 'succeeded']) data-testid="restoreOutcome">{{ $restoreOutcome === 'succeeded' ? 'It held, and every check passed' : 'It failed' }}</span></dd>
                             </dl>

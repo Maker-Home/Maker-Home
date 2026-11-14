@@ -9,6 +9,7 @@ use App\Contracts\PersonRecordAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\AnswerStatus;
 use App\Services\Contract\DeclaredTypes;
+use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -28,7 +29,11 @@ use Symfony\Component\HttpFoundation\Response as BaseResponse;
  * that is one person's record
  * ({@see PersonRecordAnswer}) carries a {@see Visibility} on every field, and a field leaves only when
  * the permission function says the caller may see its class for that person; a nested record is judged
- * for its own person. Null is an answer with no body, 204 unless the operation declares otherwise. A
+ * for its own person. A record is given whole or not at all (R129): one whose field marked
+ * {@see AlwaysPresent} the caller may not see, or whose such field holds a record that is not given, is
+ * not given. In a list it is left out of the list; as the whole answer it is answered as not found, as a
+ * record the caller may not reach is; anywhere else its field is left out, and that field's own record is
+ * not given in turn where the field is marked {@see AlwaysPresent}. Null is an answer with no body, 204 unless the operation declares otherwise. A
  * refusal is the one envelope. The status of a success is set afterwards by the route's
  * {@see AnswerStatus}, where one is declared. How many people a resource held is kept on the request
  * ({@see PeopleAnswered}), for the record of a key's export.
@@ -67,12 +72,17 @@ final readonly class AnswerWriter
             throw new \LogicException('An operation returns a resource, null or a refusal, and this one returned a '.get_debug_type($result).'.');
         }
         PeopleAnswered::count($result, $request);
+        $fields = $this->given($result, Caller::of($request));
+        if ($fields === null) {
+            return new RefusalResponse(StandardRefusals::notFound());
+        }
 
-        return new JsonResponse(json_encode((object) $this->fields($result, Caller::of($request)), self::JSON_FLAGS), 200, [], 0, true);
+        return new JsonResponse(json_encode((object) $fields, self::JSON_FLAGS), 200, [], 0, true);
     }
 
     /**
-     * A resource's fields, as the caller may see them.
+     * A resource's fields, as the caller may see them: none where the resource is not given to the
+     * caller at all.
      *
      * @param  object  $resource  The resource.
      * @param  Caller  $caller  Who is calling.
@@ -81,6 +91,20 @@ final readonly class AnswerWriter
      * @throws \LogicException When the resource breaks the rules above.
      */
     public function fields(object $resource, Caller $caller): array
+    {
+        return $this->given($resource, $caller) ?? [];
+    }
+
+    /**
+     * A resource's fields, as the caller may see them, or null where it is not given to the caller.
+     *
+     * @param  object  $resource  The resource.
+     * @param  Caller  $caller  Who is calling.
+     * @return ?array<string, mixed>
+     *
+     * @throws \LogicException When the resource breaks the rules above.
+     */
+    private function given(object $resource, Caller $caller): ?array
     {
         $class = new \ReflectionClass($resource);
         $visible = null;
@@ -96,19 +120,52 @@ final readonly class AnswerWriter
             if (($declared !== null) !== ($visible !== null)) {
                 throw new \LogicException($class->getName().'::$'.$property->getName().': every field of a person carries a visibility class, and no other field does; a person record implements PersonRecordAnswer.');
             }
+            $required = $property->getAttributes(AlwaysPresent::class) !== [];
             if ($declared !== null && ! in_array($declared, $visible ?? [], true)) {
+                if ($required) {
+                    return null;
+                }
+
                 continue;
             }
             $value = $property->getValue($resource);
             if ($value === null && $property->getAttributes(MayBeLeftOut::class) !== []) {
                 continue;
             }
-            $fields[$property->getName()] = is_array($value) && $this->declaresMap($property)
-                ? (object) array_map(fn (mixed $item): mixed => $this->value($item, $caller), $value)
+            $written = is_array($value) && $this->declaresMap($property)
+                ? (object) $this->items($value, $caller)
                 : $this->value($value, $caller);
+            if ($written === NotGiven::Record) {
+                if ($required) {
+                    return null;
+                }
+
+                continue;
+            }
+            $fields[$property->getName()] = $written;
         }
 
         return $fields;
+    }
+
+    /**
+     * The items of a list or a map as the answer writes them, without those that are not given.
+     *
+     * @param  array<mixed>  $items  The items.
+     * @param  Caller  $caller  Who is calling, for a record among them.
+     * @return array<mixed> A list stays a list.
+     */
+    private function items(array $items, Caller $caller): array
+    {
+        $written = [];
+        foreach ($items as $key => $item) {
+            $value = $this->value($item, $caller);
+            if ($value !== NotGiven::Record) {
+                $written[$key] = $value;
+            }
+        }
+
+        return array_is_list($items) ? array_values($written) : $written;
     }
 
     /**
@@ -116,6 +173,7 @@ final readonly class AnswerWriter
      *
      * @param  array<mixed>|scalar|object|resource|null  $value  The property's value.
      * @param  Caller  $caller  Who is calling, for a nested person record.
+     * @return mixed The value, or {@see NotGiven::Record} for a record that is not given to the caller.
      *
      * @throws \LogicException For a value an answer cannot carry.
      */
@@ -126,10 +184,10 @@ final readonly class AnswerWriter
             $value instanceof \BackedEnum => $value->value,
             $value instanceof PublicId => $value->value,
             $value instanceof \DateTimeInterface => \DateTimeImmutable::createFromInterface($value)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
-            is_array($value) && array_is_list($value) => array_map(fn (mixed $item): mixed => $this->value($item, $caller), $value),
-            is_array($value) => (object) array_map(fn (mixed $item): mixed => $this->value($item, $caller), $value),
+            is_array($value) && array_is_list($value) => $this->items($value, $caller),
+            is_array($value) => (object) $this->items($value, $caller),
             $value instanceof \UnitEnum => throw new \LogicException('An answer carries a backed enum, never a pure one.'),
-            is_object($value) => (object) $this->fields($value, $caller),
+            is_object($value) => ($given = $this->given($value, $caller)) === null ? NotGiven::Record : (object) $given,
             default => throw new \LogicException('An answer cannot carry a '.get_debug_type($value).'.'),
         };
     }

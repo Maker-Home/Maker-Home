@@ -1,7 +1,10 @@
 {{--
-    One provider (App\Http\Controllers\Admin\Providers\ShowProvider): what its manifest declares, its
-    settings, its state, its self-test and its recent faults. A secret setting is never drawn back: the
-    API sends none, and its field is always empty.
+    One provider (App\Http\Controllers\Admin\Providers\ShowProvider): what its manifest declares, its id,
+    whether it fits (a provider that does not fit is handed to nothing, whatever its state, and the API's
+    reason says what to do), its settings, each drawn by the type its manifest declares with its description under it, its state,
+    its self-test and its recent faults. A secret setting is never drawn back: the API sends none, its
+    field is always empty and kept out of the browser's password store, and it is removed only by its
+    "clear" tick.
 --}}
 @php
     use App\ApiClient\ProviderSettingType;
@@ -18,11 +21,18 @@
             </div>
             <div class="col-auto">
                 <span class="badge {{ IntegrationWords::providerStateBadge($provider->state) }}" data-testid="providerState">{{ IntegrationWords::providerState($provider->state) }}</span>
+                @if (! $provider->fits)
+                    <span class="badge bg-danger-lt" data-testid="providerUnfit">Does not fit</span>
+                @endif
             </div>
         </div>
     </div>
 
     <x-admin.feedback :refusal="$refusal" :notice="$notice" />
+
+    @if (! $provider->fits)
+        <div class="alert alert-warning" role="status" data-testid="unfitReason">It is handed to nothing, whatever its state says. {{ $provider->unfitReason ?? 'The API gives no reason.' }}</div>
+    @endif
 
     <div class="row row-cards">
         <div class="col-12 col-lg-6">
@@ -30,6 +40,8 @@
                 <div class="card-header"><h2 class="card-title" id="manifestTitle">What it is</h2></div>
                 <div class="card-body">
                     <dl class="row mb-0" data-testid="manifest">
+                        <dt class="col-sm-5">Id</dt>
+                        <dd class="col-sm-7"><code data-testid="providerId">{{ $provider->id }}</code></dd>
                         <dt class="col-sm-5">Capability</dt>
                         <dd class="col-sm-7">{{ IntegrationWords::capability($provider->capability) }}</dd>
                         <dt class="col-sm-5">Interface version</dt>
@@ -63,27 +75,31 @@
                                     $fieldName = 'settings.'.$setting->key;
                                     $atFault = $refusal !== null && $refusal->concerns($fieldName);
                                 @endphp
-                                <div class="mb-3">
-                                    <label class="form-label" for="{{ $fieldId }}">{{ $setting->key }}</label>
+                                @php
+                                    $type = ChangeProviderSettings::fieldType($setting);
+                                    $describedBy = $fieldId.'Hint'.($atFault ? ' '.$fieldId.'Error' : '');
+                                @endphp
+                                <div class="mb-3" data-testid="providerSetting" data-key="{{ $setting->key }}">
                                     @if ($setting->secret)
-                                        <input type="password" @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="" autocomplete="off" aria-describedby="{{ $fieldId }}Hint{{ $atFault ? ' '.$fieldId.'Error' : '' }}" @if ($atFault) aria-invalid="true" @endif>
-                                        <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? 'A secret, set. It is never shown again: type a new one only to replace it.' : 'A secret, not set yet. It is never shown again once saved.' }}</div>
-                                    @elseif ($setting->type === ProviderSettingType::Boolean)
-                                        <select @class(['form-select', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" aria-describedby="{{ $fieldId }}Hint{{ $atFault ? ' '.$fieldId.'Error' : '' }}" @if ($atFault) aria-invalid="true" @endif>
-                                            <option value="" @selected(old($fieldName, ChangeProviderSettings::shown($setting->value)) === '')>Not set</option>
-                                            <option value="1" @selected(old($fieldName, ChangeProviderSettings::shown($setting->value)) === '1')>Yes</option>
-                                            <option value="0" @selected(old($fieldName, ChangeProviderSettings::shown($setting->value)) === '0')>No</option>
-                                        </select>
-                                        <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }}</div>
+                                        <label class="form-label" for="{{ $fieldId }}">{{ $setting->key }}</label>
+                                        <input type="password" @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="" autocomplete="new-password" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
+                                        <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? 'A secret, set. It is never shown again: type a new one only to replace it, or leave it empty to keep it.' : 'A secret, not set yet. It is never shown again once saved.' }}</div>
+                                        @if ($setting->isSet)
+                                            <label class="form-check mt-2">
+                                                <input class="form-check-input" type="checkbox" name="clear[{{ $setting->key }}]" value="1">
+                                                <span class="form-check-label">Clear this secret: its value is removed</span>
+                                            </label>
+                                        @endif
+                                    @elseif ($type === ProviderSettingType::Boolean)
+                                        <input type="hidden" name="settings[{{ $setting->key }}]" value="0">
+                                        <label class="form-check">
+                                            <input @class(['form-check-input', 'is-invalid' => $atFault]) type="checkbox" id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="1" @checked(old($fieldName, ChangeProviderSettings::shown($setting->value)) === '1') aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
+                                            <span class="form-check-label">{{ $setting->key }}</span>
+                                        </label>
+                                        <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? '' : 'Not set yet.' }}</div>
                                     @else
-                                        @php
-                                            $inputType = match ($setting->type) {
-                                                ProviderSettingType::Integer, ProviderSettingType::Number => 'number',
-                                                ProviderSettingType::Address => 'url',
-                                                default => 'text',
-                                            };
-                                        @endphp
-                                        <input type="{{ $inputType }}" @if ($setting->type === ProviderSettingType::Integer) step="1" @elseif ($setting->type === ProviderSettingType::Number) step="any" @endif @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="{{ old($fieldName, ChangeProviderSettings::shown($setting->value)) }}" autocomplete="off" aria-describedby="{{ $fieldId }}Hint{{ $atFault ? ' '.$fieldId.'Error' : '' }}" @if ($atFault) aria-invalid="true" @endif>
+                                        <label class="form-label" for="{{ $fieldId }}">{{ $setting->key }}</label>
+                                        <input type="{{ match ($type) { ProviderSettingType::Integer, ProviderSettingType::Number => 'number', ProviderSettingType::Address => 'url', default => 'text' } }}" @if ($type === ProviderSettingType::Integer) step="1" @elseif ($type === ProviderSettingType::Number) step="any" @endif @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="{{ old($fieldName, ChangeProviderSettings::shown($setting->value)) }}" autocomplete="off" spellcheck="false" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
                                         <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? 'Set.' : 'Not set yet.' }}</div>
                                     @endif
                                     @if ($atFault)
@@ -97,7 +113,7 @@
                     @else
                         <ul class="list-unstyled mb-0" data-testid="settingsList">
                             @foreach ($provider->settings as $setting)
-                                <li><strong>{{ $setting->key }}</strong>: {{ $setting->secret ? ($setting->isSet ? 'a secret, set' : 'a secret, not set') : ($setting->isSet ? ChangeProviderSettings::shown($setting->value) : 'not set') }}</li>
+                                <li><strong>{{ $setting->key }}</strong>: {{ $setting->secret ? ($setting->isSet ? 'a secret, set' : 'a secret, not set') : ($setting->isSet ? ChangeProviderSettings::shown($setting->value) : 'not set') }}<div class="text-secondary">{{ $setting->description }}</div></li>
                             @endforeach
                         </ul>
                     @endif
@@ -144,7 +160,7 @@
                             <tbody>
                                 @foreach ($faults as $fault)
                                     <tr>
-                                        <td><x-admin.moment :at="$fault->at" /></td>
+                                        <td><x-moment :at="$fault->at" /></td>
                                         <td>{{ IntegrationWords::faultKind($fault->kind) }}</td>
                                         <td>{{ $fault->summary }}</td>
                                         <td><code>{{ $fault->requestId ?? 'None' }}</code></td>

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Home;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\Setting;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -18,17 +21,28 @@ use Illuminate\Http\Request;
  * always asked for: whether a person works a queue is a relationship the API answers from the queue's
  * roles (D155), not a permission a role lists, so the home cannot know beforehand. A person the API
  * answers with no queue, or refuses as holding no permission for it, is told that no queue is given to
- * a role they hold; any other refusal is shown in the API's words.
+ * a role they hold; any other refusal is shown in the API's words. A queue key this frontend's client
+ * does not know, which a newer server may list, is shown with its count and without a link, since its
+ * page cannot be opened here until the frontend is brought up to date.
+ *
+ * Until the organization's name, time zone and currency are set (OPS-9, W-113 step 5), a person who
+ * may see the settings is shown a card that names each one not yet set and leads to it (readSetting).
+ * Times show and daily jobs run in the starting zone until then.
  */
 final readonly class ShowHome
 {
+    /** The settings that hold the organization's details, as the server declares them. */
+    public const array ORGANIZATION_SETTINGS = ['organizationName' => 'Its name', 'organizationTimeZone' => 'Its time zone', 'organizationCurrency' => 'Its currency'];
+
     /**
      * @param  ApiClient  $api  The API.
+     * @param  CurrentPerson  $access  What the person may see.
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
+        private CurrentPerson $access,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -42,16 +56,41 @@ final readonly class ShowHome
     {
         $cursor = $request->query('cursor');
         $cursor = is_string($cursor) && $cursor !== '' ? $cursor : null;
+        $unset = $this->organizationUnset();
         $queues = $this->api->listQueues($cursor);
         if ($queues instanceof Refusal && $queues->error->code === RefusalCode::PermissionMissing->value) {
             $this->refusals->forPerson($queues, 'listQueues');
 
-            return $this->views->make('admin.home.index', ['queues' => null, 'refusal' => null, 'cursor' => $cursor]);
+            return $this->views->make('admin.home.index', ['queues' => null, 'refusal' => null, 'cursor' => $cursor, 'unset' => $unset]);
         }
         if ($queues instanceof Refusal) {
-            return $this->views->make('admin.home.index', ['queues' => null, 'refusal' => $this->refusals->forPerson($queues, 'listQueues'), 'cursor' => $cursor]);
+            return $this->views->make('admin.home.index', ['queues' => null, 'refusal' => $this->refusals->forPerson($queues, 'listQueues'), 'cursor' => $cursor, 'unset' => $unset]);
         }
 
-        return $this->views->make('admin.home.index', ['queues' => $queues, 'refusal' => null, 'cursor' => $cursor]);
+        return $this->views->make('admin.home.index', ['queues' => $queues, 'refusal' => null, 'cursor' => $cursor, 'unset' => $unset]);
+    }
+
+    /**
+     * The organization's details not yet set, for a person who may see the settings.
+     *
+     * @return array<string, string> Each setting's key with what it holds; empty where all are set, or
+     *                               the person may not see the settings, or the API does not say.
+     */
+    private function organizationUnset(): array
+    {
+        if (! $this->access->holds(PermissionKey::SystemSettingView)) {
+            return [];
+        }
+        $unset = [];
+        foreach (self::ORGANIZATION_SETTINGS as $key => $holds) {
+            $setting = $this->api->readSetting($key);
+            if ($setting instanceof Setting && ! $setting->isSet) {
+                $unset[$key] = $holds;
+            } elseif ($setting instanceof Refusal) {
+                $this->refusals->forPerson($setting, 'readSetting');
+            }
+        }
+
+        return $unset;
     }
 }

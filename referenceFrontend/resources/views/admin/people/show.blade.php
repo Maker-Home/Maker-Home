@@ -35,6 +35,12 @@
 
         return 'Chat';
     };
+    $tiedAt = [];
+    foreach ($chatPoints as $point) {
+        $tiedAt[$point->providerId] = $point->address;
+    }
+    $chosenTransport = $faults->form === 'chatAccount' ? old('providerId') : null;
+    $mayCorrectBirth = $may['members.person.correct'] && $may['members.person.viewAge'];
     $membershipImported = $memberships !== null && ! $memberships instanceof ShownRefusal
         && array_filter($memberships->items, static fn ($membership): bool => $membership->inChargeElsewhere === true) !== [];
 @endphp
@@ -129,12 +135,12 @@
                         @endif
                         @if ($person->suspension !== null)
                             <dt class="col-5">Why</dt><dd class="col-7" data-testid="suspensionReason">{{ $person->suspension->reason }}</dd>
-                            <dt class="col-5">Since</dt><dd class="col-7">{{ Words::moment($person->suspension->suspendedAt) }}</dd>
+                            <dt class="col-5">Since</dt><dd class="col-7"><x-moment :at="$person->suspension->suspendedAt" /></dd>
                             <dt class="col-5">By</dt><dd class="col-7"><a href="{{ route('admin.people.show', ['personId' => $person->suspension->suspendedByPersonId]) }}">Who suspended them</a></dd>
                         @endif
                         @if ($person->createdAt !== null)
-                            <dt class="col-5">On record since</dt><dd class="col-7">{{ Words::moment($person->createdAt) }}</dd>
-                            <dt class="col-5">Last changed</dt><dd class="col-7">{{ Words::moment($person->updatedAt) }}</dd>
+                            <dt class="col-5">On record since</dt><dd class="col-7"><x-moment :at="$person->createdAt" /></dd>
+                            <dt class="col-5">Last changed</dt><dd class="col-7"><x-moment :at="$person->updatedAt" /></dd>
                         @endif
                     </dl>
                 </div>
@@ -158,7 +164,7 @@
                         @endif
                         <form method="post" action="{{ route('admin.people.details', ['personId' => $person->id]) }}">
                             @csrf
-                            @include('admin.people.detailsFields', ['form' => 'details', 'imported' => $imported])
+                            @include('admin.people.detailsFields', ['form' => 'details', 'imported' => $imported, 'drawn' => true])
                             <button type="submit" class="btn btn-primary">Save the details</button>
                         </form>
                     </div>
@@ -169,7 +175,7 @@
         @if ($may['members.person.correct'])
             <div class="col-12 col-lg-6">
                 <section class="card" aria-labelledby="correctTitle" data-testid="correctForms">
-                    <div class="card-header"><h2 class="card-title" id="correctTitle">Name and date of birth</h2></div>
+                    <div class="card-header"><h2 class="card-title" id="correctTitle">{{ $mayCorrectBirth ? 'Name and date of birth' : 'Name' }}</h2></div>
                     <div class="card-body">
                         @if ($imported)
                             <div class="alert alert-info" role="status" data-testid="correctImported">
@@ -177,7 +183,9 @@
                             </div>
                             <dl class="row mb-0">
                                 <dt class="col-5">Name</dt><dd class="col-7">{{ $person->name }}</dd>
-                                <dt class="col-5">Date of birth</dt><dd class="col-7">{{ $person->dateOfBirth ?? '—' }}</dd>
+                                @if ($may['members.person.viewAge'])
+                                    <dt class="col-5">Date of birth</dt><dd class="col-7">{{ $person->dateOfBirth ?? '—' }}</dd>
+                                @endif
                             </dl>
                         @else
                         @include('admin.shared.formRefusal', ['form' => 'name'])
@@ -186,12 +194,14 @@
                             @include('admin.shared.field', ['form' => 'name', 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $person->name])
                             <button type="submit" class="btn btn-primary">Change the name</button>
                         </form>
-                        @include('admin.shared.formRefusal', ['form' => 'dateOfBirth'])
-                        <form method="post" action="{{ route('admin.people.dateOfBirth', ['personId' => $person->id]) }}">
-                            @csrf
-                            @include('admin.shared.field', ['form' => 'dateOfBirth', 'field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'off', 'hint' => 'Left empty, none is on record.', 'value' => $person->dateOfBirth ?? ''])
-                            <button type="submit" class="btn btn-primary">Change the date of birth</button>
-                        </form>
+                        @if ($mayCorrectBirth)
+                            @include('admin.shared.formRefusal', ['form' => 'dateOfBirth'])
+                            <form method="post" action="{{ route('admin.people.dateOfBirth', ['personId' => $person->id]) }}" data-testid="dateOfBirthForm">
+                                @csrf
+                                @include('admin.shared.field', ['form' => 'dateOfBirth', 'field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'off', 'hint' => 'Left empty, none is on record.', 'value' => $person->dateOfBirth ?? ''])
+                                <button type="submit" class="btn btn-primary">Change the date of birth</button>
+                            </form>
+                        @endif
                         @endif
                     </div>
                 </section>
@@ -225,7 +235,7 @@
         @endif
 
 
-        @if ($may['members.signInAddress.changeForAnother'] || ($person->secondFactorSetUp !== null && $may['members.secondFactor.reset']))
+        @if ($may['members.signInAddress.changeForAnother'] || ($person->secondFactorSetUp === true && $may['members.secondFactor.reset']))
             <div class="col-12 col-lg-6">
                 <section class="card" aria-labelledby="signInTitle" data-testid="signIn">
                     <div class="card-header"><h2 class="card-title" id="signInTitle">Sign-in</h2></div>
@@ -244,7 +254,7 @@
                                 <button type="submit" class="btn btn-primary">{{ $person->signInAddress === null && $person->secondFactorSetUp !== null ? 'Give the sign-in' : 'Change the sign-in address' }}</button>
                             </form>
                         @endif
-                        @if ($person->secondFactorSetUp !== null && $may['members.secondFactor.reset'])
+                        @if ($person->secondFactorSetUp === true && $may['members.secondFactor.reset'])
                             <button type="button" class="btn btn-outline-danger mt-3" data-bs-toggle="modal" data-bs-target="#resetSecondFactor">Reset the second factor</button>
                         @endif
                     </div>
@@ -260,20 +270,31 @@
                         @include('admin.shared.formRefusal', ['form' => 'chatAccount'])
                         @if ($chatTransports instanceof ShownRefusal)
                             <x-refusal :refusal="$chatTransports" />
+                        @elseif ($chatTransports === [] && ! $may['system.provider.view'])
+                            <p class="mb-0" data-testid="chatTiedByAdmin">A system admin ties a chat account by hand: only they are shown the chat transports in use.</p>
                         @elseif ($chatTransports === [])
-                            <p class="mb-0">No chat transport you may see is in use.</p>
+                            <p class="mb-0">No chat transport is in use.</p>
                         @else
-                            <p>Where the system found no account by the person's email address, tie theirs by hand.</p>
+                            <p>Where the system found no account by the person's email address, tie theirs by hand. A transport the person already has an account at keeps only the one tied now.</p>
                             <form method="post" action="{{ route('admin.people.chatAccounts.tie', ['personId' => $person->id]) }}">
                                 @csrf
                                 <div class="mb-3">
                                     <label class="form-label required" for="chatAccount-providerId">Chat transport</label>
-                                    <select class="form-select" id="chatAccount-providerId" name="providerId" required>
+                                    <select @class(['form-select', 'is-invalid' => $faults->fieldFor('chatAccount', 'providerId') !== null]) id="chatAccount-providerId" name="providerId" required
+                                            @if ($faults->fieldFor('chatAccount', 'providerId') !== null) aria-invalid="true" aria-describedby="chatAccount-providerId-error" @endif>
                                         @foreach ($chatTransports as $transport)
-                                            <option value="{{ $transport->id }}">{{ $transport->name }}</option>
+                                            <option value="{{ $transport->id }}" @selected($chosenTransport === $transport->id)>{{ $transport->name }}{{ isset($tiedAt[$transport->id]) ? ', replacing '.$tiedAt[$transport->id] : '' }}</option>
                                         @endforeach
                                     </select>
+                                    @if ($faults->fieldFor('chatAccount', 'providerId') !== null)
+                                        <div class="invalid-feedback" id="chatAccount-providerId-error">{{ $faults->fieldFor('chatAccount', 'providerId') }}</div>
+                                    @endif
                                 </div>
+                                @foreach ($chatTransports as $transport)
+                                    @if (isset($tiedAt[$transport->id]))
+                                        <p class="text-secondary" data-testid="tieReplaces">At {{ $transport->name }} the person already has the account {{ $tiedAt[$transport->id] }}. Tying another there unties it.</p>
+                                    @endif
+                                @endforeach
                                 @include('admin.shared.field', ['form' => 'chatAccount', 'field' => 'account', 'name' => 'account', 'label' => 'Account id at the transport', 'required' => true, 'autocomplete' => 'off', 'value' => ''])
                                 <button type="submit" class="btn btn-primary">Tie the account</button>
                             </form>
@@ -290,7 +311,11 @@
                     <div class="card-body">
                         @include('admin.shared.formRefusal', ['form' => 'refresh'])
                         @if ($person->importedAt !== null)
-                            <p data-testid="importedAt">Last brought from the import source {{ Words::moment($person->importedAt) }}.</p>
+                            <p data-testid="importedAt">Last brought from the import source <x-moment :at="$person->importedAt" />.</p>
+                        @elseif ($imported)
+                            <p data-testid="importedAt">The import source has not brought this person's details yet.</p>
+                        @else
+                            <p data-testid="importedAt">The import source keeps a membership of theirs. When it last brought it is not given here.</p>
                         @endif
                         <p>What changed at the import source shows here after its next run. Bring this person up to date now instead.</p>
                         <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}">
@@ -315,6 +340,12 @@
                                 @foreach ($person->guardians as $guardian)
                                     <li class="d-flex flex-wrap align-items-center gap-2 mb-2">
                                         <a href="{{ route('admin.people.show', ['personId' => $guardian->id]) }}">{{ $guardian->name }}</a>
+                                        @if ($guardian->email !== null)
+                                            <span class="text-secondary" data-testid="guardianEmail">{{ $guardian->email }}</span>
+                                        @endif
+                                        @if ($guardian->phone !== null)
+                                            <span class="text-secondary" data-testid="guardianPhone">{{ $guardian->phone }}</span>
+                                        @endif
                                         @if ($may['members.guardian.manage'])
                                             <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#removeGuardian-{{ $guardian->id }}">Remove</button>
                                         @endif
@@ -357,14 +388,13 @@
                                 <ul class="list-unstyled mb-0" data-testid="found">
                                     @foreach ($found->items as $other)
                                         @continue($other->id === $person->id)
-                                        <li class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                                            <span>{{ $other->name }}</span>
+                                        <li class="d-flex flex-wrap align-items-center gap-2 mb-2" data-testid="foundPerson">
+                                            <a href="{{ route('admin.people.show', ['personId' => $other->id]) }}">{{ $other->name }}</a>
+                                            @if (is_string($other->email))
+                                                <span class="text-secondary">{{ $other->email }}</span>
+                                            @endif
                                             @if ($may['members.guardian.manage'])
-                                                <form method="post" action="{{ route('admin.people.guardians.add', ['personId' => $person->id]) }}">
-                                                    @csrf
-                                                    <input type="hidden" name="guardianPersonId" value="{{ $other->id }}">
-                                                    <button type="submit" class="btn btn-sm btn-outline-primary">Add as guardian</button>
-                                                </form>
+                                                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addGuardian-{{ $other->id }}">Add as guardian</button>
                                             @endif
                                             @if ($mayMerge)
                                                 <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.people.merge', ['personId' => $person->id, 'mergedPersonId' => $other->id]) }}">Review a merge</a>
@@ -372,6 +402,7 @@
                                         </li>
                                     @endforeach
                                 </ul>
+                                <x-admin.pager :first="$findCursor !== null ? route('admin.people.show', ['personId' => $person->id, 'find' => $find]) : null" :next="$found->nextCursor !== null ? route('admin.people.show', ['personId' => $person->id, 'find' => $find, \App\Http\Controllers\Admin\People\ShowPerson::FIND_CURSOR => $found->nextCursor]) : null" label="Pages of the people found" />
                             @endif
                         @endif
                     </div>
@@ -434,7 +465,7 @@
                     <div class="card-header">
                         <h2 class="card-title" id="membershipsTitle">Memberships</h2>
                         @if ($may['members.membership.assign'])
-                            <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.memberships.create', ['personId' => $person->id]) }}">Assign a membership</a></div>
+                            <div class="card-actions"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}">Assign a membership</a></div>
                         @endif
                     </div>
                     @if ($memberships instanceof ShownRefusal)
@@ -483,8 +514,8 @@
                                 <li class="list-group-item">
                                     <div>{{ $given->role->name }}</div>
                                     <div class="text-secondary small">
-                                        Given {{ Words::moment($given->givenAt) }}@if ($given->endsAt !== null), ends {{ Words::moment($given->endsAt) }}@endif.
-                                        Last used: {{ Words::moment($given->lastUsedAt) }}.
+                                        Given <x-moment :at="$given->givenAt" />@if ($given->endsAt !== null), ends <x-moment :at="$given->endsAt" />@endif.
+                                        Last used: <x-moment :at="$given->lastUsedAt" />.
                                     </div>
                                 </li>
                             @endforeach
@@ -519,7 +550,7 @@
                                                 @endif
                                             </td>
                                             <td>{{ Words::of($message->channel) }}</td>
-                                            <td>{{ Words::moment($message->sentAt) }}</td>
+                                            <td><x-moment :at="$message->sentAt" /></td>
                                             <td>{{ Words::of($message->state) }}</td>
                                         </tr>
                                     @endforeach
@@ -547,14 +578,14 @@
                     @if ($history instanceof ShownRefusal)
                         <div class="card-body"><x-refusal :refusal="$history" /></div>
                     @elseif ($history->items === [])
-                        <div class="card-body"><p class="mb-0">Nothing is recorded about this record.</p></div>
+                        <div class="card-body"><p class="mb-0">No change to this record is recorded.</p></div>
                     @else
                         <ul class="list-group list-group-flush">
                             @foreach ($history->items as $entry)
                                 <li class="list-group-item" data-testid="historyEntry">
                                     <div>{{ Words::of($entry->kind) }}{{ $entry->operationId !== null ? ', through '.$entry->operationId : '' }}</div>
                                     <div class="text-secondary small">
-                                        {{ Words::moment($entry->at) }}
+                                        <x-moment :at="$entry->at" />
                                         @if ($entry->changes !== [])
                                             · {{ implode(', ', array_map(static fn ($change): string => $change->field, $entry->changes)) }}
                                         @endif
@@ -591,6 +622,33 @@
         @endforeach
     @endif
 
+    @if ($found !== null && ! $found instanceof ShownRefusal && $may['members.guardian.manage'])
+        @foreach ($found->items as $other)
+            @continue($other->id === $person->id)
+            <div class="modal modal-blur fade" id="addGuardian-{{ $other->id }}" tabindex="-1" aria-labelledby="addGuardianTitle-{{ $other->id }}" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered" role="document">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h2 class="modal-title h3" id="addGuardianTitle-{{ $other->id }}">Add {{ $other->name }} as {{ $person->name }}'s guardian?</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            {{ $other->name }}@if (is_string($other->email)) ({{ $other->email }})@endif is then on record as {{ $person->name }}'s guardian, and can read and act on {{ $person->name }}'s record as a guardian does.
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Do not add</button>
+                            <form method="post" action="{{ route('admin.people.guardians.add', ['personId' => $person->id]) }}">
+                                @csrf
+                                <input type="hidden" name="guardianPersonId" value="{{ $other->id }}">
+                                <button type="submit" class="btn btn-primary">Add as guardian</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
+    @endif
+
     @if ($may['messages.chatAccount.tie'])
         @foreach ($chatPoints as $point)
             <div class="modal modal-blur fade" id="untieChat-{{ $point->providerId }}" tabindex="-1" aria-labelledby="untieChatTitle-{{ $point->providerId }}" aria-hidden="true">
@@ -614,7 +672,7 @@
         @endforeach
     @endif
 
-    @if ($person->secondFactorSetUp !== null && $may['members.secondFactor.reset'])
+    @if ($person->secondFactorSetUp === true && $may['members.secondFactor.reset'])
         <div class="modal modal-blur fade" id="resetSecondFactor" tabindex="-1" aria-labelledby="resetSecondFactorTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered" role="document">
                 <div class="modal-content">

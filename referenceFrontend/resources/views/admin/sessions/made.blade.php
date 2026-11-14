@@ -1,5 +1,5 @@
 {{-- A personal token just made (App\Http\Controllers\Admin\Sessions\MakePersonalToken): shown on this page and on no other. --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="The token was made">
     <div class="page-header d-print-none">
         <h1 class="page-title">The token was made</h1>

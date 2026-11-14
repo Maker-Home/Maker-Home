@@ -119,6 +119,24 @@ final class OAuthAuthorizationServerTest extends TestCase
         $this->assertStringNotContainsString('clientSecret', (string) json_encode($this->log->entries()));
     }
 
+    public function test_an_oauth_error_that_is_not_about_the_grant_or_the_client_is_unavailable_and_ends_nothing(): void
+    {
+        foreach ([[400, 'invalid_request'], [400, 'temporarily_unavailable'], [503, 'temporarily_unavailable'], [400, 'slow_down'], [403, 'access_denied']] as [$status, $error]) {
+            $this->http = new Factory;
+            $this->http->preventStrayRequests();
+            $this->http->fake(['*' => Factory::response(['error' => $error], $status)]);
+
+            $this->assertSame(SignInRefusal::Unavailable, $this->server()->renew('refresh1'), $error.' with status '.$status.' signs nobody out.');
+        }
+    }
+
+    public function test_a_client_the_token_address_does_not_know_is_refused(): void
+    {
+        $this->http->fake(['*' => Factory::response(['error' => 'invalid_client'], 401)]);
+
+        $this->assertSame(SignInRefusal::Refused, $this->server()->renew('refresh1'));
+    }
+
     public function test_a_failure_of_the_server_is_unavailable(): void
     {
         $this->http->fake(['*' => Factory::response('<html>down</html>', 500)]);

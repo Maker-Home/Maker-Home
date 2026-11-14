@@ -1,8 +1,9 @@
 {{--
-    One integration key (App\Http\Controllers\Admin\Keys\ShowIntegrationKey): what it holds, the form that
-    changes it, and revoking and replacing it behind dialogs that say what happens.
+    One integration key (App\Http\Controllers\Admin\Keys\ShowIntegrationKey): what it holds, who made it
+    ($maker, null where the API does not let the caller read them), the form that changes it, and revoking
+    and replacing it behind dialogs that say what happens.
 --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
@@ -33,7 +34,20 @@
                     <dl class="row mb-0">
                         <dt class="col-5">Made</dt><dd class="col-7">{{ $moments->show($key->createdAt) }}</dd>
                         <dt class="col-5">Last called</dt><dd class="col-7">{{ $moments->show($key->lastCalledAt) }}</dd>
-                        <dt class="col-5">Ends</dt><dd class="col-7">{{ $moments->show($key->endsAt, 'No end') }}</dd>
+                        <dt class="col-5">Ends</dt>
+                        <dd class="col-7">
+                            {{ $moments->show($key->endsAt, 'No end') }}
+                            <div class="text-secondary" data-testid="keyEndFixed">A key's end is set when it is made. A key that needs another end is a new key: make one and revoke this one.</div>
+                        </dd>
+                        <dt class="col-5">Made by</dt>
+                        <dd class="col-7" data-testid="keyMaker">
+                            @if ($maker !== null)
+                                <a href="{{ route('admin.people.show', ['personId' => $maker->id]) }}">{{ $maker->name }}</a>
+                            @else
+                                Someone whose name you may not see
+                            @endif
+                            <div class="text-secondary">A key given chosen permissions holds only what its maker still holds.</div>
+                        </dd>
                         <dt class="col-5">State</dt>
                         <dd class="col-7">
                             @if ($key->revokedAt !== null)
@@ -66,13 +80,14 @@
                             @method('PATCH')
                             <div class="mb-3">
                                 <label class="form-label required" for="keyName">Name</label>
-                                <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', $key->name) }}" required maxlength="80" aria-describedby="keyNameError">
+                                <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', $key->name) }}" required maxlength="100" aria-describedby="keyNameHint keyNameError">
+                                <div class="form-hint" id="keyNameHint">At most 100 characters.</div>
                                 <x-admin.field-error field="name" id="keyNameError" />
                             </div>
                             <div class="mb-3">
                                 <label class="form-label" for="keyEvery">Expected to call at least every (seconds)</label>
-                                <input type="number" min="1" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $refused?->concerns('expectedEverySeconds')]) id="keyEvery" name="expectedEverySeconds" value="{{ old('expectedEverySeconds', $key->expectedEverySeconds ?? '') }}" aria-describedby="keyEveryHint keyEveryError">
-                                <div class="form-hint" id="keyEveryHint">Leave it empty for a key that is not expected to call regularly. Its permissions are not changed: a key with others is a new key.</div>
+                                <input type="number" min="60" max="31536000" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $refused?->concerns('expectedEverySeconds')]) id="keyEvery" name="expectedEverySeconds" value="{{ old('expectedEverySeconds', $key->expectedEverySeconds ?? '') }}" aria-describedby="keyEveryHint keyEveryError">
+                                <div class="form-hint" id="keyEveryHint">At least 60 and at most 31536000, a year. Leave it empty for a key that is not expected to call regularly. Its permissions are not changed: a key with others is a new key.</div>
                                 <x-admin.field-error field="expectedEverySeconds" id="keyEveryError" />
                             </div>
                             <button type="submit" class="btn btn-primary">Save the key</button>

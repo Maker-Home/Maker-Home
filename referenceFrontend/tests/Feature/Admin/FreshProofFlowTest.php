@@ -6,13 +6,14 @@ namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
 use App\Services\Admin\FreshProofs;
-use App\Services\Admin\IntegrationScreenAnswers;
-use App\Support\Api\ShownRefusal;
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\TokenGrant;
 
 /**
  * The fresh proof's round trip as every admin screen uses it (App\Services\Admin\FreshProofs): a proof
- * counts only in the browser that asked, only until it runs out, and only once; and a page that cannot
- * be read answers with the status that fits its refusal.
+ * counts only in the browser that asked, only until it runs out, and only once; and a form whose proof
+ * the server could not give, because the browser was not signed in there, is kept across a new sign-in
+ * for the same person.
  */
 final class FreshProofFlowTest extends IntegrationScreenTestCase
 {
@@ -45,7 +46,7 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
         $this->assertCount(1, $this->api->callsTo('PUT', self::PROVIDER_PATH));
     }
 
-    public function test_a_return_that_asks_for_a_new_sign_in_ends_this_one_drops_the_form_and_signs_in_again(): void
+    public function test_a_return_that_asks_for_a_new_sign_in_ends_this_one_keeps_the_form_and_asks_a_new_proof_once_the_person_is_back(): void
     {
         $this->holding(PermissionKey::SystemProviderManage);
         $this->api->answer('PUT', self::PROVIDER_PATH, 403, self::freshProofNeeded());
@@ -57,10 +58,60 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
         $back = $this->get('/freshProof/return?state='.$state.'&error=signInNeeded');
 
         $back->assertStatus(303);
-        $this->assertSame('/signIn?returnTo=%2F', (string) parse_url((string) $back->headers->get('Location'), PHP_URL_PATH).'?'.parse_url((string) $back->headers->get('Location'), PHP_URL_QUERY));
+        $this->assertSame('/signIn?returnTo=%2FfreshProof%2Fagain', (string) parse_url((string) $back->headers->get('Location'), PHP_URL_PATH).'?'.parse_url((string) $back->headers->get('Location'), PHP_URL_QUERY));
         $this->get('/admin')->assertRedirect();
         $this->assertCount(1, $this->api->callsTo('PUT', self::PROVIDER_PATH), 'Nothing was sent again.');
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/AdminPersonId000000001/signInSessions/SignInSessionId0000001'), 'The frontend\'s sign-in was ended at the API.');
+
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('newToken', 'newRenewal', time() + 600))->toArray()]);
+        $this->proofAddressAnswered();
+        $again = $this->get('/freshProof/again');
+
+        $newState = $this->askedState();
+        $this->assertNotSame($state, $newState);
+        $again->assertRedirect('http://localhost/freshProof/prove?state='.$newState);
+        $asked = $this->api->callsTo('POST', '/api/v1/freshProofRequests');
+        $this->assertSame(['operationId' => 'changeProviderState', 'pathParameters' => ['providerId' => 'ProviderId000000000001']], array_intersect_key((array) $asked[count($asked) - 1]['body'], ['operationId' => 1, 'pathParameters' => 1]));
+        $this->sendAgainAfterTheProof('PUT', '/admin/providers/ProviderId000000000001/state');
+        $this->assertSame(['state' => 'off'], $this->api->callsTo('PUT', self::PROVIDER_PATH)[1]['body'], 'The form is sent as it was typed before the new sign-in.');
+        $this->get('/freshProof/again')->assertNotFound();
+    }
+
+    public function test_a_form_kept_across_a_new_sign_in_is_offered_to_nobody_but_the_person_who_sent_it(): void
+    {
+        $this->holding(PermissionKey::SystemProviderManage);
+        $this->api->answer('PUT', self::PROVIDER_PATH, 403, self::freshProofNeeded());
+        $this->proofAddressAnswered();
+        $this->put('/admin/providers/ProviderId000000000001/state', ['state' => 'off']);
+        $this->api->answer('DELETE', '/api/v1/people/AdminPersonId000000001/signInSessions/SignInSessionId0000001', 204, null);
+        $this->get('/freshProof/return?state='.$this->askedState().'&error=signInNeeded')->assertStatus(303);
+
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('anotherToken', 'anotherRenewal', time() + 600))->toArray()]);
+        $this->api->always('GET', '/api/v1/tokens/current', 200, [
+            'personId' => 'SomeoneElseEntirely001', 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scope' => 'everything',
+            'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+9 minutes'), 'signInSessionId' => 'SignInSessionId0000002',
+            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null,
+        ]);
+        $this->api->always('GET', '/api/v1/people/SomeoneElseEntirely001/permissions', 200, ['items' => [], 'nextCursor' => null]);
+        $this->app->forgetScopedInstances();
+
+        $this->get('/freshProof/again')->assertNotFound()->assertSee('Nothing to finish');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
+    }
+
+    public function test_a_refusal_after_the_proof_goes_back_to_the_forms_page_in_the_apis_words_and_is_never_sent_round_again(): void
+    {
+        $this->holding(PermissionKey::SystemProviderManage);
+        $this->api->answer('PUT', self::PROVIDER_PATH, 403, self::freshProofNeeded());
+        $this->proofAddressAnswered();
+        $this->put('/admin/providers/ProviderId000000000001/state', ['state' => 'off']);
+        $this->api->answer('PUT', self::PROVIDER_PATH, 409, self::refusal('stillDependedOn', 'This provider is in use and cannot be switched off.'));
+
+        $again = $this->sendAgainAfterTheProof('PUT', '/admin/providers/ProviderId000000000001/state');
+
+        $again->assertRedirect('http://localhost/admin/providers/ProviderId000000000001');
+        $again->assertSessionHas('admin.refusal.code', 'stillDependedOn')->assertSessionHas('admin.refusal.message', 'This provider is in use and cannot be switched off.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/freshProofRequests'));
     }
 
     public function test_a_return_with_a_state_of_another_shape_is_not_found(): void
@@ -69,15 +120,5 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
 
         $this->get('/freshProof/return?state=../../admin')->assertNotFound();
         $this->get('/freshProof/return')->assertNotFound();
-    }
-
-    public function test_a_page_that_cannot_be_read_answers_with_the_status_of_its_refusal(): void
-    {
-        $statuses = [];
-        foreach (['notFound', 'permissionMissing', 'secondFactorNeeded', 'overLimit', 'unavailable', 'unexpected', 'malformed', 'aCodeFromANewerServer'] as $code) {
-            $statuses[$code] = IntegrationScreenAnswers::statusOf(new ShownRefusal($code, 'Words.'));
-        }
-
-        $this->assertSame(['notFound' => 404, 'permissionMissing' => 403, 'secondFactorNeeded' => 403, 'overLimit' => 429, 'unavailable' => 503, 'unexpected' => 502, 'malformed' => 400, 'aCodeFromANewerServer' => 400], $statuses);
     }
 }

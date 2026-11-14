@@ -7,7 +7,9 @@ namespace App\Http\Controllers\Admin\Settings;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\ApiClient\SetSettingRequest;
+use App\ApiClient\SettingType;
 use App\Contracts\ProvenAction;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
@@ -20,25 +22,15 @@ use Illuminate\Http\Request;
  * `POST /admin/settings/{settingKey}`: replace a setting's value (setSetting, docs/design.md OPS-16,
  * SEC-4), which asks for a fresh proof each time (SEC-59).
  *
- * The value is sent as the kind its field was, so a whole number goes as a number and a yes or no as
- * true or false; what the field holds that is not of its kind goes as the text typed, and the API says
- * what is wrong with it. Marking the value a secret stores it encrypted. What was typed for a secret is
- * never put back into the form.
+ * The value is sent as the type the setting is declared with, which its page put in the form: a whole
+ * number goes as a number, a yes or no as true or false, and a structured value as the JSON typed,
+ * objects kept apart from lists, so a list stays a list and `{}` an object. A whole number or a yes or
+ * no that does not read as one goes as the text typed, and the API says what is wrong with it; JSON
+ * that does not read is not sent. The value is kept a secret only when the person pressed the button
+ * that says so, behind its confirm. What was typed for a secret is never put back into the form.
  */
 final readonly class SetSetting implements ProvenAction
 {
-    /** A field of text. */
-    public const string KIND_TEXT = 'text';
-
-    /** A field of a whole number. */
-    public const string KIND_INTEGER = 'integer';
-
-    /** A field of any number. */
-    public const string KIND_NUMBER = 'number';
-
-    /** A choice of yes or no. */
-    public const string KIND_BOOLEAN = 'boolean';
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  SystemScreenAnswers  $answers  Sends the browser on, through a fresh proof when one is needed.
@@ -55,18 +47,18 @@ final readonly class SetSetting implements ProvenAction
     /**
      * Send the new value.
      *
-     * @param  Request  $request  The form: `value`, `kind`, and `secret` and `wasSecret` when ticked.
+     * @param  Request  $request  The form: `value`, `type`, and `secret` and `wasSecret` when they are 1.
      * @param  string  $settingKey  The setting's key, from the path.
      */
     public function __invoke(Request $request, string $settingKey): RedirectResponse
     {
-        $kind = $request->input('kind');
-        $kind = in_array($kind, [self::KIND_TEXT, self::KIND_INTEGER, self::KIND_NUMBER, self::KIND_BOOLEAN], true) ? $kind : self::KIND_TEXT;
+        $type = $request->input('type');
+        $type = SettingType::tryFrom(is_string($type) ? $type : '') ?? SettingType::Text;
         $value = $request->input('value');
         $secret = $request->input('secret') === '1';
         $wasSecret = $request->input('wasSecret') === '1';
         $page = $this->urls->route('admin.settings.show', ['settingKey' => $settingKey]);
-        $input = ['kind' => $kind];
+        $input = ['type' => $type->value];
         if (! $secret && ! $wasSecret && is_string($value)) {
             $input['value'] = $value;
         }
@@ -76,7 +68,7 @@ final readonly class SetSetting implements ProvenAction
             $request,
             'setSetting',
             ['settingKey' => $settingKey],
-            ['settingKey' => $settingKey, 'kind' => $kind, 'value' => is_string($value) ? $value : '', 'secret' => $secret],
+            ['settingKey' => $settingKey, 'type' => $type->value, 'value' => is_string($value) ? $value : '', 'secret' => $secret],
             $input,
             $page,
             $page,
@@ -86,16 +78,19 @@ final readonly class SetSetting implements ProvenAction
     /**
      * Make the call.
      *
-     * @param  array<string, mixed>  $data  `settingKey`, `kind`, `value` (the text typed) and `secret`.
+     * @param  array<string, mixed>  $data  `settingKey`, `type`, `value` (the text typed) and `secret`.
      */
     #[\Override]
     public function perform(array $data): string|ShownRefusal
     {
         $settingKey = is_string($data['settingKey'] ?? null) ? $data['settingKey'] : '';
         $text = is_string($data['value'] ?? null) ? $data['value'] : '';
-        $kind = is_string($data['kind'] ?? null) ? $data['kind'] : self::KIND_TEXT;
-        $request = new SetSettingRequest(self::valueOf($kind, $text), ($data['secret'] ?? false) === true ? true : Omitted::Field);
-        $set = $this->api->setSetting($settingKey, $request);
+        $type = SettingType::tryFrom(is_string($data['type'] ?? null) ? $data['type'] : '') ?? SettingType::Text;
+        $value = self::valueOf($type, $text);
+        if ($value instanceof ShownRefusal) {
+            return $value;
+        }
+        $set = $this->api->setSetting($settingKey, new SetSettingRequest($value, ($data['secret'] ?? false) === true ? true : Omitted::Field));
         if ($set instanceof Refusal) {
             return $this->refusals->forPerson($set, 'setSetting');
         }
@@ -104,17 +99,35 @@ final readonly class SetSetting implements ProvenAction
     }
 
     /**
-     * The value to send for what was typed into a field of a kind.
+     * The value to send for what was typed into the field of a setting of a type.
      *
-     * @param  string  $kind  The field's kind.
+     * @param  SettingType  $type  The type the setting is declared with.
      * @param  string  $text  What was typed.
+     * @return string|int|bool|list<mixed>|\stdClass|ShownRefusal A refusal, marking the field, for a
+     *                                                            structured value that is not JSON.
      */
-    private static function valueOf(string $kind, string $text): string|int|float|bool
+    public static function valueOf(SettingType $type, string $text): string|int|bool|array|\stdClass|ShownRefusal
     {
+        if ($type === SettingType::Structured) {
+            try {
+                $tree = json_decode($text, false, 512, JSON_THROW_ON_ERROR);
+            } catch (\JsonException) {
+                $tree = null;
+            }
+            if (! $tree instanceof \stdClass && ! (is_array($tree) && array_is_list($tree))) {
+                return new ShownRefusal(
+                    RefusalCode::Malformed->value,
+                    'Nothing was saved: write the whole value as JSON.',
+                    ['value' => 'Write a JSON object, such as {"name": "value"}, or a JSON list, such as ["one", "two"].'],
+                );
+            }
+
+            return $tree;
+        }
+
         return match (true) {
-            $kind === self::KIND_INTEGER && preg_match('/^-?\d+$/', $text) === 1 => (int) $text,
-            $kind === self::KIND_NUMBER && is_numeric($text) => (float) $text,
-            $kind === self::KIND_BOOLEAN && in_array($text, ['true', 'false'], true) => $text === 'true',
+            $type === SettingType::Integer && preg_match('/^-?\d+$/', $text) === 1 => (int) $text,
+            $type === SettingType::Boolean && in_array($text, ['true', 'false'], true) => $text === 'true',
             default => $text,
         };
     }

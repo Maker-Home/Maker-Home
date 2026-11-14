@@ -10,7 +10,8 @@ use Illuminate\Http\Client\Response;
 
 /**
  * A transport that answers each operation by its method and path, as a test scripts it, and records
- * every call whole: its query, its body and its headers. An answer scripted with {@see answer()} is
+ * every call whole: its query, its body and its headers. Every answer scripted is one the contract gives
+ * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see answer()} is
  * given once, in order; one scripted with {@see always()} is given to every call after the scripted ones
  * run out. A call nobody scripted fails the test.
  */
@@ -35,6 +36,22 @@ final class ScriptedApiTransport implements ApiTransport
      */
     public function answer(string $method, string $path, int $status, ?array $body = null): self
     {
+        $this->once[$method.' '.$path][] = self::given($method, $path, $status, $body);
+
+        return $this;
+    }
+
+    /**
+     * Script one answer the contract does not give, for a test of how the frontend meets a server that
+     * answers wrongly: a broken answer it cannot read. Nothing else is scripted this way.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  int  $status  The answer's status.
+     * @param  array<string, mixed>|null  $body  The answer's JSON; null for no body.
+     */
+    public function answerOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
+    {
         $this->once[$method.' '.$path][] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR)];
 
         return $this;
@@ -50,9 +67,28 @@ final class ScriptedApiTransport implements ApiTransport
      */
     public function always(string $method, string $path, int $status, ?array $body = null): self
     {
-        $this->standing[$method.' '.$path] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR)];
+        $this->standing[$method.' '.$path] = self::given($method, $path, $status, $body);
 
         return $this;
+    }
+
+    /**
+     * An answer as it is kept, once the contract is found to give it ({@see ContractAnswers}).
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @param  int  $status  The status.
+     * @param  array<string, mixed>|null  $body  The JSON; null for no body.
+     * @return array{0: int, 1: string}
+     *
+     * @throws \LogicException When the contract does not give it.
+     */
+    private static function given(string $method, string $path, int $status, ?array $body): array
+    {
+        $json = $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR);
+        ContractAnswers::assertGiven($method, $path, $status, $json);
+
+        return [$status, $json];
     }
 
     /**

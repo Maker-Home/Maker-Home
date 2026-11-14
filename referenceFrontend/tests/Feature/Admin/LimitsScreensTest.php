@@ -30,7 +30,7 @@ final class LimitsScreensTest extends AdminScreenTestCase
 
     public function test_a_person_who_may_not_view_limits_is_not_offered_them_and_is_shown_the_refusal(): void
     {
-        $this->signInHolding(['members.signIn.own']);
+        $this->signInHolding([]);
         $this->api->answer('GET', '/api/v1/rateLimitHits', 403, A::refusal('permissionMissing', 'You may not see the rate limits.'));
 
         $page = $this->get('/admin/limits');
@@ -85,5 +85,16 @@ final class LimitsScreensTest extends AdminScreenTestCase
 
         $this->delete('/admin/limits/blocked/'.A::id('block'))->assertRedirect('/admin/limits/blocked')->assertSessionHas(AdminAnswers::DONE, 'The block was lifted.');
         $this->assertBackWithRefusal($this->from('/admin/limits/blocked')->delete('/admin/limits/blocked/'.A::id('gone')), '/admin/limits/blocked', 'There is no such block.');
+    }
+
+    public function test_the_block_form_takes_a_range_as_long_as_the_contract_allows_and_no_longer(): void
+    {
+        $this->signInHolding(['system.rateLimit.view', 'system.address.block']);
+        $this->api->answer('GET', '/api/v1/blockedAddresses', 200, A::list([]));
+
+        $page = $this->get('/admin/limits/blocked');
+
+        self::assertAdminPage($page);
+        $page->assertSee('name="range" value="" required minlength="2" maxlength="49"', false)->assertSee('at least 2 and at most 49 characters');
     }
 }

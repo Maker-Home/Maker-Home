@@ -9,8 +9,11 @@ use App\Http\Requests\Roles\GiveRoleRequest;
 use App\Http\Resources\Roles\GivenRole;
 use App\Models\People\Person;
 use App\Services\Permissions\ActingPerson;
+use App\Services\Permissions\HoldingNames;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
@@ -26,11 +29,13 @@ final readonly class GiveRole
      * @param  RoleService  $roles  Finds the role.
      * @param  RoleGrantService  $grants  Gives it.
      * @param  ActingPerson  $acting  The person giving it.
+     * @param  HoldingNames  $names  Whether the caller may be told of the person's holdings.
      */
     public function __construct(
         private RoleService $roles,
         private RoleGrantService $grants,
         private ActingPerson $acting,
+        private HoldingNames $names,
     ) {}
 
     /**
@@ -40,10 +45,14 @@ final readonly class GiveRole
      * @param  GiveRoleRequest  $request  The role and its end.
      * @return GivenRole|Refusal A refusal with code `unknownReference` for a role not in use, `ownRoles`
      *                           when the person is the caller, or `roleAlreadyHeld` when the person holds
-     *                           the role with another end.
+     *                           the role with another end, or `notFound` for a person whose name the
+     *                           caller may not see (R129).
      */
     public function __invoke(Person $personId, GiveRoleRequest $request): GivenRole|Refusal
     {
+        if (! $this->names->shown(Caller::of($request), $personId)) {
+            return StandardRefusals::notFound();
+        }
         $role = $this->roles->find($request->roleId());
         if ($role === null) {
             return new Refusal(RefusalCode::UnknownReference, 'There is no such role.', 'roleId names no role in use.', ['roleId' => 'There is no such role.']);

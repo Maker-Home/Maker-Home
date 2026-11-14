@@ -14,7 +14,7 @@
         <div class="card-body">
             <form method="post" action="{{ route('admin.webhooks.add') }}" data-testid="newSubscriptionForm" novalidate>
                 @csrf
-                @include('admin.hooks.hookChoices', ['address' => old('address', ''), 'chosen' => [], 'carries' => false])
+                @include('admin.hooks.hookChoices', ['address' => old('address', ''), 'chosen' => array_values(array_filter((array) old('hooks', []), is_string(...))), 'carries' => old('carriesPersonalData') === '1'])
                 <p class="text-secondary">The signing secret is shown once, on the next page. Adding it asks you to prove it is you again.</p>
                 <button type="submit" class="btn btn-primary">Add the subscription</button>
             </form>

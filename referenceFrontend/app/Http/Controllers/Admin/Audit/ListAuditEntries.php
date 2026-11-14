@@ -8,8 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\AuditEntryKind;
 use App\ApiClient\AuditEntryList;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\QueryText;
 use App\Support\Api\ShownRefusal;
@@ -57,16 +57,16 @@ final readonly class ListAuditEntries
         $cursor = QueryText::of($request, 'cursor');
         $moments = $this->time->typedMoments($filters, ['from', 'to']);
         $list = $moments instanceof ShownRefusal ? $moments : $this->api->listAuditEntries(
-            $moments['from'] ?? null,
-            $moments['to'] ?? null,
-            $filters['actorPersonId'] ?? null,
-            $filters['integrationKeyId'] ?? null,
-            $filters['recordKind'] ?? null,
-            $filters['recordId'] ?? null,
-            AuditEntryKind::tryFrom($filters['kind'] ?? ''),
-            $filters['operationId'] ?? null,
-            $filters['requestId'] ?? null,
-            $cursor,
+            from: $moments['from'] ?? null,
+            to: $moments['to'] ?? null,
+            actorPersonId: $filters['actorPersonId'] ?? null,
+            integrationKeyId: $filters['integrationKeyId'] ?? null,
+            recordKind: $filters['recordKind'] ?? null,
+            recordId: $filters['recordId'] ?? null,
+            kind: AuditEntryKind::tryFrom($filters['kind'] ?? ''),
+            operationId: $filters['operationId'] ?? null,
+            requestId: $filters['requestId'] ?? null,
+            cursor: $cursor,
         );
         $refused = match (true) {
             $list instanceof ShownRefusal => $list,
@@ -82,6 +82,6 @@ final readonly class ListAuditEntries
             'next' => $list instanceof AuditEntryList && $list->nextCursor !== null ? $this->urls->route('admin.audit', [...$filters, 'cursor' => $list->nextCursor]) : null,
             'first' => $cursor === null ? null : $this->urls->route('admin.audit', $filters),
             'zone' => $this->time->zone(),
-        ])->render(), $refused === null ? 200 : SystemScreenAnswers::status($refused));
+        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

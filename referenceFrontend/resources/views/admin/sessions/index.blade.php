@@ -2,7 +2,7 @@
     The signed-in person's sign-in sessions and personal tokens (App\Http\Controllers\Admin\Sessions\ShowSessions),
     each list a page at a time: ending one session or all of them, making a token and revoking one.
 --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
@@ -82,8 +82,8 @@
                         @csrf
                         <div class="mb-3">
                             <label class="form-label required" for="tokenName">What it is for</label>
-                            <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="tokenName" name="name" value="{{ old('name', '') }}" required maxlength="80" aria-describedby="tokenNameHint tokenNameError">
-                            <div class="form-hint" id="tokenNameHint">A token reads your own records and acts for you. It carries none of your roles.</div>
+                            <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="tokenName" name="name" value="{{ old('name', '') }}" required maxlength="100" aria-describedby="tokenNameHint tokenNameError">
+                            <div class="form-hint" id="tokenNameHint">A token reads your own records and acts for you. It carries none of your roles. At most 100 characters.</div>
                             <x-admin.field-error field="name" id="tokenNameError" />
                         </div>
                         <p class="form-hint">Making a token asks you to prove it is you again. It is shown once, on the next page.</p>

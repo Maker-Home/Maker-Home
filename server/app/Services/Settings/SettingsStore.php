@@ -172,6 +172,28 @@ final readonly class SettingsStore
     }
 
     /**
+     * Put a setting back to its default (docs/design.md OPS-16, R133): its stored value is removed through
+     * the audit path, read under the lock in the caller's transaction, so it then reads its declared
+     * default and is a secret only where its declaration makes it one. The caller is inside a
+     * transaction, with its actor set.
+     *
+     * @param  SettingDeclaration  $declaration  The setting.
+     * @return bool Whether a stored value was removed; false when none was stored, and nothing is written.
+     *
+     * @throws \RuntimeException When another writer holds the setting past the wait.
+     */
+    public function unset(SettingDeclaration $declaration): bool
+    {
+        $row = $this->lockedRow($declaration);
+        if ($row === null) {
+            return false;
+        }
+        $row->delete();
+
+        return true;
+    }
+
+    /**
      * The stored secrets made under keys other than the current ones (SEC-64).
      *
      * @return list<Setting>

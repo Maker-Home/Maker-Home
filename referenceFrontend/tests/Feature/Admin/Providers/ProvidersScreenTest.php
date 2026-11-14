@@ -82,6 +82,35 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
         $response->assertSee('data-testid="stateForm"', false)->assertSee('data-testid="testForm"', false);
     }
 
+    public function test_a_provider_that_does_not_fit_says_so_with_the_apis_reason_on_its_page_and_in_the_list(): void
+    {
+        $this->holding(PermissionKey::SystemProviderView);
+        $unfit = self::provider(['fits' => false, 'unfitReason' => 'Its folder has changed since it was accepted: accept the update.']);
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, $unfit);
+        $this->api->answer('GET', self::PROVIDER_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/providers', 200, ['items' => [$unfit, self::provider(['id' => 'ProviderId000000000002', 'name' => 'Second sample'])], 'nextCursor' => null]);
+
+        $page = $this->get('/admin/providers/'.self::PROVIDER_ID);
+        $list = $this->get('/admin/providers');
+
+        $page->assertOk()->assertSee('data-testid="providerUnfit"', false)->assertSee('Does not fit');
+        $page->assertSeeInOrder(['data-testid="unfitReason"', 'It is handed to nothing, whatever its state says.', 'Its folder has changed since it was accepted: accept the update.'], false);
+        $list->assertOk();
+        $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="providerUnfit"'), 'Only the provider that does not fit is marked.');
+        $list->assertSee('title="Its folder has changed since it was accepted: accept the update."', false);
+    }
+
+    public function test_a_provider_that_fits_is_not_marked(): void
+    {
+        $this->holding(PermissionKey::SystemProviderView);
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider());
+        $this->api->answer('GET', self::PROVIDER_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/providers/'.self::PROVIDER_ID);
+
+        $response->assertOk()->assertDontSee('data-testid="providerUnfit"', false)->assertDontSee('data-testid="unfitReason"', false);
+    }
+
     public function test_a_person_who_may_only_look_sees_no_form(): void
     {
         $this->holding(PermissionKey::SystemProviderView);
@@ -130,8 +159,51 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
         $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '271828', 'sandbox' => '1']]);
 
         $page->assertOk()->assertSee('The number of the account at the outside system.')->assertSee('Whether calls go to the test sandbox.');
-        $page->assertSee('<input type="number"  step="1"  class="form-control" id="setting0"', false)->assertSee('<option value="" selected>Not set</option>', false);
+        $page->assertSee('<input type="number"  step="1"  class="form-control" id="setting0"', false)->assertSee('<input type="hidden" name="settings[sandbox]" value="0">', false);
         $this->assertSame(['settings' => ['accountId' => 271828, 'sandbox' => true]], $this->onlyCallTo('PUT', self::PROVIDER_PATH.'/settings')['body']);
+    }
+
+    public function test_each_field_is_drawn_by_its_declared_type_with_its_description_and_a_secret_stays_out_of_the_password_store(): void
+    {
+        $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider(['settings' => self::unsetSettings()]));
+        $this->api->answer('GET', self::PROVIDER_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
+
+        $response = $this->get('/admin/providers/'.self::PROVIDER_ID)->assertOk();
+
+        $page = (string) $response->getContent();
+        $this->assertMatchesRegularExpression('#<input type="number"\s+step="1"\s+class="form-control" id="setting0" name="settings\[accountId\]" value=""#', $page);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="settings\[sandbox\]" value="0">\s*<label class="form-check">\s*<input class="form-check-input" type="checkbox" id="setting1" name="settings\[sandbox\]" value="1"\s+aria-describedby#', $page);
+        $this->assertMatchesRegularExpression('#<input type="number"\s+step="any"\s+class="form-control" id="setting2" name="settings\[rate\]"#', $page);
+        $response->assertSee('type="url"', false)->assertSee('The account at the source.')->assertSee('Whether calls go to the sandbox.');
+        $response->assertSee('name="settings[apiKey]" value="" autocomplete="new-password"', false)->assertSee('name="clear[apiKey]" value="1"', false);
+        $response->assertSee('<code data-testid="providerId">'.self::PROVIDER_ID.'</code>', false);
+        self::assertAnAdminPage($response);
+    }
+
+    public function test_an_integer_and_a_boolean_with_no_value_yet_are_given_their_first_as_their_declared_types(): void
+    {
+        $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider(['settings' => self::unsetSettings()]));
+        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 200, self::provider());
+
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '12345', 'sandbox' => '1', 'rate' => '2.5', 'callAddress' => 'https://source.example.org/', 'apiKey' => '']]);
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '', 'sandbox' => '0', 'rate' => '', 'callAddress' => '', 'apiKey' => '']]);
+
+        $sent = $this->api->callsTo('PUT', self::PROVIDER_PATH.'/settings');
+        $this->assertCount(1, $sent, 'A form left as it is sends nothing, and an unticked yes or no never set stays unset.');
+        $this->assertSame(['settings' => ['accountId' => 12345, 'sandbox' => true, 'rate' => 2.5, 'callAddress' => 'https://source.example.org/']], $sent[0]['body']);
+    }
+
+    public function test_a_secret_is_cleared_only_by_its_tick_and_an_emptied_field_leaves_it_as_it_is(): void
+    {
+        $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider());
+        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 200, self::provider());
+
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['apiKey' => ''], 'clear' => ['apiKey' => '1']]);
+
+        $this->assertSame(['settings' => ['apiKey' => null]], $this->onlyCallTo('PUT', self::PROVIDER_PATH.'/settings')['body']);
     }
 
     public function test_an_empty_secret_is_left_as_it_is_and_nothing_changed_sends_nothing(): void
@@ -149,7 +221,7 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
         $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider());
-        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 422, self::refusal('malformed', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
+        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
 
         $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['senderAddress' => 'not an address', 'apiKey' => 'typed secret']])
             ->assertRedirect('http://localhost/admin/providers/'.self::PROVIDER_ID)
@@ -195,7 +267,7 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
         $this->assertSame(['settings' => ['apiKey' => 'a new secret']], $sent[1]['body']);
 
         $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', [FreshProofs::STATE_FIELD => $state])
-            ->assertNotFound();
+            ->assertStatus(409);
         $this->assertCount(2, $this->api->callsTo('PUT', self::PROVIDER_PATH.'/settings'));
     }
 
@@ -246,7 +318,24 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
     }
 
     /**
-     * A provider as `readProvider` answers it.
+     * Settings as a provider whose manifest declares one of each type answers them, none yet given a
+     * value but the secret.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function unsetSettings(): array
+    {
+        return [
+            ['key' => 'accountId', 'type' => 'integer', 'description' => 'The account at the source.', 'secret' => false, 'isSet' => false, 'value' => null],
+            ['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether calls go to the sandbox.', 'secret' => false, 'isSet' => false, 'value' => null],
+            ['key' => 'rate', 'type' => 'number', 'description' => 'Calls a second.', 'secret' => false, 'isSet' => false, 'value' => null],
+            ['key' => 'callAddress', 'type' => 'address', 'description' => 'Where the source is called.', 'secret' => false, 'isSet' => false, 'value' => null],
+            ['key' => 'apiKey', 'type' => 'text', 'description' => 'The key the source gave.', 'secret' => true, 'isSet' => true, 'value' => null],
+        ];
+    }
+
+    /**
+     * A provider as readProvider answers it.
      *
      * @param  array<string, mixed>  $overrides  Fields to change.
      * @return array<string, mixed>

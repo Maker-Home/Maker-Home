@@ -73,7 +73,7 @@
                     <tbody>
                         @foreach ($entries as $entry)
                             <tr data-testid="auditEntry" data-id="{{ $entry->id }}">
-                                <td><x-moment :at="$entry->at" :zone="$zone" /></td>
+                                <td><x-moment :at="$entry->at" /></td>
                                 <td><span class="badge bg-secondary-lt">{{ $named($entry->kind) }}</span></td>
                                 <td>
                                     <div>{{ $named($entry->actor->kind) }}
@@ -106,6 +106,8 @@
                                                     <code>{{ $change->field }}</code>
                                                     @if ($named($change->auditClass) === 'secret')
                                                         changed (a secret: its value is never kept)
+                                                    @elseif ($named($change->auditClass) === 'sensitive' && $change->before === null && $change->after === null)
+                                                        changed (its values were removed, or are not shown to you)
                                                     @else
                                                         {{ $change->before === null ? '—' : $text($change->before) }} → {{ $change->after === null ? '—' : $text($change->after) }}
                                                         @if ($named($change->auditClass) === 'sensitive')

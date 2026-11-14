@@ -6,8 +6,10 @@
     Each file's address carries its modification time, so a changed file is fetched again. No inline
     script and no style attribute (SEC-18). A face adds to the head with the `head` slot (a manifest
     link) and its own script files with the `scripts` slot, each a file of the frontend's own origin.
+    The title ends with `siteName`: the organization's name, which a signed-in face reads from the API
+    and passes (OPS-9), or the system's own on a page that reads nothing from the API.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => 'MakerHome'])
 @php
     $assets = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js'];
     $versioned = [];
@@ -20,7 +22,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title }} · MakerHome</title>
+    <title>{{ $title }} · {{ $siteName }}</title>
     <link rel="stylesheet" href="{{ $versioned['assets/vendor/tabler/tabler.min.css'] }}">
     <link rel="stylesheet" href="{{ $versioned['assets/app.css'] }}">
     <script src="{{ $versioned['assets/vendor/tabler/tabler.min.js'] }}" defer></script>

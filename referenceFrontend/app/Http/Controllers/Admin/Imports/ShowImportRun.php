@@ -6,8 +6,12 @@ namespace App\Http\Controllers\Admin\Imports;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ImportRun;
+use App\ApiClient\ImportRunState;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Provider;
 use App\ApiClient\UnplacedRecordList;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -20,9 +24,14 @@ use Illuminate\Http\Response;
 
 /**
  * One import run (docs/design.md MIG-3), by `readImportRun`: whether it wrote anything, where it stands,
- * its comparison with the source, counts and totals on both sides, how many people it brought in look
- * like someone already on record, and the records it could not place, by `listUnplacedRecords`, a page
- * at a time.
+ * how many records it made, changed, left as they were and was refused writing (worded as what it would
+ * do, for a dry run), why it failed, its comparison with the source, counts and totals on both sides,
+ * how many people it brought in look like someone already on record, and the records it could not
+ * place, by `listUnplacedRecords`, a page at a time.
+ *
+ * A finished dry run offers the real run of the same source, beside its counts, to a person the API
+ * says may run imports, behind a confirm that names the source and says it writes. The source is named
+ * by `readProvider` where the person may read providers, and by its id otherwise.
  */
 final readonly class ShowImportRun
 {
@@ -32,6 +41,7 @@ final readonly class ShowImportRun
      * @param  IntegrationScreenAnswers  $answers  A refused read as a page.
      * @param  AdminFeedback  $feedback  What the last form's call said.
      * @param  RefusalsForPeople  $refusals  A refused list of records as the page shows it.
+     * @param  CurrentPerson  $permissions  Whether to offer the real run, and to name the source.
      * @param  UrlGenerator  $urls  The pages' addresses.
      */
     public function __construct(
@@ -40,6 +50,7 @@ final readonly class ShowImportRun
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
         private RefusalsForPeople $refusals,
+        private CurrentPerson $permissions,
         private UrlGenerator $urls,
     ) {}
 
@@ -57,9 +68,12 @@ final readonly class ShowImportRun
         }
         $unplaced = $this->api->listUnplacedRecords($importRunId, FormInput::query($request, 'cursor'));
         $page = $this->urls->route('admin.imports.show', ['importRunId' => $importRunId]);
+        $source = $this->permissions->holds(PermissionKey::SystemProviderView) ? $this->api->readProvider($run->providerId) : null;
 
         return $this->views->make('admin.imports.show', [
             'run' => $run,
+            'sourceName' => $source instanceof Provider ? $source->name : null,
+            'offerRealRun' => $run->dryRun && $run->personId === null && $run->state === ImportRunState::Finished && $this->permissions->holds(PermissionKey::SystemImportRun),
             'unplaced' => $unplaced instanceof UnplacedRecordList ? $unplaced->items : [],
             'unplacedRefusal' => $unplaced instanceof UnplacedRecordList ? null : $this->refusals->forPerson($unplaced, 'listUnplacedRecords'),
             'firstUnplaced' => $page,
@@ -67,5 +81,18 @@ final readonly class ShowImportRun
             'refusal' => $this->feedback->refusal(),
             'notice' => $this->feedback->notice(),
         ]);
+    }
+
+    /**
+     * What a run did, or for a dry run what a real run would do, in words: how many records it made,
+     * changed, found as the source has them and was refused writing.
+     *
+     * @param  ImportRun  $run  The run.
+     */
+    public static function whatItDid(ImportRun $run): string
+    {
+        return $run->dryRun
+            ? "Would make {$run->madeCount}, change {$run->changedCount}, leave {$run->unchangedCount} as they are, and be refused {$run->refusedCount}"
+            : "Made {$run->madeCount}, changed {$run->changedCount}, left {$run->unchangedCount} as they were, refused {$run->refusedCount}";
     }
 }

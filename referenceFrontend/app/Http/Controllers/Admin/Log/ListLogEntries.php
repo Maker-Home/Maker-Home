@@ -9,6 +9,7 @@ use App\ApiClient\LogEntryLevel;
 use App\ApiClient\LogEntryList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
@@ -21,8 +22,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/log`: the stored log searched (listLogEntries, docs/design.md LOG-4, LOG-1, LOG-2) by
- * time, by request id, by person and by level (that level and above), a page at a time by the API's
+ * `GET /admin/log`: the stored log searched (listLogEntries, docs/design.md LOG-4, LOG-1, LOG-2, R107)
+ * by time, by request id, by person, by a line's own id (the address a link to one line opens, each
+ * line's time linking to it) and by level (that level and above), a page at a time by the API's
  * cursor, without access to the server. Reading it asks for a fresh proof given in the last few
  * minutes: when the API says one is needed, the person is sent to the server's proof page and comes
  * back to this page, with the same search. Times are typed and shown in the organization's time zone.
@@ -30,7 +32,7 @@ use Illuminate\Http\Response;
 final readonly class ListLogEntries
 {
     /** The query's filters, as the operation names them. */
-    public const array FILTERS = ['from', 'to', 'requestId', 'personId', 'level'];
+    public const array FILTERS = ['from', 'to', 'requestId', 'personId', 'id', 'level'];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -64,7 +66,7 @@ final readonly class ListLogEntries
             $moments['to'] ?? null,
             $filters['requestId'] ?? null,
             $filters['personId'] ?? null,
-            null,
+            $filters['id'] ?? null,
             LogEntryLevel::tryFrom($filters['level'] ?? ''),
             $cursor,
         );
@@ -74,7 +76,7 @@ final readonly class ListLogEntries
             default => null,
         };
         if ($refused !== null && $refused->code === RefusalCode::FreshProofNeeded->value) {
-            $toProof = $this->answers->proofForPage('listLogEntries', [], $request);
+            $toProof = $this->answers->proofForPage($refused, 'listLogEntries', [], $request);
             if ($toProof instanceof RedirectResponse) {
                 return $toProof;
             }
@@ -89,6 +91,6 @@ final readonly class ListLogEntries
             'next' => $list instanceof LogEntryList && $list->nextCursor !== null ? $this->urls->route('admin.log', [...$filters, 'cursor' => $list->nextCursor]) : null,
             'first' => $cursor === null ? null : $this->urls->route('admin.log', $filters),
             'zone' => $this->time->zone(),
-        ])->render(), $refused === null ? 200 : SystemScreenAnswers::status($refused));
+        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

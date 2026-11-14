@@ -1,6 +1,7 @@
 {{--
     The providers (App\Http\Controllers\Admin\Providers\ShowProviders): each with its capability, its
-    state and its recent faults, filtered as listProviders takes it, a page at a time.
+    state, whether it does not fit (the API's reason on hover; the provider's page says it whole) and its
+    recent faults, filtered as listProviders takes it, a page at a time.
 --}}
 @php
     use App\ApiClient\Capability;
@@ -62,7 +63,7 @@
                             <tr data-testid="provider">
                                 <td><a href="{{ route('admin.providers.show', ['providerId' => $provider->id]) }}">{{ $provider->name }}</a></td>
                                 <td>{{ IntegrationWords::capability($provider->capability) }}</td>
-                                <td><span class="badge {{ IntegrationWords::providerStateBadge($provider->state) }}">{{ IntegrationWords::providerState($provider->state) }}</span></td>
+                                <td><span class="badge {{ IntegrationWords::providerStateBadge($provider->state) }}">{{ IntegrationWords::providerState($provider->state) }}</span>@if (! $provider->fits) <span class="badge bg-danger-lt" data-testid="providerUnfit" title="{{ $provider->unfitReason }}">Does not fit</span>@endif</td>
                                 <td>{{ $provider->interfaceVersion }}</td>
                                 <td>
                                     @if ($provider->recentFaultCount > 0)

@@ -8,7 +8,6 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,8 +20,8 @@ use Illuminate\Routing\Redirector;
  * A page whose operation was refused shows the refusal in the API's own words, in the admin layout,
  * under a status that fits it. An action that was refused goes back to its form with the refusal and
  * the fields as they were typed, so each field at fault is marked on its field; an action that needs a
- * fresh proof goes to the frontend's page that leads to the server's proof page ({@see FreshProofs}). An action that was done goes
- * on to the page it names, with a sentence that says so. What is shown once, a secret the API made, is
+ * fresh proof or the second factor again goes round the sign-in pages and back ({@see FreshProofs::roundTrip()}).
+ * An action that was done goes on to the page it names, with a sentence that says so. What is shown once, a secret the API made, is
  * never handed through here: a screen draws it in the answer to the action itself.
  */
 final readonly class AdminAnswers
@@ -36,16 +35,14 @@ final readonly class AdminAnswers
     /**
      * @param  Factory  $views  Blade.
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what a person sees.
-     * @param  FreshProofs  $proofs  Asks for a fresh proof.
+     * @param  FreshProofs  $proofs  The round trip to the sign-in pages.
      * @param  Redirector  $redirect  Sends the browser on.
-     * @param  UrlGenerator  $urls  The frontend's page that leads to the proof.
      */
     public function __construct(
         private Factory $views,
         private RefusalsForPeople $refusals,
         private FreshProofs $proofs,
         private Redirector $redirect,
-        private UrlGenerator $urls,
     ) {}
 
     /**
@@ -63,8 +60,8 @@ final readonly class AdminAnswers
     }
 
     /**
-     * An action that was refused: to the proof page when the API asks for a fresh proof, and otherwise
-     * back to the form with the refusal.
+     * An action that was refused: round the sign-in pages when the API asks for a fresh proof or the
+     * second factor again, and otherwise back to the form with the refusal.
      *
      * @param  Refusal  $refusal  The API's refusal.
      * @param  string  $operationId  The operation that refused.
@@ -73,16 +70,9 @@ final readonly class AdminAnswers
      */
     public function actionRefused(Refusal $refusal, string $operationId, array $pathParameters, Request $request): RedirectResponse
     {
-        if ($refusal->error->code === RefusalCode::FreshProofNeeded->value) {
-            $state = $this->proofs->ask($operationId, $pathParameters, $request);
-            if (is_string($state)) {
-                return new RedirectResponse($this->urls->route('freshProof.show', ['state' => $state]), 303);
-            }
-            $refusal = $state;
-            $operationId = 'requestFreshProof';
-        }
+        $next = $this->proofs->roundTrip($this->refusals->forPerson($refusal, $operationId), $operationId, $pathParameters, $request);
 
-        return $this->back($this->refusals->forPerson($refusal, $operationId), $request);
+        return $next instanceof RedirectResponse ? $next : $this->back($next, $request);
     }
 
     /**
@@ -113,15 +103,18 @@ final readonly class AdminAnswers
     }
 
     /**
-     * The status a refused page is answered with.
+     * The status a page shown with a refusal is answered with: the one decider for every screen
+     * (docs/design.md API-3). A rule's refusal, and a code a newer server sends that this frontend's
+     * client does not know, are 422.
      *
      * @param  ShownRefusal  $refusal  The refusal.
      */
     public static function statusOf(ShownRefusal $refusal): int
     {
         return match ($refusal->knownCode()) {
+            RefusalCode::Malformed => 400,
             RefusalCode::NoCredential => 401,
-            RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::SecondFactorNeeded, RefusalCode::FreshProofNeeded => 403,
+            RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::SecondFactorNeeded, RefusalCode::FreshProofNeeded, RefusalCode::AddressBlocked => 403,
             RefusalCode::NotFound => 404,
             RefusalCode::OverLimit => 429,
             RefusalCode::Unavailable => 503,

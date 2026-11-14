@@ -42,7 +42,7 @@
                                 <tr>
                                     <th scope="col">Setting</th>
                                     <th scope="col">Value</th>
-                                    <th scope="col">Changed in place</th>
+                                    <th scope="col">Type</th>
                                     <th scope="col">Last changed</th>
                                 </tr>
                             </thead>
@@ -51,8 +51,8 @@
                                     <tr data-testid="setting" data-key="{{ $setting->key }}">
                                         <td><a href="{{ route('admin.settings.show', ['settingKey' => $setting->key]) }}">{{ $setting->key }}</a></td>
                                         <td>@include('admin.settings.value', ['setting' => $setting])</td>
-                                        <td>{{ $setting->structured ? 'Yes, part by part' : 'No, replaced whole' }}</td>
-                                        <td><x-moment :at="$setting->updatedAt" :zone="$zone" /></td>
+                                        <td>{{ \App\Support\Admin\Words::of($setting->type) }}</td>
+                                        <td><x-moment :at="$setting->updatedAt" /></td>
                                     </tr>
                                 @endforeach
                             </tbody>

@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Admin\Jobs;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\ScheduledJobRunStatus;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\QueryText;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -67,6 +67,6 @@ final readonly class ListScheduledJobRuns
             'next' => $list instanceof Refusal || $list->nextCursor === null ? null : $this->urls->route('admin.jobs.runs', [...$filters, 'cursor' => $list->nextCursor]),
             'first' => $cursor === null ? null : $this->urls->route('admin.jobs.runs', $filters),
             'zone' => $this->time->zone(),
-        ])->render(), $refused === null ? 200 : SystemScreenAnswers::status($refused));
+        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

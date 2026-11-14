@@ -16,8 +16,8 @@ use Psr\Clock\ClockInterface;
  *
  * A token due for renewal is renewed before it is used, and the new token and renewal value replace
  * the old. A refused renewal means the sign-in session has ended, or the renewal value was used twice
- * and the server ended it, so the sign-in ends here as well. A renewal that cannot be made because the
- * server cannot be reached ends nothing: the token is still used while it lasts, and after that the
+ * and the server ended it, so the sign-in ends here as well. A renewal that cannot be made now, because
+ * the server cannot be reached or its limit holds the call back, ends nothing: the token is still used while it lasts, and after that the
  * call goes without one, and the next request tries again.
  */
 final readonly class SignedInSession implements AccessTokens

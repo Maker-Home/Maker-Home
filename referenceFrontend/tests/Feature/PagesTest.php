@@ -317,6 +317,7 @@ final class PagesTest extends TestCase
         $api = (new ScriptedApi)
             ->always('GET', '/api/v1/tokens/current', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]])
             ->always('DELETE', '/api/v1/tokens/current', 204)
+            ->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null])
             ->always('GET', '/api/v1/queues', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]]);
         $this->app->instance(ApiTransport::class, $api);
     }

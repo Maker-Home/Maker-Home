@@ -1,6 +1,7 @@
 // The admin screens for roles, driven as an admin does (docs/design.md PRM-3, PRM-7, PRM-8): making a
-// role through a fresh proof, finding it in the list, giving it to a person, ending the holding and
-// retiring the role; and the roles not offered to a member who holds none.
+// role through a fresh proof, finding it in the list, changing a held role once its holders are shown,
+// giving it to a person, ending the holding and retiring the role; and the roles not offered to a
+// member who holds none.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
@@ -57,6 +58,23 @@ test('a role someone holds is not retired, and the API says why', async ({ page,
 
     await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'roleStillHeld');
     await expect(page.getByTestId('roleHolders')).toBeVisible();
+});
+
+test('changing a role shows who holds it before it is saved, and saves through a fresh proof', async ({ page, request }) => {
+    const admin = await signInAsAdmin(page, request, { path: '/admin/roles' });
+    const held = await runFixture(request, 'securityScreens', 'heldRole');
+
+    await openAdminPage(page, `/admin/roles/${held.role.publicId}`);
+    const holder = (await page.getByTestId('roleHolders').getByRole('link').first().textContent()).trim();
+    await page.getByLabel('Members', { exact: true }).selectOption('view');
+    await page.getByTestId('roleForm').getByRole('button', { name: 'Save the role' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByTestId('roleChangeReaches').getByRole('listitem')).toHaveText([holder]);
+    await dialog.getByRole('button', { name: 'Save the role' }).click();
+    await giveFreshProof(page, admin);
+
+    await expect(page.getByTestId('done')).toHaveText('The role was changed.');
+    await expect(page.getByLabel('Members', { exact: true })).toHaveValue('view');
 });
 
 test('the catalogue and who holds each permission are shown', async ({ page, request }) => {

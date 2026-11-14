@@ -135,6 +135,39 @@ final class Decode
     }
 
     /**
+     * Any JSON value as JSON's own tree: each object a \stdClass and each list a list, as an answer
+     * decoded with objects kept gives it, so an empty object or one keyed by numbers stays an object.
+     *
+     * @param  string|int|float|bool|array<mixed>|\stdClass|null  $value  A JSON value decoded with objects kept.
+     * @return string|int|float|bool|list<mixed>|\stdClass|null
+     *
+     * @throws UnexpectedAnswer When it is not one JSON could carry.
+     */
+    public static function asTree(mixed $value): string|int|float|bool|array|\stdClass|null
+    {
+        if ($value === null || is_scalar($value) || $value instanceof \stdClass) {
+            return $value;
+        }
+        if (is_array($value) && array_is_list($value)) {
+            return $value;
+        }
+
+        throw new UnexpectedAnswer('A value is '.get_debug_type($value).' where JSON decoded with its objects kept belongs.');
+    }
+
+    /**
+     * A free-form JSON object, as a \stdClass.
+     *
+     * @param  string|int|float|bool|array<mixed>|\stdClass|null  $value  A JSON value decoded with objects kept.
+     *
+     * @throws UnexpectedAnswer When it is not an object.
+     */
+    public static function asTreeObject(mixed $value): \stdClass
+    {
+        return $value instanceof \stdClass ? $value : throw new UnexpectedAnswer('A value is '.get_debug_type($value).' where an object belongs.');
+    }
+
+    /**
      * A moment, written in ISO 8601.
      *
      * @param  string|int|float|bool|array<mixed>|null  $value  A decoded JSON value.
@@ -159,15 +192,21 @@ final class Decode
     }
 
     /**
-     * An object's fields.
+     * An object's fields, from an object decoded with objects kept or as an array of its fields.
      *
-     * @param  string|int|float|bool|array<mixed>|null  $value  A decoded JSON value.
+     * @param  string|int|float|bool|array<mixed>|\stdClass|null  $value  A decoded JSON value.
      * @return array<string, mixed>
      *
      * @throws UnexpectedAnswer When it is not an object.
      */
     public static function asObject(mixed $value): array
     {
+        if ($value instanceof \stdClass) {
+            /** @var array<string, mixed> $fields */
+            $fields = get_object_vars($value);
+
+            return $fields;
+        }
         if (! is_array($value) || ($value !== [] && array_is_list($value))) {
             throw new UnexpectedAnswer('A value is '.get_debug_type($value).' where an object belongs.');
         }

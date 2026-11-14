@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Roles\UnreadableAnswer;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -16,7 +18,8 @@ use Illuminate\Http\Response;
  * `GET /admin/roles/people/{personId}`: the roles one person holds, with the end of each and the way to
  * change or end it; what the person may do and which role gives each; and the form that gives them a
  * role (docs/design.md PRM-4, PRM-6, PRM-7, PRM-8). Each list pages apart by its own cursor. The
- * person's name is read where the caller may read it, and otherwise the page names nobody.
+ * person's name is read where the caller may read it, and otherwise the page names nobody. An answer
+ * the page cannot read is shown as the refusal `unexpected`, never as an error page.
  */
 final readonly class ShowPersonRoles
 {
@@ -42,7 +45,11 @@ final readonly class ShowPersonRoles
      */
     public function __invoke(Request $request, string $personId): Response
     {
-        $held = $this->api->listPersonGivenRoles($personId, FormInput::query($request, 'cursor'));
+        try {
+            $held = $this->api->listPersonGivenRoles($personId, FormInput::query($request, 'cursor'));
+        } catch (UnexpectedAnswer $failure) {
+            $held = UnreadableAnswer::of($failure);
+        }
         if ($held instanceof Refusal) {
             return $this->answers->refusedPage($held, 'listPersonGivenRoles', 'A person\'s roles');
         }

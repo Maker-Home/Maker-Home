@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
@@ -15,7 +16,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/roles/people`: find the person to give a role to, by the words of their name or email
  * address (`listPeople`, docs/design.md PRM-7), a page at a time. A search the API refuses is shown under
- * the search box, which stays.
+ * the search box, which stays, under the status that fits the refusal.
  */
 final readonly class FindPerson
 {
@@ -45,6 +46,6 @@ final readonly class FindPerson
             'search' => $search,
             'people' => $people instanceof Refusal ? null : $people,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : 422);
+        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

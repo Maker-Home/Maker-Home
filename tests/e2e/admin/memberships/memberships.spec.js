@@ -1,5 +1,5 @@
 // The plans and memberships screens (docs/design.md MEM-3, MEM-6), on a desktop: a plan made and
-// changed, and the memberships listed by plan. Assigning a membership asks a recent fresh proof on the
+// changed, its price typed and shown in whole units of its currency, and the memberships listed by plan. Assigning a membership asks a recent fresh proof on the
 // sign-in pages, which these specs do not give.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -17,7 +17,7 @@ test('a plan is made, and a number that cannot be sent is marked on its field', 
     await openPage(page, '/admin/plans/new');
     const form = page.getByTestId('planForm');
     await form.getByLabel('Name', { exact: true }).fill(name);
-    await form.getByLabel('Price for one term, in minor units').fill('2500');
+    await form.getByLabel('Price for one term').fill('25.00');
     await form.getByLabel('Currency').fill('USD');
     await form.getByLabel('Monthly').check();
     await form.getByLabel('People covered').fill('1');
@@ -27,7 +27,7 @@ test('a plan is made, and a number that cannot be sent is marked on its field', 
 
     await expect(page.getByTestId('done')).toHaveText('The plan was made.');
     await expect(page.getByTestId('planName')).toHaveText(name);
-    await expect(page.getByTestId('price')).toHaveText('2500 USD');
+    await expect(page.getByTestId('price')).toHaveText('25.00 USD');
 });
 
 test('a plan is changed, and the memberships on it are listed', async ({ page, request }) => {
@@ -36,10 +36,11 @@ test('a plan is changed, and the memberships on it are listed', async ({ page, r
 
     await openPage(page, `/admin/plans/${plan.publicId}`);
     const form = page.getByTestId('planForm');
-    await form.getByLabel('Price for one term, in minor units').fill('3100');
+    await form.getByLabel('Price for one term').fill('31.00');
     await form.getByRole('button', { name: 'Save the plan' }).click();
     await expect(page.getByTestId('done')).toHaveText('The plan was changed.');
-    await expect(page.getByTestId('price')).toHaveText(/^3100 /);
+    await expect(page.getByTestId('price')).toHaveText(/^31\.00 /);
+    await expect(form.getByLabel('Price for one term')).toHaveValue('31.00');
 
     await page.getByRole('link', { name: 'The memberships on this plan' }).click();
     await openPage(page, `/admin/memberships?planId=${plan.publicId}`);

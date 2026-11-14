@@ -8,8 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\BackupStatus;
 use App\ApiClient\Health;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -50,6 +50,6 @@ final readonly class ShowBackups
             'backups' => $backups instanceof BackupStatus ? $backups : null,
             'backupsRefusal' => $refused,
             'zone' => $this->time->zone(),
-        ])->render(), $refused === null ? 200 : SystemScreenAnswers::status($refused));
+        ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

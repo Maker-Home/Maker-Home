@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeGivenRoleRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\Moments;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -25,13 +25,13 @@ final readonly class ChangeGivenRole
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  Back to the person.
-     * @param  Moments  $moments  Reads the end in the organization's zone.
+     * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
      * @param  UrlGenerator  $urls  The person's roles.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
-        private Moments $moments,
+        private OrganizationTime $moments,
         private UrlGenerator $urls,
     ) {}
 
@@ -44,9 +44,9 @@ final readonly class ChangeGivenRole
      */
     public function __invoke(Request $request, string $personId, string $givenRoleId): RedirectResponse
     {
-        $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'));
-        if ($endsAt === false) {
-            return $this->answers->back(new ShownRefusal('malformed', 'The end is not a date and time.', ['endsAt' => 'Give a date and a time, or leave it empty.']), $request);
+        $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'), 'endsAt');
+        if ($endsAt instanceof ShownRefusal) {
+            return $this->answers->back($endsAt, $request);
         }
         $changed = $this->api->changeGivenRole($personId, $givenRoleId, new ChangeGivenRoleRequest($endsAt));
         if ($changed instanceof Refusal) {

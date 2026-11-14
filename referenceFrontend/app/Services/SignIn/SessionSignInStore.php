@@ -27,6 +27,15 @@ final readonly class SessionSignInStore implements SignInStore
     /** The session key of the signed-in person's token. */
     public const string GRANT = 'signIn.grant';
 
+    /** Laravel's session key of the keys flashed for the next request. */
+    private const string FLASHED_NOW = '_flash.new';
+
+    /** Laravel's session key of the keys flashed for this request. */
+    private const string FLASHED_BEFORE = '_flash.old';
+
+    /** Laravel's session key of what a form sent, kept for the page drawn after it. */
+    private const string OLD_INPUT = '_old_input';
+
     /** The hidden context key that notes a request has served a signed-in person. */
     public const string SERVED = 'signIn.served';
 
@@ -62,7 +71,10 @@ final readonly class SessionSignInStore implements SignInStore
     }
 
     /**
-     * Keep the person's token under a new session id and a new forgery secret.
+     * Keep the person's token under a new session id and a new forgery secret. What was typed and what a
+     * page left for the next one are forgotten, so nothing of whoever used the browser before passes to
+     * the person signing in (SEC-19); a form kept for a proof names its own person and is offered to
+     * nobody else (App\Services\Admin\FreshProofs).
      *
      * @param  TokenGrant  $grant  The token and its renewal value.
      */
@@ -71,6 +83,16 @@ final readonly class SessionSignInStore implements SignInStore
     {
         $this->session->migrate(true);
         $this->session->regenerateToken();
+        foreach ([self::FLASHED_NOW, self::FLASHED_BEFORE] as $list) {
+            $keys = $this->session->get($list);
+            foreach (is_array($keys) ? $keys : [] as $key) {
+                if (is_string($key)) {
+                    $this->session->forget($key);
+                }
+            }
+            $this->session->put($list, []);
+        }
+        $this->session->forget(self::OLD_INPUT);
         $this->session->put(self::GRANT, $grant->toArray());
         $this->context->addHidden(self::SERVED, true);
     }

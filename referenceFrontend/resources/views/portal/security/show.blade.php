@@ -4,7 +4,7 @@
     to the server's own security page. A form that signs this browser out is marked for the portal's
     script, which forgets what it kept on the phone as the form is sent.
 --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $sessionsForm = \App\Http\Controllers\Portal\Security\EndSignInSession::FORM;
     $tokensForm = \App\Http\Controllers\Portal\Security\RevokePersonalToken::FORM;

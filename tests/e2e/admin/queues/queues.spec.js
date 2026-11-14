@@ -1,5 +1,6 @@
-// A queue's items (docs/design.md QUE-2), on a desktop: taking an item, adding a note and letting it go,
-// each read back from the page as it re-rendered and from the API's answer behind it.
+// A queue's items (docs/design.md QUE-2), on a desktop: taking an item, taking it again to keep it,
+// adding a note and letting it go, each read back from the page as it re-rendered and from the API's
+// answer behind it; and a queue's settings (QUE-3, QUE-4) changed and put back.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -22,6 +23,10 @@ test('an item is taken, given a note and let go', async ({ page, request }) => {
     await openPage(page, '/admin/queues/guardianMissing?taken=yes');
     item = page.getByTestId('queueItem').filter({ hasText: name });
     await expect(item.getByTestId('takenBy')).not.toHaveText('Nobody');
+    await item.getByRole('button', { name: 'Take it again' }).click();
+    await expect(page.getByTestId('done')).toContainText('The item is yours.');
+    item = page.getByTestId('queueItem').filter({ hasText: name });
+    await expect(item.getByTestId('takeLapses')).toBeVisible();
     await item.getByLabel('Add a note').fill('Called the family.');
     await item.getByRole('button', { name: 'Add the note' }).click();
     await expect(page.getByTestId('done')).toContainText('The note was added.');
@@ -32,4 +37,27 @@ test('an item is taken, given a note and let go', async ({ page, request }) => {
     await expect(page.getByTestId('done')).toContainText('You let go of the item.');
     await openPage(page, '/admin/queues/guardianMissing?taken=no');
     await expect(page.getByTestId('queueItem').filter({ hasText: name }).getByTestId('takenBy')).toHaveText('Nobody');
+});
+
+test('a queue\'s settings are changed from the list of queues and put back', async ({ page, request }) => {
+    await signInAsAdmin(page, request, AS_ADMIN);
+    await openPage(page, '/admin/queues');
+    await page.getByTestId('queueSettings-goneQuiet').getByRole('link', { name: 'Gone quiet' }).click();
+    await openPage(page, new URL(page.url()).pathname);
+    const form = page.getByTestId('queueSettingsForm');
+    const before = await form.getByRole('radio', { checked: true }).getAttribute('value');
+    try {
+        await form.getByLabel('Posts a daily summary').check();
+        await form.getByRole('button', { name: 'Save the settings' }).click();
+        await expect(page.getByTestId('done')).toHaveText(before === 'dailySummary' ? 'Nothing was changed.' : 'The queue\'s settings were saved.');
+        await openPage(page, '/admin/queues/goneQuiet/settings');
+        await expect(page.getByTestId('queueSettingsForm').getByLabel('Posts a daily summary')).toBeChecked();
+        await openPage(page, '/admin/queues');
+        await expect(page.getByTestId('queueSettings-goneQuiet')).toContainText('Posts a daily summary');
+    } finally {
+        await openPage(page, '/admin/queues/goneQuiet/settings');
+        await page.getByTestId('queueSettingsForm').locator(`input[name="mode"][value="${before}"]`).check();
+        await page.getByTestId('queueSettingsForm').getByRole('button', { name: 'Save the settings' }).click();
+        await expect(page.getByTestId('done')).toBeVisible();
+    }
 });

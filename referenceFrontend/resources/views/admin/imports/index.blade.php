@@ -1,13 +1,13 @@
 {{--
-    The import runs (App\Http\Controllers\Admin\Imports\ShowImportRuns), with the form that starts a run,
-    a dry run unless chosen otherwise, and the form that brings one person up to date.
+    The import runs (App\Http\Controllers\Admin\Imports\ShowImportRuns), each with what it did or would
+    do and why it failed, and the form that starts a dry run. A real run is started from a finished dry
+    run's page, behind a confirm; one person is brought up to date from their own page.
 --}}
 @php
     use App\ApiClient\ImportRunState;
-    use App\Http\Controllers\Admin\Imports\StartImportRun;
+    use App\Http\Controllers\Admin\Imports\ShowImportRun;
     use App\Support\Admin\IntegrationWords;
     $sourceAtFault = $refusal !== null && $refusal->concerns('providerId');
-    $personAtFault = $refusal !== null && $refusal->concerns('personId');
 @endphp
 <x-layouts.admin title="Imports">
     <div class="page-header d-print-none">
@@ -21,7 +21,7 @@
         @if ($mayRun)
             <div class="col-12 col-lg-6">
                 <section class="card" aria-labelledby="startTitle">
-                    <div class="card-header"><h2 class="card-title" id="startTitle">Start a run</h2></div>
+                    <div class="card-header"><h2 class="card-title" id="startTitle">Start a dry run</h2></div>
                     <div class="card-body">
                         <form method="post" action="{{ route('admin.imports.start') }}" data-testid="startForm" novalidate>
                             @csrf
@@ -41,45 +41,13 @@
                                     <div class="invalid-feedback" id="startSourceError">{{ $refusal->fields['providerId'] }}</div>
                                 @endif
                             </div>
-                            <fieldset class="mb-3">
-                                <legend class="form-label">What it does</legend>
-                                <label class="form-check">
-                                    <input class="form-check-input" type="radio" name="mode" value="{{ StartImportRun::DRY_RUN }}" checked>
-                                    <span class="form-check-label">A dry run: it writes nothing, and shows what a real run would do</span>
-                                </label>
-                                <label class="form-check">
-                                    <input class="form-check-input" type="radio" name="mode" value="{{ StartImportRun::REAL_RUN }}">
-                                    <span class="form-check-label">A real run: it brings the changes in</span>
-                                </label>
-                            </fieldset>
-                            <button type="submit" class="btn btn-primary">Start the run</button>
+                            <p class="form-hint">A dry run writes nothing and shows what a real run would do. A real run is started from a finished dry run's page, once its counts have been read.</p>
+                            <button type="submit" class="btn btn-primary">Start a dry run</button>
                         </form>
                     </div>
                 </section>
             </div>
         @endif
-        @if ($mayRefresh)
-            <div class="col-12 col-lg-6">
-                <section class="card" aria-labelledby="refreshTitle">
-                    <div class="card-header"><h2 class="card-title" id="refreshTitle">Bring one person up to date</h2></div>
-                    <div class="card-body">
-                        <form method="post" action="{{ route('admin.imports.refresh') }}" data-testid="refreshForm" novalidate>
-                            @csrf
-                            <div class="mb-3">
-                                <label class="form-label required" for="refreshPerson">Person id</label>
-                                <input type="text" @class(['form-control', 'is-invalid' => $personAtFault]) id="refreshPerson" name="personId" value="{{ old('personId', '') }}" autocomplete="off" required aria-describedby="refreshPersonHint{{ $personAtFault ? ' refreshPersonError' : '' }}" @if ($personAtFault) aria-invalid="true" @endif>
-                                <div class="form-hint" id="refreshPersonHint">What changed at the source shows here only after the next import, unless the person is brought up to date now.</div>
-                                @if ($personAtFault)
-                                    <div class="invalid-feedback" id="refreshPersonError">{{ $refusal->fields['personId'] }}</div>
-                                @endif
-                            </div>
-                            <button type="submit" class="btn btn-outline-primary">Bring them up to date</button>
-                        </form>
-                    </div>
-                </section>
-            </div>
-        @endif
-
         <div class="col-12">
             <div class="card">
                 <div class="card-body">
@@ -128,16 +96,18 @@
                                     <th scope="col">Kind</th>
                                     <th scope="col">State</th>
                                     <th scope="col">Finished</th>
+                                    <th scope="col">What it did</th>
                                     <th scope="col">Not placed</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @foreach ($runs as $run)
                                     <tr data-testid="run">
-                                        <td><a href="{{ route('admin.imports.show', ['importRunId' => $run->id]) }}">@if ($run->startedAt !== null)<x-admin.moment :at="$run->startedAt" />@else Not yet @endif</a></td>
+                                        <td><a href="{{ route('admin.imports.show', ['importRunId' => $run->id]) }}">@if ($run->startedAt !== null)<x-moment :at="$run->startedAt" />@else Not yet @endif</a></td>
                                         <td>{{ $run->dryRun ? 'Dry run' : 'Real run' }}{{ $run->personId !== null ? ', one person' : '' }}</td>
-                                        <td><span class="badge {{ IntegrationWords::stateBadge($run->state) }}">{{ IntegrationWords::importState($run->state) }}</span></td>
-                                        <td><x-admin.moment :at="$run->finishedAt" /></td>
+                                        <td><span class="badge {{ IntegrationWords::stateBadge($run->state) }}">{{ IntegrationWords::importState($run->state) }}</span>@if ($run->failure !== null)<div class="text-danger" data-testid="runFailure">{{ $run->failure }}</div>@endif</td>
+                                        <td><x-moment :at="$run->finishedAt" /></td>
+                                        <td data-testid="runCounts">{{ ShowImportRun::whatItDid($run) }}</td>
                                         <td>{{ $run->unplacedCount }}</td>
                                     </tr>
                                 @endforeach

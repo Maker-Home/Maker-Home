@@ -40,9 +40,9 @@ final readonly class ChangeIntegrationKey
      */
     public function __invoke(Request $request, string $integrationKeyId): RedirectResponse
     {
-        $every = FormInput::wholeNumber($request, 'expectedEverySeconds');
-        if ($every === false) {
-            return $this->answers->back(new ShownRefusal('malformed', 'How often it calls is a number of seconds.', ['expectedEverySeconds' => 'Give a whole number of seconds, or leave it empty.']), $request);
+        $every = FormInput::wholeNumber($request, 'expectedEverySeconds', 'How often it calls is a number of seconds.');
+        if ($every instanceof ShownRefusal) {
+            return $this->answers->back($every, $request);
         }
         $changed = $this->api->changeIntegrationKey($integrationKeyId, new ChangeIntegrationKeyRequest(FormInput::text($request, 'name'), $every));
         if ($changed instanceof Refusal) {

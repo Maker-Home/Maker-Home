@@ -117,15 +117,40 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
         $this->api->always('GET', self::PATH, 200, self::notification());
-        $this->api->answer('PATCH', self::PATH, 422, self::refusal('malformed', 'The wording needs another look.', ['wording.email.body' => 'It names a field the notification does not have.']));
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'The wording needs another look.', ['wording.1.body' => 'It names a field the notification does not have.']));
 
-        $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => ['email' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {unknown}.']]])
-            ->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
+        $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => [
+            'email' => ['subject' => 'Your membership has lapsed', 'body' => 'Your membership has lapsed.'],
+            'chatDirectMessage' => ['body' => 'Hello {unknown}, typed and not saved.'],
+        ]])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
 
         $page = $this->get('/admin/notifications/'.self::KEY);
 
+        $sent = $this->onlyCallTo('PATCH', self::PATH)['body'];
+        $this->assertIsArray($sent);
+        $this->assertSame('chatDirectMessage', $sent['wording'][1]['channel'], 'The refusal names the second wording sent.');
         $page->assertSee('The wording needs another look.')->assertSee('It names a field the notification does not have.');
-        $page->assertSee('class="form-control is-invalid" id="body0"', false);
+        $page->assertSee('class="form-control is-invalid" id="body1"', false)->assertDontSee('class="form-control is-invalid" id="body0"', false);
+        $page->assertSee('Hello {unknown}, typed and not saved.');
+    }
+
+    public function test_a_refused_shared_place_is_marked_on_its_row_and_its_provider_is_chosen_by_name(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage, PermissionKey::SystemProviderView);
+        $shared = self::notification(['audience' => 'channel', 'channels' => ['chatChannel'], 'wording' => [['channel' => 'chatChannel', 'subject' => null, 'body' => 'A class was published.']], 'sharedPlaces' => []]);
+        $this->api->always('GET', self::PATH, 200, $shared);
+        $this->api->always('GET', '/api/v1/providers', 200, ['items' => [self::transport()], 'nextCursor' => null]);
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
+
+        $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'wording' => ['chatChannel' => ['body' => 'A class was published.']],
+            'places' => [['providerId' => '', 'place' => ''], ['providerId' => 'ChatProviderId00000001', 'place' => 'noSuchChannel']],
+        ])->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
+        $page = $this->get('/admin/notifications/'.self::KEY);
+
+        $page->assertSee('There is no such place.')->assertSee('class="form-control is-invalid" id="placeName1" name="places[1][place]" value="noSuchChannel"', false);
+        $page->assertSee('<option value="ChatProviderId00000001" selected>Sample chat</option>', false);
+        $this->assertSame(['capability' => 'messageTransport', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/providers')[0]['query']);
     }
 
     public function test_saving_asks_for_a_recent_proof_and_finishes_with_the_kept_wording(): void
@@ -214,5 +239,29 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             ],
             'sharedPlaces' => [],
         ], ...$overrides];
+    }
+
+    /**
+     * A message transport as `listProviders` answers it.
+     *
+     * @return array<string, mixed>
+     */
+    private static function transport(): array
+    {
+        return [
+            'id' => 'ChatProviderId00000001',
+            'name' => 'Sample chat',
+            'capability' => 'messageTransport',
+            'interfaceVersion' => '1.0',
+            'state' => 'inUse',
+            'fits' => true,
+            'unfitReason' => null,
+            'abilities' => [],
+            'settings' => [],
+            'leastAuthority' => null,
+            'incomingWebhookAddress' => null,
+            'listensTo' => [],
+            'recentFaultCount' => 0,
+        ];
     }
 }

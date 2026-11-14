@@ -84,7 +84,7 @@ final class PortalPersonTest extends TestCase
     public function test_a_record_the_client_cannot_read_is_answered_as_unexpected_and_told(): void
     {
         $this->currentToken();
-        $this->api->answer('GET', '/api/v1/people/'.self::PERSON_ID, 200, ['name' => 'No id']);
+        $this->api->answerOutsideTheContract('GET', '/api/v1/people/'.self::PERSON_ID, 200, ['name' => 'No id']);
         $log = new MemoryLogger;
         $person = $this->person(signedIn: true, log: $log);
 

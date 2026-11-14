@@ -26,7 +26,13 @@ final class AuditScreenTest extends SystemScreenTestCase
         $response->assertSee('change')->assertSee('person')->assertSee('<code>'.self::PERSON_ID.'</code>', false);
         $response->assertSee('through changePersonName')->assertSee('scope everything');
         $response->assertSee('<code>name</code>', false)->assertSee('Old Name → New Name');
-        $response->assertSee('changed (a secret: its value is never kept)')->assertDontSee('theSecretBefore');
+        $items = self::changeItems((string) $response->getContent());
+        $this->assertSame([
+            'name Old Name → New Name',
+            'secondFactor changed (a secret: its value is never kept)',
+            'dateOfBirth 1990-01-02 → 1990-02-01 (sensitive)',
+            'phone changed (its values were removed, or are not shown to you)',
+        ], $items, 'Each change is drawn as its audit class allows, and a sensitive one with its values gone does not read as empty to empty.');
         $response->assertSee('Stated: 198.51.100.7')->assertSee('Vouched by: frontendKey');
         $response->assertSee('href="http://localhost/admin/audit?recordKind=person&amp;recordId='.self::RECORD_ID.'"', false);
         $response->assertSee('href="http://localhost/admin/audit?cursor=nextEntries"', false);
@@ -58,6 +64,17 @@ final class AuditScreenTest extends SystemScreenTestCase
             'kind' => 'sensitiveRead',
             'operationId' => 'readPerson',
         ], self::queryOf($this->sent('GET', '/api/v1/auditEntries')[0]));
+    }
+
+    public function test_the_next_page_is_asked_with_the_cursor_as_the_cursor(): void
+    {
+        $this->signInHolding(PermissionKey::SystemAuditView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [], 'nextCursor' => null]);
+
+        $this->get('/admin/audit?recordKind=person&recordId='.self::RECORD_ID.'&cursor=theNextPage')->assertOk();
+
+        $this->assertSame(['recordKind' => 'person', 'recordId' => self::RECORD_ID, 'cursor' => 'theNextPage'], self::queryOf($this->sent('GET', '/api/v1/auditEntries')[0]));
     }
 
     public function test_a_time_that_cannot_be_read_is_marked_and_nothing_is_searched(): void
@@ -118,9 +135,24 @@ final class AuditScreenTest extends SystemScreenTestCase
             'changes' => [
                 ['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'Old Name', 'after' => 'New Name'],
                 ['field' => 'secondFactor', 'auditClass' => 'secret', 'before' => null, 'after' => null],
+                ['field' => 'dateOfBirth', 'auditClass' => 'sensitive', 'before' => '1990-01-02', 'after' => '1990-02-01'],
+                ['field' => 'phone', 'auditClass' => 'sensitive', 'before' => null, 'after' => null],
             ],
             'from' => ['statedAddress' => '198.51.100.7', 'connectionAddress' => '192.0.2.10', 'vouchedBy' => 'frontendKey', 'vouchingIntegrationKeyId' => 'Key0000000000000000000001'],
             'requestId' => 'Request0000000000000000001',
         ];
+    }
+
+    /**
+     * The text of each change a page draws, its spaces closed up.
+     *
+     * @param  string  $html  The page.
+     * @return list<string>
+     */
+    private static function changeItems(string $html): array
+    {
+        preg_match_all('#<li data-testid="auditChange">(.*?)</li>#s', $html, $found);
+
+        return array_map(static fn (string $item): string => trim((string) preg_replace('/\s+/', ' ', html_entity_decode(strip_tags($item)))), $found[1]);
     }
 }

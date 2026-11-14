@@ -95,15 +95,11 @@ final class AdminSupportTest extends TestCase
         $this->assertNull(FormFaults::fromSession(new Store('test', new ArraySessionHandler(1)))->refusal);
     }
 
-    public function test_words_read_a_contract_value_and_a_moment(): void
+    public function test_words_read_a_contract_value_and_money(): void
     {
         $this->assertSame('Chat direct message', Words::of('chatDirectMessage'));
         $this->assertSame('Grace', Words::of(Standing::Grace));
         $this->assertSame('Paid through', Words::of('-paidThrough'));
-        $elsewhere = new \DateTimeImmutable('now', new \DateTimeZone('America/New_York'));
-        $this->assertSame($elsewhere->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i').' UTC', Words::moment($elsewhere));
-        $this->assertSame('—', Words::moment(null));
-        $this->assertSame('2500 USD', Words::money(2500, 'USD'));
     }
 
     public function test_a_person_form_sends_an_empty_part_as_none_and_keeps_what_was_typed(): void
@@ -125,7 +121,7 @@ final class AdminSupportTest extends TestCase
 
     public function test_a_plan_form_that_cannot_be_sent_names_each_field_at_fault(): void
     {
-        $refused = (new PlanInput(Request::create('/', 'POST', ['price' => ['amount' => '1.5'], 'peopleCovered' => '2', 'gracePeriodDays' => '', 'term' => 'weekly'])))->toCreate();
+        $refused = (new PlanInput(Request::create('/', 'POST', ['price' => ['amount' => '1.505', 'currency' => 'USD'], 'peopleCovered' => '2', 'gracePeriodDays' => '', 'term' => 'weekly'])))->toCreate();
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame('malformed', $refused->error->code);
@@ -133,7 +129,8 @@ final class AdminSupportTest extends TestCase
 
         $change = (new PlanInput(Request::create('/', 'POST', ['name' => 'A', 'price' => ['amount' => '10', 'currency' => 'EUR'], 'peopleCovered' => '3', 'gracePeriodDays' => '2', 'term' => 'yearly', 'publicCanBuy' => '1'])))->toChange();
         $this->assertNotInstanceOf(Refusal::class, $change);
-        $this->assertSame(['name' => 'A', 'price' => ['amount' => 10, 'currency' => 'EUR'], 'term' => 'yearly', 'peopleCovered' => 3, 'gracePeriodSeconds' => 172800, 'needsApproval' => false, 'allowsPause' => false, 'publicCanBuy' => true], $change->toArray());
+        $this->assertNotNull($change);
+        $this->assertSame(['name' => 'A', 'price' => ['amount' => 1000, 'currency' => 'EUR'], 'term' => 'yearly', 'peopleCovered' => 3, 'gracePeriodSeconds' => 172800, 'needsApproval' => false, 'allowsPause' => false, 'publicCanBuy' => true], $change->toArray());
     }
 
     /**

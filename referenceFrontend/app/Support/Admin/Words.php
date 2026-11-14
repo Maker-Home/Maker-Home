@@ -23,27 +23,4 @@ final class Words
 
         return ucfirst($spaced);
     }
-
-    /**
-     * A moment as a page shows it, in UTC as the API gives it.
-     *
-     * @param  ?\DateTimeImmutable  $moment  The moment; null for none.
-     * @return string The day and the minute, or a dash for none.
-     */
-    public static function moment(?\DateTimeImmutable $moment): string
-    {
-        return $moment === null ? '—' : $moment->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i').' UTC';
-    }
-
-    /**
-     * An amount of money as a page shows it: the count of minor units the API gives, with its currency,
-     * since how many minor units make one whole differs by currency.
-     *
-     * @param  int  $amount  The count of minor units.
-     * @param  string  $currency  Its ISO 4217 code.
-     */
-    public static function money(int $amount, string $currency): string
-    {
-        return $amount.' '.$currency;
-    }
 }

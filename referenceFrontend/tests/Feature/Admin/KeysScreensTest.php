@@ -59,6 +59,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('value="system.role.view"', false)->assertSee('value="members.person.list"', false);
         $page->assertDontSee('value="members.signIn.own"', false);
+        $page->assertSee('min="60" max="31536000"', false)->assertSee('maxlength="100"', false)->assertDontSee('min="1"', false);
     }
 
     public function test_making_a_key_asks_for_a_proof_and_shows_its_value_once_and_keeps_it_nowhere(): void
@@ -76,6 +77,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
         $this->assertStringNotContainsString(self::SECRET, serialize($log->entries()));
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('maker'), 404, A::refusal('notFound'));
         $this->get('/admin/keys/'.A::id('door'))->assertOk()->assertDontSee(self::SECRET);
     }
 
@@ -104,12 +106,28 @@ final class KeysScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.integrationKey.view']);
         $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader', ['system.role.view', 'members.person.list']));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('maker'), 200, A::person('maker', 'Sample Maker'));
 
         $page = $this->get('/admin/keys/'.A::id('door'));
 
         self::assertAdminPage($page);
         $page->assertSee('pubdoor')->assertSee('system.role.view')->assertSee('members.person.list');
         $page->assertSee('Revoke the key')->assertSee('Replace the key');
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('maker').'">Sample Maker</a>', false);
+        $page->assertSee('A key that needs another end is a new key');
+        $page->assertSee('min="60" max="31536000"', false)->assertSee('maxlength="100"', false);
+    }
+
+    public function test_a_key_whose_maker_the_caller_may_not_read_names_nobody(): void
+    {
+        $this->signInHolding(['system.integrationKey.view']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('maker'), 404, A::refusal('notFound', 'There is no such person.'));
+
+        $page = $this->get('/admin/keys/'.A::id('door'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('Someone whose name you may not see')->assertDontSee('There is no such person.')->assertDontSee('/admin/people/'.A::id('maker'), false);
     }
 
     public function test_a_key_the_api_does_not_find_is_not_found(): void
@@ -159,6 +177,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $keyId = A::id('door');
         $this->api->answer('POST', '/api/v1/integrationKeys/'.$keyId.'/replacements', 422, A::refusal('permissionNotHeld', 'You do not hold every permission this key holds.'));
         $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
+        $this->api->answer('GET', '/api/v1/people/'.A::id('maker'), 200, A::person('maker', 'Sample Maker'));
 
         $this->assertBackWithRefusal($this->from('/admin/keys/'.$keyId)->post('/admin/keys/'.$keyId.'/replacements'), '/admin/keys/'.$keyId, 'You do not hold every permission this key holds.');
     }

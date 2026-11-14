@@ -12,12 +12,14 @@ use Illuminate\Http\Response as PageResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The second sending of a form that waited for a fresh proof (docs/design.md SEC-59): the form offered
- * again carries only the state, and the fields the person typed are put back here, from the session
- * store on the frontend's own server, before the screen reads them ({@see FreshProofs::resume()}). So
- * what was typed, a secret among it, is never written into a page. A sending that names a state no
- * form was offered under, or one already sent, is answered that nothing waits; a sending that names
- * none passes as it came. It stands in the web group after the forgery check.
+ * The second sending of a form that waited on the server's sign-in pages (docs/design.md SEC-59, SEC-21):
+ * the form offered again carries only the state, and the fields the person typed are put back here, from
+ * the session store on the frontend's own server, before the screen reads them ({@see FreshProofs::resume()}).
+ * So what was typed, a secret among it, is never written into a page. A sending that names a state whose
+ * form was already sent, a second press of Finish, is answered that it was sent, which says that a
+ * secret it made and the person did not see must be replaced (API-22); one that names a state no form
+ * was offered under is answered that nothing waits; a sending that names none passes as it came. It
+ * stands in the web group after the forgery check.
  */
 final readonly class ResumeAfterFreshProof
 {
@@ -40,6 +42,10 @@ final readonly class ResumeAfterFreshProof
     {
         if ($request->isMethod('GET') || ! $request->request->has(FreshProofs::STATE_FIELD)) {
             return $next($request);
+        }
+        $state = $request->request->get(FreshProofs::STATE_FIELD);
+        if (is_string($state) && $this->proofs->wasSent($state)) {
+            return new PageResponse($this->views->make('freshProof.sent')->render(), 409);
         }
         if (! $this->proofs->resume($request)) {
             return new PageResponse($this->views->make('freshProof.nothing')->render(), 404);

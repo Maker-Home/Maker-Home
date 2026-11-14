@@ -2,7 +2,7 @@
     The form that makes an integration key (App\Http\Controllers\Admin\Keys\ShowNewIntegrationKey): its
     name, its permissions from the catalogue, its end and how often it is expected to call.
 --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $refused = session(\App\Services\Admin\AdminAnswers::REFUSAL);
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
@@ -21,7 +21,8 @@
                 @csrf
                 <div class="mb-3">
                     <label class="form-label required" for="keyName">Name</label>
-                    <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', '') }}" required maxlength="80" aria-describedby="keyNameError">
+                    <input type="text" @class(['form-control', 'is-invalid' => $refused?->concerns('name')]) id="keyName" name="name" value="{{ old('name', '') }}" required maxlength="100" aria-describedby="keyNameHint keyNameError">
+                    <div class="form-hint" id="keyNameHint">At most 100 characters.</div>
                     <x-admin.field-error field="name" id="keyNameError" />
                 </div>
                 <fieldset class="mb-3" aria-describedby="keyPermissionsHint keyPermissionsError">
@@ -43,8 +44,8 @@
                 </div>
                 <div class="mb-3">
                     <label class="form-label" for="keyEvery">Expected to call at least every (seconds)</label>
-                    <input type="number" min="1" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $refused?->concerns('expectedEverySeconds')]) id="keyEvery" name="expectedEverySeconds" value="{{ old('expectedEverySeconds', '') }}" aria-describedby="keyEveryHint keyEveryError">
-                    <div class="form-hint" id="keyEveryHint">Leave it empty for a key that is not expected to call regularly.</div>
+                    <input type="number" min="60" max="31536000" step="1" inputmode="numeric" @class(['form-control', 'is-invalid' => $refused?->concerns('expectedEverySeconds')]) id="keyEvery" name="expectedEverySeconds" value="{{ old('expectedEverySeconds', '') }}" aria-describedby="keyEveryHint keyEveryError">
+                    <div class="form-hint" id="keyEveryHint">At least 60 and at most 31536000, a year. Leave it empty for a key that is not expected to call regularly.</div>
                     <x-admin.field-error field="expectedEverySeconds" id="keyEveryError" />
                 </div>
                 <p class="form-hint">Making a key asks you to prove it is you again. The key is shown once, on the next page.</p>

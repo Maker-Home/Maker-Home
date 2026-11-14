@@ -7,16 +7,15 @@ namespace App\Http\Controllers\Admin\Memberships;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PlanList;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminPages;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/memberships/new?personId=`: the form that assigns a person a sponsored, scholarship or
- * volunteer membership (docs/design.md MEM-11), with a reason and an end date where there is one. It is
- * opened from the person's page, which names them; the plans to choose from are the API's (listPlans).
+ * `GET /admin/people/{personId}/memberships/new`: the form that assigns a person a sponsored,
+ * scholarship or volunteer membership (docs/design.md MEM-11), with a reason and an end date where there
+ * is one. It is opened from the person's page; the plans to choose from are the API's (listPlans).
  */
 final readonly class ShowAssignMembership
 {
@@ -25,13 +24,13 @@ final readonly class ShowAssignMembership
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  AdminPages  $pages  The page for a refusal.
+     * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes the plans' refusal fit to show.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
-        private AdminPages $pages,
+        private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -39,17 +38,13 @@ final readonly class ShowAssignMembership
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the person's id in its query.
+     * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(Request $request): Response
+    public function __invoke(string $personId): Response
     {
-        $personId = $request->query('personId');
-        if (! is_string($personId) || $personId === '') {
-            return new Response($this->views->make('admin.memberships.assign', ['person' => null, 'plans' => [], 'plansRefusal' => null])->render());
-        }
         $person = $this->api->readPerson($personId);
         if ($person instanceof Refusal) {
-            return $this->pages->refused($person, 'readPerson', 'Assign a membership');
+            return $this->pages->refusedPage($person, 'readPerson', 'Assign a membership');
         }
         $plans = $this->api->listPlans(null, self::PLANS);
 

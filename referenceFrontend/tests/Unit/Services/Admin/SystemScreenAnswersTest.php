@@ -6,10 +6,13 @@ namespace Tests\Unit\Services\Admin;
 
 use App\ApiClient\ApiClient;
 use App\Contracts\ProvenAction;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FreshProofs;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\SignIn\SignedInSession;
 use App\Support\Api\ShownRefusal;
+use App\Support\FrontendWiring;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,12 +21,13 @@ use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeApiTransport;
+use Tests\Support\FakeAuthorizationServer;
 use Tests\Support\FixedClock;
 use Tests\Support\FixedRandomSource;
 use Tests\Support\MemoryLogger;
+use Tests\Support\MemorySignInStore;
 
 final class SystemScreenAnswersTest extends TestCase
 {
@@ -95,7 +99,7 @@ final class SystemScreenAnswersTest extends TestCase
     {
         $transport = new FakeApiTransport([[201, self::asked()]]);
 
-        $answer = $this->answers($transport)->proofForPage('listLogEntries', [], Request::create('https://frontend.mh.test/admin/log?level=error'));
+        $answer = $this->answers($transport)->proofForPage(new ShownRefusal('freshProofNeeded', 'Prove it.'), 'listLogEntries', [], Request::create('https://frontend.mh.test/admin/log?level=error'));
 
         $this->assertInstanceOf(RedirectResponse::class, $answer);
         $this->assertStringStartsWith('https://frontend.mh.test/freshProof/prove?state=', $answer->getTargetUrl());
@@ -105,36 +109,6 @@ final class SystemScreenAnswersTest extends TestCase
         $this->assertIsArray($kept);
         $this->assertSame(['GET', '/admin/log', ['level' => 'error']], [$kept['method'], $kept['path'], $kept['input']]);
         $this->assertSame([], $this->performed);
-    }
-
-    /**
-     * Each refusal code and the status of the page that shows it.
-     *
-     * @return array<string, array{0: string, 1: int}>
-     */
-    public static function statuses(): array
-    {
-        return [
-            'no credential' => ['noCredential', 401],
-            'a missing permission' => ['permissionMissing', 403],
-            'a fresh proof' => ['freshProofNeeded', 403],
-            'not found' => ['notFound', 404],
-            'malformed' => ['malformed', 400],
-            'over a limit' => ['overLimit', 429],
-            'unavailable' => ['unavailable', 503],
-            'a rule' => ['notSchedulable', 422],
-            'a code this frontend does not know' => ['somethingNew', 422],
-        ];
-    }
-
-    /**
-     * @param  string  $code  The refusal's code.
-     * @param  int  $status  The page's status.
-     */
-    #[DataProvider('statuses')]
-    public function test_a_page_showing_a_refusal_answers_with_the_status_that_fits(string $code, int $status): void
-    {
-        $this->assertSame($status, SystemScreenAnswers::status(new ShownRefusal($code, 'Refused.')));
     }
 
     /**
@@ -149,9 +123,13 @@ final class SystemScreenAnswersTest extends TestCase
         $routes->add((new Route(['GET'], '/freshProof/prove', []))->name('freshProof.show'));
         $routes->refreshNameLookups();
         $urls = new UrlGenerator($routes, Request::create('https://frontend.mh.test/admin'));
-        $proofs = new FreshProofs(new ApiClient($transport ?? new FakeApiTransport), $this->session, new FixedRandomSource, $urls, new FixedClock(CarbonImmutable::now()));
+        $api = new ApiClient($transport ?? new FakeApiTransport);
+        $clock = new FixedClock(CarbonImmutable::now());
+        $person = new CurrentPerson($api, new SignedInSession(new MemorySignInStore, new FakeAuthorizationServer, $clock), new MemoryLogger);
+        $wiring = new FrontendWiring('https://api.mh.test', 'https://server.mh.test', 'mhk_front', 'frontendClient', 'secret', 'https://source.mh.test', '');
+        $proofs = new FreshProofs($api, $this->session, new FixedRandomSource, $urls, $clock, $person, $wiring, new RefusalsForPeople(new MemoryLogger));
 
-        return new SystemScreenAnswers($proofs, new RefusalsForPeople(new MemoryLogger), $urls, $this->session);
+        return new SystemScreenAnswers($proofs, $this->session);
     }
 
     /**

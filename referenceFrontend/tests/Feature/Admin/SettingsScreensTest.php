@@ -20,15 +20,15 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->answer('GET', '/api/v1/settings', 200, ['items' => [
             self::setting('organization.name', 'A sample place'),
-            self::setting('signIn.tokenSeconds', 600),
+            self::setting('signIn.tokenSeconds', 600, type: 'integer'),
             self::setting('providers.mail.key', null, secret: true, isSet: true),
-            self::setting('organization.colors', ['primary' => 'blue'], structured: true),
+            self::setting('organization.colors', ['primary' => 'blue'], type: 'structured'),
         ], 'nextCursor' => 'theNextCursor']);
 
         $response = $this->get('/admin/settings')->assertOk();
 
         $response->assertSee('Sample organization')->assertSee('America/New_York')->assertSee('USD');
-        $response->assertSee('A sample place')->assertSee('600')->assertSee('Secret, set')->assertSee('{"primary":"blue"}');
+        $response->assertSee('A sample place')->assertSee('600')->assertSee('Secret, set')->assertSee('{"primary":"blue"}')->assertSee('<td>Structured</td>', false);
         $response->assertSee('href="http://localhost/admin/settings/organization.name"', false);
         $response->assertSee('href="http://localhost/admin/settings?cursor=theNextCursor"', false);
         $this->assertMatchesRegularExpression('#<time datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z">[^<]+ E[SD]T</time>#', (string) $response->getContent());
@@ -70,29 +70,147 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertCount(1, $this->sent('GET', '/api/v1/people/'.self::PERSON_ID.'/permissions'));
     }
 
-    public function test_one_setting_shows_a_form_shaped_by_its_value(): void
+    public function test_one_setting_shows_a_form_shaped_by_its_declared_type(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600));
+        $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, type: 'integer'));
 
         $response = $this->get('/admin/settings/signIn.tokenSeconds')->assertOk();
 
-        $response->assertSee('type="number"', false)->assertSee('value="600"', false)->assertSee('name="kind" value="integer"', false);
+        $response->assertSee('type="number"', false)->assertSee('value="600"', false)->assertSee('name="type" value="integer"', false);
+        $response->assertSee('A whole number');
         $response->assertSee('name="_token"', false);
         self::assertNothingInline($response);
     }
 
-    public function test_a_structured_setting_is_changed_part_by_part(): void
+    public function test_a_structured_object_is_replaced_whole_or_changed_part_by_part(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
         $this->organizationIn();
-        $this->answer('GET', '/api/v1/settings/organization.colors', 200, self::setting('organization.colors', ['primary' => 'blue'], structured: true));
+        $this->answer('GET', '/api/v1/settings/organization.colors', 200, self::setting('organization.colors', ['primary' => 'blue'], type: 'structured'));
 
         $response = $this->get('/admin/settings/organization.colors')->assertOk();
 
         $response->assertSee('action="http://localhost/admin/settings/organization.colors/patch"', false)->assertSee('name="patch"', false);
-        $response->assertDontSee('name="value"', false);
+        $response->assertSee('action="http://localhost/admin/settings/organization.colors"', false)->assertSee('name="type" value="structured"', false);
+        $response->assertSee('&quot;primary&quot;: &quot;blue&quot;', false);
+        self::assertNothingInline($response);
+    }
+
+    public function test_a_structured_list_is_offered_only_to_be_replaced_and_is_sent_as_a_list(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/outboundHttpPrivateHosts', 200, self::setting('outboundHttpPrivateHosts', ['one.example.org'], type: 'structured'));
+        $this->answer('PUT', '/api/v1/settings/outboundHttpPrivateHosts', 200, self::setting('outboundHttpPrivateHosts', ['one.example.org', 'two.example.org'], type: 'structured'));
+
+        $response = $this->get('/admin/settings/outboundHttpPrivateHosts')->assertOk();
+        $this->post('/admin/settings/outboundHttpPrivateHosts', ['type' => 'structured', 'value' => '["one.example.org", "two.example.org"]'])
+            ->assertRedirect('http://localhost/admin/settings/outboundHttpPrivateHosts');
+
+        $response->assertDontSee('name="patch"', false)->assertSee('name="value"', false);
+        $this->assertSame('{"value":["one.example.org","two.example.org"]}', $this->sent('PUT', '/api/v1/settings/outboundHttpPrivateHosts')[0]->body());
+        $this->assertSame('The setting outboundHttpPrivateHosts is saved.', session('admin.done'));
+    }
+
+    public function test_a_structured_value_read_and_sent_back_keeps_its_empty_objects_and_its_keys_that_are_numbers(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $value = json_decode('{"1":"one","2":{},"bands":[{"below":13},{}]}', false, 512, JSON_THROW_ON_ERROR);
+        $this->answer('GET', '/api/v1/settings/ageBands', 200, self::setting('ageBands', $value, type: 'structured'));
+        $this->answer('PUT', '/api/v1/settings/ageBands', 200, self::setting('ageBands', $value, type: 'structured'));
+
+        $page = (string) $this->get('/admin/settings/ageBands')->assertOk()->getContent();
+        preg_match('#<textarea[^>]*name="value"[^>]*>([^<]*)</textarea>#', $page, $drawn);
+        $this->post('/admin/settings/ageBands', ['type' => 'structured', 'value' => html_entity_decode($drawn[1] ?? '', ENT_QUOTES)]);
+
+        $this->assertSame('{"value":{"1":"one","2":{},"bands":[{"below":13},{}]}}', $this->sent('PUT', '/api/v1/settings/ageBands')[0]->body());
+    }
+
+    public function test_a_structured_value_that_is_not_json_is_not_sent_and_its_field_is_marked(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/ageBands', 200, self::setting('ageBands', [], type: 'structured'));
+
+        $this->post('/admin/settings/ageBands', ['type' => 'structured', 'value' => '{"young": '])->assertRedirect('http://localhost/admin/settings/ageBands');
+        $response = $this->get('/admin/settings/ageBands')->assertOk();
+
+        $this->assertSame([], $this->sent('PUT', '/api/v1/settings/ageBands'));
+        $response->assertSee('is-invalid', false)->assertSee('{&quot;young&quot;: ', false)->assertSee('Write a JSON object');
+    }
+
+    public function test_a_secret_whole_number_is_drawn_as_a_number_never_filled_and_sent_as_a_number(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/providers.mail.port', 200, self::setting('providers.mail.port', null, secret: true, type: 'integer'));
+        $this->answer('PUT', '/api/v1/settings/providers.mail.port', 200, self::setting('providers.mail.port', null, secret: true, type: 'integer'));
+
+        $response = $this->get('/admin/settings/providers.mail.port')->assertOk();
+        $this->post('/admin/settings/providers.mail.port', ['type' => 'integer', 'value' => '2525', 'wasSecret' => '1']);
+
+        $response->assertSee('type="number"', false)->assertSee('name="type" value="integer"', false)->assertSee('autocomplete="new-password"', false);
+        $response->assertSee('value=""', false)->assertDontSee('data-bs-target="#secretModal"', false);
+        $this->assertSame(['value' => 2525], self::bodyOf($this->sent('PUT', '/api/v1/settings/providers.mail.port')[0]));
+        $this->assertNull(old('value'));
+    }
+
+    public function test_keeping_a_value_a_secret_is_a_confirm_that_says_it_is_never_shown_again_and_how_it_becomes_plain(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
+
+        $response = $this->get('/admin/settings/organization.name')->assertOk();
+
+        $response->assertDontSee('type="checkbox" name="secret"', false);
+        $response->assertSee('data-bs-target="#secretModal"', false)->assertSee('form="settingSet" name="secret" value="1"', false);
+        $response->assertSee('is never shown again')->assertSee('Only putting the setting back to its default makes it plain again.');
+    }
+
+    public function test_a_setting_that_is_set_offers_its_default_behind_a_confirm_and_one_that_is_not_does_not(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
+        $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, isSet: false, type: 'integer'));
+
+        $set = $this->get('/admin/settings/organization.name')->assertOk();
+        $notSet = $this->get('/admin/settings/signIn.tokenSeconds')->assertOk();
+
+        $set->assertSee('data-bs-target="#unsetModal"', false)->assertSee('action="http://localhost/admin/settings/organization.name/unset"', false);
+        $set->assertSee('reads the default its part declares');
+        $notSet->assertDontSee('unsetModal', false)->assertDontSee('/unset"', false);
+    }
+
+    public function test_putting_a_setting_back_to_its_default_goes_through_the_fresh_proof_and_is_sent_once(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->freshProofNeededFor('DELETE', '/api/v1/settings/organization.name');
+        $this->answer('DELETE', '/api/v1/settings/organization.name', 204);
+
+        $this->post('/admin/settings/organization.name/unset')->assertRedirectContains('/freshProof/prove?state=');
+        $asked = self::bodyOf($this->sent('POST', '/api/v1/freshProofRequests')[0]);
+        $this->sendAgainAfterTheProof('/admin/settings/organization.name/unset')->assertRedirect('http://localhost/admin/settings/organization.name');
+
+        $this->assertSame('unsetSetting', $asked['operationId']);
+        $this->assertSame(['settingKey' => 'organization.name'], $asked['pathParameters']);
+        $this->assertCount(2, $this->sent('DELETE', '/api/v1/settings/organization.name'));
+        $this->assertSame('', $this->sent('DELETE', '/api/v1/settings/organization.name')[1]->body());
+        $this->assertSame('The setting organization.name is back to its default.', session('admin.done'));
+    }
+
+    public function test_a_refused_return_to_the_default_is_shown_in_the_apis_words(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->refuse('DELETE', '/api/v1/settings/organization.name', 404, 'notFound', 'There is no such setting.');
+
+        $this->post('/admin/settings/organization.name/unset')->assertRedirect('http://localhost/admin/settings/organization.name');
+
+        $this->assertSame(['code' => 'notFound', 'message' => 'There is no such setting.', 'fields' => []], session('admin.refusal'));
     }
 
     public function test_saving_a_value_goes_through_the_fresh_proof_and_is_sent_again_once_it_is_given(): void
@@ -101,7 +219,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->freshProofNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
         $this->answer('PUT', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 900));
 
-        $this->post('/admin/settings/signIn.tokenSeconds', ['kind' => 'integer', 'value' => '900'])
+        $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900'])
             ->assertRedirectContains('/freshProof/prove?state=');
 
         $asked = self::bodyOf($this->sent('POST', '/api/v1/freshProofRequests')[0]);
@@ -123,9 +241,9 @@ final class SettingsScreensTest extends SystemScreenTestCase
     public function test_a_value_marked_secret_is_sent_as_one_and_never_put_back_into_the_form(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingManage);
-        $this->refuse('PUT', '/api/v1/settings/providers.mail.key', 422, 'malformed', 'Check the value.', ['value' => 'This is too short.']);
+        $this->refuse('PUT', '/api/v1/settings/providers.mail.key', 400, 'malformed', 'Check the value.', ['value' => 'This is too short.']);
 
-        $this->post('/admin/settings/providers.mail.key', ['kind' => 'text', 'value' => 'theSecretValue', 'secret' => '1'])
+        $this->post('/admin/settings/providers.mail.key', ['type' => 'text', 'value' => 'theSecretValue', 'secret' => '1'])
             ->assertRedirect('http://localhost/admin/settings/providers.mail.key');
 
         $this->assertSame(['value' => 'theSecretValue', 'secret' => true], self::bodyOf($this->sent('PUT', '/api/v1/settings/providers.mail.key')[0]));
@@ -136,10 +254,10 @@ final class SettingsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
         $this->organizationIn();
-        $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 422, 'malformed', 'Check the value.', ['value' => 'This must be at least 60.']);
-        $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600));
+        $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 400, 'malformed', 'Check the value.', ['value' => 'This must be at least 60.']);
+        $this->answer('GET', '/api/v1/settings/signIn.tokenSeconds', 200, self::setting('signIn.tokenSeconds', 600, type: 'integer'));
 
-        $this->post('/admin/settings/signIn.tokenSeconds', ['kind' => 'integer', 'value' => '5'])->assertRedirect('http://localhost/admin/settings/signIn.tokenSeconds');
+        $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '5'])->assertRedirect('http://localhost/admin/settings/signIn.tokenSeconds');
         $this->assertSame(['value' => 5], self::bodyOf($this->sent('PUT', '/api/v1/settings/signIn.tokenSeconds')[0]));
 
         $response = $this->get('/admin/settings/signIn.tokenSeconds')->assertOk();
@@ -150,12 +268,12 @@ final class SettingsScreensTest extends SystemScreenTestCase
     public function test_a_change_in_place_sends_the_parts_typed(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingManage);
-        $this->answer('PATCH', '/api/v1/settings/organization.colors', 200, self::setting('organization.colors', ['primary' => 'green'], structured: true));
+        $this->answer('PATCH', '/api/v1/settings/organization.colors', 200, self::setting('organization.colors', ['primary' => 'green'], type: 'structured'));
 
-        $this->post('/admin/settings/organization.colors/patch', ['patch' => '{"primary": "green", "accent": null}'])
+        $this->post('/admin/settings/organization.colors/patch', ['patch' => '{"primary": "green", "accent": null, "shades": {}, "7": "seven"}'])
             ->assertRedirect('http://localhost/admin/settings/organization.colors');
 
-        $this->assertSame(['patch' => ['primary' => 'green', 'accent' => null]], self::bodyOf($this->sent('PATCH', '/api/v1/settings/organization.colors')[0]));
+        $this->assertSame('{"patch":{"primary":"green","accent":null,"shades":{},"7":"seven"}}', $this->sent('PATCH', '/api/v1/settings/organization.colors')[0]->body());
         $this->assertSame('The setting organization.colors is changed.', session('admin.done'));
     }
 
@@ -183,7 +301,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemSettingManage);
         $this->freshProofNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
-        $this->post('/admin/settings/signIn.tokenSeconds', ['kind' => 'integer', 'value' => '900']);
+        $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900']);
 
         $this->get('/freshProof/return?state=notTheState')->assertNotFound()->assertSee('data-testid="nothingToFinish"', false);
 
@@ -196,7 +314,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->refuse('PUT', '/api/v1/settings/signIn.tokenSeconds', 403, 'freshProofNeeded');
         $this->refuse('POST', '/api/v1/freshProofRequests', 422, 'returnAddressRefused', 'That address to come back to is not one this app registered.');
 
-        $this->post('/admin/settings/signIn.tokenSeconds', ['kind' => 'integer', 'value' => '900'])->assertRedirect('http://localhost/admin/settings/signIn.tokenSeconds');
+        $this->post('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900'])->assertRedirect('http://localhost/admin/settings/signIn.tokenSeconds');
 
         $this->assertSame('returnAddressRefused', session('admin.refusal')['code'] ?? null);
         $this->assertEmpty(session(FreshProofs::SESSION_KEY));
@@ -206,14 +324,14 @@ final class SettingsScreensTest extends SystemScreenTestCase
      * A setting as the API answers it.
      *
      * @param  string  $key  Its key.
-     * @param  string|int|bool|array<string, string>|null  $value  Its value.
+     * @param  string|int|bool|array<array-key, mixed>|\stdClass|null  $value  Its value, as JSON writes it.
      * @param  bool  $secret  Whether it is a secret.
      * @param  bool  $isSet  Whether it is set.
-     * @param  bool  $structured  Whether it is changed in place.
+     * @param  string  $type  The type it is declared with.
      * @return array<string, mixed>
      */
-    private static function setting(string $key, string|int|bool|array|null $value, bool $secret = false, bool $isSet = true, bool $structured = false): array
+    private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text'): array
     {
-        return ['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'structured' => $structured, 'value' => $value, 'updatedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600)];
+        return ['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null];
     }
 }

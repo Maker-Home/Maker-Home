@@ -70,9 +70,9 @@
                                 <td><a href="{{ route('admin.webhookDeliveries.show', ['webhookDeliveryId' => $delivery->id]) }}">{{ is_string($delivery->hookName) ? $delivery->hookName : $delivery->hookName->value }}</a></td>
                                 <td><span class="badge {{ IntegrationWords::stateBadge($delivery->state) }}">{{ IntegrationWords::deliveryState($delivery->state) }}</span></td>
                                 <td>{{ $delivery->attempts }}</td>
-                                <td><x-admin.moment :at="$delivery->lastAttemptAt" /></td>
+                                <td><x-moment :at="$delivery->lastAttemptAt" /></td>
                                 <td>{{ $delivery->lastStatus ?? 'None' }}</td>
-                                <td><x-admin.moment :at="$delivery->nextAttemptAt" /></td>
+                                <td><x-moment :at="$delivery->nextAttemptAt" /></td>
                             </tr>
                         @endforeach
                     </tbody>

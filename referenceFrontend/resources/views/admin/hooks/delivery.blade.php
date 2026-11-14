@@ -32,11 +32,11 @@
                         <dt class="col-sm-5">Tries</dt>
                         <dd class="col-sm-7">{{ $delivery->attempts }}</dd>
                         <dt class="col-sm-5">Last try</dt>
-                        <dd class="col-sm-7"><x-admin.moment :at="$delivery->lastAttemptAt" /></dd>
+                        <dd class="col-sm-7"><x-moment :at="$delivery->lastAttemptAt" /></dd>
                         <dt class="col-sm-5">Last answer</dt>
                         <dd class="col-sm-7">{{ $delivery->lastStatus ?? 'None' }}</dd>
                         <dt class="col-sm-5">Next try</dt>
-                        <dd class="col-sm-7"><x-admin.moment :at="$delivery->nextAttemptAt" /></dd>
+                        <dd class="col-sm-7"><x-moment :at="$delivery->nextAttemptAt" /></dd>
                     </dl>
                 </div>
                 @if ($mayReplay)
@@ -62,7 +62,7 @@
                             <dt class="col-sm-4">Payload version</dt>
                             <dd class="col-sm-8">{{ $delivery->body->version }}</dd>
                             <dt class="col-sm-4">Happened</dt>
-                            <dd class="col-sm-8"><x-admin.moment :at="$delivery->body->happenedAt" /></dd>
+                            <dd class="col-sm-8"><x-moment :at="$delivery->body->happenedAt" /></dd>
                             <dt class="col-sm-4">Records</dt>
                             <dd class="col-sm-8">
                                 @foreach ($delivery->body->ids as $name => $id)

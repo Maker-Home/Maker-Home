@@ -1,5 +1,5 @@
 {{-- Who is over a rate limit now (App\Http\Controllers\Admin\Limits\ListRateLimitHits), by class and a page at a time. --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Rate limits">
     <div class="page-header d-print-none">
         <div class="row align-items-center g-2">

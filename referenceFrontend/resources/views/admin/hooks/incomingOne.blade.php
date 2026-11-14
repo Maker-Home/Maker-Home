@@ -10,7 +10,7 @@
         <div class="row align-items-center g-2">
             <div class="col">
                 <div class="page-pretitle"><a href="{{ route('admin.incomingWebhooks') }}">Incoming webhooks</a></div>
-                <h1 class="page-title">A call received <x-admin.moment :at="$call->receivedAt" /></h1>
+                <h1 class="page-title">A call received <x-moment :at="$call->receivedAt" /></h1>
             </div>
             <div class="col-auto">
                 <span class="badge {{ IntegrationWords::stateBadge($call->state) }}" data-testid="callState">{{ IntegrationWords::incomingState($call->state) }}</span>

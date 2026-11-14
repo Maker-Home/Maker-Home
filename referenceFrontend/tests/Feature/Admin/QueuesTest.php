@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Support\Admin\Words;
+use App\ApiClient\PermissionKey;
 
 /**
- * A queue's items (docs/design.md QUE-2): what each is about, who took it and its notes, taking,
- * letting go and adding a note, with every refusal in the API's words beside the item.
+ * A queue's items (docs/design.md QUE-2): what each is about and where it leads, who took it and its
+ * notes, taking, taking again, letting go and adding a note, with every refusal in the API's words beside
+ * the item, or above the list when the item has left the page; and the queues' settings (QUE-3, QUE-4).
  */
 final class QueuesTest extends AdminTestCase
 {
@@ -28,7 +29,9 @@ final class QueuesTest extends AdminTestCase
         $response = $this->get('/admin/queues/guardianMissing')->assertOk();
 
         $response->assertSee('href="http://localhost/admin/people/'.self::OTHER.'"', false);
-        $response->assertSee('Third Person, '.Words::moment(new \DateTimeImmutable(self::at('-2 hours'))));
+        $response->assertSee(self::shown('-2 hours'));
+        $response->assertSee('Third Person, <time', false);
+        $this->assertMatchesRegularExpression('/ E[SD]T</', (string) $response->getContent(), 'A moment names the organization\'s zone, not UTC.');
         $response->assertSee('Called the &lt;b&gt;family&lt;/b&gt;.', false);
         $response->assertDontSee('Take it');
         $response->assertDontSee('Let it go');
@@ -48,7 +51,7 @@ final class QueuesTest extends AdminTestCase
 
         $response = $this->get('/admin/queues/guardianMissing')->assertOk();
 
-        $response->assertSee(Words::moment(new \DateTimeImmutable(self::at('-1 hour'))));
+        $response->assertSee(self::shown('-1 hour'));
         $response->assertSee('Left a message.');
     }
 
@@ -69,7 +72,20 @@ final class QueuesTest extends AdminTestCase
         $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
 
         $this->get('/admin/queues/guardianMissing')->assertSee('Take it')->assertDontSee('Let it go');
-        $this->get('/admin/queues/guardianMissing')->assertSee('Let it go')->assertDontSee('Take it');
+        $this->get('/admin/queues/guardianMissing')->assertSee('Let it go')->assertSee('Take it again')->assertSee('data-testid="takeLapses"', false)->assertDontSee('Take it</button>', false);
+    }
+
+    public function test_the_taker_renews_a_take_by_taking_the_item_again(): void
+    {
+        $this->holding();
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('-2 hours')])]));
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 200, self::item(['takenBy' => ['id' => self::ME, 'name' => 'Me'], 'takenAt' => self::at('now')]));
+
+        $page = $this->get('/admin/queues/guardianMissing')->assertOk();
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take')->assertSessionHas('adminDone');
+
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/queues/guardianMissing/items/'.self::ITEM.'/take">\s*<input type="hidden" name="_token"[^>]*>\s*<button type="submit" class="btn btn-primary">Take it again</button>#', (string) $page->getContent());
+        $this->assertCount(1, $this->api->callsTo('PUT', self::ITEMS.'/'.self::ITEM.'/taker'));
     }
 
     public function test_taking_an_item_puts_the_person_as_its_taker_and_says_so(): void
@@ -128,6 +144,169 @@ final class QueuesTest extends AdminTestCase
 
         $this->get('/admin/queues/guardianMissing')->assertForbidden()->assertSee('You may not see this queue.');
         $this->get('/admin/queues/noSuchQueue')->assertNotFound();
+    }
+
+    public function test_a_refusal_about_an_item_no_longer_on_the_page_is_shown_above_the_list_on_the_page_it_was_sent_from(): void
+    {
+        $this->holding();
+        $this->api->answer('PUT', self::ITEMS.'/'.self::ITEM.'/taker', 409, self::refusal('takenByAnother', 'Someone else took this item first.'));
+        $this->api->answer('GET', self::ITEMS, 200, self::page([self::item(['id' => 'ItemItemItemItemItem02'])]));
+
+        $this->post('/admin/queues/guardianMissing/items/'.self::ITEM.'/take', ['taken' => 'no', 'cursor' => 'pageTwo'])
+            ->assertRedirect('http://localhost/admin/queues/guardianMissing?taken=no&cursor=pageTwo');
+        $page = $this->get('/admin/queues/guardianMissing?taken=no&cursor=pageTwo')->assertOk();
+
+        $this->assertSame(['taken' => 'false', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', self::ITEMS)[0]['query']);
+        $page->assertSee('data-testid="itemGone"', false)->assertSee('Someone else took this item first.');
+        $page->assertSee('<input type="hidden" name="cursor" value="pageTwo">', false);
+    }
+
+    public function test_an_item_about_a_record_leads_to_the_screen_that_fixes_it_for_a_person_who_may_open_it(): void
+    {
+        $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::SystemLogView, PermissionKey::SystemJobView, PermissionKey::SystemWebhookDeliveryView);
+        $faults = '/api/v1/queues/systemFaults/items';
+        $about = static fn (string $kind, string $id): array => self::item(['id' => $id, 'queueKey' => 'systemFaults', 'record' => ['kind' => $kind, 'id' => $id], 'person' => null]);
+        $this->api->answer('GET', $faults, 200, self::page([
+            $about('integrationKey', 'KeyKeyKeyKeyKeyKeyKey01'),
+            $about('logEntry', 'LineLineLineLineLine01'),
+            $about('jobQueueItem', 'JobJobJobJobJobJobJob01'),
+            $about('scheduledJobRun', 'RunRunRunRunRunRunRun01'),
+            $about('webhookDelivery', 'DeliveryDeliveryDeli01'),
+            $about('providerFault', 'FaultFaultFaultFault01'),
+        ]));
+
+        $page = $this->get('/admin/queues/systemFaults')->assertOk();
+
+        $page->assertSee('href="http://localhost/admin/keys/KeyKeyKeyKeyKeyKeyKey01"', false);
+        $page->assertSee('href="http://localhost/admin/log?id=LineLineLineLineLine01"', false);
+        $page->assertSee('href="http://localhost/admin/jobs/queue?state=failed"', false);
+        $page->assertSee('href="http://localhost/admin/jobs/runs?status=failed"', false);
+        $page->assertSee('href="http://localhost/admin/webhookDeliveries/DeliveryDeliveryDeli01"', false);
+        $page->assertDontSee('href="http://localhost/admin/providers"', false);
+        $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'), 'A provider fault leads nowhere for a person who may not see providers.');
+    }
+
+    public function test_a_holder_of_the_queues_settings_is_led_to_them_from_the_queue(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage);
+        $this->api->answer('GET', self::ITEMS, 200, self::page([]));
+
+        $this->get('/admin/queues/guardianMissing')->assertSee('href="http://localhost/admin/queues/guardianMissing/settings"', false);
+    }
+
+    public function test_the_queues_settings_are_not_offered_to_a_person_who_may_not_manage_them(): void
+    {
+        $this->holding(PermissionKey::SystemQueueWork);
+        $this->api->answer('GET', self::ITEMS, 200, self::page([]));
+
+        $this->get('/admin/queues/guardianMissing')->assertOk()->assertDontSee('/settings"', false)->assertDontSee('<span class="nav-link-title">Queues</span>', false);
+    }
+
+    public function test_every_queues_settings_are_listed_from_the_catalogue_for_a_holder_who_works_none(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage);
+        foreach (['guardianMissing', 'unreachable', 'goneQuiet', 'systemFaults'] as $key) {
+            $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue($key, ['roleIds' => ['RoleRoleRoleRoleRole01']]));
+        }
+        $this->api->answer('GET', '/api/v1/queues/securityEvents', 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
+
+        $page = $this->get('/admin/queues')->assertOk();
+
+        $page->assertSee('<span class="nav-link-title">Queues</span>', false);
+        $page->assertSee('href="http://localhost/admin/queues/goneQuiet/settings"', false)->assertSee('Given to 1 role')->assertSee('Posts nothing');
+        $page->assertSee('Give your second factor again.');
+        self::assertNothingInline($page);
+    }
+
+    public function test_a_queues_settings_show_its_roles_and_posting_and_send_only_what_was_changed(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemRoleView, PermissionKey::SystemProviderView);
+        $path = '/api/v1/queues/guardianMissing';
+        $this->api->always('GET', $path, 200, self::queue('guardianMissing', ['roleIds' => ['RoleRoleRoleRoleRole01']]));
+        $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role('RoleRoleRoleRoleRole01', 'Membership'), self::role('RoleRoleRoleRoleRole02', 'Board member')]));
+        $this->api->answer('GET', '/api/v1/providers', 200, self::page([self::transport('ChatChatChatChatChat01', 'Sample chat')]));
+        $this->api->answer('PATCH', $path, 200, self::queue('guardianMissing'));
+        $drawn = ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none'];
+
+        $page = $this->get('/admin/queues/guardianMissing/settings')->assertOk();
+        $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none', 'places' => [['providerId' => '', 'place' => '']], 'drawn' => $drawn])
+            ->assertSessionHas('adminDone', 'Nothing was changed.');
+        $this->post('/admin/queues/guardianMissing/settings', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'dailySummary', 'places' => [['providerId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['providerId' => '', 'place' => '']], 'drawn' => $drawn])
+            ->assertRedirect('http://localhost/admin/queues/guardianMissing/settings')->assertSessionHas('adminDone', 'The queue\'s settings were saved.');
+
+        $this->assertMatchesRegularExpression('#name="roleIds\[\]" value="RoleRoleRoleRoleRole01"\s+checked#', (string) $page->getContent());
+        $page->assertSee('Board member')->assertSee('Sample chat')->assertSee('name="drawn[mode]" value="none"', false);
+        $this->assertSame(['capability' => 'messageTransport', 'state' => 'inUse', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/providers')[0]['query']);
+        $this->assertCount(1, $this->api->callsTo('PATCH', $path));
+        $this->assertSame(['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['providerId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]]], $this->api->callsTo('PATCH', $path)[0]['body'], 'The roles, not changed, are not sent.');
+        self::assertEveryFormCarriesTheToken($page);
+        self::assertNothingInline($page);
+    }
+
+    public function test_a_queues_settings_change_the_api_refuses_comes_back_in_its_words_with_what_was_chosen(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage);
+        $path = '/api/v1/queues/unreachable';
+        $this->api->always('GET', $path, 200, self::queue('unreachable', ['roleIds' => ['RoleRoleRoleRoleRole01']]));
+        $this->api->answer('PATCH', $path, 422, self::refusal('unknownReference', 'One of the roles is not on record.', ['roleIds.1' => 'No such role.']));
+
+        $this->post('/admin/queues/unreachable/settings', ['roleIds' => ['RoleRoleRoleRoleRole01', 'NoRoleNoRoleNoRoleNo01'], 'mode' => 'eachItem'])->assertRedirect('http://localhost/admin/queues/unreachable/settings');
+        $page = $this->get('/admin/queues/unreachable/settings')->assertOk();
+
+        $this->assertSame(['roleIds' => ['NoRoleNoRoleNoRoleNo01', 'RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'sharedPlaces' => []]], $this->api->callsTo('PATCH', $path)[0]['body']);
+        $page->assertSee('One of the roles is not on record.')->assertSee('data-code="unknownReference"', false);
+        $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', (string) $page->getContent());
+        $page->assertSee('Only a person who may see the roles can choose them by name.');
+        $this->post('/admin/queues/unreachable/settings', ['mode' => 'often'])->assertSessionHas('adminRefusal.fields', ['posting.mode' => 'Choose whether and how the queue posts.']);
+        $this->assertCount(1, $this->api->callsTo('PATCH', $path));
+    }
+
+    public function test_a_queues_settings_the_api_will_not_read_are_its_refusal(): void
+    {
+        $this->holding(PermissionKey::SystemQueueWork);
+        $this->api->answer('GET', '/api/v1/queues/goneQuiet', 403, self::refusal('permissionMissing', 'You may not change queues.'));
+
+        $this->get('/admin/queues/goneQuiet/settings')->assertForbidden()->assertSee('You may not change queues.')->assertDontSee('<span class="nav-link-title">Queues</span>', false);
+        $this->get('/admin/queues/noSuchQueue/settings')->assertNotFound();
+    }
+
+    /**
+     * A queue as readQueue answers it.
+     *
+     * @param  string  $key  Its key.
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function queue(string $key, array $fields = []): array
+    {
+        return ['key' => $key, 'count' => 0, 'roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []], ...$fields];
+    }
+
+    /**
+     * A role as listRoles answers it.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    private static function role(string $id, string $name): array
+    {
+        return ['id' => $id, 'name' => $name, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'createdAt' => self::at('-10 days'), 'updatedAt' => self::at('-9 days')];
+    }
+
+    /**
+     * A message transport as listProviders answers it.
+     *
+     * @param  string  $id  Its id.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    private static function transport(string $id, string $name): array
+    {
+        return [
+            'id' => $id, 'name' => $name, 'capability' => 'messageTransport', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null,
+            'abilities' => ['carriesChat'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
+        ];
     }
 
     /**

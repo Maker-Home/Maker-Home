@@ -21,7 +21,7 @@
                         @foreach ($plans->items as $plan)
                             <tr>
                                 <td><a href="{{ route('admin.plans.show', ['planId' => $plan->id]) }}">{{ $plan->name }}</a></td>
-                                <td>{{ Words::money($plan->price->amount, $plan->price->currency) }}</td>
+                                <td>{{ \App\Support\Admin\MoneyAmount::shown($plan->price->amount, $plan->price->currency) }}</td>
                                 <td>{{ Words::of($plan->term) }}</td>
                                 <td>{{ $plan->peopleCovered }}</td>
                                 <td>{{ $plan->publicCanBuy ? 'Yes' : 'No' }}</td>

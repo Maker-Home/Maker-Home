@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The admin screens for the system's settings (docs/design.md OPS-9, OPS-16): the list, one setting, and
- * the two ways to change it. Under /admin, behind the sign-in door; the menu entry and the actions that
+ * The admin screens for the system's settings (docs/design.md OPS-9, OPS-16, R133): the list, one
+ * setting, the two ways to change it and the way to put it back to its default. Under /admin, behind the sign-in door; the menu entry and the actions that
  * wait for a fresh proof are App\Providers\AdminSettingsServiceProvider's.
  */
 
@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Settings\ListSettings;
 use App\Http\Controllers\Admin\Settings\PatchSetting;
 use App\Http\Controllers\Admin\Settings\SetSetting;
 use App\Http\Controllers\Admin\Settings\ShowSetting;
+use App\Http\Controllers\Admin\Settings\UnsetSetting;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -21,4 +22,5 @@ Route::prefix('admin/settings')->middleware(RequireSignIn::ALIAS)->name('admin.s
     Route::get('/{settingKey}', ShowSetting::class)->where('settingKey', $settingKey)->name('.show');
     Route::post('/{settingKey}', SetSetting::class)->where('settingKey', $settingKey)->name('.set');
     Route::post('/{settingKey}/patch', PatchSetting::class)->where('settingKey', $settingKey)->name('.patch');
+    Route::post('/{settingKey}/unset', UnsetSetting::class)->where('settingKey', $settingKey)->name('.unset');
 });

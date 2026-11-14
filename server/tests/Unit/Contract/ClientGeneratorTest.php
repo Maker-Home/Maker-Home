@@ -97,6 +97,33 @@ final class ClientGeneratorTest extends TestCase
         ], json_decode($result->output(), true), 'A value an answer\'s enum does not know is kept as it came, and the rest is read as before.');
     }
 
+    public function test_a_free_form_value_keeps_its_objects_apart_from_its_lists_when_read_and_sent_back(): void
+    {
+        $folder = sys_get_temp_dir().'/client-'.bin2hex(random_bytes(6));
+        $files = $this->app->make(ContractFiles::class);
+        $this->app->make(ClientGenerator::class)->write(ContractFiles::read($files->contractPath()), $folder);
+        $script = sys_get_temp_dir().'/clientTree-'.bin2hex(random_bytes(6)).'.php';
+        file_put_contents($script, $this->treeRoundTrip($folder));
+
+        $result = Process::run([PHP_BINARY, $script]);
+
+        $this->assertSame('', $result->errorOutput());
+        $this->assertSame(0, $result->exitCode(), $result->output());
+        $this->assertSame(
+            ['{}', '{"1":"one","2":"two"}', '{"bands":[{"name":"young","below":13},{}],"empty":{}}'],
+            json_decode($result->output(), true)['read'],
+            'A value read is JSON\'s own tree, an empty object and one keyed by numbers kept as objects.',
+        );
+        $this->assertSame([
+            '{"value":{}}',
+            '{"value":{"1":"one","2":"two"}}',
+            '{"value":{"bands":[{"name":"young","below":13},{}],"empty":{}}}',
+            '{"patch":{}}',
+            '{"patch":{"1":"one","2":"two"}}',
+            '{"patch":{"bands":[{"name":"young","below":13},{}],"empty":{}}}',
+        ], json_decode($result->output(), true)['sent'], 'What was read is sent back as it was, by setSetting and by patchSetting.');
+    }
+
     /**
      * Whether the doc comment comes right before a function, across its modifiers.
      *
@@ -132,6 +159,79 @@ final class ClientGeneratorTest extends TestCase
         ksort($texts, SORT_STRING);
 
         return $texts;
+    }
+
+    /**
+     * A script, run on its own, that loads a client written to a folder, reads three structured settings'
+     * values and sends each back by both operations that take one, printing what it read and what it sent
+     * as JSON text.
+     *
+     * @param  string  $folder  The client's folder.
+     */
+    private function treeRoundTrip(string $folder): string
+    {
+        $autoload = var_export(base_path('vendor/autoload.php'), true);
+        $clientFolder = var_export($folder, true);
+
+        return <<<PHP
+<?php
+
+declare(strict_types=1);
+
+require {$autoload};
+spl_autoload_register(static function (string \$class): void {
+    if (str_starts_with(\$class, 'App\\\\ApiClient\\\\')) {
+        require {$clientFolder}.'/'.substr(\$class, strlen('App\\\\ApiClient\\\\')).'.php';
+    }
+});
+
+use App\\ApiClient\\ApiClient;
+use App\\ApiClient\\ApiTransport;
+use App\\ApiClient\\PatchSettingRequest;
+use App\\ApiClient\\SetSettingRequest;
+use GuzzleHttp\\Psr7\\Response as Psr7Response;
+use Illuminate\\Http\\Client\\Response;
+
+\$transport = new class implements ApiTransport
+{
+    /** @var list<string> */
+    public array \$sent = [];
+
+    /** @var list<Response> */
+    public array \$answers = [];
+
+    public function send(string \$method, string \$path, array \$query, array|string|null \$body, array \$headers): Response
+    {
+        if (\$method !== 'GET') {
+            \$this->sent[] = (string) json_encode(\$body, JSON_THROW_ON_ERROR);
+        }
+
+        return array_shift(\$this->answers);
+    }
+};
+\$client = new ApiClient(\$transport);
+\$values = ['{}', '{"1":"one","2":"two"}', '{"bands":[{"name":"young","below":13},{}],"empty":{}}'];
+\$read = [];
+foreach (\$values as \$value) {
+    \$transport->answers[] = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","secret":false,"isSet":true,"type":"structured","value":'.\$value.',"updatedAt":null}'));
+    \$read[] = \$client->readSetting('sample')->value;
+}
+\$answer = new Response(new Psr7Response(200, ['Content-Type' => 'application/json'], '{"key":"sample","secret":false,"isSet":true,"type":"structured","value":{},"updatedAt":null}'));
+foreach (\$read as \$value) {
+    \$transport->answers[] = \$answer;
+    \$client->setSetting('sample', new SetSettingRequest(\$value));
+}
+foreach (\$read as \$value) {
+    \$transport->answers[] = \$answer;
+    \$client->patchSetting('sample', new PatchSettingRequest(\$value));
+}
+
+echo json_encode([
+    'read' => array_map(static fn (mixed \$value): string => (string) json_encode(\$value, JSON_THROW_ON_ERROR), \$read),
+    'sent' => \$transport->sent,
+]);
+
+PHP;
     }
 
     /**

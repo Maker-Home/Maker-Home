@@ -6,15 +6,18 @@ namespace App\Http\Controllers\Admin\Roles;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Roles\UnreadableAnswer;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * `GET /admin/roles/permissions/{permissionKey}`: who holds one permission, and through which roles
- * (docs/design.md PRM-8), a page at a time.
+ * (docs/design.md PRM-8), a page at a time. An answer the page cannot read is shown as the refusal
+ * `unexpected`, never as an error page.
  */
 final readonly class ListPermissionHolders
 {
@@ -37,7 +40,11 @@ final readonly class ListPermissionHolders
      */
     public function __invoke(Request $request, string $permissionKey): Response
     {
-        $holders = $this->api->listPermissionHolders($permissionKey, FormInput::query($request, 'cursor'));
+        try {
+            $holders = $this->api->listPermissionHolders($permissionKey, FormInput::query($request, 'cursor'));
+        } catch (UnexpectedAnswer $failure) {
+            $holders = UnreadableAnswer::of($failure);
+        }
         if ($holders instanceof Refusal) {
             return $this->answers->refusedPage($holders, 'listPermissionHolders', 'Who holds '.$permissionKey);
         }

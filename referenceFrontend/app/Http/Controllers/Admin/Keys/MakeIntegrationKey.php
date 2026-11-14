@@ -9,7 +9,7 @@ use App\ApiClient\MakeIntegrationKeyRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\Moments;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
@@ -28,13 +28,13 @@ final readonly class MakeIntegrationKey
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  Back to the form.
-     * @param  Moments  $moments  Reads the end in the organization's zone.
+     * @param  OrganizationTime  $moments  Reads the end in the organization's zone.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
-        private Moments $moments,
+        private OrganizationTime $moments,
         private Factory $views,
     ) {}
 
@@ -45,13 +45,13 @@ final readonly class MakeIntegrationKey
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {
-        $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'));
-        if ($endsAt === false) {
-            return $this->answers->back(new ShownRefusal('malformed', 'The end is not a date and time.', ['endsAt' => 'Give a date and a time, or leave it empty.']), $request);
+        $endsAt = $this->moments->fromField(FormInput::text($request, 'endsAt'), 'endsAt');
+        if ($endsAt instanceof ShownRefusal) {
+            return $this->answers->back($endsAt, $request);
         }
-        $every = FormInput::wholeNumber($request, 'expectedEverySeconds');
-        if ($every === false) {
-            return $this->answers->back(new ShownRefusal('malformed', 'How often it calls is a number of seconds.', ['expectedEverySeconds' => 'Give a whole number of seconds, or leave it empty.']), $request);
+        $every = FormInput::wholeNumber($request, 'expectedEverySeconds', 'How often it calls is a number of seconds.');
+        if ($every instanceof ShownRefusal) {
+            return $this->answers->back($every, $request);
         }
         $made = $this->api->makeIntegrationKey(new MakeIntegrationKeyRequest(
             FormInput::text($request, 'name'),

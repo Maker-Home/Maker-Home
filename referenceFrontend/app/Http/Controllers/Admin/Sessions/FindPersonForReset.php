@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Sessions;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
@@ -15,7 +16,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/sessions/secondFactorResets`: find the person whose second factor is to be reset, by the
  * words of their name or email address (`listPeople`, docs/design.md SEC-61), each found with the way to
- * reset theirs behind a dialog that says what happens. A search the API refuses is shown under the box.
+ * reset theirs behind a dialog that says what happens. A search the API refuses is shown under the box, under the status that fits the refusal.
  */
 final readonly class FindPersonForReset
 {
@@ -45,6 +46,6 @@ final readonly class FindPersonForReset
             'search' => $search,
             'people' => $people instanceof Refusal ? null : $people,
             'refusal' => $refusal,
-        ])->render(), $refusal === null ? 200 : 422);
+        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

@@ -25,7 +25,8 @@ use Illuminate\Http\Response;
 /**
  * Sends a subscription's changed form (docs/design.md INT-8, R70), by `changeWebhookSubscription`, which
  * asks for a fresh proof each time. Only what changed is sent. A new address gets a new signing secret,
- * which the page shows this once, as when the subscription was added.
+ * which the page shows this once, as when the subscription was added. Refused, the form comes back with
+ * the address, the hooks and the personal-data tick as they were sent.
  */
 final readonly class ChangeWebhookSubscription
 {
@@ -75,6 +76,7 @@ final readonly class ChangeWebhookSubscription
             $this->views,
             $this->urls,
             new ProofFor(['webhookSubscriptionId' => $webhookSubscriptionId], $request),
+            ['address' => $address, 'hooks' => $hookNames, 'carriesPersonalData' => $carriesPersonalData ? '1' : '0'],
         );
     }
 
@@ -114,12 +116,13 @@ final readonly class ChangeWebhookSubscription
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  ?ProofFor  $proof  The record and the form, for a fresh proof the API asks for.
+     * @param  array<string, string|list<string>>  $typed  What was typed and ticked, to fill the form again after a refusal.
      */
-    public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, IntegrationScreenAnswers $answers, AdminFeedback $feedback, Factory $views, UrlGenerator $urls, ?ProofFor $proof): View|RedirectResponse
+    public static function answer(ChangedWebhookSubscription|Refusal $answer, string $webhookSubscriptionId, IntegrationScreenAnswers $answers, AdminFeedback $feedback, Factory $views, UrlGenerator $urls, ?ProofFor $proof, array $typed = []): View|RedirectResponse
     {
         $page = $urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId]);
         if ($answer instanceof Refusal) {
-            return $answers->settle($answer, 'changeWebhookSubscription', $page, '', $proof);
+            return $answers->settle($answer, 'changeWebhookSubscription', $page, '', $proof, $typed);
         }
         if ($answer->signingSecret !== null) {
             return $views->make('admin.hooks.secret', [

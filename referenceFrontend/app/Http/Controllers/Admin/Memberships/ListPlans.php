@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Admin\Memberships;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
-use App\Services\Admin\AdminPages;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -22,13 +22,13 @@ final readonly class ListPlans
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  AdminPages  $pages  The page for a refusal.
+     * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $access,
-        private AdminPages $pages,
+        private AdminAnswers $pages,
         private Factory $views,
     ) {}
 
@@ -43,7 +43,7 @@ final readonly class ListPlans
         $cursor = is_string($cursor) && $cursor !== '' ? $cursor : null;
         $plans = $this->api->listPlans($cursor);
         if ($plans instanceof Refusal) {
-            return $this->pages->refused($plans, 'listPlans', 'Plans');
+            return $this->pages->refusedPage($plans, 'listPlans', 'Plans');
         }
 
         return new Response($this->views->make('admin.memberships.plans', [

@@ -18,7 +18,7 @@ use Tests\TestCase;
  * The base of the admin screens' tests: the whole frontend through its kernel, a person signed in, and
  * the API faked by answers shaped as the designed contract describes them, by method and path. What the
  * person may do is the API's answer to readCurrentToken and listPersonPermissions, scripted by
- * {@see holding()}.
+ * {@see holding()}, which also scripts the organization, whose time zone ({@see ZONE}) times are shown in.
  */
 abstract class AdminTestCase extends TestCase
 {
@@ -31,6 +31,9 @@ abstract class AdminTestCase extends TestCase
     /** A third person's id. */
     protected const string THIRD = 'ThirdThirdThirdThird01';
 
+    /** The organization's time zone, which is not UTC, so a moment shown in UTC is told apart. */
+    protected const string ZONE = 'America/New_York';
+
     /** The API, faked. */
     protected ScriptedApi $api;
 
@@ -39,6 +42,7 @@ abstract class AdminTestCase extends TestCase
     {
         parent::setUp();
         $this->api = new ScriptedApi;
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null]);
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
@@ -62,6 +66,7 @@ abstract class AdminTestCase extends TestCase
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
         ]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null]);
         $this->api->always('GET', '/api/v1/people/'.self::ME.'/permissions', 200, self::page(array_map(
             static fn (PermissionKey $permission): array => ['permission' => $permission->value, 'roles' => [['id' => 'RoleRoleRoleRoleRole01', 'name' => 'A role']]],
             array_values($permissions),
@@ -77,6 +82,17 @@ abstract class AdminTestCase extends TestCase
     protected static function at(string $relative): string
     {
         return CarbonImmutable::now('UTC')->modify($relative)->format('Y-m-d\\TH:i:s\\Z');
+    }
+
+    /**
+     * A moment as every page shows it, some time from now: in the organization's zone, with the zone
+     * named. It is worked out here with PHP's own clock arithmetic, never with the frontend's helper.
+     *
+     * @param  string  $relative  How far from now, as PHP reads it (`-2 hours`).
+     */
+    protected static function shown(string $relative): string
+    {
+        return (new \DateTimeImmutable(self::at($relative)))->setTimezone(new \DateTimeZone(self::ZONE))->format('j M Y, H:i T');
     }
 
     /**
@@ -158,7 +174,7 @@ abstract class AdminTestCase extends TestCase
         return [
             'id' => $id,
             'name' => 'Sample plan',
-            'price' => ['amount' => 2500, 'currency' => 'USD'],
+            'price' => ['amount' => 2500, 'currency' => 'USD', 'securityContact' => null],
             'term' => 'monthly',
             'peopleCovered' => 1,
             'gracePeriodSeconds' => 1209600,

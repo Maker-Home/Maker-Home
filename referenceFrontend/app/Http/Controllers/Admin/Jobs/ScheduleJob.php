@@ -63,7 +63,7 @@ final readonly class ScheduleJob implements ProvenAction
         $schedule = is_string($schedule) ? $schedule : '';
         $typedRunAt = $request->input('runAt');
         $typedRunAt = is_string($typedRunAt) ? $typedRunAt : '';
-        $runAt = $runNow ? $this->clock->now() : ($schedule === Schedule::Once->value ? $this->time->typed($typedRunAt) : null);
+        $runAt = $runNow ? $this->clock->now() : ($schedule === Schedule::Once->value ? $this->time->fromField($typedRunAt, 'runAt') : null);
         $parameters = [];
         $input = ['schedule' => $schedule, 'runAt' => $typedRunAt];
         $given = $request->input('parameters');
@@ -83,7 +83,7 @@ final readonly class ScheduleJob implements ProvenAction
             $request,
             'scheduleJob',
             [],
-            ['job' => $job, 'schedule' => $schedule, 'runAt' => $runAt?->format(\DateTimeInterface::ATOM), 'parameters' => $parameters, 'runNow' => $runNow],
+            ['job' => $job, 'schedule' => $schedule, 'runAt' => $runAt instanceof \DateTimeInterface ? $runAt->format(\DateTimeInterface::ATOM) : null, 'refused' => $runAt instanceof ShownRefusal ? $runAt : null, 'parameters' => $parameters, 'runNow' => $runNow],
             $input,
             $page,
             $this->urls->route('admin.jobs'),
@@ -93,11 +93,15 @@ final readonly class ScheduleJob implements ProvenAction
     /**
      * Make the call.
      *
-     * @param  array<string, mixed>  $data  `job`, `schedule`, `runAt` (ISO 8601 or null), `parameters` and `runNow`.
+     * @param  array<string, mixed>  $data  `job`, `schedule`, `runAt` (ISO 8601 or null), `refused` (the
+     *                                      refusal of the typed run time, or null), `parameters` and `runNow`.
      */
     #[\Override]
     public function perform(array $data): string|ShownRefusal
     {
+        if (($data['refused'] ?? null) instanceof ShownRefusal) {
+            return $data['refused'];
+        }
         $schedule = Schedule::tryFrom(is_string($data['schedule'] ?? null) ? $data['schedule'] : '');
         if ($schedule === null) {
             return new ShownRefusal(RefusalCode::Malformed->value, 'Nothing was scheduled: choose when the job runs.', ['schedule' => 'Choose when the job runs.']);

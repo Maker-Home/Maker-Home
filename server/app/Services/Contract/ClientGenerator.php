@@ -256,6 +256,10 @@ final class ClientGenerator
 
             return $requestSide ? $named : $named->orUnknownValue();
         }
+        if (($schema['x-freeForm'] ?? false) === true && ($schema['type'] ?? null) === 'object') {
+            // A free-form object stays one when it is empty or keyed by numbers (ADM-57).
+            return new ClientType('\\stdClass', '\\stdClass', 'Decode::asTreeObject({v})', '{v}', '\\stdClass');
+        }
         if (is_array($schema['oneOf'] ?? null)) {
             $others = array_values(array_filter($schema['oneOf'], static fn (mixed $alternative): bool => $alternative !== ['type' => 'null']));
             if (count($others) !== 1 || count($schema['oneOf']) !== 2 || ! is_array($others[0])) {
@@ -272,7 +276,9 @@ final class ClientGenerator
             $type = $this->enumType($this->sameValuesEnum($values) ?? $context, $values, (string) ($schema['description'] ?? ''), $context);
             $type = $requestSide ? $type : $type->orUnknownValue();
         } elseif ($types === []) {
-            return new ClientType('string|int|float|bool|array|null', 'string|int|float|bool|array<mixed>|null', 'Decode::asValue({v})', '{v}', 'string|int|float|bool|array|null', true);
+            // A free-form value is JSON's own tree, each object a \stdClass and each list a list, so a value
+            // read and sent back keeps its kinds.
+            return new ClientType('string|int|float|bool|array|\\stdClass|null', 'string|int|float|bool|list<mixed>|\\stdClass|null', 'Decode::asTree({v})', '{v}', 'string|int|float|bool|array|\\stdClass|null', true);
         } elseif (count($types) > 1) {
             if (array_diff($types, ['string', 'number', 'integer', 'boolean']) !== []) {
                 throw new \LogicException("{$context}: the types ".implode(', ', $types).' have no PHP type here.');
@@ -737,7 +743,8 @@ final class ClientGenerator
         if (is_array($content['application/json']['schema'] ?? null)) {
             $type = $this->type($content['application/json']['schema'], $context.'Answer', false);
 
-            return [$type->native, $type->doc, $type->decodes('$response->json()')];
+            // Decoded with objects kept, so a free-form value inside keeps an object apart from a list.
+            return [$type->native, $type->doc, $type->decodes('$response->object()')];
         }
         if ($content !== []) {
             return ['string', 'string', '$response->body()'];
@@ -1058,6 +1065,39 @@ final class Decode
     }
 
     /**
+     * Any JSON value as JSON's own tree: each object a \stdClass and each list a list, as an answer
+     * decoded with objects kept gives it, so an empty object or one keyed by numbers stays an object.
+     *
+     * @param  string|int|float|bool|array<mixed>|\stdClass|null  $value  A JSON value decoded with objects kept.
+     * @return string|int|float|bool|list<mixed>|\stdClass|null
+     *
+     * @throws UnexpectedAnswer When it is not one JSON could carry.
+     */
+    public static function asTree(mixed $value): string|int|float|bool|array|\stdClass|null
+    {
+        if ($value === null || is_scalar($value) || $value instanceof \stdClass) {
+            return $value;
+        }
+        if (is_array($value) && array_is_list($value)) {
+            return $value;
+        }
+
+        throw new UnexpectedAnswer('A value is '.get_debug_type($value).' where JSON decoded with its objects kept belongs.');
+    }
+
+    /**
+     * A free-form JSON object, as a \stdClass.
+     *
+     * @param  string|int|float|bool|array<mixed>|\stdClass|null  $value  A JSON value decoded with objects kept.
+     *
+     * @throws UnexpectedAnswer When it is not an object.
+     */
+    public static function asTreeObject(mixed $value): \stdClass
+    {
+        return $value instanceof \stdClass ? $value : throw new UnexpectedAnswer('A value is '.get_debug_type($value).' where an object belongs.');
+    }
+
+    /**
      * A moment, written in ISO 8601.
      *
      * @param  string|int|float|bool|array<mixed>|null  $value  A decoded JSON value.
@@ -1082,15 +1122,21 @@ final class Decode
     }
 
     /**
-     * An object's fields.
+     * An object's fields, from an object decoded with objects kept or as an array of its fields.
      *
-     * @param  string|int|float|bool|array<mixed>|null  $value  A decoded JSON value.
+     * @param  string|int|float|bool|array<mixed>|\stdClass|null  $value  A decoded JSON value.
      * @return array<string, mixed>
      *
      * @throws UnexpectedAnswer When it is not an object.
      */
     public static function asObject(mixed $value): array
     {
+        if ($value instanceof \stdClass) {
+            /** @var array<string, mixed> $fields */
+            $fields = get_object_vars($value);
+
+            return $fields;
+        }
         if (! is_array($value) || ($value !== [] && array_is_list($value))) {
             throw new UnexpectedAnswer('A value is '.get_debug_type($value).' where an object belongs.');
         }

@@ -60,7 +60,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
     public function test_an_address_the_api_refuses_comes_back_marked_on_the_form(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.manage']);
-        $this->api->answer('POST', '/api/v1/clients', 422, A::refusal('returnAddressRefused', 'A return address must be https.', ['returnAddresses.0' => 'This is not an https address.']));
+        $this->api->answer('POST', '/api/v1/clients', 400, A::refusal('malformed', 'The client could not be registered.', ['returnAddresses.0' => 'This is not an https address.']));
 
         $answer = $this->from('/admin/clients/new')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/signedIn']);
 
@@ -116,5 +116,35 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
 
         $this->assertBackWithRefusal($this->from('/admin/clients/'.$clientId)->delete('/admin/clients/'.$clientId), '/admin/clients/'.$clientId, 'This frontend did not register where to come back to.');
+    }
+
+    public function test_this_sites_own_client_says_so_on_the_page_and_in_the_remove_dialog(): void
+    {
+        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->api->answer('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['http://localhost/signIn/return', 'http://localhost/freshProof/return']));
+
+        $page = $this->get('/admin/clients/'.A::id('frontendClient'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('data-testid="ownClient"', false)->assertSee('data-testid="ownClientWarning"', false);
+        $page->assertSee('mh client add')->assertSeeInOrder(['This site&#039;s return addresses', 'http://localhost/signIn/return', 'http://localhost/freshProof/return'], false);
+    }
+
+    public function test_another_client_carries_no_warning_of_this_sites_own(): void
+    {
+        $this->signInHolding(['system.client.view', 'system.client.manage']);
+        $this->api->answer('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
+
+        $page = $this->get('/admin/clients/'.A::id('app'));
+
+        self::assertAdminPage($page);
+        $page->assertDontSee('data-testid="ownClient"', false)->assertDontSee('data-testid="ownClientWarning"', false);
+    }
+
+    public function test_the_client_form_takes_a_name_as_long_as_the_contract_allows(): void
+    {
+        $this->signInHolding(['system.client.view', 'system.client.manage']);
+
+        $this->get('/admin/clients/new')->assertOk()->assertSee('maxlength="100"', false)->assertDontSee('maxlength="80"', false);
     }
 }

@@ -17,7 +17,7 @@ final readonly class Setting
      * @param  string  $key  The setting's key.
      * @param  bool  $secret  Whether it is kept encrypted.
      * @param  bool  $isSet  Whether a value is stored; otherwise it reads its default.
-     * @param  bool  $structured  Whether the value is structured, and so is changed in place with patchSetting.
+     * @param  SettingType  $type  The type the setting is declared with. A structured value is changed in place with patchSetting.
      * @param  string|int|bool|array<mixed>|null  $value  The value, whose shape belongs to the setting. Always null for a secret (SEC-4).
      * @param  ?\DateTimeInterface  $updatedAt  When the stored value last changed; null when none is stored.
      */
@@ -25,7 +25,7 @@ final readonly class Setting
         public string $key,
         public bool $secret,
         public bool $isSet,
-        public bool $structured,
+        public SettingType $type,
         public string|int|bool|array|null $value,
         public ?\DateTimeInterface $updatedAt,
     ) {}
@@ -41,7 +41,7 @@ final readonly class Setting
             $view->declaration->name,
             $view->secret,
             $view->isSet,
-            $view->declaration->type === SettingType::Structured,
+            $view->declaration->type,
             $view->secret ? null : $view->value,
             $view->updatedAt,
         );

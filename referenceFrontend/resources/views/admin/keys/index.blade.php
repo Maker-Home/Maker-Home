@@ -1,5 +1,5 @@
 {{-- The integration keys (App\Http\Controllers\Admin\Keys\ListIntegrationKeys), filtered and a page at a time. --}}
-@inject('moments', 'App\Services\Admin\Moments')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin title="Integration keys">
     <div class="page-header d-print-none">
         <div class="row align-items-center g-2">

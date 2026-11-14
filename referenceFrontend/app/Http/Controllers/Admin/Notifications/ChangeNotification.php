@@ -10,6 +10,8 @@ use App\ApiClient\Channel;
 use App\ApiClient\Notification;
 use App\ApiClient\NotificationWording;
 use App\ApiClient\Omitted;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalError;
 use App\ApiClient\SharedPlace;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\IntegrationScreenAnswers;
@@ -25,7 +27,9 @@ use Illuminate\Http\Response;
  * `changeNotification`, which asks for a recent fresh proof. The wording of every channel the form shows
  * is sent when any of it changed, and the shared places when they changed; with nothing changed nothing
  * is sent. The API refuses wording that would put something personal in a shared place, in its own
- * words.
+ * words. It names a field at fault by its place in the list sent (`wording.0.body`, `sharedPlaces.1.place`),
+ * so each is renamed to the field of the form it came from (`wording.email.body`, `places.2.place`)
+ * before the page marks it, and what was typed is put back into the form.
  */
 final readonly class ChangeNotification
 {
@@ -55,22 +59,54 @@ final readonly class ChangeNotification
             return $this->answers->unreadable($notification, 'readNotification', 'Notification');
         }
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey]);
+        $sentPlaces = FormInput::group($request, 'places');
         $wording = self::wordingSent(FormInput::group($request, 'wording'));
-        $places = self::placesSent(FormInput::group($request, 'places'));
+        $places = self::placesSent($sentPlaces);
         $body = self::changes($notification, $wording, $places);
         if ($body === null) {
             $this->feedback->done('Nothing was changed.');
 
             return new RedirectResponse($page, 303);
         }
+        $answer = $this->api->changeNotification($notificationKey, $body);
 
         return $this->answers->settle(
-            $this->api->changeNotification($notificationKey, $body),
+            $answer instanceof Refusal ? self::fieldsOfTheForm($answer, $body, array_keys(self::placeRows($sentPlaces))) : $answer,
             'changeNotification',
             $page,
             'The notification was saved.',
             new ProofFor(['notificationKey' => $notificationKey], $request),
+            [
+                'wording' => array_map(static fn (array $text): array => array_filter($text, is_string(...)), $wording),
+                'places' => self::placeRows($sentPlaces),
+            ],
         );
+    }
+
+    /**
+     * The refusal with each field it names by its place in the list sent renamed to the field of the
+     * form it came from: a wording by its channel, a shared place by its row of the form.
+     *
+     * @param  Refusal  $refusal  The API's refusal.
+     * @param  ChangeNotificationRequest  $body  What was sent.
+     * @param  list<int|string>  $rows  The form's row of each shared place sent, in the order sent.
+     */
+    public static function fieldsOfTheForm(Refusal $refusal, ChangeNotificationRequest $body, array $rows): Refusal
+    {
+        $channels = $body->wording instanceof Omitted ? [] : array_map(static fn (NotificationWording $wording): string => $wording->channel->value, $body->wording);
+        $fields = [];
+        foreach ($refusal->error->fields as $field => $message) {
+            $field = (string) $field;
+            if (preg_match('/^wording\.(\d+)\.(.+)$/', $field, $at) === 1 && isset($channels[(int) $at[1]])) {
+                $field = 'wording.'.$channels[(int) $at[1]].'.'.$at[2];
+            } elseif (preg_match('/^sharedPlaces\.(\d+)\.(.+)$/', $field, $at) === 1 && isset($rows[(int) $at[1]])) {
+                $field = 'places.'.$rows[(int) $at[1]].'.'.$at[2];
+            }
+            $fields[$field] = $message;
+        }
+        $error = $refusal->error;
+
+        return new Refusal(new RefusalError($error->code, $error->message, $error->devMessage, $fields));
     }
 
     /**
@@ -138,15 +174,26 @@ final readonly class ChangeNotification
      */
     public static function placesSent(array $sent): array
     {
+        return array_values(self::placeRows($sent));
+    }
+
+    /**
+     * The shared places the form sent that are not left empty, each by its row of the form.
+     *
+     * @param  array<array-key, mixed>  $sent  The form's `places`: a list of `providerId` and `place` texts.
+     * @return array<int|string, array{providerId: string, place: string}>
+     */
+    private static function placeRows(array $sent): array
+    {
         $places = [];
-        foreach ($sent as $row) {
+        foreach ($sent as $index => $row) {
             if (! is_array($row)) {
                 continue;
             }
             $providerId = is_string($row['providerId'] ?? null) ? $row['providerId'] : '';
             $place = is_string($row['place'] ?? null) ? $row['place'] : '';
             if ($providerId !== '' || $place !== '') {
-                $places[] = ['providerId' => $providerId, 'place' => $place];
+                $places[$index] = ['providerId' => $providerId, 'place' => $place];
             }
         }
 

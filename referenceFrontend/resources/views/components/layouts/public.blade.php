@@ -1,7 +1,8 @@
 {{--
     The public face's layout: a top bar with the public pages and the way in, for anyone, on a phone and
     on a desktop (docs/design.md section 5.4), and for a signed-in person that they are, their portal and
-    the way out. It never needs a session, so an error page can use it.
+    the way out, with the way to the server's own security page (SEC-2). It never needs a session and
+    reads nothing from the API, so an error page can use it and a public page may be kept.
 --}}
 @props(['title'])
 @php
@@ -20,6 +21,7 @@
                     @if ($signedIn)
                         <span class="align-self-center me-2" data-testid="signedIn">Signed in</span>
                         <a class="btn btn-primary me-2" href="{{ route('portal.home') }}">Your portal</a>
+                        <a class="btn btn-outline-secondary me-2" href="{{ route('signIn.security', ['returnTo' => request()->getRequestUri()]) }}" data-testid="signInAndSecurity">Sign-in and security</a>
                         <form method="post" action="{{ route('signOut') }}">
                             @csrf
                             <button type="submit" class="btn btn-outline-secondary">Sign out</button>

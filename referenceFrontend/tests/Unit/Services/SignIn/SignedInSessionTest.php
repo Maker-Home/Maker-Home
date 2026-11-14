@@ -67,6 +67,18 @@ final class SignedInSessionTest extends TestCase
         $this->assertTrue($session->isSignedIn());
     }
 
+    public function test_a_renewal_held_back_by_the_servers_limit_keeps_the_sign_in_and_the_token_while_it_lasts(): void
+    {
+        $store = new MemorySignInStore($this->grant('old', 10));
+        $session = new SignedInSession($store, new FakeAuthorizationServer([SignInRefusal::OverLimit, SignInRefusal::OverLimit]), $this->clock);
+
+        $this->assertSame('old', $session->current());
+        $this->clock->advance(20);
+        $this->assertNull($session->current());
+        $this->assertSame(0, $store->signOuts);
+        $this->assertTrue($session->isSignedIn());
+    }
+
     public function test_a_token_the_api_no_longer_takes_ends_the_sign_in(): void
     {
         $store = new MemorySignInStore($this->grant('access', 600));

@@ -29,9 +29,11 @@ use Psr\Log\LoggerInterface;
  * The frontend itself calls the token address on the API's address, form-encoded, with its client id
  * and secret, and presents its integration key there too and states the browser's address, as on every
  * call to the API, so the server counts its limit there for each browser and not for the frontend as a
- * whole (API-17, R109). A refusal there is OAuth's (`error`), which is logged and answered as Refused,
- * and the server's limit (`slow_down`, status 429) as OverLimit, which signs nobody out; a call that
- * fails, or an answer that is not a token, is Unavailable.
+ * whole (API-17, R109). A refusal there is OAuth's (`error`) and is logged. Only `invalid_grant` (the
+ * code or the renewal value is no longer good) and `invalid_client` (the frontend is not a client the
+ * server takes) are answered as Refused, which ends the sign-in. The server's limit (status 429) is
+ * OverLimit, which signs nobody out; every other error, a call that fails, and an answer that is not a
+ * token are Unavailable, which keeps the token while it lasts.
  * A redirect is never followed, so the client secret, the code and the renewal value go only to the
  * token address (SEC-65): it is Unavailable, with its status in the log. No token, code or renewal value is ever logged.
  */
@@ -45,6 +47,9 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
 
     /** The scope a registered client's tokens carry (API-24). */
     public const string SCOPE = 'everything';
+
+    /** OAuth's errors that mean the grant or the client is no longer good, which end the sign-in. */
+    private const array ENDING_ERRORS = ['invalid_grant', 'invalid_client'];
 
     /** How long a call to the token address may take, in seconds. */
     private const int TIMEOUT = 15;
@@ -188,14 +193,15 @@ final readonly class OAuthAuthorizationServer implements AuthorizationServer
 
             return SignInRefusal::OverLimit;
         }
-        if ($response->clientError() && is_string($answer['error'] ?? null)) {
+        if (is_string($answer['error'] ?? null)) {
             $this->log->info('The token address refused', [
                 'grantType' => $grantType,
+                'status' => $response->status(),
                 'error' => $answer['error'],
                 'description' => is_string($answer['error_description'] ?? null) ? $answer['error_description'] : null,
             ]);
 
-            return SignInRefusal::Refused;
+            return $response->clientError() && in_array($answer['error'], self::ENDING_ERRORS, true) ? SignInRefusal::Refused : SignInRefusal::Unavailable;
         }
         $this->log->warning('The token address failed', ['grantType' => $grantType, 'status' => $response->status()]);
 

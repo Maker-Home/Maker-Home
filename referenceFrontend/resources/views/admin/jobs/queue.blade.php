@@ -60,9 +60,9 @@
                                 <td>{{ $item->kind }}</td>
                                 <td><span @class(['badge', 'bg-success-lt' => $itemState === 'done', 'bg-danger-lt' => $itemState === 'failed', 'bg-info-lt' => $itemState === 'running', 'bg-secondary-lt' => $itemState === 'waiting'])>{{ $itemState }}</span></td>
                                 <td>{{ $item->attempts }}</td>
-                                <td><x-moment :at="$item->nextAttemptAt" :zone="$zone" /></td>
+                                <td><x-moment :at="$item->nextAttemptAt" /></td>
                                 <td>{{ $item->lastError ?? '—' }}</td>
-                                <td><x-moment :at="$item->createdAt" :zone="$zone" /></td>
+                                <td><x-moment :at="$item->createdAt" /></td>
                                 <td>
                                     @if ($item->requestId !== null)
                                         <a href="{{ route('admin.log', ['requestId' => $item->requestId]) }}"><code>{{ $item->requestId }}</code></a>
