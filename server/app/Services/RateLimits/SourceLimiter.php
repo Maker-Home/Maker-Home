@@ -137,26 +137,6 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
     }
 
     /**
-     * Take back one call {@see limitCounts()} counted, written outside any transaction as the count was:
-     * a call that ended well spends nothing of what a stranger at the same address could spend.
-     *
-     * @param  RateLimitClass  $class  The class the limits belong to.
-     * @param  list<array{0: CountedBy, 1: string}>  $counts  What each count is by, and its subject.
-     * @param  ?string  $under  The name the counts are kept under; null for the class's own.
-     */
-    public function takeBack(RateLimitClass $class, array $counts, ?string $under = null): void
-    {
-        $keys = array_map(fn (array $count): string => $this->key($under ?? $class->value, $count[0], $count[1]), $counts);
-        $this->after->run(function () use ($keys): void {
-            foreach ($keys as $key) {
-                if ($this->limiter->attempts($key) > 0) {
-                    $this->limiter->decrement($key, self::WINDOW_SECONDS);
-                }
-            }
-        });
-    }
-
-    /**
      * Whether an address is past the number of refused credentials, counting nothing.
      *
      * @param  string  $callerAddress  The caller's address.

@@ -30,6 +30,12 @@ use Psr\Log\LoggerInterface;
  * from a row onto the command line is its public id, and a row whose id is not a public id is left off
  * the schedule with an error in the log, since the command line would pass it to a shell.
  *
+ * A run in the background has no terminal, and Laravel throws its output away. Where the log is the
+ * container's output, the run's output is appended to the container's own standard error instead
+ * ({@see CONTAINER_ERROR_STREAM}), so its log reaches the container's log with every other process's
+ * (docs/design.md LOG-7, R209); the service provider decides that, from the log setting. Where the log
+ * goes to a file or the system log, the run writes its lines there itself.
+ *
  * The events made are remembered for this process, so the listeners and the list of built-in jobs can
  * tell a row's event from a built-in one.
  */
@@ -37,6 +43,9 @@ final class ScheduledJobEvents
 {
     /** The time zone when no setting names one. */
     private const string DEFAULT_TIME_ZONE = 'UTC';
+
+    /** The container's own standard error: that of its first process, the scheduler. */
+    public const string CONTAINER_ERROR_STREAM = '/proc/1/fd/2';
 
     /** @var \WeakMap<Event, ScheduledJob> Each row's event, made in this process. */
     private \WeakMap $rows;
@@ -46,12 +55,16 @@ final class ScheduledJobEvents
      * @param  SettingsReader  $settings  The organization's time zone.
      * @param  ClockInterface  $clock  The time now, which a one-off row's time is compared with.
      * @param  LoggerInterface  $log  The log.
+     * @param  ?string  $backgroundOutput  Where a row's run in the background appends its output: the
+     *                                     container's standard error where the log is the container's
+     *                                     output; null to leave it to Laravel, which discards it.
      */
     public function __construct(
         private readonly ScheduledJobs $jobs,
         private readonly SettingsReader $settings,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $log,
+        private readonly ?string $backgroundOutput = null,
     ) {
         $this->rows = new \WeakMap;
     }
@@ -79,6 +92,9 @@ final class ScheduledJobEvents
                 ->timezone($row->schedule->inOrganizationTime() ? $this->organizationTimeZone() : self::DEFAULT_TIME_ZONE)
                 ->withoutOverlapping($row->schedule->periodMinutes())
                 ->runInBackground();
+            if ($this->backgroundOutput !== null) {
+                $event->appendOutputTo($this->backgroundOutput);
+            }
             $this->rows[$event] = $row;
         }
     }

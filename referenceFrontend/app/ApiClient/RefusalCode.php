@@ -36,6 +36,7 @@ enum RefusalCode: string
     case OwnRoles = 'ownRoles';
     case LastSystemAdmin = 'lastSystemAdmin';
     case RoleStillHeld = 'roleStillHeld';
+    case NoticesGoToRole = 'noticesGoToRole';
     case RoleAlreadyHeld = 'roleAlreadyHeld';
     case GuardianNotAdult = 'guardianNotAdult';
     case NotUnder18 = 'notUnder18';
@@ -63,6 +64,8 @@ enum RefusalCode: string
     case NotAssigned = 'notAssigned';
     case NoSecondFactor = 'noSecondFactor';
     case EndOnlyEarlier = 'endOnlyEarlier';
+    case ChatTransportWindingDown = 'chatTransportWindingDown';
+    case UndoPending = 'undoPending';
     case CheckoutPaused = 'checkoutPaused';
     case ChallengeNeeded = 'challengeNeeded';
     case PriceUnavailable = 'priceUnavailable';

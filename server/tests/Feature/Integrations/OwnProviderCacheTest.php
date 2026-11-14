@@ -6,6 +6,7 @@ namespace Tests\Feature\Integrations;
 
 use App\Contracts\Capabilities\ProviderNonsense;
 use App\Services\Integrations\OwnProviderCache;
+use App\Services\Integrations\ProviderClaims;
 use App\Services\RateLimits\AfterTransactions;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,9 @@ use Tests\TestCase;
  * A provider's memory as production keeps it (docs/design.md INT-6, R102, SEC-45): in Laravel's cache
  * store in the database, with the real writer outside transactions. Each provider reads only its own
  * keys; a value put inside a transaction that then rolls back, as the door's refusal does, is read by the
- * next call; a value runs out when its time is up; and a time out of range is the provider's nonsense.
+ * next call; a value runs out when its time is up; a claim stands at once for every call, inside an
+ * open transaction and through its rollback, until it runs out; and a time out of range is the provider's
+ * nonsense.
  */
 final class OwnProviderCacheTest extends TestCase
 {
@@ -53,6 +56,23 @@ final class OwnProviderCacheTest extends TestCase
         $this->assertNull($cache->get('mark'));
     }
 
+    public function test_a_claim_stands_at_once_inside_a_transaction_and_through_its_rollback_and_runs_out(): void
+    {
+        $providerRecordId = 1_000_040 + random_int(0, 1_000_000);
+        $cache = $this->cacheOf($providerRecordId);
+
+        DB::beginTransaction();
+        $first = $cache->claim('fetch', 60);
+        $again = $this->cacheOf($providerRecordId)->claim('fetch', 60);
+        DB::rollBack();
+        $afterRollback = $this->cacheOf($providerRecordId)->claim('fetch', 60);
+        $other = $this->cacheOf($providerRecordId)->claim('another', 60);
+        $this->travel(61)->seconds();
+        $runOut = $this->cacheOf($providerRecordId)->claim('fetch', 60);
+
+        $this->assertSame([true, false, false, true, true], [$first, $again, $afterRollback, $other, $runOut]);
+    }
+
     public function test_a_time_out_of_range_is_the_provider_s_nonsense(): void
     {
         $this->expectException(ProviderNonsense::class);
@@ -70,6 +90,9 @@ final class OwnProviderCacheTest extends TestCase
         /** @var Repository $store The cache store in the database. */
         $store = $this->app->make('cache')->store('database');
 
-        return new OwnProviderCache($store, $this->app->make(AfterTransactions::class), $providerRecordId);
+        config(['database.connections.claimsOfTheTest' => config('database.connections.'.config('database.default'))]);
+        $claims = ProviderClaims::onConnectionOfTheirOwn(DB::connection('claimsOfTheTest'), 'test-'.$providerRecordId.'-');
+
+        return new OwnProviderCache($store, $this->app->make(AfterTransactions::class), $providerRecordId, $claims);
     }
 }

@@ -190,7 +190,10 @@ final class RoleRulesTest extends PermissionsTestCase
                         $grant->ends_at = CarbonImmutable::now()->utc();
                         $grant->save();
                     }
-                    $this->assertTrue($this->roles->retire($role, null));
+                    // The role the system sends notices to is never retired; it carries no global admin.
+                    if (! in_array($role->starting_key, array_map(StartingRoles::keyOf(...), StartingRoles::TOLD), true)) {
+                        $this->assertTrue($this->roles->retire($role, null));
+                    }
                 });
             }
             $person = $this->person();

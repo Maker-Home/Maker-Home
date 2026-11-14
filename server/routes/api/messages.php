@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\Messages\ChangeNotification;
+use App\Http\Controllers\Api\Messages\ListChatTransports;
 use App\Http\Controllers\Api\Messages\ListNotifications;
 use App\Http\Controllers\Api\Messages\ListPersonMessages;
 use App\Http\Controllers\Api\Messages\PreviewNotification;
@@ -70,12 +71,18 @@ Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PersonalToken),
 ]);
+Route::get('/chatTransports', [ListChatTransports::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MessagesChatAccountTie),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
+]);
 Route::put('/people/{personId}/chatAccounts/{providerId}', [TieChatAccount::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesChatAccountTie),
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ChatAccountTaken),
+    DeclareRefusals::using(RefusalCode::ChatAccountTaken, RefusalCode::ChatTransportWindingDown),
 ]);
 Route::delete('/people/{personId}/chatAccounts/{providerId}', [UntieChatAccount::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesChatAccountTie),

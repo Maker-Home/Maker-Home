@@ -125,6 +125,15 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     }
 
     /**
+     * Slack names each event by its own id, under the signature.
+     */
+    #[\Override]
+    protected function namesItsCalls(): bool
+    {
+        return true;
+    }
+
+    /**
      * What processing has done: the warnings it logged, since nothing else is acted on.
      *
      * @param  WebhookReceiver  $receiver  The provider.

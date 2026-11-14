@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
@@ -27,6 +28,23 @@ final class ImportOperationsTest extends ImportsTestCase
 {
     /** The fields of a run, in order. */
     private const array RUN_FIELDS = ['id', 'providerId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount'];
+
+    public function test_a_run_whose_starter_is_merged_afterwards_names_the_person_kept(): void
+    {
+        $source = $this->source();
+        [$starterId, $starter] = $this->signedIn([Permission::SystemImportRun]);
+        [, $reader] = $this->signedIn([Permission::SystemImportView]);
+        $runId = (string) $this->callOperation('POST', '/api/v1/importRuns', ['providerId' => $source->id->value], $starter)->assertStatus(202)->json('id');
+        $kept = $this->people->person();
+
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->stored(Person::class)->where('public_id', $starterId->value)->sole()));
+        $read = $this->callOperation('GET', '/api/v1/importRuns/'.$runId, headers: $reader);
+        $listed = $this->callOperation('GET', '/api/v1/importRuns?providerId='.$source->id->value, headers: $reader);
+
+        $read->assertStatus(200)->assertJsonPath('startedByPersonId', $kept->public_id);
+        $listed->assertStatus(200);
+        $this->assertSame([$kept->public_id], array_column(array_filter((array) $listed->json('items'), static fn (mixed $run): bool => is_array($run) && $run['id'] === $runId), 'startedByPersonId'));
+    }
 
     public function test_a_run_is_started_as_a_dry_run_by_default_handed_to_a_worker_and_answered_as_declared(): void
     {

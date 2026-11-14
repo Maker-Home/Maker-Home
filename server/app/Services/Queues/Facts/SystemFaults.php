@@ -41,7 +41,8 @@ use Psr\Clock\ClockInterface;
  *   however often it is looked for.
  *
  * A provider's fault and a line of the stored log at error have no fact that changes afterwards, so each
- * leaves by age, after the hours a setting gives (R40). A line of the stored log is
+ * leaves by age, after the hours a setting gives (R40). A provider's fault names its provider, and the
+ * backup watch's line says it is the watch's, so each leads to the screen where it is worked. A line of the stored log is
  * its item by the line's own id, which listLogEntries gives and takes as a filter, so the item leads to
  * the error it is about. A run of a scheduled job that failed is its error line: the one Laravel's
  * handler writes for a built-in job that threw, the one the scheduler's record writes for a command
@@ -215,15 +216,18 @@ final readonly class SystemFaults implements QueueReader
      */
     private function providerFaults(CarbonImmutable $since, ?string $only): array
     {
-        $query = $this->store->table(WorkingTable::ProviderFaults)->where('occurred_at', '>', $since->format('Y-m-d H:i:s.uP'));
+        $query = $this->store->table(WorkingTable::ProviderFaults)
+            ->join('providers', 'providers.id', '=', 'provider_faults.provider_id')
+            ->where('provider_faults.occurred_at', '>', $since->format('Y-m-d H:i:s.uP'));
         if ($only !== null) {
-            $query->where('public_id', $only);
+            $query->where('provider_faults.public_id', $only);
         }
         $facts = [];
-        foreach ($query->orderBy('id')->get(['public_id', 'occurred_at']) as $row) {
+        foreach ($query->orderBy('provider_faults.id')->get(['provider_faults.public_id', 'provider_faults.occurred_at', 'providers.public_id as provider_public_id']) as $row) {
             $id = PublicId::fromText((string) $row->public_id);
+            $provider = PublicId::fromText((string) $row->provider_public_id);
             if ($id instanceof PublicId) {
-                $facts[] = new QueueFact(QueueRecordKind::ProviderFault, $id, null, CarbonImmutable::parse((string) $row->occurred_at)->toDateTimeImmutable());
+                $facts[] = new QueueFact(QueueRecordKind::ProviderFault, $id, null, CarbonImmutable::parse((string) $row->occurred_at)->toDateTimeImmutable(), providerId: $provider instanceof PublicId ? $provider : null);
             }
         }
 
@@ -266,7 +270,7 @@ final readonly class SystemFaults implements QueueReader
             return [];
         }
 
-        return $this->linesOf([$line]);
+        return $this->linesOf([$line], staleBackup: true);
     }
 
     /**
@@ -339,15 +343,16 @@ final readonly class SystemFaults implements QueueReader
      * The items of some lines of the stored log.
      *
      * @param  array<array-key, object>  $rows  The lines' rows, with `public_id` and `at`.
+     * @param  bool  $staleBackup  Whether they are the backup watch's report that the backup is stale.
      * @return list<QueueFact>
      */
-    private function linesOf(array $rows): array
+    private function linesOf(array $rows, bool $staleBackup = false): array
     {
         $facts = [];
         foreach ($rows as $row) {
             $id = PublicId::fromText((string) ($row->public_id ?? ''));
             if ($id instanceof PublicId) {
-                $facts[] = new QueueFact(QueueRecordKind::LogEntry, $id, null, CarbonImmutable::parse((string) ($row->at ?? ''))->toDateTimeImmutable());
+                $facts[] = new QueueFact(QueueRecordKind::LogEntry, $id, null, CarbonImmutable::parse((string) ($row->at ?? ''))->toDateTimeImmutable(), staleBackup: $staleBackup);
             }
         }
 

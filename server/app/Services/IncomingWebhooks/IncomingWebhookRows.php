@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\IncomingWebhooks;
 
 use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\IncomingWebhooks\SenderCallIds;
 use App\Contracts\SettingsReader;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\WorkingTable;
@@ -31,7 +32,8 @@ use Psr\Clock\ClockInterface;
  * it. A failed row holds the later rows of its record; a refused one holds nothing. A refused call keeps
  * its body only when it is no larger than the setting allows, so a caller with no proof cannot fill the
  * disk; its size is kept either way. A proven call keeps the sender's own id for it where its provider
- * reads one, unique for the provider, so a second arrival of it is known. A list reads no body and no
+ * reads one, unique for the provider, so a second arrival of it is known; while the migration of that
+ * column is pending, nothing of it is written or read ({@see SenderCallIds}). A list reads no body and no
  * headers: only one call read, and the worker, read them. Calls that are done with, refused or
  * processed, are purged by age.
  */
@@ -53,6 +55,7 @@ final readonly class IncomingWebhookRows
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the log.
      * @param  SettingsReader  $settings  How much of a refused call is kept.
+     * @param  SenderCallIds  $senderIds  Whether the sender's id is kept yet.
      */
     public function __construct(
         private WorkingStore $store,
@@ -61,6 +64,7 @@ final readonly class IncomingWebhookRows
         private ClockInterface $clock,
         private CursorPager $pager,
         private SettingsReader $settings,
+        private SenderCallIds $senderIds,
     ) {}
 
     /**
@@ -79,21 +83,26 @@ final readonly class IncomingWebhookRows
     public function store(int $providerRecordId, string $recordKey, IncomingCall $call, bool $proven, array $keptHeaders, string $callerAddress, ?string $senderCallId = null): IncomingWebhookRow
     {
         $headers = array_intersect_key($call->headers, array_flip($keptHeaders));
-        $row = [...$this->newRow($providerRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null, $callerAddress), 'sender_call_id' => $senderCallId];
+        $row = $this->newRow($providerRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null, $callerAddress);
+        if ($this->senderIds->areKept()) {
+            $row['sender_call_id'] = $senderCallId;
+        }
         $id = $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table->insertGetId($row));
 
         return $this->rowOf((object) [...$row, 'id' => $id]);
     }
 
     /**
-     * Whether a call with the sender's own id is stored for a provider already: its second arrival.
+     * Whether a call with the sender's own id is stored for a provider already: its second arrival. While
+     * the column's migration is pending no id is kept, and no call has arrived before.
      *
      * @param  int  $providerRecordId  The provider's record.
      * @param  string  $senderCallId  The sender's id for the call.
      */
     public function arrivedBefore(int $providerRecordId, string $senderCallId): bool
     {
-        return $this->store->table(WorkingTable::IncomingWebhooks)->where('provider_id', $providerRecordId)->where('sender_call_id', $senderCallId)->exists();
+        return $this->senderIds->areKept()
+            && $this->store->table(WorkingTable::IncomingWebhooks)->where('provider_id', $providerRecordId)->where('sender_call_id', $senderCallId)->exists();
     }
 
     /**

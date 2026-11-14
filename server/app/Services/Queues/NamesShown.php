@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Queues;
 
 use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Permissions\ToldClasses;
 use App\Support\Queues\QueueFact;
+use App\Support\Queues\QueueItemFactsShown;
 
 /**
  * What a caller may see of the people on a queue's items (docs/design.md SEC-6, SEC-10, SEC-11, R106),
@@ -43,6 +45,20 @@ final readonly class NamesShown
         return function (Person $person) use ($caller, &$known): bool {
             return $known[$person->public_id] ??= in_array(VisibilityClass::Name, $this->permissions->visibleClasses($caller, $person->publicId()), true);
         };
+    }
+
+    /**
+     * Which of the facts that lead to where an item is worked a caller may see, each asked once.
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    public function factsFor(Caller $caller): QueueItemFactsShown
+    {
+        return new QueueItemFactsShown(
+            $this->permissions->holdsForEveryRecord($caller, Permission::SystemRateLimitView) === true,
+            $this->permissions->holdsForEveryRecord($caller, Permission::SystemProviderView) === true,
+            $this->permissions->holdsForEveryRecord($caller, Permission::SystemBackupView) === true,
+        );
     }
 
     /**

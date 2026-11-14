@@ -86,7 +86,7 @@ final readonly class SecondFactorPagesFixture
     }
 
     /**
-     * A new system admin with no password and no second factor, and the path of their set-up link, as
+     * A new system admin with no password and no second factor, and the path of their set-up link with its query, which carries its secret, as
      * the command line makes one.
      *
      * @return array{person: Person, address: string, link: string}
@@ -97,7 +97,7 @@ final readonly class SecondFactorPagesFixture
         $this->systemAdmins->make($made['person']);
         $link = $this->links->issue($made['person'], LinkKind::SetUp)->address;
 
-        return [...$made, 'link' => (string) parse_url($link, PHP_URL_PATH)];
+        return [...$made, 'link' => (string) parse_url($link, PHP_URL_PATH).'?'.(string) parse_url($link, PHP_URL_QUERY)];
     }
 
     /**
@@ -120,5 +120,20 @@ final readonly class SecondFactorPagesFixture
         }
 
         return false;
+    }
+
+    /**
+     * Lapse the role powers of the person who signs in with an address, now, in every live browser's
+     * session of theirs, as `mh dev lapse-role-powers` does and through the same service, so a spec can
+     * walk the second factor given again without waiting out the timers.
+     *
+     * @param  string  $address  Their sign-in address.
+     * @return int How many sessions; 0 for an address nobody signs in with.
+     */
+    public function lapseRolePowers(string $address): int
+    {
+        $person = $this->accounts->byAddress($address);
+
+        return $person === null ? 0 : $this->sessions->lapseRolePowersOf($person);
     }
 }

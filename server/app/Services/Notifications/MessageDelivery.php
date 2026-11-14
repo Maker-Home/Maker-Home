@@ -15,9 +15,11 @@ use App\Notifications\Notifications\CatalogueNotification;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\MessageNotYetSent;
+use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\WordingRenderer;
 use App\Support\Refusal;
+use App\Support\System\AlertHandler;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Notifications\Dispatcher;
 use Psr\Clock\ClockInterface;
@@ -36,7 +38,7 @@ use Psr\Log\LoggerInterface;
  * that a transport took is not sent again; one that failed is not tried again, and the next channel is.
  * A message alike in every way to one the same address had today is a repeat, and is not sent at all,
  * but for a link a person asked for on the sign-in pages, which answers their own press and carries a
- * new link each time (SEC-20); a shared place is not an address a person reads, and is posted each cause once, as the parts that
+ * new link each time (SEC-20), a link that works for days among them (NTF-7); a shared place is not an address a person reads, and is posted each cause once, as the parts that
  * post there send it (a queue's new items each have one).
  * To an address not known to be the person's, every value a person typed is replaced by its neutral
  * text, in the message and in its record; a test send carries only made-up values, and keeps them. The wording is filled in only for the transport, so the body,
@@ -48,8 +50,12 @@ use Psr\Log\LoggerInterface;
  * and hands it over again under the same key (SLK-11). On the last try of the job it is sent in
  * ({@see QueuedJobTries}), or once the queue's retries would have run out, it is marked failed and falls
  * back instead, so a message first recorded on that try, as a fallback is, never waits for a try that
- * does not come. A test send, and a link asked for on the sign-in pages, which
- * is worth nothing by the time a retry comes, are marked failed at once.
+ * does not come. A message whose sender hands the same cause over again on a schedule, as a queue's
+ * posts are, is never given up by its age: it waits for that sender's next run. A test send, and a link
+ * asked for on the sign-in pages, which is worth nothing by the time a retry comes, are marked failed at
+ * once. A link that works for days (an undo, the confirming of an address for messages) is tried again
+ * instead (R249): since its secret is in the message alone, the message is marked failed and the job
+ * that sends it is tried again, and makes a new link.
  */
 final readonly class MessageDelivery
 {
@@ -127,7 +133,7 @@ final readonly class MessageDelivery
         $lock = self::LOCK.$message->public_id;
         if (! $this->locks->takeForSession($lock, 0)) {
             $this->log->info('Another run is handing the message over', ['messageId' => $message->public_id, 'notificationKey' => $entry->key, 'channel' => $channel->value]);
-            if ($notification->isTest || $entry->askedFor) {
+            if ($notification->isTest || self::failsAtOnce($entry)) {
                 return;
             }
             throw new MessageNotYetSent('Another run is handing the message over.');
@@ -180,8 +186,13 @@ final readonly class MessageDelivery
         $recordId = (int) $handed->provider->recordId;
         if ($sent instanceof Refusal) {
             $context = [...$context, 'providerId' => $handed->provider->id->value, 'code' => $sent->code->value];
-            if ($sent->code === RefusalCode::Unavailable && ! $notification->isTest && ! $entry->askedFor && ! $this->givenUp($message)) {
-                $this->log->warning('A transport could not take the message now; it waits to be tried again', $context);
+            if ($sent->code === RefusalCode::Unavailable && ! $notification->isTest && ! self::failsAtOnce($entry) && ! $this->givenUp($message, $entry)) {
+                if ($entry->lastingLink) {
+                    $this->records->markFailed($message, $recordId);
+                    $this->log->warning('A transport could not take a link now; the link is never handed over, and the job that sends it makes a new one when it is tried again', $context);
+                } else {
+                    $this->log->warning('A transport could not take the message now; it waits to be tried again', $context);
+                }
                 throw new MessageNotYetSent('A transport could not take the message now.');
             }
             $this->records->markFailed($message, $recordId);
@@ -210,14 +221,34 @@ final readonly class MessageDelivery
     /**
      * Whether a message that cannot be handed over now is given up instead of left waiting for nobody: the
      * job it is sent in is on its last try, or it has waited as long as the queue goes on retrying a job.
+     * A message whose sender hands the same cause over again on a schedule is waited for by that
+     * schedule, not by the queue, so its age never gives it up.
      *
      * @param  Message  $message  The message, waiting.
+     * @param  NotificationEntry  $entry  Its notification.
      */
-    private function givenUp(Message $message): bool
+    private function givenUp(Message $message, NotificationEntry $entry): bool
     {
+        if ($this->tries->onLastTry()) {
+            return true;
+        }
+        if ($entry->handedAgainOnSchedule) {
+            return false;
+        }
         $waited = CarbonImmutable::instance($this->clock->now())->getTimestamp() - $message->created_at->getTimestamp();
 
-        return $this->tries->onLastTry() || $waited >= array_sum(QueuePayloads::BACKOFF_SECONDS);
+        return $waited >= array_sum(QueuePayloads::BACKOFF_SECONDS);
+    }
+
+    /**
+     * Whether a message that cannot be handed over now fails at once: a link a person asked for that is
+     * worth nothing by the time a retry comes. A link that works for days is tried again.
+     *
+     * @param  NotificationEntry  $entry  Its notification.
+     */
+    private static function failsAtOnce(NotificationEntry $entry): bool
+    {
+        return $entry->askedFor && ! $entry->lastingLink;
     }
 
     /**
@@ -231,9 +262,20 @@ final readonly class MessageDelivery
     {
         $next = $notification->channelAfter($failed);
         if ($next === null) {
-            if (! $notification->isTest) {
-                $this->log->warning('No channel reached the recipient', ['notificationKey' => $notification->entry->key, 'channel' => $failed->value, 'personId' => $recipient->person?->public_id]);
+            if ($notification->isTest) {
+                return;
             }
+            if ($recipient->place !== null) {
+                // An admin channel's post that is not sent is lost for good, and nothing else says so there.
+                $this->log->error('A post to a shared place failed and is not sent again', [
+                    'notificationKey' => $notification->entry->key,
+                    'channel' => $failed->value,
+                    AlertHandler::ABOUT => 'notification '.$notification->entry->key,
+                ]);
+
+                return;
+            }
+            $this->log->warning('No channel reached the recipient', ['notificationKey' => $notification->entry->key, 'channel' => $failed->value, 'personId' => $recipient->person?->public_id]);
 
             return;
         }

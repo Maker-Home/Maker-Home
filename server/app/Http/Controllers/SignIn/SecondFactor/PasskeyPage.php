@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn\SecondFactor;
 
+use App\Contracts\SignIn\SecondFactorStep;
 use App\Http\Controllers\SignIn\SignInPageController;
 use App\Http\Requests\SignInPages\SecondFactor\NewPasskeyRequest;
+use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
+use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SecondFactorPages\WaitingSetUp;
@@ -31,6 +34,11 @@ use Psr\Clock\ClockInterface;
  * passkeys library has verified and stored the credential, it counts as the second factor proven in the
  * browser's sign-in session, and the person's new recovery codes are shown, once. A form drawn for a
  * registration that a newer set-up in another tab replaced is sent back, its answer not checked.
+ *
+ * The same form pressed again once the set-up is done goes to the page that shows the new recovery codes
+ * (R128). A set-up begun while the person had no second factor, on the password alone, is not finished
+ * once they have one, set up meanwhile elsewhere: it is forgotten and the browser goes to the step
+ * before a change, where the second factor is given first (SEC-59).
  */
 final readonly class PasskeyPage extends SignInPageController
 {
@@ -42,6 +50,7 @@ final readonly class PasskeyPage extends SignInPageController
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SignIns  $signIns  The browser's sign-in.
      * @param  SecondFactorService  $factors  Registers the passkey.
+     * @param  SecondFactorStep  $step  The step before a change, where a set-up begun on the password alone goes once the person has a factor.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
@@ -49,6 +58,7 @@ final readonly class PasskeyPage extends SignInPageController
         Redirector $redirect,
         private SignIns $signIns,
         private SecondFactorService $factors,
+        private SecondFactorStep $step,
         private ClockInterface $clock,
     ) {
         parent::__construct($views, $redirect);
@@ -89,9 +99,18 @@ final readonly class PasskeyPage extends SignInPageController
         if ($session === null) {
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
+        $pressedAgain = $this->pressedAgain($form, $session);
+        if ($pressedAgain !== null) {
+            return $pressedAgain;
+        }
         $replaced = WaitingSetUp::otherThan($form->session(), $session, $form->setUpId(), $this->now());
         if ($replaced !== null) {
             return $this->replacedBy($form, $replaced);
+        }
+        if (WaitingSetUp::begunWithoutSecondFactor($form->session(), $session, $this->now()) && $this->factors->isSetUp($session->person)) {
+            WaitingSetUp::forget($form->session());
+
+            return $this->onTo($this->step->forChange($session, SecondFactorPagesAddresses::PASSKEY) ?? SecondFactorPagesAddresses::FACTORS);
         }
         $kept = KeptInBrowser::takeCeremony($form->session(), self::STEP) ?? '';
         $setUp = $this->factors->registerPasskey($session->person, $form->name(), $kept, $form->answer(), $session);
@@ -100,8 +119,24 @@ final readonly class PasskeyPage extends SignInPageController
         }
         WaitingSetUp::forget($form->session());
         KeptInBrowser::keepRecoveryCodes($form->session(), $session, $setUp->recoveryCodes, $this->now());
+        AgainReturn::keepOn($form->session(), $session, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
+    }
+
+    /**
+     * Where a press of the form that arrives once the set-up is done goes: to the page that shows the new
+     * recovery codes, while no set-up waits and they wait to be shown to this sign-in session, so a
+     * double press shows them (R128); null otherwise.
+     *
+     * @param  Request  $form  The form's request, with the browser's session.
+     * @param  SignInSession  $session  The browser's sign-in session.
+     */
+    private function pressedAgain(Request $form, SignInSession $session): ?RedirectResponse
+    {
+        return WaitingSetUp::idOf($form->session(), $session, $this->now()) === null && KeptInBrowser::recoveryCodesWait($form->session(), $session, $this->now())
+            ? $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES)
+            : null;
     }
 
     /**

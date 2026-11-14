@@ -31,7 +31,8 @@ use Illuminate\Routing\Redirector;
  * The page works off the link the browser opened, which stays unused: once the answer is right it is
  * kept in the browser's session for that link, for a few minutes, and the browser goes back to the page
  * that chooses the password, which sets it, uses the link up and signs the person in with both factors.
- * The answer is counted against the person, as at the sign-in step.
+ * The answer is counted against the person, as at the sign-in step. While the factor is kept for the
+ * link, an answer pressed again goes on to that page with nothing checked or counted (R128).
  */
 final readonly class LinkStepPage extends StepPageController
 {
@@ -86,6 +87,9 @@ final readonly class LinkStepPage extends StepPageController
         [$link, $person] = $this->opened($form->session());
         if ($link === null || $person === null) {
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+        }
+        if ($this->step->linkProofKept($link)) {
+            return $this->onTo(SignInPagesAddresses::NEW_PASSWORD);
         }
         $checked = $this->step->check($person, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {

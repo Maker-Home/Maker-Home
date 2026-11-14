@@ -31,22 +31,25 @@ use Symfony\Component\HttpFoundation\Response;
  * A frontend presents its integration key there, beside its client secret, and states the browser's
  * address in `MH-Caller-Address`. The address a call is counted by is the caller's, as the one
  * caller-address function works it out for that key, as for every operation: the stated address where a
- * live frontend's key vouches for it, and otherwise the connection's own. Every call is counted by that
- * address and the sign-in class's number for a source, whoever makes it: naming a client buys nothing,
- * since a client's id is public. That count is kept apart from the sign-in pages' ({@see COUNTED_AS}),
- * and a call the library answers with tokens is taken back from it, so what a stranger at a shared
- * address spends, on the pages or here with values that are not right, does not stop a browser there
- * from exchanging its code or renewing its token.
+ * live frontend's key vouches for it, and otherwise the connection's own. Naming a client buys nothing,
+ * since a client's id is public.
  *
- * Nothing about the address is checked before the credential (R203): a key that is presented and is not
- * live is answered `invalid_client` (OAuth's word for a credential refused) and counted as a refused
- * credential against the connection's address, and a call the library answers `invalid_client`, a client
- * secret that is not right among them, is counted the same way against the caller's address
- * ({@see countRefusedClient()}). Past the number of refused credentials such a refusal is answered
- * `overLimit` instead, so a wrong secret cannot be tried at the rate of the class, while a right one
- * still goes through. Once the library has read a code or a renewal value, its sign-in session is
- * counted too, by the sign-in class's number for a target, as one person's brake: nobody but the client
- * can present that session's values.
+ * Nothing about the address is checked before the credential, nor before the library has judged the
+ * call (R203). A call the library answers with tokens is counted against no address and is never
+ * refused by one, so what a stranger at a shared address spends, on the pages or here, does not stop a
+ * browser there from exchanging its code or renewing its token; and since nothing is written for it
+ * after its tokens are committed, no failure of a count can lose them. A call answered without tokens is
+ * counted against its address by the sign-in class's number for a source, under a name of its own apart
+ * from the sign-in pages' ({@see COUNTED_AS}); once the address is past that number such an answer is
+ * replaced by `overLimit`, so junk sent from an address is limited at the rate of the class. A key that
+ * is presented and is not live is answered `invalid_client` (OAuth's word for a credential refused) and
+ * counted as a refused credential against the connection's address, and a call the library answers
+ * `invalid_client`, a client secret that is not right among them, is counted the same way against the
+ * caller's address. Past the number of refused credentials such a refusal is answered `overLimit`
+ * instead, so a wrong secret cannot be tried at the rate of the class, while a right one still goes
+ * through. Once the library has read a code or a renewal value, its sign-in session is counted too, by
+ * the sign-in class's number for a target, as one person's brake: nobody but the client can present that
+ * session's values.
  */
 final readonly class TokenAddressLimiter
 {
@@ -72,61 +75,52 @@ final readonly class TokenAddressLimiter
     ) {}
 
     /**
-     * Work out the address a call to the token address is counted by, keep it on the request, and count
-     * the call against it.
+     * Work out the address a call to the token address is counted by, and keep it on the request; nothing
+     * is counted against the address yet.
      *
      * @param  Request  $request  The call, whose connection the layer has read.
      * @return ?RefusalResponse The answer when the call goes no further: `noCredential` for a key that is
      *                          not live, `malformed` for a stated address that is not one, `addressBlocked`
      *                          for a blocked one, and `overLimit` with `Retry-After` for a key that is not
-     *                          live from an address past the number of refused credentials, or for an
-     *                          address over the limit; null when it may go on, already counted.
+     *                          live from an address past the number of refused credentials; null when it
+     *                          may go on to the library.
      */
-    public function limitCall(Request $request): ?RefusalResponse
+    public function prepareCall(Request $request): ?RefusalResponse
     {
         $facts = $this->addressOf($request);
         if ($facts instanceof RefusalResponse) {
             return $facts;
         }
         $facts->keepOn($request);
-        $answer = $this->limiter->limitCounts(RateLimitClass::SignIn, [
-            [CountedBy::Address, SourceLimiter::countedAs($facts->callerAddress()), $this->settings->integer(RateLimitSettings::perSource(RateLimitClass::SignIn))],
-        ], self::COUNTED_AS);
 
-        return $answer instanceof RefusalResponse ? $answer : null;
+        return null;
     }
 
     /**
-     * Take the call back from its address's count when the token address issued tokens.
+     * Count what the library answered against the call's address, and give the answer the caller gets.
+     * Tokens are given as they are and counted against nothing; any other answer is counted, a refused
+     * client as a refused credential too.
      *
-     * @param  Request  $request  The call, which {@see limitCall()} let go on.
+     * @param  Request  $request  The call, which {@see prepareCall()} let go on.
      * @param  Response  $answer  What the token address answered.
+     * @return Response The answer, or `overLimit` with `Retry-After` in place of an answer without tokens
+     *                  once the address is past the sign-in class's number or the number of refused
+     *                  credentials.
      */
-    public function takeBackIssued(Request $request, Response $answer): Response
+    public function judgeAnswer(Request $request, Response $answer): Response
     {
         if ($answer->getStatusCode() === 200) {
-            $this->limiter->takeBack(RateLimitClass::SignIn, [
-                [CountedBy::Address, SourceLimiter::countedAs(AddressFacts::of($request)->callerAddress())],
-            ], self::COUNTED_AS);
-        }
-
-        return $answer;
-    }
-
-    /**
-     * Count the library's `invalid_client` as a refused credential against the caller's address.
-     *
-     * @param  Request  $request  The call, which {@see limitCall()} let go on.
-     * @param  Response  $answer  What the token address answered.
-     * @return Response The answer, or `overLimit` with `Retry-After` once the address is over the number.
-     */
-    public function countRefusedClient(Request $request, Response $answer): Response
-    {
-        if ($answer->getStatusCode() !== 401 || ! self::isInvalidClient($answer)) {
             return $answer;
         }
+        $address = AddressFacts::of($request)->callerAddress();
+        $refused = $answer->getStatusCode() === 401 && self::isInvalidClient($answer)
+            ? $this->refusedCredentials->refusedCredential($address)
+            : null;
+        $limited = $this->limiter->limitCounts(RateLimitClass::SignIn, [
+            [CountedBy::Address, SourceLimiter::countedAs($address), $this->settings->integer(RateLimitSettings::perSource(RateLimitClass::SignIn))],
+        ], self::COUNTED_AS);
 
-        return $this->refusedCredentials->refusedCredential(AddressFacts::of($request)->callerAddress()) ?? $answer;
+        return $refused ?? ($limited instanceof RefusalResponse ? $limited : $answer);
     }
 
     /**

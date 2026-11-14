@@ -121,6 +121,14 @@ interface PersonRecords
     public function email(Person $person): ?ContactPoint;
 
     /**
+     * The address messages go to of each of some people, as {@see email()} answers for one, in one read.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ContactPoint> By the people's row keys; a person with none is not there.
+     */
+    public function emailsOf(array $people): array;
+
+    /**
      * The person's phone number, or null when there is none.
      *
      * @param  Person  $person  The person.

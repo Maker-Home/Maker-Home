@@ -41,6 +41,6 @@ final readonly class AddQueueItemNote
     {
         $state = $this->items->addNote($queueItemId, $this->callers->of($request), $request->text());
 
-        return QueueItem::of($queueKey->declaration->key, $state, $this->names->for(Caller::of($request)));
+        return QueueItem::of($queueKey->declaration->key, $state, $this->names->for(Caller::of($request)), $this->names->factsFor(Caller::of($request)));
     }
 }

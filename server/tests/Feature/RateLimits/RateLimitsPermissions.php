@@ -11,6 +11,7 @@ use App\Models\RateLimits\BlockedAddress;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
+use App\Support\RateLimits\SecurityEventFold;
 use App\Support\Refusal;
 
 /**
@@ -83,7 +84,7 @@ final class RateLimitsPermissions implements PermissionAnswer
     }
 
     /**
-     * Whether the caller reaches the block.
+     * Whether the caller reaches the block or the item of the security events queue.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  What is required.
@@ -91,8 +92,13 @@ final class RateLimitsPermissions implements PermissionAnswer
      */
     private function reaches(Caller $caller, Permission $permission, object $record): bool
     {
-        return $record instanceof BlockedAddress
-            && in_array($record->public_id, $this->reached[$caller->personId->value ?? ''] ?? [], true);
+        $id = match (true) {
+            $record instanceof BlockedAddress => $record->public_id,
+            $record instanceof SecurityEventFold => $record->id->value,
+            default => null,
+        };
+
+        return $id !== null && in_array($id, $this->reached[$caller->personId->value ?? ''] ?? [], true);
     }
 
     /**

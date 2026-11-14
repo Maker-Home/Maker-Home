@@ -32,7 +32,7 @@ final class LinkStepTest extends SecondFactorPagesTestCase
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::Reset);
         $this->cookie = null;
 
-        $this->browse('GET', (string) parse_url($issued->address, PHP_URL_PATH));
+        $this->browse('GET', self::linkPath($issued->address));
         $this->assertSame('/signIn/secondFactor/link', $this->pathOf($this->browse('GET', '/signIn/newPassword')), 'The new password page asks for the second factor first.');
         $early = $this->browse('POST', '/signIn/newPassword', ['password' => 'a password chosen too early', 'passwordAgain' => 'a password chosen too early']);
 
@@ -64,11 +64,11 @@ final class LinkStepTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $links = $this->app->make(SignInLinks::class);
         $first = $links->issue($made['person'], LinkKind::Reset);
-        $this->browse('GET', (string) parse_url($first->address, PHP_URL_PATH));
+        $this->browse('GET', self::linkPath($first->address));
         $this->browse('POST', '/signIn/secondFactor/link/code', ['code' => $this->nextCode($made['secret'])]);
         $second = $links->issue($made['person'], LinkKind::Reset);
 
-        $this->browse('GET', (string) parse_url($second->address, PHP_URL_PATH));
+        $this->browse('GET', self::linkPath($second->address));
 
         $this->assertSame('/signIn/secondFactor/link', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'another password entirely', 'passwordAgain' => 'another password entirely'])));
         $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD));
@@ -81,7 +81,7 @@ final class LinkStepTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkKind::Reset);
         $this->cookie = null;
-        $this->browse('GET', (string) parse_url($issued->address, PHP_URL_PATH));
+        $this->browse('GET', self::linkPath($issued->address));
         $this->browse('POST', '/signIn/secondFactor/link/code', ['code' => $this->nextCode($made['secret'])]);
         $this->app->instance(SecondFactorStep::class, new RefusingFinish($this->app->make(SecondFactorPagesStep::class)));
 
@@ -92,6 +92,22 @@ final class LinkStepTest extends SecondFactorPagesTestCase
         $this->assertNull($this->link($issued->link)->used_at);
         $this->assertSame([], $this->sessionsOf($made['person']));
         $this->assertSame([], $this->log->messages('error'));
+    }
+
+    public function test_a_right_code_pressed_twice_at_the_link_step_is_one_answer(): void
+    {
+        $made = $this->withAuthenticator();
+        $issued = $this->app->make(SignInLinks::class)->issue($made['person'], LinkKind::Reset);
+        $this->cookie = null;
+        $this->browse('GET', self::linkPath($issued->address));
+        $code = $this->nextCode($made['secret']);
+
+        $first = $this->browse('POST', '/signIn/secondFactor/link/code', ['code' => $code]);
+        $second = $this->browse('POST', '/signIn/secondFactor/link/code', ['code' => $code]);
+
+        $this->assertSame('/signIn/newPassword', $this->pathOf($first));
+        $this->assertSame('/signIn/newPassword', $this->pathOf($second), 'The second press goes where the first did.');
+        $this->assertSame([], $this->log->messages('warning'), 'Nothing was checked again, refused or counted.');
     }
 
     /**

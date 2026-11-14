@@ -28,7 +28,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
         $for = $this->people->person();
         [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $address, '--name' => 'Sample Admin', '--for' => $for->public_id]);
         $this->assertSame(0, $exitCode, $output);
-        $this->assertSame(1, preg_match('#https://\S+(/signIn/links/[A-Za-z0-9_-]{43})#', $output, $printed), $output);
+        $this->assertSame(1, preg_match('#https://\S+(/signIn/links\?secret=[A-Za-z0-9_-]{43})#', $output, $printed), $output);
 
         $this->follow($this->browse('GET', ($printed[1] ?? '')));
         $led = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
@@ -48,12 +48,46 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
         $this->browse('GET', '/signIn/security/secondFactor')->assertDontSee('Its powers start once you set up a second factor.');
     }
 
+    public function test_a_role_holder_who_signs_in_from_the_authorization_address_sets_up_a_factor_and_done_returns_to_the_client(): void
+    {
+        $admin = $this->people->withSignIn();
+        $this->givePassword($admin);
+        $this->app->make(SystemAdmins::class)->make($admin);
+        $client = $this->callers->client();
+        $state = 'state-of-the-sample-client-'.Str::random(8);
+        $authorize = '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $client['client']->public_id,
+            'redirect_uri' => $client['returnAddress'],
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'state' => $state,
+            'scope' => 'everything',
+        ]);
+        $this->browse('GET', $authorize);
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->signInWithPassword($this->addressOf($admin))));
+        $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
+        $codes = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['setUp' => $this->setUpIdOn($page), 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp($this->secretShown($page))]);
+
+        $this->assertSame(1, preg_match('#<a href="([^"]+)">Done</a>#', (string) $this->follow($codes)->getContent(), $done));
+        $doneAt = html_entity_decode($done[1] ?? '', ENT_QUOTES | ENT_HTML5);
+        $this->assertSame('/oauth/authorize', parse_url($doneAt, PHP_URL_PATH), 'Done leads back to where the client sent the browser.');
+        $returned = $this->browse('GET', $doneAt);
+
+        $returned->assertStatus(302);
+        $location = (string) $returned->headers->get('Location');
+        $this->assertStringStartsWith($client['returnAddress'].'?', $location);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        $this->assertIsString($query['code'] ?? null);
+        $this->assertSame($state, $query['state'] ?? null);
+    }
+
     public function test_a_member_set_up_from_a_link_is_not_led_to_a_second_factor(): void
     {
         $person = $this->people->withSignIn();
         $link = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SetUp)->address;
 
-        $this->browse('GET', (string) parse_url($link, PHP_URL_PATH));
+        $this->browse('GET', self::linkPath($link));
         $signedIn = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
 
         $this->assertSame('/signIn/security', $this->pathOf($signedIn));

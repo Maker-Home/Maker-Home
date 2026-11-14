@@ -104,7 +104,8 @@ final readonly class FactorsPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        WaitingSetUp::authenticator($form->session(), $session, $this->factors->newAuthenticator($session->person), $this->now());
+        WaitingSetUp::authenticator($form->session(), $session, $this->factors->newAuthenticator($session->person), $this->factors->isSetUp($session->person), $this->now());
+        AgainReturn::keepOn($form->session(), $session, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::AUTHENTICATOR);
     }
@@ -124,7 +125,8 @@ final readonly class FactorsPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        WaitingSetUp::passkey($form->session(), $session, $this->now());
+        WaitingSetUp::passkey($form->session(), $session, $this->factors->isSetUp($session->person), $this->now());
+        AgainReturn::keepOn($form->session(), $session, $this->now());
 
         return $this->onTo(SecondFactorPagesAddresses::PASSKEY);
     }
@@ -154,7 +156,10 @@ final readonly class FactorsPage extends SignInPageController
 
     /**
      * The person's new recovery codes, shown this once. Where a client sent the person to give their
-     * second factor again and they set one up instead, the page leads back to the client.
+     * second factor again and they set one up instead, Done leads back to the client; where they were led
+     * here to set up their first one on the way to a client or another sign-in page, Done leads on there
+     * ({@see SignIns::returnAddress()}); where the way back to a client ran out meanwhile, Done leads to the
+     * factors page, which says to go back to where they came from.
      *
      * @param  Request  $request  The request, with the browser's session.
      */
@@ -165,7 +170,16 @@ final readonly class FactorsPage extends SignInPageController
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
 
-        $back = $this->factors->isSetUp($session->person) ? AgainReturn::take($request->session(), $session, $this->now()) : null;
+        $back = null;
+        if ($this->factors->isSetUp($session->person)) {
+            $ranOut = AgainReturn::ranOut($request->session(), $session, $this->now());
+            $back = AgainReturn::take($request->session(), $session, $this->now());
+            if ($back === null && $ranOut) {
+                $request->session()->flash('status', AgainReturn::LAPSED);
+            } elseif ($back === null && is_string($this->redirect->getIntendedUrl())) {
+                $back = $this->signIns->returnAddress($request);
+            }
+        }
 
         return $this->page('signIn.secondFactor.recoveryCodes', [
             'codes' => KeptInBrowser::takeRecoveryCodes($request->session(), $session, $this->now()),

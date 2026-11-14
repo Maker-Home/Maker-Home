@@ -9,7 +9,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ProviderWork;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TiedBy;
+use App\Models\Integrations\ProviderRecord;
 use App\Models\Notifications\ChatAccount;
+use App\Models\Notifications\UntiedChatAccount;
 use App\Models\People\Person;
 use App\Services\People\StandingPeople;
 use App\Support\Api\StandardRefusals;
@@ -20,14 +22,22 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
 /**
- * People's accounts at chat transports (docs/design.md SLK-2, D149, R78, INT-15). A transport is one
- * that declares it carries chat and has a record, which a provider an admin has never changed lacks; it
- * may be off, so an account can be tied before the transport is put in use, but one being wound down,
- * closing or history only, takes no new tie, since its ties are then about the past.
+ * People's accounts at chat transports (docs/design.md SLK-2, D149, R78, R206, R212, R243, INT-15). A
+ * transport is one that declares it carries chat and has a record, which a provider an admin has never
+ * changed lacks. One that is off takes a tie only while it was never in use, which its record tells: no
+ * manifest was ever accepted for it, so an account can be tied before the transport is first put in use.
+ * One being wound down, closing or history only, or one that was in use and is now off, takes no new
+ * tie, since its ties are then about the past; that is refused with code `chatTransportWindingDown`.
  *
- * An account belongs to one person: tying one that another person holds at the same transport is
- * refused, by hand and by a match alike, and a unique index holds the rule against two ties at once. A
- * tie holds the person's row first, so it never lands on a record a merge has just taken away (MEM-14).
+ * An account belongs to one person, and a unique index holds the rule against two ties at once. What a
+ * tie may replace is decided here, under the row locks, and nowhere else. A match never replaces a tie
+ * made by hand or by an import: the person's tie is answered as it stands. An account another person
+ * holds is refused (`chatAccountTaken`), with two exceptions where the holder has it only by a match:
+ * an import's tie takes it from them (R243), and so does a match asked for the person who signs in with
+ * the address both were found by. Each change writes an audit entry on its own person's record, in one
+ * transaction. An account an admin untied by hand is kept as such, and no match ties it to that person
+ * again; a tie of it by hand clears that. A tie holds the person's row first, so it never lands on a
+ * record a merge has just taken away (MEM-14).
  */
 final readonly class ChatAccountService implements ChatAccounts
 {
@@ -49,6 +59,25 @@ final readonly class ChatAccountService implements ChatAccounts
     public function of(Person $person): array
     {
         return array_values(ChatAccount::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * Every chat account of each of some people, oldest first, in one read.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, list<ChatAccount>> By the people's row keys; a person with none is not there.
+     */
+    public function ofEach(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $accounts = [];
+        foreach (ChatAccount::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))->orderBy('id')->get() as $account) {
+            $accounts[$account->person_id][] = $account;
+        }
+
+        return $accounts;
     }
 
     /**
@@ -80,28 +109,125 @@ final readonly class ChatAccountService implements ChatAccounts
      * @param  InstalledProvider  $provider  The transport.
      * @param  string  $account  The transport's own id for the account.
      * @param  TiedBy  $tiedBy  How it was found.
+     * @return ChatAccount|Refusal The person's tie there; for a match where the person's tie was made by
+     *                             hand or by an import, that tie, unchanged. A refusal with code `notFound`,
+     *                             `chatAccountTaken` or `chatTransportWindingDown`, as the contract says.
      *
      * @throws RecordGone When the person was merged into another meanwhile, which is answered as not found.
      */
     #[\Override]
     public function tie(Person $person, InstalledProvider $provider, string $account, TiedBy $tiedBy): ChatAccount|Refusal
     {
+        return $this->write($person, $provider, $account, $tiedBy, false);
+    }
+
+    /**
+     * Tie an account found by email as a match. Where the person signs in with the address it was found
+     * by, it takes the account from another person who holds it by a match (R78).
+     *
+     * @param  Person  $person  The person.
+     * @param  InstalledProvider  $provider  The transport.
+     * @param  string  $account  The account found.
+     * @param  bool  $signsInWithAddress  Whether the person signs in with the address it was found by.
+     * @return ChatAccount|Refusal As {@see tie()}.
+     *
+     * @throws RecordGone When the person was merged into another meanwhile.
+     */
+    public function tieMatch(Person $person, InstalledProvider $provider, string $account, bool $signsInWithAddress): ChatAccount|Refusal
+    {
+        return $this->write($person, $provider, $account, TiedBy::Match, $signsInWithAddress);
+    }
+
+    /**
+     * Whether a chat transport takes a new tie: one that takes on new work, or one that is off and was
+     * never in use, which no manifest accepted for its record tells (INT-15, R212).
+     *
+     * @param  InstalledProvider  $provider  The transport, with a record.
+     */
+    public function takesTies(InstalledProvider $provider): bool
+    {
+        if ($provider->state->isHanded()) {
+            return ProviderWork::New->allowedIn($provider->state);
+        }
+
+        return $provider->recordId !== null && ! ProviderRecord::query()->whereKey($provider->recordId)->whereNotNull('manifest_hash')->exists();
+    }
+
+    /**
+     * Whether an admin untied the account from the person by hand at a transport.
+     *
+     * @param  Person  $person  The person.
+     * @param  int  $providerRecordId  The transport's row key.
+     * @param  string  $account  The account.
+     */
+    public function wasUntiedByHand(Person $person, int $providerRecordId, string $account): bool
+    {
+        return UntiedChatAccount::query()->where('person_id', $person->id)->where('provider_id', $providerRecordId)->where('account', $account)->exists();
+    }
+
+    /**
+     * Untie the person's match at a transport, as the system does when the address it was found by is
+     * taken back; a tie by hand or by an import stays. Nothing is recorded as untied by hand.
+     *
+     * @param  Person  $person  The person.
+     * @param  int  $providerRecordId  The transport's row key.
+     * @return bool Whether a match was untied.
+     */
+    public function untieMatch(Person $person, int $providerRecordId): bool
+    {
+        return $this->database->transaction(function () use ($person, $providerRecordId): bool {
+            $tied = ChatAccount::query()->where('person_id', $person->id)->where('provider_id', $providerRecordId)->lockForUpdate()->first();
+            if ($tied === null || $tied->tied_by !== TiedBy::Match) {
+                return false;
+            }
+            $tied->delete();
+
+            return true;
+        });
+    }
+
+    /**
+     * The one writer of a tie: what it may replace is decided here, under the row locks.
+     *
+     * @param  Person  $person  The person.
+     * @param  InstalledProvider  $provider  The transport.
+     * @param  string  $account  The account.
+     * @param  TiedBy  $tiedBy  How it was found.
+     * @param  bool  $overAnotherMatch  For a match: whether it takes the account from another's match.
+     *
+     * @throws RecordGone When the person was merged into another meanwhile.
+     */
+    private function write(Person $person, InstalledProvider $provider, string $account, TiedBy $tiedBy, bool $overAnotherMatch): ChatAccount|Refusal
+    {
         $recordId = $provider->recordId;
         if ($recordId === null || ! MessageTransports::carries($provider, Channel::ChatDirectMessage)) {
             return StandardRefusals::notFound();
         }
-        if ($provider->state->isHanded() && ! ProviderWork::New->allowedIn($provider->state)) {
-            return new Refusal(RefusalCode::Unavailable, "The {$provider->name()} provider is being wound down and takes no new chat account.", "A transport that is {$provider->state->value} takes on nothing new (INT-15), and a tie is new work.");
+        if (! $this->takesTies($provider)) {
+            return new Refusal(RefusalCode::ChatTransportWindingDown, "The {$provider->name()} provider is being wound down, or was in use and is now off, and takes no new chat account.", "A transport that is {$provider->state->value} after it was in use takes on nothing new (INT-15, R212), and a tie is new work.");
         }
 
-        return $this->database->transaction(function () use ($person, $recordId, $account, $tiedBy): ChatAccount|Refusal {
+        return $this->database->transaction(function () use ($person, $recordId, $account, $tiedBy, $overAnotherMatch): ChatAccount|Refusal {
             $this->standing->hold($person);
             $holder = ChatAccount::query()->where('provider_id', $recordId)->where('account', $account)->lockForUpdate()->first();
-            if ($holder !== null && $holder->person_id !== $person->id) {
-                return new Refusal(RefusalCode::ChatAccountTaken, 'That chat account is tied to someone else.', 'A chat account belongs to one person, and this one is tied to another person at this transport.');
+            $tied = ChatAccount::query()->where('person_id', $person->id)->where('provider_id', $recordId)->lockForUpdate()->first();
+            if ($tiedBy === TiedBy::Match && $tied !== null && $tied->tied_by !== TiedBy::Match) {
+                // A tie by hand or by an import made while the match was asked about is kept.
+                return $tied;
             }
-            $tied = ChatAccount::query()->where('person_id', $person->id)->where('provider_id', $recordId)->lockForUpdate()->first()
-                ?? new ChatAccount(['person_id' => $person->id, 'provider_id' => $recordId]);
+            if ($holder !== null && $holder->person_id !== $person->id) {
+                $takes = $holder->tied_by === TiedBy::Match && ($tiedBy === TiedBy::Import || ($tiedBy === TiedBy::Match && $overAnotherMatch));
+                if (! $takes) {
+                    return new Refusal(RefusalCode::ChatAccountTaken, 'That chat account is tied to someone else.', 'A chat account belongs to one person, and this one is tied to another person at this transport.');
+                }
+                $holder->delete();
+            }
+            if ($tiedBy === TiedBy::Hand) {
+                foreach (UntiedChatAccount::query()->where('person_id', $person->id)->where('provider_id', $recordId)->where('account', $account)->lockForUpdate()->get() as $untied) {
+                    $untied->delete();
+                }
+            }
+            $tied ??= new ChatAccount(['person_id' => $person->id, 'provider_id' => $recordId]);
             $tied->fill(['account' => $account, 'tied_by' => $tiedBy]);
             if ($tied->isDirty()) {
                 $tied->save();
@@ -112,7 +238,8 @@ final readonly class ChatAccountService implements ChatAccounts
     }
 
     /**
-     * Untie the person's account at a transport.
+     * Untie the person's account at a transport by hand, and keep that it was untied, so no match ties it
+     * to them again.
      *
      * @param  Person  $person  The person.
      * @param  InstalledProvider  $provider  The transport.
@@ -120,21 +247,29 @@ final readonly class ChatAccountService implements ChatAccounts
     #[\Override]
     public function untie(Person $person, InstalledProvider $provider): bool
     {
-        if ($provider->recordId === null) {
+        $recordId = $provider->recordId;
+        if ($recordId === null) {
             return false;
         }
 
-        return $this->database->transaction(function () use ($person, $provider): bool {
-            $tied = ChatAccount::query()->where('person_id', $person->id)->where('provider_id', $provider->recordId)->lockForUpdate()->first();
-            $tied?->delete();
+        return $this->database->transaction(function () use ($person, $recordId): bool {
+            $tied = ChatAccount::query()->where('person_id', $person->id)->where('provider_id', $recordId)->lockForUpdate()->first();
+            if ($tied === null) {
+                return false;
+            }
+            $tied->delete();
+            if (! $this->wasUntiedByHand($person, $recordId, $tied->account)) {
+                (new UntiedChatAccount(['person_id' => $person->id, 'provider_id' => $recordId, 'account' => $tied->account]))->save();
+            }
 
-            return $tied !== null;
+            return true;
         });
     }
 
     /**
-     * Move the merged person's accounts to the person kept, inside the merge's transaction. An account at
-     * a transport where the kept person has one already says twice what that one says, and is removed.
+     * Move the merged person's accounts, and the accounts untied from them by hand, to the person kept,
+     * inside the merge's transaction. An account at a transport where the kept person has one already says
+     * twice what that one says, and is removed; so is an untied account the kept person has untied too.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -148,6 +283,15 @@ final readonly class ChatAccountService implements ChatAccounts
             }
             $account->person_id = $merge->to->id;
             $account->save();
+        }
+        foreach (UntiedChatAccount::query()->where('person_id', $merge->from->id)->orderBy('id')->get() as $untied) {
+            if ($this->wasUntiedByHand($merge->to, $untied->provider_id, $untied->account)) {
+                $untied->delete();
+
+                continue;
+            }
+            $untied->person_id = $merge->to->id;
+            $untied->save();
         }
     }
 }

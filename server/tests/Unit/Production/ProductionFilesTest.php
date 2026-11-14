@@ -115,8 +115,8 @@ final class ProductionFilesTest extends TestCase
     {
         $shared = self::services(self::shared());
         $production = self::services(self::production());
-        $expected = ['mh-web' => ['frontend', 'server'], 'mh-frontend' => ['frontend']];
-        foreach ([...self::SERVER_SERVICES, 'mh-db', Workplace::COMPOSER_SERVICE] as $service) {
+        $expected = ['mh-web' => ['frontend', 'server'], 'mh-frontend' => ['frontend'], Workplace::COMPOSER_SERVICE => ['tools']];
+        foreach ([...self::SERVER_SERVICES, 'mh-db'] as $service) {
             $expected[$service] = ['server'];
         }
 
@@ -126,7 +126,32 @@ final class ProductionFilesTest extends TestCase
                 $this->assertStringNotContainsString('networks:', $shared[$service], "{$service}: a network in the shared file would be merged in.");
             }
         }
-        $this->assertSame(1, preg_match('/^networks:\n    # .*\n    frontend:\n    # .*\n    server:\n/m', self::production()), 'The production file declares both networks.');
+        $this->assertSame(1, preg_match('/^networks:\n    # .*\n    frontend:\n    # .*\n    server:\n    # .*\n    tools:\n/m', self::production()), 'The production file declares the three networks.');
+    }
+
+    public function test_the_composer_tool_writes_the_two_vendor_folders_and_nothing_else_of_the_checkout(): void
+    {
+        $tool = self::services(self::production())[Workplace::COMPOSER_SERVICE];
+
+        $this->assertStringContainsString("        volumes:\n            - .:/srv/makerhome:ro\n", $tool, 'The checkout, the entrypoint root runs among it, is read only to the tool.');
+        preg_match_all('/^            - type: bind\n              source: (\S+)\n              target: (\S+)\n              bind:\n                  create_host_path: false\n/m', $tool, $writable, PREG_SET_ORDER);
+        $this->assertSame(
+            [['./server/vendor', '/srv/makerhome/server/vendor'], ['./referenceFrontend/vendor', '/srv/makerhome/referenceFrontend/vendor']],
+            array_map(static fn (array $mount): array => [$mount[1], $mount[2]], $writable),
+        );
+        $this->assertSame(1, preg_match('/^        volumes:\n((?:            .*\n)+)/m', $tool, $volumes));
+        $this->assertSame(3, preg_match_all('/^            - /m', $volumes[1] ?? ''), 'No other mount.');
+        $this->assertStringNotContainsString('environment: !reset', $tool);
+        $this->assertStringNotContainsString('MH_', $tool, 'The tool is given nothing of the server\'s.');
+    }
+
+    public function test_the_scheduler_and_the_connector_write_their_logs_where_the_rules_say(): void
+    {
+        $services = self::services(self::production());
+
+        $this->assertStringContainsString('command: ["php", "/srv/makerhome/server/artisan", "schedule:work", "--run-output-file=/proc/1/fd/2"]', $services['mh-scheduler'], 'Each minute\'s run writes to the container\'s standard error, not through the scheduler\'s standard output.');
+        $this->assertStringEndsWith("exec php /srv/makerhome/server/artisan schedule:work --run-output-file=/proc/1/fd/2\n", (string) file_get_contents(self::root().'/dev/schedulerEntrypoint.sh'), 'Development\'s scheduler does the same.');
+        $this->assertStringContainsString('command: ["tunnel", "--no-autoupdate", "--loglevel", "fatal", "--transport-loglevel", "fatal", "run"]', $services['mh-tunnel'], 'The connector logs no request\'s address.');
     }
 
     public function test_the_site_file_fills_in_only_the_host_names_web_env_gives_and_logs_no_query_string(): void
@@ -143,8 +168,7 @@ final class ProductionFilesTest extends TestCase
             $this->assertStringNotContainsString($withQuery, $format[1]);
         }
         $this->assertStringNotContainsString('listen 80 ssl', $site);
-        $this->assertStringContainsString('"$request_method $makerHomeLoggedPath"', $format[1], 'The path is logged as the map below gives it.');
-        $this->assertSame(1, preg_match('/map \$uri \$makerHomeLoggedPath \{\s*~\^\/signIn\/links\/ \/signIn\/links\/-;\s*default \$uri;\s*\}/', $site), 'A link\'s path is logged as a fixed word.');
+        $this->assertStringContainsString('"$request_method $uri"', $format[1], 'The path alone is logged.');
     }
 
     public function test_the_frontends_numbers_of_time_agree_with_the_web_server_and_the_servers_limit(): void
@@ -165,18 +189,20 @@ final class ProductionFilesTest extends TestCase
         $this->assertGreaterThan(LimitRequestTime::DEFAULT_SECONDS, $number('token_address_wait_seconds'), 'The frontend waits for the token address longer than the server lets a request run, so a renewal is answered with its tokens or its rollback.');
     }
 
-    public function test_the_entrypoint_runs_and_the_update_record_is_kept_out_of_git(): void
+    public function test_the_entrypoint_gives_the_containers_streams_to_the_account_before_dropping_root_and_the_update_record_and_lock_are_kept_out_of_git(): void
     {
         $entrypoint = (string) file_get_contents(self::root().'/production/phpEntrypoint.sh');
         $this->assertTrue(is_executable(self::root().'/production/phpEntrypoint.sh'));
         $this->assertLessThan(
             (int) strpos($entrypoint, 'exec setpriv'),
             (int) strpos($entrypoint, 'chown --dereference "$owner" "/proc/$$/fd/1" "/proc/$$/fd/2"'),
-            'The container\'s streams are the account\'s before root is dropped, so PHP-FPM can open its log.',
+            'The container\'s streams are the account\'s before root is dropped, so PHP-FPM can open its log. Whether it then does, on a real host, is one of the install\'s checks.',
         );
-        $ignored = (string) file_get_contents(self::root().'/production/.gitignore');
-        $this->assertContains('/'.basename(UpdateCommand::HISTORY_FILE), explode("\n", $ignored));
+        $ignored = explode("\n", (string) file_get_contents(self::root().'/production/.gitignore'));
+        $this->assertContains('/'.basename(UpdateCommand::HISTORY_FILE), $ignored);
+        $this->assertContains('/'.basename(UpdateCommand::LOCK_FILE), $ignored);
         $this->assertSame('production', dirname(UpdateCommand::HISTORY_FILE));
+        $this->assertSame('production', dirname(UpdateCommand::LOCK_FILE));
         $this->assertStringContainsString("is_file('".Workplace::PRODUCTION_ENVIRONMENT_FILE."')", (string) file_get_contents(self::root().'/mh'), 'mh knows a production host by the same file before it can load the front.');
     }
 

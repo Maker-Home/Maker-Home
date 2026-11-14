@@ -26,7 +26,9 @@ use App\Enums\Notifications\Timing;
  * message to an address nobody confirmed carries in its place (SEC-14, R80); for a notification sent
  * later than what caused it, the check that its reason still holds (NTF-4); whether it is a link a
  * person asked for on the sign-in pages, which goes to an address on the do-not-send list as well
- * (MSG-6, R79); for a notification to a role, the names of the starting roles it tells, as a queue
+ * (MSG-6, R79), and of those whether its link works for days, so is tried again when it cannot be
+ * handed over now (R249); whether its sender hands the same cause over again on a schedule; for a
+ * notification to a role, the names of the starting roles it tells, as a queue
  * names its roles (NTF-5), and the id of its hook that names the record it is about, which it names so
  * that two such notices are two messages and say which record each is about; and the facts of its hook it
  * is sent for, where it is not sent for every hook of its name.
@@ -66,6 +68,14 @@ final readonly class NotificationEntry
      *                                                    empty for every hook of its name.
      * @param  ?string  $namesRecord  For a notification to a role, the name of its hook's id of the record it
      *                                is about, which fills the parameter `record`; null for none.
+     * @param  bool  $lastingLink  For a link a person asked for, whether it works for days (an undo, the
+     *                             confirming of an address for messages): such a link is worth sending
+     *                             late, so it is tried again like any other notice when its transport
+     *                             cannot take it now (R249).
+     * @param  bool  $handedAgainOnSchedule  Whether its sender hands the same cause over again on a schedule,
+     *                                       as a queue's posts are: a message that cannot be handed over now
+     *                                       then waits for the next run however long that takes, and is
+     *                                       never given up by its age.
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
      *                                   channel, wording for another channel, naming a parameter it has
@@ -91,6 +101,8 @@ final readonly class NotificationEntry
         public bool $askedFor = false,
         public array $onlyWhen = [],
         public ?string $namesRecord = null,
+        public bool $lastingLink = false,
+        public bool $handedAgainOnSchedule = false,
     ) {
         if (preg_match(self::KEY_PATTERN, $key) !== 1 || strlen($key) > self::KEY_MAX_LENGTH) {
             throw new \InvalidArgumentException("The notification key {$key} is not of the catalogue's shape.");
@@ -130,6 +142,9 @@ final readonly class NotificationEntry
         }
         if (($hook === null) !== ($receivers === null)) {
             throw new \InvalidArgumentException("The notification {$key} names who it tells when, and only when, a hook causes it.");
+        }
+        if ($lastingLink && ! $askedFor) {
+            throw new \InvalidArgumentException("The notification {$key}: only a link a person asked for is a lasting link.");
         }
     }
 

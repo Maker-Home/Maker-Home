@@ -32,7 +32,7 @@ final class LinkKindsTest extends SignInPagesTestCase
         ];
         foreach ($others as $issued) {
             $this->cookie = null;
-            $this->browse('GET', (string) parse_url($issued->address, PHP_URL_PATH));
+            $this->browse('GET', self::linkPath($issued->address));
 
             $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/emailedLink')), $issued->link->kind->value.' signs nobody in.');
             $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'set from the wrong link', 'passwordAgain' => 'set from the wrong link'])));
@@ -66,7 +66,7 @@ final class LinkKindsTest extends SignInPagesTestCase
         $person = $this->people->withSignIn();
         $address = $this->addressOf($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
-        $this->browse('GET', (string) parse_url($issued->address, PHP_URL_PATH));
+        $this->browse('GET', self::linkPath($issued->address));
 
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/confirmAddress')));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'set from the wrong link', 'passwordAgain' => 'set from the wrong link'])));
@@ -88,13 +88,13 @@ final class LinkKindsTest extends SignInPagesTestCase
         $this->signInWithPassword($this->addressOf($other));
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn);
 
-        $this->browse('GET', (string) parse_url($issued->address, PHP_URL_PATH));
+        $this->browse('GET', self::linkPath($issued->address));
         $page = $this->browse('GET', '/signIn/emailedLink');
 
         $page->assertStatus(200)->assertSee($person->name)->assertSee($this->addressOf($person));
         $page->assertSee('This browser is signed in as '.$other->name.'. Pressing the button signs that out and signs in '.$person->name.' instead.');
         $this->cookie = null;
-        $this->browse('GET', (string) parse_url($this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn)->address, PHP_URL_PATH));
+        $this->browse('GET', self::linkPath($this->app->make(SignInLinks::class)->issue($person, LinkKind::SignIn)->address));
         $this->browse('GET', '/signIn/emailedLink')->assertSee($person->name)->assertDontSee('This browser is signed in as');
     }
 

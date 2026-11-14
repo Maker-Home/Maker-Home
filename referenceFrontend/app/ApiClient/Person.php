@@ -17,6 +17,7 @@ final readonly class Person
      * @param  string  $id  The person's one stable id (SSO-12).
      * @param  string  $name  Their name.
      * @param  string|null  $email  The address messages are sent to. It need not be the sign-in address.
+     * @param  bool|null  $emailConfirmed  Whether the address messages are sent to is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false, messages to it leave out what the person typed and are capped for the day, and a new link can be asked for (sendEmailConfirmationLink, SEC-14).
      * @param  string|null  $phone  Their phone number.
      * @param  PostalAddress|null  $postalAddress  Where they live.
      * @param  EmergencyContact|null  $emergencyContact  Who to call in an emergency.
@@ -39,6 +40,7 @@ final readonly class Person
         public string $id,
         public string $name,
         public ?string $email,
+        public ?bool $emailConfirmed,
         public ?string $phone,
         public ?PostalAddress $postalAddress,
         public ?EmergencyContact $emergencyContact,
@@ -71,6 +73,7 @@ final readonly class Person
             id: Decode::asString(Decode::field($data, 'id')),
             name: Decode::asString(Decode::field($data, 'name')),
             email: ($data['email'] ?? null) === null ? null : Decode::asString($data['email'] ?? null),
+            emailConfirmed: ($data['emailConfirmed'] ?? null) === null ? null : Decode::asBool($data['emailConfirmed'] ?? null),
             phone: ($data['phone'] ?? null) === null ? null : Decode::asString($data['phone'] ?? null),
             postalAddress: ($data['postalAddress'] ?? null) === null ? null : PostalAddress::fromArray(Decode::asObject($data['postalAddress'] ?? null)),
             emergencyContact: ($data['emergencyContact'] ?? null) === null ? null : EmergencyContact::fromArray(Decode::asObject($data['emergencyContact'] ?? null)),
@@ -102,6 +105,7 @@ final readonly class Person
         $fields['id'] = $this->id;
         $fields['name'] = $this->name;
         $fields['email'] = $this->email;
+        $fields['emailConfirmed'] = $this->emailConfirmed;
         $fields['phone'] = $this->phone;
         $fields['postalAddress'] = $this->postalAddress === null ? null : $this->postalAddress->toArray();
         $fields['emergencyContact'] = $this->emergencyContact === null ? null : $this->emergencyContact->toArray();

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
+use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\Suspensions;
 use App\Contracts\SignIn\SecondFactorStep;
+use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
 use App\Support\Refusal;
@@ -197,6 +199,55 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $this->travel(SecondPress::SECONDS + 1)->seconds();
         $this->assertSame('/signIn', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $code])), 'Later it is no answer to a sign-in.');
         $this->assertCount(1, $this->sessionsOf($made['person']));
+    }
+
+    public function test_the_old_session_id_with_another_answer_holds_no_sign_in_after_a_right_press(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $oldCookie = $this->cookie;
+        $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($made['secret'])])));
+
+        $this->cookie = $oldCookie;
+        $other = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->wrongCode($made['secret'])]);
+
+        $this->assertSame('/signIn', $this->pathOf($other), 'Only the same answer arriving twice finds the first press\'s note.');
+        $this->assertSame('/signIn', $this->pathOf($this->browse('GET', '/signIn/security')), 'The old cookie holds no sign-in session.');
+        $this->assertCount(1, $this->sessionsOf($made['person']));
+    }
+
+    public function test_a_sign_in_whose_new_device_cannot_be_announced_leaves_no_session_and_no_note(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->signInWithPassword($this->addressOf($made['person']));
+        $this->app->instance(HookAnnouncer::class, new class implements HookAnnouncer
+        {
+            /**
+             * Fail to announce a new device.
+             *
+             * @param  HookName  $hook  What happened.
+             * @param  array<string, string|int|bool|null>  $about  What it is about.
+             * @param  list<string>  $changedFields  The fields that changed.
+             *
+             * @throws \RuntimeException For a new device.
+             */
+            #[\Override]
+            public function announce(HookName $hook, array $about, array $changedFields = []): void
+            {
+                if ($hook === HookName::SignInNewDevice) {
+                    throw new \RuntimeException('The outbox could not be written.');
+                }
+            }
+        });
+        $oldCookie = $this->cookie;
+        $code = $this->nextCode($made['secret']);
+
+        $this->browse('POST', '/signIn/secondFactor/code', ['code' => $code])->assertStatus(500);
+
+        $this->assertSame([], $this->sessionsOf($made['person']), 'The session, the end of the one before and the announcement are one change.');
+        $this->cookie = $oldCookie;
+        $this->assertNotSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $code])), 'No note was left by a press that failed.');
+        $this->assertSame([], $this->sessionsOf($made['person']));
     }
 
     public function test_the_step_tells_a_person_who_lost_their_factor_what_to_do_and_lets_them_start_again(): void

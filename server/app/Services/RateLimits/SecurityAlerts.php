@@ -6,11 +6,15 @@ namespace App\Services\RateLimits;
 
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\CountedBy;
+use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Queues\QueueRecordKind;
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
+use App\Support\Queues\SecurityEventFacts;
 use App\Support\RateLimits\RateLimitSettings;
+use App\Support\RateLimits\SecurityEventFold;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
@@ -31,9 +35,13 @@ use Psr\Clock\ClockInterface;
  * item is named by the random id stored with the row of the fold's first count: nobody can work a subject
  * or a row key out of it, and it does not change when the master key is replaced, so a take or a note
  * stays with its item (SEC-64). It is held since the first of its counts after a quiet spell as long as
- * the hours the queue keeps them; the counts are read back over twice those hours, the start of that
- * reach moving in steps of the hours, so one source that never stops is posted again once in each such
- * step, as an item named by the first count still read, and not once a window.
+ * the hours the queue keeps them. The database folds the counts ({@see SecurityEvents::folds()}), so a read
+ * is one row a subject: each fold is read back from the step of those hours before the one its newest
+ * count is in, so one source that never stops is posted again once in each such step, as an item named
+ * by the first count still read, and not once a window, while a fold that stopped keeps its id and its
+ * first moment until it leaves. What a fold says, for a person to act on, is {@see fold()}.
+ * Such an item carries the fold's kind, class, what it counts and its subject, and how many events its
+ * counts read back hold since its first, so a person can act on it where it stands.
  */
 final readonly class SecurityAlerts implements QueueReader
 {
@@ -56,14 +64,17 @@ final readonly class SecurityAlerts implements QueueReader
     #[\Override]
     public function items(): array
     {
-        [$keys, $folds, $kept] = $this->read();
         $items = [];
-        foreach ($keys as [$keyId, $since]) {
-            $items[] = new QueueFact(QueueRecordKind::IntegrationKey, $keyId, null, $since->toDateTimeImmutable());
+        foreach ($this->events->keyCounts($this->least(), $this->kept()) as $row) {
+            $item = $this->keyItem($row);
+            if ($item !== null) {
+                $items[] = $item;
+            }
         }
-        foreach ($folds as $held) {
-            if ($held['last']->getTimestamp() > $kept) {
-                $items[] = new QueueFact(QueueRecordKind::SecurityEvent, $held['id'], null, $held['since']->toDateTimeImmutable());
+        $kept = $this->kept()->getTimestamp();
+        foreach ($this->foldsRead(null) as $fold) {
+            if ($fold->last->getTimestamp() > $kept) {
+                $items[] = $this->foldItem($fold);
             }
         }
 
@@ -71,7 +82,7 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
-     * How many counts are in the queue now.
+     * How many items are in the queue now.
      */
     #[\Override]
     public function count(): int
@@ -80,18 +91,56 @@ final readonly class SecurityAlerts implements QueueReader
     }
 
     /**
-     * The item about one key or one fold of counts, while it is in the queue: the items are read and the
-     * one named is kept; they are only the counts past their number within twice the hours the queue keeps
-     * them.
+     * The item about one key or one fold of counts, while it is in the queue, read for that key or that
+     * fold alone.
      *
      * @param  PublicId  $recordId  The key's id, or the fold's id as an item gives it.
      */
     #[\Override]
     public function find(PublicId $recordId): ?QueueFact
     {
-        foreach ($this->items() as $item) {
-            if ($item->recordId->value === $recordId->value) {
+        foreach ($this->events->keyCounts($this->least(), $this->kept(), $recordId->value) as $row) {
+            $item = $this->keyItem($row);
+            if ($item !== null) {
                 return $item;
+            }
+        }
+        $fold = $this->fold($recordId);
+        if ($fold === null || $fold->last->getTimestamp() <= $this->kept()->getTimestamp()) {
+            return null;
+        }
+
+        return $this->foldItem($fold);
+    }
+
+    /**
+     * The item about a fold, with what the fold says for a person to act on.
+     *
+     * @param  SecurityEventFold  $fold  The fold.
+     */
+    private function foldItem(SecurityEventFold $fold): QueueFact
+    {
+        return new QueueFact(QueueRecordKind::SecurityEvent, $fold->id, null, $fold->since->toDateTimeImmutable(), securityEvent: new SecurityEventFacts(
+            $fold->kind,
+            $fold->rateLimitClass === null ? null : RateLimitClass::tryFrom($fold->rateLimitClass),
+            $fold->countedBy === null ? null : CountedBy::tryFrom($fold->countedBy),
+            $fold->subject,
+            $fold->count,
+        ));
+    }
+
+    /**
+     * The fold an item's id names, as it is read back now, whether or not it is still in the queue: what
+     * a person reads to know which address or caller to block (SEC-28).
+     *
+     * @param  PublicId  $id  The item's id.
+     * @return ?SecurityEventFold Null when no fold read back is named by it.
+     */
+    public function fold(PublicId $id): ?SecurityEventFold
+    {
+        foreach ($this->foldsRead($id->value) as $fold) {
+            if ($fold->id->value === $id->value) {
+                return $fold;
             }
         }
 
@@ -110,73 +159,90 @@ final readonly class SecurityAlerts implements QueueReader
      */
     public function itemId(SecurityEventKind $kind, ?string $rateLimitClass, ?string $countedBy, string $subject): ?PublicId
     {
-        return $this->read()[1][self::fold($kind->value, $rateLimitClass, $countedBy, $subject)]['id'] ?? null;
+        foreach ($this->foldsRead(null) as $fold) {
+            if ($fold->kind === $kind && $fold->rateLimitClass === $rateLimitClass && $fold->countedBy === $countedBy && $fold->subject === $subject) {
+                return $fold->id;
+            }
+        }
+
+        return null;
     }
 
     /**
-     * The counts read back, as the keys' items and the folds, with the earliest moment a fold's last count
-     * may be to stay in the queue.
+     * The folds read back now, folded by the database: from the start of the step before the one now, so
+     * a fold whose newest count is in the step before keeps the reach it had then.
      *
-     * @return array{0: array<string, array{0: PublicId, 1: CarbonImmutable}>, 1: array<string, array{id: PublicId, since: CarbonImmutable, last: CarbonImmutable}>, 2: int}
+     * @param  ?string  $countId  Only the fold of the count this id names; null for every fold.
+     * @return list<SecurityEventFold>
      */
-    private function read(): array
+    private function foldsRead(?string $countId): array
+    {
+        $span = $this->span();
+        $readFrom = CarbonImmutable::createFromTimestampUTC(intdiv(CarbonImmutable::instance($this->clock->now())->getTimestamp(), $span) * $span - 2 * $span);
+        $folds = [];
+        foreach ($this->events->folds($this->least(), $span, $readFrom, $countId) as $row) {
+            $id = PublicId::fromText((string) $row->public_id);
+            $kind = SecurityEventKind::tryFrom((string) $row->kind);
+            if (! $id instanceof PublicId || $kind === null) {
+                continue;
+            }
+            $folds[] = new SecurityEventFold(
+                $id,
+                $kind,
+                is_string($row->rate_limit_class) ? $row->rate_limit_class : null,
+                is_string($row->counted_by) ? $row->counted_by : null,
+                (string) $row->subject,
+                (int) $row->total,
+                CarbonImmutable::parse((string) $row->since)->utc(),
+                CarbonImmutable::parse((string) $row->last_at)->utc(),
+            );
+        }
+
+        return $folds;
+    }
+
+    /**
+     * The item about a key, from its counts.
+     *
+     * @param  \stdClass  $row  The key's id and the first moment of its newest count.
+     */
+    private function keyItem(\stdClass $row): ?QueueFact
+    {
+        $keyId = PublicId::fromText((string) $row->key_id);
+
+        return $keyId instanceof PublicId
+            ? new QueueFact(QueueRecordKind::IntegrationKey, $keyId, null, CarbonImmutable::parse((string) $row->since)->utc()->toDateTimeImmutable())
+            : null;
+    }
+
+    /**
+     * The least count of each kind for it to be an item.
+     *
+     * @return array<string, int>
+     */
+    private function least(): array
     {
         $least = [];
         foreach (SecurityEventKind::cases() as $kind) {
             $least[$kind->value] = max(1, $this->settings->integer(RateLimitSettings::alertAt($kind)));
         }
-        $hours = max(1, $this->settings->integer(RateLimitSettings::SECURITY_ALERT_HOURS));
-        $now = CarbonImmutable::instance($this->clock->now())->utc();
-        $kept = $now->subHours($hours)->getTimestamp();
-        $span = $hours * 3600;
-        $reach = CarbonImmutable::createFromTimestampUTC(intdiv($now->getTimestamp(), $span) * $span - $span);
-        $keys = [];
-        $folds = [];
-        foreach ($this->events->pastCounts($least, $reach) as $row) {
-            $first = CarbonImmutable::parse((string) $row->first_at)->utc();
-            $last = CarbonImmutable::parse((string) $row->last_at)->utc();
-            $keyId = in_array($row->kind, [SecurityEventKind::KeyNewAddress->value, SecurityEventKind::KeyUnusualVolume->value], true)
-                ? PublicId::fromText(explode(' ', (string) $row->subject)[0]) : null;
-            if ($keyId instanceof PublicId) {
-                if ($last->getTimestamp() > $kept && (! isset($keys[$keyId->value]) || $first->greaterThan($keys[$keyId->value][1]))) {
-                    $keys[$keyId->value] = [$keyId, $first];
-                }
 
-                continue;
-            }
-            $countId = PublicId::fromText((string) $row->public_id);
-            if (! $countId instanceof PublicId) {
-                continue;
-            }
-            $fold = self::fold(
-                (string) $row->kind,
-                is_string($row->rate_limit_class) ? $row->rate_limit_class : null,
-                is_string($row->counted_by) ? $row->counted_by : null,
-                (string) $row->subject,
-            );
-            $held = $folds[$fold] ?? null;
-            $restarts = $held === null || $first->getTimestamp() - $held['last']->getTimestamp() > $span;
-            $folds[$fold] = [
-                'id' => $restarts ? $countId : $held['id'],
-                'since' => $restarts ? $first : $held['since'],
-                'last' => $held === null || $last->greaterThan($held['last']) ? $last : $held['last'],
-            ];
-        }
-
-        return [$keys, $folds, $kept];
+        return $least;
     }
 
     /**
-     * The key a fold is held under while the counts are read: the kind, class, what is counted and the
-     * subject, one a line. It never leaves this class.
-     *
-     * @param  string  $kind  The kind's value.
-     * @param  ?string  $rateLimitClass  The limit's class, for a limit.
-     * @param  ?string  $countedBy  What the limit counts, for a limit.
-     * @param  string  $subject  What the counts are against.
+     * The hours an item stays after its newest count, in seconds.
      */
-    private static function fold(string $kind, ?string $rateLimitClass, ?string $countedBy, string $subject): string
+    private function span(): int
     {
-        return implode("\n", [$kind, $rateLimitClass ?? '', $countedBy ?? '', $subject]);
+        return max(1, $this->settings->integer(RateLimitSettings::SECURITY_ALERT_HOURS)) * 3600;
+    }
+
+    /**
+     * The earliest moment an item's newest count may be for it to stay in the queue.
+     */
+    private function kept(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc()->subSeconds($this->span());
     }
 }

@@ -105,8 +105,9 @@ final class AlertHandlerTest extends TestCase
 
         $this->handler()->handle($this->record(Level::Error, 'The same fault'));
 
-        $this->assertCount(1, $this->alerts->posted, 'A fault whose post was refused is posted after the pause.');
-        $this->assertSame($this->alerts->tried[0], $this->alerts->posted[0]['idempotencyKey']);
+        $this->assertCount(2, $this->alerts->posted, 'A fault whose post was refused is posted after the pause, after the line that says one was left out.');
+        $this->assertStringContainsString('1 error was logged and not alerted', $this->alerts->posted[0]['text']);
+        $this->assertSame($this->alerts->tried[0], $this->alerts->posted[1]['idempotencyKey']);
     }
 
     public function test_no_more_than_the_cap_is_posted_a_minute(): void
@@ -119,7 +120,71 @@ final class AlertHandlerTest extends TestCase
         $this->travel(60)->seconds();
         $this->handler()->handle($this->record(Level::Error, 'Fault number '.(AlertHandler::MOST_A_MINUTE + 1)));
 
-        $this->assertCount(AlertHandler::MOST_A_MINUTE + 1, $this->alerts->posted, 'A fault left out by the cap is posted in a later minute.');
+        $texts = array_column($this->alerts->posted, 'text');
+        $this->assertCount(AlertHandler::MOST_A_MINUTE + 3, $texts);
+        $this->assertStringContainsString('more errors are being logged than are alerted; the system faults queue has every one', $texts[AlertHandler::MOST_A_MINUTE], 'The first error past the cap says so, once in the minute.');
+        $this->assertStringContainsString('5 errors were logged and not alerted', $texts[AlertHandler::MOST_A_MINUTE + 1]);
+        $this->assertStringContainsString('Fault number '.(AlertHandler::MOST_A_MINUTE + 1), $texts[AlertHandler::MOST_A_MINUTE + 2], 'A fault left out by the cap is posted in a later minute.');
+    }
+
+    public function test_faults_that_share_a_line_and_name_what_they_are_about_are_one_alert_each(): void
+    {
+        $this->travelTo(CarbonImmutable::createFromTimestampUTC(intdiv(time(), 3600) * 3600 + 7200));
+
+        $this->handler()->handle($this->record(Level::Error, 'Provider fault', [AlertHandler::ABOUT => 'Sample Mail']));
+        $this->handler()->handle($this->record(Level::Error, 'Provider fault', [AlertHandler::ABOUT => 'Sample Chat']));
+        $this->handler()->handle($this->record(Level::Error, 'Provider fault', [AlertHandler::ABOUT => 'Sample Chat']));
+
+        $texts = array_column($this->alerts->posted, 'text');
+        $this->assertCount(2, $texts, 'One provider\'s fault is still one alert a window.');
+        $this->assertStringEndsWith('Provider fault (about Sample Mail)', $texts[0]);
+        $this->assertStringEndsWith('Provider fault (about Sample Chat)', $texts[1]);
+    }
+
+    public function test_errors_left_out_in_a_pause_are_said_by_the_schedulers_minute_once_posts_go_again(): void
+    {
+        $this->alerts->refusing = true;
+        $this->handler()->handle($this->record(Level::Error, 'The backup failed'));
+        $this->handler()->handle($this->record(Level::Error, 'Another fault'));
+        $this->handler()->postMissed();
+        $this->alerts->refusing = false;
+        $this->handler()->postMissed();
+        $this->assertCount(0, $this->alerts->posted, 'Nothing is posted while every process waits.');
+        $this->travel(AlertHandler::PAUSE_SECONDS + 1)->seconds();
+
+        $this->handler()->postMissed();
+        $this->handler()->postMissed();
+
+        $this->assertCount(1, $this->alerts->posted, 'The count is said once.');
+        $this->assertStringContainsString('2 errors were logged and not alerted; the system faults queue has every one.', $this->alerts->posted[0]['text']);
+    }
+
+    public function test_a_read_that_fails_pauses_this_process_alone(): void
+    {
+        $failing = $this->handler(failingAlerts: true);
+
+        $failing->handle($this->record(Level::Error, 'First'));
+        $this->handler()->handle($this->record(Level::Error, 'Second'));
+
+        $this->assertCount(2, $this->alerts->posted, 'Another process, whose reads work, still posts, and says the error left out.');
+        $this->assertStringContainsString('1 error was logged and not alerted', $this->alerts->posted[0]['text']);
+        $this->assertStringContainsString('Second', $this->alerts->posted[1]['text']);
+        $this->assertCount(1, $this->logger->entries());
+    }
+
+    public function test_a_post_waits_for_the_transaction_it_was_logged_in(): void
+    {
+        $waiting = [];
+        $handler = $this->handler(afterTransactions: static function (\Closure $post) use (&$waiting): void {
+            $waiting[] = $post;
+        });
+
+        $handler->handle($this->record(Level::Error, 'A statement failed'));
+        $this->assertSame([], $this->alerts->posted);
+        $waiting[0]();
+
+        $this->assertCount(1, $this->alerts->posted);
+        $this->assertStringContainsString('A statement failed', $this->alerts->posted[0]['text']);
     }
 
     public function test_an_exception_is_posted_by_its_class_and_where_it_was_thrown_and_never_its_message(): void
@@ -166,8 +231,9 @@ final class AlertHandlerTest extends TestCase
         $handler = $this->handler();
 
         $handler->handle($this->record(Level::Error, 'First'));
-        $this->assertFalse($handler->isHandling($this->record(Level::Error)));
+        $handler->handle($this->record(Level::Error, 'First again'));
         $this->handler()->handle($this->record(Level::Error, 'Second'));
+        $this->assertCount(1, $this->alerts->tried, 'Nothing is tried in the pause, by this handler or another.');
         $this->alerts->refusing = false;
         $this->travel(61)->seconds();
         $this->handler()->handle($this->record(Level::Error, 'Third'));
@@ -175,8 +241,9 @@ final class AlertHandlerTest extends TestCase
         $this->assertCount(1, $this->logger->entries(), 'Another handler, as another request has, waits out the pause too.');
         $this->assertSame('error', $this->logger->entries()[0]['level']);
         $this->assertStringContainsString('Alerts stopped', $this->logger->entries()[0]['message']);
-        $this->assertCount(1, $this->alerts->posted);
-        $this->assertStringContainsString('Third', $this->alerts->posted[0]['text']);
+        $this->assertCount(2, $this->alerts->posted);
+        $this->assertStringContainsString('3 errors were logged and not alerted', $this->alerts->posted[0]['text']);
+        $this->assertStringContainsString('Third', $this->alerts->posted[1]['text']);
     }
 
     public function test_an_error_logged_while_an_alert_is_posted_is_not_posted(): void
@@ -207,15 +274,20 @@ final class AlertHandlerTest extends TestCase
      * logger and the one cache they all share.
      *
      * @param  bool  $production  Whether it is a production install.
+     * @param  bool  $failingAlerts  Whether making what posts throws, as a read of the transport that fails does.
+     * @param  ?\Closure(\Closure(): void): void  $afterTransactions  Holds a post for a transaction; null posts at once.
      */
-    private function handler(bool $production = false): AlertHandler
+    private function handler(bool $production = false, bool $failingAlerts = false, ?\Closure $afterTransactions = null): AlertHandler
     {
         $settings = $this->settings;
         $alerts = $this->alerts;
         $logger = $this->logger;
         $cache = $this->app->make(Cache::class);
+        $makeAlerts = $failingAlerts
+            ? static fn (): RecordingAlerts => throw new \RuntimeException('The transport could not be read.')
+            : static fn (): RecordingAlerts => $alerts;
 
-        return new AlertHandler(static fn (): StaticSettings => $settings, static fn (): RecordingAlerts => $alerts, static fn (): Cache => $cache, $this->app->make(ClockInterface::class), static fn (): MemoryLogger => $logger, $production, $this->app->basePath());
+        return new AlertHandler(static fn (): StaticSettings => $settings, $makeAlerts, static fn (): Cache => $cache, $this->app->make(ClockInterface::class), static fn (): MemoryLogger => $logger, $production, $this->app->basePath(), $afterTransactions);
     }
 
     /**

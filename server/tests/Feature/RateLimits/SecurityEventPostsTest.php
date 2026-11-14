@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\RateLimits;
 
 use App\Contracts\ActorContext;
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\RateLimitClass;
@@ -12,18 +13,26 @@ use App\Enums\Queues\PostingMode;
 use App\Enums\RateLimits\SecurityEventKind;
 use App\Jobs\Queues\PostQueueItems;
 use App\Services\Queues\QueueSettings;
+use App\Services\Queues\QueueSummaries;
+use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueuePosting;
+use App\Support\Queues\QueueSettingNames;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
+use App\Support\SettingDeclarations;
+use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Psr\Log\LoggerInterface;
 use Tests\Feature\Queues\QueuesTestCase;
 use Tests\Support\FakeActorContext;
+use Tests\Support\MemoryLogger;
+use Tests\Support\StaticSettings;
 
 /**
  * Security events reach a person as posts (docs/design.md SEC-28, QUE-4): with the security events queue
@@ -95,6 +104,70 @@ final class SecurityEventPostsTest extends QueuesTestCase
         }
 
         $this->assertCount(1, $this->outbox->to($this->place));
+    }
+
+    public function test_a_sweep_from_many_sources_is_a_few_posts_and_one_that_counts_the_rest(): void
+    {
+        $events = $this->app->make(SecurityEvents::class);
+        for ($source = 0; $source < QueueSettingNames::DEFAULT_POSTS_PER_RUN + 7; $source++) {
+            $subject = '2001:db8:27:'.dechex($source + 1).'::'.dechex(random_int(1, 65535));
+            for ($count = 0; $count < RateLimitSettings::defaultAlertAt(SecurityEventKind::BadCredential); $count++) {
+                $events->countRefusal(SecurityEventKind::BadCredential, $subject);
+            }
+            $this->travel(1)->seconds();
+        }
+
+        $this->runItemsJob();
+        $this->runItemsJob();
+        $texts = array_map(static fn (object $message): string => $message->text, $this->outbox->to($this->place));
+
+        $this->assertCount(QueueSettingNames::DEFAULT_POSTS_PER_RUN + 1, $texts, 'A run that comes again posts nothing more.');
+        $this->assertSame('Security events: 7 more new items are waiting.', $texts[QueueSettingNames::DEFAULT_POSTS_PER_RUN]);
+        // The count's line covers what began no later than it was made, so the item after it comes later.
+        $this->travel(1)->seconds();
+        $events->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:27::1');
+        $this->runItemsJob();
+        $this->assertCount(QueueSettingNames::DEFAULT_POSTS_PER_RUN + 2, $this->outbox->to($this->place), 'An item after them is posted as new.');
+    }
+
+    public function test_with_no_places_of_its_own_the_queue_posts_each_item_to_the_alert_place(): void
+    {
+        $queues = $this->app->make(QueueSettings::class);
+        $declaration = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents);
+        $this->assertNotNull($declaration);
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): mixed => $queues->change($queues->of($declaration), null, QueuePosting::none())));
+        $alerts = $this->transport();
+        $alertPlace = 'placeholderAlerts'.$this->ids->next()->value;
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $setting) {
+            $values[$name] = $setting->default;
+        }
+        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ALERT_TRANSPORT => $alerts->id->value, SystemSettings::ALERT_PLACE => $alertPlace]));
+        $this->app->forgetInstance(SecurityAlerts::class);
+        $this->app->make(SecurityEvents::class)->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:28::1');
+
+        $this->runItemsJob();
+
+        $this->assertSame(['Security events: a new item is waiting.'], array_map(static fn (object $message): string => $message->text, $this->outbox->to($alertPlace)));
+        $this->assertSame([], $this->outbox->to($this->place), 'The places it had are no longer its own.');
+    }
+
+    public function test_a_post_a_place_refuses_is_logged_at_error_and_the_next_item_is_still_posted(): void
+    {
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $this->outbox->refused = [$this->place];
+        $events = $this->app->make(SecurityEvents::class);
+        $events->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:29::1');
+        $this->travel(1)->seconds();
+        $events->countRefusal(SecurityEventKind::KeyNewAddress, $this->ids->next()->value.' 2001:db8:29::2');
+
+        $this->runItemsJob();
+
+        $errors = array_values(array_filter($log->entries(), static fn (array $line): bool => $line['level'] === 'error'));
+        $this->assertCount(2, $errors, 'Each refused post is said, and the second item was still handed over.');
+        $this->assertSame('A post to a shared place failed and is not sent again', $errors[0]['message']);
+        $this->assertSame(QueueSummaries::NEW_ITEM_KEY, $errors[0]['context']['notificationKey']);
     }
 
     /**

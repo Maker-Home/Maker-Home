@@ -85,7 +85,7 @@ final class ChatTransportDependentsTest extends NotificationsTestCase
         $refused = DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $this->provider($chat->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::Unavailable, $refused->code);
+        $this->assertSame(RefusalCode::ChatTransportWindingDown, $refused->code);
         $this->assertSame([], $this->app->make(ChatAccounts::class)->of($person));
     }
 

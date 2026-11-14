@@ -28,6 +28,7 @@ final readonly class Person implements PersonRecordAnswer
      * @param  PublicId  $id  The person's one stable id (SSO-12).
      * @param  string  $name  Their name.
      * @param  ?string  $email  The address messages are sent to. It need not be the sign-in address.
+     * @param  bool  $emailConfirmed  Whether the address messages are sent to is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false, messages to it leave out what the person typed and are capped for the day, and a new link can be asked for (sendEmailConfirmationLink, SEC-14).
      * @param  ?string  $phone  Their phone number.
      * @param  ?PostalAddress  $postalAddress  Where they live.
      * @param  ?EmergencyContact  $emergencyContact  Who to call in an emergency.
@@ -50,6 +51,7 @@ final readonly class Person implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public string $name,
         #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)] public ?string $email,
+        #[Visibility(VisibilityClass::Profile)] public bool $emailConfirmed,
         #[Visibility(VisibilityClass::Profile)] public ?string $phone,
         #[Visibility(VisibilityClass::Profile)] public ?PostalAddress $postalAddress,
         #[Visibility(VisibilityClass::Profile)] public ?EmergencyContact $emergencyContact,
@@ -82,6 +84,7 @@ final readonly class Person implements PersonRecordAnswer
             $person->publicId(),
             $person->name,
             $view->email,
+            $view->emailConfirmed,
             $view->phone,
             PostalAddress::of($person->postalAddress()),
             EmergencyContact::of($person->emergencyContact()),

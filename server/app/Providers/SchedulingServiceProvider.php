@@ -50,6 +50,9 @@ final class SchedulingServiceProvider extends ServiceProvider
         $this->app->singleton(ScheduledJobs::class);
         $this->app->singleton(SchedulerRuns::class);
         $this->app->singleton(ScheduledJobEvents::class);
+        // Where the log is the container's output, a row's run in the background writes to the
+        // container's own standard error, where that stream can be opened (it cannot on a host).
+        $this->app->when(ScheduledJobEvents::class)->needs('$backgroundOutput')->give(static fn (): ?string => config('logging.default') === 'stdout' && is_writable(ScheduledJobEvents::CONTAINER_ERROR_STREAM) ? ScheduledJobEvents::CONTAINER_ERROR_STREAM : null);
         $this->app->singleton(ScheduledJobRunner::class);
         $this->app->singleton(RecordSchedulerRuns::class);
         $this->app->singleton(ProcessFacts::class, static function (): ProcessFacts {

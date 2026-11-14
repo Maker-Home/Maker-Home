@@ -23,9 +23,10 @@ use Psr\Clock\ClockInterface;
  * printable characters at most ({@see CallAnswer::MAX_LENGTH}). It is public: the call carries no
  * credential of this API, only the provider's own proof.
  *
- * A call that cannot be proven is counted as a refused credential is, against the caller's address, and
- * an address past the number a minute is answered `overLimit` with `Retry-After` before its call is
- * proven or stored: the door does both ({@see IncomingWebhookDoor}).
+ * The door proves every call first, and stores a proven call whatever its address's count, since a
+ * sender's address is shared by all its customers (R204). A call that cannot be proven is counted as a
+ * refused credential is, against the caller's address; one from an address past the number a minute is
+ * answered `overLimit` with `Retry-After`, and no row is stored for it ({@see IncomingWebhookDoor}).
  */
 final readonly class ReceiveIncomingWebhook
 {

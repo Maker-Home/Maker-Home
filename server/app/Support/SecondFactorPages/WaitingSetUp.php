@@ -24,6 +24,10 @@ use Illuminate\Contracts\Session\Session;
  * One set-up waits at a time, and each has an id of its own that its page puts in its form. A set-up
  * begun in another tab replaces the one before it, and a form drawn for the one replaced is known by its
  * id and sent back, its answer not checked or counted.
+ *
+ * A set-up keeps whether the person had a second factor when it began. One begun on the password alone
+ * is not confirmed once they have one, set up meanwhile somewhere else: the proof it began with no
+ * longer counts for a person who must give their second factor before a change (SEC-59).
  */
 final readonly class WaitingSetUp
 {
@@ -42,15 +46,17 @@ final readonly class WaitingSetUp
      * @param  Session  $browser  The browser's session on the sign-in pages.
      * @param  SignInSession  $session  The sign-in session it is set up in.
      * @param  NewAuthenticator  $authenticator  The secret and the address an app reads it from.
+     * @param  bool  $hadSecondFactor  Whether the person had a second factor set up as it began.
      * @param  CarbonImmutable  $now  The time now.
      */
-    public static function authenticator(Session $browser, SignInSession $session, NewAuthenticator $authenticator, CarbonImmutable $now): void
+    public static function authenticator(Session $browser, SignInSession $session, NewAuthenticator $authenticator, bool $hadSecondFactor, CarbonImmutable $now): void
     {
         $browser->put(self::SESSION_KEY, [
             'kind' => SecondFactorKind::AuthenticatorCode->value,
             'id' => self::newId(),
             'session' => $session->public_id,
             'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp(),
+            'had' => $hadSecondFactor,
             'shown' => false,
             'secret' => $authenticator->secret,
             'address' => $authenticator->setUpAddress,
@@ -62,16 +68,34 @@ final readonly class WaitingSetUp
      *
      * @param  Session  $browser  The browser's session.
      * @param  SignInSession  $session  The sign-in session it is registered in.
+     * @param  bool  $hadSecondFactor  Whether the person had a second factor set up as it began.
      * @param  CarbonImmutable  $now  The time now.
      */
-    public static function passkey(Session $browser, SignInSession $session, CarbonImmutable $now): void
+    public static function passkey(Session $browser, SignInSession $session, bool $hadSecondFactor, CarbonImmutable $now): void
     {
         $browser->put(self::SESSION_KEY, [
             'kind' => SecondFactorKind::PasskeyOrSecurityKey->value,
             'id' => self::newId(),
             'session' => $session->public_id,
             'until' => $now->addSeconds(self::LIFE_SECONDS)->getTimestamp(),
+            'had' => $hadSecondFactor,
         ]);
+    }
+
+    /**
+     * Whether the set-up waiting in this browser and sign-in session, of either kind, began while the
+     * person had no second factor; false when none waits. A note that does not say counts as begun
+     * without one, so it is never confirmed past the person's second factor.
+     *
+     * @param  Session  $browser  The browser's session.
+     * @param  SignInSession  $session  The browser's sign-in session.
+     * @param  CarbonImmutable  $now  The time now.
+     */
+    public static function begunWithoutSecondFactor(Session $browser, SignInSession $session, CarbonImmutable $now): bool
+    {
+        $kept = self::kept($browser, $session, $now, null);
+
+        return $kept !== null && ($kept['had'] ?? false) !== true;
     }
 
     /**

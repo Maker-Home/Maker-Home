@@ -22,6 +22,9 @@ final readonly class QueueItem
      * @param  PersonSummary|null  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller may not see their name. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
      * @param  \DateTimeImmutable|null  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
+     * @param  QueueItemSecurityEvent|null  $securityEvent  The counts of an item of security events; null for any other item.
+     * @param  string|null  $providerId  The provider a provider's fault was at; null for any other item, and when the caller may not see providers.
+     * @param  bool|null  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups.
      */
     public function __construct(
         public string $id,
@@ -32,6 +35,9 @@ final readonly class QueueItem
         public ?PersonSummary $takenBy,
         public ?\DateTimeImmutable $takenAt,
         public array $notes,
+        public ?QueueItemSecurityEvent $securityEvent,
+        public ?string $providerId,
+        public ?bool $staleBackup,
     ) {}
 
     /**
@@ -52,6 +58,9 @@ final readonly class QueueItem
             takenBy: (Decode::field($data, 'takenBy')) === null ? null : PersonSummary::fromArray(Decode::asObject(Decode::field($data, 'takenBy'))),
             takenAt: (Decode::field($data, 'takenAt')) === null ? null : Decode::asMoment(Decode::field($data, 'takenAt')),
             notes: array_map(static fn (mixed $item): QueueItemNote => QueueItemNote::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'notes'))),
+            securityEvent: (Decode::field($data, 'securityEvent')) === null ? null : QueueItemSecurityEvent::fromArray(Decode::asObject(Decode::field($data, 'securityEvent'))),
+            providerId: (Decode::field($data, 'providerId')) === null ? null : Decode::asString(Decode::field($data, 'providerId')),
+            staleBackup: (Decode::field($data, 'staleBackup')) === null ? null : Decode::asBool(Decode::field($data, 'staleBackup')),
         );
     }
 
@@ -71,6 +80,9 @@ final readonly class QueueItem
         $fields['takenBy'] = $this->takenBy === null ? null : $this->takenBy->toArray();
         $fields['takenAt'] = $this->takenAt === null ? null : Decode::moment($this->takenAt);
         $fields['notes'] = array_map(static fn (QueueItemNote $item): array => $item->toArray(), $this->notes);
+        $fields['securityEvent'] = $this->securityEvent === null ? null : $this->securityEvent->toArray();
+        $fields['providerId'] = $this->providerId;
+        $fields['staleBackup'] = $this->staleBackup;
 
         return $fields;
     }

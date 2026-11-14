@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\IncomingWebhooks;
 
 use App\Contracts\CallerIdentifier;
+use App\Contracts\IncomingWebhooks\SenderCallIds;
 use App\Enums\Integrations\ProviderState;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
+use App\Services\IncomingWebhooks\SenderCallIdColumn;
 use App\Services\SignIn\PassportCallerIdentifier;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\IncomingWebhooks\StatedSenderCallIds;
 use Tests\Support\Integrations\ScriptedProvider;
 use Tests\Support\RateLimits\LimiterStore;
 
@@ -62,6 +65,27 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $other = $this->receiver();
         $this->signed($other, $call)->assertStatus(204);
         $this->assertCount(1, $this->rows($other), 'A sender\'s id is unique for its provider only.');
+    }
+
+    public function test_while_the_column_for_the_sender_s_id_is_pending_every_proven_call_is_stored_with_none(): void
+    {
+        $this->assertTrue($this->app->make(SenderCallIdColumn::class)->areKept(), 'The column is there once its migration is applied.');
+        $this->app->instance(SenderCallIds::class, new StatedSenderCallIds(false));
+        $provider = $this->receiver();
+        $call = ['record' => 'subscription-8', 'id' => 'call-8', 'senderId' => 'Ev0123PENDING'];
+
+        $this->signed($provider, $call)->assertStatus(204);
+        $this->signed($provider, $call)->assertStatus(204);
+
+        $this->assertSame([null, null], array_column($this->rows($provider), 'sender_call_id'), 'No id is written and none is looked for, so both arrivals are stored as before the column.');
+        $this->assertCount(2, $this->jobsOf($provider->id->value));
+    }
+
+    public function test_the_sender_s_id_is_unique_for_its_provider_in_the_table_itself(): void
+    {
+        $indexes = DB::table('pg_indexes')->where('tablename', 'incoming_webhooks')->pluck('indexdef')->all();
+
+        $this->assertNotSame([], array_filter($indexes, static fn (string $definition): bool => str_starts_with($definition, 'CREATE UNIQUE INDEX') && str_contains($definition, '(provider_id, sender_call_id)')));
     }
 
     public function test_a_proven_call_its_provider_gives_an_answer_for_is_answered_with_it_and_an_unproven_one_is_not(): void
@@ -162,6 +186,24 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(['waiting', true], [$rows[RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE]->state, (bool) $rows[RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE]->proven], 'A proven call is stored whatever the count of its sending address, which others share.');
         $this->assertCount(1, $this->jobsOf($provider->id->value));
         $this->assertSame([$subject], array_values(array_unique(DB::table('incoming_webhooks')->where('provider_id', $provider->recordId)->pluck('caller_address')->all())), 'Each stored call keeps its address as the limit counts it.');
+    }
+
+    public function test_past_the_count_a_call_to_be_asked_back_whose_signature_verified_is_stored_and_an_unsigned_one_is_not(): void
+    {
+        $this->travelTo(now()->startOfHour()->addMinutes(10));
+        $provider = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:2:'.bin2hex(random_bytes(2)).'::9']);
+        for ($call = 1; $call <= RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE; $call++) {
+            $this->sendCall($provider->id, '{"record":"counted"}')->assertStatus(401);
+        }
+
+        $signed = $this->signed($provider, ['record' => 'subscription', 'id' => 'confirm', 'askBack' => true]);
+        $unsigned = $this->sendCall($provider->id, (string) json_encode(['record' => 'subscription', 'id' => 'bare', 'unsigned' => true]));
+
+        $signed->assertStatus(204);
+        $unsigned->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $stored = array_values(array_filter($this->rows($provider), static fn (\stdClass $row): bool => $row->state === 'waiting'));
+        $this->assertSame([['subscription', false]], array_map(static fn (\stdClass $row): array => [$row->record_key, (bool) $row->proven], $stored), 'The signed call waits to be asked back; the unsigned one leaves no row.');
     }
 
     public function test_a_provider_that_is_off_receives_no_calls_or_does_not_fit_has_no_address(): void

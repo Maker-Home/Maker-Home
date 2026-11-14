@@ -504,7 +504,8 @@ final readonly class PeopleImport
     }
 
     /**
-     * Write what the source gives that differs here, and say whether anything was written.
+     * Write what the source gives that differs here, and say whether anything was written. An email the
+     * source gives that is stored here already, typed and not yet confirmed, is marked confirmed (R120).
      *
      * @param  Person  $person  The person.
      * @param  ImportedPerson  $imported  What the source gives.
@@ -520,7 +521,8 @@ final readonly class PeopleImport
             $person = $this->people->correctDateOfBirth($person, self::dayOf($imported->dateOfBirth));
             $written = true;
         }
-        $changesEmail = $imported->email !== null && $this->people->email($person)?->value !== $imported->email;
+        $email = $this->people->email($person);
+        $changesEmail = $imported->email !== null && ($email?->value !== $imported->email || $email->confirmed_at === null);
         $changesPhone = $imported->phone !== null && $this->people->phone($person)?->value !== $imported->phone;
         if ($changesEmail || $changesPhone) {
             $this->people->changeDetails($person, new DetailsChange(

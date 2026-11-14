@@ -20,7 +20,8 @@ use Illuminate\Database\ConnectionInterface;
  * In one transaction the password is set, every other browser's sign-in session of the person is ended
  * (their personal tokens are not, D177), every unused link of theirs is used up, so no reset link sent
  * earlier replaces the new password (R94), but the link that undoes a changed sign-in address, since
- * whoever moved the address changes the password first (R201), and, where they had a password before,
+ * whoever moved the address changes the password first (R201), and the link that confirms an address for
+ * messages, which proves only that a mailbox receives and signs nobody in, and, where they had a password before,
  * `password.changed` is announced, which tells them.
  */
 final readonly class PasswordChanges
@@ -53,7 +54,7 @@ final readonly class PasswordChanges
             $hadOne = $this->passwords->has($person);
             $this->passwords->set($person, $password);
             $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::PasswordChanged, $kept);
-            $this->links->useUpUnusedOf($person, LinkKind::UndoSignInAddress);
+            $this->links->useUpUnusedOf($person, LinkKind::UndoSignInAddress, LinkKind::MessageAddress);
             if ($hadOne) {
                 $this->hooks->announce(HookName::PasswordChanged, ['personId' => $person->public_id]);
             }

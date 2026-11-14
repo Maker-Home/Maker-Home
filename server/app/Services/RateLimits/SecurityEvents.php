@@ -37,6 +37,9 @@ final readonly class SecurityEvents implements RefusedPermissions
     /** PostgreSQL's codes for a table, and a column, that does not exist: a migration still pending. */
     private const array PENDING = ['42P01', '42703'];
 
+    /** The kinds whose subject is a key's id and an address, which are an item about the key. */
+    private const array KEY_KINDS = [SecurityEventKind::KeyNewAddress->value, SecurityEventKind::KeyUnusualVolume->value];
+
     /**
      * @param  WorkingStore  $store  Writes the working table.
      * @param  ClockInterface  $clock  The time now.
@@ -93,39 +96,97 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
-     * The rows of the kinds given last counted since a moment, that reached a count, in the order they
-     * were made.
+     * The folds of the counts that reached their kind's number, worked out in the database so a read is one
+     * row a subject however many windows its counts fill (SEC-28): the counts of one kind, class, what is
+     * counted and subject, read back from the start of the step of `$span` seconds before the one their
+     * newest count is in, and of those the spell since the last quiet gap longer than `$span`. A fold is
+     * named by the stored id of that spell's first count and held since its first moment; its count is
+     * the spell's counts added up. Because the reach is taken from a fold's own newest count, a fold that
+     * stopped counting keeps its id and its first moment as the reach steps on; one still counting is
+     * read from a new start once a step, and so is a new fold then.
      *
-     * @param  array<string, int>  $countAtLeast  The least count, by kind.
-     * @param  \DateTimeInterface  $since  The earliest a row may have been last counted.
-     * @return list<\stdClass> Each row with `id`, `public_id`, `kind`, `rate_limit_class`, `counted_by`, `subject`,
-     *                         `count`, `first_at` and `last_at`.
+     * @param  array<string, int>  $countAtLeast  The least count, by kind; the kinds about a key are left out.
+     * @param  int  $span  The seconds of a step and of a quiet gap, from 1.
+     * @param  \DateTimeInterface  $readFrom  The earliest a count may have been last counted to be read.
+     * @param  ?string  $publicId  Only the fold of the counts of the one count this id names; null for every fold.
+     * @return list<\stdClass> Each fold with `public_id`, `kind`, `rate_limit_class`, `counted_by`, `subject`,
+     *                         `total`, `since` and `last_at`, in the order of their first count.
+     *
+     * @throws \InvalidArgumentException When the span is under a second.
      */
-    public function pastCounts(array $countAtLeast, \DateTimeInterface $since): array
+    public function folds(array $countAtLeast, int $span, \DateTimeInterface $readFrom, ?string $publicId = null): array
     {
-        if ($countAtLeast === []) {
+        if ($span < 1) {
+            throw new \InvalidArgumentException('A step is a second at least.');
+        }
+        $kinds = array_filter($countAtLeast, static fn (string $kind): bool => ! in_array($kind, self::KEY_KINDS, true), ARRAY_FILTER_USE_KEY);
+        if ($kinds === []) {
             return [];
         }
-        try {
-            $rows = $this->store->table(WorkingTable::SecurityEvents)
-                ->select(['id', 'public_id', 'kind', 'rate_limit_class', 'counted_by', 'subject', 'count', 'first_at', 'last_at'])
-                ->where('last_at', '>', self::stamp(CarbonImmutable::instance($since)->utc()))
-                ->where(static function (Builder $query) use ($countAtLeast): void {
-                    foreach ($countAtLeast as $kind => $least) {
-                        $query->orWhere(static fn (Builder $one): Builder => $one->where('kind', $kind)->where('count', '>=', $least));
-                    }
-                })
-                ->orderBy('id')->get();
-        } catch (QueryException $exception) {
-            if (! in_array($exception->getCode(), self::PENDING, true)) {
-                throw $exception;
-            }
+        $reached = implode(' OR ', array_fill(0, count($kinds), '(kind = ? AND count >= ?)'));
+        $bindings = [self::stamp(CarbonImmutable::instance($readFrom)->utc())];
+        foreach ($kinds as $kind => $least) {
+            array_push($bindings, $kind, $least);
+        }
+        $one = '';
+        if ($publicId !== null) {
+            $one = ' AND EXISTS (SELECT 1 FROM security_events one WHERE one.public_id = ? AND one.kind = security_events.kind'
+                .' AND one.rate_limit_class IS NOT DISTINCT FROM security_events.rate_limit_class'
+                .' AND one.counted_by IS NOT DISTINCT FROM security_events.counted_by AND one.subject = security_events.subject)';
+            $bindings[] = $publicId;
+        }
+        array_push($bindings, $span, $span, $span, $span);
+        $group = 'kind, rate_limit_class, counted_by, subject';
+        $sql = 'WITH counted AS ('
+            ."SELECT id, public_id, kind, rate_limit_class, counted_by, subject, count, first_at, last_at, MAX(last_at) OVER (PARTITION BY {$group}) AS group_last "
+            ."FROM security_events WHERE last_at > ? AND ({$reached}){$one}"
+            .'), reached AS ('
+            ."SELECT *, MAX(last_at) OVER (PARTITION BY {$group} ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS before_last FROM counted "
+            .'WHERE last_at > to_timestamp(floor(extract(epoch FROM group_last) / ?) * ? - ?)'
+            .'), spells AS ('
+            ."SELECT *, SUM(CASE WHEN before_last IS NULL OR extract(epoch FROM first_at - before_last) > ? THEN 1 ELSE 0 END) OVER (PARTITION BY {$group} ORDER BY id) AS spell FROM reached"
+            .'), folded AS ('
+            ."SELECT DISTINCT ON ({$group}) {$group}, "
+            .'FIRST_VALUE(id) OVER whole AS first_id, FIRST_VALUE(public_id) OVER whole AS public_id, FIRST_VALUE(first_at) OVER whole AS since, '
+            .'MAX(last_at) OVER whole AS last_at, SUM(count) OVER whole AS total FROM spells '
+            ."WINDOW whole AS (PARTITION BY {$group}, spell ORDER BY id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) "
+            ."ORDER BY {$group}, spell DESC"
+            .') SELECT public_id, kind, rate_limit_class, counted_by, subject, total, since, last_at FROM folded ORDER BY first_id';
 
+        return $this->select($sql, $bindings);
+    }
+
+    /**
+     * The keys of the counts about a key that reached their kind's number and were last counted since a
+     * moment, each once, with the first moment of its newest such count (SEC-28).
+     *
+     * @param  array<string, int>  $countAtLeast  The least count, by kind; only the kinds about a key are read.
+     * @param  \DateTimeInterface  $since  The earliest a count may have been last counted.
+     * @param  ?string  $keyId  Only this key's; null for every key.
+     * @return list<\stdClass> Each with `key_id` and `since`, in the order of the key's id.
+     */
+    public function keyCounts(array $countAtLeast, \DateTimeInterface $since, ?string $keyId = null): array
+    {
+        $kinds = array_filter($countAtLeast, static fn (string $kind): bool => in_array($kind, self::KEY_KINDS, true), ARRAY_FILTER_USE_KEY);
+        if ($kinds === []) {
             return [];
         }
+        $bindings = [self::stamp(CarbonImmutable::instance($since)->utc())];
+        foreach ($kinds as $kind => $least) {
+            array_push($bindings, $kind, $least);
+        }
+        $one = '';
+        if ($keyId !== null) {
+            $one = " AND split_part(subject, ' ', 1) = ?";
+            $bindings[] = $keyId;
+        }
 
-        /** @var list<\stdClass> */
-        return array_values($rows->all());
+        return $this->select(
+            "SELECT split_part(subject, ' ', 1) AS key_id, MAX(first_at) AS since FROM security_events "
+            .'WHERE last_at > ? AND ('.implode(' OR ', array_fill(0, count($kinds), '(kind = ? AND count >= ?)'))."){$one} "
+            ."GROUP BY split_part(subject, ' ', 1) ORDER BY 1",
+            $bindings,
+        );
     }
 
     /**
@@ -229,6 +290,29 @@ final readonly class SecurityEvents implements RefusedPermissions
             if (! in_array($exception->getCode(), self::PENDING, true)) {
                 throw $exception;
             }
+        }
+    }
+
+    /**
+     * Read rows of the table; while its migration is pending, none.
+     *
+     * @param  string  $sql  The statement, with its values bound.
+     * @param  list<string|int>  $bindings  The values.
+     * @return list<\stdClass>
+     *
+     * @throws QueryException When the read fails for any reason but a pending migration.
+     */
+    private function select(string $sql, array $bindings): array
+    {
+        try {
+            /** @var list<\stdClass> */
+            return array_values($this->store->table(WorkingTable::SecurityEvents)->getConnection()->select($sql, $bindings));
+        } catch (QueryException $exception) {
+            if (! in_array($exception->getCode(), self::PENDING, true)) {
+                throw $exception;
+            }
+
+            return [];
         }
     }
 

@@ -10,6 +10,7 @@ use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Scheduling\ScheduledJobRunner;
 use App\Services\Scheduling\SchedulerRuns;
 use App\Support\Database\DatabaseFailure;
+use App\Support\System\AlertHandler;
 use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
@@ -144,7 +145,7 @@ final class RecordSchedulerRuns
     {
         $error = self::exitError($task);
         if ($error !== null) {
-            $this->log->error('A scheduled job failed', ['job' => BuiltInSchedule::keyOf($task), 'error' => $error]);
+            $this->log->error('A scheduled job failed', ['job' => BuiltInSchedule::keyOf($task), AlertHandler::ABOUT => 'job '.BuiltInSchedule::keyOf($task), 'error' => $error]);
         }
 
         return $error;

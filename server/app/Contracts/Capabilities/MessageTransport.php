@@ -52,8 +52,9 @@ interface MessageTransport extends Provider
      *
      * @param  string  $emailAddress  The person's email address.
      * @return string|Refusal|null The account's address on the channel, as a message to a person takes it;
-     *                             null when no account has that email address; a refusal with code
-     *                             `unavailable` when it cannot tell now.
+     *                             null when no account has that email address, and null when more than
+     *                             one has it, so nothing is tied and an admin ties the right one by hand
+     *                             (R78); a refusal with code `unavailable` when it cannot tell now.
      */
     public function accountFor(string $emailAddress): string|Refusal|null;
 }

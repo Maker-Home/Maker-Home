@@ -39,7 +39,7 @@ final class RouteWalkTest extends TestCase
         'GET signIn/linkSent',
         'GET signIn/reset',
         'POST signIn/reset',
-        'GET signIn/links/{secret}',
+        'GET signIn/links',
         'GET signIn/linkNotWorking',
         'GET signIn/emailedLink',
         'POST signIn/emailedLink',

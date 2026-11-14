@@ -10,15 +10,12 @@
 # naming both hosts may be both pairs), and a name this file does not know is refused at the handshake.
 # Port 80 is not published: it serves the API to the frontend inside the stack, as http://mh-web.
 #
-# The request log records the method, the path and the status, never the query string (LOG-1). The path
-# of a link of the sign-in pages carries the link's secret, which still works until it is used or runs
-# out, so it is logged as /signIn/links/- whatever follows (LOG-3), as dev/site.conf does.
+# The request log records the method, the path and the status, never the query string (LOG-1), as
+# dev/site.conf does. A link's secret travels in the query string and never in the path (R191, LOG-3),
+# so the path alone carries none. nginx's own error log writes the whole request line, so it keeps only
+# what stops the server (crit and worse).
 
-map $uri $makerHomeLoggedPath {
-    ~^/signIn/links/ /signIn/links/-;
-    default $uri;
-}
-log_format makerHome '$remote_addr [$time_local] "$request_method $makerHomeLoggedPath" $status $body_bytes_sent $request_time';
+log_format makerHome '$remote_addr [$time_local] "$request_method $uri" $status $body_bytes_sent $request_time';
 
 error_log /dev/stderr crit;
 client_max_body_size 10m;

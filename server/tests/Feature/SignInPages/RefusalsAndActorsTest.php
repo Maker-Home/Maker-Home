@@ -57,7 +57,7 @@ final class RefusalsAndActorsTest extends SignInPagesTestCase
         $fingerprint = hash('sha256', mb_strtolower($known));
 
         $this->signInWithPassword($known, 'not the password at all');
-        $this->browserAddress = '2001:db8:21:'.bin2hex(random_bytes(2)).'::8';
+        $this->browserAddress = self::randomAddress('2001:db8:21', '8');
         $this->signInWithPassword($known, 'not the password either');
 
         $this->assertSame(2, (int) DB::table('security_events')->where('kind', SecurityEventKind::WrongPasswordForAddress->value)->where('subject', $fingerprint)->sum('count'), 'Two sources guessing at one account are one count.');

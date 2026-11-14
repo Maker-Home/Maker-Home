@@ -16,12 +16,13 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Finds the chat accounts of people who have none, by the email address known to be theirs
- * (docs/design.md SLK-2, D149): a bounded number of people each run, in turn ({@see ChatAccountMatches}).
- * It decides nothing derived: a tie is a contact point, which an admin can also make by hand. Safe to run
- * twice: an account tied is not asked about again. The notifications part's service provider schedules
- * it daily; it takes no parameters, so a person may also schedule it. It is not a queued job: the
- * scheduler runs it in the tick.
+ * Finds the chat accounts of people who have none, by their match address (docs/design.md SLK-2, D149,
+ * R206): a bounded number of people each run, kept under the outside system's rate for its lookup, in
+ * turn, with what one run does not reach carried to the next ({@see ChatAccountMatches}). It decides
+ * nothing derived: a tie is a contact point, which an admin can also make by hand. Safe to run twice: an
+ * account tied is not asked about again. The notifications part's service provider schedules it every
+ * ten minutes; it takes no parameters, so a person may also schedule it. It is not a queued job: the
+ * scheduler runs it in the tick, and the bound on a run keeps that short.
  */
 final readonly class MatchChatAccounts implements SchedulableJob
 {
@@ -40,7 +41,7 @@ final readonly class MatchChatAccounts implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Finds the chat accounts of people who have none by the email address known to be theirs, a bounded number each run.';
+        return 'Finds the chat accounts of people who have none by their sign-in address or the address an import brought, a bounded number each run.';
     }
 
     /**

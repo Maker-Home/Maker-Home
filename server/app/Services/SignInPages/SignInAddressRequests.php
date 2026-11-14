@@ -40,7 +40,8 @@ use Illuminate\Database\ConnectionInterface;
  * password changes nothing (SEC-21, SEC-29). A change made either way uses up the person's other unused
  * links in the same transaction (R94). A person's own change that replaced an address pushes, in that
  * transaction, the job that makes the link that undoes it and sends it to the old address (R95), so the
- * undo is sent once the change is committed and tried again until it is. An address another person signs in with is asked and confirmed like any other, and its
+ * undo is sent once the change is committed and tried again until it is. While that undo can still be
+ * pressed, a further own change is not made, and its link is left as it was (R241). An address another person signs in with is asked and confirmed like any other, and its
  * confirmation changes nothing and is answered as a change, so the answer never tells who else is on
  * file.
  */
@@ -56,6 +57,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  SignInLinks  $links  Uses the link up.
      * @param  SignInAccounts  $accounts  Finds the person a link names.
      * @param  LinkMessages  $messages  Sends the link.
+     * @param  SignInAddressUndos  $undos  Whether the undo of the person's own last change can still be pressed.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -67,6 +69,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         private SignInLinks $links,
         private SignInAccounts $accounts,
         private LinkMessages $messages,
+        private SignInAddressUndos $undos,
     ) {}
 
     /**
@@ -181,6 +184,9 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
                 }
 
                 return true;
+            }
+            if ($this->undos->ownChangeRefusal($person) !== null) {
+                throw new NothingDone;
             }
             if ($this->signInAddresses->changeOwn($person, $address, $session?->publicId()) !== SignInAddressOutcome::Changed) {
                 return true;

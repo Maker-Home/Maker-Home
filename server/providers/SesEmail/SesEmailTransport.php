@@ -188,7 +188,7 @@ final readonly class SesEmailTransport implements MessageTransport, WebhookRecei
         }
         $recordKey = self::recordKeyOf($notice);
 
-        return $notice['Type'] === 'SubscriptionConfirmation' ? CallProof::askBack($recordKey) : CallProof::proven($recordKey, null, self::senderIdOf($notice));
+        return $notice['Type'] === 'SubscriptionConfirmation' ? CallProof::askBack($recordKey, true) : CallProof::proven($recordKey, null, self::senderIdOf($notice));
     }
 
     /**

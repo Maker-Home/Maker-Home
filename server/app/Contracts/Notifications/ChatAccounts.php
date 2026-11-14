@@ -28,7 +28,9 @@ interface ChatAccounts
     public function of(Person $person): array;
 
     /**
-     * Tie the person to their account at a chat transport, in place of the one tied there before.
+     * Tie the person to their account at a chat transport, in place of the one tied there before. A match
+     * never replaces a tie made by hand or by an import, which is answered as it stands; an import's tie
+     * takes the account from another person who holds it only by a match (R243).
      *
      * @param  Person  $person  The person.
      * @param  InstalledProvider  $provider  The transport.
@@ -37,15 +39,17 @@ interface ChatAccounts
      * @return ChatAccount|Refusal A refusal with code `notFound` for a provider that is not a chat
      *                             transport the system can use; `chatAccountTaken` when another person
      *                             holds the account there, which does not say who (R78);
-     *                             `unavailable` for a transport being wound down, closing or history
-     *                             only, which takes no new tie (INT-15).
+     *                             `chatTransportWindingDown` for a transport being wound down, closing
+     *                             or history only, or off after it was in use, which takes no new tie
+     *                             (INT-15, R212).
      *
      * @throws RecordGone When the person was merged into another meanwhile.
      */
     public function tie(Person $person, InstalledProvider $provider, string $account, TiedBy $tiedBy): ChatAccount|Refusal;
 
     /**
-     * Untie the person's account at a transport.
+     * Untie the person's account at a transport by hand: the match by email never ties that account to
+     * them again, until it is tied to them by hand.
      *
      * @param  Person  $person  The person.
      * @param  InstalledProvider  $provider  The transport.

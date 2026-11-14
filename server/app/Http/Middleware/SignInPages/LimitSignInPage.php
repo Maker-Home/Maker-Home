@@ -7,6 +7,7 @@ namespace App\Http\Middleware\SignInPages;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\SignInPages\KnownBrowsers;
+use App\Services\SignInPages\LinkAddressLimits;
 use App\Services\SignInPages\SignIns;
 use App\Services\SignInPages\WrongPasswords;
 use App\Support\RateLimits\RateLimitTarget;
@@ -19,10 +20,11 @@ use Symfony\Component\HttpFoundation\Response;
  * SEC-63): the sign-in class, counted by Laravel's limiter through the rate limits part, by source
  * always, and by target for a page that emails a link, where the target is the address typed.
  *
- * Counting links by the address they go to means nobody can flood one inbox from many sources. A browser
- * that has signed in before as the person whose address it is is not held to that count, so a stranger
- * who knows the address cannot keep its owner from getting a link there. A page that takes a password is
- * counted by source only.
+ * Counting links by the address they go to means nobody can flood one inbox from many sources: a minute's
+ * number by target, and an hour's and a day's ({@see LinkAddressLimits}). A browser that has signed in
+ * before as the person whose address it is is not held to those: it has a day's number of its own,
+ * kept under its own mark, so a stranger who knows the address cannot keep its owner from getting a link
+ * there. A page that takes a password is counted by source only.
  * Over a limit the answer is the limiter's, with the time to wait, which the pages draw as a page.
  *
  * A counted page that takes a password is held too, by {@see WrongPasswords}, for a short wait after
@@ -49,11 +51,13 @@ final readonly class LimitSignInPage
      * @param  SourceLimiter  $limiter  Counts the call against its source and its target.
      * @param  KnownBrowsers  $known  Whether the browser has signed in as the address's person before.
      * @param  SignIns  $signIns  The browser's sign-in, whose session a link to its own address is counted by.
+     * @param  LinkAddressLimits  $linkLimits  The hour's and the day's numbers of links to one address.
      */
     public function __construct(
         private SourceLimiter $limiter,
         private KnownBrowsers $known,
         private SignIns $signIns,
+        private LinkAddressLimits $linkLimits,
     ) {}
 
     /**
@@ -71,15 +75,27 @@ final readonly class LimitSignInPage
             if ($session !== null) {
                 (new RateLimitTarget(self::OWN_LINK_TARGET.$session->public_id))->keepOn($request);
             }
-        } elseif ($targetField !== '') {
-            $address = $request->input($targetField);
-            if (is_string($address) && trim($address) !== '' && ! $this->known->hasSignedInAs($request, $address)) {
+        }
+        $address = $targetField !== '' && $targetField !== self::OWN_ADDRESS ? $request->input($targetField) : null;
+        $address = is_string($address) && trim($address) !== '' ? $address : null;
+        if ($address !== null) {
+            $over = $this->linkLimits->over($request, $address);
+            if ($over !== null) {
+                return $over;
+            }
+            if (! $this->known->hasSignedInAs($request, $address)) {
                 (new RateLimitTarget(self::targetOf($address)))->keepOn($request);
             }
         }
         $counted = $this->limiter->limit(RateLimitClass::SignIn, $request);
+        if ($counted instanceof Response) {
+            return $counted;
+        }
+        if ($address !== null) {
+            $this->linkLimits->count($request, $address);
+        }
 
-        return $counted instanceof Response ? $counted : $next($request);
+        return $next($request);
     }
 
     /**

@@ -78,6 +78,7 @@ final class QueuesServiceProvider extends ServiceProvider
         }
         $this->app->make(SettingChecks::class)->add(QueueSettingNames::FAULT_HOURS, SettingChecks::atLeast(1));
         $this->app->make(SettingChecks::class)->add(QueueSettingNames::TAKE_SECONDS, SettingChecks::atLeast(1));
+        $this->app->make(SettingChecks::class)->add(QueueSettingNames::POSTS_PER_RUN, SettingChecks::atLeast(1));
 
         $this->app->make(PathParameterSchemas::class)->declare('queueKey', 'The queue\'s key.', enum: QueueKey::class);
         $paths = $this->app->make(PathRecords::class);
@@ -103,6 +104,7 @@ final class QueuesServiceProvider extends ServiceProvider
         $catalogue = $this->app->make(NotificationCatalogue::class);
         $catalogue->declare(QueueSummaries::notification());
         $catalogue->declare(QueueSummaries::newItemNotification());
+        $catalogue->declare(QueueSummaries::moreItemsNotification());
 
         $jobs = $this->app->make(SchedulableJobs::class);
         $jobs->register(PostQueueSummaries::class);

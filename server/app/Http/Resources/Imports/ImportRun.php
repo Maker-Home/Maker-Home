@@ -56,19 +56,10 @@ final readonly class ImportRun
      * The answer for a run as read.
      *
      * @param  ImportRunView  $view  The run with what it names.
-     *
-     * @throws \LogicException When the stored starter is not a public id, which only a broken row can be.
      */
     public static function of(ImportRunView $view): self
     {
         $run = $view->run;
-        $startedBy = null;
-        if ($run->startedByPerson !== null) {
-            $startedBy = PublicId::fromText($run->startedByPerson);
-            if (! $startedBy instanceof PublicId) {
-                throw new \LogicException('A run names who started it by their public id.');
-            }
-        }
 
         return new self(
             $run->publicId,
@@ -76,7 +67,7 @@ final readonly class ImportRun
             $run->dryRun,
             $view->personId,
             $run->state,
-            $startedBy,
+            $view->startedByPersonId,
             $run->startedAt,
             $run->finishedAt,
             array_map(ImportComparisonRow::of(...), $view->comparison),

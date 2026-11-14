@@ -32,6 +32,14 @@ final class StartingRoles
     public const string BOARD = 'Board member';
 
     /**
+     * The starting roles the system sends notices to, by their starting names: each is never retired, so
+     * no change of roles can silence what they are told (R211). Its holdings may all end.
+     *
+     * @var list<string>
+     */
+    public const array TOLD = [self::BOARD];
+
+    /**
      * The key kept with each starting role when it is made (`roles.starting_key`, R108), by the role's
      * starting name: what finds a starting role whatever an admin has since called it. No operation sets
      * or changes a key, and a role an admin makes has none.

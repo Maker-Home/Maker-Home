@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\Hooks;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\Hooks\AddWebhookSubscriptionRequest;
 use App\Http\Resources\Hooks\AddedWebhookSubscription;
 use App\Http\Resources\Hooks\WebhookSubscription;
@@ -63,11 +62,6 @@ final readonly class AddWebhookSubscription
      */
     public static function exportPermissionNeeded(): Refusal
     {
-        return new Refusal(
-            RefusalCode::ExportPermissionNeeded,
-            'A subscription that carries personal data needs the permission to export personal data.',
-            'carriesPersonalData: true needs reports.personalData.export (INT-8, REP-7).',
-            ['carriesPersonalData' => 'This needs the permission to export personal data.'],
-        );
+        return WebhookSubscriptions::exportPermissionNeeded();
     }
 }

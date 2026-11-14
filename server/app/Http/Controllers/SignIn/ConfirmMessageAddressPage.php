@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn;
 
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
 use App\Enums\SignInPages\LinkKind;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignInAccounts;
@@ -22,11 +23,14 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The page the link sent to an address for messages opens (docs/design.md SEC-14, NTF-7, R80): it names
- * the address, and the press confirms it is the person's, in any browser, signed in or not, since the
- * link shows only that its owner receives there. The press uses the link up and confirms the address in
- * one transaction; an address changed since the link was sent is not confirmed, and the link stays as
- * it was. A second press from the same browser moments later says it is done.
+ * The page the link sent to an address for messages opens (docs/design.md SEC-14, NTF-7, R80, R242): it
+ * says in plain words what pressing does, that notices about a member's record will come to the
+ * address, and names nobody, since the address may be somebody else's; the press confirms it, in any
+ * browser, signed in or not, since the link shows only that its owner receives there. The press uses the
+ * link up and confirms the address in one transaction; an address changed since the link was sent is
+ * not confirmed, and the link stays as it was. An address another person signs in with is confirmed for
+ * nobody, and the press is answered as any other, so the page never tells who else is on file. A second
+ * press from the same browser moments later says it is done.
  */
 final readonly class ConfirmMessageAddressPage extends SignInPageController
 {
@@ -37,6 +41,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
      * @param  SignInLinks  $links  The link the browser opened.
      * @param  SignInAccounts  $accounts  The person it names.
      * @param  PersonRecords  $people  Confirms the address.
+     * @param  SignInAddresses  $signInAddresses  Whether another person signs in with the address.
      */
     public function __construct(
         Factory $views,
@@ -45,6 +50,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
         private SignInLinks $links,
         private SignInAccounts $accounts,
         private PersonRecords $people,
+        private SignInAddresses $signInAddresses,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -82,6 +88,9 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
             $confirmed = $this->database->transaction(function () use ($link, $session, $person, $address): bool {
                 if (! $this->links->claim($link, $session)) {
                     return false;
+                }
+                if ($this->signInAddresses->isTaken($address, $person)) {
+                    return true;
                 }
                 if (! $this->people->confirmEmail($person, $address)) {
                     throw new NothingDone;

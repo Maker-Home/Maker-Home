@@ -18,8 +18,10 @@ use App\Support\Notifications\Wording;
  * person's messages go to, sent to that address. Each goes by email only, at once, to the one address it is about, and none can be
  * switched off, since each is asked for by the person or for them, and each is sent to an address on
  * the do-not-send list as well: using the link takes the address off the list (MSG-6, R79). To an
- * address nobody confirmed, the person's name is left out (SEC-14); the undo's link carries no name at
- * all, since the address it goes to may be nobody's now. The link is a secret parameter, so
+ * address nobody confirmed, the person's name is left out (SEC-14); the undo's link and the link that
+ * confirms an address for messages carry no name at all, since the address the first goes to may be
+ * nobody's now and the second's may be somebody else's (R242). Those two links work for days, so each
+ * is tried again when it cannot be handed over at once (R249). The link is a secret parameter, so
  * it is put in the message and kept in no record of it, no log line and no audit entry; the message's
  * record keeps the person's name, the organization's name and the minutes the link lives.
  */
@@ -52,7 +54,7 @@ final readonly class SignInPagesNotices
         'organization' => 'Organization name',
         'minutes' => '15',
         'days' => '7',
-        'link' => 'https://server.example.org/signIn/links/sample',
+        'link' => 'https://server.example.org/signIn/links?secret=sample',
     ];
 
     /**
@@ -75,9 +77,10 @@ final readonly class SignInPagesNotices
                 'Hello {name}. Open this link in the browser you are signed in on, to confirm it is you for a change to how you sign in to {organization}: {link} It works once, within {minutes} minutes. If you did not ask for it, change your password and tell an admin.'),
             self::notice(self::UNDO_LINK, 'Your sign-in address was changed',
                 'The address you sign in to {organization} with was changed from this one. If you did not change it, open this link to put this address back and sign out everywhere: {link} It works once, within {days} days.',
-                typed: []),
+                typed: [], lasting: true),
             self::notice(self::MESSAGE_ADDRESS_LINK, 'Confirm the address for your messages',
-                'Hello {name}. Messages from {organization} are to come to this address. Open this link to confirm it is yours: {link} It works once, within {days} days. If you do not know why you got this, you can ignore it.'),
+                'Messages about a member\'s record at {organization} are to come to this address. If you agree, open this link and press the button there: {link} It works once, within {days} days. If you do not know why you got this, you can ignore it: nothing is sent here until it is confirmed.',
+                typed: [], lasting: true),
         ];
     }
 
@@ -88,8 +91,9 @@ final readonly class SignInPagesNotices
      * @param  string  $subject  Its subject.
      * @param  string  $body  Its body.
      * @param  array<string, string>  $typed  The parameters a person typed, with their neutral text.
+     * @param  bool  $lasting  Whether its link works for days, so it is tried again when it cannot be handed over now (R249).
      */
-    private static function notice(string $key, string $subject, string $body, array $typed = ['name' => 'there']): NotificationEntry
+    private static function notice(string $key, string $subject, string $body, array $typed = ['name' => 'there'], bool $lasting = false): NotificationEntry
     {
         return new NotificationEntry(
             key: $key,
@@ -105,6 +109,7 @@ final readonly class SignInPagesNotices
             secretParameters: ['link'],
             typedParameters: $typed,
             askedFor: true,
+            lastingLink: $lasting,
         );
     }
 }

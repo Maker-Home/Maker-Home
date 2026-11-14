@@ -114,6 +114,33 @@ final readonly class AuditReader
     }
 
     /**
+     * The records of one kind that had one field changed in a span of time: the history a summary reads,
+     * such as which integration keys were given a new secret on a day. A secret field is matched by its
+     * name alone; its value is never read. One query answers, whatever the span holds.
+     *
+     * @param  string  $recordKind  The kind of record, as entries name it.
+     * @param  string  $field  The field, as entries name it (`secretHash`).
+     * @param  \DateTimeInterface  $from  From this moment.
+     * @param  \DateTimeInterface  $to  To before this one.
+     * @return list<string> The records' public ids, each once, in the order of their first such change.
+     */
+    public function changedBetween(string $recordKind, string $field, \DateTimeInterface $from, \DateTimeInterface $to): array
+    {
+        $rows = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
+            ->crossJoin(new Expression('LATERAL jsonb_array_elements('.WriteGuard::AUDIT_ENTRIES.'.changes) AS change'))
+            ->where('record_kind', $recordKind)->where('action', AuditAction::Updated->value)
+            ->whereRaw("change->>'field' = ?", [$field])
+            ->where(WriteGuard::AUDIT_ENTRIES.'.created_at', '>=', CarbonImmutable::instance($from)->utc()->format('Y-m-d H:i:s.uP'))
+            ->where(WriteGuard::AUDIT_ENTRIES.'.created_at', '<', CarbonImmutable::instance($to)->utc()->format('Y-m-d H:i:s.uP'))
+            ->groupBy('record_public_id')
+            ->selectRaw('record_public_id, min(sequence) AS first')
+            ->orderBy('first')
+            ->get();
+
+        return array_values(array_map(static fn (object $row): string => (string) ($row->record_public_id ?? ''), $rows->all()));
+    }
+
+    /**
      * One page of the entries a filter asks for.
      *
      * @param  AuditFilter  $filter  Which entries.

@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactor;
 
 use App\Contracts\NamedLock;
+use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\Catalogue\HookName;
+use App\Enums\SignIn\SignInFactor;
 use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\RecoveryCode;
+use App\Models\SignIn\SignInSession;
 use App\Services\RateLimits\SecurityEvents;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactor\WrongAnswers;
@@ -15,6 +18,9 @@ use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactor\Guess;
 use App\Support\SecondFactor\SecondFactorSettings;
+use App\Support\SignInPages\SignInInProgress;
+use Carbon\CarbonImmutable;
+use Database\Fixtures\CallerFixture;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\Repository;
@@ -70,6 +76,30 @@ final class PersonLockTest extends SecondFactorTestCase
         $this->assertSame(10, (new RecoveryCode)->newQuery()->where('person_id', $person->id)->whereNull('used_at')->count());
         $this->assertSame([], $this->announced(HookName::SecondFactorRemoved));
         $this->assertSame([], $this->announced(HookName::SecondFactorReset));
+    }
+
+    public function test_the_finish_of_a_sign_in_waits_for_the_persons_lock_and_with_it_held_elsewhere_starts_no_session(): void
+    {
+        $made = $this->withAuthenticator();
+        $person = $made['person'];
+        $this->app->forgetInstance(SecondFactorService::class);
+        $this->app->instance(NamedLock::class, new ShortWaitLock($this->app->make(NamedLock::class)));
+        $step = $this->app->make(SecondFactorStep::class);
+        $signIn = new SignInInProgress($person->publicId(), SignInFactor::Password, CarbonImmutable::now());
+        $holder = $this->otherConnection();
+        $holder->beginTransaction();
+        $holder->prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))')->execute(['secondFactor.person.'.$person->id]);
+
+        try {
+            $step->finishSignIn($signIn, SignInFactor::AuthenticatorCode, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+            $this->fail('The finish waited for the person\'s lock and gave up.');
+        } catch (\RuntimeException) {
+        } finally {
+            $holder->rollBack();
+        }
+
+        $this->assertSame(0, (new SignInSession)->newQuery()->where('person_id', $person->id)->count(), 'No session was started while a change of the person\'s factors held their lock.');
+        $this->assertInstanceOf(SignInSession::class, $step->finishSignIn($signIn, SignInFactor::AuthenticatorCode, CallerFixture::DEVICE, CallerFixture::ADDRESS), 'With the lock free it finishes.');
     }
 
     public function test_a_removal_of_a_factor_removed_meanwhile_writes_nothing_and_a_reset_with_nothing_left_answers_no_second_factor(): void

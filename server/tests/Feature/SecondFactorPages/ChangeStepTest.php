@@ -139,6 +139,21 @@ final class ChangeStepTest extends SecondFactorPagesTestCase
         $this->assertSame(10, $this->factors->unusedRecoveryCodes($made['person']), 'The recovery code was not used up.');
     }
 
+    public function test_a_right_code_pressed_twice_at_the_change_step_is_one_answer(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->signInWithCode($made);
+        $this->browse('POST', '/signIn/security/secondFactor/recoveryCodes');
+        $code = $this->nextCode($made['secret']);
+
+        $first = $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $code]);
+        $second = $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $code]);
+
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($first));
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($second), 'The second press goes where the first did.');
+        $this->assertSame([], $this->log->messages('warning'), 'Nothing was checked again, refused or counted.');
+    }
+
     public function test_the_step_before_a_change_needs_a_signed_in_browser(): void
     {
         $made = $this->withAuthenticator();

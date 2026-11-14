@@ -132,6 +132,27 @@ final readonly class ChannelChoice
     }
 
     /**
+     * Which of some people can be reached on a channel by what the system sends by itself, as
+     * {@see reaches()} answers for one, in a few reads for them all.
+     *
+     * @param  Channel  $channel  A channel a message to one person goes on.
+     * @param  list<Person>  $people  The people.
+     * @return array<int, bool> By the people's row keys, every person given.
+     */
+    public function reachesEach(Channel $channel, array $people): array
+    {
+        $addresses = $this->destinations->addressesOf($channel, $people);
+        $listed = $this->doNotSend->listedAmong(array_values($addresses));
+        $reached = [];
+        foreach ($people as $person) {
+            $address = $addresses[$person->id] ?? null;
+            $reached[$person->id] = $address !== null && ! in_array(mb_strtolower($address), $listed, true);
+        }
+
+        return $reached;
+    }
+
+    /**
      * Whether the person has had the day's number of notifications they may switch off.
      *
      * @param  Person  $person  The person.

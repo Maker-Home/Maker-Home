@@ -23,6 +23,7 @@ use App\Listeners\Notifications\SendHookNotifications;
 use App\Listeners\Notifications\SendInsteadOfBounced;
 use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\Message;
+use App\Models\Notifications\UntiedChatAccount;
 use App\Services\Integrations\ProviderDependents;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\ChatAccountMatches;
@@ -44,6 +45,7 @@ use App\Support\Integrations\InstalledProvider;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSettings;
+use App\Support\Notifications\RecordNames;
 use App\Support\Notifications\SecurityNotices;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
@@ -88,6 +90,7 @@ final class NotificationsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(NotificationCatalogue::class);
+        $this->app->singleton(RecordNames::class);
         $this->app->singleton(NotificationPreferences::class, DefaultNotificationPreferences::class);
         $this->app->singleton(Notifier::class, CatalogueNotifier::class);
         $this->app->singleton(DoNotSend::class, DoNotSendList::class);
@@ -116,7 +119,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->make(SettingChecks::class)->add(ChatAccountMatches::PER_RUN_SETTING, SettingChecks::atLeast(1));
         $this->app->make(SchedulableJobs::class)->register(MatchChatAccounts::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
-            $schedule->job(MatchChatAccounts::class)->name(MatchChatAccounts::key())->daily();
+            $schedule->job(MatchChatAccounts::class)->name(MatchChatAccounts::key())->everyTenMinutes();
         });
         Event::listen(JobProcessing::class, [QueuedJobTries::class, 'starting']);
         Event::listen([JobProcessed::class, JobReleasedAfterException::class, JobFailed::class], [QueuedJobTries::class, 'ended']);
@@ -135,7 +138,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         }
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NotificationReferenceHolder::class));
-        $this->app->make(PersonFieldRecords::class)->add(Message::class, ChatAccount::class);
+        $this->app->make(PersonFieldRecords::class)->add(Message::class, ChatAccount::class, UntiedChatAccount::class);
         // A chat transport people's accounts are tied to still serves them (INT-15), until it is history
         // only, when its ties are about the past.
         $this->app->make(ProviderDependents::class)->add(function (InstalledProvider $provider): ?string {

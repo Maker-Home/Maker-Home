@@ -20,6 +20,7 @@ use App\Services\SignInPages\PasswordChanges;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SecurityProofs;
 use App\Services\SignInPages\SignInAddressRequests;
+use App\Services\SignInPages\SignInAddressUndos;
 use App\Services\SignInPages\SignIns;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SignInPagesAddresses;
@@ -76,6 +77,7 @@ final readonly class SecurityPage extends SignInPageController
      * @param  ClientService  $clients  The client that sent the person here.
      * @param  LinkMessages  $messages  Sends a security proof's link.
      * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
+     * @param  SignInAddressUndos  $undos  Whether an undo of the person's own last change can still be pressed.
      */
     public function __construct(
         Factory $views,
@@ -91,6 +93,7 @@ final readonly class SecurityPage extends SignInPageController
         private ClientService $clients,
         private LinkMessages $messages,
         private SecondFactorStates $secondFactors,
+        private SignInAddressUndos $undos,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -171,6 +174,10 @@ final readonly class SecurityPage extends SignInPageController
             return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
         }
         $person = $session->person;
+        $pending = $this->undos->ownChangeRefusal($person);
+        if ($pending !== null) {
+            return $this->backTo(SignInPagesAddresses::SECURITY, ['address' => $pending->message]);
+        }
         $refused = $this->proofRefusal($form, $session, SecurityChange::SignInAddress, $form->currentPassword(), 'addressPassword')
             ?? $this->secondFactorRefusal($form, $session);
         if ($refused !== null) {

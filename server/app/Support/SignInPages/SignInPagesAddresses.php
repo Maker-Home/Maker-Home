@@ -10,8 +10,9 @@ use App\Support\SignIn\SignInPageAddresses;
  * The paths of the server's sign-in pages (docs/design.md API-13, R37), and the full address of a link
  * the pages send, on the server's own address, which is set at install.
  *
- * A link's address carries its secret on one path only, which the pages answer by keeping the link in
- * the browser's session and sending the browser on to a page whose address carries no secret (SEC-32).
+ * A link's address carries its secret in its query string, never in its path (SEC-32, R191, LOG-3), so
+ * nothing that records a path records a secret. The pages answer that address by keeping the link in the
+ * browser's session and sending the browser on to a page whose address carries no secret.
  */
 final readonly class SignInPagesAddresses
 {
@@ -21,8 +22,11 @@ final readonly class SignInPagesAddresses
     /** Where the browser goes once signed in when nothing else waits for it. */
     public const string SECURITY = '/signIn/security';
 
-    /** Where a link's secret arrives, followed by the secret. */
-    public const string LINK = '/signIn/links/';
+    /** Where a link's secret arrives, in the query field {@see LINK_SECRET}. */
+    public const string LINK = '/signIn/links';
+
+    /** The query field a link's secret travels in. */
+    public const string LINK_SECRET = 'secret';
 
     /** The page an emailed sign-in link opens. */
     public const string EMAILED_LINK = '/signIn/emailedLink';
@@ -81,6 +85,6 @@ final readonly class SignInPagesAddresses
      */
     public function link(#[\SensitiveParameter] string $secret): string
     {
-        return rtrim($this->serverAddress, '/').self::LINK.$secret;
+        return rtrim($this->serverAddress, '/').self::LINK.'?'.http_build_query([self::LINK_SECRET => $secret]);
     }
 }

@@ -17,6 +17,7 @@ use App\Jobs\RateLimits\PurgeSecurityEvents;
 use App\Services\RateLimits\BlockedAddresses;
 use App\Services\RateLimits\BlockedAddressPathResolver;
 use App\Services\RateLimits\SecurityAlerts;
+use App\Services\RateLimits\SecurityEventPathResolver;
 use App\Services\RateLimits\SecurityEvents;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\RateLimits\TrustedCallerAddress;
@@ -76,6 +77,7 @@ final class RateLimitsServiceProvider extends ServiceProvider
         }
 
         $this->app->make(PathRecords::class)->register('blockedAddressId', fn (): PathRecordResolver => $this->app->make(BlockedAddressPathResolver::class));
+        $this->app->make(PathRecords::class)->register('securityEventId', fn (): PathRecordResolver => $this->app->make(SecurityEventPathResolver::class));
 
         foreach (RateLimitClass::cases() as $class) {
             RateLimiter::for($class->value, fn (Request $request): RefusalResponse|Unlimited => $this->app->make(SourceLimiter::class)->limit($class, $request));

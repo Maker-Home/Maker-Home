@@ -7,6 +7,7 @@ namespace Tests\Feature\SignIn;
 use App\Console\Commands\Test\FrontendCredentials;
 use App\Contracts\ActorContext;
 use App\Contracts\People\Suspensions;
+use App\Contracts\RateLimits\RefusedCredentialLimit;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\ActorKind;
 use App\Enums\AddressVoucher;
@@ -22,6 +23,7 @@ use App\Services\RateLimits\BlockedAddresses;
 use App\Services\RateLimits\SourceLimiter;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Services\SignIn\ClientService;
+use App\Services\SignIn\TokenAddressLimiter;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\RefusalResponse;
 use App\Support\RateLimits\IpAddress;
@@ -29,6 +31,7 @@ use App\Support\RateLimits\IpRange;
 use App\Support\RateLimits\RateLimitSettings;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Support\Facades\DB;
@@ -281,7 +284,7 @@ final class OAuthAddressesTest extends SignInTestCase
         $entry = DB::table('audit_entries')->where('record_kind', 'signInSession')->where('record_public_id', $signedIn['session']->public_id)->where('action', 'updated')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame(ActAtTokenAddress::CAUSE, $entry->cause);
-        $this->assertSame($browser, $entry->stated_address);
+        $this->assertSame(IpAddress::parse($browser)?->text(), $entry->stated_address, 'The trail keeps the browser\'s address in its canonical text.');
         $this->assertSame(AddressVoucher::FrontendKey->value, $entry->address_vouched_by);
         $this->assertIsString($entry->vouching_integration_key_id);
         $this->assertNotSame('', $entry->vouching_integration_key_id);
@@ -315,7 +318,7 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
     }
 
-    public function test_a_browser_address_that_has_spent_its_count_is_refused_while_another_browsers_exchange_and_renewal_go_through(): void
+    public function test_junk_from_a_browser_address_past_its_count_is_refused_while_a_genuine_renewal_from_it_and_another_browsers_exchange_go_through(): void
     {
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 2);
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 10);
@@ -329,15 +332,38 @@ final class OAuthAddressesTest extends SignInTestCase
 
         $this->tokenAddress($this->renewForm($client, Str::random(40)), $spending)->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
         $this->tokenAddress($this->renewForm($client, Str::random(40)), $spending)->assertStatus(400);
-        $spent = $this->tokenAddress($this->renewForm($client, $spender['refreshToken']), $spending);
+        $junk = $this->tokenAddress($this->renewForm($client, Str::random(40)), $spending);
+        $renewedThere = $this->tokenAddress($this->renewForm($client, $spender['refreshToken']), $spending);
         $code = $this->callers->authorize($other['session'], $client);
         $exchanged = $this->tokenAddress($this->codeForm($client, $code['code'], $code['verifier']), $genuine);
         $renewed = $this->tokenAddress($this->renewForm($client, (string) $exchanged->json('refresh_token')), $genuine);
 
-        $spent->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $junk->assertStatus(429)->assertJsonPath('error', 'slow_down');
+        $renewedThere->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
         $exchanged->assertStatus(200);
         $renewed->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
-        $this->assertNull($this->stored($spender['session'])->ended_at, 'The refused renewal used nothing up.');
+        $this->assertNull($this->stored($spender['session'])->ended_at);
+    }
+
+    public function test_calls_answered_with_tokens_are_counted_against_no_address(): void
+    {
+        $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 1);
+        $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 10);
+        $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:f:'.bin2hex(random_bytes(2)).'::1']);
+        $client = $this->callers->client();
+        $signedIn = $this->callers->signedIn(client: $client);
+        $refreshToken = $signedIn['refreshToken'];
+        foreach (range(1, 3) as $renewal) {
+            $renewed = $this->tokenAddress($this->renewForm($client, $refreshToken));
+            $renewed->assertStatus(200);
+            $refreshToken = (string) $renewed->json('refresh_token');
+        }
+
+        $first = $this->tokenAddress($this->renewForm($client, Str::random(40)));
+        $second = $this->tokenAddress($this->renewForm($client, Str::random(40)));
+
+        $first->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
+        $second->assertStatus(429)->assertJsonPath('error', 'slow_down');
     }
 
     public function test_an_address_stated_with_no_key_is_ignored_and_the_call_is_counted_by_its_connection(): void
@@ -389,6 +415,40 @@ final class OAuthAddressesTest extends SignInTestCase
         $renewed->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
     }
 
+    public function test_a_renewal_is_answered_with_its_tokens_whatever_the_limiters_store_does_after_they_are_committed(): void
+    {
+        $client = $this->callers->client();
+        $signedIn = $this->callers->signedIn(client: $client);
+        $limiter = new class($this->app->make('cache')->store('array')) extends RateLimiter
+        {
+            /**
+             * Count as Laravel's limiter does, but throw on any count taken back.
+             *
+             * @param  string  $key  The count's key.
+             * @param  int  $decaySeconds  The window, in seconds.
+             * @param  int  $amount  How much to add.
+             */
+            #[\Override]
+            public function increment(mixed $key, mixed $decaySeconds = 60, mixed $amount = 1): int
+            {
+                if ($amount < 0) {
+                    throw new \RuntimeException('The limiter\'s store is gone.');
+                }
+
+                return parent::increment($key, $decaySeconds, $amount);
+            }
+        };
+        $this->app->instance(RateLimiter::class, $limiter);
+        foreach ([SourceLimiter::class, RefusedCredentialLimit::class, TokenAddressLimiter::class, AuthorizationServer::class] as $made) {
+            $this->app->forgetInstance($made);
+        }
+
+        $renewed = $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']));
+
+        $renewed->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
+        $this->assertIsString($renewed->json('refresh_token'));
+    }
+
     public function test_an_address_over_the_sign_in_pages_count_and_the_refused_credentials_still_exchanges_and_renews(): void
     {
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignIn), 2);
@@ -398,11 +458,13 @@ final class OAuthAddressesTest extends SignInTestCase
         [$client, $key] = $this->frontend();
         $browser = '2001:db8:6:'.bin2hex(random_bytes(2)).'::1';
         $limiter = $this->app->make(SourceLimiter::class);
+        // The pages count an IPv6 caller by its /64, as the token address does.
+        $pages = [[CountedBy::Address, SourceLimiter::countedAs($browser), 2]];
         foreach (range(1, 3) as $spent) {
-            $limiter->limitCounts(RateLimitClass::SignIn, [[CountedBy::Address, $browser, 2]]);
+            $limiter->limitCounts(RateLimitClass::SignIn, $pages);
             $limiter->refusedCredential($browser);
         }
-        $this->assertInstanceOf(RefusalResponse::class, $limiter->limitCounts(RateLimitClass::SignIn, [[CountedBy::Address, $browser, 2]]), 'The pages count is spent.');
+        $this->assertInstanceOf(RefusalResponse::class, $limiter->limitCounts(RateLimitClass::SignIn, $pages), 'The pages count is spent.');
         $this->assertInstanceOf(RefusalResponse::class, $limiter->overLimit($browser), 'The refused credentials are over their number.');
         $signedIn = $this->callers->signedIn(client: $client);
         $code = $this->callers->authorize($signedIn['session'], $client);
@@ -414,8 +476,10 @@ final class OAuthAddressesTest extends SignInTestCase
             $renewed->assertStatus(200);
             $refreshToken = (string) $renewed->json('refresh_token');
         }
+        $junk = $this->tokenAddress($this->renewForm($client, Str::random(40)), $this->stated($key, $browser));
 
         $exchanged->assertStatus(200)->assertJsonPath('token_type', 'Bearer');
+        $junk->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
     }
 
     public function test_a_client_secret_kept_under_a_slow_hash_is_answered_invalid_client_with_no_slow_check(): void

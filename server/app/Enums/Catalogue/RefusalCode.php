@@ -101,6 +101,9 @@ enum RefusalCode: string
     /** The role is still given to someone. */
     case RoleStillHeld = 'roleStillHeld';
 
+    /** The system sends notices to this starting role, the board's, so it is not retired (R211). */
+    case NoticesGoToRole = 'noticesGoToRole';
+
     /** The person holds the role already, until another time: its end is changed instead (PRM-6). */
     case RoleAlreadyHeld = 'roleAlreadyHeld';
 
@@ -189,6 +192,12 @@ enum RefusalCode: string
 
     /** A membership's end moves earlier, never later: it ended already, or the day asked is after the end it has (MEM-11). */
     case EndOnlyEarlier = 'endOnlyEarlier';
+
+    /** The chat transport is being wound down, or was in use and is now off, and takes no new chat account (INT-15, R212). */
+    case ChatTransportWindingDown = 'chatTransportWindingDown';
+
+    /** The person changed their own sign-in address, and its undo can still be pressed from the old address: their own further change waits until that time ends (MEM-21, R241). */
+    case UndoPending = 'undoPending';
 
     // The checkout guard part.
 
@@ -343,11 +352,13 @@ enum RefusalCode: string
             self::PauseNotAllowed,
             self::OwnRecord,
             self::NotAssigned,
-            self::EndOnlyEarlier => RefusalKind::Rule,
+            self::EndOnlyEarlier,
+            self::ChatTransportWindingDown => RefusalKind::Rule,
             self::IdempotencyKeyReused,
             self::IdempotencyKeyInFlight,
             self::LastSystemAdmin,
             self::RoleStillHeld,
+            self::NoticesGoToRole,
             self::RoleAlreadyHeld,
             self::StillDependedOn,
             self::TakenByAnother,
@@ -357,7 +368,8 @@ enum RefusalCode: string
             self::DateOfBirthConflict,
             self::AlreadySuspended,
             self::ChatAccountTaken,
-            self::NoSecondFactor => RefusalKind::Conflict,
+            self::NoSecondFactor,
+            self::UndoPending => RefusalKind::Conflict,
             // The checkout guard part.
             self::CheckoutPaused => RefusalKind::Unavailable,
             self::ChallengeNeeded => RefusalKind::Rule,

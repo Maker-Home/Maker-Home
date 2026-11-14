@@ -103,7 +103,8 @@ services:
     # Depends on: mh-db, server/vendor (installed by mh-server on a fresh checkout), and the cache table.
     # Trips a newcomer: until server/vendor/ and the cache table exist (mh db install makes the table),
     # the entrypoint waits, saying so once, and the container stays up.
-    # Production: the same `artisan schedule:work`, in this service, on the server's storage.
+    # Production: the same `artisan schedule:work`, in this service, on the server's storage, each run's
+    # output sent to the container's standard error as here.
     mh-scheduler:
         image: makerhome/php:base
         pull_policy: never
@@ -208,7 +209,8 @@ services:
     # no front, and never start it.
     # Production: the same container under the same profile, started by name once the install has set the
     # front's address header and stopped by name to take the system off the internet; its credential from
-    # the host.
+    # the host, and its log at level fatal, since at its usual levels it logs a failed request's whole
+    # address, query string included.
     mh-tunnel:
         profiles: ["tunnel"]
         image: cloudflare/cloudflared@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba

@@ -24,6 +24,15 @@ final class Messages
             'idempotencyKey' => false,
             'refusals' => ['unknownReference'],
         ],
+        'listChatTransports' => [
+            'permission' => 'messages.chatAccount.tie',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'listNotifications' => [
             'permission' => 'messages.notification.view',
             'rateLimitClass' => 'admin',
@@ -76,7 +85,7 @@ final class Messages
             'scopes' => ['everything'],
             'ownRecords' => false,
             'idempotencyKey' => false,
-            'refusals' => ['chatAccountTaken'],
+            'refusals' => ['chatAccountTaken', 'chatTransportWindingDown'],
         ],
         'untieChatAccount' => [
             'permission' => 'messages.chatAccount.tie',

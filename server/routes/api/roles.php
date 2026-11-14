@@ -77,7 +77,7 @@ Route::delete('/roles/{roleId}', [RetireRole::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::RoleStillHeld),
+    DeclareRefusals::using(RefusalCode::RoleStillHeld, RefusalCode::NoticesGoToRole),
 ]);
 Route::get('/givenRoles', [ListGivenRoles::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemRoleView),

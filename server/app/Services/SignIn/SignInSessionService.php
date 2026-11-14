@@ -326,6 +326,33 @@ final readonly class SignInSessionService implements SignInSessions
     }
 
     /**
+     * Lapse a person's role powers now in every live browser's session of theirs, keeping when each was
+     * last used.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function lapseRolePowersOf(Person $person): int
+    {
+        $now = $this->now();
+        $lapsed = 0;
+        foreach ($this->openSessionsOf($person)->where('kind', SignInSessionKind::Browser->value)->orderBy('id')->get() as $session) {
+            if (! $this->isLive($session)) {
+                continue;
+            }
+            $lastUsed = $this->stamp($session)['last_used_at'] ?? $session->created_at;
+            $this->working->write(WorkingTable::SignInSessionUses, static fn (QueryBuilder $uses): int => $uses->upsert(
+                [['sign_in_session_id' => $session->id, 'last_used_at' => $lastUsed->format(self::MOMENT_FORMAT), 'powers_lapsed_at' => $now->format(self::MOMENT_FORMAT)]],
+                ['sign_in_session_id'],
+                ['powers_lapsed_at'],
+            ));
+            $lapsed++;
+        }
+
+        return $lapsed;
+    }
+
+    /**
      * Revoke one token and its renewal value; its session goes on (API-15). The renewal value's row is
      * removed rather than marked: a marked one is a used one, which presented again ends the session.
      *

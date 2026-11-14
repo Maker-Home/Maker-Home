@@ -5,16 +5,24 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\People\SignInAddresses;
+use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\SignInAddressOutcome;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignInPages\LinkKind;
+use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\SignInPages\SignInLink;
 use App\Support\Audit\RecordGone;
+use App\Support\Refusal;
 use App\Support\SignInPages\NothingDone;
+use App\Support\SignInPages\SignInPagesSettings;
+use App\Support\System\SystemSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\ConnectionInterface;
+use Psr\Clock\ClockInterface;
 
 /**
  * The undo of a person's own change of sign-in address, pressed from the link sent to the address it
@@ -27,6 +35,12 @@ use Illuminate\Database\ConnectionInterface;
  * none; and uses up their other unused links. It works only while the change it names is the person's
  * latest change of sign-in address and the old address is nobody else's; otherwise nothing changes and
  * the link is left as it was. An undo has no undo of its own.
+ *
+ * While the undo of a person's own change can still be pressed, their own further change of sign-in
+ * address is refused, `undoPending`, both when it is asked and when its link is pressed (R241): so whoever
+ * moved the address cannot move it again and use up the undo the owner of the old address holds. A
+ * change a volunteer makes for the person after their own check is not held back, and once made it is
+ * the latest change, which the undo no longer puts back.
  */
 final readonly class SignInAddressUndos
 {
@@ -36,6 +50,8 @@ final readonly class SignInAddressUndos
      * @param  SignInAccounts  $accounts  The person the link names.
      * @param  SignInAddresses  $signInAddresses  Puts the old address back.
      * @param  SignInSessions  $sessions  Ends every session.
+     * @param  SettingsReader  $settings  How long an undo can be pressed.
+     * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -43,7 +59,37 @@ final readonly class SignInAddressUndos
         private SignInAccounts $accounts,
         private SignInAddresses $signInAddresses,
         private SignInSessions $sessions,
+        private SettingsReader $settings,
+        private ClockInterface $clock,
     ) {}
+
+    /**
+     * The refusal of a person's own change of sign-in address while the undo of their last own change can
+     * still be pressed; null when they may change it.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function ownChangeRefusal(Person $person): ?Refusal
+    {
+        $latest = SignInAddressChange::query()->where('person_id', $person->id)->orderByDesc('created_at')->orderByDesc('id')->first();
+        if ($latest === null || $latest->sign_in_address_check_id !== null || $latest->undoes_sign_in_address_change_id !== null
+            || $latest->previous_address === null || ! $latest->ends_other_sessions) {
+            return null;
+        }
+        $until = $latest->created_at->utc()->addSeconds($this->settings->integer(SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS));
+        if (! $until->greaterThan(CarbonImmutable::instance($this->clock->now())->utc())) {
+            return null;
+        }
+
+        $zone = $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE);
+        $shown = $until->setTimezone(in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'UTC');
+
+        return new Refusal(
+            RefusalCode::UndoPending,
+            'Your sign-in address was changed recently, and the change can still be undone from the address it replaced. You can change it again after '.$shown->format('F j, Y, H:i T').'.',
+            'A person\'s own change of sign-in address waits while the undo of their last own change can still be pressed.',
+        );
+    }
 
     /**
      * Undo the change an undo's link names.

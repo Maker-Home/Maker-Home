@@ -102,7 +102,7 @@ final class ApiServiceProvider extends ServiceProvider
         $settings->declare(new SettingDeclaration(IdempotencyKeyStore::HOURS_SETTING, SettingType::Integer, IdempotencyKeyStore::DEFAULT_HOURS));
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(LimitRequestSize::SETTING, SettingChecks::atLeast(1024));
-        $checks->add(LimitRequestTime::SETTING, SettingChecks::atLeast(1));
+        $checks->add(LimitRequestTime::SETTING, SettingChecks::between(1, LimitRequestTime::GREATEST_SECONDS));
         $checks->add(IdempotencyKeyStore::HOURS_SETTING, SettingChecks::atLeast(1));
 
         FormRequest::failOnUnknownFields();

@@ -129,6 +129,7 @@ final readonly class PersonViews
             $suspension,
             $suspendedBy?->publicId(),
             $standing,
+            $email !== null && ($email->for_sign_in || $email->confirmed_at !== null),
         );
     }
 

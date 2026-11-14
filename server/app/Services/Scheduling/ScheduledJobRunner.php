@@ -18,6 +18,7 @@ use App\Support\Audit\RecordGone;
 use App\Support\Database\DatabaseFailure;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Log\Context\Repository;
@@ -132,7 +133,7 @@ final readonly class ScheduledJobRunner
             $this->actors->actingAs($actor, fn (): mixed => $this->bus->dispatchNow($job));
         } catch (\Throwable $failure) {
             $error = DatabaseFailure::describe($failure);
-            $this->log->error('A scheduled job failed', ['scheduledJobId' => $publicId, 'job' => $row->job, 'error' => $error]);
+            $this->log->error('A scheduled job failed', ['scheduledJobId' => $publicId, 'job' => $row->job, AlertHandler::ABOUT => 'job '.$row->job, 'error' => $error]);
         }
         $this->runs->finish($runId, $error);
 

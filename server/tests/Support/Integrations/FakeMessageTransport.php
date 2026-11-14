@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
  * or a shared place, and keeps every message it is handed, a repeated idempotency key included, since a
  * transport keeps no answer of its own (R101): a core that handed one message over twice shows two. An
  * address the test refuses is refused as the outside system would refuse it. It finds the accounts the
- * test names by their email address.
+ * test names by their email address, and none for an address the test gives two accounts.
  */
 final class FakeMessageTransport implements MessageTransport
 {
@@ -31,7 +31,8 @@ final class FakeMessageTransport implements MessageTransport
 
     /**
      * @param  ClockInterface  $clock  When a message is taken.
-     * @param  array<string, string>  $accounts  The accounts it finds, by their email address.
+     * @param  array<string, string|list<string>>  $accounts  The accounts it finds, by their email address; an address
+     *                                                        more than one account has is given them all.
      */
     public function __construct(
         private readonly ClockInterface $clock,
@@ -85,13 +86,15 @@ final class FakeMessageTransport implements MessageTransport
     }
 
     /**
-     * The account the test named for an email address.
+     * The account the test named for an email address; none for an address more than one account has.
      *
      * @param  string  $emailAddress  The address.
      */
     #[\Override]
     public function accountFor(string $emailAddress): ?string
     {
-        return $this->accounts[$emailAddress] ?? null;
+        $found = $this->accounts[$emailAddress] ?? null;
+
+        return is_array($found) ? null : $found;
     }
 }

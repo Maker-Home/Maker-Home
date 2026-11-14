@@ -32,6 +32,8 @@ final readonly class PersonView
      * @param  ?Suspension  $suspension  The suspension that holds now.
      * @param  ?PublicId  $suspendedById  Who made that suspension.
      * @param  ?Standing  $standing  Where they stand now; null where no membership covers them.
+     * @param  bool  $emailConfirmed  Whether the address messages go to is known to be theirs: their sign-in
+     *                                address, confirmed by its link, or brought by the import.
      */
     public function __construct(
         public Person $person,
@@ -48,5 +50,6 @@ final readonly class PersonView
         public ?Suspension $suspension,
         public ?PublicId $suspendedById,
         public ?Standing $standing,
+        public bool $emailConfirmed = false,
     ) {}
 }

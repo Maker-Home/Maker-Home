@@ -7,6 +7,7 @@ namespace App\Services\Hooks;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\RandomSource;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
 use App\Models\Hooks\WebhookSubscription;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -104,12 +105,21 @@ final readonly class WebhookSubscriptions
      * @param  ?string  $address  The new address, already checked; null to keep it.
      * @param  ?list<HookName>  $hooks  The new hooks; null to keep them.
      * @param  ?bool  $carriesPersonalData  Whether it carries personal data from now; null to keep it.
+     * @param  bool  $mayExport  Whether the caller may export personal data. It is asked of the row as it
+     *                           stands under its lock, so another request marking the subscription as
+     *                           carrying personal data meanwhile cannot let a caller without it choose
+     *                           where that data goes (INT-8, SEC-59).
+     * @return ChangedSubscription|Refusal A refusal with code `exportPermissionNeeded` when the subscription
+     *                                     carries personal data after the change and the caller may not export it.
      */
-    public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks, ?bool $carriesPersonalData): ChangedSubscription
+    public function change(WebhookSubscription $subscription, ?string $address, ?array $hooks, ?bool $carriesPersonalData, bool $mayExport): ChangedSubscription|Refusal
     {
         $subscription = WebhookSubscription::query()->whereKey($subscription->id)->lockForUpdate()->first() ?? $subscription;
         if ($subscription->removed_at !== null) {
             return new ChangedSubscription($subscription, null);
+        }
+        if (($carriesPersonalData ?? $subscription->carries_personal_data) && ! $mayExport) {
+            return self::exportPermissionNeeded();
         }
         $secret = null;
         $carriedBefore = $subscription->carries_personal_data;
@@ -131,6 +141,19 @@ final readonly class WebhookSubscriptions
         }
 
         return new ChangedSubscription($subscription, $secret);
+    }
+
+    /**
+     * The refusal of a subscription that would carry personal data for a caller who may not export it.
+     */
+    public static function exportPermissionNeeded(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::ExportPermissionNeeded,
+            'A subscription that carries personal data needs the permission to export personal data.',
+            'carriesPersonalData: true needs reports.personalData.export (INT-8, REP-7).',
+            ['carriesPersonalData' => 'This needs the permission to export personal data.'],
+        );
     }
 
     /**

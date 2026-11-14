@@ -18,8 +18,9 @@ use PHPUnit\Framework\TestCase;
  * extends it, and the transport is accepted when it passes. It carries a message on each channel it
  * declares, to a person and, where it declares it, to a shared place; it keeps no answer of its own,
  * since the core records each one and hands a message over once (R101); where it declares that it finds
- * accounts it finds one by its email address and answers null for an address no account has; and its own
- * test answers without throwing.
+ * accounts it finds one by its email address and answers null for an address no account has, and for an
+ * address more than one account has, so nothing is tied and an admin ties by hand; and its own test
+ * answers without throwing.
  */
 abstract class MessageTransportConformance extends TestCase
 {
@@ -54,6 +55,27 @@ abstract class MessageTransportConformance extends TestCase
     protected function accountEmail(): ?string
     {
         return null;
+    }
+
+    /**
+     * An email address more than one account has at the outside system, where the transport finds
+     * accounts and its outside system can have such an address; null where it cannot.
+     */
+    protected function sharedAccountEmail(): ?string
+    {
+        return null;
+    }
+
+    public function test_an_address_more_than_one_account_has_is_answered_as_none(): void
+    {
+        $email = $this->sharedAccountEmail();
+        if (! in_array(MessageTransportAbility::FindsAccountByEmail, $this->abilities(), true) || $email === null) {
+            $this->assertNull($email, 'Only a transport that finds accounts names such an address.');
+
+            return;
+        }
+
+        $this->assertNull($this->transport()->accountFor($email), 'An address more than one account has finds none, so nothing is tied.');
     }
 
     public function test_its_own_test_says_what_it_found_or_why_it_could_not_test(): void

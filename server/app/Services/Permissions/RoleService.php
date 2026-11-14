@@ -17,6 +17,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionInterface;
@@ -198,6 +199,9 @@ final readonly class RoleService
             $stored = $this->holdings->inUse()->whereKey($role->id)->first();
             if ($stored === null) {
                 return StandardRefusals::notFound();
+            }
+            if ($stored->starting_key !== null && in_array($stored->starting_key, array_map(StartingRoles::keyOf(...), StartingRoles::TOLD), true)) {
+                return new Refusal(RefusalCode::NoticesGoToRole, 'The system sends notices to this role, so it cannot be retired. Its holdings can be ended.', 'A starting role that notices are sent to is never retired (R211).');
             }
             if ($this->holdings->current()->where('role_id', $stored->id)->exists()) {
                 return new Refusal(RefusalCode::RoleStillHeld, 'Someone still holds this role. End each holding first.', 'The role is still given to someone; end every holding of it before it is retired.');

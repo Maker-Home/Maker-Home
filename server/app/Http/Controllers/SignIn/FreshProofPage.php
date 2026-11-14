@@ -117,6 +117,7 @@ final readonly class FreshProofPage extends SignInPageController
         if ($proof === null || $person === null || $browser === null) {
             return $this->notGiven($proofId);
         }
+        $this->signIns->knowAsSignedIn($form, $person);
         $checked = $this->passwords->check($form, $person, $this->countedAs($person), $form->password());
         if ($checked === PasswordCheck::Held) {
             return $this->backTo(SignInPagesAddresses::FRESH_PROOF.$proof->public_id, ['password' => $this->passwords->heldWords($form, $this->countedAs($person))]);

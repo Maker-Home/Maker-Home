@@ -186,11 +186,13 @@ abstract class NotificationsTestCase extends ApiTestCase
     }
 
     /**
-     * Place a message transport of the test's own and put it in use, as an admin would.
+     * Place a message transport of the test's own and give it a state, as an admin would: in use unless
+     * the test names another.
      *
      * @param  list<string>  $abilities  What it declares it carries.
+     * @param  ProviderState  $state  The state an admin first gives it.
      */
-    protected function transport(array $abilities = ['carriesEmail']): InstalledProvider
+    protected function transport(array $abilities = ['carriesEmail'], ProviderState $state = ProviderState::InUse): InstalledProvider
     {
         $name = $this->folders->place([
             'class' => RecordingTransport::class,
@@ -201,7 +203,7 @@ abstract class NotificationsTestCase extends ApiTestCase
         ]);
         $this->readFolders();
         $administration = $this->app->make(ProviderAdministration::class);
-        $provider = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $administration->changeState($this->provider($name), ProviderState::InUse)));
+        $provider = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $administration->changeState($this->provider($name), $state)));
         $this->assertInstanceOf(InstalledProvider::class, $provider);
 
         return $provider;

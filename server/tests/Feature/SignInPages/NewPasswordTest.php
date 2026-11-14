@@ -93,7 +93,7 @@ final class NewPasswordTest extends SignInPagesTestCase
         $this->settings->set(SignInPagesSettings::SET_UP_LINK_SECONDS, 7200);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SetUp);
         $this->assertSame(7200, (int) round($issued->link->created_at->diffInSeconds($issued->link->expires_at)));
-        $this->browse('GET', (string) parse_url($issued->address, PHP_URL_PATH));
+        $this->browse('GET', self::linkPath($issued->address));
 
         $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
 
@@ -102,6 +102,6 @@ final class NewPasswordTest extends SignInPagesTestCase
         $this->travel(7201)->seconds();
         $later = $this->app->make(SignInLinks::class)->issue($person, LinkKind::SetUp);
         $this->travel(7201)->seconds();
-        $this->assertNull($this->app->make(SignInLinks::class)->opened(substr((string) parse_url($later->address, PHP_URL_PATH), strlen('/signIn/links/'))), 'A set-up link runs out at its setting.');
+        $this->assertNull($this->app->make(SignInLinks::class)->opened(self::secretOf($later->address)), 'A set-up link runs out at its setting.');
     }
 }

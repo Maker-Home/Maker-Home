@@ -47,6 +47,6 @@ final readonly class TakeQueueItem
             return $taken;
         }
 
-        return QueueItem::of($queueKey->declaration->key, $taken, $this->names->for(Caller::of($request)));
+        return QueueItem::of($queueKey->declaration->key, $taken, $this->names->for(Caller::of($request)), $this->names->factsFor(Caller::of($request)));
     }
 }

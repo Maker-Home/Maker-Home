@@ -49,4 +49,14 @@ final class IntegerSettingFloorsTest extends TestCase
         $this->assertSame('This setting is a whole number of at least 1.', $check(0));
         $this->assertNotNull($check(-1));
     }
+
+    public function test_a_range_refuses_outside_it_and_takes_its_ends(): void
+    {
+        $check = SettingChecks::between(1, 50);
+
+        $this->assertNull($check(1));
+        $this->assertNull($check(50));
+        $this->assertSame('This setting is a whole number from 1 to 50.', $check(51));
+        $this->assertNotNull($check(0));
+    }
 }

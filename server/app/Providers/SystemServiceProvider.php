@@ -16,11 +16,13 @@ use App\Http\Controllers\System\SpecificationPage;
 use App\Http\Middleware\IdentifyCaller;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\ResolveCallerAddress;
+use App\Jobs\System\PostMissedAlerts;
 use App\Jobs\System\PurgeLogEntries;
 use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\ProviderDependents;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Queues\Facts\SystemFaults;
+use App\Services\RateLimits\AfterTransactions;
 use App\Services\System\ChannelAlerts;
 use App\Services\System\StoredLog;
 use App\Support\Api\CursorPager;
@@ -116,6 +118,11 @@ final class SystemServiceProvider extends ServiceProvider
             static fn (): LoggerInterface => $app->make(LoggerInterface::class),
             $app->environment('production'),
             $app->basePath(),
+            // A line logged inside the request's transaction is posted once it has ended: after a failed
+            // statement it is aborted, and where alerts go cannot be read on it.
+            static function (\Closure $post) use ($app): void {
+                $app->make(AfterTransactions::class)->run($post);
+            },
         ));
 
         $this->app->singleton(StoredLog::class, static fn (Application $app): StoredLog => new StoredLog(
@@ -168,6 +175,7 @@ final class SystemServiceProvider extends ServiceProvider
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeLogEntries::class)->daily();
+            $schedule->job(PostMissedAlerts::class)->everyMinute();
         });
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SystemFaults, 'System faults', [QueueKey::SystemFaults->startingRole()], fn (): QueueReader => $this->app->make(SystemFaults::class)));

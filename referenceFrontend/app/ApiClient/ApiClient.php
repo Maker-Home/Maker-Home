@@ -143,6 +143,30 @@ final readonly class ApiClient
     }
 
     /**
+     * Ask again for the link that confirms the address a person's messages go to.
+     *
+     * `POST /api/v1/people/{personId}/emailConfirmationLinks`, permission members.person.update.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function sendEmailConfirmationLink(string $personId, ?string $idempotencyKey = null): true|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/emailConfirmationLinks', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * List a person's personal tokens.
      *
      * `GET /api/v1/people/{personId}/personalTokens`, permission members.signIn.own.
@@ -1360,6 +1384,33 @@ final readonly class ApiClient
     }
 
     /**
+     * List the chat transports a person's account can be tied at.
+     *
+     * `GET /api/v1/chatTransports`, permission messages.chatAccount.tie.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listChatTransports(?string $cursor = null, ?int $limit = null): ChatTransportList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/chatTransports', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ChatTransportList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the catalogue of notifications.
      *
      * `GET /api/v1/notifications`, permission messages.notification.view.
@@ -2525,6 +2576,25 @@ final readonly class ApiClient
         }
 
         return RateLimitHitList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one item of the security events queue.
+     *
+     * `GET /api/v1/securityEvents/{securityEventId}`, permission system.rateLimit.view.
+     *
+     * @param  string  $securityEventId  The security event's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSecurityEvent(string $securityEventId): SecurityEvent|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/securityEvents/{securityEventId}', ['{securityEventId}' => rawurlencode((string) $securityEventId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SecurityEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -13,11 +13,13 @@ use App\Enums\Catalogue\QueueKey;
 use App\Jobs\IntegrationKeys\AnnounceQuietKeys;
 use App\Jobs\IntegrationKeys\PurgeKeyAddresses;
 use App\Jobs\IntegrationKeys\RaiseUnusualKeyVolumes;
+use App\Jobs\IntegrationKeys\SendKeySummaries;
 use App\Services\IntegrationKeys\IntegrationKeyPathResolver;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAddresses;
 use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\IntegrationKeys\KeyHealth;
+use App\Services\IntegrationKeys\KeySummaries;
 use App\Services\IntegrationKeys\KeyVolumes;
 use App\Services\IntegrationKeys\QuietKeyAnnouncements;
 use App\Services\IntegrationKeys\StoredKeyPermissions;
@@ -26,6 +28,8 @@ use App\Services\Queues\Facts\GoneQuiet;
 use App\Support\Api\PathRecords;
 use App\Support\IntegrationKeys\HashedSecretCheck;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
+use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\RecordNames;
 use App\Support\Queues\QueueDeclaration;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
@@ -68,6 +72,8 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A notice to the board names a key by what its admin called it, with its id beside it (D127).
+        $this->app->make(RecordNames::class)->add('integrationKeyId', fn (string $id): ?string => $this->app->make(IntegrationKeyService::class)->find($id)?->name);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (IntegrationKeySettings::declarations() as $declaration) {
             $settings->declare($declaration);
@@ -80,10 +86,12 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('integrationKeyId', fn (): PathRecordResolver => $this->app->make(IntegrationKeyPathResolver::class));
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceQuietKeys::class);
+        $this->app->make(NotificationCatalogue::class)->declare(KeySummaries::notification());
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(AnnounceQuietKeys::class)->name(AnnounceQuietKeys::key())->daily();
             $schedule->job(PurgeKeyAddresses::class)->daily();
             $schedule->job(RaiseUnusualKeyVolumes::class)->daily();
+            $schedule->job(SendKeySummaries::class)->hourly();
         });
 
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::GoneQuiet, 'Gone quiet', [QueueKey::GoneQuiet->startingRole()], fn (): QueueReader => $this->app->make(GoneQuiet::class)));

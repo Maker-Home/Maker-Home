@@ -27,6 +27,7 @@ use App\Services\Permissions\RoleUses;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
+use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Permissions\NoKeyPermissions;
 use App\Support\Permissions\ShellAccessSettings;
@@ -90,6 +91,8 @@ final class PermissionsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A notice to the board names a role by its name, with its id beside it (D127).
+        $this->app->make(RecordNames::class)->add('roleId', fn (string $id): ?string => $this->app->make(RoleService::class)->find($id)?->name);
         Gate::before(function (mixed $user, string $ability, array $arguments = []): bool {
             $permission = Permission::tryFrom($ability);
             if ($permission === null) {

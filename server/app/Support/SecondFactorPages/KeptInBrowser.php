@@ -66,6 +66,21 @@ final readonly class KeptInBrowser
     }
 
     /**
+     * Whether new recovery codes wait to be shown to this sign-in session, within their time. They stay
+     * kept: a set-up's confirm pressed twice sends the second press on to the page that shows them.
+     *
+     * @param  Session  $browser  The browser's session.
+     * @param  SignInSession  $session  The browser's sign-in session.
+     * @param  CarbonImmutable  $now  The time now.
+     */
+    public static function recoveryCodesWait(Session $browser, SignInSession $session, CarbonImmutable $now): bool
+    {
+        $kept = $browser->get(self::RECOVERY_CODES_KEY);
+
+        return is_array($kept) && ($kept['session'] ?? null) === $session->public_id && is_int($kept['until'] ?? null) && $now->getTimestamp() < $kept['until'] && is_array($kept['codes'] ?? null);
+    }
+
+    /**
      * Take the new recovery codes out to show them; an empty list once they have been shown, and for
      * another sign-in session or past their time, the codes being forgotten either way.
      *

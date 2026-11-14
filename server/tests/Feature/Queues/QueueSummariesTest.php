@@ -15,11 +15,13 @@ use App\Services\Queues\QueueSummaries;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueuePosting;
+use App\Support\Queues\QueueSettingNames;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\MembershipFixture;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +114,46 @@ final class QueueSummariesTest extends QueuesTestCase
         $this->postAs(QueueKey::GuardianMissing, QueuePosting::none());
     }
 
+    public function test_a_summary_a_place_cannot_take_for_two_hourly_runs_is_posted_once_when_it_can_and_never_given_up_by_age(): void
+    {
+        $transport = $this->transport();
+        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $this->postAs(QueueKey::GuardianMissing, new QueuePosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]));
+        $this->minorWithoutGuardian();
+        $this->travelTo(CarbonImmutable::now()->startOfDay()->addHours(9));
+        $this->outbox->unavailable[$place] = 2;
+
+        $this->runJob();
+        $this->travel(1)->hours();
+        $this->runJob();
+        $this->travel(1)->hours();
+        $this->runJob();
+        $this->travel(1)->hours();
+        $this->runJob();
+
+        $this->assertCount(1, $this->outbox->to($place), 'Posted once, by the first run the place could take it in.');
+        $this->postAs(QueueKey::GuardianMissing, QueuePosting::none());
+    }
+
+    public function test_a_new_items_post_a_place_cannot_take_for_forty_runs_of_the_minute_job_is_posted_once_when_it_can(): void
+    {
+        $transport = $this->transport();
+        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $this->travelTo(CarbonImmutable::now()->addYears(15)->startOfMinute());
+        $this->postAs(QueueKey::GuardianMissing, new QueuePosting(PostingMode::EachItem, [new SharedPlace($transport->id, $place)]));
+        $this->travel(1)->minutes();
+        $this->minorWithoutGuardian();
+        $this->outbox->unavailable[$place] = 40;
+
+        foreach (range(1, 42) as $run) {
+            $this->runItemsJob();
+            $this->travel(1)->minutes();
+        }
+
+        $this->assertCount(1, $this->outbox->to($place), 'Posted once, past the queue\'s whole backoff, by the run the place could take it in.');
+        $this->postAs(QueueKey::GuardianMissing, QueuePosting::none());
+    }
+
     public function test_a_queue_set_to_post_each_item_posts_each_new_item_once_and_nothing_personal(): void
     {
         $transport = $this->transport();
@@ -144,6 +186,67 @@ final class QueueSummariesTest extends QueuesTestCase
         $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === PostQueueItems::key()));
         $this->assertSame('* * * * *', $events[0]->expression ?? null);
         $this->assertContains(PostQueueItems::class, $this->app->make(SchedulableJobs::class)->all());
+    }
+
+    public function test_a_young_person_recorded_before_the_queue_posts_each_item_is_posted_once_on_becoming_a_member(): void
+    {
+        $transport = $this->transport();
+        $place = 'placeholderChannel'.$this->ids->next()->value;
+        // Further ahead than the other tests of new items, whose young people are grown by then.
+        $this->travelTo(CarbonImmutable::now()->addYears(30)->startOfMinute());
+        $minor = $this->people->person(12);
+        $this->travel(1)->minutes();
+        $this->postAs(QueueKey::GuardianMissing, new QueuePosting(PostingMode::EachItem, [new SharedPlace($transport->id, $place)]));
+        $this->travel(1)->minutes();
+        $this->runItemsJob();
+        $beforeJoining = count($this->outbox->to($place));
+        $this->travel(1)->minutes();
+
+        $this->app->make(MembershipFixture::class)->inGoodStanding(null, $minor);
+        $this->runItemsJob();
+        $this->travel(1)->minutes();
+        $this->runItemsJob();
+
+        $this->assertSame(0, $beforeJoining, 'A young person who is no member is no item.');
+        $this->assertCount(1, $this->outbox->to($place), 'The item came when they became a member, after the queue was set to post: one post.');
+        $this->postAs(QueueKey::GuardianMissing, QueuePosting::none());
+    }
+
+    public function test_a_burst_of_new_items_past_what_one_run_posts_is_that_many_posts_and_one_line_and_nothing_twice(): void
+    {
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $this->app->instance(SettingsReader::class, new StaticSettings([...$values, QueueSettingNames::POSTS_PER_RUN => 2]));
+        $transport = $this->transport();
+        $place = 'placeholderChannel'.$this->ids->next()->value;
+        // Further ahead than the other tests of new items, whose young people are grown by then.
+        $this->travelTo(CarbonImmutable::now()->addYears(40)->startOfMinute());
+        $this->postAs(QueueKey::GuardianMissing, new QueuePosting(PostingMode::EachItem, [new SharedPlace($transport->id, $place)]));
+        $this->travel(1)->minutes();
+        foreach (range(1, 5) as $made) {
+            $this->minorWithoutGuardian();
+        }
+
+        $this->runItemsJob();
+        $burst = array_map(static fn (object $post): string => (string) $post->text, $this->outbox->to($place));
+        $this->travel(1)->minutes();
+        $this->runItemsJob();
+        $again = count($this->outbox->to($place));
+        $this->travel(1)->minutes();
+        $this->minorWithoutGuardian();
+        $this->runItemsJob();
+
+        $this->assertSame([
+            'Guardian missing: a new item is waiting.',
+            'Guardian missing: a new item is waiting.',
+            'Guardian missing: 3 more new items are waiting.',
+        ], $burst, 'The run\'s number of posts, then one line for the rest.');
+        $this->assertSame(3, $again, 'The next run posts nothing twice, and not the items the line counted.');
+        $this->assertCount(4, $this->outbox->to($place), 'An item that comes later is posted.');
+        $this->assertSame('Guardian missing: a new item is waiting.', $this->outbox->to($place)[3]->text);
+        $this->postAs(QueueKey::GuardianMissing, QueuePosting::none());
     }
 
     public function test_a_post_links_to_the_queues_page_at_the_frontend_once_its_address_is_set(): void

@@ -23,6 +23,7 @@ use App\Support\Database\RuntimeEnvironment;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\System\AlertHandler;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\Events\MigrationEnded;
 use Illuminate\Database\Events\SchemaLoaded;
@@ -96,8 +97,12 @@ final class DatabaseServiceProvider extends ServiceProvider
             if ($database !== $failure) {
                 $context = ['thrown' => $failure::class, ...$context];
             }
+            $code = rtrim($this->app->basePath('app'), '/').'/';
+            $where = array_find($failure->getTrace(), static fn (array $frame): bool => str_starts_with($frame['file'] ?? '', $code));
             $this->app->make(LoggerInterface::class)->error('A database statement failed', [
                 ...$context,
+                // The first frame in the project's own code, so two failed statements are two alerts.
+                AlertHandler::ABOUT => $where === null ? '' : 'app/'.substr($where['file'], strlen($code)).':'.($where['line'] ?? 0),
                 'at' => array_map(
                     static fn (array $frame): string => ($frame['file'] ?? '-').':'.($frame['line'] ?? 0).' '.($frame['class'] ?? '').($frame['type'] ?? '').$frame['function'],
                     $failure->getTrace(),

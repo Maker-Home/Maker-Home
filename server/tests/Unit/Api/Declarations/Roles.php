@@ -130,7 +130,7 @@ final class Roles
             'scopes' => ['everything'],
             'ownRecords' => false,
             'idempotencyKey' => false,
-            'refusals' => ['roleStillHeld'],
+            'refusals' => ['noticesGoToRole', 'roleStillHeld'],
         ],
     ];
 }

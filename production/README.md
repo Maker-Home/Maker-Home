@@ -2,13 +2,26 @@
 
 How MakerHome runs on a real host, and how it is installed there from nothing to the first system admin signed in (`docs/workflows.md` W-113). Production runs the same containers development runs, from the same pinned images, under `compose.yml` with `production/compose.yml` merged on top in place of the development file (`docs/design.md` OPS-19, OPS-20). What each service is, and why each line of the production file differs from development, is written in the two compose files.
 
+**Not yet proven on a real host.** Nothing here has been run on one. The files are checked by tests that read them, and `mh update`'s steps by a test that runs none of them, but whether the services stay up, where their lines land and whether a restore and going back work as written are reasoned and not seen. Before the first real install, walk this file once on a scratch host and see each of the checks below; until then, treat every step as unproven.
+
+| Check | What must be seen |
+|---|---|
+| The services stay up | After install step 7, `docker compose -f compose.yml -f production/compose.yml ps` shows every service running and none restarting, a minute later as well |
+| A line reaches the journal | `journalctl -t makerhome/makerhome-production-mh-server-1` shows the server's lines, PHP-FPM's own among them, and the scheduler's and a worker's tags show theirs. A line logged at `info` reads `info` in the line, whatever priority the journal gives it |
+| The request log keeps no query | A sign-in link opened through the web server leaves a line in `mh-web`'s log with the path and no query string |
+| The connector logs nothing of a request | With the door stopped (`stop mh-web`), a page opened through the tunnel leaves no line in `journalctl -t makerhome/makerhome-production-mh-tunnel-1`; the connector still starts at its level (`fatal`), which a mistyped option would stop |
+| The Composer tool | `mh update` installs both apps' packages with the checkout read only to the tool, and the tool reaches no service of the stack (`docker compose ... run --rm mh-composer php -r 'var_dump(@fsockopen("mh-server", 9000));'` prints `bool(false)`) |
+| A restore | Install step 11's `mh backup restore-test` passes, and the lost server's steps restore a backup from the drive into a new database the server then runs on |
+| Going back | An update made on purpose to fail at its migrations is gone back from, by the steps below, and the next `mh update` closes its line as abandoned and takes a backup of its own |
+| One update at a time | A second `mh update` started while one runs says an update is running, and stops and starts nothing |
+
 | File | What it is |
 |---|---|
 | `compose.yml` | Production's own file, merged on top of the shared one |
 | `phpEntrypoint.sh` | Every PHP service: prepares Laravel's storage, then runs the service as the account that owns the checkout |
 | `site.conf.template` | The web server's site file: the two real host names, HTTPS with the host's certificates, the connector's own listeners |
 | `environment/*.env.template` | One template for each block of the host's environment, with no secret in it |
-| `.gitignore` | Keeps `updateHistory`, the record `mh update` writes, out of git |
+| `.gitignore` | Keeps `updateHistory`, the record `mh update` writes, and its lock out of git |
 
 ## How the host is arranged
 
@@ -19,7 +32,8 @@ How MakerHome runs on a real host, and how it is installed there from nothing to
 | `/etc/makerhome/certificates` | `server.crt` and `server.key` for the server's host name, `frontend.crt` and `frontend.key` for the frontend's. One certificate that names both hosts may be both pairs |
 | `/var/lib/makerhome/backups` | The mount point of the backup drive, another disk or a network drive, never the server's own disk (OPS-34) |
 | Docker's volumes | The database's data, the server's storage (shared by its four services), the frontend's storage and the connector's sockets, in the project `makerhome-production` |
-| `production/updateHistory` | One line for each `mh update`: when, the version it left, the version it reached, and the person its backup was made for |
+| `production/updateHistory` | One line for each `mh update`: when, the version it left, the version it reached, and the person its backup was made for; a line closed as abandoned is an update that never finished |
+| `production/updateHistory.lock` | The lock an `mh update` holds while it runs |
 
 Every `docker compose` command here is run in `/srv/makerhome` as the service account, and names both files:
 
@@ -48,8 +62,11 @@ sudo useradd --create-home --shell /bin/bash makerhome
 sudo usermod --append --groups docker makerhome
 sudo install -d -o makerhome -g makerhome /srv/makerhome
 sudo -iu makerhome git clone <the repository's address> /srv/makerhome
-echo 'export COMPOSE_FILE=compose.yml:production/compose.yml' | sudo -u makerhome tee -a /home/makerhome/.profile
+sudo -iu makerhome sh -c 'for f in .bash_profile .bash_login .profile; do [ -e "$f" ] && break; done; echo "export COMPOSE_FILE=compose.yml:production/compose.yml" >> "$f"'
+sudo -iu makerhome printenv COMPOSE_FILE
 ```
+
+The profile line goes into the file the account's login shell reads first, which is `.bash_profile` where `useradd` made one (as on Red Hat's family) and `.profile` elsewhere; bash reads only the first of the three it finds. The last command must print `compose.yml:production/compose.yml`. If it prints nothing, a bare `docker compose` would still merge the development file: put the line in the file that login shell reads before going on.
 
 Being in the `docker` group is as good as being root on the host, so the service account has no password and no key of its own: it is reached only through sudo, by the named system admins.
 
@@ -91,6 +108,7 @@ Then fill in each empty value, with `sudoedit /etc/makerhome/<block>.env`. Each 
 As the service account (`sudo -iu makerhome`, then `cd /srv/makerhome`):
 
 ```
+mkdir -p server/vendor referenceFrontend/vendor
 docker compose -f compose.yml -f production/compose.yml build mh-server mh-composer
 docker compose -f compose.yml -f production/compose.yml run --rm -w /srv/makerhome/server mh-composer composer install --no-dev --no-interaction --no-scripts
 docker compose -f compose.yml -f production/compose.yml run --rm -w /srv/makerhome/server mh-composer composer run-script pre-autoload-dump
@@ -99,7 +117,7 @@ docker compose -f compose.yml -f production/compose.yml up -d mh-db mh-server
 docker compose -f compose.yml -f production/compose.yml exec --user "$(id -u):$(id -g)" mh-server php server/artisan package:discover
 ```
 
-The Composer tool is given no secret, so its scripts, which would boot artisan, are off; the one the server needs, the trim of Amazon's kit, is run by name, and the server finds its packages itself.
+The Composer tool is given no secret, so its scripts, which would boot artisan, are off; the one the server needs, the trim of Amazon's kit, is run by name, and the server finds its packages itself. It writes only the two `vendor/` folders, which must exist before its first run (the first line), and reaches the package hosts on a network of its own and none of the stack's services.
 
 ### 5. The server's own database account
 
@@ -129,7 +147,7 @@ docker compose -f compose.yml -f production/compose.yml up -d
 docker compose -f compose.yml -f production/compose.yml ps
 ```
 
-This starts the scheduler, both workers, the frontend and the web server beside the database and the server. The tunnel's connector is not started yet: until step 9 has set the front's address header, every caller through it would share one allowance (step 10).
+This starts the scheduler, both workers, the frontend and the web server beside the database and the server. The tunnel's connector is not started yet: until step 9 has set the front's address header, every caller through it would share one allowance (step 10). Where more than one worker was running, a later `up -d` with no `--scale` brings the workers back to one (Running).
 
 ### 8. The first system admin and the frontend's client
 
@@ -149,7 +167,9 @@ docker compose -f compose.yml -f production/compose.yml up -d --force-recreate m
 From the building's own network, where both host names lead to this host, the new admin opens the one-time link, sets a password and a second factor on the sign-in pages, and is signed in (W-107, W-109); the role's powers wait for the second factor. On `https://<the frontend's host name>/` they are asked for what makes the install the organization's own (OPS-9). They then set, on the admin screens:
 
 - the front's address header, the header the tunnel puts a person's address in (SEC-54);
-- the folder backup destination, switched on, with the folder `/var/lib/makerhome/backups` (OPS-34).
+- the folder backup destination, switched on, with the folder `/var/lib/makerhome/backups` (OPS-34);
+- where alerts go (LOG-5): the settings `alertTransport`, a message transport in use that posts to shared places, and `alertPlace`, a channel there the system admins read. Until both are set no error alerts anybody, and each error says so once a window in the stored log;
+- the security events queue's posting (SEC-28, QUE-4). While it has no places of its own it posts each new item to the alert place; give it places of its own on its queue's page to post elsewhere.
 
 ### 10. The tunnel
 
@@ -160,6 +180,8 @@ docker compose -f compose.yml -f production/compose.yml --profile tunnel up -d m
 ```
 
 Only a command that names its profile starts it, so once it is stopped it stays stopped through every later `up -d`, an update and going back included.
+
+The connector logs at level `fatal`, set in `production/compose.yml`: the journal holds only what stops it, such as a credential refused. At `error` and below it writes a line for each request the web server did not answer, with the request's whole address, query string included, and such a request can be a sign-in link whose secret still works (LOG-3). So the connector's own log says nothing of a request, of its connections or of a tunnel that is down; the monitor of step 12 is what sees that. `mh update` stops a running connector before the door and starts it again last, and a connector that was stopped is left so.
 
 ### 11. The first backup and the first tested restore
 
@@ -179,8 +201,9 @@ A stopped scheduler or worker, or a server that does not answer, is seen only fr
 
 - Every service has the restart rule `unless-stopped`, and Docker starts at boot, so after a power cut everything comes back by itself. A worker that exits on purpose (after its jobs, its hour, or `queue:restart`) is started again at once (OPS-23).
 - Taking the system off the internet is one step: `docker compose -f compose.yml -f production/compose.yml stop mh-tunnel`. The building's own network still reaches it. Step 10's command puts it back.
-- Every service logs to the host's journal, tagged `makerhome/<container>`: `journalctl -t makerhome/makerhome-production-mh-server-1`, or `docker compose -f compose.yml -f production/compose.yml logs mh-server`.
-- More workers drain the job queue faster: `docker compose -f compose.yml -f production/compose.yml up -d --scale mh-worker=<number>`. `mh update` brings back as many as there were.
+- Every service logs to the host's journal, tagged `makerhome/<container>`: `journalctl -t makerhome/makerhome-production-mh-server-1`, or `docker compose -f compose.yml -f production/compose.yml logs mh-server`. Every PHP process, a request, a command, the scheduler and a worker alike, writes its log to its standard error, and standard output is a command's answer and nothing else (LOG-7). The journal gives each line the priority of the stream it came on, which is not the log's level: the level is in the line, so `journalctl -p err` does not find the errors; search the line, or the log screen.
+- A command's log is its standard error: `./mh backup decrypt <name> > file` and `./mh db disk-probe | psql ...` carry the command's answer alone, and its log shows on the terminal.
+- More workers drain the job queue faster: `docker compose -f compose.yml -f production/compose.yml up -d --scale mh-worker=<number>`. `mh update` brings back as many as there were. Every other `up -d` in this file, with no `--scale`, brings them back to one: where more were running, add `--scale mh-worker=<number>` to it.
 - A renewed certificate is read after `docker compose -f compose.yml -f production/compose.yml exec mh-web nginx -s reload`.
 - The database publishes no port, and the server has no debugger. A look at production is through the log screen and the reports, never a copy of its data (OPS-33).
 
@@ -190,9 +213,11 @@ A stopped scheduler or worker, or a server that does not answer, is seen only fr
 ./mh update --for=<the person id of the admin doing it>
 ```
 
-It stops the door, the scheduler and both workers, so nothing writes and nothing serves while it runs, and takes a backup with the code that made the data, before anything changes; if the backup fails it starts them again and stops there. It writes one line to `production/updateHistory` (when, the version left, the person), marked unfinished. Then it pulls the code, builds the images again and makes the server and the frontend again on them where anything changed, installs the packages without the development ones in the `mh-composer` tool, has the server and the frontend find their packages again, applies the pending migrations, and brings every service but the tunnel's connector up on the new code and images (OPS-5). Last, it marks the line finished, with the version reached. The version left is printed at the end, and with any failure after the pull.
+One update runs at a time: it holds a lock on `production/updateHistory.lock` from start to end, and a second one started meanwhile says an update is running and stops, starts and changes nothing.
 
-A failure after the pull leaves the door, the scheduler and the workers stopped, and says so. Either go back (below), or mend the cause and run `mh update` again: a run that finds the last line unfinished resumes that update, keeps the version it left, takes no second backup, since the first one is the one to go back to, and adds no second line.
+It stops the tunnel's connector, where it is running, then the door, the scheduler and both workers, so nothing writes and nothing serves while it runs, and takes a backup with the code that made the data, before anything changes; if the backup fails it starts them again and stops there. It writes one line to `production/updateHistory` (when, the version left, the person, and whether it stopped the connector), marked unfinished. Then it pulls the code, builds the images again and makes the server and the frontend again on them where anything changed, installs the packages without the development ones in the `mh-composer` tool, has the server and the frontend find their packages again, and applies the pending migrations. It then runs `mh providers waiting`, which lists each provider in use that is handed to nothing, as an update placed in a provider's folder can leave it until an admin accepts it (INT-12, SEC-25): what it lists is shown and does not fail the update, and each provider it names is looked at on the admin screens. Last, it brings every service up on the new code and images (OPS-5), the connector again where it stopped it, and marks the line finished, with the version reached. The version left is printed at the end, and with any failure after the pull.
+
+A failure after the pull leaves the door, the scheduler, the workers and the connector stopped, and says so. Either go back (below), or mend the cause and run `mh update` again: a run that finds the last line unfinished and the door, the scheduler and the workers still stopped resumes that update, keeps the version it left, takes no second backup, since the first one is the one to go back to, adds no second line, and starts the connector at its end where the first run stopped it. Where it finds them running again, as after going back, the line is closed as abandoned and the run is an update of its own, with a backup of its own.
 
 ## Going back to the version left
 
@@ -200,7 +225,7 @@ The previous version is the code the update left with the backup it took first (
 
 1. Read the last line of `production/updateHistory`: the time, and the version left. The backup is the newest `database-<time>-<batch>.mhbk` in `/var/lib/makerhome/backups` made before that time; `./mh backup status` shows the newest of all.
 2. Stop what writes, and the door: `docker compose -f compose.yml -f production/compose.yml stop mh-web mh-scheduler mh-worker mh-webhook-worker`.
-3. Find out whether the update migrated anything. With the new code still checked out, `git diff --name-only <the version left> HEAD -- server/database/migrations` lists the migrations it brought, and `./mh db status` lists those still pending. When every one it brought is still pending, or it brought none, the database is as the old code left it: going back is the code alone, steps 6 and 8, and no restore.
+3. Find out whether the update migrated anything. An update that stopped before it printed "Applying the pending migrations", at the build, at an install of the packages or at finding them, migrated nothing: going back is the code alone, steps 6 and 8, with no restore and no `mh` command first, since `vendor/` may not match the new code and `mh` may not run on it. Otherwise, with the new code still checked out, `git diff --name-only <the version left> HEAD -- server/database/migrations` lists the migrations it brought, and `./mh db status` lists those still pending. When every one it brought is still pending, or it brought none, the database is as the old code left it: going back is the code alone, steps 6 and 8, and no restore.
 4. Otherwise, make the empty database to restore into, as PostgreSQL's superuser, owned by the server's account:
 
    ```
@@ -221,19 +246,31 @@ The previous version is the code the update left with the backup it took first (
    ```
 
 7. After a restore, set `MH_DB` in `server.env` to the new database, and install the disk probe in it, which a restore leaves owned by the server's account and so unable to read the disk (OPS-11): `./mh db disk-probe | docker compose -f compose.yml -f production/compose.yml exec -T mh-db psql -U postgres -d <the new database name> -v ON_ERROR_STOP=1 --single-transaction`.
-8. Start everything on the old code: `docker compose -f compose.yml -f production/compose.yml up -d --build --force-recreate`. `./mh db status` ends with the database host's free disk.
+8. Start everything on the old code: `docker compose -f compose.yml -f production/compose.yml up -d --build --force-recreate`, with `--scale mh-worker=<number>` where more than one worker was running. `./mh db status` ends with the database host's free disk. Where the record's last line says the update stopped the connector, start it again (install step 10).
 
-The database the update migrated is kept as it was, to find out what went wrong, and is dropped only on purpose. To come forward again later, `git checkout` the branch the host follows and run `mh update`.
+The record's last line stays unfinished, and closing it needs no step of its own: with the door, the scheduler and the workers running again, the next `mh update` closes it as abandoned and takes a backup of its own, so nothing is migrated without one. The database the update migrated is kept as it was, to find out what went wrong, and is dropped only on purpose. To come forward again later, put the branch the host follows back on the version left, so that the next update records the version that is really running as the one it leaves, then run `mh update`:
+
+```
+git checkout -B <the branch the host follows> <the version left>
+./mh update --for=<the person id of the admin doing it>
+```
 
 ## A lost server
 
 When the host itself is gone, a new one is made from the backups and the sealed keys alone (OPS-3, OPS-30, OPS-35). What the backups hold is sealed under the backup key, and the values in it under the master key, so the new host is given the sealed copies of both, never new ones.
 
-1. Make the new host by the install, steps 1 to 9, with three differences: in step 3 `MH_ENCRYPTION_KEY` and `MH_BACKUP_KEY` are the sealed copies of the lost host's (and `MH_ENCRYPTION_KEY_PREVIOUS` and `MH_BACKUP_KEY_PREVIOUS` too, when it had any); in step 2 the drive mounted is the backup drive, or a copy of it, with its marker; and in step 6 the database is a scratch one, `./mh db create makerhome_install`, with `MH_DB=makerhome_install` in `server.env` until step 5 below. The admin made in step 8 and the settings of step 9 are the scratch database's, there only so that the backups can be read.
+1. Make the new host by the install, steps 1 to 9, with four differences. In step 3 `MH_ENCRYPTION_KEY` and `MH_BACKUP_KEY` are the sealed copies of the lost host's (and `MH_ENCRYPTION_KEY_PREVIOUS` and `MH_BACKUP_KEY_PREVIOUS` too, when it had any). In step 2 the drive mounted is the backup drive, or a copy of it, with its marker. In step 6 the database is a scratch one, with `MH_DB=makerhome_install` in `server.env` until step 5 below, and its probe goes into that database:
+
+   ```
+   ./mh db create makerhome_install
+   ./mh db disk-probe | docker compose -f compose.yml -f production/compose.yml exec -T mh-db psql -U postgres -d makerhome_install -v ON_ERROR_STOP=1 --single-transaction
+   ```
+
+   And in step 7 the scheduler and both workers are left stopped until step 5 below, so the scratch database makes no backup of its own onto the drive: `docker compose -f compose.yml -f production/compose.yml up -d mh-db mh-server mh-frontend mh-web`. The admin made in step 8 and the settings of step 9 are the scratch database's, there only so that the backups can be read.
 2. Make the empty database to restore into, owned by the server's account: `docker compose -f compose.yml -f production/compose.yml exec mh-db psql -U postgres -c 'CREATE DATABASE makerhome OWNER makerhome'`.
-3. Find the newest backup of the database, `./mh backup status`, and restore it: `./mh backup restore <its name> --into=makerhome --for=<the scratch admin's person id>`.
+3. Find the backup on the drive: the newest `database-<time>-<batch>.mhbk` the lost host made, `ls -t /var/lib/makerhome/backups/database-*.mhbk | head -n 1`. (`./mh backup status` reads this server's own records, which know none of them.) Restore it by that name: `./mh backup restore <its name> --into=makerhome --for=<the scratch admin's person id>`.
 4. Install the disk probe in it: `./mh db disk-probe | docker compose -f compose.yml -f production/compose.yml exec -T mh-db psql -U postgres -d makerhome -v ON_ERROR_STOP=1 --single-transaction`.
-5. Set `MH_DB=makerhome` in `server.env`, and start the server's services on it: `docker compose -f compose.yml -f production/compose.yml up -d --force-recreate`.
+5. Set `MH_DB=makerhome` in `server.env`, and start every service on it, the scheduler and the workers now too: `docker compose -f compose.yml -f production/compose.yml up -d --force-recreate`, with `--scale mh-worker=<number>` where the lost host ran more than one worker.
 6. The pair that signs people's tokens was kept only on the lost host, and step 6 of the install made a new one on this host: `./mh signIn make-signing-key` says it is in place. Every token the lost host issued has stopped; sign-in sessions go on and clients renew.
 7. The restored database knows the lost host's client and frontend's key, not the frontend registered in step 8. Whoever holds the lost host's key, which was in its `frontend.env`, can state callers' addresses that the API believes, so it is revoked in this step. Register the frontend again on a terminal, for a system admin of the restored records: `./mh client add --for=<their person id> --name="Reference frontend" --return-address=https://<the frontend's host name>/signIn/return --frontend-key`. The command first lists every working frontend's key, whatever it is called. The name is the lost host's, so it names the old client and the old frontend's key and asks whether to make another: answer yes. It then asks whether to revoke the frontend's keys of that name in the same step: answer yes, and the lost host's key is revoked as the new client and key are made, or nothing is. Off a terminal it refuses and makes nothing. Put the new values in `frontend.env` as in step 8, then `docker compose -f compose.yml -f production/compose.yml up -d --force-recreate mh-frontend`. Remove the lost host's client on the admin screens, and revoke there any other frontend's key the command listed that no frontend uses now.
 8. Open the tunnel (install step 10), and test a restore of the new host's first backup (install step 11). Drop the scratch database on purpose once all is well: `docker compose -f compose.yml -f production/compose.yml exec mh-db psql -U postgres -c 'DROP DATABASE makerhome_install'`.
@@ -245,7 +282,7 @@ Whatever was written after the backup restored is not in it.
 Replacing the master key (SEC-64, SEC-29, OPS-30) is these steps in this order. The reason for each, and what a replacement ends by design, is in the header of `server/config/app.php`. `env_file` is read when a container is made, so a changed `server.env` reaches a service only when it is made again (`--force-recreate`); restarting it is not enough.
 
 1. Make the new key, which carries the next version, and send a sealed copy of it off the premises, where the sealed copy of the old one is kept, before it is used: `./mh config generate-key`.
-2. In `server.env` (`sudoedit /etc/makerhome/server.env`), put the new key in `MH_ENCRYPTION_KEY` and move the old one into `MH_ENCRYPTION_KEY_PREVIOUS`, after any already there with a comma. Make every server service again on it, so none still encrypts under the old key: `docker compose -f compose.yml -f production/compose.yml up -d --force-recreate mh-server mh-scheduler mh-worker mh-webhook-worker`.
+2. In `server.env` (`sudoedit /etc/makerhome/server.env`), put the new key in `MH_ENCRYPTION_KEY` and move the old one into `MH_ENCRYPTION_KEY_PREVIOUS`, after any already there with a comma. Make every server service again on it, so none still encrypts under the old key: `docker compose -f compose.yml -f production/compose.yml up -d --force-recreate mh-server mh-scheduler mh-worker mh-webhook-worker`, with `--scale mh-worker=<number>` where more than one worker is running, which this command would otherwise bring back to one.
 3. List what is still under the old key, giving the new key's version (the number before its colon): `./mh oneoff reencrypt-secrets <new version>`. It first prints the master keys the process holds and refuses to go on when it does not run on that version, which means step 2 did not make it again. Encrypt all of it again, through the audit path: `./mh oneoff reencrypt-secrets <new version> --dry-run=no --for=<the admin's person id>`. Then list again: `./mh oneoff reencrypt-secrets <new version>` must list nothing and say that the retired version can leave `MH_ENCRYPTION_KEY_PREVIOUS`.
-4. Take the old key out of `MH_ENCRYPTION_KEY_PREVIOUS` and make every server service again, with the command of step 2.
+4. Take the old key out of `MH_ENCRYPTION_KEY_PREVIOUS` and make every server service again, with the command of step 2, `--scale` included where it was given there.
 5. Keep the sealed copy of the old key until no kept backup was made before step 3, since a backup holds values under the old key. Then destroy it.

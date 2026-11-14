@@ -83,7 +83,7 @@ final class EmailedLinkTest extends SignInPagesTestCase
         $this->workQueue();
         $sent = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $this->addressOf($person));
         $this->assertCount(2, $sent);
-        $older = (string) parse_url($sent[0]->secrets['link'], PHP_URL_PATH);
+        $older = self::linkPath($sent[0]->secrets['link']);
 
         $this->cookie = null;
         $this->browse('GET', $older);
@@ -139,10 +139,10 @@ final class EmailedLinkTest extends SignInPagesTestCase
         $this->workQueue();
         $target = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $this->addressOf($person))[0];
         $link = $target->secrets['link'];
-        $secret = substr((string) parse_url($link, PHP_URL_PATH), strlen('/signIn/links/'));
+        $secret = self::secretOf($link);
         $this->assertSame(43, strlen($secret));
 
-        $pages = [$this->browse('GET', '/signIn/links/'.$secret)];
+        $pages = [$this->browse('GET', '/signIn/links?secret='.$secret)];
         $pages[] = $this->follow($pages[0]);
         $pages[] = $this->browse('POST', '/signIn/emailedLink');
         $pages[] = $this->follow($pages[2]);

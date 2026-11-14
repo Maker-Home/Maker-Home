@@ -17,9 +17,11 @@ use Psr\Log\LoggerInterface;
  * SEC-20, SEC-28, SEC-63, AUD-3, R97, R99): the sign-in page, the fresh proof's page and the security
  * pages.
  *
- * The guess is counted against the address it is for before it is checked ({@see WrongPasswords}); while
- * a wait after wrong guesses runs it is held, unchecked, and the page answers as it does a wrong
- * password, with the time left to wait, the same for an address on file and one that is not (R202). A
+ * The guess is counted against the address it is for, with its source, before it is checked ({@see
+ * WrongPasswords}); while a wait after that source's wrong guesses runs, or past the address's day of
+ * wrong guesses from strangers, it is held, unchecked, and the page answers as it does a wrong password,
+ * with the time left to wait or the words that say to use a link, the same for an address on file and
+ * one that is not (R202, R240). A
  * right password, and a right one that is too short, are taken back off the count. A wrong one is recorded: a warning in the log naming the person's id where
  * the address named one and the fingerprint of the address, never the address or the password; and a
  * security event of its own kind against the caller's address, and another against the fingerprint of the
@@ -30,6 +32,9 @@ use Psr\Log\LoggerInterface;
  */
 final readonly class PasswordProofs
 {
+    /** What a browser is told whose password is not checked because of the day's wrong passwords at the address. */
+    public const string PAST_CEILING = 'There have been too many wrong passwords for this address today, so a password typed for it here is not checked now. Get a link by email, or use a browser you have signed in with before.';
+
     /** What a right password that is too short is told. */
     public const string TOO_SHORT = 'Your password is shorter than your account now asks, so it no longer signs you in or confirms it is you. Get a link by email and choose a new one.';
 
@@ -87,6 +92,9 @@ final readonly class PasswordProofs
      */
     public function heldWords(Request $request, string $countedAs): string
     {
+        if ($this->wrongPasswords->pastCeiling($request, $countedAs)) {
+            return self::PAST_CEILING;
+        }
         $seconds = $this->wrongPasswords->secondsLeft($request, $countedAs);
 
         return 'There have been too many wrong passwords for this address. Wait '.($seconds === 1 ? 'a second' : $seconds.' seconds').', then try again, or get a link by email.';

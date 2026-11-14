@@ -37,8 +37,9 @@ use Psr\Log\LoggerInterface;
  * address it came from. A proven call whose sender's id is stored already arrived before, as a sender's
  * retry or a call played again: it is answered as taken, and is neither stored nor worked again. A call
  * to be proven by asking its sender back is stored as waiting the same way, unproven. A call that is not
- * proven, refused or to be asked back, from an address past its number of unproven calls a minute is
- * answered `overLimit`, and nothing is stored or counted for it (SEC-7). Below that number a refused call
+ * proven, refused or to be asked back with no signature that verified, from an address past its number
+ * of unproven calls a minute is answered `overLimit`, and nothing is stored or counted for it (SEC-7); a
+ * call to be asked back whose signature verified is stored whatever that count (R204). Below that number a refused call
  * is stored as refused, kept through the rollback of the refusal with its body only when that is small,
  * counted as a refused credential against its address ({@see RefusedCredentialLimit}), and answered as
  * an unproven credential, or as over the limit once the address is past it.
@@ -107,7 +108,7 @@ final readonly class IncomingWebhookDoor
         if ($proof instanceof Refusal) {
             return $this->notNow($provider, $proof);
         }
-        if ($proof->verdict !== CallProofVerdict::Proven) {
+        if ($proof->verdict !== CallProofVerdict::Proven && ! ($proof->verdict === CallProofVerdict::AskBack && $proof->signed)) {
             $overLimit = $this->refusedCredentials->overLimit($callerAddress);
             if ($overLimit !== null) {
                 $this->log->warning('Incoming call not taken: it is not proven and its address is over the limit of unproven calls', ['provider' => $provider->name()]);

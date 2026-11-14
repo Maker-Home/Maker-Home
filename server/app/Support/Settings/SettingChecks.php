@@ -49,6 +49,20 @@ final class SettingChecks
     }
 
     /**
+     * The check of a whole number that must lie between a floor and a ceiling, both included: a number
+     * past the ceiling would undo a limit something else sets, such as a request's time beyond the web
+     * server's.
+     *
+     * @param  int  $minimum  The least value the part works with.
+     * @param  int  $maximum  The greatest.
+     * @return Closure(string|int|bool|array<array-key, mixed>): ?string
+     */
+    public static function between(int $minimum, int $maximum): Closure
+    {
+        return static fn (string|int|bool|array $value): ?string => is_int($value) && $value >= $minimum && $value <= $maximum ? null : "This setting is a whole number from {$minimum} to {$maximum}.";
+    }
+
+    /**
      * What is wrong with a value, for the person who sent it.
      *
      * @param  string  $name  The setting's name.

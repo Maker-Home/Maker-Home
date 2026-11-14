@@ -96,6 +96,17 @@ interface SignInSessions
     public function rolePowersUntil(SignInSession $session): ?CarbonImmutable;
 
     /**
+     * Lapse a person's role powers now in every browser's session of theirs that is live, as though the
+     * time since their second factor was last proven there had run out: the powers come back only with a
+     * second factor proven after this moment (SEC-21). A working stamp: it writes no audit entry. It is
+     * for a developer's machine and the browser stage, and its caller refuses anywhere else.
+     *
+     * @param  Person  $person  The person.
+     * @return int How many sessions.
+     */
+    public function lapseRolePowersOf(Person $person): int;
+
+    /**
      * End one session and every token under it. A session already ended is left as it is.
      *
      * @param  SignInSession  $session  The session.

@@ -180,6 +180,22 @@ final readonly class SignIns
     }
 
     /**
+     * Note that this browser, signed in as a person, is known to their sign-in address as it is now, before
+     * a guess at their password is counted on a signed-in page: a browser that changed the address is
+     * then counted apart from strangers at the new one, as at the old (SEC-20, SEC-63).
+     *
+     * @param  Request  $request  The page's request, with its browser session.
+     * @param  Person  $person  The person the browser is signed in as.
+     */
+    public function knowAsSignedIn(Request $request, Person $person): void
+    {
+        $address = $this->signInAddresses->of($person)?->value;
+        if ($address !== null) {
+            $this->known->remember($request->session(), $address);
+        }
+    }
+
+    /**
      * Sign the browser out: end its sign-in session and start its browser session afresh.
      *
      * @param  Request  $request  The page's request.
@@ -190,11 +206,11 @@ final readonly class SignIns
         if ($session !== null) {
             $this->sessions->end($session, SignInSessionEnd::SignedOut);
         }
-        $known = $this->known->kept($request->session());
+        $carried = $this->known->carried($request->session());
         $this->guard()->logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        $request->session()->put(KnownBrowsers::SESSION_KEY, $known);
+        $this->known->carryInto($request->session(), $carried);
     }
 
     /**

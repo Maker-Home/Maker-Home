@@ -229,6 +229,90 @@ final class FactorsPageTest extends SecondFactorPagesTestCase
         $this->assertSame(0, DB::table('security_events')->where('subject', 'secondFactor:'.$person->public_id)->count(), 'Nothing was counted, so no wait began.');
     }
 
+    public function test_a_confirm_pressed_twice_lands_both_presses_on_the_recovery_codes_and_shows_them(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
+        $this->assertSame(1, preg_match('#<code data-testid="secret">([A-Z2-7 ]+)</code>#', (string) $page->getContent(), $shown));
+        $confirm = ['setUp' => $this->setUpIdOn($page), 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp(str_replace(' ', '', ($shown[1] ?? '')))];
+
+        $first = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', $confirm);
+        $second = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', $confirm);
+
+        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($first));
+        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($second), 'The second press goes where the first did.');
+        $this->assertSame(10, preg_match_all('#<li><code>([0-9a-z-]{23})</code></li>#', (string) $this->follow($second)->getContent()), 'The codes are shown, once.');
+        $this->assertCount(1, $this->factors->authenticatorsOf($person));
+    }
+
+    public function test_a_passkey_registration_pressed_twice_lands_both_presses_on_the_recovery_codes(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $device = new SoftwareAuthenticator(rtrim((string) config('app.url'), '/'));
+        $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]));
+        $register = ['setUp' => $this->setUpIdOn($page), 'name' => 'Laptop', 'answer' => $device->register($this->passkeyOptionsOn($page))];
+
+        $first = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', $register);
+        $second = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', $register);
+
+        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($first));
+        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($second));
+        $this->assertSame(10, preg_match_all('#<li><code>([0-9a-z-]{23})</code></li>#', (string) $this->follow($second)->getContent()));
+        $this->assertCount(1, $this->factors->passkeysOf($person));
+    }
+
+    public function test_a_set_up_begun_on_a_password_alone_is_not_confirmed_once_the_person_has_a_second_factor(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $app = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
+        $this->assertSame(1, preg_match('#<code data-testid="secret">([A-Z2-7 ]+)</code>#', (string) $app->getContent(), $shown));
+        $appBrowser = $this->cookie;
+        $this->cookie = null;
+        $this->signInWithPassword($this->addressOf($person));
+        $key = $this->follow($this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]));
+        $keyBrowser = $this->cookie;
+        $this->cookie = $appBrowser;
+        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['setUp' => $this->setUpIdOn($app), 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp(str_replace(' ', '', ($shown[1] ?? '')))])), 'One browser sets a factor up.');
+        $codes = $this->factors->unusedRecoveryCodes($person);
+        $this->cookie = $keyBrowser;
+        $device = new SoftwareAuthenticator(rtrim((string) config('app.url'), '/'));
+
+        $late = $this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['setUp' => $this->setUpIdOn($key), 'name' => 'Laptop', 'answer' => $device->register($this->passkeyOptionsOn($key))]);
+
+        $this->assertSame('/signIn/secondFactor/change', $this->pathOf($late), 'The browser that began on the password gives the second factor first.');
+        $this->assertSame([], $this->factors->passkeysOf($person), 'Nothing was registered.');
+        $this->assertSame($codes, $this->factors->unusedRecoveryCodes($person), 'The recovery codes were not replaced.');
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', '/signIn/security/secondFactor/passkey')), 'The set-up is forgotten.');
+    }
+
+    public function test_an_app_set_up_begun_on_a_password_alone_is_not_confirmed_once_the_person_has_a_second_factor(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $this->signInWithPassword($this->addressOf($person));
+        $app = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
+        $this->assertSame(1, preg_match('#<code data-testid="secret">([A-Z2-7 ]+)</code>#', (string) $app->getContent(), $shown));
+        $appBrowser = $this->cookie;
+        $this->cookie = null;
+        $this->signInWithPassword($this->addressOf($person));
+        $key = $this->follow($this->browse('POST', '/signIn/security/secondFactor/passkey', ['currentPassword' => self::PASSWORD]));
+        $device = new SoftwareAuthenticator(rtrim((string) config('app.url'), '/'));
+        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($this->browse('POST', '/signIn/security/secondFactor/passkey/register', ['setUp' => $this->setUpIdOn($key), 'name' => 'Laptop', 'answer' => $device->register($this->passkeyOptionsOn($key))])), 'One browser sets a factor up.');
+        $this->cookie = $appBrowser;
+
+        $late = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['setUp' => $this->setUpIdOn($app), 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp(str_replace(' ', '', ($shown[1] ?? '')))]);
+
+        $this->assertSame('/signIn/secondFactor/change', $this->pathOf($late));
+        $this->assertSame([], $this->factors->authenticatorsOf($person), 'Nothing was set up.');
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', '/signIn/security/secondFactor/authenticator')), 'The set-up is forgotten.');
+    }
+
     public function test_new_recovery_codes_not_yet_shown_are_never_shown_to_the_next_person_signed_in_on_that_browser(): void
     {
         $made = $this->withAuthenticator();

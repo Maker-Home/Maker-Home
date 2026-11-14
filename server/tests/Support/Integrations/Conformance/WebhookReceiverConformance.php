@@ -17,7 +17,8 @@ use PHPUnit\Framework\TestCase;
  * receiver's own test extends it. A genuine call is proven and names its record, and a call sent again is
  * named by the same sender's id where the receiver reads one; a forged one, a genuine
  * one replayed long after it was signed and a genuine one whose body was changed are each refused with a
- * reason, never thrown at; processing a call twice has no further effect; and a receiver that asks back is
+ * reason, never thrown at; a receiver that says it reads its sender's id names every call, and one that
+ * does not names none; processing a call twice has no further effect; and a receiver that asks back is
  * asked back for an unsigned call, proves the genuine one and refuses one its sender does not confirm.
  */
 abstract class WebhookReceiverConformance extends TestCase
@@ -84,6 +85,11 @@ abstract class WebhookReceiverConformance extends TestCase
     abstract protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall;
 
     /**
+     * Whether the receiver reads its sender's own id for a call, so a call sent again is known (R205).
+     */
+    abstract protected function namesItsCalls(): bool;
+
+    /**
      * What processing has done so far, as something to compare: its effect on the core's services.
      */
     abstract protected function effects(WebhookReceiver $receiver): string;
@@ -113,10 +119,15 @@ abstract class WebhookReceiverConformance extends TestCase
         foreach ([$first, $again, $another] as $proof) {
             $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
         }
-        $this->assertSame($first->senderCallId, $again->senderCallId, 'The same call is named the same each time it is sent, or not at all.');
-        if ($first->senderCallId !== null) {
-            $this->assertNotSame($first->senderCallId, $another->senderCallId, 'Another call is named another.');
+        if (! $this->namesItsCalls()) {
+            $this->assertSame([null, null, null], [$first->senderCallId, $again->senderCallId, $another->senderCallId], 'A receiver that reads no sender\'s id names no call.');
+
+            return;
         }
+        $this->assertNotNull($first->senderCallId, 'A receiver that reads its sender\'s id names each call.');
+        $this->assertSame($first->senderCallId, $again->senderCallId, 'The same call is named the same each time it is sent.');
+        $this->assertNotNull($another->senderCallId);
+        $this->assertNotSame($first->senderCallId, $another->senderCallId, 'Another call is named another.');
     }
 
     public function test_a_forged_call_is_refused_with_a_reason(): void

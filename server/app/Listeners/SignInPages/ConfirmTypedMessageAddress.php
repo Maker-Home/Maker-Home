@@ -17,7 +17,9 @@ use App\Support\Hooks\HookAnnouncement;
  * what the person typed. A sign-in address is the person's already, and an address an import brought
  * counts as confirmed and is announced by no hook (MIG-22), so neither is sent a link. The address is read
  * from the record when the listener runs, never from the hook, and one confirmed or changed meanwhile
- * gets none. Run twice it sends a second link, which works as the first.
+ * gets none. Nothing is sent to an address another person signs in with, nor past the day's number of
+ * such links for one person ({@see LinkMessages::sendMessageAddress()}). Run twice it sends a second
+ * link, which works as the first.
  */
 final readonly class ConfirmTypedMessageAddress implements HookListener
 {
@@ -28,7 +30,7 @@ final readonly class ConfirmTypedMessageAddress implements HookListener
     private const string EMAIL = 'email';
 
     /**
-     * @param  PersonRecords  $people  Finds the person and the address their messages go to.
+     * @param  PersonRecords  $people  Finds the person.
      * @param  LinkMessages  $messages  Makes and sends the link.
      */
     public function __construct(
@@ -49,10 +51,8 @@ final readonly class ConfirmTypedMessageAddress implements HookListener
             return;
         }
         $person = $this->people->find($personId);
-        $point = $person === null ? null : $this->people->email($person);
-        if ($person === null || $point === null || $point->for_sign_in || $point->confirmed_at !== null) {
-            return;
+        if ($person !== null) {
+            $this->messages->sendMessageAddressWhileUnconfirmed($person);
         }
-        $this->messages->sendMessageAddress($person, $point->value);
     }
 }

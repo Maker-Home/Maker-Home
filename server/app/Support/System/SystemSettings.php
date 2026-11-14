@@ -8,7 +8,6 @@ use App\Enums\SettingType;
 use App\Enums\System\LogLevel;
 use App\Support\PublicId;
 use App\Support\SettingDeclaration;
-use App\Support\Settings\SettingChecks;
 
 /**
  * The settings of the system part (docs/design.md OPS-9, LOG-4, LOG-5, LOG-6, SLK-8, SEC-31): what the
@@ -96,6 +95,9 @@ final class SystemSettings
     /** The fewest seconds it may be: a minute, so one fault cannot be posted every request. */
     public const int LEAST_ALERT_REPEAT_SECONDS = 60;
 
+    /** The most seconds it may be: a day, so a slip of a digit cannot silence a repeated fault for good. */
+    public const int MOST_ALERT_REPEAT_SECONDS = 86400;
+
     /** Where a problem with the system's security is reported (SEC-31): an email address or an https address. */
     public const string SECURITY_CONTACT = 'securityContact';
 
@@ -159,7 +161,8 @@ final class SystemSettings
                 ? null : 'This is a message transport\'s id, or empty for no alert.',
             self::ALERT_PLACE => static fn (string|int|bool|array $place): ?string => is_string($place) && mb_strlen($place) <= self::NAME_MAX_LENGTH && preg_match('/[\r\n]/', $place) !== 1
                 ? null : 'A place is one line of up to '.self::NAME_MAX_LENGTH.' characters, or empty for no alert.',
-            self::ALERT_REPEAT_SECONDS => SettingChecks::atLeast(self::LEAST_ALERT_REPEAT_SECONDS),
+            self::ALERT_REPEAT_SECONDS => static fn (string|int|bool|array $seconds): ?string => is_int($seconds) && $seconds >= self::LEAST_ALERT_REPEAT_SECONDS && $seconds <= self::MOST_ALERT_REPEAT_SECONDS
+                ? null : 'This setting is a whole number of seconds from '.self::LEAST_ALERT_REPEAT_SECONDS.' to '.self::MOST_ALERT_REPEAT_SECONDS.'.',
         ];
     }
 

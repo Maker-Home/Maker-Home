@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Listeners\SignInPages\ConfirmTypedMessageAddress;
 use App\Models\People\Person;
@@ -18,8 +19,9 @@ use Illuminate\Support\Str;
 
 /**
  * An address a person's messages go to, confirmed by a link sent to it (docs/design.md SEC-14, NTF-7,
- * R80): an address typed here is sent the link, which names nobody until it is confirmed, and its
- * press, in any browser, confirms it; a sign-in address, an address already confirmed, a change that
+ * R80, R242): an address typed here is sent the link, which names nobody, and the page it opens says
+ * what pressing does and names nobody; its press, in any browser, confirms it, but for an address
+ * another person signs in with, which is confirmed for nobody and answered the same; a sign-in address, an address already confirmed, a change that
  * left the email alone and an address the import brought are sent none; an address changed after its
  * link went is not confirmed by it.
  */
@@ -35,16 +37,34 @@ final class MessageAddressTest extends SignInPagesTestCase
         $sent = $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed);
         $this->assertCount(1, $sent);
         $entry = collect(SignInPagesNotices::entries())->firstWhere('key', SignInPagesNotices::MESSAGE_ADDRESS_LINK);
-        $this->assertSame(['name' => 'there'], $entry?->typedParameters, 'An address nobody confirmed is not told the name.');
+        $this->assertNotNull($entry);
+        $this->assertStringNotContainsString('{name}', $entry->defaults[0]->body, 'The message names nobody: the address may be somebody else\'s.');
+        $this->assertArrayNotHasKey('name', $sent[0]->parameters);
         $this->cookie = null;
         $this->assertSame('/signIn/confirmMessageAddress', $this->pathOf($this->browse('GET', $this->linkSentTo(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed))));
-        $this->browse('GET', '/signIn/confirmMessageAddress')->assertStatus(200)->assertSee($typed);
+        $this->browse('GET', '/signIn/confirmMessageAddress')->assertStatus(200)->assertSee($typed)
+            ->assertSee('as the address for notices about a member')->assertSee('those notices will come to this address')->assertDontSee($person->name);
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')));
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')), 'A second press says it is done.');
 
         $this->assertNotNull($this->app->make(PersonRecords::class)->email($person)?->confirmed_at);
         $this->announceEmailChanged($person);
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed), 'A confirmed address is sent no link again.');
+    }
+
+    public function test_an_address_another_person_came_to_sign_in_with_after_its_link_went_is_confirmed_for_nobody_and_answered_the_same(): void
+    {
+        $person = $this->people->withSignIn();
+        $typed = $this->typedFor($person);
+        $this->announceEmailChanged($person);
+        $link = $this->linkSentTo(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed);
+        $other = $this->people->withSignIn();
+        DB::transaction(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($other, $typed));
+
+        $this->cookie = null;
+        $this->browse('GET', $link);
+        $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')));
+        $this->assertNull($this->app->make(PersonRecords::class)->email($person)?->confirmed_at, 'Nothing is confirmed for the typist.');
     }
 
     public function test_an_address_changed_after_its_link_went_is_not_confirmed_by_it(): void
@@ -84,6 +104,20 @@ final class MessageAddressTest extends SignInPagesTestCase
         $this->assertNull($people->email($typed)?->confirmed_at);
         DB::transaction(static fn (): Person => $people->changeDetails($brought, new DetailsChange(changesEmail: true, email: 'moved-'.Str::lower(Str::random(10)).'@example.org', emailConfirmed: true)));
         $this->assertNotNull($people->email($brought)->confirmed_at, 'A new address the import brought is confirmed too.');
+    }
+
+    public function test_an_address_typed_here_that_the_import_then_brings_is_confirmed_with_nothing_announced(): void
+    {
+        $people = $this->app->make(PersonRecords::class);
+        $person = $this->people->withSignIn();
+        $typed = $this->typedFor($person);
+        $this->assertNull($people->email($person)?->confirmed_at);
+        $announced = count($this->hooks->announced);
+
+        DB::transaction(static fn (): Person => $people->changeDetails($person, new DetailsChange(changesEmail: true, email: $typed, emailConfirmed: true)));
+
+        $this->assertNotNull($people->email($person)?->confirmed_at, 'The source vouches for the address it gives.');
+        $this->assertSame($announced, count($this->hooks->announced), 'An address that did not change announces nothing.');
     }
 
     /**

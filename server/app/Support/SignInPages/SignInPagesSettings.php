@@ -15,8 +15,13 @@ use App\Support\Settings\SettingChecks;
  * Each kind of link lives a number of seconds of its own: a sign-in or reset link minutes, a set-up
  * link days, an undo and the link that confirms an address for messages a week. The browser's session at the pages lives a year without a visit. A password has a least length and no rule about kinds of character: one length where the
  * password is the only factor, a shorter one where a second factor is always used (R28). Past a set
- * number of wrong passwords for one address in a window, each makes the next guess wait a short while,
- * never longer than a set longest wait, so the address is never locked out (SEC-63, R202).
+ * number of wrong passwords for one address from one source in a window, each makes that source's next
+ * guess wait a short while, never longer than a set longest wait, so the address is never locked out;
+ * past a day's ceiling of wrong passwords from all sources together, only a browser that has signed in
+ * with the address checks a password there (SEC-63, R202, R240). Links emailed to one address are held
+ * to a number an hour and a number a day, and a browser that has signed in with the address to a larger
+ * day's number of its own (SEC-14, NTF-7); the links that confirm an address for messages, to a number
+ * a day for one person (SEC-14).
  */
 final class SignInPagesSettings
 {
@@ -60,11 +65,26 @@ final class SignInPagesSettings
     /** How long the link that confirms an address for messages lives. */
     public const string MESSAGE_ADDRESS_LINK_SECONDS = 'messageAddressLinkSeconds';
 
-    /** How many wrong passwords for one address in the window are checked with no wait. */
+    /** How many wrong passwords for one address from one source in the window are checked with no wait. */
     public const string WRONG_PASSWORDS_BEFORE_SLOWING = 'wrongPasswordsBeforeSlowing';
 
     /** The longest wait, in seconds, a wrong password past them makes the next guess at the address wait out. */
     public const string WRONG_PASSWORD_LONGEST_WAIT_SECONDS = 'wrongPasswordLongestWaitSeconds';
+
+    /** How many wrong passwords for one address, from all sources together, a day allows before only a known browser's are checked. */
+    public const string WRONG_PASSWORDS_PER_ADDRESS_PER_DAY = 'wrongPasswordsPerAddressPerDay';
+
+    /** How many links an hour may be emailed to one address at strangers' asking. */
+    public const string LINKS_TO_ADDRESS_PER_HOUR = 'signInLinksToAddressPerHour';
+
+    /** How many links a day may be emailed to one address at strangers' asking. */
+    public const string LINKS_TO_ADDRESS_PER_DAY = 'signInLinksToAddressPerDay';
+
+    /** How many links a day one browser that has signed in with an address may have emailed to it. */
+    public const string LINKS_FROM_KNOWN_BROWSER_PER_DAY = 'signInLinksFromKnownBrowserPerDay';
+
+    /** How many links that confirm an address for messages one person may be sent in a day. */
+    public const string MESSAGE_ADDRESS_LINKS_PER_PERSON_PER_DAY = 'messageAddressLinksPerPersonPerDay';
 
     /** Each setting's default and its least value. */
     private const array VALUES = [
@@ -80,6 +100,11 @@ final class SignInPagesSettings
         self::PASSWORD_LEAST_LENGTH_WITH_SECOND_FACTOR => [8, 8],
         self::WRONG_PASSWORDS_BEFORE_SLOWING => [5, 1],
         self::WRONG_PASSWORD_LONGEST_WAIT_SECONDS => [30, 1],
+        self::WRONG_PASSWORDS_PER_ADDRESS_PER_DAY => [100, 1],
+        self::LINKS_TO_ADDRESS_PER_HOUR => [10, 1],
+        self::LINKS_TO_ADDRESS_PER_DAY => [20, 1],
+        self::LINKS_FROM_KNOWN_BROWSER_PER_DAY => [50, 1],
+        self::MESSAGE_ADDRESS_LINKS_PER_PERSON_PER_DAY => [5, 1],
     ];
 
     /**

@@ -142,6 +142,15 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     }
 
     /**
+     * The fake reads the id each call's body carries, the same each time the company sends that call.
+     */
+    #[\Override]
+    protected function namesItsCalls(): bool
+    {
+        return true;
+    }
+
+    /**
      * The reports the core took: each once, however often it was handed.
      *
      * @param  WebhookReceiver  $receiver  The receiver.

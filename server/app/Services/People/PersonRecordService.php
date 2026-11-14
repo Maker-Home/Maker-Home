@@ -264,6 +264,28 @@ final readonly class PersonRecordService implements PersonRecords
     }
 
     /**
+     * The address messages go to of each of some people.
+     *
+     * @param  list<Person>  $people  The people.
+     * @return array<int, ContactPoint> By the people's row keys.
+     */
+    #[\Override]
+    public function emailsOf(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $points = [];
+        $query = ContactPoint::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))
+            ->where('kind', ContactPointKind::Email->value)->where('for_messages', true)->orderBy('id');
+        foreach ($query->get() as $point) {
+            $points[$point->person_id] ??= $point;
+        }
+
+        return $points;
+    }
+
+    /**
      * The phone number.
      *
      * @param  Person  $person  The person.
@@ -314,8 +336,10 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  Person  $person  The person, saved.
      * @param  ContactPointKind  $kind  Email or phone.
      * @param  ?string  $value  The address; null for none.
-     * @param  bool  $confirmed  Whether a new address counts as confirmed, as one an import brought does.
-     * @return bool Whether anything changed.
+     * @param  bool  $confirmed  Whether the address counts as confirmed, as one an import brought does: a new
+     *                           one, or the one stored already, which is then marked confirmed with
+     *                           nothing announced (R120).
+     * @return bool Whether the address changed.
      */
     private function setMessagePoint(Person $person, ContactPointKind $kind, ?string $value, bool $confirmed = false): bool
     {
@@ -330,6 +354,11 @@ final readonly class PersonRecordService implements PersonRecords
             return true;
         }
         if ($current !== null && $current->value === $value) {
+            if ($confirmedAt !== null && $current->confirmed_at === null) {
+                $current->confirmed_at = $confirmedAt;
+                $current->save();
+            }
+
             return false;
         }
         $same = ContactPoint::query()->where('person_id', $person->id)->where('kind', $kind->value)

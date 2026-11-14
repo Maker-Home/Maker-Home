@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
+use App\Http\Middleware\LimitRequestTime;
 use App\Providers\SecondFactorPagesServiceProvider;
+use App\Support\Settings\SettingChecks;
 use Illuminate\Contracts\Cache\Factory as CacheFactory;
 use Illuminate\Contracts\Cache\LockProvider;
 
@@ -33,6 +35,45 @@ final class SessionLockTest extends SecondFactorPagesTestCase
         foreach (['dev/site.conf', 'production/site.conf.template'] as $site) {
             $this->assertStringContainsString('fastcgi_read_timeout '.self::WEB_SERVER_LIMIT_SECONDS.'s;', (string) file_get_contents(dirname(base_path()).'/'.$site));
         }
+    }
+
+    public function test_php_stops_a_request_at_the_web_servers_limit_and_the_request_time_limit_stays_below_it(): void
+    {
+        $pool = (string) file_get_contents(dirname(base_path()).'/dev/phpFpm.conf');
+        $checks = $this->app->make(SettingChecks::class);
+
+        $this->assertSame(1, preg_match('/^request_terminate_timeout = ([0-9]+)s$/m', $pool, $terminate), 'PHP itself ends a request that runs past the web server\'s limit, waiting on the database included.');
+        $this->assertSame(self::WEB_SERVER_LIMIT_SECONDS, (int) ($terminate[1] ?? 0));
+        $this->assertLessThan(self::WEB_SERVER_LIMIT_SECONDS, LimitRequestTime::GREATEST_SECONDS);
+        $this->assertNull($checks->problem(LimitRequestTime::SETTING, LimitRequestTime::GREATEST_SECONDS));
+        $this->assertNotNull($checks->problem(LimitRequestTime::SETTING, LimitRequestTime::GREATEST_SECONDS + 1), 'A request time limit at or past the web server\'s is refused.');
+    }
+
+    public function test_at_the_authorization_address_a_request_that_waited_out_the_lock_is_told_to_try_again(): void
+    {
+        $made = $this->withAuthenticator();
+        $this->signInWithCode($made);
+        $client = $this->callers->client();
+        $authorize = '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $client['client']->public_id,
+            'redirect_uri' => $client['returnAddress'],
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', str_repeat('v', 64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'state' => 'state-of-the-sample-client',
+            'scope' => 'everything',
+        ]);
+        $this->app->make('config')->set('session.block_wait_seconds', 0);
+        $locks = $this->app->make(CacheFactory::class)->store()->getStore();
+        $this->assertInstanceOf(LockProvider::class, $locks);
+        $held = $locks->lock('session:'.$this->cookie, 70);
+        $this->assertTrue($held->get());
+
+        $busy = $this->browse('GET', $authorize);
+        $held->release();
+
+        $busy->assertStatus(SecondFactorPagesServiceProvider::BUSY_STATUS)->assertSee('still being answered');
+        $this->assertStringNotContainsString('server_error', (string) $busy->getContent());
     }
 
     public function test_a_request_that_cannot_take_the_browsers_lock_is_told_to_try_again_and_its_answer_is_not_checked(): void

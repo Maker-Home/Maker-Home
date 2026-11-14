@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\IncomingWebhooks\SenderCallIds;
 use App\Contracts\PathRecordResolver;
 use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\IncomingWebhooks\IncomingWebhookPathResolver;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\IncomingWebhooks\IncomingWebhookWorker;
+use App\Services\IncomingWebhooks\SenderCallIdColumn;
 use App\Services\Integrations\ProviderDependents;
 use App\Services\Integrations\ProviderResumption;
 use App\Support\Api\PathRecords;
@@ -32,6 +34,15 @@ use Illuminate\Support\ServiceProvider;
  */
 final class IncomingWebhooksServiceProvider extends ServiceProvider
 {
+    /**
+     * Bind the question whether the sender's id is kept, asked once a process.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        $this->app->singleton(SenderCallIds::class, SenderCallIdColumn::class);
+    }
+
     /**
      * Declare the settings, resolve `incomingWebhookId`, say when the queue still depends on a provider,
      * push the waiting calls' jobs when it is handed out again, settle a failed job's call, and schedule

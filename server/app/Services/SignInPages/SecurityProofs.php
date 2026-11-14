@@ -37,6 +37,7 @@ final readonly class SecurityProofs
      * @param  SignInSessions  $sessions  Records a password proven in the session.
      * @param  SettingsReader  $settings  How long a link's mark counts.
      * @param  ClockInterface  $clock  The time now.
+     * @param  SignIns  $signIns  Knows the browser to the person's sign-in address as it is now.
      */
     public function __construct(
         private PasswordProofs $passwords,
@@ -44,6 +45,7 @@ final readonly class SecurityProofs
         private SignInSessions $sessions,
         private SettingsReader $settings,
         private ClockInterface $clock,
+        private SignIns $signIns,
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final readonly class SecurityProofs
             return SecurityLinkMark::take($request->session(), $session, $change, $this->markSince()) ? PasswordCheck::Right : PasswordCheck::Wrong;
         }
         $person = $session->person;
+        $this->signIns->knowAsSignedIn($request, $person);
         $checked = $this->passwords->check($request, $person, $this->countedAs($person), $password);
         if ($checked === PasswordCheck::Right) {
             $this->sessions->prove($session, SignInFactor::Password);

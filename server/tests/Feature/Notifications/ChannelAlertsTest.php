@@ -14,6 +14,7 @@ use App\Support\System\AttachAlert;
 use App\Support\System\AttachStoredLog;
 use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Database\QueryException;
 use Illuminate\Log\Logger as IlluminateLogger;
 use Illuminate\Support\Facades\DB;
 use Monolog\Logger;
@@ -104,6 +105,60 @@ final class ChannelAlertsTest extends NotificationsTestCase
         }
 
         $this->assertCount(1, $this->outbox->to($place), 'The first request\'s claim outlived its rollback.');
+    }
+
+    public function test_an_error_logged_in_a_transaction_a_failed_statement_aborted_is_posted_once_it_ends(): void
+    {
+        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $place = 'placeholderAlerts'.$this->ids->next()->value;
+        $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
+        $this->settings->set(SystemSettings::ALERT_PLACE, $place);
+        $this->app->make(Cache::class)->clear();
+        $this->app->forgetInstance(AlertHandler::class);
+        $handler = $this->app->make(AlertHandler::class);
+        $fault = 'A sample statement fault '.$this->ids->next()->value;
+
+        DB::beginTransaction();
+        try {
+            try {
+                DB::select('SELECT * FROM a_table_that_is_not_there');
+            } catch (QueryException) {
+                // The transaction is aborted now, as an operation's is after a failed statement.
+            }
+            new Logger('request', [$handler])->error($fault);
+            $this->assertCount(0, $this->outbox->to($place), 'Nothing is read on the aborted transaction.');
+        } finally {
+            DB::rollBack();
+        }
+
+        $posts = $this->outbox->to($place);
+        $this->assertCount(1, $posts);
+        $this->assertStringContainsString($fault, $posts[0]->text);
+        $this->assertFalse($this->log->has('error', 'Alerts stopped for '.AlertHandler::PAUSE_SECONDS.' seconds'));
+    }
+
+    public function test_on_the_database_store_one_fault_keeps_one_cache_entry_window_after_window(): void
+    {
+        $posting = $this->transport(['carriesChat', 'toSharedPlace']);
+        $place = 'placeholderAlerts'.$this->ids->next()->value;
+        $this->settings->set(SystemSettings::ALERT_TRANSPORT, $posting->id->value);
+        $this->settings->set(SystemSettings::ALERT_PLACE, $place);
+        config(['cache.default' => 'database']);
+        $this->travelTo(now()->startOfHour()->addHours(3));
+        $fault = 'A sample repeated fault '.$this->ids->next()->value;
+        $entries = static fn (): int => DB::table('cache')->where('key', 'like', '%alert.%')->count();
+        $this->app->forgetInstance(AlertHandler::class);
+        new Logger('first', [$this->app->make(AlertHandler::class)])->error($fault);
+        $before = $entries();
+
+        foreach ([1, 2, 3] as $window) {
+            $this->travel(SystemSettings::DEFAULT_ALERT_REPEAT_SECONDS + 1)->seconds();
+            $this->app->forgetInstance(AlertHandler::class);
+            new Logger('window'.$window, [$this->app->make(AlertHandler::class)])->error($fault);
+        }
+
+        $this->assertCount(4, $this->outbox->to($place), 'Each window posts the fault once.');
+        $this->assertSame($before, $entries(), 'The fault\'s entry and the minute\'s count are written again, and no entry is added a window.');
     }
 
     public function test_the_alert_is_carried_by_web_and_unattended_processes_and_never_by_a_persons_command_or_a_test_run(): void

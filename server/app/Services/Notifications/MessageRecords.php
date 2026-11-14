@@ -52,6 +52,25 @@ final readonly class MessageRecords
     }
 
     /**
+     * The messages recorded for some fingerprints, in one read.
+     *
+     * @param  list<string>  $dedupeKeys  The fingerprints, each of what caused a message, the notification, the recipient and the channel.
+     * @return array<string, Message> By fingerprint; one with no message recorded is not there.
+     */
+    public function findManyByDedupe(array $dedupeKeys): array
+    {
+        if ($dedupeKeys === []) {
+            return [];
+        }
+        $found = [];
+        foreach (Message::query()->whereIn('dedupe_key', array_values(array_unique($dedupeKeys)))->get() as $message) {
+            $found[(string) $message->dedupe_key] = $message;
+        }
+
+        return $found;
+    }
+
+    /**
      * Record a message about to be handed to a transport, as waiting. When the same message was recorded
      * by another run at the same moment, that one is answered.
      *

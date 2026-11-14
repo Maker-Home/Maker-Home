@@ -109,6 +109,15 @@ final class FakeWebhookReceiverTest extends WebhookReceiverConformance
     }
 
     /**
+     * The fake reads no sender's id.
+     */
+    #[\Override]
+    protected function namesItsCalls(): bool
+    {
+        return false;
+    }
+
+    /**
      * The ids the fake has processed, in order.
      *
      * @param  WebhookReceiver  $receiver  The fake.

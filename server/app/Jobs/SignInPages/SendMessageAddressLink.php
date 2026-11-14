@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Jobs\SignInPages;
+
+use App\Contracts\People\PersonRecords;
+use App\Jobs\JobQueue\QueuedJob;
+use App\Services\SignInPages\LinkMessages;
+
+/**
+ * Sends a new link that confirms the address a person's messages go to, asked for again on their record
+ * (docs/design.md SEC-14, R80): pushed in the asking call's transaction, and sent from the worker, where
+ * no transaction holds the message back. The address is read from the record when the job runs, so one
+ * confirmed or changed meanwhile is sent nothing, and the link is made here, so its secret is never in
+ * the queue.
+ */
+final class SendMessageAddressLink extends QueuedJob
+{
+    /**
+     * @param  string  $personId  The public id of the person whose address it is.
+     */
+    public function __construct(
+        public readonly string $personId,
+    ) {}
+
+    /**
+     * Send the link, while the address is not known to be the person's.
+     *
+     * @param  PersonRecords  $people  Finds the person.
+     * @param  LinkMessages  $messages  Makes and sends the link.
+     */
+    public function handle(PersonRecords $people, LinkMessages $messages): void
+    {
+        $person = $people->find($this->personId);
+        if ($person !== null) {
+            $messages->sendMessageAddressWhileUnconfirmed($person);
+        }
+    }
+}

@@ -34,6 +34,8 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Events\Dispatcher as Events;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Tests\Support\Audit\AuditTestTables;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Scheduling\NotSchedulableJob;
@@ -61,6 +63,39 @@ final class ScheduledJobsTest extends TestCase
         parent::setUp();
         AuditTestTables::ensure();
         $this->app->make(SchedulableJobs::class)->register(RecordingSchedulableJob::class);
+    }
+
+    public function test_where_the_log_is_the_containers_output_a_rows_background_run_writes_to_the_containers_standard_error(): void
+    {
+        $this->app->make(ActorContext::class)->actAs(FakeActorContext::person($this->newId()));
+        $row = $this->scheduleRow('scheduling.purgeRuns', ScheduleName::Weekly);
+        $stream = sys_get_temp_dir().'/containerError'.bin2hex(random_bytes(4));
+        $events = new ScheduledJobEvents(
+            $this->app->make(ScheduledJobs::class),
+            $this->app->make(SettingsReader::class),
+            $this->app->make(ClockInterface::class),
+            $this->app->make(LoggerInterface::class),
+            $stream,
+        );
+        $schedule = new Schedule;
+
+        $events->addTo($schedule);
+
+        $built = $this->eventOf($schedule, $row)->buildCommand();
+        $this->assertStringContainsString(RunScheduledJobCommand::NAME." '{$row->public_id}' >> '{$stream}' 2>&1 ;", $built, 'The run\'s own output and log are appended to the stream, not thrown away.');
+        $this->removeRows([$row]);
+    }
+
+    public function test_where_the_log_goes_to_a_file_a_rows_background_output_is_laravels_own(): void
+    {
+        $this->assertSame('file', config('logging.default'));
+        $this->app->make(ActorContext::class)->actAs(FakeActorContext::person($this->newId()));
+        $row = $this->scheduleRow('scheduling.purgeRuns', ScheduleName::Weekly);
+
+        $event = $this->eventOf($this->app->make(Schedule::class), $row);
+
+        $this->assertSame($event->getDefaultOutput(), $event->output, 'The log has its own file, and the run writes its lines there.');
+        $this->removeRows([$row]);
     }
 
     public function test_each_row_is_added_to_the_schedule_on_its_schedule_in_the_background_and_a_one_off_once_due(): void
@@ -324,6 +359,22 @@ final class ScheduledJobsTest extends TestCase
         $this->assertInstanceOf(ScheduledJob::class, $row);
 
         return $row;
+    }
+
+    /**
+     * The event a schedule holds for a row.
+     *
+     * @param  Schedule  $schedule  The schedule.
+     * @param  ScheduledJob  $row  The row.
+     */
+    private function eventOf(Schedule $schedule, ScheduledJob $row): Event
+    {
+        foreach ($schedule->events() as $event) {
+            if ($event->description === ScheduledJobEvents::descriptionOf($row->public_id)) {
+                return $event;
+            }
+        }
+        $this->fail('The row is not on the schedule.');
     }
 
     /**

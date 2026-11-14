@@ -1,9 +1,10 @@
 <?php
 
 /*
- * The one operation of the signIn tag that the people part answers (docs/design.md MEM-21, D119): a
- * volunteer changing another person's sign-in address after checking a photo ID. Loaded under /api/v1 in
- * the api group.
+ * The operations of the signIn tag on a person's record that the sign-in pages answer (docs/design.md
+ * MEM-21, D119, SEC-14): a volunteer changing another person's sign-in address after checking a photo
+ * ID, and asking again for the link that confirms the address a person's messages go to. Loaded under
+ * /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -14,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Controllers\Api\SignIn\ChangeSignInAddressForPerson;
+use App\Http\Controllers\Api\SignIn\SendEmailConfirmationLink;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
@@ -29,6 +31,14 @@ Route::post('/people/{personId}/signInAddressChanges', [ChangeSignInAddressForPe
     CheckFreshProof::using(FreshProof::Each),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::RoleHolder, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    AnswerStatus::using(202),
+]);
+Route::post('/people/{personId}/emailConfirmationLinks', [SendEmailConfirmationLink::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersPersonUpdate),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckFreshProof::using(FreshProof::None),
+    CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     AnswerStatus::using(202),
 ]);

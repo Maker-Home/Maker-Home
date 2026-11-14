@@ -486,12 +486,14 @@ final readonly class ImportRuns
     }
 
     /**
-     * Everything an answer about some runs names: each with its source's id, its person's, its
-     * comparison, in their order, and how many of the people's records it could not place an admin has
-     * since linked by hand.
+     * Everything an answer about some runs names: each with its source's id, its person's and its
+     * starter's, each the person kept where that record was merged since, its comparison, in their
+     * order, and how many of the people's records it could not place an admin has since linked by hand.
      *
      * @param  list<ImportRunRecord>  $runs  The runs.
      * @return list<ImportRunView>
+     *
+     * @throws \LogicException When a stored starter is not a public id, which only a broken row can be.
      */
     public function views(array $runs): array
     {
@@ -519,7 +521,8 @@ final readonly class ImportRuns
             $lines[(int) $row->import_run_id][] = new ImportComparisonLine($row->measure, (int) $row->source_figure, (int) $row->here_figure);
         }
 
-        $keptFor = $this->people->keptFor(array_values(array_map(static fn (Person $person): string => $person->public_id, $people->all())));
+        $starters = array_values(array_filter(array_map(static fn (ImportRunRecord $run): ?string => $run->startedByPerson, $runs), static fn (?string $id): bool => $id !== null));
+        $keptFor = $this->people->keptFor(array_values(array_unique([...array_values(array_map(static fn (Person $person): string => $person->public_id, $people->all())), ...$starters])));
 
         $views = [];
         foreach ($runs as $run) {
@@ -528,7 +531,11 @@ final readonly class ImportRuns
             /** @var ?Person $person */
             $person = $run->personId === null ? null : $people[$run->personId];
             $startedBy = $person === null ? null : PublicId::fromText($keptFor[$person->public_id] ?? $person->public_id);
-            $views[] = new ImportRunView($run, $provider->publicId(), $startedBy instanceof PublicId ? $startedBy : null, $lines[$run->id] ?? [], $settled[$run->id] ?? 0);
+            $starter = $run->startedByPerson === null ? null : PublicId::fromText($keptFor[$run->startedByPerson] ?? $run->startedByPerson);
+            if ($starter instanceof Refusal) {
+                throw new \LogicException('A run names who started it by their public id.');
+            }
+            $views[] = new ImportRunView($run, $provider->publicId(), $startedBy instanceof PublicId ? $startedBy : null, $lines[$run->id] ?? [], $settled[$run->id] ?? 0, $starter);
         }
 
         return $views;

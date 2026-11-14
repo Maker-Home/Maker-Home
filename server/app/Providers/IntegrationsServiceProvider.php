@@ -14,6 +14,7 @@ use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
 use App\Jobs\Integrations\PurgeProviderFaults;
 use App\Services\Integrations\LaravelMailers;
+use App\Services\Integrations\ProviderClaims;
 use App\Services\Integrations\ProviderDependents;
 use App\Services\Integrations\ProviderFolders;
 use App\Services\Integrations\ProviderPathResolver;
@@ -27,11 +28,15 @@ use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\RefusingDeliveryReports;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
+use App\Support\Notifications\RecordNames;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\ServiceProvider;
 use Psr\Log\LoggerInterface;
 
@@ -51,6 +56,9 @@ final class IntegrationsServiceProvider extends ServiceProvider
      * payment provider whose test fields choose each outcome ({@see readsDevelopmentProviders()}).
      */
     public const string DEVELOPMENT_PROVIDERS = 'tests/Support/Integrations/DevelopmentProviders';
+
+    /** The database connection providers' claims are written on, a copy of the default one. */
+    public const string CLAIMS_CONNECTION = 'providerClaims';
 
     /**
      * Whether a process reads the development providers' folder: on a developer's machine, every process;
@@ -90,6 +98,23 @@ final class IntegrationsServiceProvider extends ServiceProvider
             return new ProviderFolders([$app->basePath('providers'), ...$development], $app->make(LoggerInterface::class), $development);
         });
         $this->app->singleton(ProviderRegistry::class);
+        $this->app->singleton(ProviderClaims::class, static function (Application $app): ProviderClaims {
+            if (config('cache.default') !== 'database') {
+                $store = $app->make(CacheRepository::class)->getStore();
+                if (! $store instanceof LockProvider) {
+                    throw new \LogicException('The cache store takes no locks, so a provider can claim nothing.');
+                }
+
+                return new ProviderClaims($store);
+            }
+            // On the database store a claim is written on a connection of its own, outside the request's
+            // transaction, so it stands at once for every process and a rollback does not undo it.
+            $default = config('database.default');
+            config(['database.connections.'.self::CLAIMS_CONNECTION => config('database.connections.'.(is_string($default) ? $default : ''))]);
+            $prefix = config('cache.prefix');
+
+            return ProviderClaims::onConnectionOfTheirOwn($app->make(ConnectionResolverInterface::class)->connection(self::CLAIMS_CONNECTION), is_string($prefix) ? $prefix : '');
+        });
         $this->app->singleton(ProviderDependents::class, static fn (Application $app): ProviderDependents => new ProviderDependents(
             static fn (): SettingsReader => $app->make(SettingsReader::class),
             static fn (): ProviderRegistry => $app->make(ProviderRegistry::class),
@@ -114,6 +139,8 @@ final class IntegrationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A notice to the board names a provider by its name, with its id beside it (D127).
+        $this->app->make(RecordNames::class)->add('providerId', fn (string $id): ?string => $this->app->make(ProviderRegistry::class)->find($id)?->name());
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (IntegrationSettings::declarations() as $declaration) {

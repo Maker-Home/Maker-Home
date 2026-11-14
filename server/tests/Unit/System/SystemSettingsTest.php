@@ -63,4 +63,15 @@ final class SystemSettingsTest extends TestCase
         $this->assertNull($checks[SystemSettings::ALERT_PLACE]('C0SAMPLE'));
         $this->assertNotNull($checks[SystemSettings::ALERT_PLACE]("two\nlines"));
     }
+
+    public function test_the_alert_repeat_window_is_held_between_a_minute_and_a_day(): void
+    {
+        $check = SystemSettings::checks()[SystemSettings::ALERT_REPEAT_SECONDS];
+
+        $this->assertNull($check(SystemSettings::LEAST_ALERT_REPEAT_SECONDS));
+        $this->assertNull($check(SystemSettings::MOST_ALERT_REPEAT_SECONDS));
+        $this->assertNotNull($check(SystemSettings::LEAST_ALERT_REPEAT_SECONDS - 1));
+        $this->assertNotNull($check(SystemSettings::MOST_ALERT_REPEAT_SECONDS + 1), 'A slip of a digit cannot silence repeats for good.');
+        $this->assertSame(86400, SystemSettings::MOST_ALERT_REPEAT_SECONDS);
+    }
 }

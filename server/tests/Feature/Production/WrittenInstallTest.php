@@ -7,20 +7,25 @@ namespace Tests\Feature\Production;
 use App\Console\Front\CommandCatalogue;
 use App\Support\SignIn\FrontendReturnAddresses;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Routing\Route;
-use Illuminate\Support\Facades\Route as Routes;
 use Tests\TestCase;
 
 /**
  * What the written install (production/README.md) and the web server's site files say, held to the
  * server they set up (docs/design.md W-113, OPS-31, LOG-3): every `mh` command the install names exists,
  * with every option it gives; the frontend registered there comes back to the frontend's own routes; and
- * no path that carries a secret reaches the request log of either site file.
+ * every request log of either site file records the path and never the query string, where a link's
+ * secret travels (R191, LOG-1).
  */
 final class WrittenInstallTest extends TestCase
 {
     /** The commands the front runs itself and artisan does not know. */
     private const array FRONT_COMMANDS = ['update', 'test'];
+
+    /** The web server's site files, development's and production's. */
+    private const array SITE_FILES = ['dev/site.conf', 'production/site.conf.template'];
+
+    /** What in a log format would record the query string, or the whole request line that carries it. */
+    private const string WHOLE_REQUEST = '/\$(?:request(?![_a-z])|request_uri|args|query_string|is_args|arg_)/';
 
     public function test_every_mh_command_the_install_names_exists_with_every_option_it_gives(): void
     {
@@ -79,32 +84,24 @@ final class WrittenInstallTest extends TestCase
         }
     }
 
-    public function test_no_path_that_carries_a_secret_reaches_the_request_log_of_either_site_file(): void
+    public function test_every_request_log_of_either_site_file_records_the_path_and_never_the_whole_request(): void
     {
-        $secretPaths = [];
-        foreach (Routes::getRoutes()->getRoutes() as $route) {
-            /** @var Route $route */
-            if (preg_match('#^(.*?)\{secret\}#', $route->uri(), $prefix) === 1) {
-                $secretPaths[] = '/'.$prefix[1].'aSecretOfFortyThreeCharactersInTheLinkItself';
-            }
-        }
-        $this->assertNotSame([], $secretPaths, 'The sign-in pages have links that carry a secret.');
-
-        foreach (['dev/site.conf', 'production/site.conf.template'] as $file) {
+        foreach (self::SITE_FILES as $file) {
             $site = (string) file_get_contents(dirname(base_path()).'/'.$file);
-            $this->assertSame(1, preg_match("/^log_format makerHome '[^']*\"\\\$request_method \\\$makerHomeLoggedPath\"[^']*';$/m", $site), "{$file} logs the path as its map gives it.");
-            $this->assertSame(1, preg_match('/^map \$uri \$makerHomeLoggedPath \{\n((?:    .*\n)+?)\}/m', $site, $map), "{$file} has the map.");
-            preg_match_all('/^    ~(\S+) (\S+);$/m', $map[1] ?? '', $masks, PREG_SET_ORDER);
-            foreach ($secretPaths as $path) {
-                $logged = $path;
-                foreach ($masks as $mask) {
-                    if (preg_match('#'.$mask[1].'#', $path) === 1) {
-                        $logged = $mask[2];
-                        break;
-                    }
-                }
-                $this->assertStringNotContainsString('aSecretOfFortyThreeCharactersInTheLinkItself', $logged, "{$file} logs {$path} with its secret.");
+            preg_match_all("/^log_format (\\S+) '([^']*)';$/m", $site, $formats, PREG_SET_ORDER);
+            $this->assertNotSame([], $formats, "{$file} declares the format of its request log.");
+            foreach ($formats as [, $name, $format]) {
+                $this->assertDoesNotMatchRegularExpression(self::WHOLE_REQUEST, $format, "{$file}: the format {$name} names the query string or the whole request line, where a link's secret travels.");
+                $this->assertStringContainsString('$uri', $format, "{$file}: the format {$name} records the path.");
             }
+            $declared = array_column($formats, 1);
+            preg_match_all('/^\s*access_log\s+([^;]+);/m', $site, $logs);
+            $this->assertNotSame([], $logs[1], "{$file} names its request log.");
+            foreach ($logs[1] as $log) {
+                $words = preg_split('/\s+/', trim($log)) ?: [];
+                $this->assertTrue($words === ['off'] || in_array($words[1] ?? '', $declared, true), "{$file}: `access_log {$log}` writes in a format of nginx's own, which names the whole request.");
+            }
+            $this->assertStringNotContainsString('map $uri', $site, "{$file}: no path is masked, since no path carries a secret.");
         }
     }
 

@@ -23,7 +23,8 @@ use App\Support\Refusal;
  *
  * A subscription that will carry personal data after the change needs the permission to export it, so
  * personal data cannot be sent to a new address, or newly sent, by a caller who may not export it
- * (`exportPermissionNeeded`). A new address the server may not call now is refused with `addressRefused`.
+ * (`exportPermissionNeeded`). That is asked again of the row as it stands under its lock, so another
+ * request marking it as carrying personal data meanwhile does not let the change through. A new address the server may not call now is refused with `addressRefused`.
  */
 final readonly class ChangeWebhookSubscription
 {
@@ -50,9 +51,9 @@ final readonly class ChangeWebhookSubscription
     public function __invoke(ChangeWebhookSubscriptionRequest $request, WebhookSubscriptionRecord $webhookSubscriptionId): ChangedWebhookSubscription|Refusal
     {
         $carries = $request->carriesPersonalData();
-        if (($carries ?? $webhookSubscriptionId->carries_personal_data)
-            && $this->permissions->forOperation(Caller::of($request), Permission::ReportsPersonalDataExport) !== true) {
-            return AddWebhookSubscription::exportPermissionNeeded();
+        $mayExport = $this->permissions->forOperation(Caller::of($request), Permission::ReportsPersonalDataExport) === true;
+        if (($carries ?? $webhookSubscriptionId->carries_personal_data) && ! $mayExport) {
+            return WebhookSubscriptions::exportPermissionNeeded();
         }
         $address = $request->address();
         if ($address !== null) {
@@ -61,7 +62,10 @@ final readonly class ChangeWebhookSubscription
                 return $checked;
             }
         }
-        $changed = $this->subscriptions->change($webhookSubscriptionId, $address, $request->hooks(), $carries);
+        $changed = $this->subscriptions->change($webhookSubscriptionId, $address, $request->hooks(), $carries, $mayExport);
+        if ($changed instanceof Refusal) {
+            return $changed;
+        }
         $subscription = $changed->subscription;
 
         return new ChangedWebhookSubscription(

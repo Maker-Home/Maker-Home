@@ -7,10 +7,12 @@ namespace Tests\Feature\SignInPages;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
+use App\Services\SignInPages\SignInAddressUndos;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Facades\DB;
@@ -146,6 +148,89 @@ final class UndoAddressTest extends SignInPagesTestCase
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $undo)));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/undoAddress')));
         $this->assertSame($old, $this->addressOf($person));
+    }
+
+    public function test_while_the_undo_can_be_pressed_a_further_own_change_is_refused_and_the_first_undo_still_puts_the_address_back(): void
+    {
+        $person = $this->people->withSignIn();
+        $this->givePassword($person);
+        $old = $this->addressOf($person);
+        $new = 'first-'.Str::lower(Str::random(10)).'@example.org';
+        $pending = 'pending-'.Str::lower(Str::random(10)).'@example.org';
+        $this->signInWithPassword($old);
+        $this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $new]);
+        $this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $pending]);
+        $this->workQueue();
+        $own = $this->cookie;
+        $this->cookie = null;
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $new));
+        $this->assertSame('/signIn/addressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmAddress')));
+        $this->workQueue();
+
+        $this->cookie = null;
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $pending));
+        $this->browse('POST', '/signIn/confirmAddress');
+        $this->assertSame($new, $this->addressOf($person), 'A link asked before the first change was made changes nothing while its undo can be pressed.');
+
+        $this->cookie = $own;
+        $third = 'third-'.Str::lower(Str::random(10)).'@example.org';
+        $refused = $this->browse('POST', '/signIn/security/signInAddress', ['currentPassword' => self::PASSWORD, 'address' => $third]);
+        $this->follow($refused)->assertSee('You can change it again after');
+        $this->workQueue();
+        $this->assertSame([], $this->notifier->to(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $third), 'No link goes to the third address.');
+        $refusal = $this->app->make(SignInAddressUndos::class)->ownChangeRefusal($person);
+        $this->assertNotNull($refusal);
+        $this->assertSame(RefusalCode::UndoPending, $refusal->code);
+
+        $this->cookie = null;
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::UNDO_LINK, $old));
+        $this->assertSame('/signIn/addressUndone', $this->pathOf($this->browse('POST', '/signIn/undoAddress')));
+        $this->assertSame($old, $this->addressOf($person), 'The first undo puts the first address back.');
+        $this->assertSame([], $this->openSessionsOf($person));
+        $this->assertNull($this->app->make(SignInAddressUndos::class)->ownChangeRefusal($person), 'An undo has no undo, so nothing waits after it.');
+    }
+
+    public function test_once_the_undos_time_ends_the_person_may_change_the_address_again_and_a_volunteer_may_at_any_time(): void
+    {
+        [$person] = $this->movedByThemselves();
+        $undos = $this->app->make(SignInAddressUndos::class);
+        $this->assertNotNull($undos->ownChangeRefusal($person));
+
+        $given = 'given-'.Str::lower(Str::random(10)).'@example.org';
+        DB::transaction(function () use ($person, $given): void {
+            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', $this->people->person(), $given, false);
+            $this->app->make(SignInAddressConfirmations::class)->ask($person, $given, $check);
+        });
+        $this->workQueue();
+        $this->cookie = null;
+        $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $given));
+        $this->browse('POST', '/signIn/confirmAddress');
+        $this->assertSame($given, $this->addressOf($person), 'A volunteer\'s change after their check is made.');
+        $this->assertNull($undos->ownChangeRefusal($person));
+
+        [$other] = $this->movedByThemselves();
+        $this->travel($this->settings->integer(SignInPagesSettings::SIGN_IN_ADDRESS_UNDO_SECONDS) + 1)->seconds();
+        $this->assertNull($undos->ownChangeRefusal($other), 'Once the undo\'s time ends the person may change it again.');
+    }
+
+    public function test_the_browser_that_changed_the_address_is_known_to_the_new_one_when_strangers_spent_its_days_wrong_passwords(): void
+    {
+        $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_PER_ADDRESS_PER_DAY, 2);
+        [$person, , $new] = $this->movedByThemselves();
+        $own = $this->cookie;
+        foreach (range(1, 3) as $source) {
+            $this->cookie = null;
+            $this->browserAddress = self::randomAddress('2001:db8:60', (string) $source);
+            $this->signInWithPassword($new, 'a wrong password tried');
+        }
+
+        $this->cookie = $own;
+        $this->browserAddress = self::randomAddress('2001:db8:61', '1');
+        $changed = $this->browse('POST', '/signIn/security/password', ['currentPassword' => self::PASSWORD, 'password' => 'a password of their own', 'passwordAgain' => 'a password of their own']);
+
+        $this->follow($changed)->assertDontSee('too many wrong passwords');
+        $this->signInWithPassword($new, 'a password of their own');
+        $this->assertNotSame([], $this->openSessionsOf($person), 'The new password was set by the kept browser.');
     }
 
     public function test_a_change_a_volunteer_made_for_the_person_sends_no_undo(): void

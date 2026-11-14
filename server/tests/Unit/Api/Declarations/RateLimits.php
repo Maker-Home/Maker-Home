@@ -42,6 +42,15 @@ final class RateLimits
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'readSecurityEvent' => [
+            'permission' => 'system.rateLimit.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
         'unblockAddress' => [
             'permission' => 'system.address.block',
             'rateLimitClass' => 'admin',

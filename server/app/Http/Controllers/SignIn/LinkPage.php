@@ -15,7 +15,8 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * Where a link the sign-in pages sent arrives (docs/design.md SEC-20, SEC-32): opening it never acts.
+ * Where a link the sign-in pages sent arrives (docs/design.md SEC-20, SEC-32, R191): opening it never
+ * acts. The link's secret is in the query string, never in the path.
  *
  * A link that still works is kept in the browser's session by its public id, and the browser is sent on
  * to the page of its kind, whose address carries no secret; that page says what is about to happen, and
@@ -40,12 +41,13 @@ final readonly class LinkPage extends SignInPageController
     /**
      * Open a link.
      *
-     * @param  Request  $request  The request, with the browser's session.
-     * @param  string  $secret  The link's secret, from its address.
+     * @param  Request  $request  The request, with the browser's session, and the link's secret in its
+     *                            query string.
      */
-    public function open(Request $request, #[\SensitiveParameter] string $secret): RedirectResponse
+    public function open(Request $request): RedirectResponse
     {
-        $link = $this->links->opened($secret);
+        $secret = $request->query(SignInPagesAddresses::LINK_SECRET);
+        $link = is_string($secret) ? $this->links->opened($secret) : null;
         if ($link === null) {
             OpenedLink::forget($request->session());
 

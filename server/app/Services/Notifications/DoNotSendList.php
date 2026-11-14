@@ -9,6 +9,7 @@ use App\Enums\People\NotWorkingReason;
 use App\Models\Notifications\DoNotSendAddress;
 use App\Models\Notifications\Message;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\Query\Expression;
 
 /**
  * The do-not-send list (docs/design.md MSG-6, R79): one row an address, ignoring case, holding the first
@@ -31,6 +32,26 @@ final readonly class DoNotSendList implements DoNotSend
     public function reasonFor(string $address): ?NotWorkingReason
     {
         return DoNotSendAddress::query()->whereRaw('lower(address) = lower(?)', [$address])->first()?->reason;
+    }
+
+    /**
+     * Which of some addresses are on the list, in lower case.
+     *
+     * @param  list<string>  $addresses  The addresses.
+     * @return list<string>
+     */
+    #[\Override]
+    public function listedAmong(array $addresses): array
+    {
+        $lower = array_values(array_unique(array_map(mb_strtolower(...), $addresses)));
+        if ($lower === []) {
+            return [];
+        }
+
+        return array_values(array_unique(array_map(
+            static fn (mixed $address): string => mb_strtolower((string) $address),
+            DoNotSendAddress::query()->whereIn(new Expression('lower(address)'), $lower)->pluck('address')->all(),
+        )));
     }
 
     /**

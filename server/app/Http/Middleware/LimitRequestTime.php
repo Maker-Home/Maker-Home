@@ -12,7 +12,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Every request has a time limit (docs/design.md SEC-48): the setting `requestTimeLimitSeconds`. A
- * request that runs past it is stopped and answered as an unexpected failure.
+ * request that runs past it is stopped and answered as an unexpected failure. The setting stays below the
+ * web server's limit on a request, at which PHP itself ends one (dev/phpFpm.conf), so the limit here is
+ * the one that answers; a greater value is refused when it is set, and one stored before is read as the
+ * greatest.
  */
 final readonly class LimitRequestTime
 {
@@ -25,6 +28,9 @@ final readonly class LimitRequestTime
      * production files), so a renewal committed here is never lost to a frontend that gave up first.
      */
     public const int DEFAULT_SECONDS = 30;
+
+    /** Its greatest value: below the web server's limit of sixty seconds, which ends a request at PHP. */
+    public const int GREATEST_SECONDS = 50;
 
     /**
      * @param  RequestTimeLimit  $limit  Sets the limit.
@@ -43,7 +49,7 @@ final readonly class LimitRequestTime
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $this->limit->limitTo(max(1, $this->settings->integer(self::SETTING)));
+        $this->limit->limitTo(max(1, min(self::GREATEST_SECONDS, $this->settings->integer(self::SETTING))));
 
         return $next($request);
     }

@@ -12,12 +12,14 @@ use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\NamedLock;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\ProviderState;
 use App\Enums\Notifications\Channel;
 use App\Models\People\Person;
 use App\Services\Hooks\CheckedOutboundHttp;
 use App\Services\Integrations\ProviderAdministration;
+use App\Services\Integrations\ProviderClaims;
 use App\Services\Integrations\ProviderFolders;
 use App\Services\Integrations\ProviderRegistry;
 use App\Services\Notifications\MessageDelivery;
@@ -239,6 +241,59 @@ final class ProvidersThroughRegistryTest extends NotificationsTestCase
         $requests = $listener->requests();
         $this->assertCount(1, $requests, 'The certificate fetched in a call that rolled back is kept for the next call.');
         $this->assertSame('GET '.parse_url(SigningKey::ADDRESS, PHP_URL_PATH).' HTTP/1.1', $requests[0]['line']);
+    }
+
+    public function test_two_proofs_inside_open_transactions_make_one_fetch_of_the_certificate(): void
+    {
+        $key = new SigningKey;
+        $host = (string) parse_url(SigningKey::ADDRESS, PHP_URL_HOST);
+        $amazonsCertificate = TlsListener::issue($host);
+        $listener = TlsListener::start($amazonsCertificate, 'body', $key->certificate);
+        $this->listeners[] = $listener;
+        $this->settings->set(OutboundHttpSettings::PRIVATE_HOSTS, [$host]);
+        $this->app->instance(OutboundHttp::class, new CheckedOutboundHttp($this->app->make(Factory::class), new FixedHostResolver([$host => ['127.0.0.1']]), $this->settings, $amazonsCertificate['authority']));
+        $this->app->bind(SigningCertificates::class, fn (): SigningCertificates => new SigningCertificates($this->app->make(OutboundHttp::class), $listener->port));
+        /** @var CacheRepository $store The cache store in the database, as production keeps a provider's memory. */
+        $store = $this->app->make('cache')->store('database');
+        // The provider's record is shared by the run's tests: a certificate an earlier one fetched is forgotten.
+        $store->flush();
+        $this->app->instance(CacheRepository::class, $store);
+        config(['database.connections.claimsOfTheTest' => config('database.connections.'.config('database.default'))]);
+        $this->app->instance(ProviderClaims::class, ProviderClaims::onConnectionOfTheirOwn(DB::connection('claimsOfTheTest'), 'test-'.bin2hex(random_bytes(4)).'-'));
+        $this->app->forgetInstance(ProviderRegistry::class);
+        $ses = $this->enableProvider('SesEmail', [
+            'region' => 'us-east-1',
+            'accessKeyId' => 'AKIAIOSFODNN7EXAMPLE',
+            'secretAccessKey' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+            'fromAddress' => 'Notices <notices@example.org>',
+            'topicArn' => SigningKey::TOPIC,
+            'signingCertificateAddress' => SigningKey::ADDRESS,
+        ]);
+        $at = CarbonImmutable::now()->toDateTimeImmutable();
+        $prove = function (string $noticeId) use ($ses, $key, $at): mixed {
+            // Each proof is another request's: a registry, a provider and its memory of its own.
+            $this->app->forgetInstance(ProviderRegistry::class);
+            $receiver = $this->app->make(ProviderRegistry::class)->webhookReceiver($ses);
+            $this->assertNotInstanceOf(Refusal::class, $receiver);
+
+            return $receiver->prove(new IncomingCall($key->notification($noticeId, SigningKey::bounce('ses-'.$noticeId, ['gone@example.org'], 'Permanent', $at), $at), 'text/plain', [], $at));
+        };
+
+        DB::beginTransaction();
+        $first = $prove('notice-t1');
+        DB::beginTransaction();
+        $second = $prove('notice-t2');
+        DB::commit();
+        DB::commit();
+        $later = $prove('notice-t3');
+
+        $this->assertInstanceOf(CallProof::class, $first);
+        $this->assertSame(CallProofVerdict::Proven, $first->verdict);
+        $this->assertInstanceOf(Refusal::class, $second, 'While the fetch it would make is claimed, a notice cannot be proven now, and Amazon sends it again.');
+        $this->assertSame(RefusalCode::Unavailable, $second->code);
+        $this->assertInstanceOf(CallProof::class, $later);
+        $this->assertSame(CallProofVerdict::Proven, $later->verdict);
+        $this->assertCount(1, $listener->requests(), 'One fetch for the three notices.');
     }
 
     /**

@@ -159,5 +159,14 @@ final class SignIn
             'idempotencyKey' => false,
             'refusals' => [],
         ],
+        'sendEmailConfirmationLink' => [
+            'permission' => 'members.person.update',
+            'rateLimitClass' => 'signedInMember',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => true,
+            'refusals' => [],
+        ],
     ];
 }

@@ -66,6 +66,7 @@ final readonly class ProviderRegistry
      * @param  AfterTransactions  $after  Writes a provider's memory outside any transaction.
      * @param  UnfitProviderReports  $unfit  Reports, once while it holds, a provider in use that is
      *                                       handed to nothing.
+     * @param  ProviderClaims  $claims  Where a provider's claims are taken, at once.
      */
     public function __construct(
         private ProviderFolders $folders,
@@ -80,6 +81,7 @@ final readonly class ProviderRegistry
         private Repository $cache,
         private AfterTransactions $after,
         private UnfitProviderReports $unfit,
+        private ProviderClaims $claims,
     ) {}
 
     /**
@@ -315,7 +317,7 @@ final readonly class ProviderRegistry
         if ($provider->recordId === null) {
             throw new \LogicException("The provider {$provider->name()} has no record, so it has never been changed and is off.");
         }
-        $context = new ProviderContext($provider->name(), $this->settings->settingsOf($provider), $this->stores->for($provider->recordId), new OwnProviderCache($this->cache, $this->after, $provider->recordId));
+        $context = new ProviderContext($provider->name(), $this->settings->settingsOf($provider), $this->stores->for($provider->recordId), new OwnProviderCache($this->cache, $this->after, $provider->recordId, $this->claims));
         /** @var class-string $class The manifest's class, which {@see InstalledProvider::fits()} found. */
         $class = $provider->manifest->class;
         $this->container->when(ProviderFolders::classesOf($class))->needs(LoggerInterface::class)->give(fn (): ProviderLog => $this->log);

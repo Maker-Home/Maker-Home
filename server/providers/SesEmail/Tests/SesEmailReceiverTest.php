@@ -136,6 +136,15 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     }
 
     /**
+     * Amazon names each notice by its own signed id.
+     */
+    #[\Override]
+    protected function namesItsCalls(): bool
+    {
+        return true;
+    }
+
+    /**
      * The reports the core has taken.
      *
      * @param  WebhookReceiver  $receiver  The provider.
@@ -578,6 +587,18 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertSame(['Action' => 'ConfirmSubscription', 'Version' => '2010-03-31', 'TopicArn' => SigningKey::TOPIC, 'Token' => RecordedAmazon::ISSUED_TOKEN, 'AuthenticateOnUnsubscribe' => 'true'], $form);
         $this->assertStringContainsString('Credential='.SesHarness::KEY_ID.'/', $confirm->getHeaderLine('Authorization'));
         $this->assertSame([], array_filter($this->harness->amazon->requests, static fn (RequestInterface $request): bool => str_contains((string) $request->getUri(), 'Action=ConfirmSubscription&TopicArn')), 'The SubscribeURL the notice names is never visited.');
+    }
+
+    /**
+     * A subscription confirmation whose signature verified is asked back as one that is signed, so the
+     * door stores it whatever the count of unproven calls from its address.
+     */
+    public function test_a_signed_subscription_confirmation_is_asked_back_as_one_whose_signature_verified(): void
+    {
+        $proof = $this->harness->transport()->prove($this->unsignedCall('confirmation-5', 'unused', new \DateTimeImmutable('@1800000000')));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame([CallProofVerdict::AskBack, true], [$proof->verdict, $proof->signed]);
     }
 
     /**

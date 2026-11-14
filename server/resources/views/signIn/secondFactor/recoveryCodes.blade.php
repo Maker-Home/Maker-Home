@@ -1,7 +1,8 @@
 {{--
     New recovery codes (docs/design.md SEC-2): shown on this page once, and kept only as fingerprints.
-    Done leads to the factors page, or back to the client that sent the person to give their second
-    factor again (R127).
+    Done leads back to the client that sent the person to give their second factor again (R127), or on
+    to where a first set-up was begun from, such as the authorization address; otherwise to the factors
+    page.
 --}}
 @extends('signIn.layout')
 

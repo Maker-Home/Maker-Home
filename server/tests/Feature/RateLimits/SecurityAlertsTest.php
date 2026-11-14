@@ -15,12 +15,14 @@ use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Services\RateLimits\SecurityAlerts;
 use App\Services\RateLimits\SecurityEvents;
+use App\Support\PublicId;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKey;
 use App\Support\Settings\SettingChecks;
+use Carbon\CarbonImmutable;
 
 /**
  * The security events reach a person (docs/design.md SEC-28, QUE-3, QUE-4): an operation or a record the
@@ -103,6 +105,57 @@ final class SecurityAlertsTest extends RateLimitsTestCase
 
         $this->assertCount(1, $items, 'Three windows of one source are one item.');
         $this->assertSame($start, $items[0]->since->getTimestamp());
+    }
+
+    public function test_the_database_folds_the_counts_so_a_read_is_one_row_a_subject(): void
+    {
+        $settings = $this->useStaticSettings();
+        $settings->set(RateLimitSettings::alertAt(SecurityEventKind::OverLimit), 1);
+        $events = $this->app->make(SecurityEvents::class);
+        $subject = $this->ownAddress();
+        $this->travelTo(now()->startOfHour()->addMinutes(5));
+        for ($window = 0; $window < 40; $window++) {
+            $events->countOverLimit(RateLimitClass::SignIn, CountedBy::Address, $subject, now()->addSeconds(30));
+            $this->travel(1)->minutes();
+        }
+        $least = [];
+        foreach (SecurityEventKind::cases() as $kind) {
+            $least[$kind->value] = 1;
+        }
+
+        $folds = array_values(array_filter($events->folds($least, 3 * 3600, now()->subDay()), static fn (\stdClass $fold): bool => $fold->subject === $subject));
+
+        $this->assertSame(40, $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->count());
+        $this->assertCount(1, $folds, 'Forty windows are read as one row.');
+        $this->assertSame(40, (int) $folds[0]->total);
+    }
+
+    public function test_a_fold_that_stopped_before_the_reach_stepped_keeps_its_id_and_first_moment(): void
+    {
+        $settings = $this->useStaticSettings();
+        $settings->set(RateLimitSettings::alertAt(SecurityEventKind::BadCredential), 1);
+        $settings->set(RateLimitSettings::SECURITY_ALERT_HOURS, 1);
+        $events = $this->app->make(SecurityEvents::class);
+        $subject = $this->ownAddress();
+        $step = CarbonImmutable::instance(now())->startOfHour()->addHours(3);
+        foreach ([90, 70, 50, 30, 10] as $minutesBefore) {
+            $this->travelTo($step->subMinutes($minutesBefore));
+            $events->countRefusal(SecurityEventKind::BadCredential, $subject);
+        }
+        $firstRow = $this->app->make(WorkingStore::class)->table(WorkingTable::SecurityEvents)->where('subject', $subject)->orderBy('id')->value('public_id');
+        $this->travelTo($step->subMinutes(5));
+        $before = $this->app->make(SecurityAlerts::class)->itemId(SecurityEventKind::BadCredential, null, null, $subject)?->value;
+
+        $this->travelTo($step->addMinutes(5));
+        $after = $this->app->make(SecurityAlerts::class)->itemId(SecurityEventKind::BadCredential, null, null, $subject)?->value;
+        $afterId = PublicId::fromText((string) $after);
+        $this->assertInstanceOf(PublicId::class, $afterId);
+        $item = $this->app->make(SecurityAlerts::class)->find($afterId);
+
+        $this->assertSame($firstRow, $before);
+        $this->assertSame($before, $after, 'Its last count is before the step, so it is not posted again as new, and a take stays with it.');
+        $this->assertNotNull($item, 'It is still in the queue.');
+        $this->assertSame($step->subMinutes(90)->getTimestamp(), $item->since->getTimestamp());
     }
 
     public function test_a_counts_item_keeps_its_id_when_the_master_key_is_replaced(): void

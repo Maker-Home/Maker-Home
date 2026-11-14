@@ -7,8 +7,11 @@ namespace Tests\Feature\Queues;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\People\Guardianships;
+use App\Contracts\SettingsReader;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Backups\BackupRunKind;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\BackupKind;
 use App\Enums\Integrations\ProviderFaultKind;
@@ -16,6 +19,7 @@ use App\Enums\Memberships\AssignmentKind;
 use App\Enums\Notifications\TiedBy;
 use App\Enums\People\NotWorkingReason;
 use App\Enums\Queues\QueueRecordKind;
+use App\Enums\RateLimits\SecurityEventKind;
 use App\Enums\System\LogLevel;
 use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
@@ -28,6 +32,8 @@ use App\Services\Integrations\ProviderFaults;
 use App\Services\JobQueue\StuckJobWatch;
 use App\Services\Notifications\DoNotSendList;
 use App\Services\Queues\Facts\SystemFaults;
+use App\Services\RateLimits\SecurityAlerts;
+use App\Services\RateLimits\SecurityEvents;
 use App\Services\System\StoredLog;
 use App\Support\Backups\BackupRunRecord;
 use App\Support\JobQueue\QueuedJobFacts;
@@ -35,6 +41,7 @@ use App\Support\PublicId;
 use App\Support\Queues\QueueDeclarations;
 use App\Support\Queues\QueueFact;
 use App\Support\Queues\QueueSettingNames;
+use App\Support\RateLimits\RateLimitSettings;
 use App\Support\System\LogLine;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
@@ -121,6 +128,62 @@ final class QueueFactsTest extends QueuesTestCase
         $items = $this->itemsOf(QueueKey::SystemFaults, $worker['headers']);
         $this->assertArrayHasKey($fault, $items);
         $this->assertArrayNotHasKey($stored, $items);
+    }
+
+    public function test_an_item_of_security_events_gives_its_counts_and_what_they_were_counted_against_only_to_a_worker_who_may_see_limits(): void
+    {
+        $manager = $this->manager();
+        $limits = $this->signedIn([Area::System->value => Level::View]);
+        $blind = $this->signedIn();
+        $this->giveQueue(QueueKey::SecurityEvents, [$limits['role'], $blind['role']], $manager['headers']);
+        $this->travelTo(CarbonImmutable::now()->startOfHour()->addMinutes(5));
+        $subject = '198.51.100.'.random_int(1, 254).' '.$this->ids->next()->value;
+        $times = $this->app->make(SettingsReader::class)->integer(RateLimitSettings::alertAt(SecurityEventKind::BadCredential)) + 1;
+        $events = $this->app->make(SecurityEvents::class);
+        foreach (range(1, $times) as $counted) {
+            $events->countRefusal(SecurityEventKind::BadCredential, $subject);
+        }
+        $id = $this->app->make(SecurityAlerts::class)->itemId(SecurityEventKind::BadCredential, null, null, $subject)?->value;
+        $this->assertIsString($id);
+
+        $seen = $this->itemsOf(QueueKey::SecurityEvents, $limits['headers'])[$id] ?? null;
+        $hidden = $this->itemsOf(QueueKey::SecurityEvents, $blind['headers'])[$id] ?? null;
+
+        $counts = ['kind' => 'badCredential', 'rateLimitClass' => null, 'countedBy' => null, 'count' => $times];
+        $this->assertIsArray($seen);
+        $this->assertSame(['kind' => 'securityEvent', 'id' => $id], $seen['record']);
+        $this->assertSame([...$counts, 'subject' => $subject], $seen['securityEvent']);
+        $this->assertIsArray($hidden);
+        $this->assertSame([...$counts, 'subject' => null], $hidden['securityEvent'], 'What it was counted against is for a caller who may see what is limited.');
+        $this->assertNull($seen['providerId']);
+        $this->assertNull($seen['staleBackup']);
+    }
+
+    public function test_a_provider_fault_names_its_provider_and_a_logged_error_says_it_is_no_backup_watchs_only_to_a_worker_who_may_see_them(): void
+    {
+        $manager = $this->manager();
+        $viewer = $this->signedIn([Area::System->value => Level::View]);
+        $blind = $this->signedIn();
+        $this->giveQueue(QueueKey::SystemFaults, [$viewer['role'], $blind['role']], $manager['headers']);
+        $message = 'A sample failure '.$this->ids->next()->value;
+        $this->app->make(StoredLog::class)->write(new LogLine(CarbonImmutable::now()->utc()->toDateTimeImmutable(), LogLevel::Error, $message, null, null, []));
+        $logged = (string) DB::table('log_entries')->where('message', $message)->value('public_id');
+        $transport = $this->transport();
+        $summary = 'Sample fault '.$this->ids->next()->value;
+        $this->app->make(ProviderFaults::class)->record($transport, 'send', ProviderFaultKind::TimedOut, $summary);
+        $fault = (string) DB::table('provider_faults')->where('summary', 'send: '.$summary)->value('public_id');
+
+        $seen = $this->itemsOf(QueueKey::SystemFaults, $viewer['headers']);
+        $hidden = $this->itemsOf(QueueKey::SystemFaults, $blind['headers']);
+
+        $this->assertSame($transport->id->value, $seen[$fault]['providerId']);
+        $this->assertNull($seen[$fault]['staleBackup'], 'Only a line of the log is or is not the backup watch\'s.');
+        $this->assertFalse($seen[$logged]['staleBackup']);
+        $this->assertNull($seen[$logged]['providerId']);
+        $this->assertNull($seen[$logged]['securityEvent']);
+        $this->assertArrayHasKey($fault, $hidden);
+        $this->assertNull($hidden[$fault]['providerId'], 'The provider is for a caller who may see providers.');
+        $this->assertNull($hidden[$logged]['staleBackup'], 'The mark is for a caller who may see backups.');
     }
 
     public function test_a_person_whose_email_is_refused_and_who_has_no_other_channel_is_unreachable_until_a_chat_account_works(): void
@@ -275,6 +338,7 @@ final class QueueFactsTest extends QueuesTestCase
 
         $this->travel(QueueSettingNames::DEFAULT_FAULT_HOURS + 1)->hours();
         $stillStale = $ids();
+        $staleItem = PublicId::fromText($line) instanceof PublicId ? $reader->find(PublicId::fromText($line)) : null;
         DB::beginTransaction();
         try {
             $now = CarbonImmutable::now()->toDateTimeImmutable();
@@ -285,6 +349,7 @@ final class QueueFactsTest extends QueuesTestCase
         }
 
         $this->assertSame(1, count(array_keys($stillStale, 'logEntry:'.$line, true)), 'Past the hours an error stays, while the backup is stale, its line is there, once.');
+        $this->assertTrue($staleItem?->staleBackup, 'The item says it is the backup watch\'s line, which Backups shows.');
         $this->assertNotContains('logEntry:'.$line, $fresh, 'It leaves with a good backup.');
     }
 

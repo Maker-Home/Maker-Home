@@ -45,7 +45,7 @@ final class LinkMessageRecordTest extends NotificationsTestCase
 
         $carried = $this->outbox->to($address);
         $this->assertCount(1, $carried);
-        $this->assertSame(1, preg_match('#/signIn/links/([A-Za-z0-9_-]{43})#', $carried[0]->text, $found), 'The message carries the link.');
+        $this->assertSame(1, preg_match('#/signIn/links\?secret=([A-Za-z0-9_-]{43})#', $carried[0]->text, $found), 'The message carries the link.');
         $secret = $found[1] ?? '';
         $this->assertSame(43, strlen($secret));
         $message = $this->messagesOf($person)[0];

@@ -6,11 +6,13 @@
  * MH_LOG_LEVEL is the lowest level written, debug when nothing is set. Any other value stops the process
  * at start, rather than logging somewhere nobody looks.
  *
- * stdout is the process's standard output where it serves requests, and its standard error where it runs
- * on the command line: a command's standard output is what it prints, and may be data, such as the dump
- * mh backup decrypt writes, which a log line would corrupt. A container collects both streams, so the
- * scheduler's and the workers' logs still reach the container's log; a command handed to a container by
- * docker compose exec logs to the terminal it was run from.
+ * stdout is the container's output: the log goes to the process's standard error, in every kind of
+ * process, a request, a command, the scheduler, a worker and a job the scheduler starts in the background
+ * (docs/design.md LOG-7, R209). Standard output is a command's answer and nothing else, and may be data,
+ * such as the dump mh backup decrypt writes, which a log line would corrupt. A container collects both
+ * streams, so every log reaches the container's log; a command handed to a container by docker compose
+ * exec logs to the terminal it was run from. Where a host's journal collects the stream, the priority it
+ * gives a line is the stream's and not the log's level: the level is in the line.
  *
  * Every line carries what Laravel's Context holds (App\Enums\LogContextKey): the request id, the actor,
  * where the request came from, the job or hook. The stored log and the alert are further channels,
@@ -47,7 +49,7 @@ return [
             'level' => $level,
             'handler' => StreamHandler::class,
             'handler_with' => [
-                'stream' => PHP_SAPI === 'cli' ? 'php://stderr' : 'php://stdout',
+                'stream' => 'php://stderr',
             ],
             'replace_placeholders' => true,
         ],

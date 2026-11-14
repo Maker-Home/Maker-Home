@@ -12,7 +12,8 @@
 # - The same pinned images development runs, from the Dockerfile's base stage: no debugger and no
 #   Composer in any service that runs. Composer is the one-shot tool service mh-composer, from the
 #   Dockerfile's composer stage, started only by mh update and the install.
-# - The checkout is mounted read only into the services that run; only mh-composer writes into it.
+# - The checkout is mounted read only into the services that run; only mh-composer writes into it, and
+#   only into the two vendor/ folders.
 # - Every PHP service starts through production/phpEntrypoint.sh, which prepares Laravel's storage and
 #   runs the service's command as the account that owns the checkout, so mh (run by that account) and the
 #   services read and write the same files.
@@ -28,14 +29,21 @@
 #   tunnel's connector stays under its profile, so no later up -d starts it again once it is stopped to
 #   take the system off the internet: it is started by name, once the server believes the front's header
 #   (production/README.md, step 10), and stopped by name.
-# - Two networks in place of one: the frontend, the internet-facing app, shares one with the web server
-#   alone, and the web server, the server's four services, the database and the Composer tool share the
-#   other. So the frontend reaches the API as http://mh-web, as any client does, and never PHP-FPM's
-#   port of the server, which answers anyone who can reach it with the master key behind it, nor the
-#   database.
-# - The Composer tool is given no environment block: it installs with Composer's scripts off and runs
-#   the one script that matters by name, so no package's code runs beside a secret.
-# - Every service logs to the host's journal.
+# - Three networks in place of one: the frontend, the internet-facing app, shares one with the web
+#   server alone; the web server, the server's four services and the database share the second; and the
+#   Composer tool is alone on the third, which reaches the package hosts and nothing of the stack. So the
+#   frontend reaches the API as http://mh-web, as any client does, and neither the frontend nor the tool
+#   ever reaches PHP-FPM's port of the server, which answers anyone who can reach it with the master key
+#   behind it, nor the database.
+# - The Composer tool is given no environment block, and writes nothing but the two vendor/ folders: it
+#   installs with Composer's scripts off and runs the one script that matters by name, so no package's
+#   code runs beside a secret or can change the code the services run.
+# - Every service logs to the host's journal. Each PHP process writes its log to its standard error and
+#   its answer, if any, to standard output (LOG-7); the journal gives a line the stream's priority, which
+#   is not the log's level: the level is in the line.
+# - The tunnel's connector logs only what stops it (--loglevel fatal): at its usual levels it writes each
+#   request it could not hand on with the request's whole address, query string included, which can
+#   carry a link's secret (LOG-3).
 # - A different project name, so a command typed without these files (which would merge the development
 #   file) reaches none of production's containers or volumes.
 
@@ -120,11 +128,14 @@ services:
 
     # The scheduler: artisan schedule:work, which starts each minute's schedule:run as a new process, so
     # every tick reads the code as it is then (OPS-12, D163). No cron runs in a container or on the host.
+    # Each run's output, its log among it, goes straight to the container's own standard error
+    # (--run-output-file), where schedule:work would otherwise copy it to its standard output; a row's run
+    # in the background goes there too (App\Services\Scheduling\ScheduledJobEvents).
     # Depends on: mh-db and the installed tables.
     # Trips a newcomer: started before mh db install it fails and is restarted until the tables are there.
     mh-scheduler:
         entrypoint: ["/srv/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/srv/makerhome/server/artisan", "schedule:work"]
+        command: ["php", "/srv/makerhome/server/artisan", "schedule:work", "--run-output-file=/proc/1/fd/2"]
         env_file: /etc/makerhome/server.env
         networks:
             - server
@@ -186,18 +197,29 @@ services:
     # starts it: docker compose ... --profile tunnel up -d mh-tunnel. Stopping it (docker compose ... stop
     # mh-tunnel) takes the system off the internet, and it stays off through every later up -d, an update
     # and going back included. Its credential is TUNNEL_TOKEN in tunnel.env.
+    # Trips a newcomer: it logs at level fatal, so the journal holds only what stops it (a credential
+    # refused, a token that cannot be read). At error and below it writes a line for each request the
+    # web server did not answer, with the request's whole address in dest=, query string included, and
+    # such a request can be a link whose secret still works (LOG-3). mh update stops it before the door
+    # and starts it again last; this level covers an outage nobody planned. A tunnel that is down is seen
+    # by the monitor outside (production/README.md, step 12), not in this log.
     mh-tunnel:
+        command: ["tunnel", "--no-autoupdate", "--loglevel", "fatal", "--transport-loglevel", "fatal", "run"]
         environment: !reset {}
         env_file: /etc/makerhome/tunnel.env
         logging: *journal
 
     # Composer, for mh update and the install only, never left running: docker compose ... run --rm
     # mh-composer composer install --no-dev --no-scripts ... It writes both vendor/ folders as the
-    # checkout's owner, with the network open and no environment block: Composer's scripts, which would
-    # boot artisan, are off, and the one the server needs, the trim of Amazon's kit (pre-autoload-dump),
-    # is run by name afterwards (composer run-script pre-autoload-dump). Each running app then finds its
-    # packages itself (artisan package:discover). Its Laravel storage is a folder of the container's own,
-    # thrown away when it ends.
+    # checkout's owner, and nothing else: the checkout is mounted read only, with the two vendor/ folders
+    # over it writable. It has a network of its own, which reaches the package hosts and none of the
+    # stack's services, and no environment block. Composer's scripts, which would boot artisan, are off,
+    # and the one the server needs, the trim of Amazon's kit (pre-autoload-dump), is run by name
+    # afterwards (composer run-script pre-autoload-dump). Each running app then finds its packages itself
+    # (artisan package:discover). Its Laravel storage is a folder of the container's own, thrown away
+    # when it ends.
+    # Trips a newcomer: both vendor/ folders must exist before its first run (the install makes them,
+    # production/README.md step 4), since a folder mounted from the host is never made for it.
     mh-composer:
         profiles: ["tools"]
         build:
@@ -211,17 +233,29 @@ services:
             LARAVEL_STORAGE_PATH: /tmp/makerhome/storage
             COMPOSER_HOME: /tmp/composer
         networks:
-            - server
+            - tools
         working_dir: /srv/makerhome
         volumes:
-            - .:/srv/makerhome
+            - .:/srv/makerhome:ro
+            - type: bind
+              source: ./server/vendor
+              target: /srv/makerhome/server/vendor
+              bind:
+                  create_host_path: false
+            - type: bind
+              source: ./referenceFrontend/vendor
+              target: /srv/makerhome/referenceFrontend/vendor
+              bind:
+                  create_host_path: false
         logging: *journal
 
 networks:
     # The frontend and the web server, and nothing else.
     frontend:
-    # The web server, the server's four services, the database and the Composer tool.
+    # The web server, the server's four services and the database.
     server:
+    # The Composer tool alone, out to the package hosts.
+    tools:
 
 volumes:
     # The one storage volume of the server's four services.

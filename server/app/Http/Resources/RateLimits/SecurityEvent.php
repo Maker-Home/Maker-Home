@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\RateLimits;
+
+use App\Enums\Catalogue\CountedBy;
+use App\Enums\RateLimits\SecurityEventKind;
+use App\Support\RateLimits\SecurityEventFold;
+
+/**
+ * One item of the security events queue as a person reads it to act (docs/design.md SEC-28, SEC-7): what
+ * was refused, against what, how often, and from when to when, so the address or the caller can be
+ * blocked once the source has paused.
+ */
+final readonly class SecurityEvent
+{
+    /**
+     * @param  string  $id  The item's id, as the queue names it.
+     * @param  SecurityEventKind  $kind  What was refused.
+     * @param  ?string  $rateLimitClass  A key of the rate limit class catalogue, for a limit; null otherwise.
+     * @param  ?CountedBy  $countedBy  What the limit counts, for a limit; null otherwise.
+     * @param  string  $subject  What the counts are against: an address (an IPv6 one as its /64), the
+     *                           caller as the log names it, or a few words naming the target.
+     * @param  int  $count  How many times it was counted, in all.
+     * @param  \DateTimeInterface  $firstCountedAt  When it was first counted.
+     * @param  \DateTimeInterface  $lastCountedAt  When it was last counted.
+     */
+    public function __construct(
+        public string $id,
+        public SecurityEventKind $kind,
+        public ?string $rateLimitClass,
+        public ?CountedBy $countedBy,
+        public string $subject,
+        public int $count,
+        public \DateTimeInterface $firstCountedAt,
+        public \DateTimeInterface $lastCountedAt,
+    ) {}
+
+    /**
+     * The answer of one fold.
+     *
+     * @param  SecurityEventFold  $fold  The fold.
+     */
+    public static function of(SecurityEventFold $fold): self
+    {
+        return new self(
+            $fold->id->value,
+            $fold->kind,
+            $fold->rateLimitClass,
+            $fold->countedBy === null ? null : CountedBy::tryFrom($fold->countedBy),
+            $fold->subject,
+            $fold->count,
+            $fold->since,
+            $fold->last,
+        );
+    }
+}

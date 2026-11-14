@@ -10,6 +10,7 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\EnvironmentName;
 use App\Enums\SignIn\SignInFactor;
+use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\Permissions\PermissionFunction;
@@ -18,12 +19,15 @@ use App\Services\SignIn\ClientService;
 use App\Services\SignIn\SignInSessionService;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\SecondFactor\SecondFactorSettings;
+use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SignIn\FrontendReturnAddresses;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesSettings;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The second factor given again (docs/design.md SEC-21, SEC-2, R127): a client sends a signed-in person
@@ -154,6 +158,53 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->assertSame($memberClient->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]), (string) $this->browse('GET', $this->againAddress($memberClient))->headers->get('Location'));
     }
 
+    public function test_a_set_up_confirmed_eleven_minutes_after_arrival_still_leads_back_to_the_client(): void
+    {
+        [$admin, $client] = $this->roleHolderWithNoFactorSentAgain();
+        $expected = $client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]);
+        $this->travel(5)->minutes();
+        $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
+        $this->travel(6)->minutes();
+
+        $done = (string) $this->follow($this->confirmShownApp($page))->getContent();
+
+        $this->assertTrue($this->factors->isSetUp($admin));
+        $this->assertStringContainsString('<a href="'.htmlspecialchars($expected, ENT_QUOTES | ENT_HTML5).'">Done</a>', $done, 'The way back is kept while the step it serves is open.');
+    }
+
+    public function test_a_way_back_that_lapsed_ends_at_done_on_the_factors_page_saying_to_go_back(): void
+    {
+        $this->roleHolderWithNoFactorSentAgain();
+        $this->travel(AgainReturn::LIFE_SECONDS + 60)->seconds();
+        $page = $this->follow($this->browse('POST', '/signIn/security/secondFactor/authenticator', ['currentPassword' => self::PASSWORD]));
+
+        $codes = $this->follow($this->confirmShownApp($page));
+        $done = $this->browse('GET', '/signIn/security/secondFactor');
+
+        $this->assertStringContainsString('<a href="/signIn/security/secondFactor">Done</a>', (string) $codes->getContent());
+        $done->assertStatus(200)->assertSee(AgainReturn::LAPSED);
+    }
+
+    public function test_a_right_code_pressed_twice_at_the_again_step_is_one_answer_recorded_as_the_persons_doing(): void
+    {
+        $made = $this->withAuthenticator();
+        $session = $this->signInWithCode($made);
+        [, $client] = $this->tokenFor($session);
+        $this->browse('GET', $this->againAddress($client));
+        $code = $this->nextCode($made['secret']);
+        $expected = $client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]);
+
+        $first = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $code]);
+        $second = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $code]);
+
+        $this->assertSame($expected, (string) $first->headers->get('Location'));
+        $this->assertSame($expected, (string) $second->headers->get('Location'), 'The second press goes where the first did.');
+        $this->assertSame([], $this->log->messages('warning'), 'Nothing was checked again, refused or counted.');
+        $proof = DB::table('audit_entries')->where('record_public_id', $session->public_id)->where('action', 'updated')->orderByDesc('sequence')->first(['actor_kind', 'actor_person_id', 'sign_in_session_id']);
+        $this->assertNotNull($proof);
+        $this->assertSame(['person', $made['person']->public_id, $session->public_id], [$proof->actor_kind, $proof->actor_person_id, $proof->sign_in_session_id], 'The proof recorded at the step is the person\'s, naming the session.');
+    }
+
     public function test_on_a_developers_machine_the_sample_admin_brings_the_powers_back_with_the_password_and_elsewhere_is_sent_to_set_up(): void
     {
         $admin = $this->app->make(SampleAdminFixture::class)->sampleAdmin();
@@ -198,6 +249,39 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         $this->assertSame('/signIn/secondFactor/again', $this->pathOf($held));
         $this->follow($held)->assertSee('too many wrong passwords for this address. Wait 2 seconds');
         $this->assertEquals($proven, $this->stored($session)->provenAt(SignInFactor::DevelopmentSignIn), 'A held password stands in for nothing.');
+    }
+
+    /**
+     * A system admin with a password and no second factor, signed in, whose client has sent the browser to
+     * give the second factor again, which led them to set one up; and the client.
+     *
+     * @return array{0: Person, 1: Client}
+     */
+    private function roleHolderWithNoFactorSentAgain(): array
+    {
+        $admin = $this->people->withSignIn();
+        $this->givePassword($admin);
+        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->signInWithPassword($this->addressOf($admin));
+        [, $client] = $this->tokenFor($this->sessionsOf($admin)[0]);
+        $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', $this->againAddress($client))));
+
+        return [$admin, $client];
+    }
+
+    /**
+     * Confirm the app whose secret a set-up page shows, with its code now.
+     *
+     * @param  TestResponse<Response>  $page  The set-up page, as first drawn.
+     * @return TestResponse<Response>
+     */
+    private function confirmShownApp(TestResponse $page): TestResponse
+    {
+        $this->assertSame(1, preg_match('#<code data-testid="secret">([A-Z2-7 ]+)</code>#', (string) $page->getContent(), $shown));
+        $confirmed = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['setUp' => $this->setUpIdOn($page), 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp(str_replace(' ', '', ($shown[1] ?? '')))]);
+        $this->assertSame('/signIn/security/secondFactor/recoveryCodes', $this->pathOf($confirmed));
+
+        return $confirmed;
     }
 
     /**

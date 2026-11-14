@@ -46,7 +46,11 @@ abstract class SignInPagesTestCase extends SignInTestCase
     /** The browser's session id, as its cookie holds it; null before it has one. */
     protected ?string $cookie = null;
 
-    /** The address the browser's connection comes from. */
+    /**
+     * The address the browser's connection comes from, in its canonical text, which is how the server
+     * keeps it: a group written with a leading zero would be kept without it, and a test that looks for
+     * the address as written would then find nothing.
+     */
     protected string $browserAddress;
 
     #[\Override]
@@ -60,7 +64,19 @@ abstract class SignInPagesTestCase extends SignInTestCase
         $this->app->instance(Hasher::class, $this->hasher);
         $this->queue = new SignInPagesQueue('signInPages'.Str::random(12));
         $this->app->instance(SignInPagesQueue::class, $this->queue);
-        $this->browserAddress = '2001:db8:20:'.bin2hex(random_bytes(2)).'::7';
+        $this->browserAddress = self::randomAddress('2001:db8:20', '7');
+    }
+
+    /**
+     * A random IPv6 address under a prefix, in its canonical text: the random group never starts with a
+     * zero, so the text is the one the server keeps.
+     *
+     * @param  string  $prefix  The first three groups.
+     * @param  string  $last  The last group.
+     */
+    protected static function randomAddress(string $prefix, string $last): string
+    {
+        return $prefix.':'.dechex(random_int(0x1000, 0xFFFF)).'::'.$last;
     }
 
     /**
@@ -279,6 +295,31 @@ abstract class SignInPagesTestCase extends SignInTestCase
         $link = $sent[count($sent) - 1]->secrets['link'] ?? null;
         $this->assertIsString($link);
 
-        return (string) parse_url($link, PHP_URL_PATH);
+        return self::linkPath($link);
+    }
+
+    /**
+     * The path of a link's full address with its query string, which carries the link's secret.
+     *
+     * @param  string  $address  The link's full address.
+     */
+    protected static function linkPath(string $address): string
+    {
+        $query = parse_url($address, PHP_URL_QUERY);
+
+        return (string) parse_url($address, PHP_URL_PATH).(is_string($query) ? '?'.$query : '');
+    }
+
+    /**
+     * The secret a link's address carries in its query string; empty when it carries none.
+     *
+     * @param  string  $address  The link's address, full or its path with its query.
+     */
+    protected static function secretOf(string $address): string
+    {
+        parse_str((string) parse_url($address, PHP_URL_QUERY), $query);
+        $secret = $query['secret'] ?? '';
+
+        return is_string($secret) ? $secret : '';
     }
 }

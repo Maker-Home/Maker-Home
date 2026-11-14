@@ -45,9 +45,10 @@ final readonly class ListQueueItems
             return $page;
         }
         $shown = $this->names->for($caller);
+        $factsShown = $this->names->factsFor($caller);
 
         return new QueueItemList(
-            array_map(static fn (QueueItemState $state): QueueItem => QueueItem::of($queueKey->declaration->key, $state, $shown), $page->items),
+            array_map(static fn (QueueItemState $state): QueueItem => QueueItem::of($queueKey->declaration->key, $state, $shown, $factsShown), $page->items),
             $page->nextCursor,
         );
     }

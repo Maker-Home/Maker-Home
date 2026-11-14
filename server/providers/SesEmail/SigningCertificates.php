@@ -21,12 +21,15 @@ use App\Support\Refusal;
  * verifies the certificate, takes HTTPS alone, follows no redirect and keeps to the time and size limits.
  * What it answers must be a PEM certificate of at most {@see MAXIMUM_BYTES}; anything else, and no
  * answer, is a certificate that cannot be had now. A certificate fetched, which is public, is kept for
- * the life of the object and in the provider's own memory for {@see KEPT_SECONDS}, by its address, so a
- * burst of notices makes one call out and not one each (SEC-45). A fetch that fails is remembered for
- * {@see FAILED_KEPT_SECONDS}, and answered from that memory without a call, so a burst while Amazon's
- * address cannot be fetched makes one call out too. A fetch asked to be fresh goes out whatever is kept,
- * at most once in {@see FRESH_EVERY_SECONDS} for an address, marked before it goes so that a failed one
- * counts, so a stream of notices whose signatures fail cannot make a call out each.
+ * the life of the object and in the provider's own memory for {@see KEPT_SECONDS}, by its address. What
+ * bounds the calls out is a claim on the address, taken at once and for every process before the call
+ * goes, which the door's transaction neither delays nor undoes (SEC-45): with nothing kept, one call
+ * claims the fetch for {@see FAILED_KEPT_SECONDS}, and every notice that arrives meanwhile, while that
+ * fetch is under way or after it failed, is answered as one that cannot be proven now, with no call out,
+ * so Amazon sends it again. A fetch that fails is also remembered for that time, with why. A fetch asked
+ * to be fresh goes out whatever is kept, at most once in {@see FRESH_EVERY_SECONDS} for an address, by a
+ * claim of its own, so a stream of notices whose signatures fail cannot make a call out each. A call
+ * killed half way leaves its claim to run out.
  */
 final class SigningCertificates
 {
@@ -102,7 +105,6 @@ final class SigningCertificates
     public function fetch(string $address, ProviderCache $kept, bool $fresh = false): string|Refusal
     {
         $key = 'signingCertificate:'.$address;
-        $fresh = $fresh && $kept->get('fresh:'.$key) === null;
         $known = $this->fetched[$address] ?? $kept->get($key);
         if (! $fresh && $known !== null) {
             return $this->fetched[$address] = $known;
@@ -114,8 +116,12 @@ final class SigningCertificates
         if ($failed !== null) {
             return self::unavailable($failed);
         }
-        if ($fresh) {
-            $kept->put('fresh:'.$key, '1', self::FRESH_EVERY_SECONDS);
+        if ($known !== null && ! $kept->claim('fresh:'.$key, self::FRESH_EVERY_SECONDS)) {
+            // A fresh fetch of this address went out within the time: the kept certificate is the answer.
+            return $this->fetched[$address] = $known;
+        }
+        if ($known === null && ! $kept->claim('fetch:'.$key, self::FAILED_KEPT_SECONDS)) {
+            return self::unavailable('Amazon\'s signing certificate is being fetched by another call, or could not be fetched a moment ago.');
         }
         $answer = $this->outbound->get($this->port === null ? $address : (string) preg_replace('/^(https:\/\/[^\/]+)/', '$1:'.$this->port, $address), ['Accept' => 'application/x-pem-file']);
         if ($answer instanceof Refusal) {

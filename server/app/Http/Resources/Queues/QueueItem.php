@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Resources\Queues;
 
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Queues\QueueRecordKind;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
 use App\Support\PublicId;
+use App\Support\Queues\QueueItemFactsShown;
 use App\Support\Queues\QueueItemNoteView;
 use App\Support\Queues\QueueItemState;
 
@@ -16,7 +18,11 @@ use App\Support\Queues\QueueItemState;
  * about, the person where it is about one, since when the fact has held, who has taken it while the take
  * counts, and its notes. Its id is the record's id within its queue. An item about a person is given
  * only to a caller who may see what it tells of them, so the person is always shown; who took it and who
- * wrote each note are named only to a caller who may see their names.
+ * wrote each note are named only to a caller who may see their names. What leads to where the item is
+ * worked is given as far as the caller may see it (W-62): an item of security events gives its counts,
+ * what they were counted against only to a caller who may see what is limited; a provider's fault names
+ * its provider to a caller who may see providers; and a line of the log says whether it is the backup
+ * watch's to a caller who may see backups.
  */
 final readonly class QueueItem
 {
@@ -29,6 +35,9 @@ final readonly class QueueItem
      * @param  ?PersonSummary  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller may not see their name. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
      * @param  ?\DateTimeInterface  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
+     * @param  ?QueueItemSecurityEvent  $securityEvent  The counts of an item of security events; null for any other item.
+     * @param  ?PublicId  $providerId  The provider a provider's fault was at; null for any other item, and when the caller may not see providers.
+     * @param  ?bool  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups.
      */
     public function __construct(
         public PublicId $id,
@@ -39,6 +48,9 @@ final readonly class QueueItem
         public ?PersonSummary $takenBy,
         public ?\DateTimeInterface $takenAt,
         public array $notes,
+        public ?QueueItemSecurityEvent $securityEvent,
+        public ?PublicId $providerId,
+        public ?bool $staleBackup,
     ) {}
 
     /**
@@ -47,8 +59,9 @@ final readonly class QueueItem
      * @param  QueueKey  $queueKey  Its queue.
      * @param  QueueItemState  $state  The item.
      * @param  \Closure(Person): bool  $nameShown  Whether the caller may see the name of a person who took it or wrote a note.
+     * @param  QueueItemFactsShown  $factsShown  Which facts that lead to where it is worked the caller may see.
      */
-    public static function of(QueueKey $queueKey, QueueItemState $state, \Closure $nameShown): self
+    public static function of(QueueKey $queueKey, QueueItemState $state, \Closure $nameShown, QueueItemFactsShown $factsShown): self
     {
         $fact = $state->fact;
         $person = $fact->person === null ? null : PersonSummary::of($fact->person);
@@ -63,6 +76,9 @@ final readonly class QueueItem
             $takenBy,
             $state->takenAt,
             array_map(static fn (QueueItemNoteView $note): QueueItemNote => QueueItemNote::of($note, $nameShown), $state->notes),
+            $fact->securityEvent === null ? null : QueueItemSecurityEvent::of($fact->securityEvent, $factsShown->subjects),
+            $factsShown->providers ? $fact->providerId : null,
+            $fact->kind === QueueRecordKind::LogEntry && $factsShown->backups ? $fact->staleBackup : null,
         );
     }
 }

@@ -6,6 +6,11 @@
  * MH_LOG_LEVEL is the lowest level written, debug when nothing is set. Any other value stops the process
  * at start, rather than logging somewhere nobody looks.
  *
+ * stdout is the container's output: the log goes to the process's standard error, in every kind of
+ * process, a request and a command alike, as the server's does (docs/design.md LOG-7, R209). Standard
+ * output is a command's answer and nothing else. Where a host's journal collects the stream, the
+ * priority it gives a line is the stream's and not the log's level: the level is in the line.
+ *
  * Every line carries what Laravel's Context holds: the request id, which is also sent to the API on
  * each call (App\Http\Middleware\TraceRequest), so a line here and the server's lines for the same
  * request are found together.
@@ -41,7 +46,7 @@ return [
             'level' => $level,
             'handler' => StreamHandler::class,
             'handler_with' => [
-                'stream' => 'php://stdout',
+                'stream' => 'php://stderr',
             ],
             'replace_placeholders' => true,
         ],

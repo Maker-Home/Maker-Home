@@ -9,7 +9,9 @@ use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignInPages\BreachedPasswords;
+use App\Contracts\SignInPages\HeldGuesses;
 use App\Listeners\SignInPages\ConfirmTypedMessageAddress;
+use App\Services\SignInPages\HeldGuessEvents;
 use App\Services\SignInPages\NoKnownBreaches;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInPagesReferenceHolder;
@@ -58,6 +60,7 @@ final class SignInPagesServiceProvider extends ServiceProvider
         $this->app->singleton(SignInPagesAddresses::class, static fn (): SignInPagesAddresses => new SignInPagesAddresses((string) config('app.url')));
         $this->app->singleton(SignInPagesQueue::class);
         $this->app->singleton(BreachedPasswords::class, NoKnownBreaches::class);
+        $this->app->singleton(HeldGuesses::class, HeldGuessEvents::class);
     }
 
     /**

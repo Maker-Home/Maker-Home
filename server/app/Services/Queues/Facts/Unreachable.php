@@ -11,7 +11,6 @@ use App\Models\Notifications\DoNotSendAddress;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Notifications\ChannelChoice;
-use App\Support\Notifications\Recipient;
 use App\Support\PublicId;
 use App\Support\Queues\QueueFact;
 use Carbon\CarbonImmutable;
@@ -23,7 +22,8 @@ use Illuminate\Database\Query\Builder;
  * address for messages is on the do-not-send list and who has no other channel that works, as the
  * notifications part's one decider of channels ({@see ChannelChoice}) answers it. A person leaves the
  * queue when their address comes off the list, when they are given another address, and when they are
- * tied to a chat account that works. The fact holds since the address went on the list.
+ * tied to a chat account that works. The fact holds since the address went on the list. Every read costs
+ * the same however many people are listed: the channels are asked for them all at once.
  */
 final readonly class Unreachable implements QueueReader
 {
@@ -90,30 +90,21 @@ final readonly class Unreachable implements QueueReader
             /** @var object{person_id: int|string, listed_at: string} $point */
             $listedAt[(int) $point->person_id] = (string) $point->listed_at;
         }
-        $people = Person::query()->whereKey(array_keys($listedAt))->whereNull('merged_into_person_id')->orderBy('id')->get();
+        /** @var list<Person> $people */
+        $people = array_values(Person::query()->whereKey(array_keys($listedAt))->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
+        $reached = [];
+        foreach (Channel::cases() as $channel) {
+            if (! $channel->isShared()) {
+                $reached[] = $this->channels->reachesEach($channel, $people);
+            }
+        }
         $items = [];
         foreach ($people as $person) {
-            if (! $this->reachable($person)) {
+            if (! in_array(true, array_column($reached, $person->id), true)) {
                 $items[] = new QueueFact(QueueRecordKind::Person, $person->publicId(), $person, CarbonImmutable::parse($listedAt[$person->id])->toDateTimeImmutable());
             }
         }
 
         return $items;
-    }
-
-    /**
-     * Whether any channel to the person works.
-     *
-     * @param  Person  $person  The person.
-     */
-    private function reachable(Person $person): bool
-    {
-        foreach (Channel::cases() as $channel) {
-            if (! $channel->isShared() && $this->channels->reaches($channel, Recipient::person($person))) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

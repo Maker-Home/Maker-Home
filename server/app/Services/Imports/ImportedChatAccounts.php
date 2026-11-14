@@ -21,11 +21,13 @@ use App\Support\Refusal;
  * the chat transport the setting names for the source ({@see ImportSettings::CHAT_TRANSPORT}); for a
  * source it names none, nothing is tied, and the comparison shows the accounts left untied.
  *
- * A chat account belongs to one person: an account another person here holds is not tied, and the
- * record is listed with that difference. An account at the transport that was tied by hand or by a match
- * is this system's to keep, so one the source names in its place is listed the same way and nothing
- * changes; one the import tied before is replaced by the one the source names now. The account the import
- * tied is kept on the link of the person's record, so one an admin untied by hand is not tied again from
+ * A chat account belongs to one person: an account another person here holds by hand or by an import
+ * is not tied, and the record is listed with that difference; one another person holds only by a match
+ * is taken from them for this person, since an id the import brings wins over a match (R243). The
+ * person's own account at the transport that was tied by hand is this system's to keep, so one the source
+ * names in its place is listed the same way and nothing changes; one the import or a match tied before
+ * is replaced by the one the source names now. The account the import tied is kept on the link of the
+ * person's record, so one an admin untied by hand is not tied again from
  * the same record: it is listed as a difference, and another account the source names later is tied.
  */
 final readonly class ImportedChatAccounts
@@ -89,7 +91,7 @@ final readonly class ImportedChatAccounts
         if ($answer instanceof Refusal) {
             return match ($answer->code) {
                 RefusalCode::ChatAccountTaken => 'Its chat account is tied to another person here, so it is not tied to this one.',
-                RefusalCode::Unavailable => 'Its chat account is not tied: the chat transport named for this source\'s chat accounts is being wound down.',
+                RefusalCode::ChatTransportWindingDown => 'Its chat account is not tied: the chat transport named for this source\'s chat accounts is being wound down, or is off after it was in use.',
                 default => 'Its chat account is not tied: the provider named for this source\'s chat accounts is not a chat transport.',
             };
         }

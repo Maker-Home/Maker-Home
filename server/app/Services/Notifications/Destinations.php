@@ -70,6 +70,37 @@ final readonly class Destinations
     }
 
     /**
+     * The address a message to each of some people alone goes to on a channel, as {@see for()} gives it
+     * for one, in one read for them all: a person has no shared place of their own.
+     *
+     * @param  Channel  $channel  The channel.
+     * @param  list<Person>  $people  The people.
+     * @return array<int, string> By the people's row keys; a person with no address on the channel is not there.
+     */
+    public function addressesOf(Channel $channel, array $people): array
+    {
+        $addresses = [];
+        if ($channel === Channel::Email) {
+            foreach ($this->people->emailsOf($people) as $personKey => $point) {
+                $addresses[$personKey] = $point->value;
+            }
+        } elseif ($channel === Channel::ChatDirectMessage) {
+            $carries = [];
+            foreach ($this->chatAccounts->ofEach($people) as $personKey => $accounts) {
+                foreach ($accounts as $account) {
+                    if ($carries[$account->provider_id] ??= $this->transports->onByRecord($account->provider_id, $channel) !== null) {
+                        $addresses[$personKey] = $account->account;
+
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $addresses;
+    }
+
+    /**
      * The email address known to be the person's that stands for them: the one they sign in with, else the
      * one their messages go to where it was confirmed, else another they confirmed; null when none is.
      *

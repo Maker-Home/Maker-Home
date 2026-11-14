@@ -340,6 +340,9 @@ final class QueuesTest extends AdminTestCase
             'takenBy' => null,
             'takenAt' => null,
             'notes' => [],
+            'securityEvent' => null,
+            'providerId' => null,
+            'staleBackup' => null,
             ...$fields,
         ];
     }

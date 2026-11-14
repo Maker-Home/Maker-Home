@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Queues;
 
+use App\Contracts\Notifications\ChatAccounts;
 use App\Enums\Catalogue\QueueKey;
+use App\Enums\Notifications\TiedBy;
+use App\Enums\People\NotWorkingReason;
+use App\Models\People\ContactPoint;
+use App\Models\People\Person;
+use App\Services\Notifications\DoNotSendList;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  * What one read of a queue costs (docs/design.md QUE-2; the API's rule that every list has a limit on
  * what one call costs): a page of the gone quiet queue is read in the database, so its queries do not
  * grow with the queue and its pages go on in the order of the whole list; the guardian missing queue asks
- * the audit trail once for every young person on it.
+ * the audit trail once for every young person on it; and a page of the guardian missing and unreachable
+ * queues, and the home's counts, read no more however many people are on them.
  */
 final class QueueReadCostTest extends QueuesTestCase
 {
@@ -66,6 +73,51 @@ final class QueueReadCostTest extends QueuesTestCase
         $many = $this->queriesOf($read, 'audit_entries');
 
         $this->assertSame(count($few), count($many));
+    }
+
+    public function test_a_page_and_the_homes_counts_of_the_queues_about_people_cost_the_same_however_many_people_are_on_them(): void
+    {
+        $worker = $this->worker();
+        $manager = $this->manager();
+        $this->giveQueue(QueueKey::GuardianMissing, [$worker['role']], $manager['headers']);
+        $this->giveQueue(QueueKey::Unreachable, [$worker['role']], $manager['headers']);
+        $chat = $this->transport(['carriesChat']);
+        $this->unreachable();
+        $tie = fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($this->unreachable(), $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+        $tie();
+        $this->minorWithoutGuardian(13);
+        $read = function () use ($worker): void {
+            $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?limit=1', headers: $worker['headers'])->assertStatus(200);
+            $this->callOperation('GET', '/api/v1/queues/unreachable/items?limit=1', headers: $worker['headers'])->assertStatus(200);
+            $this->callOperation('GET', '/api/v1/queues', headers: $worker['headers'])->assertStatus(200);
+        };
+        // The first read stamps the worker's role as used, at most once an hour; it is not what is measured.
+        $read();
+        $few = $this->queriesOf($read);
+        $before = [count($this->itemsOf(QueueKey::GuardianMissing, $worker['headers'])), count($this->itemsOf(QueueKey::Unreachable, $worker['headers']))];
+        foreach (range(1, 3) as $more) {
+            $this->minorWithoutGuardian(13);
+            $this->addGuardian($this->minorWithoutGuardian(14));
+            $this->unreachable();
+            $tie();
+        }
+
+        $many = $this->queriesOf($read);
+
+        $this->assertSame([$before[0] + 3, $before[1] + 3], [count($this->itemsOf(QueueKey::GuardianMissing, $worker['headers'])), count($this->itemsOf(QueueKey::Unreachable, $worker['headers']))], 'The queues hold the people made.');
+        $this->assertSame(count($few), count($many), 'A page of one item of each, and the home, read no more with more people on them.');
+    }
+
+    /**
+     * A person whose email address for messages is on the do-not-send list.
+     */
+    private function unreachable(): Person
+    {
+        $person = $this->people->person();
+        $email = (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('kind', 'email')->value('value');
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
+
+        return $person;
     }
 
     /**

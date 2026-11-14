@@ -10,8 +10,10 @@
  * here is signed in there), the form errors, Laravel's forgery check, and who acts. Every form that is
  * sent something is held to the sign-in rate limit class by source, and one that emails a link also by
  * the address it goes to: the address typed, or the signed-in person's own sign-in address. Opening a
- * link is held to that class too, since its address carries a secret. An address under `/signIn` no
- * page answers, or a page asked with another method, is answered not found by the pages' own page.
+ * link is held to that class too, since its address carries a secret, which travels in the query string
+ * and never in the path (R191): no path parameter of a page is anything but a record's id. An address
+ * under `/signIn` no page answers, or a page asked with another method, is answered not found by the
+ * pages' own page.
  */
 
 declare(strict_types=1);
@@ -48,7 +50,7 @@ Route::middleware(SignInPagesGroup::MIDDLEWARE)
         Route::get('/reset', [ResetPage::class, 'show']);
         Route::post('/reset', [ResetPage::class, 'send'])->middleware($limitedByAddress);
 
-        Route::get('/links/{secret}', [LinkPage::class, 'open'])->middleware($limited);
+        Route::get('/links', [LinkPage::class, 'open'])->middleware($limited);
         Route::get('/linkNotWorking', [LinkPage::class, 'notWorking']);
 
         Route::get('/emailedLink', [EmailedLinkPage::class, 'show']);

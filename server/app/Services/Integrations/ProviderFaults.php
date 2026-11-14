@@ -14,6 +14,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Integrations\InstalledProvider;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
+use App\Support\System\AlertHandler;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Log\Context\Repository;
@@ -71,7 +72,7 @@ final readonly class ProviderFaults
      */
     public function record(InstalledProvider $provider, string $action, ProviderFaultKind $kind, string $summary): void
     {
-        $logged = ['provider' => $provider->name(), 'action' => $action, 'kind' => $kind->value, 'summary' => $summary];
+        $logged = ['provider' => $provider->name(), AlertHandler::ABOUT => 'provider '.$provider->name(), 'action' => $action, 'kind' => $kind->value, 'summary' => $summary];
         if ($provider->recordId === null) {
             $this->log->error('Provider fault', $logged);
 

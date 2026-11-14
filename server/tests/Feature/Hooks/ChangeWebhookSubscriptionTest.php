@@ -8,9 +8,11 @@ use App\Contracts\ActorContext;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Support\Hooks\WebhookSignature;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hooks\FakeOutboundHttp;
@@ -136,7 +138,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
         $address = $this->otherListener;
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static function () use ($subscriptions, $readBefore, $address): bool {
-            DB::transaction(static fn (): mixed => $subscriptions->change($readBefore, $address, null, null));
+            DB::transaction(static fn (): mixed => $subscriptions->change($readBefore, $address, null, null, true));
 
             return true;
         });
@@ -145,6 +147,30 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         $this->assertNotNull($last);
         $this->assertTrue(json_decode((string) $last->facts, true)['personalDataToNewAddress'], 'The board is told of the new address personal data now goes to.');
         $this->assertSame(['address'], json_decode((string) $last->changed_fields, true));
+    }
+
+    public function test_whether_the_caller_needs_the_export_permission_is_asked_of_the_row_under_its_lock(): void
+    {
+        [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
+        $this->permissions->hold($adminId, Permission::ReportsPersonalDataExport);
+        [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
+        $subscriptions = $this->app->make(WebhookSubscriptions::class);
+        $readBefore = $subscriptions->find($id);
+        $this->assertNotNull($readBefore);
+        // Another request marks it as carrying personal data after this one read it without that mark.
+        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['carriesPersonalData' => true], $as)->assertStatus(200);
+
+        $address = $this->otherListener;
+        $changed = null;
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static function () use ($subscriptions, $readBefore, $address, &$changed): bool {
+            $changed = DB::transaction(static fn (): mixed => $subscriptions->change($readBefore, $address, null, null, false));
+
+            return true;
+        });
+
+        $this->assertInstanceOf(Refusal::class, $changed);
+        $this->assertSame(RefusalCode::ExportPermissionNeeded, $changed->code);
+        $this->assertSame($this->listener, DB::table('webhook_subscriptions')->where('public_id', $id)->value('address'), 'Personal data still goes where it went.');
     }
 
     public function test_a_subscription_the_caller_does_not_reach_is_not_found(): void

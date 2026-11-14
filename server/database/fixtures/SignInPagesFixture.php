@@ -63,7 +63,8 @@ final readonly class SignInPagesFixture
     }
 
     /**
-     * The path of a new link for the person who signs in with an address, as its message would carry it.
+     * The path of a new link for the person who signs in with an address, with the query that carries its
+     * secret, as its message would carry it.
      *
      * @param  string  $address  The person's sign-in address.
      * @param  string  $kind  `signIn`, `setUp` or `reset`.
@@ -78,7 +79,9 @@ final readonly class SignInPagesFixture
             throw new \InvalidArgumentException('A link is made for an address a person signs in with, of a kind that goes to it alone.');
         }
 
-        return (string) parse_url($this->links->issue($person, $linkKind)->address, PHP_URL_PATH);
+        $link = $this->links->issue($person, $linkKind)->address;
+
+        return (string) parse_url($link, PHP_URL_PATH).'?'.(string) parse_url($link, PHP_URL_QUERY);
     }
 
     /**

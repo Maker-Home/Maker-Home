@@ -63,7 +63,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $address, '--name' => 'Sample First Admin']);
 
         $this->assertSame(0, $exitCode, $output);
-        $this->assertSame(1, preg_match('#https://\S+/signIn/links/([A-Za-z0-9_-]{43})#', $output, $printed), $output);
+        $this->assertSame(1, preg_match('#https://\S+/signIn/links\?secret=([A-Za-z0-9_-]{43})#', $output, $printed), $output);
         $person = $this->app->make(SignInAccounts::class)->byAddress($address);
         $this->assertNotNull($person);
         $this->assertStringContainsString($person->public_id, $output);
@@ -79,7 +79,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         }
 
         $this->cookie = null;
-        $opened = $this->browse('GET', '/signIn/links/'.($printed[1] ?? ''));
+        $opened = $this->browse('GET', '/signIn/links?secret='.($printed[1] ?? ''));
         $this->assertSame('/signIn/newPassword', $this->pathOf($opened));
         $this->follow($opened)->assertStatus(200)->assertSee('Set your password');
     }
@@ -162,7 +162,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->assertStringContainsString('Their second factor will be reset', $output);
         $this->assertFalse($this->app->make(SecondFactorService::class)->isSetUp($admin));
         $this->assertContains([HookName::SecondFactorReset, ['personId' => $admin->public_id], []], $this->hooks->announced);
-        $this->assertSame(1, preg_match('#https://\S+(/signIn/links/[A-Za-z0-9_-]{43})#', $output, $printed), $output);
+        $this->assertSame(1, preg_match('#https://\S+(/signIn/links\?secret=[A-Za-z0-9_-]{43})#', $output, $printed), $output);
 
         $this->cookie = null;
         $this->browse('GET', $printed[1] ?? '');

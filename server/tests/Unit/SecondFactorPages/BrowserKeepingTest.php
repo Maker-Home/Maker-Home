@@ -6,6 +6,7 @@ namespace Tests\Unit\SecondFactorPages;
 
 use App\Models\SignIn\SignInSession;
 use App\Support\SecondFactor\NewAuthenticator;
+use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\ChangeProof;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\WaitingSetUp;
@@ -73,13 +74,16 @@ final class BrowserKeepingTest extends TestCase
         $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
         $app = new NewAuthenticator('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', 'otpauth://totp/x?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP');
 
-        WaitingSetUp::authenticator($this->browser, $session, $app, $this->now);
+        WaitingSetUp::authenticator($this->browser, $session, $app, false, $this->now);
+        $this->assertTrue(WaitingSetUp::begunWithoutSecondFactor($this->browser, $session, $this->now));
 
         $this->assertEquals($app, WaitingSetUp::authenticatorOf($this->browser, $session, $this->now->addSeconds(WaitingSetUp::LIFE_SECONDS - 1)));
         $this->assertFalse(WaitingSetUp::passkeyWaits($this->browser, $session, $this->now), 'Another kind.');
         $this->assertNull(WaitingSetUp::authenticatorOf($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now));
-        WaitingSetUp::passkey($this->browser, $session, $this->now);
+        WaitingSetUp::passkey($this->browser, $session, true, $this->now);
         $this->assertTrue(WaitingSetUp::passkeyWaits($this->browser, $session, $this->now));
+        $this->assertFalse(WaitingSetUp::begunWithoutSecondFactor($this->browser, $session, $this->now), 'Begun with a second factor.');
+        $this->assertFalse(WaitingSetUp::begunWithoutSecondFactor($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now), 'None waits for another session.');
         $this->assertNull(WaitingSetUp::authenticatorOf($this->browser, $session, $this->now), 'A passkey replaced the app.');
         $this->assertFalse(WaitingSetUp::passkeyWaits($this->browser, $session, $this->now->addSeconds(WaitingSetUp::LIFE_SECONDS)));
         $this->assertFalse(WaitingSetUp::passkeyWaits($this->browser, $session, $this->now), 'Once run out, it is gone.');
@@ -107,6 +111,37 @@ final class BrowserKeepingTest extends TestCase
         $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now), 'Forgotten once another asked.');
         KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], $this->now);
         $this->assertSame([], KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS)), 'Run out.');
+    }
+
+    public function test_new_recovery_codes_are_known_to_wait_for_their_own_session_until_they_are_shown(): void
+    {
+        $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
+
+        $this->assertFalse(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now));
+        KeptInBrowser::keepRecoveryCodes($this->browser, $session, ['aaaaa-bbbbb-ccccc-ddddd'], $this->now);
+        $this->assertTrue(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now));
+        $this->assertTrue(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now), 'Asking leaves them kept.');
+        $this->assertFalse(KeptInBrowser::recoveryCodesWait($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $this->now));
+        $this->assertFalse(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now->addSeconds(KeptInBrowser::RECOVERY_CODES_SECONDS)));
+        KeptInBrowser::takeRecoveryCodes($this->browser, $session, $this->now);
+        $this->assertFalse(KeptInBrowser::recoveryCodesWait($this->browser, $session, $this->now), 'Shown, so gone.');
+    }
+
+    public function test_a_way_back_keeps_on_while_its_step_is_open_and_is_known_to_have_run_out(): void
+    {
+        $session = $this->session('AAAAAAAAAAAAAAAAAAAAAA');
+        AgainReturn::keep($this->browser, $session, 'https://client.example.org/back', 'state-of-the-sample-client', $this->now);
+
+        AgainReturn::keepOn($this->browser, $session, $this->now->addSeconds(AgainReturn::LIFE_SECONDS - 1));
+
+        $later = $this->now->addSeconds(2 * AgainReturn::LIFE_SECONDS - 2);
+        $this->assertSame('https://client.example.org/back?state=state-of-the-sample-client', AgainReturn::waiting($this->browser, $session, $later), 'Its time started again.');
+        $this->assertFalse(AgainReturn::ranOut($this->browser, $session, $later));
+        $past = $this->now->addSeconds(2 * AgainReturn::LIFE_SECONDS);
+        AgainReturn::keepOn($this->browser, $session, $past);
+        $this->assertNull(AgainReturn::waiting($this->browser, $session, $past), 'One that ran out is not kept on.');
+        $this->assertTrue(AgainReturn::ranOut($this->browser, $session, $past));
+        $this->assertFalse(AgainReturn::ranOut($this->browser, $this->session('BBBBBBBBBBBBBBBBBBBBBB'), $past), 'Another session\'s.');
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactor;
 
+use App\Contracts\NamedLock;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\RandomSource;
@@ -22,6 +23,7 @@ use App\Support\Secrets\MasterKey;
 use App\Support\Settings\StoredSecret;
 use Illuminate\Support\Facades\DB;
 use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Tests\Support\SecondFactor\ShortWaitLock;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
 /**
@@ -115,6 +117,37 @@ final class SecondFactorChangesTest extends SecondFactorTestCase
         $this->assertSame(['authenticators' => [], 'passkeys' => [], 'recoveryCodes' => 0], $this->factorIdsOf($merged));
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $mergedIds['passkeys'][0])->where('action', 'deleted')->count());
         $this->assertTrue($this->checks->checkCode($kept, $this->codes->oathTotp($keptApp, (int) $this->codes->getTimestamp() + 1)));
+    }
+
+    public function test_a_merge_waits_for_the_lock_of_the_persons_factors_and_with_it_held_elsewhere_changes_nothing(): void
+    {
+        [$kept] = $this->personWithFactors();
+        [$merged] = $this->personWithFactors();
+        $mergedIds = $this->factorIdsOf($merged);
+        $keptIds = $this->factorIdsOf($kept);
+        foreach ([SecondFactorService::class, SecondFactorStates::class, PersonMerger::class] as $holds) {
+            $this->app->forgetInstance($holds);
+        }
+        $this->app->instance(NamedLock::class, new ShortWaitLock($this->app->make(NamedLock::class)));
+        $holder = new \PDO(
+            'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+            (string) getenv('MH_DB_USERNAME'),
+            (string) getenv('MH_DB_PASSWORD'),
+            [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+        );
+        $holder->beginTransaction();
+        $holder->prepare('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))')->execute(['secondFactor.person.'.$merged->id]);
+
+        try {
+            $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged);
+            $this->fail('The merge waited for the lock and gave up.');
+        } catch (\RuntimeException) {
+        } finally {
+            $holder->rollBack();
+        }
+
+        $this->assertSame($mergedIds, $this->factorIdsOf($merged), 'The merged person\'s factors were not moved.');
+        $this->assertSame($keptIds, $this->factorIdsOf($kept), 'The kept person\'s were not removed.');
     }
 
     /**

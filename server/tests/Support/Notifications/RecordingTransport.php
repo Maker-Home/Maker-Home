@@ -89,6 +89,8 @@ final readonly class RecordingTransport implements MessageTransport
             return new Refusal(RefusalCode::Unavailable, 'The outside system cannot be asked now.', 'The recording transport is unavailable for finding accounts.');
         }
 
-        return $this->outbox->accounts[mb_strtolower($emailAddress)] ?? null;
+        $found = $this->outbox->accounts[mb_strtolower($emailAddress)] ?? null;
+
+        return is_array($found) ? null : $found;
     }
 }

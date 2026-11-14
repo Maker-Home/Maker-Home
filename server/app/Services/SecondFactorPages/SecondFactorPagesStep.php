@@ -45,8 +45,10 @@ use Psr\Clock\ClockInterface;
  * given before a set-up or reset link sets a password is kept there for that link ({@see LinkProof}), and
  * the sign-in the link then finishes starts with both factors.
  *
- * A check counts and claims before any transaction opens ({@see SecondFactorChecks}), so the step checks
- * an answer first and only then opens the transaction that starts the session.
+ * A check counts and claims before any transaction opens ({@see SecondFactorChecks}), so an answer is
+ * checked first and only then is the transaction opened that starts the session; the sign-in step's page
+ * opens it around the finish and the browser's sign-in, and the finish takes the person's lock on their
+ * factors in it and reads again under the lock whether they still have one.
  */
 final readonly class SecondFactorPagesStep implements SecondFactorStep
 {
@@ -58,6 +60,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  PersonRecords  $people  Finds the person of a sign-in in progress.
      * @param  SignInAccounts  $accounts  Whether they may sign in.
      * @param  SecondFactorStates  $factors  Whether a person has a second factor set up.
+     * @param  SecondFactorService  $factorChanges  Takes the person's lock on their factors at the finish.
      * @param  SecondFactorChecks  $checks  Checks an answer.
      * @param  SignInSessions  $sessions  Starts and proves the sign-in session.
      * @param  FreshProofs  $proofs  Gives a fresh proof.
@@ -70,6 +73,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         private PersonRecords $people,
         private SignInAccounts $accounts,
         private SecondFactorStates $factors,
+        private SecondFactorService $factorChanges,
         private SecondFactorChecks $checks,
         private SignInSessions $sessions,
         private FreshProofs $proofs,
@@ -159,6 +163,16 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     }
 
     /**
+     * Whether a second factor is kept in this browser for a link, left in place.
+     *
+     * @param  SignInLink  $link  The link the browser opened.
+     */
+    public function linkProofKept(SignInLink $link): bool
+    {
+        return LinkProof::kept($this->browser->driver(), $link, $this->now()) !== null;
+    }
+
+    /**
      * Keep in this browser the second factor a person gave for a link, for a few minutes.
      *
      * @param  SignInLink  $link  The link the browser opened.
@@ -187,9 +201,12 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  SignInFactor  $secondFactor  The second factor proven.
      * @param  string  $device  The device and browser.
      * @param  string  $address  The caller's address.
-     * @return SignInSession|Refusal A refusal with code `noCredential` when the sign-in has waited too long
-     *                               or its person may no longer sign in.
+     * @return SignInSession|Refusal A refusal with code `noCredential` when the sign-in has waited too long,
+     *                               its person may no longer sign in, or their factors were reset: whether
+     *                               they still have one is read again under their lock, in the transaction
+     *                               that starts the session, so a reset that commits first ends it here.
      *
+     * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      * @throws \LogicException For a factor that is not a second factor.
      */
     #[\Override]
@@ -203,10 +220,14 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
             return $person;
         }
 
-        return $this->database->transaction(fn (): SignInSession => $this->sessions->prove(
-            $this->sessions->start($person, $signIn->firstFactor, $device, $address),
-            $secondFactor,
-        ));
+        return $this->database->transaction(function () use ($person, $signIn, $secondFactor, $device, $address): SignInSession|Refusal {
+            $this->factorChanges->lockFor($person);
+            if (! $this->factors->isSetUp($person)) {
+                return self::ranOut();
+            }
+
+            return $this->sessions->prove($this->sessions->start($person, $signIn->firstFactor, $device, $address), $secondFactor);
+        });
     }
 
     /**
@@ -233,31 +254,6 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         }
 
         return $this->proofs->give($proof, $session, $secondFactor);
-    }
-
-    /**
-     * Check an answer and finish a sign-in in progress with it: the answer is checked for the person, and
-     * when it is right the browser's sign-in session is started with both factors in one transaction.
-     *
-     * @param  SignInInProgress  $signIn  The sign-in the first factor began.
-     * @param  SecondFactorKind  $way  What the person answered with.
-     * @param  string  $answer  The code as typed, or the browser's public-key credential as JSON.
-     * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey.
-     * @param  string  $device  The device and browser.
-     * @param  string  $address  The caller's address.
-     * @return SignInSession|Refusal A refusal from the check, or with code `noCredential` as
-     *                               {@see finishSignIn()} gives.
-     */
-    public function signInWith(SignInInProgress $signIn, SecondFactorKind $way, #[\SensitiveParameter] string $answer, ?string $ceremony, string $device, string $address): SignInSession|Refusal
-    {
-        $person = $this->personSigningIn($signIn);
-        if ($person instanceof Refusal) {
-            return $person;
-        }
-
-        $checked = $this->check($person, $way, $answer, $ceremony);
-
-        return $checked instanceof Refusal ? $checked : $this->finishSignIn($signIn, $way->signInFactor(), $device, $address);
     }
 
     /**
@@ -293,14 +289,22 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         $found = $this->people->find($signIn->personId->value);
         $person = $found === null ? null : $this->accounts->byKey($found->id);
         if ($person === null || ! $this->factors->isSetUp($person) || ! $signIn->provenAt->addSeconds(self::SIGN_IN_WAITS_SECONDS)->greaterThan($this->now())) {
-            return new Refusal(
-                RefusalCode::NoCredential,
-                'That sign-in has run out. Sign in again.',
-                'A sign-in in progress is finished within its time, by a person who may still sign in.',
-            );
+            return self::ranOut();
         }
 
         return $person;
+    }
+
+    /**
+     * The refusal for a sign-in in progress that can no longer be finished.
+     */
+    private static function ranOut(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::NoCredential,
+            'That sign-in has run out. Sign in again.',
+            'A sign-in in progress is finished within its time, by a person who may still sign in.',
+        );
     }
 
     /**

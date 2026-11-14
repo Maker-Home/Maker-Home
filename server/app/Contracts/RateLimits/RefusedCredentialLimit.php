@@ -15,9 +15,11 @@ use App\Support\Api\RefusalResponse;
  * It is counted in one place and once: a count asked for inside a transaction is written when the
  * outermost transaction has ended, so it stands though the refused call rolls back, and is never written
  * twice, whatever store the counts are kept in. The answer is read from the counts as they stand when it
- * is asked. The step that identifies the caller asks it for each credential it refuses, the door of the
- * webhook queue for each call it cannot prove and first whether the address is past its number, and the
- * webhook queue's job for a call refused when its sender was asked back. The rate limits part binds it;
+ * is asked. The step that identifies the caller asks it for each credential it refuses; the door of the
+ * webhook queue proves each call first, stores a proven one whatever the count, and asks only for a call
+ * it could not prove whether the address is past its number, answering such a call `overLimit` with no
+ * row, and counting each it refuses below that number (R204); and the webhook queue's job asks it for a
+ * call refused when its sender was asked back. The rate limits part binds it;
  * until that part is there, nothing is counted.
  */
 interface RefusedCredentialLimit

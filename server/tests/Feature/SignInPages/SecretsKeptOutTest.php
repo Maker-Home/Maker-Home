@@ -8,21 +8,19 @@ use App\Support\SignInPages\SignInPagesNotices;
 
 /**
  * Secrets the sign-in pages keep out of where they do not belong (docs/design.md SEC-20, SEC-32, LOG-1,
- * LOG-3): the web server's log names a link's path by a fixed word; a link's secret is never in the
+ * LOG-3): the web server's log names the path and never the query string; a link's secret is never in the
  * browser's session, even when nothing is opened after it; and a password typed into a form that is
  * refused is never kept in the browser's session to show again.
  */
 final class SecretsKeptOutTest extends SignInPagesTestCase
 {
-    public function test_the_web_server_logs_a_link_by_a_fixed_word_and_never_its_path(): void
+    public function test_the_web_server_logs_the_path_and_never_the_query_string_where_a_links_secret_travels(): void
     {
         $site = (string) file_get_contents(dirname(base_path()).'/dev/site.conf');
 
         $this->assertSame(1, preg_match('/^log_format makerHome \'([^\']*)\';$/m', $site, $format), 'The site has one log format.');
-        $this->assertSame(1, preg_match('/\$request_method (\$\w+)"/', ($format[1] ?? ''), $logged), 'The format names the path by one variable.');
-        $this->assertStringNotContainsString('$request ', ($format[1] ?? '').' ', 'The whole request line, which carries the query string, is not logged.');
-        $this->assertNotSame('$uri', ($logged[1] ?? ''), 'The raw path, which carries a link\'s secret, is not logged.');
-        $this->assertSame(1, preg_match('/map \$uri \\'.($logged[1] ?? '').' \{\s*~\^\/signIn\/links\/ \/signIn\/links\/-;\s*default \$uri;\s*\}/', $site), 'A link\'s path is logged as a fixed word and every other path as it is.');
+        $this->assertStringContainsString('"$request_method $uri"', $format[1] ?? '', 'The path alone is logged.');
+        $this->assertDoesNotMatchRegularExpression('/\$(?:request(?![_a-z])|request_uri|args|query_string)/', $format[1] ?? '', 'Neither the query string nor the whole request line, which carries it, is logged.');
     }
 
     public function test_opening_a_link_keeps_its_secret_nowhere_in_the_browsers_session(): void
@@ -31,7 +29,7 @@ final class SecretsKeptOutTest extends SignInPagesTestCase
         $this->browse('POST', '/signIn/link', ['address' => $this->addressOf($person)]);
         $this->workQueue();
         $path = $this->linkSentTo(SignInPagesNotices::SIGN_IN_LINK, $this->addressOf($person));
-        $secret = substr($path, strlen('/signIn/links/'));
+        $secret = self::secretOf($path);
         $this->cookie = null;
 
         $this->assertSame('/signIn/emailedLink', $this->pathOf($this->browse('GET', $path)));

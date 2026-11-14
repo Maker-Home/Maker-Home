@@ -21,8 +21,8 @@ use Illuminate\Session\SessionManager;
  */
 final class StartPagesSession extends StartSession
 {
-    /** The path under which a link's secret travels. */
-    private const string LINKS_PATH = 'signIn/links/*';
+    /** The path whose query string carries a link's secret. */
+    private const string LINKS_PATH = 'signIn/links';
 
     /**
      * @param  SessionManager  $manager  Laravel's sessions.

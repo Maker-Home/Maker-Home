@@ -7,6 +7,7 @@ namespace App\Http\Middleware\SignIn;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\RefusalResponse;
 use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as LaravelResponse;
@@ -20,7 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  * headers kept, so a caller over the limit is answered 429 with `Retry-After` and the error `slow_down`,
  * and a frontend's key that is not live is answered 401 with the error `invalid_client`.
  * A failure thrown behind it, which Laravel has already logged and drawn as its own page, is answered
- * `server_error` with status 500, saying nothing of what went wrong.
+ * `server_error` with status 500, saying nothing of what went wrong. A browser that waited out the lock
+ * on its session at the authorization address is no failure: the page that says to try again, which
+ * carries the lock's exception, leaves as it is (R128).
  *
  * It is the first of the layer's global steps, so it sees every answer that leaves either OAuth address,
  * a refusal by a global step (a blocked address, a request too large, the time limit) included; for any
@@ -43,7 +46,7 @@ final readonly class AnswerInOAuthTerms
         if (! $request->is(...self::ADDRESSES)) {
             return $response;
         }
-        if (($response instanceof JsonResponse || $response instanceof LaravelResponse) && $response->exception !== null) {
+        if (($response instanceof JsonResponse || $response instanceof LaravelResponse) && $response->exception !== null && ! $response->exception instanceof LockTimeoutException) {
             return new JsonResponse(['error' => 'server_error', 'error_description' => 'The server failed unexpectedly.'], 500, ['Cache-Control' => 'no-store']);
         }
         if (! $response instanceof RefusalResponse) {

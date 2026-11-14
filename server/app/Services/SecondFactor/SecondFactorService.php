@@ -576,6 +576,24 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
+     * Take the person's lock on their factors inside the caller's transaction, so what the caller reads of
+     * them under it is not changed by a set-up, a removal or a reset before the transaction ends: the
+     * finish of a sign-in reads whether the person still has a second factor under it.
+     *
+     * @param  Person  $person  The person.
+     *
+     * @throws \RuntimeException When another change of theirs holds it for longer than the wait.
+     * @throws \LogicException Outside a transaction.
+     */
+    public function lockFor(Person $person): void
+    {
+        if ($this->database->transactionLevel() === 0) {
+            throw new \LogicException('The person\'s lock on their factors is taken inside a transaction.');
+        }
+        $this->lock($person->id);
+    }
+
+    /**
      * Take the locks of both people of a merge, the lower row key first, inside the merge's transaction.
      *
      * @param  Person  $kept  The person kept.

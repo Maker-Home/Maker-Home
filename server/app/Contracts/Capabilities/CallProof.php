@@ -14,7 +14,9 @@ use App\Enums\Integrations\CallProofVerdict;
  * body. A proven call may also carry the sender's own id for it, such as an event's id, read from the
  * proven call where its sender gives one: a call that arrives again with that id, the sender's retry or a
  * recorded call played again inside its window, is answered as taken and is neither stored nor worked
- * again.
+ * again. A call to be asked back may say that its signature verified though its sender is still to be
+ * asked, as a subscription confirmation that is signed does: the door stores such a call whatever the
+ * count of unproven calls from its address, since it has proven itself as far as it can (R204).
  */
 final readonly class CallProof
 {
@@ -30,6 +32,7 @@ final readonly class CallProof
      * @param  ?string  $reason  Why it was refused, in words that carry nothing of the call.
      * @param  ?CallAnswer  $answer  What the door answers a proven call with; null for no body.
      * @param  ?string  $senderCallId  The sender's own id for a proven call; null where it gives none.
+     * @param  bool  $signed  For a call to be asked back: whether its signature verified.
      *
      * @throws ProviderNonsense When a key is missing, empty or too long, a refusal gives no reason, or a
      *                          sender's id is empty or too long.
@@ -40,6 +43,7 @@ final readonly class CallProof
         public ?string $reason,
         public ?CallAnswer $answer = null,
         public ?string $senderCallId = null,
+        public bool $signed = false,
     ) {
         if ($senderCallId !== null && (trim($senderCallId) === '' || mb_strlen($senderCallId) > self::SENDER_CALL_ID_MAX_LENGTH)) {
             throw new ProviderNonsense('A sender\'s id for a call has 1 to '.self::SENDER_CALL_ID_MAX_LENGTH.' characters.');
@@ -80,14 +84,15 @@ final readonly class CallProof
      * is refused, and is no fault of the provider's (SEC-26).
      *
      * @param  string  $recordKey  The record it says it is about, read from the unproven call.
+     * @param  bool  $signed  Whether the call's signature verified, its sender being still to be asked.
      */
-    public static function askBack(string $recordKey): self
+    public static function askBack(string $recordKey, bool $signed = false): self
     {
         if (trim($recordKey) === '' || mb_strlen($recordKey) > self::RECORD_KEY_MAX_LENGTH) {
             return self::refused('It names no record in 1 to '.self::RECORD_KEY_MAX_LENGTH.' characters.');
         }
 
-        return new self(CallProofVerdict::AskBack, $recordKey, null);
+        return new self(CallProofVerdict::AskBack, $recordKey, null, null, null, $signed);
     }
 
     /**

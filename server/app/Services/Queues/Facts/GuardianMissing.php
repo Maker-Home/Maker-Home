@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Services\Queues\Facts;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\People\Households;
 use App\Contracts\People\PersonAges;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Memberships\Standing;
 use App\Enums\Queues\QueueRecordKind;
+use App\Models\Memberships\Membership;
 use App\Models\People\Guardianship;
 use App\Models\People\Person;
 use App\Services\Audit\AuditReader;
@@ -26,9 +28,18 @@ use Psr\Clock\ClockInterface;
  * answers it: a young person on record who is no member, or whose membership has ended, is not listed
  * (a child who comes to an event is caught by the waivers it needs). A person leaves the queue when a
  * guardian is added, when they turn 18, when their membership ends, and when they are merged into
- * another record. A person with no date of birth is not assumed to be young. The fact is taken to hold
- * since the person was recorded, or since they last lost a guardian, as the audit trail records the
- * guardianship's removal.
+ * another record. A person with no date of birth is not assumed to be young.
+ *
+ * The fact is taken to hold since the latest of: the person was recorded, they last lost a guardian, as
+ * the audit trail records the guardianship's removal, and the newest membership that covers them as
+ * holder or through the household they are in today was made. So a child recorded before they became a
+ * member is a new item when they become one (R105), and a take made before is not carried over.
+ *
+ * Every read costs the same however many young people there are (the API's rule that every list has a
+ * limit on what one call costs): the young people, their standings, the guardianships they lost, their
+ * households and the memberships that cover them are each read once for them all. Only a person the
+ * memberships part answers as suspended is asked again alone, since a suspension says nothing of
+ * whether a membership covers them.
  */
 final readonly class GuardianMissing implements QueueReader
 {
@@ -36,12 +47,14 @@ final readonly class GuardianMissing implements QueueReader
      * @param  PersonAges  $ages  Says who is under 18 today.
      * @param  AuditReader  $trail  When a person last lost a guardian.
      * @param  MembershipStandings  $standings  Says who is a member now.
+     * @param  Households  $households  The households people are in today.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private PersonAges $ages,
         private AuditReader $trail,
         private MembershipStandings $standings,
+        private Households $households,
         private ClockInterface $clock,
     ) {}
 
@@ -102,14 +115,16 @@ final readonly class GuardianMissing implements QueueReader
      */
     private function factsOf(array $people): array
     {
-        $members = array_values(array_filter($people, fn (Person $person): bool => $this->ages->isKnownUnder18($person) && $this->isMember($person)));
+        $members = $this->membersOf(array_values(array_filter($people, fn (Person $person): bool => $this->ages->isKnownUnder18($person))));
         $lostGuardians = $this->trail->lastRemovalsReferring((new Guardianship)->auditRecordKind(), 'personId', array_map(static fn (Person $person): string => $person->public_id, $members));
+        $joined = $this->coveredSince($members);
         $items = [];
         foreach ($members as $person) {
             $since = $person->created_at;
-            $lostGuardian = $lostGuardians[$person->public_id] ?? null;
-            if ($lostGuardian !== null && $lostGuardian->greaterThan($since)) {
-                $since = $lostGuardian;
+            foreach ([$lostGuardians[$person->public_id] ?? null, $joined[$person->id] ?? null] as $later) {
+                if ($later !== null && $later->greaterThan($since)) {
+                    $since = $later;
+                }
             }
             $items[] = new QueueFact(QueueRecordKind::Person, $person->publicId(), $person, $since->toDateTimeImmutable());
         }
@@ -118,14 +133,61 @@ final readonly class GuardianMissing implements QueueReader
     }
 
     /**
-     * Whether a membership that has not ended covers the person now.
+     * Those of some people a membership that has not ended covers now, as the memberships part answers
+     * for them all at once.
      *
-     * @param  Person  $person  The person.
+     * @param  list<Person>  $people  The people.
+     * @return list<Person>
      */
-    private function isMember(Person $person): bool
+    private function membersOf(array $people): array
     {
-        $membership = $this->standings->personNow($person)->membership;
+        $standings = $this->standings->peopleNow($people);
 
-        return $membership !== null && $this->standings->membershipAt($membership, $this->clock->now()) !== Standing::Ended;
+        return array_values(array_filter($people, function (Person $person) use ($standings): bool {
+            $standing = $standings[$person->id] ?? null;
+            if ($standing === Standing::Suspended) {
+                $membership = $this->standings->personNow($person)->membership;
+
+                return $membership !== null && $this->standings->membershipAt($membership, $this->clock->now()) !== Standing::Ended;
+            }
+
+            return $standing !== null && $standing !== Standing::Ended;
+        }));
+    }
+
+    /**
+     * When the newest membership that covers each person was made: one they hold, or one of the household
+     * they are in today.
+     *
+     * @param  list<Person>  $people  The people, each a member now.
+     * @return array<int, CarbonImmutable> By the people's row keys.
+     */
+    private function coveredSince(array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $personKeys = array_map(static fn (Person $person): int => $person->id, $people);
+        $households = $this->households->householdKeysOn($personKeys, $this->ages->today()->format('Y-m-d'));
+        $householdKeys = array_values(array_unique(array_merge(...array_values($households))));
+        $memberships = Membership::query()
+            ->where(static function (Builder $query) use ($personKeys, $householdKeys): void {
+                $query->whereIn('person_id', $personKeys);
+                if ($householdKeys !== []) {
+                    $query->orWhereIn('household_id', $householdKeys);
+                }
+            })
+            ->get(['person_id', 'household_id', 'created_at']);
+        $since = [];
+        foreach ($personKeys as $personKey) {
+            foreach ($memberships as $membership) {
+                $covers = $membership->person_id === $personKey || ($membership->household_id !== null && in_array($membership->household_id, $households[$personKey] ?? [], true));
+                if ($covers && (! isset($since[$personKey]) || $membership->created_at->greaterThan($since[$personKey]))) {
+                    $since[$personKey] = $membership->created_at;
+                }
+            }
+        }
+
+        return $since;
     }
 }
