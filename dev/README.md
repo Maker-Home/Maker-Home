@@ -12,12 +12,33 @@ Entrypoints and service configuration for the development containers. How the se
 | `workerEntrypoint.sh` | `mh-worker` and `mh-webhook-worker`: runs a queue worker, `artisan queue:work`, with the arguments it is given |
 | `phpEntrypoint.sh` | Every PHP service: prepares Laravel's storage on the service's own volume, then runs its command |
 | `waitForServer.sh` | The scheduler and the worker: wait, saying so once, for `server/vendor/` and the tables they need |
-| `site.conf` | The web server's site file: the two host names, each served from its app's `public/` folder, and the connector's own listeners |
+| `site.conf` | The web server's site file: each app on an HTTPS port of its own (and by name over HTTP), served from its app's `public/` folder, and the connector's own listeners |
 | `clearTunnelSockets.sh` | `mh-web`: removes the connector's sockets an unclean stop left behind, before nginx starts |
 | `phpIni.ini` | PHP's settings in the base stage, production's included: no call's arguments in a trace, no version in a header, errors logged and never shown |
-| `webCertificate.sh`, `certificate.conf` | Make the development certificate in `certificates/` when there is none. It is never committed |
+| `webCertificate.sh`, `certificate.conf` | Make the development certificate in `certificates/` when there is none, or none that covers `MH_DEV_ADDRESS`. It is never committed |
 
-Start everything with `docker compose up -d`. The web server answers on <https://server.localhost:8191> (the API and the sign-in pages) and <https://frontend.localhost:8191> (the reference frontend), and on 8190 over HTTP. PostgreSQL is on port 8432 of the host. These ports are published on the host's loopback address only.
+Start everything with `docker compose up -d`. Each app has an HTTPS port of its own: the reference frontend is <https://frontend.localhost:8191> and the server (the API and the sign-in pages) is <https://server.localhost:8192>. The web server tells the two apart by the port a request arrives on, so each answers whatever name or address the browser used; the two names still differ, so the two apps' cookies stay apart as they do in production. Over plain HTTP the web server answers on 8190, by name. PostgreSQL is on port 8432 of the host. By default these ports are published on the host's loopback address only.
+
+## Reaching the development site from another computer
+
+One variable, `MH_DEV_ADDRESS`, unset by default, publishes the web ports (8190, 8191 and 8192) on an address of this machine on its network in place of loopback. Docker Compose reads it when it reads `compose.override.yml`, from the shell or from Compose's own `.env` file beside `compose.yml`. That file is Compose's, ignored by git, and read only for this one name: neither app ever reads it, and both still take their settings from the environment the containers are given, with no `.env` of their own.
+
+Unset, everything is as described above. Set, the two apps are <https://ADDRESS:8191> and <https://ADDRESS:8192>, from this machine and from any other that can reach the address, and every place that carries the site's address follows it: where the ports are published, the server's own address, the sign-in address the frontend is given, the development certificate (a new one is made, covering the address as well as the localhost names, when the one in `certificates/` does not, and the browser warns about it once more), the return addresses the sample data registers for the development frontend (its localhost ones as well), and `mh dev check-sign-in`. It is an IPv4 address; a loopback one is not registered as a return address, because the server refuses a loopback return address, and the commands say it cannot be used for signing in. PostgreSQL's port stays on loopback whatever is set, because the development database account is the cluster's superuser with a committed password. Inside the stack nothing changes: the frontend still reaches the API as `http://mh-web`.
+
+With an address set, other machines can reach the site, and the sample admin signs in with the password `admin`, which everyone knows. `mh db load-samples` and `mh dev check-sign-in` say so in one line each time they run, and run all the same. Use it only on a network you trust, and only for as long as you need it.
+
+Two things differ from the site by its names:
+
+- Both apps share one host. A browser keeps cookies by host, whatever the port, so it sends each app's cookies to both ports. The two apps' cookies have different names, so nothing breaks, but the separation production has between the two is not there.
+- A passkey cannot be made for a bare address, so try a second factor there with an authenticator app.
+
+An example, with the machine at the made-up private address 192.0.2.1. Put one line in `.env` beside `compose.yml`:
+
+```
+MH_DEV_ADDRESS=192.0.2.1
+```
+
+then make the containers again (`docker compose up -d`) and load the samples again (`./mh db load-samples`) so the frontend's new return addresses are registered. The site is then <https://192.0.2.1:8191> (the frontend) and <https://192.0.2.1:8192> (the server). The ports listen on that address alone, so on this machine too the site is reached by the address, not by the localhost names. Delete the line and run `docker compose up -d` again to go back to loopback.
 
 ## Signing in on the development site
 
@@ -36,4 +57,4 @@ docker compose restart mh-server      After either of the two above that made th
 ./mh admin add <email> --name="<name>"   A system admin, with a one-time link that sets their password
 ```
 
-`mh` runs as your own account and PHP-FPM as the web server's, and the signing pair is sealed in a folder only its maker can read; the server's entrypoint opens Laravel's storage folder to both when the container starts, which is why the restart is needed. The quickest way in is the sample admin: open <https://frontend.localhost:8191/>, press Sign in, and on the sign-in page type `admin` as the address and `admin` as the password, which that page takes on a development machine only. For an admin of your own, open the link `mh admin add` printed and choose a password, open <https://frontend.localhost:8191/>, press Sign in, sign in on <https://server.localhost:8191/signIn> with that address and password, and you are sent back to the frontend signed in. The browser warns about the development certificate on each of the two host names the first time.
+`mh` runs as your own account and PHP-FPM as the web server's, and the signing pair is sealed in a folder only its maker can read; the server's entrypoint opens Laravel's storage folder to both when the container starts, which is why the restart is needed. The quickest way in is the sample admin: open <https://frontend.localhost:8191/>, press Sign in, and on the sign-in page type `admin` as the address and `admin` as the password, which that page takes on a development machine only. For an admin of your own, open the link `mh admin add` printed and choose a password, open <https://frontend.localhost:8191/>, press Sign in, sign in on <https://server.localhost:8192/signIn> with that address and password, and you are sent back to the frontend signed in. The browser warns about the development certificate on each of the two apps the first time.

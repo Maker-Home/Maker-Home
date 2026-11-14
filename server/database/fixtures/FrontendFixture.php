@@ -9,6 +9,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
+use App\Support\Dev\DevelopmentSite;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -30,6 +31,11 @@ use App\Support\SignIn\FrontendReturnAddresses;
  * address the client lacks, which is added through the client service, and for a client that keeps
  * another secret than the one named, as one kept before its secret was a fingerprint does, which is
  * given the one named.
+ *
+ * The development frontend returns to its name on this machine, and also to the address the development
+ * site is reached by when one is configured and a sign-in can return to it ({@see DevelopmentSite::signInAddress()},
+ * read from the server's own configuration), so a developer can use either. A loopback address is never
+ * registered: the server's rule for a return address refuses it.
  *
  * The development values are the ones `compose.override.yml` gives the frontend's container, and a test
  * holds the two to each other. The caller sets who is acting, as with {@see PersonFixture}.
@@ -58,21 +64,29 @@ final readonly class FrontendFixture
      * @param  ClientService  $clients  Registers the client.
      * @param  IntegrationKeyService  $keys  Makes the key.
      * @param  PersonFixture  $people  Makes the person the key is recorded as made by.
+     * @param  DevelopmentSite  $site  The address the development site is reached by.
      */
     public function __construct(
         private ClientService $clients,
         private IntegrationKeyService $keys,
         private PersonFixture $people,
+        private DevelopmentSite $site,
     ) {}
 
     /**
-     * The development frontend, with the values its container is given.
+     * The development frontend, with the values its container is given, returning to its name on this
+     * machine and to the address the development site is reached by, where a sign-in can return to one.
      *
      * @return array{client: Client, integrationKey: IntegrationKey}
      */
     public function development(): array
     {
-        return $this->registered(self::DEVELOPMENT_CLIENT_ID, self::DEVELOPMENT_CLIENT_SECRET, self::DEVELOPMENT_KEY, self::DEVELOPMENT_RETURN_ADDRESS);
+        $address = $this->site->signInAddress();
+
+        return $this->registered(
+            self::DEVELOPMENT_CLIENT_ID, self::DEVELOPMENT_CLIENT_SECRET, self::DEVELOPMENT_KEY, self::DEVELOPMENT_RETURN_ADDRESS,
+            $address === null ? [] : [DevelopmentSite::frontendReturnAddress($address)],
+        );
     }
 
     /**
@@ -84,19 +98,21 @@ final readonly class FrontendFixture
      * @param  string  $frontendKey  Its integration key's text.
      * @param  string  $returnAddress  The exact address its sign-in comes back to; its fresh proof comes
      *                                 back to {@see self::FRESH_PROOF_RETURN_PATH} on the same host.
+     * @param  list<string>  $otherReturnAddresses  Other addresses its sign-in comes back to, each with its
+     *                                              own host's fresh proof return.
      * @return array{client: Client, integrationKey: IntegrationKey}
      *
      * @throws \InvalidArgumentException When the id or the key's text is not of the shape the system gives,
      *                                   or the return address is not an absolute address.
      */
-    public function registered(string $clientId, string $clientSecret, string $frontendKey, string $returnAddress): array
+    public function registered(string $clientId, string $clientSecret, string $frontendKey, string $returnAddress, array $otherReturnAddresses = []): array
     {
         $id = PublicId::fromText($clientId);
         $text = KeyText::parse($frontendKey);
         if ($id instanceof Refusal || $text === null) {
             throw new \InvalidArgumentException('A frontend is registered with a client id the shape of a public id and a key the shape of a key.');
         }
-        $returnAddresses = [$returnAddress, self::freshProofReturnAddress($returnAddress)];
+        $returnAddresses = FrontendReturnAddresses::withFreshProofs([$returnAddress, ...$otherReturnAddresses]);
         $client = $this->clients->registerKnown($id, $clientSecret, self::NAME, $returnAddresses)->client;
         $missing = array_values(array_diff($returnAddresses, $client->redirect_uris));
         if ($missing !== []) {

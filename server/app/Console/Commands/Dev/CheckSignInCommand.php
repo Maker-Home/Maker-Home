@@ -6,8 +6,8 @@ namespace App\Console\Commands\Dev;
 
 use App\Enums\EnvironmentName;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Dev\DevelopmentSite;
 use App\Support\SignInPages\SampleAdmin;
-use Database\Fixtures\FrontendFixture;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -28,10 +28,14 @@ use Illuminate\Http\Client\Response;
  * password are taken; the server sends the browser back to the frontend's return address with a code;
  * the frontend exchanges the code and shows the portal signed in; and the frontend signs the sample
  * admin out, after which the portal asks for a sign-in again. It stops at the first step that fails
- * and names it. The addresses are the ones the development site is configured with: the server's from
- * its own configuration, the frontend's from the return address the sample data registers for it
- * ({@see FrontendFixture::DEVELOPMENT_RETURN_ADDRESS}). Each browser cookie is kept for its own host,
- * as a browser keeps it.
+ * and names it. The addresses are the ones in use on the development site, each app on its own port:
+ * the server's from its own configuration, the frontend's at the address the site is reached by where a
+ * sign-in can return to it and at frontend.localhost otherwise, as the sample data registers it
+ * ({@see DevelopmentSite::frontendOrigin()}). Each browser cookie is kept for its own host, as a browser
+ * keeps it, so at an address the two apps' cookies are kept together, as a browser keeps them for one
+ * host whatever the port. Where an address is set it says first, in one line, that the site is reached
+ * from other machines, or that a loopback address cannot be used for signing in, and walks the trip all
+ * the same.
  *
  * It changes what a sign-in changes and nothing else: a sign-in session for the sample admin, which
  * the sign-out at the end ends, and the counts the rate limits keep. A run that stops after the
@@ -39,13 +43,13 @@ use Illuminate\Http\Client\Response;
  *
  * Where it runs. Run through `mh`, it runs in the server's container, where an HTTP library answers
  * `server.localhost` and `frontend.localhost` with the container itself. So where the web server's
- * service name `mh-web` resolves, each request goes to that service on its HTTPS port, still addressed
+ * service name `mh-web` resolves, each request goes to that service on the same port, still addressed
  * as a browser addresses it: the same host name and port in the request, in the name the certificate is
  * checked against and in the cookies. Elsewhere (a host whose PHP runs the server, where the ports are
  * published) the requests go where they are addressed. The certificate is checked against the
  * development certificate itself, `dev/certificates/development.crt` unless `--certificate` names
  * another, and is never left unchecked. What this
- * proves: the site's configuration, the web server's routing of the two names, the frontend's and the
+ * proves: the site's configuration, the web server's routing of the two ports, the frontend's and the
  * server's sign-in code, the registered client and the sample admin, as seen from inside the stack.
  * What it cannot prove: what a browser on the host sees, whether the host trusts the certificate or
  * reaches the published ports, and anything a script on the pages does.
@@ -57,11 +61,8 @@ use Illuminate\Http\Client\Response;
 #[Description('Walk the sign-in round trip on the development site as the sample admin, and say whether each step worked')]
 final class CheckSignInCommand extends Command
 {
-    /** The web server's service name and HTTPS port inside the stack. */
+    /** The web server's service name inside the stack, where each HTTPS port is the one the host publishes. */
     public const string WEB_SERVICE = 'mh-web';
-
-    /** The web server's HTTPS port inside the stack. */
-    public const int WEB_PORT = 443;
 
     /** The frontend page the sign-in returns to, and the page that shows a person signed in. */
     public const string PORTAL = '/portal';
@@ -88,8 +89,9 @@ final class CheckSignInCommand extends Command
      * @param  Factory  $http  Laravel's HTTP client.
      * @param  Repository  $config  The server's own address.
      * @param  Application  $app  Where the checkout is, for the certificate.
+     * @param  DevelopmentSite  $site  The frontend's address in use, and the address the site is reached by.
      */
-    public function handle(RuntimeEnvironment $environment, Factory $http, Repository $config, Application $app): int
+    public function handle(RuntimeEnvironment $environment, Factory $http, Repository $config, Application $app, DevelopmentSite $site): int
     {
         if ($environment->name !== EnvironmentName::Local) {
             $this->error("mh dev check-sign-in walks the development site and is refused outside a developer's machine ({$environment->name->value}). Nothing was sent.");
@@ -98,9 +100,9 @@ final class CheckSignInCommand extends Command
         }
         $serverAddress = $config->get('app.url');
         $server = self::origin(is_string($serverAddress) ? $serverAddress : '');
-        $frontend = self::origin(FrontendFixture::DEVELOPMENT_RETURN_ADDRESS);
+        $frontend = self::origin($site->frontendOrigin());
         if ($server === null || $frontend === null) {
-            $this->error('The server\'s address (MH_SERVER_URL) or the frontend\'s registered return address is not an https address.');
+            $this->error('The server\'s address (MH_SERVER_URL) is not an https address.');
 
             return self::FAILURE;
         }
@@ -112,11 +114,15 @@ final class CheckSignInCommand extends Command
 
             return self::FAILURE;
         }
+        $notice = $site->notice();
+        if ($notice !== null) {
+            $this->warn($notice);
+        }
         $this->cookies = [];
         $through = gethostbynamel(self::WEB_SERVICE) !== false;
         $this->options = self::clientOptions($certificate, $through ? [$server, $frontend] : []);
         $this->line('Walking the sign-in round trip as the sample admin ('.SampleAdmin::ADDRESS.') from '.$frontend['origin'].' to '.$server['origin'].', '
-            .($through ? 'through the web server\'s service '.self::WEB_SERVICE.':'.self::WEB_PORT.'.' : 'to the addresses as they are.'));
+            .($through ? 'through the web server\'s service '.self::WEB_SERVICE.' on the same ports.' : 'to the addresses as they are.'));
 
         $failed = $this->walk($http, $server['origin'], $frontend['origin']);
         if ($failed !== null) {
@@ -133,7 +139,7 @@ final class CheckSignInCommand extends Command
      * The steps, in order, stopping at the first that fails.
      *
      * @param  Factory  $http  Laravel's HTTP client.
-     * @param  string  $server  The server's origin, such as `https://server.localhost:8191`.
+     * @param  string  $server  The server's origin, such as `https://server.localhost:8192`.
      * @param  string  $frontend  The frontend's origin.
      * @return ?string The name of the step that failed, or null when every step worked.
      */
@@ -360,7 +366,7 @@ final class CheckSignInCommand extends Command
 
     /**
      * The HTTP client's options: the development certificate as the one authority trusted, and, inside
-     * the stack, each origin's connection made to the web server's service.
+     * the stack, each origin's connection made to the web server's service on the origin's own port.
      *
      * @param  string  $certificate  The development certificate's path.
      * @param  list<array{origin: string, host: string, port: int}>  $through  The origins to connect to the web server's service.
@@ -368,7 +374,7 @@ final class CheckSignInCommand extends Command
      */
     private static function clientOptions(string $certificate, array $through): array
     {
-        $connectTo = array_map(static fn (array $origin): string => $origin['host'].':'.$origin['port'].':'.self::WEB_SERVICE.':'.self::WEB_PORT, $through);
+        $connectTo = array_map(static fn (array $origin): string => $origin['host'].':'.$origin['port'].':'.self::WEB_SERVICE.':'.$origin['port'], $through);
 
         return [
             'verify' => $certificate,

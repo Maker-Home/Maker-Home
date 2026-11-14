@@ -11,6 +11,7 @@ use App\Enums\CredentialKind;
 use App\Models\People\Person;
 use App\Support\Audit\Actor;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Dev\DevelopmentSite;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\FrontendFixture;
 use Database\Fixtures\SampleAdminFixture;
@@ -29,6 +30,9 @@ use Illuminate\Contracts\Container\Container;
  * who signs in on a developer's machine as `admin` with the password `admin`. Loading them again leaves
  * what is there as it is. They are written as the system's doing at a developer's request, under the
  * cause `sampleData`, because a fresh install has nobody yet to make them for. Refused in production.
+ * Where the development site is reached by an address it says so, in one line, and loads the samples all
+ * the same: that the site is reached from other machines and the sample admin's password is known to
+ * everyone, or that a loopback address cannot be used for signing in ({@see DevelopmentSite::notice()}).
  *
  *     mh db load-samples
  */
@@ -45,8 +49,9 @@ final class LoadSamplesCommand extends DatabaseCommand
      * @param  RuntimeEnvironment  $environment  Where this runs.
      * @param  ActorContext  $actors  Sets the system as acting.
      * @param  Container  $container  Makes the fixtures, as the browser stage's fixture address does.
+     * @param  DevelopmentSite  $site  The address the development site is reached by, if any.
      */
-    public function handle(RuntimeEnvironment $environment, ActorContext $actors, Container $container): int
+    public function handle(RuntimeEnvironment $environment, ActorContext $actors, Container $container, DevelopmentSite $site): int
     {
         if ($this->refusedInProduction($environment)) {
             return self::FAILURE;
@@ -58,6 +63,10 @@ final class LoadSamplesCommand extends DatabaseCommand
         $this->info('Loaded the sample data.');
         $this->line("The development frontend is registered as the client {$frontend['client']->public_id}, returning to ".implode(' and ', $frontend['client']->redirect_uris).', with its integration key.');
         $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
+        $notice = $site->notice();
+        if ($notice !== null) {
+            $this->warn($notice);
+        }
 
         return self::SUCCESS;
     }

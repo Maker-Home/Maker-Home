@@ -18,7 +18,7 @@ use Tests\TestCase;
 
 final class CheckSignInCommandTest extends TestCase
 {
-    private const string SERVER = 'https://server.localhost:8191';
+    private const string SERVER = 'https://server.localhost:8192';
 
     private const string FRONTEND = 'https://frontend.localhost:8191';
 
@@ -144,6 +144,49 @@ final class CheckSignInCommandTest extends TestCase
         $this->assertStringNotContainsString('Signing in works', $printed);
     }
 
+    public function test_a_site_reached_by_an_address_is_said_in_one_line_and_walked_there_with_its_cookies_kept_together(): void
+    {
+        $server = 'https://192.0.2.1:8192';
+        $frontend = 'https://192.0.2.1:8191';
+        $this->fakeSite([], $server, $frontend);
+        config(['app.url' => $server]);
+
+        [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
+
+        $this->assertSame(0, $exit, $printed);
+        $this->assertSame(1, substr_count($printed, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
+        $this->assertStringContainsString('from '.$frontend.' to '.$server, $printed);
+        $this->assertStringContainsString('Signing in works on the development site.', $printed);
+        Http::assertSent(static fn (Request $request): bool => $request->url() === $frontend.'/signIn?returnTo=%2Fportal');
+        // One host keeps both apps' cookies, whatever the port, as a browser does.
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === $server.'/signIn/password'
+            && $request->header('Cookie') === ['__Host-mhSession=one; serverSession=one']);
+    }
+
+    public function test_a_loopback_address_is_said_to_be_unusable_for_signing_in_and_the_walk_starts_at_the_frontends_name(): void
+    {
+        Http::fake(['*' => Http::response('', 500)]);
+        config(['app.url' => 'https://127.0.0.1:8192']);
+
+        [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
+
+        $this->assertSame(1, $exit);
+        $this->assertSame(1, substr_count($printed, 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.'));
+        $this->assertStringNotContainsString('reached from other machines', $printed);
+        Http::assertSent(static fn (Request $request): bool => $request->url() === self::FRONTEND.'/signIn?returnTo=%2Fportal');
+    }
+
+    public function test_a_site_with_no_address_says_nothing_of_one(): void
+    {
+        $this->fakeSite();
+
+        [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
+
+        $this->assertSame(0, $exit, $printed);
+        $this->assertStringNotContainsString('MH_DEV_ADDRESS', $printed);
+        $this->assertStringContainsString('from '.self::FRONTEND.' to '.self::SERVER, $printed);
+    }
+
     public function test_a_site_that_cannot_be_reached_is_named_at_the_first_step(): void
     {
         $this->fakeSite(['start' => Create::rejectionFor(new ConnectException('Could not resolve host', new Psr7Request('GET', self::FRONTEND.'/signIn')))]);
@@ -160,23 +203,25 @@ final class CheckSignInCommandTest extends TestCase
      * @param  array<string, PromiseInterface>  $broken  An answer by the name of the request it replaces:
      *                                                   start, authorize, page, password, authorized, return,
      *                                                   portal, signOut or security.
+     * @param  string  $server  The server's origin.
+     * @param  string  $frontend  The frontend's origin.
      */
-    private function fakeSite(array $broken = []): void
+    private function fakeSite(array $broken = [], string $server = self::SERVER, string $frontend = self::FRONTEND): void
     {
         $signedIn = ['server' => false, 'frontend' => false];
         $redirect = static fn (string $location, string $cookie = ''): PromiseInterface => Http::response('', 302, array_filter(['Location' => $location, 'Set-Cookie' => $cookie]));
-        Http::fake(static function (Request $request) use (&$signedIn, $broken, $redirect): PromiseInterface {
+        Http::fake(static function (Request $request) use (&$signedIn, $broken, $redirect, $server, $frontend): PromiseInterface {
             $url = $request->url();
             $post = $request->method() === 'POST';
             $name = match (true) {
-                str_starts_with($url, self::FRONTEND.'/signIn?') => 'start',
-                str_starts_with($url, self::SERVER.'/oauth/authorize?') => $signedIn['server'] ? 'authorized' : 'authorize',
-                $url === self::SERVER.'/signIn' => 'page',
-                $post && $url === self::SERVER.'/signIn/password' => 'password',
-                str_starts_with($url, self::FRONTEND.'/signIn/return?') => 'return',
-                $url === self::FRONTEND.'/portal' => 'portal',
-                $post && $url === self::FRONTEND.'/signOut' => 'signOut',
-                $url === self::SERVER.'/signIn/security' => 'security',
+                str_starts_with($url, $frontend.'/signIn?') => 'start',
+                str_starts_with($url, $server.'/oauth/authorize?') => $signedIn['server'] ? 'authorized' : 'authorize',
+                $url === $server.'/signIn' => 'page',
+                $post && $url === $server.'/signIn/password' => 'password',
+                str_starts_with($url, $frontend.'/signIn/return?') => 'return',
+                $url === $frontend.'/portal' => 'portal',
+                $post && $url === $frontend.'/signOut' => 'signOut',
+                $url === $server.'/signIn/security' => 'security',
                 default => 'unknown',
             };
             if (isset($broken[$name])) {
@@ -185,31 +230,31 @@ final class CheckSignInCommandTest extends TestCase
 
             switch ($name) {
                 case 'start':
-                    return $redirect(self::SERVER.'/oauth/authorize?client_id=theClient&state=theState', '__Host-mhSession=one; path=/; secure; httponly');
+                    return $redirect($server.'/oauth/authorize?client_id=theClient&state=theState', '__Host-mhSession=one; path=/; secure; httponly');
                 case 'authorize':
-                    return $redirect(self::SERVER.'/signIn', 'serverSession=one; path=/; secure; httponly');
+                    return $redirect($server.'/signIn', 'serverSession=one; path=/; secure; httponly');
                 case 'page':
                     return Http::response('<form method="post" action="/signIn/password">'."\n".'<input type="hidden" name="_token" value="serverSecret"></form>');
                 case 'password':
                     $signedIn['server'] = true;
 
-                    return $redirect(self::SERVER.'/oauth/authorize?client_id=theClient&state=theState');
+                    return $redirect($server.'/oauth/authorize?client_id=theClient&state=theState');
                 case 'authorized':
-                    return $redirect(self::FRONTEND.'/signIn/return?code=theCode&state=theState');
+                    return $redirect($frontend.'/signIn/return?code=theCode&state=theState');
                 case 'return':
                     $signedIn['frontend'] = true;
 
                     return $redirect('/portal', '__Host-mhSession=two; path=/; secure; httponly');
                 case 'portal':
                     return $signedIn['frontend']
-                        ? Http::response('<form method="post" action="'.self::FRONTEND.'/signOut"><input type="hidden" name="_token" value="frontendSecret" autocomplete="off"></form>')
-                        : $redirect(self::FRONTEND.'/signIn?returnTo=%2Fportal');
+                        ? Http::response('<form method="post" action="'.$frontend.'/signOut"><input type="hidden" name="_token" value="frontendSecret" autocomplete="off"></form>')
+                        : $redirect($frontend.'/signIn?returnTo=%2Fportal');
                 case 'signOut':
                     $signedIn = ['server' => false, 'frontend' => false];
 
-                    return $redirect(self::FRONTEND, '__Host-mhSession=three; path=/; secure; httponly');
+                    return $redirect($frontend, '__Host-mhSession=three; path=/; secure; httponly');
                 case 'security':
-                    return $signedIn['server'] ? Http::response('signed in') : $redirect(self::SERVER.'/signIn');
+                    return $signedIn['server'] ? Http::response('signed in') : $redirect($server.'/signIn');
                 default:
                     return Http::response('', 404);
             }

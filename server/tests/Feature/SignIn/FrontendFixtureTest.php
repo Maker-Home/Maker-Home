@@ -12,18 +12,24 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Dev\DevelopmentSite;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
+use App\Support\SignIn\FrontendReturnAddresses;
 use Database\Fixtures\FrontendFixture;
+use Illuminate\Config\Repository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Tests\Support\Dev\DevelopmentFiles;
 
 /**
  * A frontend registered with the client id, the secret and the key its environment names (docs/design.md
  * API-14, API-17): how the development environment and the browser stage have a frontend a person can
  * sign in through. The client returns to the sign-in's address and to the fresh proof's, the client and
  * the key are accepted as the ones the server gave out would be, loading them again changes nothing but
- * a return address the client lacks, the development values are the ones the development frontend is given, and
+ * a return address the client lacks, the development frontend returns to the address the site is reached by
+ * as well as to its name and never to a loopback address, the development values are the ones the
+ * development frontend is given, and
  * production refuses a client or a key whose id, secret or text was not made by the random source.
  */
 final class FrontendFixtureTest extends SignInTestCase
@@ -60,6 +66,50 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertSame([$clients, $keys], [DB::table('oauth_clients')->count(), DB::table('integration_keys')->count()]);
         $this->assertSame(FrontendFixture::DEVELOPMENT_CLIENT_ID, $first['client']->public_id);
         $this->assertSame([FrontendFixture::DEVELOPMENT_RETURN_ADDRESS, 'https://frontend.localhost:8191/freshProof/return'], $first['client']->redirect_uris);
+    }
+
+    public function test_the_development_frontend_returns_to_its_name_alone_when_no_address_is_configured(): void
+    {
+        config(['app.url' => 'https://server.localhost:8192']);
+
+        $made = $this->app->make(FrontendFixture::class)->development();
+
+        $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/freshProof/return'], $made['client']->redirect_uris);
+        $this->assertSame(FrontendFixture::DEVELOPMENT_RETURN_ADDRESS, DevelopmentSite::frontendReturnAddress(DevelopmentSite::FRONTEND_HOST));
+    }
+
+    public function test_the_development_frontend_also_returns_to_the_address_the_site_is_reached_by(): void
+    {
+        config(['app.url' => 'https://192.0.2.1:8192']);
+        $fixture = $this->app->make(FrontendFixture::class);
+        $made = $fixture->development();
+        $first = $made['client']->redirect_uris;
+
+        try {
+            $again = $fixture->development()['client']->redirect_uris;
+            $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'returnAddress' => 'https://192.0.2.1:8191/signIn/return'];
+            $token = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'];
+        } finally {
+            // The development client is one for the whole run, so it is given back its own two addresses.
+            $this->app->make(ClientService::class)->change($made['client'], null, FrontendReturnAddresses::withFreshProofs([FrontendFixture::DEVELOPMENT_RETURN_ADDRESS]));
+        }
+
+        $both = [
+            'https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/freshProof/return',
+            'https://192.0.2.1:8191/signIn/return', 'https://192.0.2.1:8191/freshProof/return',
+        ];
+        $this->assertSame($both, $first);
+        $this->assertSame($both, $again, 'Loading the samples again adds nothing.');
+        $this->assertNotSame('', $token, 'A sign-in returns to the address.');
+    }
+
+    public function test_a_loopback_address_is_never_registered(): void
+    {
+        config(['app.url' => 'https://127.0.0.1:8192']);
+
+        $made = $this->app->make(FrontendFixture::class)->development();
+
+        $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/freshProof/return'], $made['client']->redirect_uris);
     }
 
     public function test_a_frontend_registered_with_only_its_sign_in_return_is_given_its_fresh_proofs_return_when_registered_again(): void
@@ -114,19 +164,25 @@ final class FrontendFixtureTest extends SignInTestCase
 
     public function test_the_development_values_are_the_ones_the_development_frontend_is_given(): void
     {
-        $compose = (string) file_get_contents(dirname(base_path()).'/compose.override.yml');
+        $compose = DevelopmentFiles::composeOverride();
 
         $this->assertStringContainsString('MH_CLIENT_ID: '.FrontendFixture::DEVELOPMENT_CLIENT_ID."\n", $compose);
         $this->assertStringContainsString('MH_CLIENT_SECRET: '.FrontendFixture::DEVELOPMENT_CLIENT_SECRET."\n", $compose);
         $this->assertStringContainsString('MH_FRONTEND_KEY: '.FrontendFixture::DEVELOPMENT_KEY."\n", $compose);
-        $this->assertStringContainsString('MH_SIGN_IN_URL: https://server.localhost:8191'."\n", $compose);
+        $this->assertStringContainsString('MH_SIGN_IN_URL: https://server.localhost:8192'."\n", $compose);
         $this->assertStringStartsWith('https://frontend.localhost:8191/', FrontendFixture::DEVELOPMENT_RETURN_ADDRESS);
+        $this->assertStringContainsString('MH_SERVER_URL: https://server.localhost:8192'."\n", $compose);
+
+        $atAddress = DevelopmentFiles::composeOverride(['MH_DEV_ADDRESS' => '192.0.2.1']);
+        $this->assertStringContainsString('MH_SIGN_IN_URL: https://192.0.2.1:8192'."\n", $atAddress);
+        $this->assertStringContainsString('MH_SERVER_URL: https://192.0.2.1:8192'."\n", $atAddress);
+        $this->assertSame('192.0.2.1', (new DevelopmentSite(new Repository(['app' => ['url' => 'https://192.0.2.1:8192']])))->signInAddress(), 'The server reads the address back from its own.');
     }
 
     public function test_the_development_frontend_reaches_the_api_by_a_name_that_is_not_its_own_container(): void
     {
-        $compose = (string) file_get_contents(dirname(base_path()).'/compose.override.yml');
-        $site = (string) file_get_contents(dirname(base_path()).'/dev/site.conf');
+        $compose = DevelopmentFiles::composeOverride();
+        $site = DevelopmentFiles::read('dev/site.conf');
 
         // An HTTP library answers any name under .localhost with the machine it runs on, so from the
         // frontend's container server.localhost is the frontend itself and no call would arrive.
@@ -135,7 +191,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $this->assertNotSame('', $name);
         $this->assertStringEndsNotWith('localhost', $name);
         $this->assertMatchesRegularExpression('/^\s+'.preg_quote($name, '/').':$/m', $compose, 'The name is a service of the stack.');
-        $this->assertMatchesRegularExpression('/server_name server\.localhost '.preg_quote($name, '/').';/', $site, 'The server\'s site answers to the name.');
+        $this->assertSame('/srv/makerhome/server/public', DevelopmentFiles::rootFor($site, 80, $name), 'The server\'s site answers to the name over HTTP.');
     }
 
     public function test_production_registers_no_client_and_makes_no_key_with_values_that_are_given(): void

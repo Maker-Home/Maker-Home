@@ -8,7 +8,8 @@
 # override (production/README.md), and each service's "Production:" line below says what it is there.
 #
 # How the pieces fit: a browser reaches mh-web, which serves the API and the sign-in pages on one host
-# name (handing PHP to mh-server) and the reference frontend on another (handing PHP to mh-frontend).
+# name (handing PHP to mh-server) and the reference frontend on another (handing PHP to mh-frontend);
+# in development, over HTTPS, on one port and another (dev/site.conf).
 # mh-scheduler runs Laravel's scheduler, mh-worker drains the job queue and mh-webhook-worker the outgoing
 # webhook deliveries; all three run the server's artisan.
 # Every PHP service keeps Laravel's storage on a volume of its own (LARAVEL_STORAGE_PATH), because
@@ -35,8 +36,10 @@ services:
     # frontend on its own (D138), over HTTP and HTTPS, and gives the tunnel's connector a listener of its
     # own that nothing else can reach (OPS-28).
     # Depends on: mh-server and mh-frontend, which it hands PHP requests to by name.
-    # Trips a newcomer: a request for a host name the site file does not know is answered 404, so use
-    # https://server.localhost:8191 and https://frontend.localhost:8191, not https://localhost:8191.
+    # Trips a newcomer: in development each app has an HTTPS port of its own,
+    # https://frontend.localhost:8191 and https://server.localhost:8192 (or https://<address>:8191 and
+    # :8192 with MH_DEV_ADDRESS set, dev/README.md); over HTTP on 8190 a host name the site file does not
+    # know is answered 404.
     # Production: the same nginx with the real host names and certificates, in production's own site file
     # (production/site.conf.template), HTTPS only.
     mh-web:

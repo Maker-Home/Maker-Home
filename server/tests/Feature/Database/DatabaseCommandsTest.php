@@ -148,6 +148,31 @@ final class DatabaseCommandsTest extends TestCase
         $this->assertSame(1, DB::table('oauth_clients')->where('public_id', FrontendFixture::DEVELOPMENT_CLIENT_ID)->count());
     }
 
+    public function test_the_samples_say_in_one_line_when_the_site_is_reached_by_an_address_and_load_all_the_same(): void
+    {
+        config(['app.url' => 'https://server.localhost:8192']);
+        [$localExitCode, $localOutput] = $this->runCommand('mh:db:load-samples');
+        // The development client is one for the whole run, so the address it gains here is rolled back.
+        DB::beginTransaction();
+
+        try {
+            config(['app.url' => 'https://192.0.2.1:8192']);
+            [$addressExitCode, $addressOutput] = $this->runCommand('mh:db:load-samples');
+        } finally {
+            DB::rollBack();
+        }
+        config(['app.url' => 'https://127.0.0.1:8192']);
+        [$loopbackExitCode, $loopbackOutput] = $this->runCommand('mh:db:load-samples');
+
+        $this->assertSame([0, 0, 0], [$localExitCode, $addressExitCode, $loopbackExitCode], $localOutput.$addressOutput.$loopbackOutput);
+        $this->assertStringNotContainsString('MH_DEV_ADDRESS', $localOutput);
+        $this->assertSame(1, substr_count($addressOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
+        $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $addressOutput);
+        $this->assertStringContainsString('Loaded the sample data.', $addressOutput);
+        $this->assertSame(1, substr_count($loopbackOutput, 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.'));
+        $this->assertStringNotContainsString('https://127.0.0.1', $loopbackOutput);
+    }
+
     public function test_release_off_a_terminal_needs_force(): void
     {
         $folder = $this->useCopiedDatabaseFolder(true);

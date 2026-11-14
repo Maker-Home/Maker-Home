@@ -2,10 +2,16 @@
 #
 # It adds what only development has: the shared environment block with development values, the image's
 # development stage (the debugger and Composer), the repository mounted so an edit shows at once, and the
-# published ports, on the host's loopback address only (web 8190 HTTP and 8191 HTTPS, PostgreSQL 8432;
-# the debugger calls the host on 9103): the database account is the cluster's superuser with a committed
-# password, so no other machine may reach it.
+# published ports (web 8190 HTTP, 8191 HTTPS for the reference frontend and 8192 HTTPS for the server,
+# PostgreSQL 8432; the debugger calls the host on 9103).
 # Every value here is a development value and none is a secret.
+#
+# One variable of Docker Compose's own, MH_DEV_ADDRESS, from the shell or from Compose's .env file beside
+# this one, and read by neither app (dev/README.md): an address of this machine on its network. Unset, the
+# web ports are published on 127.0.0.1 and the site is https://frontend.localhost:8191 and
+# https://server.localhost:8192, reached from this machine alone. Set, the web ports are published on that
+# address and the site is https://<address>:8191 and https://<address>:8192, from any machine that reaches
+# it. Every value that carries the site's address follows from it by a default, and from nothing else.
 
 # The one block of environment for the server's services: the server, the scheduler and the worker get
 # exactly this, and the frontend none of it (OPS-21). A setting every server process needs is added here
@@ -13,7 +19,7 @@
 x-serverEnvironment: &serverEnvironment
     # Laravel's names: local here, testing in a test run, production on the server.
     MH_ENVIRONMENT: local
-    MH_SERVER_URL: https://server.localhost:8191
+    MH_SERVER_URL: https://${MH_DEV_ADDRESS:-server.localhost}:8192
     MH_DB_HOSTNAME: mh-db
     MH_DB_PORT: "5432"
     MH_DB_USERNAME: makerhome
@@ -41,6 +47,10 @@ services:
             # The whole folder, read only, since its public/ comes with the frontend app; nginx serves
             # files from public/ alone.
             - ./referenceFrontend:/srv/makerhome/referenceFrontend:ro
+        environment:
+            # The address the development certificate covers besides the localhost names, when one is set
+            # (dev/webCertificate.sh).
+            MH_DEV_ADDRESS: "${MH_DEV_ADDRESS:-}"
         networks:
             default:
                 # The two host names resolve to the web server inside the stack too, for a program that
@@ -51,9 +61,13 @@ services:
                 aliases:
                     - server.localhost
                     - frontend.localhost
+        # On loopback unless MH_DEV_ADDRESS names another address: then other machines reach the site, and
+        # the sample admin's known password with it. Each HTTPS port is the same inside the container, where
+        # the site file tells the two apps apart by it (dev/site.conf).
         ports:
-            - "127.0.0.1:8190:80"
-            - "127.0.0.1:8191:443"
+            - "${MH_DEV_ADDRESS:-127.0.0.1}:8190:80"
+            - "${MH_DEV_ADDRESS:-127.0.0.1}:8191:8191"
+            - "${MH_DEV_ADDRESS:-127.0.0.1}:8192:8192"
 
     mh-server:
         build:
@@ -76,12 +90,13 @@ services:
         # link to for the source (POR-17), the front's address header (none in development, which has no
         # connector), and where its log goes. The key, the client id and the secret are the development
         # frontend's, which the server's sample data registers (mh db load-samples, which mh db install
-        # --load-samples runs), the client with the return address https://frontend.localhost:8191/signIn/return;
-        # a test holds them to the values the server's fixture registers.
+        # --load-samples runs), the client with the return address https://frontend.localhost:8191/signIn/return,
+        # and the same at https://<address>:8191 when MH_DEV_ADDRESS is set; a test holds them to the values
+        # the server's fixture registers.
         environment:
             MH_ENVIRONMENT: local
             MH_API_URL: http://mh-web
-            MH_SIGN_IN_URL: https://server.localhost:8191
+            MH_SIGN_IN_URL: https://${MH_DEV_ADDRESS:-server.localhost}:8192
             MH_FRONTEND_KEY: mhk_developFront_keyForTheDevelopmentFrontendOnly
             MH_CLIENT_ID: developmentFrontClient
             MH_CLIENT_SECRET: developmentFrontendClientSecretForDevelopmentOnly
@@ -126,6 +141,8 @@ services:
             POSTGRES_USER: makerhome
             POSTGRES_PASSWORD: development
             POSTGRES_DB: makerhome
+        # On loopback whatever MH_DEV_ADDRESS says: the database account is the cluster's superuser with a
+        # committed password, so no other machine may reach it.
         ports:
             - "127.0.0.1:8432:5432"
 
