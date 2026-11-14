@@ -5,7 +5,7 @@
   "inputs": [
     {"kind": "serialScanner", "path": "/dev/serial/by-id/usb-Linux_4.9.84_Barcode_Scanner-if00"}
   ],
-  "latch": {"kind": "pin", "pin": "GPIO5", "activeLow": false},
+  "latch": {"kind": "pin", "pin": "GPIO16", "activeLow": false},
   "outputs": [
     {"kind": "log"},
     {"kind": "pin", "name": "light", "pin": "GPIO6", "on": ["allowed"]},
@@ -15,7 +15,7 @@
       "heading": "Welcome to Makerspace",
       "place": "Front Door",
       "link": "https://example.org/classes",
-      "note": ["Classes", "Scan for class info", "and docs"],
+      "note": "Classes", "note2": "Scan for class info", "note3": "and docs",
       "showAnswers": false,
       "colours": "all",
       "panel": {"kind": "inky", "quickDraws": 30, "quietSeconds": 60, "clearOnReturn": "shake"}

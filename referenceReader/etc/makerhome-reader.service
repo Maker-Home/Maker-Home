@@ -12,13 +12,22 @@ User=makerhome-reader
 Group=makerhome-reader
 # The serial scanner, a keyboard scanner, the pins, the panel's port and the bus its identity chip is on.
 SupplementaryGroups=dialout input gpio spi i2c
-ExecStart=/usr/local/bin/makerhome-reader -settings /etc/makerhome-reader/settings.json
+# Before each start, the step that swaps the program runs as root (the + says so) and outside the
+# hardening below: it puts a fetched update in place after checking it itself, or puts the previous
+# program back when a new one has not reached the server in its time. A failure there never stops
+# the reader from starting (the - says so).
+ExecStartPre=-+/usr/local/bin/makerhome-update apply
+ExecStart=/usr/local/bin/makerhome-reader -settings /etc/makerhome-reader/settings.json -state /var/lib/makerhome-reader
 Restart=always
 RestartSec=5
 # The reader gives its outputs 75 seconds to draw the stopped screen, and a full draw with red takes
 # about 28. It must not be killed first.
 TimeoutStopSec=90
 UMask=0077
+# The reader's own folder, the only place it can write: the key a one-time code brings, what an update
+# fetches, and the mark that this version has reached the server.
+StateDirectory=makerhome-reader
+StateDirectoryMode=0700
 
 # Hardening. Nothing here closes /dev, which the reader opens by path, or makes /sys read-only, which
 # the pin library may use for the pins. A service has no terminal, so the typedLines input reads

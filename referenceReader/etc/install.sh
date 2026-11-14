@@ -1,11 +1,16 @@
 #!/bin/sh
-# Installs the MakerHome reader on a Raspberry Pi, or updates it. Run it as root from a folder that
-# holds the built program and this folder's files:
+# Installs the MakerHome reader on a Raspberry Pi, or updates it by hand. Run it as root from a folder
+# that holds the built programs and this folder's files:
 #
 #   reader                      the reader, built for the Pi (bin/reader)
+#   update                      the step that swaps the program on an update (bin/update)
 #   makerhome-reader.service    the reader's service
+#   makerhome-update.service    the check of a program on trial, and its timer:
+#   makerhome-update.timer
 #   settings.json               optional: used only if the Pi has no settings yet
 #   key                         optional: used only if the Pi has no key yet
+#   release.pub                 optional: the release key's public half, so the reader can be updated
+#                               from the server; it replaces the one the Pi has
 #
 # With --standin it also installs the bench's stand-in server, which needs standInServer,
 # makerhome-standin.service and standin.env beside it. Never use --standin at a real door or machine.
@@ -23,7 +28,7 @@ say() { echo "install: $*"; }
 fail() { echo "install: $*" >&2; exit 1; }
 
 [ "$(id -u)" = 0 ] || fail "run it as root, with sudo"
-for file in reader makerhome-reader.service; do
+for file in reader update makerhome-reader.service makerhome-update.service makerhome-update.timer; do
 	[ -f "$here/$file" ] || fail "$file is not beside this script"
 done
 
@@ -44,13 +49,20 @@ for group in dialout input gpio spi i2c; do
 done
 say "$user is in the groups: $(id -nG "$user")"
 
-# The program, replaced in one step so that a running reader is not left with half a file.
+# The programs, each replaced in one step so that a running one is not left with half a file. Both
+# are root's, and the reader's user can write neither.
 install -m 0755 "$here/reader" /usr/local/bin/makerhome-reader.new
 mv /usr/local/bin/makerhome-reader.new /usr/local/bin/makerhome-reader
-say "installed /usr/local/bin/makerhome-reader"
+install -m 0755 "$here/update" /usr/local/bin/makerhome-update.new
+mv /usr/local/bin/makerhome-update.new /usr/local/bin/makerhome-update
+version=$(/usr/local/bin/makerhome-reader -version)
+say "installed /usr/local/bin/makerhome-reader, version $version, and /usr/local/bin/makerhome-update"
+# A program installed by hand is the one in place: any update on trial or put back is forgotten.
+/usr/local/bin/makerhome-update record -version "$version"
 
-# The settings and the key. The settings are root's and the reader's group reads them. Only the
-# reader's user reads the key.
+# The settings, the key and the release key. The settings are root's and the reader's group reads
+# them. Only the reader's user reads the key. The release key's public half is root's, and the reader
+# reads it too.
 install -d -o root -g "$user" -m 0750 "$folder"
 if [ -f "$folder/settings.json" ]; then
 	say "kept the settings already in $folder/settings.json"
@@ -67,9 +79,17 @@ elif [ -f "$here/key" ]; then
 	install -o "$user" -g "$user" -m 0400 "$here/key" "$folder/key"
 	say "installed $folder/key"
 else
-	say "there is no key yet: the reader shows that it is not set up until $folder/key is there"
+	say "there is no key in $folder/key: the reader shows a one-time code to be set up with if it has a screen, and is not set up until it has a key"
 fi
 [ -f "$folder/key" ] && chown "$user":"$user" "$folder/key" && chmod 0400 "$folder/key"
+if [ -f "$here/release.pub" ]; then
+	install -o root -g "$user" -m 0640 "$here/release.pub" "$folder/release.pub"
+	say "installed the release key in $folder/release.pub: the reader is updated from the server"
+elif [ -f "$folder/release.pub" ]; then
+	say "kept the release key already in $folder/release.pub"
+else
+	say "there is no release key: the reader is updated by hand only, until $folder/release.pub is there"
+fi
 
 # The panel's port and the bus its identity chip is on.
 if command -v raspi-config >/dev/null; then
@@ -105,9 +125,12 @@ if [ "$standin" = yes ]; then
 	say "the bench's stand-in server is running; its authority is /var/lib/makerhome-standin/authority.pem, for the Pi's trust store"
 fi
 
-# The service, started again so that an update takes effect.
+# The services, started again so that an update takes effect.
 install -m 0644 "$here/makerhome-reader.service" /etc/systemd/system/makerhome-reader.service
+install -m 0644 "$here/makerhome-update.service" /etc/systemd/system/makerhome-update.service
+install -m 0644 "$here/makerhome-update.timer" /etc/systemd/system/makerhome-update.timer
 systemctl daemon-reload
 systemctl enable makerhome-reader >/dev/null 2>&1
+systemctl enable --now makerhome-update.timer >/dev/null 2>&1
 systemctl restart makerhome-reader
 say "the reader's service is enabled and started; see it with: journalctl -u makerhome-reader -f"

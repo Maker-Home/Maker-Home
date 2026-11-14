@@ -5,6 +5,8 @@ package core
 
 import (
 	"context"
+	"errors"
+	"time"
 
 	"makerhome/referenceReader/plugins"
 )
@@ -23,16 +25,62 @@ type Answer struct {
 
 // Guarded is the state of what the reader guards, as the server reports it. Why is the server's words
 // for why it is out of service, where it gives them. Screen is what the reader shows while it waits,
-// and is empty where the server sends none.
+// and is empty where the server sends none. MayCheck says the key holds the permission to make the
+// access check now. Every is how often the server expects to hear from the reader, and zero where it
+// does not say.
 type Guarded struct {
 	InService bool
 	Why       string
 	Screen    plugins.Screen
+	MayCheck  bool
+	Every     time.Duration
 }
 
-// Checker is the one caller of the server.
+// Checker is the one caller of the server, with the reader's key.
 type Checker interface {
 	Start(ctx context.Context, credential string) (Answer, error)
 	End(ctx context.Context, sessionID string) error
 	State(ctx context.Context) (Guarded, error)
+	// Report tells the server the reader's health: every fault it has now, and none when it is well.
+	Report(ctx context.Context, faults []Fault) error
 }
+
+// Fault is one thing wrong with the reader that the server cannot see for itself: a short code, the
+// part it is in, and a short text in plain words. It never holds a credential or anything about a
+// person.
+type Fault struct {
+	Code string
+	// Part names the input, output or other part, such as serialScanner, light or update.
+	Part string
+	Text string
+}
+
+// FaultChange is a fault that has begun, with Down set, or has cleared.
+type FaultChange struct {
+	Fault Fault
+	Down  bool
+}
+
+// The codes of the faults the loop itself reports. An update reports its own.
+const (
+	FaultLatch  = "latchFault"
+	FaultInput  = "inputDown"
+	FaultOutput = "outputDown"
+)
+
+// Enroler sets up a reader that has no key with a one-time code, with no key of its own (ENR, to
+// confirm with the server). Begin tells the server the code and the proof of a secret only the reader
+// holds, and answers the link a steward opens and how long the code is good for. Claim asks for the key
+// with the code and the secret: it answers ErrWaiting until a steward approves, the key once, and
+// ErrCodeGone once the code is used or has run out.
+type Enroler interface {
+	Begin(ctx context.Context, code, proof string) (link string, life time.Duration, err error)
+	Claim(ctx context.Context, code, secret string) (key string, err error)
+}
+
+var (
+	// ErrWaiting is a code no steward has approved yet.
+	ErrWaiting = errors.New("the code is not approved yet")
+	// ErrCodeGone is a code the server no longer holds: used, run out, or never known.
+	ErrCodeGone = errors.New("the server no longer holds the code")
+)

@@ -21,6 +21,8 @@ How the reference reader is written, for the people who write it and the people 
 | `cmd/reader/` | The reader's program: it reads the settings, makes the plugins they name and starts the loop |
 | `cmd/standInServer/` | The stand-in server, a program of its own that answers the access check as `docs/design.md` ACC-8 has it. It reads its flags and listens, and nothing more |
 | `cmd/panelBench/` | The e-paper panel's test for real hardware, run by hand: it draws fixed pictures each way and prints how long each took |
+| `cmd/update/` | The step that swaps the reader's program, run as root before each start and every minute: installed as `makerhome-update` |
+| `cmd/signRelease/` | The tool for whoever signs releases: makes the key pair, signs a program, checks one. It never runs on a reader |
 | `plugins/` | What a plugin is built on: the input, output and latch interfaces, the status and the event, the lists the plugins register in, and a block of settings |
 | `plugins/builtin/` | The list of the plugins built into the reader, one line each |
 | `plugins/inputs/` | Where a scanned credential comes from, one folder for each plugin: a serial scanner, a keyboard scanner, typed lines |
@@ -31,8 +33,10 @@ How the reference reader is written, for the people who write it and the people 
 | `internal/core/` | The loop: scan, ask, act. It knows the plugins only through `plugins/` |
 | `internal/settings/` | Reads the reader's own settings and hands each block to its plugin |
 | `internal/pins/` | Opens the Pi's pins by name. The one place the pin library is started |
-| `internal/accesscheck/` | The one caller of the server |
-| `internal/standin/` | What the stand-in server answers, which its program and the tests share |
+| `internal/accesscheck/` | The one caller of the server: the access check, the key's own state, the health report, the release's files and the one-time code |
+| `internal/release/` | What a signed release is: the statement, its signature, and the order of versions |
+| `internal/update/` | An update's two halves: the reader's, which fetches and checks, and root's, which checks again and swaps |
+| `internal/standin/` | What the stand-in server answers, which its program and the tests share, and its two bench pages |
 | `internal/endtoend/` | The test of the whole reader against the stand-in server, with no hardware |
 | `etc/` | The example settings file, the services that run the reader and the bench's stand-in on the Pi, and the script that installs them |
 | `docs/` | The vendor manual for each piece of hardware, with its source and version, and the checklist for a bench |
@@ -47,7 +51,7 @@ How the reference reader is written, for the people who write it and the people 
 - A plugin can keep a list of its own the same way. The screen keeps one for its panels.
 - A reader has any number of inputs and outputs, and one latch. Two scanners, or a scanner and a card reader, are two inputs. Several latches, for a controller with several relays, wait until `docs/design.md` ACC-20 gives the shape of a request that names its device.
 - A scanner and a latch are all a reader needs. Every output is optional: a screen, lights and a buzzer are each fitted or not, and the loop does not know which.
-- The loop tells the outputs what state the reader is in: not set up, ready, allowed, refused, the server out of reach, out of service, a fault in a part. Each output shows a state in its own way.
+- The loop tells the outputs what state the reader is in: not set up, ready, allowed, refused, the server out of reach, out of service, out of order. Each output shows a state in its own way.
 - An output is only ever handed a status. A status is comparable, and the loop never hands an output the same status twice.
 - Every change of what is shown goes through the loop. The waiting screen the server sends comes with the heartbeat, and the loop puts it in the status.
 - Words in a status are for a person and can name one or a class. An output that keeps what it is given, such as the log, writes the state and the reason's code and never the words.
@@ -57,16 +61,61 @@ How the reference reader is written, for the people who write it and the people 
 - An output that fails, or cannot be opened, is logged and left out. It never stops a scan from being answered. An input or the latch that cannot be made stops the reader from starting.
 - The same credential scanned again within a short time is ignored. A rotating badge scanned twice would otherwise be allowed and then refused as already used.
 - The reader says the server is out of reach only after more than one heartbeat in a row has failed. A scan that cannot reach the server says so at once.
-- A reader with no key, or whose key the server refuses, is not set up. It shows its own network address, asks the server nothing, and looks for its key again by itself.
+- A reader with no key, or whose key the server refuses, is not set up. It shows its own network address and looks for its key again by itself. With no output that can show a code, it asks the server nothing.
 - A heartbeat that fails is tried again after `keyCheck` seconds, so a reader whose server or clock comes back recovers within seconds.
 - Every fault the reader shows by itself says what a person can do about it.
+
+## The server's refusals
+- A 200 to the access check is a decision. Only a 200 whose `allowed` is true switches the latch on.
+- The reader refuses an empty scan, or one over 512 characters, itself, and never sends it.
+- 401 is not set up. The latch stays off.
+- 403 `permissionMissing` is out of order: the reader may not ask now. It sends no check, and asks the key's own state until `access.check.start` is among `permissionsHeld` again. The key's state without that permission is the same.
+- 403 `addressBlocked` is out of order.
+- 429 `overLimit` refuses every scan and asks nothing until the seconds in `Retry-After` have passed.
+- 400 `malformed` and 413 `requestTooLarge` are the reader's own fault: out of order, and logged.
+- 500, 503, and no answer within `callTimeout`, are out of reach.
+- A refusal is logged with its status, its code and its `MH-Request-Id`, never with a credential or the two lines.
+- The heartbeat is the key's own state, `GET /api/v1/integrationKeys/current`, with no id. Where it gives `expectedEverySeconds`, the reader asks at least twice in that time, and never more often than every 10 seconds.
+
+## Its health
+- The reader tells the server its health: every fault it has now, each a short code, the part, and a short text in plain words. An empty list says it is well.
+- It tells the server when a fault begins or clears, and again with every heartbeat, so a report that was lost is sent again.
+- The faults are: the latch did not switch, an output failed or could not be opened, an input not answering, and an update refused, cut short or put back. Each names its part.
+- A report never holds a credential, a key, or anything about a person.
+- A report that fails is logged once and changes nothing else.
+
+## Setting up with a one-time code
+- A reader with no working key, a screen and a network makes a one-time code and shows it as text and as a QR code of a link. A steward opens the link, approves, and the reader receives its key.
+- The code is 8 letters from `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, 40 random bits, shown as two groups of four.
+- With the code the reader sends the server the SHA-256 of a secret of 256 random bits. It asks for its key with the code and the secret, so a person who reads the code off the screen cannot take the key. The secret is never shown or logged.
+- The link is the one the server gives, or the settings' `setUpLink` with the code after it. The reader never makes a link from its own address.
+- The reader asks every `keyCheck` seconds. A code the server no longer holds, or that has run out, is replaced by a new one.
+- The key arrives once, over the same checked HTTPS, and is saved in the reader's own folder, mode 0400. It is never logged or shown.
+- A reader with no screen keeps to a key loaded by hand.
+- The not set up screen with a code keeps the heading bar, draws in black only, and shows where to load a key by hand at its foot.
+
+## Updating from the server
+- The server names the version a reader should run. The reader asks every `updateCheck` seconds and as it starts.
+- A release is the program and a statement: its version, size and SHA-256, signed with Ed25519 by the release key. The release key's private half is never on a reader. Its public half is `release.pub`, beside the settings, put there by the install script and never fetched from the server.
+- A version is numbers with dots, such as 0.3.0, at most 32 characters.
+- A version older than the one in place is refused, unless its statement names the version in place in `backFrom`. A statement that allows going back allows it from that one version only.
+- The reader fetches the statement, checks its signature and version, then fetches the program, going on from where a cut download stopped. A program whose length or SHA-256 is not the statement's is never handed over.
+- Once the program is checked, the reader stops when the latch is off, no session is open and no answer is on show. The service manager starts it again.
+- Before each start, `makerhome-update apply` runs as root. It copies what the reader fetched into its own folder, following no link, checks the copy against the release key itself, keeps the previous program, and puts the new one in place in one step.
+- A new program is on trial until it has had any answer from the server. It writes its version to a mark in its own folder when it has.
+- A program that has not done so within 5 minutes or 3 starts is replaced by the previous one. `makerhome-update check`, run every minute by a timer, puts back a program that runs and never reaches the server.
+- The step that swaps is a program of its own, which an update never replaces.
+- A version that was refused or put back is not fetched again while the server names it.
+- An update refused, cut short or put back is logged and reported as a fault. The reader keeps working on the version it has.
+- The reader's program is root's, mode 0755. The reader's user can write nothing but its own folder.
 
 ## Screens and layouts
 - The layouts are the reader's, and each has a name. The server sends a layout's name and its words, and never a picture.
 - A layout is added the way a panel is: it registers under its name in the screen plugin. A layout for the waiting screen and a layout for an answer are kept in two lists.
 - What the reader shows with no server is its own: not set up, out of reach, a fault, and out of service where the server said only that. Nothing the server sends takes their place.
 - The settings' words are the welcome layout's values until the server sends a waiting screen, and whenever it sends none.
-- Every value is plain text. Control and formatting characters become spaces, and a text is cut at 200 characters. A screen keeps at most 16 values and a list at most 8 lines.
+- Every value is one line of plain text, never a list. Control and formatting characters become spaces, and a text is cut at 200 characters. A screen keeps at most 8 values. A layout that shows several lines reads several values, such as `note`, `note2` and `note3`.
+- An empty layout means the server set no screen, and the settings' words are shown.
 - A layout name the reader does not know is drawn with the plain layout, `message`, which shows the lines or the values it was given. A value a layout does not know is ignored, and one it is not sent is blank.
 - A link is drawn as a QR code only if it begins `https://` or `http://`.
 - Nothing the server sends for a screen can make a call fail or the reader stop.
@@ -79,9 +128,9 @@ In order:
 1. The reader reads its settings. Settings that would not work stop it before anything is opened, and the service starts it again.
 2. The latch is made, and is off. Only then is anything else opened.
 3. The inputs and the outputs are made. One that cannot be opened is tried again as above.
-4. The reader looks for its key and, with one, asks the server for its state. Only then is the first status shown. A panel that kept its last picture with no power is drawn once, in full, with what the reader is doing, and never with a "starting" picture first, which would cost a full draw.
+4. The reader looks for its key and, with one, asks the server for its state. With none, and a screen, it asks the server for a one-time code. Only then is the first status shown. A panel that kept its last picture with no power is drawn once, in full, with what the reader is doing, and never with a "starting" picture first, which would cost a full draw.
 5. Until the Pi's clock is set from the network, the server's certificate is not yet valid. The reader shows "Starting, waiting for the clock to be set". It does not count as a refused key or a server out of reach, and the reader tries again every `keyCheck` seconds.
-6. With no network, the reader says so. With no key it shows the address to load one at. With a key the server refuses it is not set up. With the server out of reach it says so. It goes on trying each of these by itself, with no restart.
+6. With no network, the reader says so. With no key it shows a one-time code, or with no screen the address to load one at. With a key the server refuses it is not set up. With the server out of reach it says so. It goes on trying each of these by itself, with no restart.
 7. A restart forgets any session that was open. The latch is off after it, and the server is not told the session ended.
 
 On a stop the latch goes off, the outputs are told the reader has stopped, and they have 75 seconds to show it. The service gives the reader 90 seconds before it is killed.
@@ -96,13 +145,20 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 ## What is kept on the Pi
 - One secret: the reader's key. It is in a file of its own, owned by the reader's user, mode 0400. It is never in the settings file, on the command line, in a log or in the repository.
 - The reader runs as a service of its own user, `makerhome-reader`, which has no login and is never root. Its groups give it the serial port, the keyboard input, the pins, SPI and I2C, and nothing more.
-- The settings file is JSON, at `/etc/makerhome-reader/settings.json`, owned by root and read by the reader's group, and the key's file is beside it, at `/etc/makerhome-reader/key`. The settings file holds no secret: the server's name, which plugins are fitted, and their pins and ports.
-- `etc/install.sh` installs and updates the reader. It never overwrites a settings file or a key the Pi already has.
+- The settings file is JSON, at `/etc/makerhome-reader/settings.json`, owned by root and read by the reader's group. The folder is read-only to the reader. The settings file holds no secret: the server's name, which plugins are fitted, and their pins and ports.
+- A key loaded by hand is `/etc/makerhome-reader/key`. A key a one-time code brought is `/var/lib/makerhome-reader/key`, the reader's own folder, mode 0700. The reader looks first at the key loaded by hand, then at the saved one. A key the server refused is passed over: a saved one is removed, and one loaded by hand is passed over until the file holds another.
+- `/var/lib/makerhome-reader` also holds what an update fetches and the mark that this version reached the server. It is the only place the reader can write.
+- `/var/lib/makerhome-update` is the swap's: the previous program, the version in place, a program on trial and what the swap last did. Root writes it, and the reader reads it.
+- `etc/install.sh` installs and updates the reader by hand. It never overwrites a settings file or a key the Pi already has. It records the version it installed and forgets any update on trial.
 - What is fitted is set on the Pi and never sent by the server. What the reader guards, and what it is called, come from the server.
 - The reader calls the server over HTTPS and checks the certificate against the Pi's own trust store. Nothing turns that check off.
-- Every call names the reader in its User-Agent as `makerhome-reader/<version>`, and nothing else that identifies the Pi or a person. The version is set when the reader is built, with `-ldflags "-X main.version=..."`, and is `dev` otherwise.
+- Every call names the reader in its User-Agent as `makerhome-reader/<version>`, and nothing else that identifies the Pi or a person. The version is set when the reader is built, with `-ldflags "-X main.version=..."`, and is `dev` otherwise. It is letters, digits and ``!#$%&'*+-.^_`|~``, at most 32 characters: anything else becomes a dot, and what is longer is cut.
+- A key travels in `MH-Integration-Key`. No call sends an `Authorization` header.
 - The reader listens on no port.
 - Nothing about a member is kept.
+
+## Pins
+- From power on until a program drives them, GPIO0 to GPIO8 are pulled high and GPIO9 to GPIO27 low. The pin latch refuses a pin whose level then would switch its relay on: an active-high relay on GPIO0 to GPIO8, or an active-low one on GPIO9 to GPIO27.
 
 ## Logging
 - The reader logs to standard output, one line for each event, and the Pi's own journal keeps it.
@@ -114,4 +170,5 @@ On a stop the latch goes off, the outputs are told the reader has stopped, and t
 - The whole reader is tested against the stand-in server's own handler, over TLS, for a door and for a device.
 - Each plugin has a test that its settings are read and that a block that would not work is refused.
 - That the latch is off after a failure of each kind has a test of its own.
+- Each refusal of the caller, each fault, an update, a cut download, a bad signature, a put back, and setting up with a code have tests against the stand-in. The swap is tested against a temporary folder.
 - A test for real hardware is kept apart, is run by hand at a bench, and says so in its name.

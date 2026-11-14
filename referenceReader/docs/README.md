@@ -18,3 +18,12 @@ The sections of the manual the driver relies on:
 - Command 0x10: in deep sleep the busy line stays high, and only a hardware reset wakes the panel.
 - Command 0x12: a soft reset leaves the RAMs as they are.
 - Commands 0x3A and 0x3B: the frame rate, which sets how long each frame of a waveform lasts.
+
+## The Pi's pins at power on
+
+From power on until a program drives them, the pins are inputs with their default pulls. Raspberry Pi's documentation says so, and points to the peripherals manual for which way each is pulled:
+
+- Raspberry Pi documentation, Raspberry Pi hardware, "GPIO configuration", "Power-on states": https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#power-on-states
+- Raspberry Pi's copy of Broadcom's "BCM2835 ARM Peripherals", section 6.2, Table 6-31, page 102, the "Pull" column: GPIO0 to GPIO8 High, GPIO9 to GPIO27 Low. https://datasheets.raspberrypi.com/bcm2835/bcm2835-peripherals.pdf
+
+The Pi 3's BCM2837 has the same GPIO block. The pin latch refuses a pin whose pull would switch its relay on while the Pi boots.

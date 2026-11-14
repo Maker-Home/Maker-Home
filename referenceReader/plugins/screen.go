@@ -11,21 +11,19 @@ import (
 const (
 	// LongestText is the most characters a line of text keeps.
 	LongestText = 200
-	// MostValues is the most values a screen keeps.
-	MostValues = 16
-	// MostLines is the most lines one value keeps.
-	MostLines = 8
+	// MostValues is the most values a screen keeps, as the server sends at most.
+	MostValues = 8
 	// longestName is the most characters a layout's or a value's name may have.
 	longestName = 40
 	// Plain is the layout a name the screen does not know falls back to.
 	Plain = "message"
 )
 
-// Value is one named value of a screen. Most values are one line, and a list such as a note is
-// several.
+// Value is one named value of a screen: one line of plain text, never a list. A layout that shows
+// several lines reads several values, such as note, note2 and note3, or wraps one.
 type Value struct {
-	Name  string
-	Lines []string
+	Name string
+	Text string
 }
 
 // Screen is a layout named by the server and the values that fill it in. The layouts are the reader's:
@@ -43,7 +41,6 @@ type Screen struct {
 const (
 	betweenValues = "\x1d"
 	afterName     = "\x1f"
-	betweenLines  = "\x1e"
 )
 
 // NewScreen makes a screen from what the server sent. Every name and text is cleaned and cut to its
@@ -61,17 +58,12 @@ func NewScreen(layout string, values []Value) Screen {
 		if valueName == "" || seen[valueName] || len(encoded) == MostValues {
 			continue
 		}
-		var lines []string
-		for _, line := range value.Lines {
-			if cleaned := Clean(line); cleaned != "" && len(lines) < MostLines {
-				lines = append(lines, cleaned)
-			}
-		}
-		if len(lines) == 0 {
+		text := Clean(value.Text)
+		if text == "" {
 			continue
 		}
 		seen[valueName] = true
-		encoded = append(encoded, valueName+afterName+strings.Join(lines, betweenLines))
+		encoded = append(encoded, valueName+afterName+text)
 	}
 	screen.values = strings.Join(encoded, betweenValues)
 	return screen
@@ -127,26 +119,20 @@ func (s Screen) Values() []Value {
 	}
 	var values []Value
 	for _, each := range strings.Split(s.values, betweenValues) {
-		valueName, lines, _ := strings.Cut(each, afterName)
-		values = append(values, Value{Name: valueName, Lines: strings.Split(lines, betweenLines)})
+		valueName, text, _ := strings.Cut(each, afterName)
+		values = append(values, Value{Name: valueName, Text: text})
 	}
 	return values
 }
 
-// Lines is the lines of one value, and nil for a value that was not sent.
-func (s Screen) Lines(valueName string) []string {
+// Text is one value, and is blank for a value that was not sent.
+func (s Screen) Text(valueName string) string {
 	for _, value := range s.Values() {
 		if value.Name == valueName {
-			return value.Lines
+			return value.Text
 		}
 	}
-	return nil
-}
-
-// Text is one value as a line, its lines joined by spaces, and is blank for a value that was not
-// sent.
-func (s Screen) Text(valueName string) string {
-	return strings.Join(s.Lines(valueName), " ")
+	return ""
 }
 
 // String names the layout and never the values.

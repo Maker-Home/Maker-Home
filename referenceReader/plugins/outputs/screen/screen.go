@@ -68,6 +68,9 @@ type Output struct {
 // Name names the output in the log.
 func (*Output) Name() string { return "screen" }
 
+// ShowsCode says the screen can show a one-time code.
+func (*Output) ShowsCode() bool { return true }
+
 // Show draws the status, unless the panel already shows the same picture, and starts the wait for quiet
 // again.
 func (o *Output) Show(status plugins.Status) error {

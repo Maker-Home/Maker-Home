@@ -2,13 +2,13 @@
 
 Work through this with the reader in front of you and the stand-in server running on the Pi (`sudo sh install.sh --standin`). Each line is something to do and what you should see. The screen is slow: a full draw takes about half a minute, and a quick one about two seconds, so give it time before you call something wrong.
 
-Follow along in a second window with `journalctl -u makerhome-reader -u makerhome-standin -f`. If a line doesn't hold, note what you saw and what the journal said.
+Follow along in a second window with `journalctl -u makerhome-reader -u makerhome-standin -u makerhome-update -f`. If a line doesn't hold, note what you saw and what the journal said. With `-pages :8080` in the stand-in's flags, `http://<the Pi's address>:8080/bench/readers` shows what the stand-in knows of the reader.
 
 ## Start-up
 
 1. Pull the Pi's power, wait ten seconds, plug it back in. The relay stays off the whole time. The screen keeps its old picture until the reader is up, then draws the waiting screen in full, with a tick in the box at the top right.
 2. `sudo systemctl stop makerhome-standin`, then `sudo systemctl restart makerhome-reader`. Within a minute the screen says "Out of order, Cannot reach the server", with a cross in the box. Start the stand-in again. Within ten seconds the waiting screen comes back.
-3. Move the key away: `sudo mv /etc/makerhome-reader/key /root/key`. Restart the reader. The screen says "Not set up" and the address to load a key at. Move the key back. Within ten seconds the waiting screen comes back, with no restart.
+3. Move the key away: `sudo mv /etc/makerhome-reader/key /root/key`. Restart the reader. The screen says "Not set up" with a code and a QR code, and the address to load a key at at the foot. Move the key back. Within ten seconds the waiting screen comes back, with no restart.
 4. Unplug the scanner. Within a few seconds the screen says "Out of order, The scanner or a button is not answering". Plug it back in. Within ten seconds the waiting screen comes back.
 5. `sudo systemctl stop makerhome-reader`. The relay is off and the screen says "Out of order, The reader has stopped" before the command returns. `sudo systemctl start makerhome-reader` brings it back.
 
@@ -17,10 +17,11 @@ Follow along in a second window with `journalctl -u makerhome-reader -u makerhom
 Set `-plays door` in `/etc/default/makerhome-standin`, `"device": ""` in the settings, and restart both services.
 
 6. Look at the waiting screen. It shows the stand-in's words: "Stand-in server" in the red bar, "Bench" as the place, a QR code and a note saying it's from the stand-in.
-7. Scan any badge or code. The buzzer beeps once, the light comes on, the relay clicks on, and with `showAnswers` set the screen says "Access granted". After five seconds the relay clicks off, the light goes out and the waiting screen comes back.
+7. Scan any badge or code. The buzzer beeps once, the light comes on, the relay clicks on, and with `showAnswers` set the screen says "Stand-in M., Go ahead". After the settings' `openFor` seconds the relay clicks off, the light goes out and the waiting screen comes back. Scan `overdue`: the same, with "Payment overdue".
 8. Scan the same code twice quickly. Only the first counts.
 9. Scan a code reading `refuse`. The buzzer gives a long beep, the relay stays off, and the screen says "Not certified" with "Take Laser Basics" in a box under it.
-10. Scan `refuse-ageLimit`, then `bare-guardianRequired`. The first shows the stand-in's words, the second the reader's own ("Guardian needed, Come with your guardian"). Neither shows the code you scanned or a word like `guardianRequired`.
+10. Scan `refuse-membershipLapsed`, then `bare-guardianRequired`. The first shows the server's words ("Dues not paid, Pay to use this"), the second the reader's own ("Guardian needed, Come with your guardian"). Neither shows the code you scanned or a word like `guardianRequired`.
+10a. Scan `caller-permissionMissing`. The relay stays off and the screen says "Out of order, This reader may not check codes just now". Within ten seconds the waiting screen comes back by itself. Scan `caller-overLimit`: "Too busy, Try again in a minute", and every scan is refused like that for 30 seconds.
 
 ## A device
 
@@ -38,3 +39,13 @@ Set `-plays device` in `/etc/default/makerhome-standin`, set `"device"` in the s
 
 18. Add `-class` to the stand-in's flags and restart it. Within a minute the waiting screen shows "Laser Basics, Class in session until 9 pm". The red bar doesn't flash: only the black part is redrawn.
 19. Replace it with `-noScreen` and restart. Within a minute the waiting screen shows the words from the reader's own settings again.
+
+## Updates, faults and setting up
+
+These need the bench kit: the reader installed with `release.pub`, the stand-in's flags holding `-releases /var/lib/makerhome-standin/releases -pages :8080 -setUpLink http://<the Pi's address>:8080`, and in that folder a release signed with the right key, one signed with another key, and one that cannot start. To offer a version: `sudo sed -i 's| -offers [0-9.]*||; /^STANDIN_FLAGS=/s|$| -offers 0.6.0|' /etc/default/makerhome-standin && sudo systemctl restart makerhome-standin`, and the same with no version after `-offers` removed to offer none. Each offer is picked up within `updateCheck` seconds. Run 20 and 21 before 22, since once a newer version is in place the older releases are refused as older. `sudo sh install.sh` from the kit's folder puts the first version back and forgets every update.
+
+20. Offer a release signed with another key. Within a minute the journal says "an update was not installed ... its signature does not match the release key", the reader keeps its version, and the bench page shows the fault `updateFailed`.
+21. Offer a release that cannot start. The reader fetches it and, with nothing open, says "Updating, Back in a minute" and stops. The journal shows "a new program is in place and on trial", three failed starts, then "the new program did not reach the server in its time, so the previous one is back". The reader starts on its old version by itself, and the bench page shows `updateWentBack`.
+22. Offer a good release, and scan a code just before the reader checks. It waits until the relay has clicked off, then stops, and starts on the new version. The journal shows "a new program is in place and on trial", then within a minute "the new program came up healthy and is kept". The bench page shows the new version and no fault.
+23. Set the scanner's `path` in the settings to one that isn't there, and restart the reader. The screen says "Out of order, The scanner or a button is not answering", and the bench page shows `inputDown` for that input. Put the path back and restart: the fault is gone from the page.
+24. Move the key away and restart the reader, as in 3. The screen shows "Not set up" with a code. Scan the QR code with a phone on the same network, or open the link the bench page lists, and press Approve. Within ten seconds the reader shows its waiting screen, and `/var/lib/makerhome-reader/key` is there, mode 0400. Put the key back and remove the saved one: `sudo rm /var/lib/makerhome-reader/key`.

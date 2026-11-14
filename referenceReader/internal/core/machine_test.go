@@ -38,6 +38,16 @@ type fakeChecker struct {
 	started    []string
 	ended      []string
 	stateCalls int
+	reports    [][]Fault
+	// mayNot is set for a key that does not hold the permission to make the check, and every is how
+	// often the server expects to hear from it.
+	mayNot bool
+	every  time.Duration
+}
+
+func (c *fakeChecker) Report(_ context.Context, faults []Fault) error {
+	c.reports = append(c.reports, faults)
+	return nil
 }
 
 func (c *fakeChecker) Start(_ context.Context, credential string) (Answer, error) {
@@ -52,7 +62,7 @@ func (c *fakeChecker) End(_ context.Context, sessionID string) error {
 
 func (c *fakeChecker) State(context.Context) (Guarded, error) {
 	c.stateCalls++
-	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen}, c.stateErr
+	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen, MayCheck: !c.mayNot, Every: c.every}, c.stateErr
 }
 
 type bench struct {
@@ -278,7 +288,7 @@ func TestWhatIsGuardedBeingOutOfServiceIsShown(t *testing.T) {
 
 func TestTheWaitingScreenComesWithTheHeartbeatAndIsShownOnceUntilItChanges(t *testing.T) {
 	b := newBench(t)
-	welcome := plugins.NewScreen("welcome", []plugins.Value{{Name: "place", Lines: []string{"Wood Shop"}}})
+	welcome := plugins.NewScreen("welcome", []plugins.Value{{Name: "place", Text: "Wood Shop"}})
 	b.checker.screen = welcome
 	b.start()
 	if b.state() != plugins.Ready || b.last().Screen != welcome {
@@ -289,7 +299,7 @@ func TestTheWaitingScreenComesWithTheHeartbeatAndIsShownOnceUntilItChanges(t *te
 	if len(b.shown) != shown {
 		t.Fatal("the same waiting screen was shown twice")
 	}
-	class := plugins.NewScreen("classInSession", []plugins.Value{{Name: "title", Lines: []string{"Laser Basics"}}})
+	class := plugins.NewScreen("classInSession", []plugins.Value{{Name: "title", Text: "Laser Basics"}})
 	b.checker.screen = class
 	b.after(60 * time.Second)
 	if b.last().Screen != class || b.state() != plugins.Ready {
@@ -318,7 +328,7 @@ func TestAServerThatSendsNoScreenWorksAsBefore(t *testing.T) {
 
 func TestTheReadersOwnScreensCarryNoScreenFromTheServer(t *testing.T) {
 	b := newBench(t)
-	b.checker.screen = plugins.NewScreen("welcome", []plugins.Value{{Name: "place", Lines: []string{"Wood Shop"}}})
+	b.checker.screen = plugins.NewScreen("welcome", []plugins.Value{{Name: "place", Text: "Wood Shop"}})
 	b.start()
 	b.checker.inService = false
 	b.after(60 * time.Second)
@@ -353,7 +363,9 @@ func TestARefusalWithNoWordsShowsTheReadersOwnForItsReasonAndNeverTheCode(t *tes
 		if line1 != want[0] || line2 != want[1] || line1 == "" || line2 == "" {
 			t.Fatalf("%s showed %q, %q", reason, line1, line2)
 		}
-		if strings.Contains(line1+line2, reason) {
+		// A code of one plain word, such as suspended, can be a word of the lines; a code of two or more
+		// run together, such as noMembership, never is.
+		if strings.ToLower(reason) != reason && strings.Contains(line1+line2, reason) {
 			t.Fatalf("%s showed its code", reason)
 		}
 	}
@@ -541,9 +553,9 @@ func TestNoNetworkSaysSo(t *testing.T) {
 func TestEveryFaultTheReaderShowsSaysWhatToDo(t *testing.T) {
 	b := newBench(t)
 	b.start()
-	b.checker.stateErr = ErrKeyNotAllowed
+	b.checker.stateErr = ErrMayNotAsk
 	b.after(60 * time.Second)
-	if _, line2 := b.lines(); line2 != "The key is not a reader's: make one for a reader" {
+	if _, line2 := b.lines(); line2 != "This reader may not check codes just now" {
 		t.Fatalf("shown %+v", b.last())
 	}
 	b2 := newBench(t)
@@ -575,7 +587,7 @@ func TestAFailedHeartbeatIsTriedAgainSoon(t *testing.T) {
 func TestAnInputThatIsDownShowsAFaultAndScansStillWork(t *testing.T) {
 	b := newBench(t)
 	b.start()
-	b.machine.InputFault(b.now, "serialScanner", true)
+	b.machine.SetFault(b.now, FaultChange{Fault: Fault{Code: FaultInput, Part: "serialScanner"}, Down: true})
 	if b.state() != plugins.Fault {
 		t.Fatalf("state %v", b.state())
 	}
@@ -588,7 +600,7 @@ func TestAnInputThatIsDownShowsAFaultAndScansStillWork(t *testing.T) {
 	if b.state() != plugins.Fault {
 		t.Fatalf("state %v", b.state())
 	}
-	b.machine.InputFault(b.now, "serialScanner", false)
+	b.machine.SetFault(b.now, FaultChange{Fault: Fault{Code: FaultInput, Part: "serialScanner"}})
 	if b.state() != plugins.Ready {
 		t.Fatalf("state %v", b.state())
 	}

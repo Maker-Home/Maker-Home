@@ -15,13 +15,14 @@ import (
 //
 //	{
 //	  "kind": "screen",
-//	  "heading": "Welcome", "place": "Front Door", "link": "https://example.org", "note": ["Classes"],
+//	  "heading": "Welcome", "place": "Front Door", "link": "https://example.org",
+//	  "note": "Classes", "note2": "Scan for class info", "note3": "and docs",
 //	  "showAnswers": false,
 //	  "colours": "all",
 //	  "panel": {"kind": "inky", "quickDraws": 30, "quietSeconds": 60}
 //	}
 //
-// Link is drawn as a QR code. ShowAnswers is for a panel that draws fast, and for a bench. Colours is
+// Link is drawn as a QR code, and the note is up to three lines, each a value of one line. ShowAnswers is for a panel that draws fast, and for a bench. Colours is
 // all, to draw in red, black and white, or blackAndWhite, which draws what would be red in black.
 func init() { plugins.RegisterOutput("screen", read) }
 
@@ -50,7 +51,9 @@ type settings struct {
 	Heading     string          `json:"heading"`
 	Place       string          `json:"place"`
 	Link        string          `json:"link"`
-	Note        []string        `json:"note"`
+	Note        string          `json:"note"`
+	Note2       string          `json:"note2"`
+	Note3       string          `json:"note3"`
 	ShowAnswers bool            `json:"showAnswers"`
 	Colours     string          `json:"colours"`
 	Panel       json.RawMessage `json:"panel"`
@@ -72,7 +75,7 @@ func read(block plugins.Block) (plugins.MakeOutput, error) {
 	if err := problems.Err(); err != nil {
 		return nil, err
 	}
-	words := Words{Heading: s.Heading, Place: s.Place, Link: s.Link, Note: s.Note}
+	words := Words{Heading: s.Heading, Place: s.Place, Link: s.Link, Note: s.Note, Note2: s.Note2, Note3: s.Note3}
 	blackAndWhite := s.Colours == "blackAndWhite"
 	return func(env plugins.Env) (plugins.Output, error) {
 		panel, err := makePanel(PanelEnv{BlackAndWhite: blackAndWhite, Log: env.Log})

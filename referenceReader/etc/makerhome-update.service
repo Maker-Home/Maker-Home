@@ -1,0 +1,19 @@
+# The step that swaps the reader's program, run every minute by makerhome-update.timer. While a new
+# program is on trial, it keeps it once it has reached the server, or puts the previous one back and
+# starts the reader again once its time is up. It runs as root because the reader's program is root's.
+# etc/install.sh puts it in place.
+[Unit]
+Description=MakerHome reader: keep or put back a program on trial
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/makerhome-update check
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/usr/local/bin /var/lib/makerhome-update
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+RestrictAddressFamilies=AF_UNIX

@@ -55,13 +55,25 @@ type Content struct {
 	Until time.Time
 	// Place is the settings' place, for the foot of the reader's own screens.
 	Place string
+	// Code, Link and Address are the one-time code a reader that is not set up shows, its link, and
+	// where to load a key by hand instead.
+	Code, Link, Address string
 }
 
 // Text is one value as a line, and blank when it was not sent.
 func (c Content) Text(name string) string { return c.Screen.Text(name) }
 
-// Lines is the lines of one value.
-func (c Content) Lines(name string) []string { return c.Screen.Lines(name) }
+// Notes is the note's lines: the values note, note2 and note3, each one line, leaving out those not
+// sent.
+func (c Content) Notes() []string {
+	var notes []string
+	for _, name := range []string{"note", "note2", "note3"} {
+		if text := c.Text(name); text != "" {
+			notes = append(notes, text)
+		}
+	}
+	return notes
+}
 
 // Style is a face of the screen's one font.
 type Style int
@@ -229,7 +241,7 @@ func welcome(p *Page, c Content) {
 		left += side + p.Margin
 	}
 	step := h / 12
-	for i, line := range c.Lines("note") {
+	for i, line := range c.Notes() {
 		style, share := Regular, 1.0/17
 		if i == 0 {
 			style, share = Bold, 1.0/15
@@ -252,7 +264,7 @@ func plain(p *Page, c Content) {
 		y = p.Lines(Regular, c.Line2, 1.0/10, 1.0/15, y)
 	} else {
 		for i, value := range c.Screen.Values() {
-			text := strings.Join(value.Lines, " ")
+			text := value.Text
 			if i == 0 {
 				y = p.Lines(Bold, text, 1.0/7, 1.0/12, y) + p.Gap()
 				continue
@@ -288,7 +300,7 @@ func refused(p *Page, c Content) {
 func classInSession(p *Page, c Content) {
 	y := p.Lines(Bold, c.Text("title"), 1.0/8, 1.0/12, p.Top())
 	y = p.Lines(Regular, c.Text("line"), 1.0/11, 1.0/15, y+p.Gap())
-	for _, line := range c.Lines("note") {
+	for _, line := range c.Notes() {
 		y = p.Lines(Regular, line, 1.0/15, 1.0/18, y)
 	}
 }
@@ -299,7 +311,26 @@ func device(p *Page, c Content) {
 	y := p.Lines(Bold, c.Text("name"), 1.0/8, 1.0/12, p.Top())
 	y = p.Boxed(Bold, c.Text("state"), 1.0/10, 1.0/14, y+p.Gap())
 	y = p.Lines(Regular, c.Text("needs"), 1.0/11, 1.0/15, y)
-	for _, line := range c.Lines("note") {
+	for _, line := range c.Notes() {
 		y = p.Lines(Regular, line, 1.0/15, 1.0/18, y)
 	}
+}
+
+// setUpCode is the reader's own screen while it is not set up and shows a one-time code: the heading,
+// the link as a QR code at the left, and beside it what to do and the code in large letters. The Pi's
+// address is at the foot, for loading a key by hand. It is drawn in black only, and is never a layout
+// the server can name.
+func setUpCode(p *Page, c Content) {
+	p.Foot(c.Address)
+	y := p.Lines(Bold, c.Line1, 1.0/9, 1.0/12, p.Top())
+	top := y + p.Gap()/2
+	left := p.Body.Min.X + p.Margin
+	side := min(p.bottom()-top, (p.Body.Dx()-2*p.Margin)/2)
+	if side > 0 && p.Code(c.Link, left, top, side) {
+		left += side + p.Margin
+	}
+	column := &Page{Image: p.Image, Body: image.Rect(left, top, p.Body.Max.X-p.Margin, p.bottom()), floor: p.bottom()}
+	at := column.Lines(Regular, c.Line2, 1.0/14, 1.0/18, column.Body.Min.Y)
+	column.Lines(Bold, c.Code, 1.0/7, 1.0/12, at+p.Gap())
+	p.placed = append(p.placed, column.placed...)
 }

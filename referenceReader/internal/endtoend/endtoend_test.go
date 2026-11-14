@@ -2,6 +2,7 @@ package endtoend
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -19,19 +20,39 @@ import (
 	latch "makerhome/referenceReader/plugins/latches/standin"
 )
 
-// recording is an output that keeps every status it is shown.
+// recording is an output that keeps every status it is shown. It can show a one-time code, as a
+// screen does, and can be made to fail.
 type recording struct {
 	mu    sync.Mutex
 	shown []plugins.Status
+	fail  bool
 }
 
 func (*recording) Name() string { return "recording" }
+
+func (*recording) ShowsCode() bool { return true }
 
 func (r *recording) Show(status plugins.Status) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.shown = append(r.shown, status)
+	if r.fail {
+		return errors.New("the panel did not answer")
+	}
 	return nil
+}
+
+func (r *recording) failing(fail bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.fail = fail
+}
+
+// everything is every status the output was shown.
+func (r *recording) everything() []plugins.Status {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]plugins.Status(nil), r.shown...)
 }
 
 func (r *recording) last() plugins.Status {
@@ -53,11 +74,17 @@ type rig struct {
 	output *recording
 	stop   context.CancelFunc
 	done   chan struct{}
+	ctx    context.Context
+	faults chan core.FaultChange
+	ready  chan struct{}
+	// stopsAs is the reason of the last status the reader shows as it stops.
+	stopsAs string
 }
 
-func start(t *testing.T, o standin.Options, key, device string) *rig {
+func start(t *testing.T, o standin.Options, key, device string, more ...func(*rig, *core.Options)) *rig {
 	t.Helper()
-	r := &rig{t: t, stand: standin.New(o), latch: &latch.Latch{}, output: &recording{}, done: make(chan struct{})}
+	r := &rig{t: t, stand: standin.New(o), latch: &latch.Latch{}, output: &recording{}, done: make(chan struct{}),
+		faults: make(chan core.FaultChange, 16), ready: make(chan struct{}, 1), stopsAs: "stopped"}
 	r.web = httptest.NewTLSServer(r.stand.Handler())
 	reading, typed := io.Pipe()
 	r.typed = typed
@@ -70,10 +97,13 @@ func start(t *testing.T, o standin.Options, key, device string) *rig {
 			return accesscheck.New(r.web.URL, key, device, "endToEnd", r.web.Client())
 		},
 	}
+	for _, change := range more {
+		change(r, &options)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
-	r.stop = cancel
+	r.stop, r.ctx = cancel, ctx
 	go func() {
-		core.Run(ctx, options, []plugins.Input{typedlines.Input{From: reading}}, []plugins.Output{r.output}, 5*time.Second)
+		core.Run(ctx, options, r.faults, r.ready, []plugins.Input{typedlines.Input{From: reading}}, []plugins.Output{r.output}, 5*time.Second)
 		close(r.done)
 	}()
 	t.Cleanup(func() {
@@ -84,7 +114,7 @@ func start(t *testing.T, o standin.Options, key, device string) *rig {
 		if r.latch.IsOn() {
 			t.Error("the latch was on after the reader stopped")
 		}
-		if last := r.output.last(); last.Reason != "stopped" {
+		if last := r.output.last(); last.Reason != r.stopsAs {
 			t.Errorf("the last status was %+v, not the stopped one", last)
 		}
 	})
@@ -134,7 +164,7 @@ func TestADoorOpensForItsSecondsAndCloses(t *testing.T) {
 	}
 	r.scan("member-one")
 	allowed := r.waitForState(plugins.Allowed)
-	if !r.latch.IsOn() || allowed.Session || allowed.Screen.Layout != "allowed" {
+	if !r.latch.IsOn() || allowed.Session || allowed.Line1 != "Stand-in M." || allowed.Line2 != "Go ahead" {
 		t.Fatalf("latch on %v, shown %+v", r.latch.IsOn(), allowed)
 	}
 	opened := time.Now()
@@ -150,8 +180,14 @@ func TestADoorRefusesWithTheServersWordsOrItsOwnAndNeverOpens(t *testing.T) {
 	r.waitForState(plugins.Ready)
 	for scanned, want := range map[string][2]string{
 		"refuse":                    {"Not certified", "Take Laser Basics"},
-		"refuse-ageLimit":           {"Age limit", "This is for members 18 and over"},
-		"refuse-membershipLapsed":   {"Membership lapsed", "Renew in the portal"},
+		"refuse-ageLimit":           {"Age limit", "Members 18 and over"},
+		"refuse-membershipLapsed":   {"Dues not paid", "Pay to use this"},
+		"refuse-credentialUnknown":  {"Code not known", "Ask for a new one"},
+		"refuse-suspended":          {"Access suspended", "Ask an admin"},
+		"refuse-noMembership":       {"No membership", "Join to use this"},
+		"refuse-membershipPending":  {"Not a member yet", "Finish joining"},
+		"refuse-membershipPaused":   {"Membership paused", "Resume to use this"},
+		"bare-membershipLapsed":     {"Dues not paid", "Pay to use this"},
 		"bare-guardianRequired":     {"Guardian needed", "Come with your guardian"},
 		"bare-certificationMissing": {"Not certified", "Take the class for it first"},
 		"bare-somethingNew":         {"Not allowed", ""},
@@ -195,11 +231,15 @@ func TestARefusedKeyIsNotSetUpAndAsksNothingMore(t *testing.T) {
 	}
 }
 
-func TestAKeyThatIsNotAReadersSaysSo(t *testing.T) {
+func TestAKeyWithoutThePermissionIsOutOfOrderAndSendsNoCheck(t *testing.T) {
 	r := start(t, standin.Options{Seconds: 1}, "notReader", "")
-	shown := r.waitForState(plugins.NotSetUp)
-	if shown.Line2 != "The key is not a reader's: make one for a reader" {
+	shown := r.waitForState(plugins.Fault)
+	if shown.Line1 != "Out of order" || shown.Line2 != "This reader may not check codes just now" {
 		t.Fatalf("shown %+v", shown)
+	}
+	r.scan("member-one")
+	if r.latchOnWithin(300 * time.Millisecond) {
+		t.Fatal("a reader without the permission switched the latch on")
 	}
 }
 

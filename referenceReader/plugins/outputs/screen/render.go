@@ -29,21 +29,22 @@ var (
 
 // Words are the words of the waiting screen from the settings, used until the server sends a waiting
 // screen and whenever it sends none. Heading is also the heading bar's on every screen while the
-// server's waiting screen gives none. Link is drawn as a QR code.
+// server's waiting screen gives none. Link is drawn as a QR code. Note, Note2 and Note3 are the
+// note's lines, each one line.
 type Words struct {
 	Heading string
 	Place   string
 	Link    string
-	Note    []string
+	Note    string
+	Note2   string
+	Note3   string
 }
 
 // screen is the settings' words as the welcome layout's values.
 func (w Words) screen() plugins.Screen {
 	return plugins.NewScreen("welcome", []plugins.Value{
-		{Name: "heading", Lines: []string{w.Heading}},
-		{Name: "place", Lines: []string{w.Place}},
-		{Name: "link", Lines: []string{w.Link}},
-		{Name: "note", Lines: w.Note},
+		{Name: "heading", Text: w.Heading}, {Name: "place", Text: w.Place}, {Name: "link", Text: w.Link},
+		{Name: "note", Text: w.Note}, {Name: "note2", Text: w.Note2}, {Name: "note3", Text: w.Note3},
 	})
 }
 
@@ -257,9 +258,15 @@ func render(bounds image.Rectangle, words Words, status plugins.Status, blackAnd
 // never takes their place. A name no layout has, or a waiting layout named for an answer, or an answer
 // layout named for the waiting screen, is drawn with the plain layout too.
 func chosen(words Words, status plugins.Status) (Layout, Content) {
-	content := Content{State: status.State, Line1: status.Line1, Line2: status.Line2, Until: status.Until, Place: words.Place}
+	content := Content{State: status.State, Line1: status.Line1, Line2: status.Line2, Until: status.Until, Place: words.Place,
+		Code: status.Code, Link: status.Link, Address: status.Address}
 	name, list := "", answerLayouts
 	switch status.State {
+	case plugins.NotSetUp:
+		if status.Code != "" {
+			return setUpCode, content
+		}
+		return plain, content
 	case plugins.Ready:
 		content.Screen = status.Screen
 		if content.Screen.IsZero() {

@@ -34,20 +34,16 @@ func TestTextIsCleanedOfControlCharactersAndCut(t *testing.T) {
 func TestAScreenKeepsItsValuesInOrderWithinItsLimits(t *testing.T) {
 	var values []Value
 	for i := range MostValues + 5 {
-		values = append(values, Value{Name: fmt.Sprintf("v%d", i), Lines: []string{"one", "", "two\x00"}})
+		values = append(values, Value{Name: fmt.Sprintf("v%d", i), Text: "one\x00two"})
 	}
-	values = append([]Value{{Name: "bad name", Lines: []string{"x"}}, {Name: "empty", Lines: []string{" "}}, {Name: "v0", Lines: []string{"first"}}}, values...)
+	values = append([]Value{{Name: "bad name", Text: "x"}, {Name: "empty", Text: " "}, {Name: "v0", Text: "first"}}, values...)
 	screen := NewScreen("welcome", values)
 	got := screen.Values()
-	if len(got) != MostValues || got[0].Name != "v0" || got[0].Lines[0] != "first" || got[1].Name != "v1" {
+	if len(got) != MostValues || got[0].Name != "v0" || got[0].Text != "first" || got[1].Name != "v1" {
 		t.Fatalf("kept %v", got)
 	}
-	if screen.Text("v1") != "one two" || screen.Text("missing") != "" || screen.Lines("missing") != nil {
+	if screen.Text("v1") != "one two" || screen.Text("missing") != "" {
 		t.Fatalf("text %q", screen.Text("v1"))
-	}
-	long := NewScreen("welcome", []Value{{Name: "note", Lines: strings.Split(strings.Repeat("x,", 30), ",")}})
-	if len(long.Lines("note")) != MostLines {
-		t.Fatalf("a list kept %d lines", len(long.Lines("note")))
 	}
 }
 
@@ -63,8 +59,8 @@ func TestALayoutNameThatIsNotAPlainWordBecomesThePlainLayout(t *testing.T) {
 }
 
 func TestAScreenIsComparableAndNeverPrintsItsValues(t *testing.T) {
-	a := NewScreen("welcome", []Value{{Name: "title", Lines: []string{"Sam R."}}})
-	b := NewScreen("welcome", []Value{{Name: "title", Lines: []string{"Sam R."}}})
+	a := NewScreen("welcome", []Value{{Name: "title", Text: "Sam R."}})
+	b := NewScreen("welcome", []Value{{Name: "title", Text: "Sam R."}})
 	if a != b || (Status{Screen: a}) != (Status{Screen: b}) {
 		t.Fatal("two screens with the same values differ")
 	}

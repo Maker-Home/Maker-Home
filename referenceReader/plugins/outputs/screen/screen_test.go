@@ -110,12 +110,14 @@ func TestAPanelThatCannotSettleIsNeverAskedTo(t *testing.T) {
 func (*countingPanel) Bounds() image.Rectangle  { return image.Rect(0, 0, 400, 300) }
 func (p *countingPanel) Draw(image.Image) error { p.draws++; return nil }
 
-var words = Words{Heading: "Welcome", Place: "Front Door", Link: "https://example.org/classes", Note: []string{"Next class", "Scan for details"}}
+var words = Words{Heading: "Welcome", Place: "Front Door", Link: "https://example.org/classes", Note: "Next class", Note2: "Scan for details"}
 
 // everyScreen is a status for every state and every layout built in, with words in each.
 func everyScreen() []plugins.Status {
 	statuses := []plugins.Status{
 		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Load its key at 192.0.2.1"},
+		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Ask a steward to scan this", Code: "K7QM-3XWD", Link: "http://192.0.2.1:8080/setUp/K7QM3XWD", Address: "Or load its key at 192.0.2.1"},
+		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "The key was refused. Ask a steward to scan this", Code: "WWWW-WWWW", Link: "https://members.example.org/readers/setUp/WWWWWWWW", Address: "Or load its key at 192.0.2.1"},
 		{State: plugins.Ready},
 		{State: plugins.Allowed, Line1: "Access granted", Line2: "abcdefghijklmnopqrstuvwxyz0123456"},
 		{State: plugins.Allowed, Line1: "Sam R.", Line2: "Laser 1 ready", Session: true, Until: time.Date(2000, 1, 1, 14, 30, 0, 0, time.Local)},
@@ -125,11 +127,11 @@ func everyScreen() []plugins.Status {
 		{State: plugins.Fault, Line1: "Out of order", Line2: "The scanner or a button is not answering"},
 	}
 	for _, screen := range []plugins.Screen{
-		plugins.NewScreen("welcome", []plugins.Value{{Name: "place", Lines: []string{"Wood Shop"}}, {Name: "link", Lines: []string{"https://example.org/wood"}}, {Name: "note", Lines: []string{"Open hours", "Every evening"}}}),
-		plugins.NewScreen("classInSession", []plugins.Value{{Name: "title", Lines: []string{"Laser Basics"}}, {Name: "line", Lines: []string{"In session until 8 pm"}}}),
-		plugins.NewScreen("device", []plugins.Value{{Name: "name", Lines: []string{"Laser 1"}}, {Name: "state", Lines: []string{"Free"}}, {Name: "needs", Lines: []string{"Needs Laser Basics"}}}),
-		plugins.NewScreen("message", []plugins.Value{{Name: "first", Lines: []string{"Closed today"}}, {Name: "second", Lines: []string{"Back tomorrow"}}}),
-		plugins.NewScreen("notALayout", []plugins.Value{{Name: "title", Lines: []string{"Something new"}}}),
+		plugins.NewScreen("welcome", []plugins.Value{{Name: "place", Text: "Wood Shop"}, {Name: "link", Text: "https://example.org/wood"}, {Name: "note", Text: "Open hours"}, {Name: "note2", Text: "Every evening"}}),
+		plugins.NewScreen("classInSession", []plugins.Value{{Name: "title", Text: "Laser Basics"}, {Name: "line", Text: "In session until 8 pm"}}),
+		plugins.NewScreen("device", []plugins.Value{{Name: "name", Text: "Laser 1"}, {Name: "state", Text: "Free"}, {Name: "needs", Text: "Needs Laser Basics"}}),
+		plugins.NewScreen("message", []plugins.Value{{Name: "first", Text: "Closed today"}, {Name: "second", Text: "Back tomorrow"}}),
+		plugins.NewScreen("notALayout", []plugins.Value{{Name: "title", Text: "Something new"}}),
 	} {
 		statuses = append(statuses, plugins.Status{State: plugins.Ready, Screen: screen})
 	}
@@ -213,12 +215,17 @@ func TestLongWordsAreFittedOrWrappedAndNeverOverlapOrRunOffInAnyLayout(t *testin
 				statuses = append(statuses, plugins.Status{State: state, Line1: line1, Line2: line2, Session: state == plugins.Allowed, Until: time.Now()})
 			}
 		}
+		for _, line2 := range long {
+			statuses = append(statuses, plugins.Status{State: plugins.NotSetUp, Line1: line1, Line2: line2, Code: "WWWW-WWWW", Link: "https://example.org/" + strings.Repeat("a", 150), Address: line2})
+		}
 		for _, layout := range []string{"welcome", "classInSession", "device", "message", "unknownOne"} {
 			values := []plugins.Value{}
 			for _, name := range []string{"heading", "place", "title", "line", "name", "state", "needs", "extra"} {
-				values = append(values, plugins.Value{Name: name, Lines: []string{line1 + " " + long[1]}})
+				values = append(values, plugins.Value{Name: name, Text: line1 + " " + long[1]})
 			}
-			values = append(values, plugins.Value{Name: "note", Lines: long})
+			for i, name := range []string{"note", "note2", "note3"} {
+				values = append(values, plugins.Value{Name: name, Text: long[i]})
+			}
 			statuses = append(statuses, plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen(layout, values)})
 		}
 	}
@@ -248,7 +255,7 @@ func texts(status plugins.Status) string {
 }
 
 func TestAnUnknownLayoutFallsBackToThePlainOneWithItsValuesAndIgnoresNothingItKnows(t *testing.T) {
-	screen := plugins.NewScreen("fancyNewThing", []plugins.Value{{Name: "title", Lines: []string{"Open day"}}, {Name: "when", Lines: []string{"All afternoon"}}})
+	screen := plugins.NewScreen("fancyNewThing", []plugins.Value{{Name: "title", Text: "Open day"}, {Name: "when", Text: "All afternoon"}})
 	got := texts(plugins.Status{State: plugins.Ready, Screen: screen})
 	if got != "Open day | All afternoon" {
 		t.Fatalf("drew %q", got)
@@ -259,14 +266,14 @@ func TestAnUnknownLayoutFallsBackToThePlainOneWithItsValuesAndIgnoresNothingItKn
 			t.Fatalf("%s drew %q", name, refusal)
 		}
 	}
-	waiting := texts(plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen("refused", []plugins.Value{{Name: "title", Lines: []string{"Still shown"}}})})
+	waiting := texts(plugins.Status{State: plugins.Ready, Screen: plugins.NewScreen("refused", []plugins.Value{{Name: "title", Text: "Still shown"}})})
 	if waiting != "Still shown" {
 		t.Fatalf("an answer layout named for the waiting screen drew %q", waiting)
 	}
 }
 
 func TestALayoutIgnoresAValueItDoesNotKnowAndLeavesAMissingOneBlank(t *testing.T) {
-	screen := plugins.NewScreen("classInSession", []plugins.Value{{Name: "title", Lines: []string{"Laser Basics"}}, {Name: "colour", Lines: []string{"Purple"}}})
+	screen := plugins.NewScreen("classInSession", []plugins.Value{{Name: "title", Text: "Laser Basics"}, {Name: "colour", Text: "Purple"}})
 	if got := texts(plugins.Status{State: plugins.Ready, Screen: screen}); got != "Laser Basics" {
 		t.Fatalf("drew %q", got)
 	}
@@ -276,7 +283,7 @@ func TestALayoutIgnoresAValueItDoesNotKnowAndLeavesAMissingOneBlank(t *testing.T
 }
 
 func TestTheReadersOwnScreensNeverTakeTheServersScreen(t *testing.T) {
-	screen := plugins.NewScreen("welcome", []plugins.Value{{Name: "place", Lines: []string{"Server words"}}})
+	screen := plugins.NewScreen("welcome", []plugins.Value{{Name: "place", Text: "Server words"}})
 	for _, state := range []plugins.State{plugins.NotSetUp, plugins.Unreachable, plugins.OutOfService, plugins.Fault} {
 		got := texts(plugins.Status{State: state, Line1: "Own words", Screen: screen})
 		if strings.Contains(got, "Server words") || !strings.Contains(got, "Own words") {
@@ -295,7 +302,7 @@ func TestWithNoScreenFromTheServerTheSettingsWordsAreTheWelcome(t *testing.T) {
 
 func TestALinkIsDrawnAsACodeOnlyWhenItIsAWebAddress(t *testing.T) {
 	blackIn := func(link string) int {
-		screen := plugins.NewScreen("welcome", []plugins.Value{{Name: "link", Lines: []string{link}}})
+		screen := plugins.NewScreen("welcome", []plugins.Value{{Name: "link", Text: link}})
 		picture := Render(image.Rect(0, 0, 400, 300), words, plugins.Status{State: plugins.Ready, Screen: screen}, false)
 		count := 0
 		for y := 140; y < 290; y++ {
@@ -340,7 +347,7 @@ func TestASessionShowsTheClockTimeItEnds(t *testing.T) {
 func TestTheHeadingBarFollowsTheServersWaitingScreenAndStaysForEveryLayout(t *testing.T) {
 	panel := &settlingPanel{}
 	output := &Output{Panel: panel, Words: words, ShowAnswers: true}
-	screen := plugins.NewScreen("welcome", []plugins.Value{{Name: "heading", Lines: []string{"Open House"}}})
+	screen := plugins.NewScreen("welcome", []plugins.Value{{Name: "heading", Text: "Open House"}})
 	_ = output.Show(plugins.Status{State: plugins.Ready, Screen: screen})
 	_ = output.Show(plugins.Status{State: plugins.Refused, Line1: "Not certified", Line2: "Take Laser Basics"})
 	wantWords := words
@@ -359,7 +366,7 @@ func TestALayoutIsAddedByRegisteringIt(t *testing.T) {
 	RegisterLayout("testBanner", func(page *Page, content Content) {
 		page.Lines(Bold, "Banner "+content.Text("word"), 1.0/8, 1.0/12, page.Top())
 	})
-	screen := plugins.NewScreen("testBanner", []plugins.Value{{Name: "word", Lines: []string{"here"}}})
+	screen := plugins.NewScreen("testBanner", []plugins.Value{{Name: "word", Text: "here"}})
 	if got := texts(plugins.Status{State: plugins.Ready, Screen: screen}); got != "Banner here" {
 		t.Fatalf("drew %q", got)
 	}

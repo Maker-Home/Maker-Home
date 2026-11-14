@@ -58,7 +58,7 @@ func TestAnOutputThatCouldNotBeOpenedIsTriedAgainAndThenShownTheNewestStatus(t *
 			return nil, errors.New("the panel did not answer")
 		}
 		return inner, nil
-	}, 5*time.Millisecond, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	}, 5*time.Millisecond, make(chan FaultChange, 4), slog.New(slog.NewTextHandler(io.Discard, nil)))
 	if err := output.Show(plugins.Status{State: plugins.Ready}); err != nil {
 		t.Fatal(err)
 	}
@@ -94,14 +94,14 @@ func TestAnInputThatFailsIsReportedDownAndTriedAgain(t *testing.T) {
 	defer func() { steadyFor, restartAfter = 5*time.Second, 3*time.Second }()
 	input := &failing{}
 	input.fails.Store(1)
-	faults := make(chan inputFault, 4)
+	faults := make(chan FaultChange, 4)
 	go runInput(ctx, input, make(chan plugins.Event), faults, slog.New(slog.NewTextHandler(io.Discard, nil)))
-	if fault := <-faults; !fault.down || fault.name != "serialScanner" {
+	if fault := <-faults; !fault.Down || fault.Fault.Part != "serialScanner" || fault.Fault.Code != FaultInput {
 		t.Fatalf("first %+v", fault)
 	}
 	select {
 	case fault := <-faults:
-		if fault.down {
+		if fault.Down {
 			t.Fatalf("second %+v", fault)
 		}
 	case <-time.After(2 * time.Second):

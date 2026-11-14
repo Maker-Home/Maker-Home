@@ -22,11 +22,14 @@ type Settings struct {
 	// KeyFile is the file that holds the reader's key and nothing else.
 	KeyFile string
 	// Device is the id of the device the reader guards. It is empty for a reader at a door.
-	Device  string
-	Inputs  []Part[plugins.MakeInput]
-	Latch   Part[plugins.MakeLatch]
-	Outputs []Part[plugins.MakeOutput]
-	Timing  Timing
+	Device string
+	// SetUpLink is where a steward sets a reader up with its one-time code, used only where the server
+	// gives no link of its own. It is empty where the settings give none.
+	SetUpLink string
+	Inputs    []Part[plugins.MakeInput]
+	Latch     Part[plugins.MakeLatch]
+	Outputs   []Part[plugins.MakeOutput]
+	Timing    Timing
 }
 
 // Part is one block of the settings, read by its plugin and ready to be made.
@@ -37,13 +40,14 @@ type Part[M any] struct {
 
 // file is the settings file as it is written. The blocks are left for their plugins.
 type file struct {
-	Server  string            `json:"server"`
-	KeyFile string            `json:"keyFile"`
-	Device  string            `json:"device"`
-	Inputs  []json.RawMessage `json:"inputs"`
-	Latch   json.RawMessage   `json:"latch"`
-	Outputs []json.RawMessage `json:"outputs"`
-	Timing  Timing            `json:"timing"`
+	Server    string            `json:"server"`
+	KeyFile   string            `json:"keyFile"`
+	Device    string            `json:"device"`
+	SetUpLink string            `json:"setUpLink"`
+	Inputs    []json.RawMessage `json:"inputs"`
+	Latch     json.RawMessage   `json:"latch"`
+	Outputs   []json.RawMessage `json:"outputs"`
+	Timing    Timing            `json:"timing"`
 }
 
 // Timing is how long things take, in seconds. A value left out takes the default.
@@ -55,6 +59,8 @@ type Timing struct {
 	KeyCheck    int `json:"keyCheck"`
 	CallTimeout int `json:"callTimeout"`
 	OpenFor     int `json:"openFor"`
+	// UpdateCheck is how often the reader asks the server which version to run.
+	UpdateCheck int `json:"updateCheck"`
 }
 
 // Read reads and checks the settings file.
@@ -78,10 +84,13 @@ func Read(path string) (Settings, error) {
 }
 
 func (f file) read() (Settings, plugins.Problems) {
-	s := Settings{Server: f.Server, KeyFile: f.KeyFile, Device: f.Device, Timing: f.Timing.withDefaults()}
+	s := Settings{Server: f.Server, KeyFile: f.KeyFile, Device: f.Device, SetUpLink: f.SetUpLink, Timing: f.Timing.withDefaults()}
 	problems := plugins.Problems(plugins.Faults())
 	if !strings.HasPrefix(f.Server, "https://") {
 		problems.Add("server must begin https://")
+	}
+	if f.SetUpLink != "" && !strings.HasPrefix(f.SetUpLink, "https://") {
+		problems.Add("setUpLink must begin https://")
 	}
 	if f.KeyFile == "" {
 		problems.Add("keyFile is missing")
@@ -139,5 +148,6 @@ func (t Timing) withDefaults() Timing {
 	set(&t.KeyCheck, 10)
 	set(&t.CallTimeout, 5)
 	set(&t.OpenFor, 5)
+	set(&t.UpdateCheck, 300)
 	return t
 }

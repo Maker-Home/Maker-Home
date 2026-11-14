@@ -35,10 +35,10 @@ func server(t *testing.T, handler http.HandlerFunc) (*Client, *httptest.Server) 
 }
 
 func TestTheAccessCheckSendsTheCredentialUnchangedWithTheKey(t *testing.T) {
-	var body map[string]string
-	var key, bearer, path string
+	var body map[string]any
+	var key, bearer, path, kind string
 	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		key, bearer, path = r.Header.Get("MH-Integration-Key"), r.Header.Get("Authorization"), r.URL.Path
+		key, bearer, path, kind = r.Header.Get("MH-Integration-Key"), r.Header.Get("Authorization"), r.URL.Path, r.Header.Get("Content-Type")
 		raw, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(raw, &body)
 		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam R.","line2":"Laser 1 ready","sessionId":"c9","seconds":14400}`))
@@ -47,8 +47,8 @@ func TestTheAccessCheckSendsTheCredentialUnchangedWithTheKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if key != "mhk_test" || bearer != "" || path != "/api/v1/access/check" || body["credential"] != "mb.v1.aE-s3_bV.x9==" || body["action"] != "start" {
-		t.Fatalf("key %q, path %q, body %v", key, path, body)
+	if key != "mhk_test" || bearer != "" || path != "/api/v1/access/check" || body["credential"] != "mb.v1.aE-s3_bV.x9==" || body["action"] != "start" || len(body) != 2 || kind != "application/json" {
+		t.Fatalf("key %q, path %q, body %v, type %q", key, path, body, kind)
 	}
 	want := core.Answer{Allowed: true, Line1: "Sam R.", Line2: "Laser 1 ready", SessionID: "c9", Seconds: 14400}
 	if answer != want {
@@ -56,23 +56,48 @@ func TestTheAccessCheckSendsTheCredentialUnchangedWithTheKey(t *testing.T) {
 	}
 }
 
-func TestARefusedKeyIsToldApartFromOtherFaults(t *testing.T) {
-	status, code := http.StatusUnauthorized, "noCredential"
-	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(status)
-		_, _ = w.Write([]byte(`{"error":{"code":"` + code + `","message":"x"}}`))
-	})
-	if _, err := client.Start(context.Background(), "x"); !errors.Is(err, core.ErrKeyRefused) {
-		t.Fatalf("got %v", err)
-	}
-	status, code = http.StatusForbidden, "permissionMissing"
-	if _, err := client.Start(context.Background(), "x"); !errors.Is(err, core.ErrKeyNotAllowed) {
-		t.Fatalf("got %v", err)
-	}
-	status, code = http.StatusTooManyRequests, "overLimit"
-	var fault *StatusError
-	if _, err := client.Start(context.Background(), "x"); !errors.As(err, &fault) || fault.Status != 429 || fault.Code != "overLimit" {
-		t.Fatalf("got %v", err)
+func TestEachRefusalOfTheCallerIsToldApartByItsCodeAndCarriesTheRequestID(t *testing.T) {
+	for _, c := range []struct {
+		status int
+		code   string
+		want   error
+	}{
+		{http.StatusUnauthorized, "noCredential", core.ErrKeyRefused},
+		{http.StatusForbidden, "permissionMissing", core.ErrMayNotAsk},
+		{http.StatusForbidden, "addressBlocked", core.ErrAddressBlocked},
+		{http.StatusTooManyRequests, "overLimit", core.ErrOverLimit},
+		{http.StatusBadRequest, "malformed", core.ErrOwnFault},
+		{http.StatusRequestEntityTooLarge, "requestTooLarge", core.ErrOwnFault},
+		{http.StatusInternalServerError, "unexpected", nil},
+		{http.StatusServiceUnavailable, "unavailable", nil},
+	} {
+		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("MH-Request-Id", "req-42")
+			w.Header().Set("Retry-After", "30")
+			w.WriteHeader(c.status)
+			_, _ = w.Write([]byte(`{"error":{"code":"` + c.code + `","message":"x","devMessage":"y","fields":{}}}`))
+		})
+		for _, call := range []func() error{
+			func() error { _, err := client.Start(context.Background(), "x"); return err },
+			func() error { _, err := client.State(context.Background()); return err },
+		} {
+			err := call()
+			var refused *StatusError
+			if !errors.As(err, &refused) || refused.Status != c.status || refused.Code != c.code || !strings.Contains(err.Error(), "req-42") {
+				t.Fatalf("%d %s: %v", c.status, c.code, err)
+			}
+			if c.want != nil && !errors.Is(err, c.want) {
+				t.Fatalf("%d %s is not %v", c.status, c.code, c.want)
+			}
+			for _, other := range []error{core.ErrKeyRefused, core.ErrMayNotAsk, core.ErrAddressBlocked, core.ErrOverLimit, core.ErrOwnFault} {
+				if other != c.want && errors.Is(err, other) {
+					t.Fatalf("%d %s is also %v", c.status, c.code, other)
+				}
+			}
+			if c.code == "overLimit" && refused.RetryAfter() != 30*time.Second {
+				t.Fatalf("Retry-After read as %v", refused.RetryAfter())
+			}
+		}
 	}
 }
 
@@ -89,7 +114,7 @@ func TestEndingASessionAndReadingTheStateCallTheirAddresses(t *testing.T) {
 	if err != nil || guarded.InService {
 		t.Fatalf("guarded %+v, err %v", guarded, err)
 	}
-	if paths[0] != "POST /api/v1/access/sessions/c9/end" || paths[1] != "GET /api/v1/devices/laser1" {
+	if paths[0] != "POST /api/v1/access/sessions/c9/end" || paths[1] != "GET /api/v1/integrationKeys/current" {
 		t.Fatalf("paths %q", paths)
 	}
 }
@@ -149,19 +174,19 @@ func TestAnAnswerCarriesItsLayoutAndItsWordsAreMadePlain(t *testing.T) {
 	}
 }
 
-func TestAnAnswerWithNoLayoutIsReadAsBefore(t *testing.T) {
+func TestAnAnswerAsTheServersFirstSliceGivesItIsRead(t *testing.T) {
 	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam R.","line2":"","sessionId":"","seconds":5}`))
+		_, _ = w.Write([]byte(`{"allowed":true,"reason":"","line1":"Sam R.","line2":"Payment overdue","sessionId":"","seconds":0}`))
 	})
 	answer, err := client.Start(context.Background(), "x")
-	if err != nil || answer != (core.Answer{Allowed: true, Line1: "Sam R.", Seconds: 5}) {
+	if err != nil || answer != (core.Answer{Allowed: true, Line1: "Sam R.", Line2: "Payment overdue"}) {
 		t.Fatalf("answer %+v, err %v", answer, err)
 	}
 }
 
 func TestTheStateReadCarriesTheWaitingScreenInTheServersOrder(t *testing.T) {
 	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		_, _ = w.Write([]byte(`{"inService":true,"screen":{"layout":"welcome","values":{"place":"Wood Shop","heading":"Welcome","count":3,"note":["Open","hours",7,"daily"],"link":"https://example.org","deep":{"x":"y"}}}}`))
+		_, _ = w.Write([]byte(`{"permissionsHeld":["access.check.start"],"screen":{"layout":"welcome","values":{"place":"Wood Shop","heading":"Welcome","count":3,"note":["a","list"],"note2":"Open daily","link":"https://example.org","deep":{"x":"y"}}}}`))
 	})
 	guarded, err := client.State(context.Background())
 	if err != nil {
@@ -171,11 +196,8 @@ func TestTheStateReadCarriesTheWaitingScreenInTheServersOrder(t *testing.T) {
 	for _, value := range guarded.Screen.Values() {
 		names = append(names, value.Name)
 	}
-	if guarded.Screen.Layout != "welcome" || strings.Join(names, " ") != "place heading note link" {
-		t.Fatalf("screen %v with %q", guarded.Screen, names)
-	}
-	if strings.Join(guarded.Screen.Lines("note"), "|") != "Open|hours|daily" {
-		t.Fatalf("note %q", guarded.Screen.Lines("note"))
+	if guarded.Screen.Layout != "welcome" || strings.Join(names, " ") != "place heading note2 link" {
+		t.Fatalf("screen %v with %q: a list or a number was kept", guarded.Screen, names)
 	}
 }
 
@@ -207,25 +229,51 @@ func TestOutOfServiceCarriesTheServersWhy(t *testing.T) {
 	}
 }
 
-func TestADoorReadsAWaitingScreenFromTheAPIsAddressAndAnythingElseAsInReach(t *testing.T) {
-	for body, layout := range map[string]string{
-		`{"screen":{"layout":"welcome","values":{"place":"Front Door"}}}`: "welcome",
-		`not json at all`: "",
-		`{}`:              "",
+func TestTheStateReadIsTheKeysOwnWithNoIDOrQueryForADoorAndADevice(t *testing.T) {
+	for _, c := range []struct {
+		body     string
+		layout   string
+		mayCheck bool
+		every    time.Duration
+	}{
+		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}}}`, "", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}}`, "welcome", true, 0},
+		{`{"name":"Sample reader","permissionsHeld":[],"expectedEverySeconds":120,"endsAt":"2030-01-01T00:00:00Z","screen":{"layout":"","values":{}}}`, "", false, 2 * time.Minute},
+		{`{"permissionsHeld":["something.else"],"screen":{"layout":"","values":{"place":"no layout"}}}`, "", false, 0},
 	} {
-		var path string
-		stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			path = r.URL.Path
-			_, _ = w.Write([]byte(body))
-		}))
-		client, err := New(stand.URL, "mhk_test", "", "1.4.2", stand.Client())
-		if err != nil {
-			t.Fatal(err)
+		for _, device := range []string{"", "laser1"} {
+			var path, query string
+			stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				path, query = r.URL.Path, r.URL.RawQuery
+				_, _ = w.Write([]byte(c.body))
+			}))
+			client, err := New(stand.URL, "mhk_test", device, "1.4.2", stand.Client())
+			if err != nil {
+				t.Fatal(err)
+			}
+			guarded, err := client.State(context.Background())
+			stand.Close()
+			if err != nil || !guarded.InService || guarded.Screen.Layout != c.layout || guarded.MayCheck != c.mayCheck || guarded.Every != c.every {
+				t.Fatalf("%s: guarded %+v, err %v", c.body, guarded, err)
+			}
+			if path != "/api/v1/integrationKeys/current" || query != "" {
+				t.Fatalf("asked %s?%s", path, query)
+			}
 		}
-		guarded, err := client.State(context.Background())
-		stand.Close()
-		if err != nil || !guarded.InService || guarded.Screen.Layout != layout || path != "/api/v1" {
-			t.Fatalf("%s: guarded %+v, err %v, path %s", body, guarded, err, path)
+	}
+}
+
+func TestTheVersionTheUserAgentCarriesFitsTheServersShape(t *testing.T) {
+	for given, want := range map[string]string{
+		"0.3.0":                 "0.3.0",
+		"":                      "dev",
+		"e3ff466e-dirty":        "e3ff466e-dirty",
+		"bench build/2 (test)":  "bench.build.2..test.",
+		strings.Repeat("9", 40): strings.Repeat("9", 32),
+		"ünïcode":               ".n.code",
+	} {
+		if got := AgentVersion(given); got != want {
+			t.Errorf("%q became %q, not %q", given, got, want)
 		}
 	}
 }
@@ -264,5 +312,61 @@ func TestACertificateNotValidYetIsTheClockAndNotTheServer(t *testing.T) {
 	}
 	if _, err := client.Start(context.Background(), "x"); !errors.Is(err, core.ErrClockNotSet) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+func TestTheHealthReportCarriesTheVersionAndEachFaultAndAnEmptyListWhenWell(t *testing.T) {
+	var bodies []string
+	var method, path string
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+		text, _ := io.ReadAll(r.Body)
+		bodies, method, path = append(bodies, string(text)), r.Method, r.URL.Path
+		w.WriteHeader(http.StatusNoContent)
+	})
+	if err := client.Report(context.Background(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.Report(context.Background(), []core.Fault{{Code: "inputDown", Part: "serialScanner", Text: "It is not answering"}}); err != nil {
+		t.Fatal(err)
+	}
+	if method != http.MethodPut || path != "/api/v1/integrations/self/health" {
+		t.Fatalf("%s %s", method, path)
+	}
+	if bodies[0] != `{"version":"1.4.2","faults":[]}` || bodies[1] != `{"version":"1.4.2","faults":[{"code":"inputDown","part":"serialScanner","text":"It is not answering"}]}` {
+		t.Fatalf("bodies %q", bodies)
+	}
+}
+
+func TestAServerThatNamesNoVersionOrDoesNotKnowTheCallNamesNone(t *testing.T) {
+	for status, body := range map[int]string{http.StatusNoContent: "", http.StatusNotFound: `{"error":{"code":"notFound"}}`, http.StatusOK: `{"version":"0.3.0"}`} {
+		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/api/v1/readers/release" {
+				t.Errorf("asked %s", r.URL.Path)
+			}
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(body))
+		})
+		wanted, err := client.Wanted(context.Background())
+		if err != nil || (status == http.StatusOK) != (wanted == "0.3.0") {
+			t.Fatalf("%d: %q %v", status, wanted, err)
+		}
+	}
+}
+
+func TestAKeyTheServerSendsForACodeMustBeAKey(t *testing.T) {
+	for body, good := range map[string]bool{`{"key":"mhk_abc"}`: true, `{"key":""}`: false, `{"key":"two words"}`: false, `{"key":"a\u0000b"}`: false} {
+		stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(body))
+		}))
+		enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
+		if err != nil {
+			t.Fatal(err)
+		}
+		key, err := enroler.Claim(context.Background(), "K7QM3XWD", "secret")
+		if (err == nil) != good {
+			t.Errorf("%s: %q %v", body, key, err)
+		}
+		stand.Close()
 	}
 }

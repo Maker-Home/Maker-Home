@@ -54,7 +54,7 @@ func run(rounds, pairs int, clearings []inky.Clearing, blackAndWhite bool, pause
 	if err != nil {
 		return err
 	}
-	words := screen.Words{Heading: "Welcome to Makerspace", Place: "Front Door", Link: "https://example.org/classes", Note: []string{"Classes", "Scan for class info", "and docs"}}
+	words := screen.Words{Heading: "Welcome to Makerspace", Place: "Front Door", Link: "https://example.org/classes", Note: "Classes", Note2: "Scan for class info", Note3: "and docs"}
 	bounds := panel.Bounds()
 	render := func(status plugins.Status) image.Image { return screen.Render(bounds, words, status, blackAndWhite) }
 	ready := render(plugins.Status{State: plugins.Ready})

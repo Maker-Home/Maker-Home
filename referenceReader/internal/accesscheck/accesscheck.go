@@ -13,6 +13,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,8 +32,9 @@ type Client struct {
 }
 
 // New makes a Client. The server's address must be HTTPS. The device is the id of the device the
-// reader guards, and is empty for a reader at a door. The version is the reader's, which every call
-// carries as makerhome-reader/<version> and nothing else that names the Pi or a person.
+// reader guards, and is empty for a reader at a door; no call names it until the design gives a request
+// a field for it (ACC-20). The version is the reader's, which every call carries as
+// makerhome-reader/<version> and nothing else that names the Pi or a person.
 func New(server, key, device, version string, client *http.Client) (*Client, error) {
 	address, err := url.Parse(server)
 	if err != nil || address.Scheme != "https" || address.Host == "" {
@@ -40,10 +43,27 @@ func New(server, key, device, version string, client *http.Client) (*Client, err
 	if key == "" {
 		return nil, core.ErrNoKey
 	}
-	if version == "" {
-		version = "dev"
+	return &Client{server: strings.TrimRight(server, "/"), key: key, device: device, agent: "makerhome-reader/" + AgentVersion(version), http: client}, nil
+}
+
+// AgentVersion is the version as the User-Agent carries it: letters, digits and the marks
+// !#$%&'*+-.^_`|~ only, at most 32 characters. Anything else becomes a dot, what is past 32 is cut, and
+// an empty version is dev.
+func AgentVersion(version string) string {
+	var b strings.Builder
+	for _, r := range version {
+		switch {
+		case b.Len() == 32:
+		case r < 128 && (r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("!#$%&'*+-.^_`|~", r)):
+			b.WriteRune(r)
+		default:
+			b.WriteByte('.')
+		}
 	}
-	return &Client{server: strings.TrimRight(server, "/"), key: key, device: device, agent: "makerhome-reader/" + version, http: client}, nil
+	if b.Len() == 0 {
+		return "dev"
+	}
+	return b.String()
 }
 
 type checkRequest struct {
@@ -51,8 +71,8 @@ type checkRequest struct {
 	Action     string `json:"action"`
 }
 
-// checkAnswer is ACC-8's flat answer, with one optional field the design does not have yet: layout,
-// the name of the layout that shows it. To confirm with the server.
+// checkAnswer is ACC-8's flat answer, as the server's first slice gives it, with one optional field it
+// does not send yet: layout, the name of the layout that shows it. To confirm with the server.
 type checkAnswer struct {
 	Allowed   bool   `json:"allowed"`
 	Reason    string `json:"reason"`
@@ -84,18 +104,24 @@ func (c *Client) End(ctx context.Context, sessionID string) error {
 	return c.call(ctx, http.MethodPost, "/api/v1/access/sessions/"+url.PathEscape(sessionID)+"/end", nil, nil)
 }
 
-// deviceState is the part of the state read the reader uses. The design does not yet give its shape,
-// so what is read is a proposal, to confirm with the server: inService, where a missing one counts as
-// in service; outOfServiceReason, the server's words for why; and screen, the layout to show while
-// the reader waits and its values.
-type deviceState struct {
-	InService          *bool   `json:"inService"`
-	OutOfServiceReason string  `json:"outOfServiceReason"`
-	Screen             *screen `json:"screen"`
+// keyState is the part of the key's own state the reader uses (GET /api/v1/integrationKeys/current):
+// the permissions the key holds, how often the server expects to hear from it, and the screen to show
+// while it waits. inService and outOfServiceReason are not in the server's first slice: a missing
+// inService counts as in service, and both are read where they come, as the stand-in sends them for a
+// device out of service.
+type keyState struct {
+	PermissionsHeld      []string `json:"permissionsHeld"`
+	ExpectedEverySeconds *int     `json:"expectedEverySeconds"`
+	InService            *bool    `json:"inService"`
+	OutOfServiceReason   string   `json:"outOfServiceReason"`
+	Screen               *screen  `json:"screen"`
 }
 
-// screen is a waiting screen as the server sends it. A value is text or a list of texts, and anything
-// else is dropped. Nothing in it can fail the read: a screen that cannot be read is no screen.
+// CheckPermission is the permission a key must hold for the reader to make the access check.
+const CheckPermission = "access.check.start"
+
+// screen is a waiting screen as the server sends it. A value is one line of text, and anything else is
+// dropped. Nothing in it can fail the read: a screen that cannot be read is no screen.
 type screen struct {
 	Layout string
 	Values []plugins.Value
@@ -132,44 +158,30 @@ func orderedValues(raw json.RawMessage) []plugins.Value {
 		if err := decoder.Decode(&value); err != nil {
 			return values
 		}
-		switch text := value.(type) {
-		case string:
-			values = append(values, plugins.Value{Name: name, Lines: []string{text}})
-		case []any:
-			var lines []string
-			for _, each := range text {
-				if line, ok := each.(string); ok {
-					lines = append(lines, line)
-				}
-			}
-			values = append(values, plugins.Value{Name: name, Lines: lines})
+		if text, ok := value.(string); ok {
+			values = append(values, plugins.Value{Name: name, Text: text})
 		}
 	}
 	return values
 }
 
-// State asks for the state of what the reader guards and what to show while it waits, which also
-// shows the server the reader is alive (INT-14). A reader with no device asks the API's own address,
-// and any answer from the server counts as in reach: the design gives no state to read for an area. Its
-// answer is read as a device's is, where it has the same fields, so a door can be sent a waiting screen
-// too. To confirm with the server.
+// State asks for the key's own state, the heartbeat (INT-14): GET /api/v1/integrationKeys/current. A 200
+// says the server is in reach and the key works. An empty layout says the server set no screen, and the
+// reader shows the words in its own settings.
 func (c *Client) State(ctx context.Context) (core.Guarded, error) {
-	var state deviceState
-	if c.device == "" {
-		err := c.call(ctx, http.MethodGet, "/api/v1", nil, &state)
-		var answered *StatusError
-		var unread *unreadable
-		if errors.As(err, &answered) || errors.As(err, &unread) {
-			return core.Guarded{InService: true}, nil
-		}
-		if err != nil {
-			return core.Guarded{}, err
-		}
-	} else if err := c.call(ctx, http.MethodGet, "/api/v1/devices/"+url.PathEscape(c.device), nil, &state); err != nil {
+	var state keyState
+	if err := c.call(ctx, http.MethodGet, "/api/v1/integrationKeys/current", nil, &state); err != nil {
 		return core.Guarded{}, err
 	}
-	guarded := core.Guarded{InService: state.InService == nil || *state.InService, Why: plugins.Clean(state.OutOfServiceReason)}
-	if state.Screen != nil && (state.Screen.Layout != "" || len(state.Screen.Values) > 0) {
+	guarded := core.Guarded{
+		InService: state.InService == nil || *state.InService,
+		Why:       plugins.Clean(state.OutOfServiceReason),
+		MayCheck:  slices.Contains(state.PermissionsHeld, CheckPermission),
+	}
+	if state.ExpectedEverySeconds != nil && *state.ExpectedEverySeconds > 0 {
+		guarded.Every = time.Duration(*state.ExpectedEverySeconds) * time.Second
+	}
+	if state.Screen != nil && state.Screen.Layout != "" {
 		guarded.Screen = plugins.NewScreen(state.Screen.Layout, state.Screen.Values)
 	}
 	return guarded, nil
@@ -181,15 +193,64 @@ type unreadable struct{ err error }
 func (u *unreadable) Error() string { return "reading the server's answer: " + u.err.Error() }
 func (u *unreadable) Unwrap() error { return u.err }
 
-// StatusError is an answer from the server that is not a decision: the caller itself has a problem.
-// Code is the refusal's code from the server's one catalogue, where the answer carried one.
+// StatusError is an answer from the server that is not a decision: a refusal of the caller, or a
+// failure of the server's. Code is the refusal's code from the server's one catalogue, where the answer
+// carried one, and RequestID the server's id for the call, to quote when reporting a fault. It unwraps
+// to the core's error for what the reader does about it.
 type StatusError struct {
-	Status int
-	Code   string
+	Status    int
+	Code      string
+	RequestID string
+	Wait      time.Duration
+	kind      error
 }
 
 func (e *StatusError) Error() string {
-	return fmt.Sprintf("the server answered %d %s", e.Status, e.Code)
+	text := fmt.Sprintf("the server answered %d %s", e.Status, e.Code)
+	if e.RequestID != "" {
+		text += ", request " + e.RequestID
+	}
+	return text
+}
+
+func (e *StatusError) Unwrap() error { return e.kind }
+
+// RetryAfter is the wait the server asked for.
+func (e *StatusError) RetryAfter() time.Duration { return e.Wait }
+
+// refused reads a refusal: its code and status say what the reader does (the server's refusal table).
+func refused(response *http.Response) *StatusError {
+	var body refusal
+	_ = json.NewDecoder(io.LimitReader(response.Body, 1<<16)).Decode(&body)
+	e := &StatusError{Status: response.StatusCode, Code: plugins.Clean(body.Error.Code), RequestID: plugins.Clean(response.Header.Get("MH-Request-Id"))}
+	if len(e.RequestID) > 100 {
+		e.RequestID = e.RequestID[:100]
+	}
+	switch {
+	case e.Status == http.StatusUnauthorized || e.Code == "noCredential":
+		e.kind = core.ErrKeyRefused
+	case e.Code == "permissionMissing":
+		e.kind = core.ErrMayNotAsk
+	case e.Code == "addressBlocked":
+		e.kind = core.ErrAddressBlocked
+	case e.Status == http.StatusTooManyRequests || e.Code == "overLimit":
+		e.kind = core.ErrOverLimit
+		if seconds, err := strconv.Atoi(strings.TrimSpace(response.Header.Get("Retry-After"))); err == nil && seconds > 0 {
+			e.Wait = time.Duration(seconds) * time.Second
+		}
+	case e.Status == http.StatusBadRequest || e.Status == http.StatusRequestEntityTooLarge || e.Code == "malformed" || e.Code == "requestTooLarge":
+		e.kind = core.ErrOwnFault
+	}
+	return e
+}
+
+// clockOr is a failed call, told apart where it failed because the Pi's clock is not set yet.
+func clockOr(err error) error {
+	var invalid x509.CertificateInvalidError
+	if errors.As(err, &invalid) && invalid.Reason == x509.Expired && invalid.Cert != nil && time.Now().Before(invalid.Cert.NotBefore) {
+		return fmt.Errorf("calling the server: its certificate is valid from %s: %w", invalid.Cert.NotBefore.UTC().Format(time.RFC3339), core.ErrClockNotSet)
+	}
+	return fmt.Errorf("calling the server: %w", err)
 }
 
 type refusal struct {
@@ -212,23 +273,11 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte, int
 	}
 	response, err := c.http.Do(request)
 	if err != nil {
-		var invalid x509.CertificateInvalidError
-		if errors.As(err, &invalid) && invalid.Reason == x509.Expired && invalid.Cert != nil && time.Now().Before(invalid.Cert.NotBefore) {
-			return fmt.Errorf("calling the server: its certificate is valid from %s: %w", invalid.Cert.NotBefore.UTC().Format(time.RFC3339), core.ErrClockNotSet)
-		}
-		return fmt.Errorf("calling the server: %w", err)
+		return clockOr(err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode > 299 {
-		var refused refusal
-		_ = json.NewDecoder(io.LimitReader(response.Body, 1<<16)).Decode(&refused)
-		switch {
-		case refused.Error.Code == "noCredential" || response.StatusCode == http.StatusUnauthorized:
-			return core.ErrKeyRefused
-		case refused.Error.Code == "permissionMissing":
-			return core.ErrKeyNotAllowed
-		}
-		return &StatusError{Status: response.StatusCode, Code: refused.Error.Code}
+		return refused(response)
 	}
 	if into == nil {
 		_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 1<<16))
