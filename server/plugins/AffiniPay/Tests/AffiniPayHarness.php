@@ -17,6 +17,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Plugins\AffiniPay\AffiniPayPlugin;
 use Plugins\AffiniPay\GatewayApi;
+use Plugins\AffiniPay\KeptEvent;
 use Plugins\AffiniPay\SavedCards;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\MovingClock;
@@ -36,8 +37,8 @@ final class AffiniPayHarness
     /** The gateway, recorded. */
     public readonly RecordedGateway $gateway;
 
-    /** The plugin's short-lived memory, the same for each plugin made here. */
-    public readonly MemoryPluginCache $cache;
+    /** The plugin's short-lived memory, the same for each plugin made here until it is flushed. */
+    public private(set) MemoryPluginCache $cache;
 
     /** The log. */
     public readonly MemoryLogger $log;
@@ -51,6 +52,14 @@ final class AffiniPayHarness
         $this->gateway = new RecordedGateway($this->clock);
         $this->cache = new MemoryPluginCache($this->clock);
         $this->log = new MemoryLogger;
+    }
+
+    /**
+     * Forget all the plugin's short-lived memory holds, as a flush of the cache does.
+     */
+    public function flushCache(): void
+    {
+        $this->cache = new MemoryPluginCache($this->clock);
     }
 
     /**
@@ -86,7 +95,7 @@ final class AffiniPayHarness
     public function complete(string $reference, int $amount, bool $saveMethod, string $token, string $currency = 'USD'): PaymentCheckoutOutcome|Refusal
     {
         $plugin = $this->plugin();
-        $request = new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, $currency), $saveMethod, 'Dues');
+        $request = new PaymentCheckoutRequest($reference, 'key-'.substr(hash('sha256', $reference), 0, 32), new Money($amount, $currency), $saveMethod, 'Dues');
         $start = $plugin->beginCheckout($request);
         if (! $start instanceof PaymentCheckoutStart) {
             return $start;
@@ -122,13 +131,49 @@ final class AffiniPayHarness
     }
 
     /**
-     * A call as it is stored: its body and its type, and no headers.
+     * A transaction as the gateway's event carries it, with the method it was taken with as its reference
+     * shows it: the masked number, its expiry, the cardholder's name, address and postal code, a
+     * fingerprint and a masked security code.
+     *
+     * @param  array<string, mixed>  $transaction  The transaction.
+     * @return array<string, mixed>
+     */
+    public static function withMethodAsSent(array $transaction): array
+    {
+        $method = is_array($transaction['method'] ?? null) ? $transaction['method'] : [];
+
+        return [...$transaction, 'method' => [
+            ...$method,
+            'type' => 'card',
+            'number' => '************4242',
+            'card_type' => 'VISA',
+            'name' => 'Sample Cardholder',
+            'address1' => '1 Sample Street',
+            'postal_code' => '00000',
+            'fingerprint' => 'fp_never_kept_of_the_card',
+            'cvv' => '***',
+        ]];
+    }
+
+    /**
+     * The details of the method {@see withMethodAsSent()} adds, as the call writes them, which what is
+     * kept of it never holds.
+     *
+     * @return list<string>
+     */
+    public static function neverKept(): array
+    {
+        return ['"************4242"', 'Sample Cardholder', '1 Sample Street', 'fp_never_kept_of_the_card', '"cvv"'];
+    }
+
+    /**
+     * A call as it is stored: what is kept of its body, its type, and no headers.
      *
      * @param  IncomingCall  $call  The call as it arrived.
      */
     public static function stored(IncomingCall $call): IncomingCall
     {
-        return new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
+        return new IncomingCall(KeptEvent::of($call), $call->contentType, [], $call->receivedAt);
     }
 
     /**

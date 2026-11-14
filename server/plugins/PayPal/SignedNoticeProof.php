@@ -20,20 +20,36 @@ use Psr\Log\LoggerInterface;
  * RSA, by the key of the certificate the last names, over `<transmission id>|<transmission time>|<webhook
  * id>|<CRC32 of the body as it arrived, in decimal>`. The webhook's id is the one in the settings, so a
  * notification signed for another webhook does not verify. A transmission more than
- * {@see WINDOW_SECONDS} from the call's arrival, either way, is refused, so a recorded call cannot be
- * played again later.
+ * {@see WINDOW_SECONDS} from the call's arrival, either way, is refused: PayPal's webhooks page says it
+ * sends a notification again up to 25 times over three days, and does not say whether a retry carries a
+ * new transmission time, which is still to confirm, so the window is those three days whichever it does
+ * (R358). A recorded call played again inside it is stopped by its event's id, which the door keeps as the
+ * sender's id for the call longer than any retry (R205, R353).
  *
  * The certificate's address is never fetched as the call names it. Its id alone is taken from it, when
  * the address is exactly `https://<the environment's certificate host>/v1/notifications/certs/<id>`, and
  * the certificate is fetched from that fixed host, which the environment in the settings names. One
- * fetched, which is public, is kept in the plugin's memory by its id. A call naming an address of
- * PayPal's own form on another host is not answered as a forgery: it cannot be proven now, PayPal sends it
- * again, and an error says so, so an admin looks (R102). Any other address is refused.
+ * fetched, which is public, is kept in the plugin's memory by its id. What bounds the calls out is a
+ * claim for the plugin, taken at once and for every process before a fetch goes, which the door's
+ * transaction neither delays nor undoes (SEC-45): one fetch at most in {@see FETCH_EVERY_SECONDS}, and an
+ * id that gave no certificate is remembered for as long, so a stream of forged calls naming new ids makes
+ * no call out each; meanwhile such a call cannot be proven now, and PayPal sends a genuine one again.
+ *
+ * A call naming the certificate host of PayPal's other environment is not answered as a forgery: the
+ * environment in the settings may be out of date, so it cannot be proven now, PayPal sends it again, and
+ * an error says so, at most once in {@see HOST_ERROR_EVERY_SECONDS} by a claim, so an admin looks (R102).
+ * Any other address, on a host of PayPal's or not, is refused and counted as any forged call is.
  */
 final readonly class SignedNoticeProof
 {
-    /** How far the transmission time may be from the call's arrival, either way, in seconds. */
-    public const int WINDOW_SECONDS = 600;
+    /** How far the transmission time may be from the call's arrival, either way, in seconds: three days. */
+    public const int WINDOW_SECONDS = 259_200;
+
+    /** The fewest seconds between two fetches of a certificate, and how long an id that gave none is remembered. */
+    public const int FETCH_EVERY_SECONDS = 60;
+
+    /** The fewest seconds between two errors about a call naming the other environment's certificate host. */
+    public const int HOST_ERROR_EVERY_SECONDS = 3_600;
 
     /** The one algorithm PayPal signs with. */
     public const string ALGORITHM = 'SHA256withRSA';
@@ -109,10 +125,12 @@ final readonly class SignedNoticeProof
             return CallProof::refused('The call names a certificate that is not one of PayPal\'s.');
         }
         if ($parts[1] !== $settings->certificateHost()) {
-            if (str_ends_with($parts[1], '.paypal.com')) {
-                $this->log->error('A PayPal notification names its certificate on a host the plugin does not fetch from', ['host' => $parts[1]]);
+            if ($parts[1] === $settings->otherCertificateHost()) {
+                if ($kept->claim('certificateHostError', self::HOST_ERROR_EVERY_SECONDS)) {
+                    $this->log->error('A PayPal notification names its certificate on the host of PayPal\'s other environment', ['host' => $parts[1], 'environment' => $settings->environment]);
+                }
 
-                return new Refusal(RefusalCode::Unavailable, 'The notification names a certificate on a host of PayPal\'s that the plugin does not fetch from.', 'The plugin cannot prove the call now.');
+                return new Refusal(RefusalCode::Unavailable, 'The notification names a certificate of PayPal\'s other environment than the one in the settings.', 'The plugin cannot prove the call now.');
             }
 
             return CallProof::refused('The call names a certificate that is not one of PayPal\'s.');
@@ -149,14 +167,32 @@ final readonly class SignedNoticeProof
         if ($known !== null) {
             return $known;
         }
+        if ($kept->get('failed:'.$key) !== null) {
+            return self::unavailable('PayPal answered with no certificate at this certificate\'s address a moment ago.');
+        }
+        if (! $kept->claim('fetch:certificate', self::FETCH_EVERY_SECONDS)) {
+            return self::unavailable('A signing certificate was fetched from PayPal a moment ago, and another is not fetched yet.');
+        }
         $answer = $this->api->certificate('https://'.$settings->certificateHost().'/v1/notifications/certs/'.$id);
         $body = $answer['body'];
         if ($answer['status'] !== 200 || strlen($body) > self::CERTIFICATE_MAX_BYTES || preg_match(self::PEM, $body) !== 1 || ! self::reads($body)) {
-            return new Refusal(RefusalCode::Unavailable, 'PayPal did not answer with a certificate at its certificate\'s address.', 'The signing certificate could not be fetched.');
+            $kept->put('failed:'.$key, 'none', self::FETCH_EVERY_SECONDS);
+
+            return self::unavailable('PayPal did not answer with a certificate at its certificate\'s address.');
         }
         $kept->put($key, $body, self::KEPT_SECONDS);
 
         return $body;
+    }
+
+    /**
+     * The refusal of a certificate that could not be had now.
+     *
+     * @param  string  $why  Why, for an admin.
+     */
+    private static function unavailable(string $why): Refusal
+    {
+        return new Refusal(RefusalCode::Unavailable, $why, 'The signing certificate could not be fetched.');
     }
 
     /**

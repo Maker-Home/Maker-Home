@@ -223,4 +223,26 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     {
         return false;
     }
+
+    /**
+     * The details of the card its calls carry, which are never kept.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return FakePaymentPlugin::neverKept();
+    }
+
+    /**
+     * It keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
+    }
 }

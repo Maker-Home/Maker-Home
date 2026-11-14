@@ -111,4 +111,5 @@ enum RefusalCode: string
     case NotEnoughCredit = 'notEnoughCredit';
     case PayoutOrderLapsed = 'payoutOrderLapsed';
     case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
+    case CallNotKept = 'callNotKept';
 }

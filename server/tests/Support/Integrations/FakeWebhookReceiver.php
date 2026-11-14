@@ -8,14 +8,17 @@ use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Support\IncomingWebhooks\KeptFields;
 
 /**
  * A working webhook receiver in memory (docs/design.md INT-5, SEC-26): a call is genuine when it carries
  * the HMAC-SHA-256 of its timestamp and body under the receiver's secret, made within five minutes of its
  * arrival. The body is JSON naming its record (`record`) and its own id (`id`). A call that carries no
- * signature is to be asked back, and asking back proves it unless it says `"genuine": false`. Processing
+ * signature is to be asked back, and asking back asks its sender at {@see SENDER_HOST}, the one address
+ * its settings would fix, and proves it, named by its id, unless it says `"genuine": false`. Processing
  * keeps each call's id once, so a call processed twice has no further effect. A proven call that carries
- * `answer` is to be answered with it, as plain text, as a chat product's check of an address is.
+ * `answer` is to be answered with it, as plain text, as a chat product's check of an address is. Of a
+ * call it keeps the fields it reads ({@see KEPT}), so a field of any other name never reaches the store.
  */
 final class FakeWebhookReceiver implements WebhookReceiver
 {
@@ -25,11 +28,20 @@ final class FakeWebhookReceiver implements WebhookReceiver
     /** The header of the time it was signed, in seconds since the epoch. */
     public const string TIMESTAMP = 'x-fake-timestamp';
 
+    /** The fields of a call it keeps: those it reads. */
+    public const array KEPT = ['record', 'id', 'genuine', 'answer'];
+
+    /** The host its sender is asked at, as its settings would fix it. */
+    public const string SENDER_HOST = 'sender.example.test';
+
     /** How far from its arrival a signature may have been made, in seconds. */
     private const int TOLERANCE_SECONDS = 300;
 
     /** @var list<string> The ids of the calls it processed, in order, each once. */
     public array $processed = [];
+
+    /** @var list<string> The host of each request it made of its sender, in order. */
+    public array $askedOf = [];
 
     /**
      * @param  string  $secret  The signing secret it shares with its outside system.
@@ -75,7 +87,20 @@ final class FakeWebhookReceiver implements WebhookReceiver
     }
 
     /**
-     * Prove a call by asking back: genuine unless it says otherwise.
+     * Keep the fields it reads.
+     *
+     * @param  IncomingCall  $call  The call as it arrived.
+     *
+     * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
+     */
+    #[\Override]
+    public function keep(IncomingCall $call): string
+    {
+        return KeptFields::ofJson($call->body, self::KEPT);
+    }
+
+    /**
+     * Prove a call by asking its sender back: genuine, and named by its id, unless it says otherwise.
      *
      * @param  IncomingCall  $call  The call as stored.
      */
@@ -83,12 +108,14 @@ final class FakeWebhookReceiver implements WebhookReceiver
     public function askBack(IncomingCall $call): CallProof
     {
         $record = self::field($call, 'record');
+        $id = self::field($call, 'id');
+        $this->askedOf[] = self::SENDER_HOST;
         $data = json_decode($call->body, true);
-        if ($record === null || (is_array($data) && ($data['genuine'] ?? true) === false)) {
+        if ($record === null || $id === null || (is_array($data) && ($data['genuine'] ?? true) === false)) {
             return CallProof::refused('The sender did not confirm the call.');
         }
 
-        return CallProof::proven($record);
+        return CallProof::proven($record, null, $id);
     }
 
     /**

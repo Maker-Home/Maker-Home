@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\IncomingWebhooks;
 
 use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\IncomingWebhooks\SenderCallIds;
-use App\Contracts\SettingsReader;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -15,10 +15,12 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
-use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
+use App\Support\Secrets\KeyPurpose;
+use App\Support\Secrets\Keyring;
+use App\Support\Secrets\UnreadableSecret;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
@@ -29,21 +31,37 @@ use Psr\Clock\ClockInterface;
  *
  * A row's id is the order its call arrived in, and the calls about one record of one plugin are worked
  * in that order. A call refused at the door is kept through the rollback of the operation that refused
- * it. A failed row holds the later rows of its record; a refused one holds nothing. A refused call keeps
- * its body only when it is no larger than the setting allows, so a caller with no proof cannot fill the
- * disk; its size is kept either way. A proven call keeps the sender's own id for it where its plugin
- * reads one, unique for the plugin, so a second arrival of it is known; while the migration of that
- * column is pending, nothing of it is written or read ({@see SenderCallIds}). A list reads no body and no
- * headers: only one call read, and the worker, read them. Calls that are done with, refused or
- * processed, are purged by age, from the moment they were done with.
+ * it. A failed row holds the later rows of its record; a refused one holds nothing.
+ *
+ * Of a call's body only what its receiver keeps is stored ({@see WebhookReceiver::keep()}), encrypted
+ * under the master key for this purpose alone ({@see purpose()}), and its size as it arrived. A refused
+ * call keeps nothing of its body, whether it was refused at the door or when its sender was asked. The
+ * record a call is about is stored by a keyed digest of the plugin's key for it
+ * ({@see recordKeyOf()}), never the key itself, which can be a token; a call given a record of its own
+ * when it is replayed is named by its own id. A proven call keeps the sender's own id for it where its
+ * plugin reads one, unique for the plugin, so a second arrival of it is known; while the migration of
+ * that column is pending, nothing of it is written or read ({@see SenderCallIds}). A list reads no body
+ * and no headers: only one call read, and the worker, read them.
+ *
+ * Calls that are done with, refused or processed, are purged by age, from the moment they were done with:
+ * after the days a call is kept, its body and headers are cleared and the moment is written, and a call
+ * that names no sender's id is removed; the row of a call that names one stays, with its plugin and that
+ * id, for the days a sender's id is kept, so a second arrival is still known after its body is gone
+ * (R205). A cleared call says it was cleared and cannot be replayed.
  */
 final readonly class IncomingWebhookRows
 {
     /** The columns of a row a list reads: everything but the body and the headers. */
-    private const array LIST_COLUMNS = ['id', 'public_id', 'plugin_id', 'record_key', 'state', 'proven', 'content_type', 'body_bytes', 'attempts', 'last_error', 'received_at', 'processed_at'];
+    private const array LIST_COLUMNS = ['id', 'public_id', 'plugin_id', 'record_key', 'state', 'proven', 'content_type', 'body_bytes', 'attempts', 'last_error', 'received_at', 'processed_at', 'body_cleared_at', 'ask_tries', 'asked_at', 'started_by'];
 
-    /** The columns of a row, the body and the headers as stored. */
-    private const array COLUMNS = [...self::LIST_COLUMNS, 'body_base64', 'headers'];
+    /** The columns of a row, what is kept of the body and the headers as stored. */
+    private const array COLUMNS = [...self::LIST_COLUMNS, 'kept_body', 'headers'];
+
+    /** The purpose of the key what is kept of a call's body is encrypted under. */
+    public const string PURPOSE_NAME = 'incomingWebhookBodies';
+
+    /** The purpose of the key a record's key is digested under. */
+    public const string RECORD_KEY_PURPOSE_NAME = 'incomingWebhookRecordKeys';
 
     /** The most characters of an error kept on a row. */
     private const int ERROR_MAX_LENGTH = 1000;
@@ -54,8 +72,8 @@ final readonly class IncomingWebhookRows
      * @param  PublicIdGenerator  $ids  Each row's id.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the log.
-     * @param  SettingsReader  $settings  How much of a refused call is kept.
      * @param  SenderCallIds  $senderIds  Whether the sender's id is kept yet.
+     * @param  Keyring  $keyring  Encrypts what is kept of a body, and gives the key a record's key is digested under.
      */
     public function __construct(
         private WorkingStore $store,
@@ -63,33 +81,59 @@ final readonly class IncomingWebhookRows
         private PublicIdGenerator $ids,
         private ClockInterface $clock,
         private CursorPager $pager,
-        private SettingsReader $settings,
         private SenderCallIds $senderIds,
+        private Keyring $keyring,
     ) {}
+
+    /**
+     * The purpose what is kept of a call's body is encrypted for.
+     */
+    public static function purpose(): KeyPurpose
+    {
+        return new KeyPurpose(self::PURPOSE_NAME, 1);
+    }
+
+    /**
+     * The form a record's key is stored, queued and locked in: a keyed digest of the plugin's key, in
+     * hexadecimal, under a key derived from the master key for this purpose alone. Two calls about one
+     * record have one digest, and nobody who reads the table or a queued job learns the key, which can be
+     * a saved method's token. A change of the master key gives a record a new digest.
+     *
+     * @param  string  $pluginKey  The record's key, as the plugin names it.
+     */
+    public function recordKeyOf(#[\SensitiveParameter] string $pluginKey): string
+    {
+        return hash_hmac('sha256', $pluginKey, $this->keyring->derivedKey(new KeyPurpose(self::RECORD_KEY_PURPOSE_NAME, 1)));
+    }
 
     /**
      * Store a call that was proven, or that is to be proven by asking its sender back, to wait for its
      * record's job.
      *
      * @param  int  $pluginRecordId  The plugin's record.
-     * @param  string  $recordKey  The record it is about.
-     * @param  IncomingCall  $call  The call.
+     * @param  string  $recordKey  The record it is about, as {@see recordKeyOf()} gives it.
+     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  string  $kept  What its receiver keeps of its body, stored encrypted in place of the body.
      * @param  bool  $proven  Whether it was proven at the door.
      * @param  list<string>  $keptHeaders  The headers, by lower-case name, its plugin keeps after the door.
      * @param  string  $callerAddress  Where it came from, as a limit counts it.
      * @param  ?string  $senderCallId  The sender's own id for the call, which is unique for its plugin;
      *                                 null where its plugin reads none.
+     * @param  bool  $counted  Whether it was counted against its address as it was stored, so the count is
+     *                         taken back once it is proven ({@see takeBackCount()}).
      */
-    public function store(int $pluginRecordId, string $recordKey, IncomingCall $call, bool $proven, array $keptHeaders, string $callerAddress, ?string $senderCallId = null): IncomingWebhookRow
+    public function store(int $pluginRecordId, string $recordKey, IncomingCall $call, #[\SensitiveParameter] string $kept, bool $proven, array $keptHeaders, string $callerAddress, ?string $senderCallId = null, bool $counted = false): IncomingWebhookRow
     {
         $headers = array_intersect_key($call->headers, array_flip($keptHeaders));
         $row = $this->newRow($pluginRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null, $callerAddress);
+        $row['kept_body'] = $this->keyring->encrypt(self::purpose(), $kept);
+        $row['counted'] = $counted;
         if ($this->senderIds->areKept()) {
             $row['sender_call_id'] = $senderCallId;
         }
         $id = $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table->insertGetId($row));
 
-        return $this->rowOf((object) [...$row, 'id' => $id]);
+        return $this->rowOf((object) [...$row, 'id' => $id, 'ask_tries' => 0, 'asked_at' => null, 'started_by' => null]);
     }
 
     /**
@@ -106,8 +150,8 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * Store a call refused at the door, for the log, with its body only when it is small enough. It is
-     * kept even when the operation that refused it rolls back.
+     * Store a call refused at the door, for the log, with nothing of its body but its size. It is kept even
+     * when the operation that refused it rolls back.
      *
      * @param  int  $pluginRecordId  The plugin's record.
      * @param  IncomingCall  $call  The call.
@@ -117,9 +161,6 @@ final readonly class IncomingWebhookRows
     public function storeRefused(int $pluginRecordId, IncomingCall $call, string $reason, string $callerAddress): void
     {
         $row = $this->newRow($pluginRecordId, null, IncomingWebhookState::Refused, false, $call, [], $reason, $callerAddress);
-        if (strlen($call->body) > $this->refusedBodyBytes()) {
-            $row['body_base64'] = null;
-        }
         $this->outlasting->write(function () use ($row): void {
             $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): bool => $table->insert($row));
         });
@@ -227,13 +268,30 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * Mark a call processed: one more attempt, and no error.
+     * Mark a call processed, and proven with it, in one statement: one more attempt, and no error. A call
+     * proven by asking back and taken as done, as a second arrival of a call taken before, is so marked
+     * whole, so a worker that stops between two steps never leaves it proven and still waiting (R205).
      *
      * @param  IncomingWebhookRow  $row  The call.
      */
     public function markProcessed(IncomingWebhookRow $row): void
     {
-        $this->update($row, ['state' => IncomingWebhookState::Processed->value, 'attempts' => $row->attempts + 1, 'last_error' => null, 'processed_at' => $this->stamp()]);
+        $this->update($row, ['state' => IncomingWebhookState::Processed->value, 'proven' => true, 'attempts' => $row->attempts + 1, 'last_error' => null, 'processed_at' => $this->stamp()]);
+    }
+
+    /**
+     * Mark a call begun by one run of a job, under its record's work lock, so a job that fails for good
+     * settles only a call it began ({@see startedBy()}).
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     * @param  string  $run  The job's run.
+     * @return IncomingWebhookRow The call as it now is.
+     */
+    public function markStarted(IncomingWebhookRow $row, string $run): IncomingWebhookRow
+    {
+        $this->update($row, ['started_by' => $run]);
+
+        return $this->copy($row, startedBy: $run);
     }
 
     /**
@@ -250,83 +308,177 @@ final readonly class IncomingWebhookRows
 
     /**
      * Mark a call refused, when it could not be proven after it was stored: one more attempt, and why.
-     * Its body is kept only as a call refused at the door keeps it.
+     * Nothing of its body is kept from then on, as a call refused at the door keeps nothing.
      *
      * @param  IncomingWebhookRow  $row  The call.
      * @param  string  $reason  Why, in words that carry nothing of it.
      */
     public function markRefused(IncomingWebhookRow $row, string $reason): void
     {
-        $columns = ['state' => IncomingWebhookState::Refused->value, 'attempts' => $row->attempts + 1, 'last_error' => mb_substr('Not proven: '.$reason, 0, self::ERROR_MAX_LENGTH)];
-        if ($row->bodyBytes > $this->refusedBodyBytes()) {
-            $columns['body_base64'] = null;
-        }
-        $this->update($row, $columns);
+        $this->update($row, ['state' => IncomingWebhookState::Refused->value, 'attempts' => $row->attempts + 1, 'last_error' => mb_substr('Not proven: '.$reason, 0, self::ERROR_MAX_LENGTH), 'kept_body' => null]);
     }
 
     /**
      * Mark a call refused because an admin gave it up, so it holds its record's later calls no more and
      * is purged by age like any refused call, counted from the moment it was given up (R213). It is a
      * failed call, or, where the caller says so, a waiting one whose plugin has no address now and so
-     * would never be worked. Its body is kept whole, since it was stored as a proven call or one to be
-     * proven, and a replay needs it; the words that say who gave it up go before what it last failed with.
+     * would never be worked, or a waiting one nobody has proven whose sender could not be asked in the
+     * tries given, which is never refused but by an admin (PAY-55). Its body is kept whole, since it was
+     * stored as a proven call or one to be proven, and a replay needs it; the words that say who gave it
+     * up go before what it last failed with.
      *
      * @param  IncomingWebhookRow  $row  The call.
      * @param  string  $byWhom  Who gave it up, in words that follow "Given up by": "the admin <id>".
      * @param  bool  $waitingToo  Whether a waiting call may be given up too.
+     * @param  int  $senderTries  The tries after which a waiting call nobody has proven may be given up.
      * @return bool Whether it was failed, or waiting where that may be given up, and so is given up now.
      */
-    public function giveUp(IncomingWebhookRow $row, string $byWhom, bool $waitingToo): bool
+    public function giveUp(IncomingWebhookRow $row, string $byWhom, bool $waitingToo, int $senderTries): bool
     {
         $columns = [
             'state' => IncomingWebhookState::Refused->value,
             'last_error' => mb_substr("Given up by {$byWhom}. ".($row->lastError ?? ''), 0, self::ERROR_MAX_LENGTH),
             'processed_at' => $this->stamp(),
         ];
-        $from = $waitingToo ? [IncomingWebhookState::Failed->value, IncomingWebhookState::Waiting->value] : [IncomingWebhookState::Failed->value];
 
         return $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table
-            ->where('id', $row->id)->whereIn('state', $from)->update($columns)) === 1;
+            ->where('id', $row->id)
+            ->where(static fn (Builder $given): Builder => $given->where('state', IncomingWebhookState::Failed->value)
+                ->orWhere(static fn (Builder $waiting): Builder => $waiting->where('state', IncomingWebhookState::Waiting->value)
+                    ->when(! $waitingToo, static fn (Builder $unproven): Builder => $unproven->where('proven', false)->where('ask_tries', '>=', $senderTries))))
+            ->update($columns)) === 1;
     }
 
     /**
      * Count one try that could not reach the sender of an unproven call, which goes on waiting: one more
-     * attempt, and what it failed with.
+     * attempt, one more try at asking, the moment it was asked, and what it failed with.
      *
      * @param  IncomingWebhookRow  $row  The call.
      * @param  string  $error  What it failed with, in words that carry nothing of it.
-     * @return int How many tries it has had.
+     * @return IncomingWebhookRow The call as it now is.
      */
-    public function markUnreached(IncomingWebhookRow $row, string $error): int
+    public function markUnreached(IncomingWebhookRow $row, string $error): IncomingWebhookRow
     {
-        $this->update($row, ['attempts' => $row->attempts + 1, 'last_error' => mb_substr('Not yet proven: '.$error, 0, self::ERROR_MAX_LENGTH)]);
+        $now = CarbonImmutable::instance($this->clock->now())->utc();
+        $lastError = mb_substr('Not yet proven: '.$error, 0, self::ERROR_MAX_LENGTH);
+        $this->update($row, ['attempts' => $row->attempts + 1, 'ask_tries' => $row->askTries + 1, 'asked_at' => $now->format('Y-m-d H:i:s.uP'), 'last_error' => $lastError]);
 
-        return $row->attempts + 1;
+        return $this->copy($row, attempts: $row->attempts + 1, lastError: $lastError, askTries: $row->askTries + 1, askedAt: $now->toDateTimeImmutable());
     }
 
     /**
-     * Remove the calls that are done with, refused or processed, whose last moment is longer ago than the
-     * days given: the moment it was processed or given up, or, for one refused as it was proven, the
-     * moment it arrived. So a call that failed long ago and is given up today is kept the days given from
-     * today. A call that waits or has failed is never removed: it is still to be worked.
+     * Whether a call of a plugin other than the one given still waits for a sender that could not be
+     * asked in the tries given: unproven, waiting, and tried at least that often.
      *
-     * @param  int  $keepDays  How many days a call is kept, 1 or more.
-     * @return int How many were removed.
+     * @param  int  $pluginRecordId  The plugin's record.
+     * @param  int  $tries  The tries.
+     * @param  int  $exceptRowId  The call left out.
      */
-    public function purge(int $keepDays): int
+    public function othersWaitForTheirSender(int $pluginRecordId, int $tries, int $exceptRowId): bool
     {
-        $before = CarbonImmutable::instance($this->clock->now())->utc()->subDays(max(1, $keepDays))->format('Y-m-d H:i:s.uP');
-
-        return $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table
-            ->whereIn('state', [IncomingWebhookState::Refused->value, IncomingWebhookState::Processed->value])
-            ->where('received_at', '<', $before)
-            ->where(static fn (Builder $done): Builder => $done->whereNull('processed_at')->orWhere('processed_at', '<', $before))
-            ->delete());
+        return $this->waitingForSender($pluginRecordId, $tries)->where('id', '!=', $exceptRowId)->exists();
     }
 
     /**
-     * Put a call back to wait for its record's job. A call refused at the door named no record, so it
-     * is given one of its own.
+     * How many calls wait for a sender that could not be asked in the tries given, and since when: the
+     * moment the first of them arrived.
+     *
+     * @param  ?int  $pluginRecordId  Only this plugin's calls; null for every plugin's.
+     * @param  int  $tries  The tries.
+     * @return array{0: int, 1: ?\DateTimeImmutable}
+     */
+    public function waitForTheirSender(?int $pluginRecordId, int $tries): array
+    {
+        $found = $this->waitingForSender($pluginRecordId, $tries)->selectRaw('count(*) as calls, min(received_at) as since')->first();
+        $calls = $found === null ? 0 : (int) $found->calls;
+        $since = $found === null || $found->since === null ? null : CarbonImmutable::parse((string) $found->since)->utc()->toDateTimeImmutable();
+
+        return [$calls, $since];
+    }
+
+    /**
+     * How many of a plugin's calls wait unproven, to be asked about.
+     *
+     * @param  int  $pluginRecordId  The plugin's record.
+     */
+    public function waitingUnproven(int $pluginRecordId): int
+    {
+        return $this->store->table(WorkingTable::IncomingWebhooks)->where('plugin_id', $pluginRecordId)
+            ->where('state', IncomingWebhookState::Waiting->value)->where('proven', false)->count();
+    }
+
+    /**
+     * The address a call was counted against as it was stored, its count taken back now, once: null when
+     * it was not counted, or its count was taken back before.
+     *
+     * @param  IncomingWebhookRow  $row  The call.
+     */
+    public function takeBackCount(IncomingWebhookRow $row): ?string
+    {
+        $address = $this->store->table(WorkingTable::IncomingWebhooks)->where('id', $row->id)->where('counted', true)->value('caller_address');
+        if (! is_string($address)) {
+            return null;
+        }
+        $taken = $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table->where('id', $row->id)->where('counted', true)->update(['counted' => false]));
+
+        return $taken === 1 ? $address : null;
+    }
+
+    /**
+     * The waiting unproven calls tried at least so often.
+     *
+     * @param  ?int  $pluginRecordId  Only this plugin's calls; null for every plugin's.
+     * @param  int  $tries  The tries.
+     */
+    private function waitingForSender(?int $pluginRecordId, int $tries): Builder
+    {
+        return $this->store->table(WorkingTable::IncomingWebhooks)
+            ->when($pluginRecordId !== null, static fn (Builder $query): Builder => $query->where('plugin_id', $pluginRecordId))
+            ->where('state', IncomingWebhookState::Waiting->value)->where('proven', false)->where('ask_tries', '>=', $tries);
+    }
+
+    /**
+     * Purge the calls that are done with, refused or processed, by the age of their last moment: the
+     * moment each was processed or given up, or, for one refused as it was proven, the moment it arrived.
+     * So a call that failed long ago and is given up today is kept the days given from today. Past the
+     * days a call is kept, a call that names no sender's id is removed, and one that names one has its
+     * body and headers cleared and the moment written; past the days a sender's id is kept, that row is
+     * removed too. A call that waits or has failed is never touched: it is still to be worked.
+     *
+     * @param  int  $keepDays  How many days a call is kept whole, 1 or more.
+     * @param  int  $senderIdKeepDays  How many days the row of a call that names its sender's id is kept,
+     *                                 its body cleared; never fewer than the days a call is kept.
+     * @return int How many rows were removed or cleared.
+     */
+    public function purge(int $keepDays, int $senderIdKeepDays): int
+    {
+        $keepDays = max(1, $keepDays);
+        $now = CarbonImmutable::instance($this->clock->now())->utc();
+        $before = $now->subDays($keepDays)->format('Y-m-d H:i:s.uP');
+        $idsBefore = $now->subDays(max($keepDays, $senderIdKeepDays))->format('Y-m-d H:i:s.uP');
+        $done = static fn (Builder $table, string $moment): Builder => $table
+            ->whereIn('state', [IncomingWebhookState::Refused->value, IncomingWebhookState::Processed->value])
+            ->where('received_at', '<', $moment)
+            ->where(static fn (Builder $last): Builder => $last->whereNull('processed_at')->orWhere('processed_at', '<', $moment));
+        $keepsIds = $this->senderIds->areKept();
+        $stamp = $now->format('Y-m-d H:i:s.uP');
+
+        return $this->store->write(WorkingTable::IncomingWebhooks, static function (Builder $table) use ($done, $before, $idsBefore, $keepsIds, $stamp): int {
+            if (! $keepsIds) {
+                return $done($table->clone(), $before)->delete();
+            }
+            $removed = $done($table->clone(), $before)->whereNull('sender_call_id')->delete();
+            $removed += $done($table->clone(), $idsBefore)->whereNotNull('sender_call_id')->delete();
+
+            return $removed + $done($table->clone(), $before)->whereNotNull('sender_call_id')->whereNull('body_cleared_at')
+                ->update(['kept_body' => null, 'headers' => null, 'body_cleared_at' => $stamp]);
+        });
+    }
+
+    /**
+     * Put a call back to wait for its record's job, worked as at its arrival: its tries at asking its
+     * sender start again, so a replayed call has its delays again, and its attempts stay the total. A call
+     * refused at the door named no record, so it is given one of its own.
      *
      * @param  IncomingWebhookRow  $row  The call.
      * @return IncomingWebhookRow The call as it now is.
@@ -334,11 +486,37 @@ final readonly class IncomingWebhookRows
     public function requeue(IncomingWebhookRow $row): IncomingWebhookRow
     {
         $recordKey = $row->recordKey ?? 'call:'.$row->publicId->value;
-        $this->update($row, ['state' => IncomingWebhookState::Waiting->value, 'record_key' => $recordKey]);
+        $this->update($row, ['state' => IncomingWebhookState::Waiting->value, 'record_key' => $recordKey, 'ask_tries' => 0, 'asked_at' => null, 'started_by' => null]);
 
+        return $this->copy($row, recordKey: $recordKey, state: IncomingWebhookState::Waiting, askTries: 0, askedAt: null, startedBy: null);
+    }
+
+    /**
+     * A row with some of its facts changed; a fact passed as the row's own sentinel keeps its value.
+     *
+     * @param  IncomingWebhookRow  $row  The row.
+     * @param  string|false|null  $recordKey  Its record; false keeps it.
+     * @param  ?IncomingWebhookState  $state  Its state; null keeps it.
+     * @param  ?int  $attempts  Its attempts; null keeps them.
+     * @param  string|false|null  $lastError  Its error; false keeps it.
+     * @param  ?int  $askTries  Its tries at asking; null keeps them.
+     * @param  \DateTimeImmutable|false|null  $askedAt  When it was last asked; false keeps it.
+     * @param  string|false|null  $startedBy  The run that began it; false keeps it.
+     */
+    private function copy(
+        IncomingWebhookRow $row,
+        string|false|null $recordKey = false,
+        ?IncomingWebhookState $state = null,
+        ?int $attempts = null,
+        string|false|null $lastError = false,
+        ?int $askTries = null,
+        \DateTimeImmutable|false|null $askedAt = false,
+        string|false|null $startedBy = false,
+    ): IncomingWebhookRow {
         return new IncomingWebhookRow(
-            $row->id, $row->publicId, $row->pluginRecordId, $recordKey, IncomingWebhookState::Waiting, $row->proven,
-            $row->contentType, $row->body, $row->bodyBytes, $row->headers, $row->attempts, $row->lastError, $row->receivedAt, $row->processedAt,
+            $row->id, $row->publicId, $row->pluginRecordId, $recordKey === false ? $row->recordKey : $recordKey, $state ?? $row->state, $row->proven,
+            $row->contentType, $row->body, $row->bodyBytes, $row->headers, $attempts ?? $row->attempts, $lastError === false ? $row->lastError : $lastError,
+            $row->receivedAt, $row->processedAt, $row->bodyClearedAt, $askTries ?? $row->askTries, $askedAt === false ? $row->askedAt : $askedAt, $startedBy === false ? $row->startedBy : $startedBy,
         );
     }
 
@@ -375,13 +553,14 @@ final readonly class IncomingWebhookRows
             'state' => $state->value,
             'proven' => $proven,
             'content_type' => $call->contentType === null ? null : mb_substr($call->contentType, 0, 200),
-            'body_base64' => base64_encode($call->body),
+            'kept_body' => null,
             'body_bytes' => strlen($call->body),
             'headers' => $headers === [] ? null : json_encode($headers, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
             'attempts' => 0,
             'last_error' => $error === null ? null : mb_substr('Not proven: '.$error, 0, self::ERROR_MAX_LENGTH),
             'received_at' => CarbonImmutable::instance($call->receivedAt)->utc()->format('Y-m-d H:i:s.uP'),
             'processed_at' => null,
+            'body_cleared_at' => null,
             'caller_address' => $callerAddress,
         ];
     }
@@ -399,15 +578,17 @@ final readonly class IncomingWebhookRows
     }
 
     /**
-     * A row as read; one read for a list has no body and no headers.
+     * A row as read, with what is kept of its body decrypted; one read for a list has no body and no
+     * headers.
      *
      * @param  \stdClass  $row  The columns.
      *
      * @throws \LogicException When a stored id or state is not one this table writes.
+     * @throws UnreadableSecret When what is kept of its body does not decrypt with the keys this process holds.
      */
     private function rowOf(\stdClass $row): IncomingWebhookRow
     {
-        $body = property_exists($row, 'body_base64') && $row->body_base64 !== null ? (string) base64_decode((string) $row->body_base64, true) : null;
+        $body = property_exists($row, 'kept_body') && $row->kept_body !== null ? $this->keyring->decrypt(self::purpose(), (string) $row->kept_body) : null;
         $headers = [];
         $decoded = property_exists($row, 'headers') && $row->headers !== null ? json_decode((string) $row->headers, true) : null;
         foreach (is_array($decoded) ? $decoded : [] as $name => $value) {
@@ -436,15 +617,11 @@ final readonly class IncomingWebhookRows
             $row->last_error === null ? null : (string) $row->last_error,
             CarbonImmutable::parse((string) $row->received_at)->utc()->toDateTimeImmutable(),
             $row->processed_at === null ? null : CarbonImmutable::parse((string) $row->processed_at)->utc()->toDateTimeImmutable(),
+            ! property_exists($row, 'body_cleared_at') || $row->body_cleared_at === null ? null : CarbonImmutable::parse((string) $row->body_cleared_at)->utc()->toDateTimeImmutable(),
+            (int) $row->ask_tries,
+            $row->asked_at === null ? null : CarbonImmutable::parse((string) $row->asked_at)->utc()->toDateTimeImmutable(),
+            $row->started_by === null ? null : (string) $row->started_by,
         );
-    }
-
-    /**
-     * The most bytes of a refused call's body that are kept.
-     */
-    private function refusedBodyBytes(): int
-    {
-        return $this->settings->integer(IncomingWebhookSettings::REFUSED_BODY_BYTES);
     }
 
     /**

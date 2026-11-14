@@ -11,13 +11,16 @@ use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Refusal;
 
 /**
  * A webhook receiver as the core is handed it (docs/design.md INT-11, SEC-26, R103): every call goes
  * through the guard. Asking back is never asked of a receiver that does not declare it, and a receiver
  * that answers "ask back" without declaring it, or answers it to an ask-back, is answering nonsense; so is
- * one that gives a text to answer a call with without declaring that it answers so. Of a payment
+ * one that gives a text to answer a call with without declaring that it answers so, and one that proves a
+ * call by asking back and names no sender's id for it: with no age rule on that path, the sender's id is
+ * what stops a call captured and posted again from being worked twice (R205, PAY-54). Of a payment
  * plugin, its own words are held on every call as its payment calls hold them
  * ({@see PaymentPluginWords}), so a refusal or a thrown message of its keeps nothing of a card on the
  * call's row, in the fault record or in the log.
@@ -57,6 +60,26 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
     }
 
     /**
+     * What of a call is kept, guarded. Of a payment plugin, what it keeps is held to the card check a
+     * plugin's own text is held to, so an answer that could hold a card's number is nonsense and
+     * nothing of the call is stored.
+     *
+     * @param  IncomingCall  $call  The call as it arrived.
+     */
+    #[\Override]
+    public function keep(IncomingCall $call): string|Refusal
+    {
+        $payments = $this->words !== null;
+
+        return $this->guard->call(
+            $this->plugin,
+            'webhookReceiver.keep',
+            $this->held('webhookReceiver.keep', fn (): string|Refusal => $this->inner->keep($call)),
+            static fn (mixed $answer): bool => is_string($answer) && (! $payments || ! PaymentCardDigits::otherText()->holds($answer)),
+        );
+    }
+
+    /**
      * Prove a stored call by asking its sender back, guarded.
      *
      * @param  IncomingCall  $call  The call as stored.
@@ -74,7 +97,8 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
             $this->plugin,
             'webhookReceiver.askBack',
             $this->held('webhookReceiver.askBack', fn (): CallProof|Refusal => $this->inner->askBack($call)),
-            static fn (mixed $answer): bool => $answer instanceof CallProof && $answer->verdict !== CallProofVerdict::AskBack && $answer->answer === null,
+            static fn (mixed $answer): bool => $answer instanceof CallProof && $answer->verdict !== CallProofVerdict::AskBack && $answer->answer === null
+                && ($answer->verdict !== CallProofVerdict::Proven || $answer->senderCallId !== null),
         );
     }
 

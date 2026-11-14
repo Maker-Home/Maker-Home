@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Integrations\CallProofVerdict;
+use App\Support\Integrations\PaymentCardDigits;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -36,9 +37,24 @@ use PHPUnit\Framework\TestCase;
  * same event is the same call, which the system takes once. At the door the age rule stands: a signed
  * call is signed when it is sent, so one signed long before it arrived is a replay and is refused.
  *
- * On both paths a call sent again is named by the same sender's id. A receiver that proves its signed calls at the door and asks back for
- * calls of another kind, as one with an older unsigned kind of notice does, says it proves at the door,
- * and the cases of unsigned calls hold its other kind to the same two steps.
+ * On both paths a call sent again is named by the same sender's id, and on the asking-back path every
+ * proven call is named: with no age rule there, the sender's id is what stops a captured call posted
+ * again from being worked twice (R205, PAY-54). A receiver that proves its signed calls at the door and
+ * asks back for calls of another kind, as one with an older unsigned kind of notice does, says it proves
+ * at the door, and the cases of unsigned calls hold its other kind to the same two steps.
+ *
+ * The suite sees what a receiver asks of its sender, not only its verdicts ({@see senderRequests()}): the
+ * door's answer of ask back asks nobody, asking back for a call asks the sender at most once, and once
+ * for a call it proves, and only at an address the subclass declares fixed in its settings, never one the
+ * call names (SEC-26, PAY-54 step 2). A call to be asked back says whether its signature verified only
+ * where it did ({@see CallProof::$signed}, R204).
+ *
+ * What is kept of a call is what the system stores ({@see WebhookReceiver::keep()}), so every case hands
+ * asking back and processing the call as the worker hands it: what the receiver kept of its body, with
+ * the row's id as its idempotency key and the headers its manifest keeps, never the call as it arrived.
+ * What is kept of a genuine call holds nothing the card check reads as a card's number, none of the texts
+ * the subclass says its call carries and must never be kept ({@see neverKept()}), and processing it
+ * answers what processing the whole call answers.
  */
 abstract class WebhookReceiverConformance extends TestCase
 {
@@ -106,6 +122,49 @@ abstract class WebhookReceiverConformance extends TestCase
     abstract protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall;
 
     /**
+     * A call to be asked back whose signature verified, its sender being still to be asked, as a signed
+     * subscription confirmation is; null for a receiver with no such call.
+     *
+     * @param  string  $record  The record's key.
+     * @param  string  $callId  An id of the call's own.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    abstract protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall;
+
+    /**
+     * A genuine call to be asked back whose body names an address of a host that is not its sender's, as
+     * a forger would name one; null for a receiver that does not ask back.
+     *
+     * @param  string  $record  The record's key.
+     * @param  string  $callId  An id of the call's own.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    abstract protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall;
+
+    /**
+     * The host of each request the receiver has made of its sender to ask about a call, in order; a
+     * receiver that never asks back makes none.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     * @return list<string>
+     */
+    abstract protected function senderRequests(WebhookReceiver $receiver): array;
+
+    /**
+     * The hosts its settings fix for asking its sender back; none for a receiver that does not ask back.
+     *
+     * @return list<string>
+     */
+    abstract protected function senderHosts(): array;
+
+    /**
+     * The headers its manifest keeps once a call is stored, by lower-case name.
+     *
+     * @return list<string>
+     */
+    abstract protected function keptHeaders(): array;
+
+    /**
      * Whether the receiver reads its sender's own id for a call, so a call sent again is known (R205).
      */
     abstract protected function namesItsCalls(): bool;
@@ -120,6 +179,31 @@ abstract class WebhookReceiverConformance extends TestCase
      * What processing has done so far, as something to compare: its effect on the core's services.
      */
     abstract protected function effects(WebhookReceiver $receiver): string;
+
+    /**
+     * Texts its genuine call carries that what is kept of it must never hold: for a payment company's
+     * call, its card's first six digits, a fingerprint of the card, the cardholder's name, a billing
+     * address and a security code in any form; none for a receiver whose calls carry nothing of a card.
+     *
+     * @return list<string>
+     */
+    abstract protected function neverKept(): array;
+
+    public function test_what_is_kept_of_a_genuine_call_holds_nothing_it_must_not_and_is_processed_as_the_whole_call(): void
+    {
+        $call = $this->genuineCall('record-5', 'call-8', new \DateTimeImmutable('@1800000000'));
+        $this->proofOf($this->receiver(), $call, 'record-5');
+
+        $kept = $this->kept($this->receiver(), $call);
+
+        $this->assertFalse(PaymentCardDigits::otherText()->holds($kept->body), 'What is kept of a call holds what could be a card\'s number.');
+        foreach ($this->neverKept() as $text) {
+            $this->assertStringContainsString($text, $call->body, 'A text never kept is one the call carries.');
+            $this->assertStringNotContainsString($text, $kept->body, 'What is kept of a call holds a text that is never kept.');
+        }
+        $whole = $this->receiver()->process(new IncomingCall($call->body, $call->contentType, [], $call->receivedAt));
+        $this->assertEquals($whole, $this->receiver()->process($kept), 'What is kept of a call is processed as the whole call is.');
+    }
 
     public function test_a_genuine_call_is_proven_and_names_its_record(): void
     {
@@ -141,6 +225,9 @@ abstract class WebhookReceiverConformance extends TestCase
 
         foreach ([$first, $again, $another] as $proof) {
             $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        }
+        if ($this->provesByAskingBack()) {
+            $this->assertTrue($this->namesItsCalls(), 'A receiver that proves by asking back names every call it proves.');
         }
         if (! $this->namesItsCalls()) {
             $this->assertSame([null, null, null], [$first->senderCallId, $again->senderCallId, $another->senderCallId], 'A receiver that reads no sender\'s id names no call.');
@@ -199,8 +286,7 @@ abstract class WebhookReceiverConformance extends TestCase
     public function test_processing_a_call_twice_has_no_further_effect(): void
     {
         $receiver = $this->receiver();
-        $call = $this->genuineCall('record-2', 'call-3', new \DateTimeImmutable('@1800000000'));
-        $stored = new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
+        $stored = $this->kept($receiver, $this->genuineCall('record-2', 'call-3', new \DateTimeImmutable('@1800000000')));
 
         $first = $receiver->process($stored);
         $once = $this->effects($receiver);
@@ -225,6 +311,59 @@ abstract class WebhookReceiverConformance extends TestCase
         $this->assertSame([CallProofVerdict::Proven, 'record-3'], [$askedBack->verdict, $askedBack->recordKey]);
     }
 
+    public function test_a_call_its_sender_sends_again_by_the_asking_back_path_is_named_alike_and_another_otherwise(): void
+    {
+        $at = new \DateTimeImmutable('@1800000000');
+        $receiver = $this->receiver();
+        $call = $this->unsignedCall('record-8', 'call-11', $at);
+        if ($call === null) {
+            $this->assertFalse($this->provesByAskingBack());
+
+            return;
+        }
+
+        $first = $this->askedBack($receiver, $call, 'record-8');
+        $again = $this->askedBack($receiver, new IncomingCall($call->body, $call->contentType, $call->headers, $at->modify('+1 day')), 'record-8');
+        $other = $this->unsignedCall('record-8', 'call-12', $at);
+        $another = $this->askedBack($receiver, $other ?? $call, 'record-8');
+
+        $this->assertNotNull($first->senderCallId, 'A call proven by asking back is named, since nothing else stops it being posted again.');
+        $this->assertSame($first->senderCallId, $again->senderCallId, 'The same call sent again, a day later, is named the same.');
+        $this->assertNotSame($first->senderCallId, $another->senderCallId, 'Another call is named another.');
+    }
+
+    public function test_a_signed_call_still_to_be_asked_back_says_its_signature_verified(): void
+    {
+        $call = $this->signedCallToAskBack('record-9', 'call-13', new \DateTimeImmutable('@1800000000'));
+        if ($call === null) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+
+        $askedBack = $this->askedBack($this->receiver(), $call, 'record-9', true);
+
+        $this->assertSame(CallProofVerdict::Proven, $askedBack->verdict);
+    }
+
+    public function test_a_call_that_names_another_address_is_asked_of_its_fixed_sender_alone(): void
+    {
+        $call = $this->callNamingAnotherAddress('record-10', 'call-14', new \DateTimeImmutable('@1800000000'));
+        if ($call === null) {
+            $this->assertSame([], $this->senderHosts(), 'A receiver that asks back says what a call naming another address is.');
+
+            return;
+        }
+        $receiver = $this->receiver();
+
+        $this->askedBack($receiver, $call, 'record-10', null);
+
+        $this->assertNotSame([], $this->senderRequests($receiver), 'Asking back asks the sender.');
+        foreach ($this->senderRequests($receiver) as $host) {
+            $this->assertContains($host, $this->senderHosts(), 'Only an address fixed in the settings is asked, never one the call names.');
+        }
+    }
+
     public function test_a_receiver_that_asks_back_refuses_a_call_its_sender_does_not_confirm(): void
     {
         $call = $this->unconfirmedCall('record-4', 'call-7', new \DateTimeImmutable('@1800000000'));
@@ -234,7 +373,7 @@ abstract class WebhookReceiverConformance extends TestCase
             return;
         }
 
-        $askedBack = $this->askedBack($this->receiver(), $call);
+        $askedBack = $this->askedBack($this->receiver(), $call, null, $this->provesByAskingBack() ? false : null);
 
         $this->assertSame(CallProofVerdict::Refused, $askedBack->verdict);
         $this->assertNotSame('', (string) $askedBack->reason);
@@ -266,15 +405,22 @@ abstract class WebhookReceiverConformance extends TestCase
 
     /**
      * A call through both steps of proof by asking back: the door answers ask back and names a record,
-     * and asking back for the call as it was stored, with its body and its type and no headers, answers
-     * proven or refused. A proven call names the record the door named.
+     * says its signature verified only where the subclass says it did, and asks the sender nothing; and
+     * asking back for the call as the worker hands it, with what was kept of its body, its row's id and
+     * the headers its manifest keeps, answers proven or refused, having asked the sender at most once, at
+     * an address fixed in the settings, and once for a call it proves. A proven call names the record the
+     * door named and the sender's id for it.
      *
      * @param  WebhookReceiver  $receiver  The receiver.
      * @param  IncomingCall  $call  The call as it arrives.
      * @param  ?string  $record  The record the door is to name; null for any.
+     * @param  ?bool  $signed  Whether the call's signature verified; null where the case does not say, as
+     *                         for a call its sender does not confirm from a receiver that proves other
+     *                         calls at the door, which may be signed or not.
      */
-    private function askedBack(WebhookReceiver $receiver, IncomingCall $call, ?string $record = null): CallProof
+    private function askedBack(WebhookReceiver $receiver, IncomingCall $call, ?string $record = null, ?bool $signed = false): CallProof
     {
+        $before = count($this->senderRequests($receiver));
         $atDoor = $receiver->prove($call);
 
         $this->assertInstanceOf(CallProof::class, $atDoor);
@@ -283,15 +429,43 @@ abstract class WebhookReceiverConformance extends TestCase
         if ($record !== null) {
             $this->assertSame($record, $atDoor->recordKey, 'The door names the record the call says it is about.');
         }
+        if ($signed !== null) {
+            $this->assertSame($signed, $atDoor->signed, $signed ? 'A call whose signature verified says so.' : 'A call whose signature did not verify never says it did, so the count of its address holds it.');
+        }
+        $this->assertCount($before, $this->senderRequests($receiver), 'The door asks the sender nothing: anyone may call it.');
 
-        $askedBack = $receiver->askBack(new IncomingCall($call->body, $call->contentType, [], $call->receivedAt));
+        $askedBack = $receiver->askBack($this->kept($receiver, $call));
 
         $this->assertInstanceOf(CallProof::class, $askedBack, 'Asked back, a receiver proves or refuses a call; it answers a refusal only when its sender cannot be asked now.');
         $this->assertNotSame(CallProofVerdict::AskBack, $askedBack->verdict, 'Asked back, a call is proven or refused.');
+        $asked = array_slice($this->senderRequests($receiver), $before);
+        $this->assertLessThanOrEqual(1, count($asked), 'Asking back asks the sender once.');
+        foreach ($asked as $host) {
+            $this->assertContains($host, $this->senderHosts(), 'Asking back asks only an address fixed in the settings.');
+        }
         if ($askedBack->verdict === CallProofVerdict::Proven) {
+            $this->assertCount(1, $asked, 'A call proven by asking back was asked of its sender, never judged by its body alone.');
             $this->assertSame($atDoor->recordKey, $askedBack->recordKey, 'A call proven by asking back is about the record the door named.');
+            $this->assertNotNull($askedBack->senderCallId, 'A call proven by asking back names the sender\'s id for it.');
         }
 
         return $askedBack;
+    }
+
+    /**
+     * A call as the worker hands it once it is stored: what the receiver keeps of it, asked as the door
+     * asks it of the call as it arrived, with its type, the headers its manifest keeps, and its row's id as
+     * the idempotency key, the same each time it is handed.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     * @param  IncomingCall  $call  The call as it arrives.
+     */
+    protected function kept(WebhookReceiver $receiver, IncomingCall $call): IncomingCall
+    {
+        $kept = $receiver->keep($call);
+
+        $this->assertIsString($kept, 'A receiver says what is kept of a call it took.');
+
+        return new IncomingCall($kept, $call->contentType, array_intersect_key($call->headers, array_flip($this->keptHeaders())), $call->receivedAt, 'StoredCallRow00000000001');
     }
 }

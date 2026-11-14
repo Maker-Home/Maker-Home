@@ -1,0 +1,248 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support\Integrations\Conformance\Broken;
+
+use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\WebhookReceiver;
+use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
+
+/**
+ * The webhook receiver's conformance suite run against {@see BrokenWebhookReceiver}, with one flaw or
+ * none, so a test can run each case and see it pass for the faithful receiver and fail for a broken one.
+ * It is not a test of its own: nothing collects it, and the test that uses it names each case it runs.
+ */
+final class BrokenReceiverSuite extends WebhookReceiverConformance
+{
+    /** The receiver of the case being run. */
+    private ?BrokenWebhookReceiver $current = null;
+
+    /** How the receiver is broken; null for not at all. */
+    private ?BrokenReceiverFlaw $flaw = null;
+
+    /**
+     * The suite against a receiver broken in one way, or not at all.
+     *
+     * @param  non-empty-string  $case  The case to be run.
+     * @param  ?BrokenReceiverFlaw  $flaw  The flaw.
+     */
+    public static function with(string $case, ?BrokenReceiverFlaw $flaw): self
+    {
+        $suite = new self($case);
+        $suite->flaw = $flaw;
+
+        return $suite;
+    }
+
+    /**
+     * The receiver, one for each case, so the calls its sender sent are known to it.
+     */
+    #[\Override]
+    protected function receiver(): WebhookReceiver
+    {
+        return $this->current ??= new BrokenWebhookReceiver($this->flaw);
+    }
+
+    /**
+     * A call its sender sent.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->sent(['record' => $record, 'id' => $callId], $at);
+    }
+
+    /**
+     * A call its sender never sent.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return new IncomingCall((string) json_encode(['record' => $record, 'id' => $callId.'-forged']), 'application/json', [], $at);
+    }
+
+    /**
+     * A call its sender sent, arriving a day after.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->sent(['record' => $record, 'id' => $callId], $at->modify('+1 day'));
+    }
+
+    /**
+     * A call its sender sent, its record changed since.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        $this->sent(['record' => $record, 'id' => $callId], $at);
+
+        return new IncomingCall((string) json_encode(['record' => $record.'-other', 'id' => $callId]), 'application/json', [], $at);
+    }
+
+    /**
+     * A call its sender never sent, which it does not confirm.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->forgedCall($record, $callId, $at);
+    }
+
+    /**
+     * Every call carries no proof.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->genuineCall($record, $callId, $at);
+    }
+
+    /**
+     * A call its sender sent and signed.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        $call = $this->genuineCall($record, $callId, $at);
+
+        return new IncomingCall($call->body, $call->contentType, [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $call->body, BrokenWebhookReceiver::SECRET)], $at);
+    }
+
+    /**
+     * A call its sender sent that names an address of another host.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->sent(['record' => $record, 'id' => $callId, 'confirmAt' => 'https://elsewhere.example.test/confirm'], $at);
+    }
+
+    /**
+     * The host of each request the receiver made of its sender.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderRequests(WebhookReceiver $receiver): array
+    {
+        $this->assertInstanceOf(BrokenWebhookReceiver::class, $receiver);
+
+        return $receiver->asked;
+    }
+
+    /**
+     * Its sender is asked at one host.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderHosts(): array
+    {
+        return [BrokenWebhookReceiver::SENDER_HOST];
+    }
+
+    /**
+     * It keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
+    }
+
+    /**
+     * Its calls carry nothing of a card, and it keeps them whole.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return [];
+    }
+
+    /**
+     * It names every call it proves.
+     */
+    #[\Override]
+    protected function namesItsCalls(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Every call is proven by asking its sender back.
+     */
+    #[\Override]
+    protected function provesByAskingBack(): bool
+    {
+        return true;
+    }
+
+    /**
+     * What processing has done.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     */
+    #[\Override]
+    protected function effects(WebhookReceiver $receiver): string
+    {
+        $this->assertInstanceOf(BrokenWebhookReceiver::class, $receiver);
+
+        return implode(',', $receiver->effects);
+    }
+
+    /**
+     * A call its sender sends, which it then confirms.
+     *
+     * @param  array<string, string>  $data  The body's fields.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    private function sent(array $data, \DateTimeImmutable $at): IncomingCall
+    {
+        $body = (string) json_encode($data, JSON_UNESCAPED_SLASHES);
+        $receiver = $this->receiver();
+        $this->assertInstanceOf(BrokenWebhookReceiver::class, $receiver);
+        $receiver->sends($data['id'], $body);
+
+        return new IncomingCall($body, 'application/json', [], $at);
+    }
+}

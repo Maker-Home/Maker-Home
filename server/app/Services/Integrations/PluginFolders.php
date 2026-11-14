@@ -170,6 +170,9 @@ final class PluginFolders
             if (! is_subclass_of($manifest->class, WebhookReceiver::class)) {
                 return 'It says it receives calls, and its class does not implement the webhook receiver contract.';
             }
+            if ($manifest->webhookResendDays === null) {
+                return 'It says it receives calls, and does not say, as webhook.resendDays, the longest its sender may send a call again.';
+            }
         }
         foreach ($manifest->abilities as $ability) {
             $interface = $ability instanceof PaymentAbility ? $ability->interface() : null;

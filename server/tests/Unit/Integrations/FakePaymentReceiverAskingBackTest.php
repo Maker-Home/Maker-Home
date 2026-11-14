@@ -186,4 +186,78 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
     {
         return FakePaymentPlugin::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), $chargedAt));
     }
+
+    /**
+     * The details of the card its calls carry, which are never kept.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return FakePaymentPlugin::neverKept();
+    }
+
+    /**
+     * It has no call that is signed and still to be asked back.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * A call the company sent that names an address of its own to be asked at.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        $body = substr_replace($this->body($record, $callId, new \DateTimeImmutable('@1799999990')), '{"confirmAt":"https://elsewhere.example.test/confirm",', 0, 1);
+        $this->company->send($callId, $body);
+
+        return new IncomingCall($body, 'application/json', [], $at);
+    }
+
+    /**
+     * The host of each request it made of its company.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderRequests(WebhookReceiver $receiver): array
+    {
+        return $this->company->askedOf;
+    }
+
+    /**
+     * Its company is asked at one host.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderHosts(): array
+    {
+        return [FakePaymentCompany::HOST];
+    }
+
+    /**
+     * It keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
+    }
 }

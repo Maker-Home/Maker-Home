@@ -50,6 +50,7 @@ Route::post('/incomingWebhooks/{incomingWebhookId}/replays', [ReplayIncomingWebh
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::None),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CallNotKept),
     AnswerStatus::using(202),
 ]);
 Route::post('/incomingWebhooks/{incomingWebhookId}/refusals', [RefuseIncomingWebhook::class, '__invoke'])->middleware([

@@ -15,6 +15,7 @@ use App\Enums\Integrations\DeliveryReportKind;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Refusal;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Plugins\SesEmail\KeptNotice;
 use Plugins\SesEmail\NoticeProof;
 use Plugins\SesEmail\SigningCertificates;
 use Psr\Http\Message\RequestInterface;
@@ -123,14 +124,85 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * A subscription confirmation, which is proven by asking Amazon back.
+     * Amazon signs every notice: none carries no proof.
+     *
+     * @param  string  $record  The notice's own id.
+     * @param  string  $callId  Unused.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * A subscription confirmation, signed, which is proven by asking Amazon back.
      *
      * @param  string  $record  The notice's own id, which a confirmation is ordered by.
      * @param  string  $callId  Unused: a confirmation's id is its record.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->confirmation($record, $at);
+    }
+
+    /**
+     * A subscription confirmation, signed, that names an address on another host to visit.
+     *
+     * @param  string  $record  The notice's own id.
+     * @param  string  $callId  Unused.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return $this->notice($this->harness->key->confirmation('SubscriptionConfirmation', $record, RecordedAmazon::ISSUED_TOKEN, $at->modify('-2 seconds'), 'https://elsewhere.example.test/confirm'), $at);
+    }
+
+    /**
+     * The host of each request made of Amazon's notice service, which asking back confirms with.
+     *
+     * @param  WebhookReceiver  $receiver  The plugin.
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderRequests(WebhookReceiver $receiver): array
+    {
+        return array_map(static fn (RequestInterface $request): string => $request->getUri()->getHost(), $this->harness->amazon->requests);
+    }
+
+    /**
+     * The notice service of the region in the settings.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderHosts(): array
+    {
+        return ['sns.'.SesHarness::settings()['region'].'.amazonaws.com'];
+    }
+
+    /**
+     * Its manifest keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
+    }
+
+    /**
+     * A subscription confirmation, signed by the topic's key, with the token Amazon issued.
+     *
+     * @param  string  $record  The notice's own id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    private function confirmation(string $record, \DateTimeImmutable $at): IncomingCall
     {
         return $this->notice($this->harness->key->confirmation('SubscriptionConfirmation', $record, RecordedAmazon::ISSUED_TOKEN, $at->modify('-2 seconds')), $at);
     }
@@ -575,7 +647,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     public function test_asking_back_confirms_the_subscription_with_amazon_using_the_key_in_the_settings(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
-        $call = $this->stored($this->unsignedCall('confirmation-1', 'unused', $at));
+        $call = $this->stored($this->confirmation('confirmation-1', $at));
 
         $proof = $this->harness->transport()->askBack($call);
 
@@ -595,7 +667,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_signed_subscription_confirmation_is_asked_back_as_one_whose_signature_verified(): void
     {
-        $proof = $this->harness->transport()->prove($this->unsignedCall('confirmation-5', 'unused', new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->transport()->prove($this->confirmation('confirmation-5', new \DateTimeImmutable('@1800000000')));
 
         $this->assertInstanceOf(CallProof::class, $proof);
         $this->assertSame([CallProofVerdict::AskBack, true], [$proof->verdict, $proof->signed]);
@@ -623,7 +695,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->harness->amazon->unreachable = true;
         $at = new \DateTimeImmutable('@1800000000');
 
-        $proof = $this->harness->transport()->askBack($this->stored($this->unsignedCall('confirmation-3', 'unused', $at)));
+        $proof = $this->harness->transport()->askBack($this->stored($this->confirmation('confirmation-3', $at)));
 
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
@@ -665,7 +737,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
         $transport = $this->harness->transport();
-        $transport->askBack($this->stored($this->unsignedCall('confirmation-4', 'unused', $at)));
+        $transport->askBack($this->stored($this->confirmation('confirmation-4', $at)));
         $transport->process($this->stored($this->genuineCall('ses-message-14', 'notice-14', $at)));
 
         $logged = (string) json_encode($this->harness->log->entries());
@@ -694,13 +766,13 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     }
 
     /**
-     * A call as it is stored: its body and its type, and no headers.
+     * A call as it is stored: what is kept of its body, its type, and no headers.
      *
      * @param  IncomingCall  $call  The call as it arrived.
      */
     private function stored(IncomingCall $call): IncomingCall
     {
-        return new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
+        return new IncomingCall(KeptNotice::of($call), $call->contentType, [], $call->receivedAt);
     }
 
     /**
@@ -710,5 +782,16 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     protected function provesByAskingBack(): bool
     {
         return false;
+    }
+
+    /**
+     * Its calls carry nothing of a card, and it keeps them whole.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return [];
     }
 }

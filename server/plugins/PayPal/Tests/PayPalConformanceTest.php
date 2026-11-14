@@ -23,8 +23,9 @@ use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
  * section 8.2, PAY-16) against PayPal's sandbox as recorded: the payer approves each checkout on PayPal's
  * pages and comes back with PayPal's query, and the recorded company chooses how each capture and its
  * refunds end and counts what it took and gave back. It holds nothing without taking and ends no
- * subscription, so it counts no capture of a hold and names no subscription to end. Its manifest is the
- * one the suite is told of.
+ * subscription, so it counts no capture of a hold and names no subscription to end. The recorded company
+ * can act on a capture or a refund and lose its answer on the way back, so the suite proves that a call
+ * whose answer was lost is never answered as nothing done. Its manifest is the one the suite is told of.
  */
 final class PayPalConformanceTest extends PaymentInterfaceConformance
 {
@@ -189,7 +190,25 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     {
         $event = PayPalHarness::captureEvent('WH-'.substr(hash('sha256', $callId), 0, 20), 'PAYMENT.CAPTURE.COMPLETED', (string) $charge->companyReference, 'COMPLETED', PayPalValues::customId($charge->reference));
 
-        return PayPalHarness::signed($event, $at->modify('-2 seconds'), $at);
+        return PayPalHarness::signed(PayPalHarness::withCardAsSent($event), $at->modify('-2 seconds'), $at);
+    }
+
+    /**
+     * The recorded company acts on the next capture or refund and its answer never comes back. It does not
+     * charge a saved method, so the suite never asks that of it.
+     *
+     * @param  string  $call  `completeCheckout` or `refund`.
+     */
+    #[\Override]
+    protected function losesNextAnswer(string $call): bool
+    {
+        $this->harness->paypal->losesNextAnswer(match ($call) {
+            'completeCheckout' => 'capture',
+            'refund' => 'refund',
+            default => throw new \LogicException('PayPal charges no saved method, so no such answer is lost.'),
+        });
+
+        return true;
     }
 
     /**
@@ -199,5 +218,27 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
     protected function provesByAskingBack(): bool
     {
         return false;
+    }
+
+    /**
+     * The details of the card its notification of a capture carries, which are never kept.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return PayPalHarness::neverKept();
+    }
+
+    /**
+     * Its manifest keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
     }
 }

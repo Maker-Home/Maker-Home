@@ -349,4 +349,75 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     {
         return false;
     }
+
+    /**
+     * Its calls carry nothing of a card, and it keeps them whole.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return [];
+    }
+
+    /**
+     * It has no call that is signed and still to be asked back.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * It asks nobody back.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * It asks its sender nothing about a call.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderRequests(WebhookReceiver $receiver): array
+    {
+        return [];
+    }
+
+    /**
+     * It asks nobody back.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderHosts(): array
+    {
+        return [];
+    }
+
+    /**
+     * Its manifest keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
+    }
 }

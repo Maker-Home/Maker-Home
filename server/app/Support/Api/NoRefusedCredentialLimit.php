@@ -33,4 +33,20 @@ final readonly class NoRefusedCredentialLimit implements RefusedCredentialLimit
     {
         return null;
     }
+
+    /**
+     * Count nothing.
+     *
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function countUnproven(string $callerAddress): void {}
+
+    /**
+     * Take back nothing.
+     *
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function takeBack(string $callerAddress): void {}
 }

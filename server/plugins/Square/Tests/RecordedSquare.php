@@ -4,22 +4,29 @@ declare(strict_types=1);
 
 namespace Plugins\Square\Tests;
 
+use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Plugins\Square\SquareTerms;
 use Psr\Clock\ClockInterface;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * Square's API as the vendor's reference documents it, faked in Laravel's HTTP client from its recorded
- * shapes: Payments (create, get, list), Customers (create), Cards (create, disable),
- * Refunds (refund, get), Locations (get, list), Orders (batch retrieve) and Payouts (list, entries). Each call that acts takes an
- * `idempotency_key`: the same key with the same body answers what the first did, and with another body
- * `IDEMPOTENCY_KEY_REUSED`. A single-use token is used once, and again it is `CARD_TOKEN_USED`. A refused
- * card is answered 400 with an error of category `PAYMENT_METHOD_ERROR` beside the failed payment, and a
- * card on file it does not have, or has disabled, 404 `NOT_FOUND`. A refund gives back no more than is
- * left of its payment, and one past that is 400 `REFUND_AMOUNT_INVALID`. A token it did not issue is 401
- * `UNAUTHORIZED`; over the limit it answers 429; told to fail, it answers 500. Every request is kept, and
- * nothing leaves the process.
+ * shapes: Payments (create, get, list by the time made or the time changed), Customers (create, delete,
+ * bulk retrieve), Cards (create, disable), Refunds (refund, get), Locations (get, list), Orders (batch
+ * retrieve) and Payouts (list, entries). Every answer names, in its `Square-Version` header, the version
+ * the request asked for. Each call that acts takes an `idempotency_key`: the same key with the same body
+ * answers what the first did, and with another body `IDEMPOTENCY_KEY_REUSED`, until it forgets its keys,
+ * as Square states no time it keeps one. A single-use token is used once, and again it is
+ * `CARD_TOKEN_USED`. A refused card is answered 400 with an error of category `PAYMENT_METHOD_ERROR`
+ * beside the failed payment, or, told to, with the errors alone, as CreatePayment's own example of an
+ * error answers; the failed payment is kept and listed either way. A card on file it does not have, or
+ * has disabled, is 404 `NOT_FOUND`. A refund gives back no more than is left of its payment, and one past
+ * that is 400 `REFUND_AMOUNT_INVALID`. A token it did not issue is 401 `UNAUTHORIZED`; over the limit it
+ * answers 429; told to fail, it answers 500, for every call or for the calls of one endpoint. Told to, it
+ * acts on the next call of an endpoint and then gives no answer, as a connection lost on the way back,
+ * or acts and answers 200 with an empty body. Every request is kept, and nothing leaves the process.
  *
  * The single-use tokens of a test are `cnon:<word>-<anything>`, the word choosing the payment's end:
  * `ok`, `pending`, or a failure reason (`tryAgainLater` is `INSUFFICIENT_FUNDS`, `neverWorks`
@@ -36,14 +43,14 @@ final class RecordedSquare
     /** The application the plugin's payments are made under. */
     public const string APPLICATION_ID = 'sq0idp-RecordedApplication01';
 
-    /** The register's application, which takes the store's sales. */
+    /** The register's application, which takes the sales at the front desk. */
     public const string REGISTER_APPLICATION_ID = 'sq0idp-RegisterApplication99';
 
     /** The location online payments are taken at. */
     public const string LOCATION = 'LMAIN0001ONLINE';
 
-    /** The store's location, with its register. */
-    public const string STORE = 'LSTORE002REGISTER';
+    /** The front desk's location, with its register. */
+    public const string REGISTER_LOCATION = 'LDESK002REGISTER';
 
     /** The codes each failure word is declined with. */
     private const array DECLINES = ['tryAgainLater' => 'INSUFFICIENT_FUNDS', 'neverWorks' => 'CARD_NOT_SUPPORTED', 'payerMustAct' => 'CVV_FAILURE', 'companyFault' => 'PAYMENT_LIMIT_EXCEEDED'];
@@ -57,6 +64,24 @@ final class RecordedSquare
     /** Whether every request is answered with Square's own failure, 500. */
     public bool $failing = false;
 
+    /** @var list<string> The endpoints, each its method and path such as `POST cards`, answered with Square's own failure, 500. */
+    public array $failingOn = [];
+
+    /** @var list<string> The endpoints whose next call is acted on and given no answer, each once. */
+    public array $losesNext = [];
+
+    /** @var list<string> The endpoints whose next call is acted on and answered 200 with an empty body, each once. */
+    public array $answersBare = [];
+
+    /** Whether a declined payment is answered with the errors alone, and no payment beside them. */
+    public bool $declinesBare = false;
+
+    /** The version every answer says it was made under, in place of the one asked for; null for that one. */
+    public ?string $answersUnder = null;
+
+    /** @var array<string, string> The customers, by id, each with its email address or none. */
+    public array $customers = [];
+
     /** @var array<string, array<string, mixed>> The payments, by id, in the order they were made. */
     public array $payments = [];
 
@@ -68,9 +93,6 @@ final class RecordedSquare
 
     /** @var array<string, string> How each card's later payments end, by its id. */
     private array $later = [];
-
-    /** @var array<string, true> The customers, by id. */
-    private array $customers = [];
 
     /** @var array<string, array{0: string, 1: array{0: array<string, mixed>, 1: int}}> What each call under a key answered, with the body it was asked with. */
     private array $keys = [];
@@ -169,7 +191,15 @@ final class RecordedSquare
     }
 
     /**
-     * A sale rung up at the store's register, by its own application: it carries no reference of the
+     * Forget every idempotency key, as Square may once it no longer keeps one: a repeat is then asked anew.
+     */
+    public function forgetKeys(): void
+    {
+        $this->keys = [];
+    }
+
+    /**
+     * A sale rung up at the front desk's register, by its own application: it carries no reference of the
      * system's, and its order collected tax.
      *
      * @param  int  $amount  What was taken, tax included, in cents.
@@ -180,15 +210,99 @@ final class RecordedSquare
      */
     public function registerSale(int $amount, int $tax, ?string $customerId = null, ?string $email = null): string
     {
-        $order = $this->id('ORD');
-        $this->orders[$order] = ['id' => $order, 'location_id' => self::STORE, 'state' => 'COMPLETED', 'total_money' => self::money($amount), 'total_tax_money' => self::money($tax)];
-        $payment = $this->payment(self::STORE, $amount, 'COMPLETED', null, $customerId, null, $order, self::REGISTER_APPLICATION_ID, 'SQUARE_POS');
-        if ($email !== null) {
-            $payment['buyer_email_address'] = $email;
-            $this->payments[(string) $payment['id']] = $payment;
-        }
+        return $this->registerSaleInParts([$amount], $tax, $customerId, $email)[0];
+    }
 
-        return (string) $payment['id'];
+    /**
+     * A sale rung up at the register and paid in parts, one payment for each, all of one order whose tenders
+     * name them in turn.
+     *
+     * @param  list<int>  $amounts  What each payment took, tax included, in cents.
+     * @param  int  $tax  The tax the order collected, in cents.
+     * @param  ?string  $customerId  The customer, where the register knew one.
+     * @param  ?string  $email  The buyer's email address, where given.
+     * @return list<string> The payments' ids.
+     */
+    public function registerSaleInParts(array $amounts, int $tax, ?string $customerId = null, ?string $email = null): array
+    {
+        $order = $this->id('ORD');
+        $ids = [];
+        $tenders = [];
+        foreach ($amounts as $amount) {
+            $payment = $this->payment(self::REGISTER_LOCATION, $amount, 'COMPLETED', null, $customerId, null, $order, self::REGISTER_APPLICATION_ID, 'SQUARE_POS');
+            if ($email !== null) {
+                $payment['buyer_email_address'] = $email;
+                $this->payments[(string) $payment['id']] = $payment;
+            }
+            $ids[] = (string) $payment['id'];
+            $tenders[] = ['id' => $this->id('TND'), 'payment_id' => $payment['id'], 'amount_money' => self::money($amount), 'type' => 'CARD'];
+        }
+        $total = array_sum($amounts);
+        $this->orders[$order] = ['id' => $order, 'location_id' => self::REGISTER_LOCATION, 'state' => 'COMPLETED', 'total_money' => self::money($total), 'total_tax_money' => self::money($tax), 'net_amounts' => ['total_money' => self::money($total), 'tax_money' => self::money($tax)], 'tenders' => $tenders];
+
+        return $ids;
+    }
+
+    /**
+     * Give back part of a register sale at the register, as Square records it: the payment's refunded
+     * money grows and its time changed moves on, and its order's net tax falls by the tax given back.
+     *
+     * @param  string  $paymentId  The sale's payment.
+     * @param  int  $amount  What was given back, in cents.
+     * @param  int  $tax  The tax given back with it, in cents.
+     */
+    public function refundAtRegister(string $paymentId, int $amount, int $tax): void
+    {
+        $payment = $this->payments[$paymentId];
+        $before = is_array($payment['refunded_money'] ?? null) && is_int($payment['refunded_money']['amount'] ?? null) ? $payment['refunded_money']['amount'] : 0;
+        $payment['refunded_money'] = self::money($before + $amount);
+        $payment['updated_at'] = self::time($this->clock->now());
+        $this->payments[$paymentId] = $payment;
+        $order = (string) $payment['order_id'];
+        $net = $this->orders[$order]['net_amounts'] ?? null;
+        $netTax = is_array($net) && is_array($net['tax_money'] ?? null) && is_int($net['tax_money']['amount'] ?? null) ? $net['tax_money']['amount'] : 0;
+        $this->orders[$order]['net_amounts'] = ['total_money' => self::money(0), 'tax_money' => self::money($netTax - $tax)];
+    }
+
+    /**
+     * A payment the plugin's own application took at the online location with no reference of the
+     * system's, as another tool sharing the application's credentials would make one.
+     *
+     * @param  int  $amount  What was taken, in cents.
+     * @return string The payment's id.
+     */
+    public function ownPaymentWithoutReference(int $amount): string
+    {
+        return (string) $this->payment(self::LOCATION, $amount, 'COMPLETED', null, null, null, $this->id('ORD'), self::APPLICATION_ID, 'ECOMMERCE_API')['id'];
+    }
+
+    /**
+     * A customer of the seller's directory with an email address, as the register keeps one.
+     *
+     * @param  string  $email  The address.
+     * @return string The customer's id.
+     */
+    public function customerWithAddress(string $email): string
+    {
+        $id = $this->id('CUST');
+        $this->customers[$id] = $email;
+
+        return $id;
+    }
+
+    /**
+     * Settle a payout that was on its way, as Square does later.
+     *
+     * @param  string  $id  The payout's id.
+     * @param  string  $status  Its new status, such as PAID.
+     */
+    public function settlePayout(string $id, string $status): void
+    {
+        foreach ($this->payouts as $place => $payout) {
+            if ($payout['id'] === $id) {
+                $this->payouts[$place]['status'] = $status;
+            }
+        }
     }
 
     /**
@@ -197,9 +311,10 @@ final class RecordedSquare
      * @param  list<array{0: string, 1: int, 2: int, 3: ?string}>  $entries  Each entry: its type, gross, fee and payment.
      * @param  int  $payoutFee  A fee Square took from the payout itself.
      * @param  string  $status  The payout's status.
+     * @param  string  $location  The location it pays out for.
      * @return string The payout's id.
      */
-    public function payout(array $entries, int $payoutFee = 0, string $status = 'PAID'): string
+    public function payout(array $entries, int $payoutFee = 0, string $status = 'PAID', string $location = self::LOCATION): string
     {
         $id = 'po_'.$this->id('');
         $net = 0;
@@ -212,23 +327,48 @@ final class RecordedSquare
             }
             $listed[] = $entry;
         }
-        $this->payouts[] = ['id' => $id, 'status' => $status, 'location_id' => self::LOCATION, 'created_at' => self::time($this->clock->now()), 'updated_at' => self::time($this->clock->now()), 'amount_money' => self::payoutMoney($net - $payoutFee), 'destination' => ['type' => 'BANK_ACCOUNT', 'id' => 'bact:abc123'], 'version' => 2, 'type' => 'BATCH', 'arrival_date' => $this->clock->now()->format('Y-m-d')];
+        $this->payouts[] = ['id' => $id, 'status' => $status, 'location_id' => $location, 'created_at' => self::time($this->clock->now()), 'updated_at' => self::time($this->clock->now()), 'amount_money' => self::payoutMoney($net - $payoutFee), 'destination' => ['type' => 'BANK_ACCOUNT', 'id' => 'bact:abc123'], 'version' => 2, 'type' => 'BATCH', 'arrival_date' => $this->clock->now()->format('Y-m-d')];
         $this->entries[$id] = $listed;
 
         return $id;
     }
 
     /**
-     * The answer to one request, as the reference gives it.
+     * The answer to one request, as the reference gives it, naming the version it was made under.
      *
      * @param  Request  $request  The request.
      */
-    private function answer(Request $request): mixed
+    private function answer(Request $request): PromiseInterface
+    {
+        $asked = $request->header('Square-Version')[0] ?? null;
+        $version = $this->answersUnder ?? (is_string($asked) ? $asked : null);
+        $endpoint = $request->method().' '.self::pathOf($request);
+        $loses = in_array($endpoint, $this->losesNext, true);
+        $bare = in_array($endpoint, $this->answersBare, true);
+        $this->losesNext = array_values(array_diff($this->losesNext, [$endpoint]));
+        $this->answersBare = array_values(array_diff($this->answersBare, [$endpoint]));
+        $answer = $this->answerOf($request);
+        if ($loses) {
+            return Factory::failedConnection()($request);
+        }
+        if ($bare) {
+            return self::json([]);
+        }
+
+        return $version === null ? $answer : $answer->then(static fn (ResponseInterface $response): ResponseInterface => $response->withHeader('Square-Version', $version));
+    }
+
+    /**
+     * What Square makes of one request, as the reference gives it.
+     *
+     * @param  Request  $request  The request.
+     */
+    private function answerOf(Request $request): PromiseInterface
     {
         if ($this->overLimit) {
             return self::json(['errors' => [['category' => 'RATE_LIMIT_ERROR', 'code' => 'RATE_LIMITED']]], 429);
         }
-        if ($this->failing) {
+        if ($this->failing || in_array($request->method().' '.self::pathOf($request), $this->failingOn, true)) {
             return self::json(['errors' => [['category' => 'API_ERROR', 'code' => 'INTERNAL_SERVER_ERROR']]], 500);
         }
         if (! $request->hasHeader('Authorization', 'Bearer '.RecordedSquare::TOKEN)) {
@@ -245,14 +385,16 @@ final class RecordedSquare
             $method === 'GET' && $path === 'payments' => $this->listPayments($query),
             $method === 'GET' && $segments[0] === 'payments' && count($segments) === 2 => isset($this->payments[$segments[1]]) ? self::json(['payment' => $this->payments[$segments[1]]]) : self::notFound(),
             $method === 'POST' && $path === 'customers' => $this->keyed($body, fn (): mixed => $this->createCustomer($body)),
+            $method === 'POST' && $path === 'customers/bulk-retrieve' => $this->bulkCustomers($body),
+            $method === 'DELETE' && $segments[0] === 'customers' && count($segments) === 2 => $this->deleteCustomer(rawurldecode($segments[1])),
             $method === 'POST' && $path === 'cards' => $this->keyed($body, fn (): mixed => $this->createCard($body)),
             $method === 'POST' && $segments[0] === 'cards' && count($segments) === 3 && $segments[2] === 'disable' => $this->disable(rawurldecode($segments[1])),
             $method === 'POST' && $path === 'refunds' => $this->keyed($body, fn (): mixed => $this->refund($body)),
             $method === 'GET' && $segments[0] === 'refunds' && count($segments) === 2 => isset($this->refunds[$segments[1]]) ? self::json(['refund' => $this->refunds[$segments[1]]]) : self::notFound(),
-            $method === 'GET' && $path === 'locations' => self::json(['locations' => [self::location(self::LOCATION, 'Online'), self::location(self::STORE, 'Store')]]),
-            $method === 'GET' && $segments[0] === 'locations' && count($segments) === 2 => in_array($segments[1], [self::LOCATION, self::STORE], true) ? self::json(['location' => self::location($segments[1], $segments[1] === self::STORE ? 'Store' : 'Online')]) : self::notFound(),
+            $method === 'GET' && $path === 'locations' => self::json(['locations' => [self::location(self::LOCATION, 'Online'), self::location(self::REGISTER_LOCATION, 'Front desk')]]),
+            $method === 'GET' && $segments[0] === 'locations' && count($segments) === 2 => in_array($segments[1], [self::LOCATION, self::REGISTER_LOCATION], true) ? self::json(['location' => self::location($segments[1], $segments[1] === self::REGISTER_LOCATION ? 'Front desk' : 'Online')]) : self::notFound(),
             $method === 'POST' && $path === 'orders/batch-retrieve' => self::json(['orders' => array_values(array_filter($this->orders, static fn (array $order): bool => in_array($order['id'], is_array($body['order_ids'] ?? null) ? $body['order_ids'] : [], true)))]),
-            $method === 'GET' && $path === 'payouts' => $this->paged(array_values(array_filter($this->payouts, fn (array $payout): bool => $this->within($payout, $query))), 'payouts', $query),
+            $method === 'GET' && $path === 'payouts' => $this->paged(array_values(array_filter($this->payouts, fn (array $payout): bool => $payout['location_id'] === ($query['location_id'] ?? self::LOCATION) && $this->within($payout, $query))), 'payouts', $query),
             $method === 'GET' && $segments[0] === 'payouts' && ($segments[2] ?? null) === 'payout-entries' => isset($this->entries[$segments[1]]) ? $this->paged($this->entries[$segments[1]], 'payout_entries', $query) : self::notFound(),
             default => self::json(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'No such endpoint.']]], 404),
         };
@@ -265,7 +407,7 @@ final class RecordedSquare
      * @param  array<array-key, mixed>  $body  The body.
      * @param  \Closure(): array{0: array<string, mixed>, 1: int}  $make  Makes the first answer: its body and its status.
      */
-    private function keyed(array $body, \Closure $make): mixed
+    private function keyed(array $body, \Closure $make): PromiseInterface
     {
         $key = $body['idempotency_key'] ?? null;
         if (! is_string($key) || strlen($key) < 1 || strlen($key) > 45) {
@@ -325,7 +467,9 @@ final class RecordedSquare
         $code = self::DECLINES[$word] ?? null;
         $payment = $this->payment($location, $amount, $status, $reference, $customer, $code, $order, self::APPLICATION_ID, 'ECOMMERCE_API');
         if ($status === 'FAILED') {
-            return self::kept(['errors' => [['category' => 'PAYMENT_METHOD_ERROR', 'code' => $code, 'detail' => 'Authorization error: \''.$code.'\'']], 'payment' => $payment], 400);
+            $errors = ['errors' => [['category' => 'PAYMENT_METHOD_ERROR', 'code' => $code, 'detail' => 'Authorization error: \''.$code.'\'']]];
+
+            return self::kept($this->declinesBare ? $errors : [...$errors, 'payment' => $payment], 400);
         }
         if ($reference !== null) {
             $this->taken[$reference] = $this->timesTaken($reference) + 1;
@@ -349,7 +493,7 @@ final class RecordedSquare
             return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'BAD_REQUEST', 'detail' => 'At least one of the following must be provided.']]], 400);
         }
         $id = $this->id('CUST');
-        $this->customers[$id] = true;
+        $this->customers[$id] = '';
 
         return self::kept(['customer' => ['id' => $id, 'created_at' => self::time($this->clock->now()), 'updated_at' => self::time($this->clock->now()), 'given_name' => $body['given_name'] ?? null, 'reference_id' => $body['reference_id'] ?? null, 'creation_source' => 'THIRD_PARTY', 'version' => 0]]);
     }
@@ -384,7 +528,8 @@ final class RecordedSquare
             $later = 'ok';
         }
         $id = 'ccof:'.$this->id('');
-        $this->cards[$id] = ['id' => $id, 'card_brand' => 'VISA', 'last_4' => '1111', 'exp_month' => 11, 'exp_year' => (int) $this->clock->now()->format('Y') + 3, 'customer_id' => $customer, 'enabled' => true, 'card_type' => 'CREDIT', 'prepaid_type' => 'NOT_PREPAID', 'bin' => '411111', 'version' => 1];
+        $mark = is_array($body['card'] ?? null) && is_string($body['card']['reference_id'] ?? null) ? $body['card']['reference_id'] : null;
+        $this->cards[$id] = array_filter(['id' => $id, 'card_brand' => 'VISA', 'last_4' => '1111', 'exp_month' => 11, 'exp_year' => (int) $this->clock->now()->format('Y') + 3, 'customer_id' => $customer, 'reference_id' => $mark, 'enabled' => true, 'card_type' => 'CREDIT', 'prepaid_type' => 'NOT_PREPAID', 'bin' => '411111', 'version' => 1], static fn (mixed $value): bool => $value !== null);
         $this->later[$id] = $later === 'succeeded' ? 'ok' : $later;
 
         return self::kept(['card' => $this->cards[$id]]);
@@ -395,7 +540,7 @@ final class RecordedSquare
      *
      * @param  string  $id  The card's id.
      */
-    private function disable(string $id): mixed
+    private function disable(string $id): PromiseInterface
     {
         if (! isset($this->cards[$id])) {
             return self::notFound();
@@ -423,6 +568,9 @@ final class RecordedSquare
         if ($payment['status'] !== 'COMPLETED' || $amount < 1 || $amount > $taken - ($this->refunded[$paymentId] ?? 0)) {
             return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'REFUND_AMOUNT_INVALID', 'detail' => 'The requested refund amount exceeds the amount available to refund.']]], 400);
         }
+        if (($this->refundsEnd[$paymentId] ?? null) === 'notRefundable') {
+            return self::kept(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'PAYMENT_NOT_REFUNDABLE', 'detail' => 'The payment is too old to be refunded.']]], 400);
+        }
         $status = match ($this->refundsEnd[$paymentId] ?? 'ok') {
             'ok', 'succeeded' => 'COMPLETED',
             'pending' => 'PENDING',
@@ -432,6 +580,8 @@ final class RecordedSquare
         $this->refunds[$id] = ['id' => $id, 'status' => $status, 'amount_money' => self::money($amount), 'payment_id' => $paymentId, 'order_id' => $payment['order_id'], 'location_id' => $payment['location_id'], 'reason' => $body['reason'] ?? null, 'created_at' => self::time($this->clock->now()), 'updated_at' => self::time($this->clock->now())];
         if ($status !== 'FAILED') {
             $this->refunded[$paymentId] = ($this->refunded[$paymentId] ?? 0) + $amount;
+            $this->payments[$paymentId]['refunded_money'] = self::money($this->refunded[$paymentId]);
+            $this->payments[$paymentId]['updated_at'] = self::time($this->clock->now());
             $reason = is_string($body['reason'] ?? null) ? $body['reason'] : '';
             $reference = preg_match('/^Refund (\S+)$/', $reason, $match) === 1 ? $match[1] : $reason;
             $this->givenBack[$reference] = $this->timesGivenBack($reference) + 1;
@@ -441,14 +591,19 @@ final class RecordedSquare
     }
 
     /**
-     * ListPayments: by location, created between two moments, in either order, a page at a time.
+     * ListPayments: by location, made between two moments, or changed between two, in either order, a
+     * page at a time.
      *
      * @param  array<string, string>  $query  The query.
      */
-    private function listPayments(array $query): mixed
+    private function listPayments(array $query): PromiseInterface
     {
         $location = $query['location_id'] ?? self::LOCATION;
-        $payments = array_values(array_filter($this->payments, fn (array $payment): bool => $payment['location_id'] === $location && $this->within($payment, $query)));
+        $byChange = isset($query['updated_at_begin_time']) || isset($query['updated_at_end_time']);
+        $payments = array_values(array_filter($this->payments, fn (array $payment): bool => $payment['location_id'] === $location && ($byChange ? $this->changedWithin($payment, $query) : $this->within($payment, $query))));
+        if ($byChange) {
+            usort($payments, static fn (array $one, array $other): int => strcmp((string) $one['updated_at'], (string) $other['updated_at']));
+        }
         if (($query['sort_order'] ?? 'DESC') === 'DESC') {
             $payments = array_reverse($payments);
         }
@@ -472,13 +627,68 @@ final class RecordedSquare
     }
 
     /**
+     * Whether an object was changed within the query's moments of change.
+     *
+     * @param  array<string, mixed>  $object  The object.
+     * @param  array<string, string>  $query  The query.
+     */
+    private function changedWithin(array $object, array $query): bool
+    {
+        $at = SquareTerms::time($object['updated_at'] ?? null);
+        $from = SquareTerms::time($query['updated_at_begin_time'] ?? null);
+        $until = SquareTerms::time($query['updated_at_end_time'] ?? null) ?? $this->clock->now();
+
+        return $at !== null && ($from === null || $at >= $from) && $at <= $until;
+    }
+
+    /**
+     * BulkRetrieveCustomers: each customer asked for, by its id, or an error where there is none.
+     *
+     * @param  array<array-key, mixed>  $body  The body.
+     */
+    private function bulkCustomers(array $body): PromiseInterface
+    {
+        $responses = [];
+        foreach (is_array($body['customer_ids'] ?? null) ? $body['customer_ids'] : [] as $id) {
+            if (! is_string($id)) {
+                continue;
+            }
+            $responses[$id] = isset($this->customers[$id])
+                ? ['customer' => array_filter(['id' => $id, 'email_address' => $this->customers[$id] === '' ? null : $this->customers[$id]], static fn (mixed $value): bool => $value !== null)]
+                : ['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND']]];
+        }
+
+        return self::json(['responses' => $responses]);
+    }
+
+    /**
+     * DeleteCustomer, which takes the customer and its cards on file out of the directory.
+     *
+     * @param  string  $id  The customer's id.
+     */
+    private function deleteCustomer(string $id): PromiseInterface
+    {
+        if (! isset($this->customers[$id])) {
+            return self::notFound();
+        }
+        unset($this->customers[$id]);
+        foreach ($this->cards as $cardId => $card) {
+            if ($card['customer_id'] === $id) {
+                $this->cards[$cardId]['enabled'] = false;
+            }
+        }
+
+        return self::json([]);
+    }
+
+    /**
      * A page of a list, with the cursor of the next where there is one.
      *
      * @param  list<array<string, mixed>>  $items  The items.
      * @param  string  $field  The list's field.
      * @param  array<string, string>  $query  The query.
      */
-    private function paged(array $items, string $field, array $query): mixed
+    private function paged(array $items, string $field, array $query): PromiseInterface
     {
         $limit = min(100, max(1, (int) ($query['limit'] ?? 100)));
         $cursor = $query['cursor'] ?? null;
@@ -650,7 +860,7 @@ final class RecordedSquare
     /**
      * Not found, as Square answers it.
      */
-    private static function notFound(): mixed
+    private static function notFound(): PromiseInterface
     {
         return self::json(['errors' => [['category' => 'INVALID_REQUEST_ERROR', 'code' => 'NOT_FOUND', 'detail' => 'Not found.']]], 404);
     }
@@ -661,8 +871,8 @@ final class RecordedSquare
      * @param  array<string, mixed>  $body  The body.
      * @param  int  $status  The status.
      */
-    private static function json(array $body, int $status = 200): mixed
+    private static function json(array $body, int $status = 200): PromiseInterface
     {
-        return Factory::response((string) json_encode($body), $status, ['Content-Type' => 'application/json']);
+        return Factory::response((string) json_encode($body === [] ? new \stdClass : $body), $status, ['Content-Type' => 'application/json']);
     }
 }

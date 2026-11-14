@@ -6,6 +6,10 @@ namespace Plugins\Square\Tests;
 
 use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\PaymentCheckoutCompletion;
+use App\Contracts\Capabilities\PaymentCheckoutOutcome;
+use App\Contracts\Capabilities\PaymentCheckoutRequest;
+use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -14,6 +18,7 @@ use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentDisputeStatus;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportKind;
+use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use Plugins\Square\NotificationProof;
@@ -25,9 +30,11 @@ use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
  * suite, and are proven as Square documents: the base64 of the HMAC-SHA256 under the subscription's
  * signature key of its notification address and the body, that address the settings' own, and a body
  * made within Square's day of retries, each named by Square's own event id. Each is translated into the
- * report its processing answers: a payment of the plugin's own application, a refund, a dispute with
- * where it stands, and a card on file Square changed or took off; a register's payment, a payout and
- * anything else report nothing. Processing asks Square nothing.
+ * report its processing answers: a payment of the plugin's own application, a refund and a dispute of
+ * one with where it stands, each told by the payment it names, read once, and a card on file the
+ * plugin saved that Square changed or took off; what is about a register's payment, a card saved
+ * elsewhere, a payout and anything else report nothing, and an object that cannot be read as the API
+ * version set gives it is refused. Processing acts on nothing at Square.
  */
 final class SquareReceiverTest extends WebhookReceiverConformance
 {
@@ -98,8 +105,9 @@ final class SquareReceiverTest extends WebhookReceiverConformance
     public function test_a_refund_and_a_dispute_are_named_by_their_payment_and_reported_as_themselves(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
-        $refund = ['id' => 'PAYREFUNDED_R1', 'status' => 'COMPLETED', 'amount_money' => ['amount' => 500, 'currency' => 'USD'], 'payment_id' => 'PAYREFUNDED', 'updated_at' => SquareTerms::timeText($at)];
-        $dispute = ['id' => 'DISPUTE1', 'amount_money' => ['amount' => 8801, 'currency' => 'USD'], 'reason' => 'AMOUNT_DIFFERS', 'state' => 'EVIDENCE_REQUIRED', 'disputed_payment' => ['payment_id' => 'PAYDISPUTED'], 'card_brand' => 'VISA', 'updated_at' => SquareTerms::timeText($at)];
+        $paid = $this->ownPayment();
+        $refund = ['id' => $paid.'_R1', 'status' => 'COMPLETED', 'amount_money' => ['amount' => 500, 'currency' => 'USD'], 'payment_id' => $paid, 'updated_at' => SquareTerms::timeText($at)];
+        $dispute = ['id' => 'DISPUTE1', 'amount_money' => ['amount' => 1800, 'currency' => 'USD'], 'reason' => 'AMOUNT_DIFFERS', 'state' => 'EVIDENCE_REQUIRED', 'disputed_payment' => ['payment_id' => $paid], 'card_brand' => 'VISA', 'updated_at' => SquareTerms::timeText($at)];
         $refundCall = SquareHarness::call(SquareHarness::notification('refund.updated', 'refund', $refund, 'event-refund', $at), $at);
         $disputeCall = SquareHarness::call(SquareHarness::notification('dispute.created', 'dispute', $dispute, 'event-dispute', $at), $at);
         $plugin = $this->harness->plugin();
@@ -107,29 +115,71 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $proofs = [$plugin->prove($refundCall), $plugin->prove($disputeCall)];
         [$refunded, $disputed] = self::reports($plugin, $refundCall, $disputeCall);
 
-        $this->assertSame(['PAYREFUNDED', 'PAYDISPUTED'], array_map(static fn (CallProof|Refusal $proof): ?string => $proof instanceof CallProof ? $proof->recordKey : null, $proofs));
-        $this->assertSame([PaymentReportKind::Refund, 'PAYREFUNDED_R1', 'PAYREFUNDED', PaymentOutcome::Succeeded, 500], [$refunded->kind, $refunded->companyReference, $refunded->chargeCompanyReference, $refunded->outcome, $refunded->amount?->amount]);
-        $this->assertSame([PaymentReportKind::Dispute, 'DISPUTE1', 'PAYDISPUTED', 8801, PaymentDisputeStatus::Opened], [$disputed->kind, $disputed->companyReference, $disputed->chargeCompanyReference, $disputed->amount?->amount, $disputed->disputeStatus]);
+        $this->assertSame([$paid, $paid], array_map(static fn (CallProof|Refusal $proof): ?string => $proof instanceof CallProof ? $proof->recordKey : null, $proofs));
+        $this->assertSame([PaymentReportKind::Refund, $paid.'_R1', $paid, PaymentOutcome::Succeeded, 500], [$refunded->kind, $refunded->companyReference, $refunded->chargeCompanyReference, $refunded->outcome, $refunded->amount?->amount]);
+        $this->assertSame([PaymentReportKind::Dispute, 'DISPUTE1', $paid, 1800, PaymentDisputeStatus::Opened], [$disputed->kind, $disputed->companyReference, $disputed->chargeCompanyReference, $disputed->amount?->amount, $disputed->disputeStatus]);
+        $this->assertCount(2, $this->harness->square->requestsTo('GET', 'payments/'.$paid), 'Each reads the payment it names once.');
     }
 
     /**
-     * A dispute says where it stands by its state, and one in a state square does not document reports nothing.
+     * A refund a dispute and a card of the register's report nothing.
      */
-    public function test_a_dispute_says_where_it_stands_by_its_state_and_one_in_a_state_square_does_not_document_reports_nothing(): void
+    public function test_a_refund_a_dispute_and_a_card_of_the_register_s_report_nothing(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
+        $sale = $this->harness->square->registerSale(2140, 140);
+        $refund = ['id' => $sale.'_R1', 'status' => 'COMPLETED', 'amount_money' => ['amount' => 1070, 'currency' => 'USD'], 'payment_id' => $sale, 'updated_at' => SquareTerms::timeText($at)];
+        $dispute = ['id' => 'DISPUTEDESK', 'amount_money' => ['amount' => 2140, 'currency' => 'USD'], 'state' => 'EVIDENCE_REQUIRED', 'disputed_payment' => ['payment_id' => $sale], 'updated_at' => SquareTerms::timeText($at)];
+        $card = ['id' => 'ccof:ATDESK1', 'customer_id' => 'CUSTATDESK', 'card_brand' => 'VISA', 'last_4' => '4242', 'exp_month' => 2, 'exp_year' => (int) $at->format('Y') + 4, 'enabled' => true];
+        $plugin = $this->harness->plugin();
+
+        $processed = array_map(static fn (IncomingCall $call): ProcessedCall|Refusal => $plugin->process(SquareHarness::stored($call)), [
+            SquareHarness::call(SquareHarness::notification('refund.created', 'refund', $refund, 'event-desk-refund', $at), $at),
+            SquareHarness::call(SquareHarness::notification('dispute.created', 'dispute', $dispute, 'event-desk-dispute', $at), $at),
+            SquareHarness::call(SquareHarness::notification('card.automatically_updated', 'card', $card, 'event-desk-card', $at), $at),
+        ]);
+
+        foreach ($processed as $answer) {
+            $this->assertInstanceOf(ProcessedCall::class, $answer);
+            $this->assertSame([], $answer->reports, 'What is about a register sale goes the way register sales go.');
+        }
+    }
+
+    /**
+     * A dispute says where it stands by its state, and one in a state square does not document is refused.
+     */
+    public function test_a_dispute_says_where_it_stands_by_its_state_and_one_in_a_state_square_does_not_document_is_refused(): void
+    {
+        $at = new \DateTimeImmutable('@'.SquareHarness::START);
+        $paid = $this->ownPayment();
         $plugin = $this->harness->plugin();
         $states = ['EVIDENCE_REQUIRED' => PaymentDisputeStatus::Opened, 'INQUIRY_PROCESSING' => PaymentDisputeStatus::Opened, 'WON' => PaymentDisputeStatus::Won, 'INQUIRY_CLOSED' => PaymentDisputeStatus::Won, 'LOST' => PaymentDisputeStatus::Lost, 'ACCEPTED' => PaymentDisputeStatus::Lost];
         $read = [];
         foreach (array_keys($states) as $state) {
-            $dispute = ['id' => 'DISPUTE_'.$state, 'amount_money' => ['amount' => 2500, 'currency' => 'USD'], 'state' => $state, 'disputed_payment' => ['payment_id' => 'PAYDISPUTED'], 'updated_at' => SquareTerms::timeText($at)];
+            $dispute = ['id' => 'DISPUTE_'.$state, 'amount_money' => ['amount' => 1800, 'currency' => 'USD'], 'state' => $state, 'disputed_payment' => ['payment_id' => $paid], 'updated_at' => SquareTerms::timeText($at)];
             $reports = self::reports($plugin, SquareHarness::call(SquareHarness::notification('dispute.state.updated', 'dispute', $dispute, 'event-'.$state, $at), $at));
             $read[$state] = $reports[0]->disputeStatus ?? null;
         }
-        $unknown = $plugin->process(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('dispute.state.updated', 'dispute', ['id' => 'DISPUTE_ODD', 'state' => 'SOMETHING_NEW', 'disputed_payment' => ['payment_id' => 'PAYDISPUTED']], 'event-odd', $at), $at)));
+        $unknown = $plugin->process(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('dispute.state.updated', 'dispute', ['id' => 'DISPUTE_ODD', 'state' => 'SOMETHING_NEW', 'disputed_payment' => ['payment_id' => $paid]], 'event-odd', $at), $at)));
 
         $this->assertSame($states, $read);
-        $this->assertSame([], $unknown->reports);
+        $this->assertInstanceOf(Refusal::class, $unknown, 'An object that cannot be read waits to be replayed, and is never marked as done.');
+        $this->assertSame(RefusalCode::Unavailable, $unknown->code);
+    }
+
+    /**
+     * A payment that names no application cannot be read and is refused.
+     */
+    public function test_a_payment_that_names_no_application_cannot_be_read_and_is_refused(): void
+    {
+        $at = new \DateTimeImmutable('@'.SquareHarness::START);
+        $payment = self::payment('PAYNOAPPLICATION');
+        unset($payment['application_details']);
+
+        $processed = $this->harness->plugin()->process(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', $payment, 'event-no-app', $at), $at)));
+
+        $this->assertInstanceOf(Refusal::class, $processed, 'Under a version that lacks it, an own payment would otherwise read as a register sale.');
+        $this->assertSame(RefusalCode::Unavailable, $processed->code);
     }
 
     /**
@@ -138,16 +188,18 @@ final class SquareReceiverTest extends WebhookReceiverConformance
     public function test_a_card_square_updated_or_took_off_file_is_reported_by_its_token(): void
     {
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
-        $card = ['id' => 'ccof:UPDATED1', 'customer_id' => 'CUSTUPDATED', 'card_brand' => 'MASTERCARD', 'last_4' => '4444', 'exp_month' => 2, 'exp_year' => (int) $at->format('Y') + 4, 'enabled' => true];
         $plugin = $this->harness->plugin();
+        $token = $this->savedCard();
+        [$customer, $id] = explode('|', $token);
+        $card = [...$this->harness->square->cards[$id], 'card_brand' => 'MASTERCARD', 'last_4' => '4444'];
 
         [$updated, $removed] = self::reports(
             $plugin,
             SquareHarness::call(SquareHarness::notification('card.automatically_updated', 'card', $card, 'event-card-1', $at), $at),
             SquareHarness::call(SquareHarness::notification('card.disabled', 'card', [...$card, 'enabled' => false], 'event-card-2', $at), $at),
         );
-        $this->assertSame([PaymentReportKind::MethodUpdated, 'CUSTUPDATED|ccof:UPDATED1', 'Mastercard', '4444'], [$updated->kind, $updated->companyReference, $updated->method?->brand, $updated->method?->lastFour]);
-        $this->assertSame([PaymentReportKind::MethodRemoved, 'CUSTUPDATED|ccof:UPDATED1'], [$removed->kind, $removed->companyReference]);
+        $this->assertSame([PaymentReportKind::MethodUpdated, $customer.'|'.$id, 'Mastercard', '4444'], [$updated->kind, $updated->companyReference, $updated->method?->brand, $updated->method?->lastFour]);
+        $this->assertSame([PaymentReportKind::MethodRemoved, $token], [$removed->kind, $removed->companyReference]);
     }
 
     /**
@@ -162,6 +214,8 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $sale = $plugin->process(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('payment.created', 'payment', $register, 'event-sale', $at), $at)));
         $payout = $plugin->process(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('payout.paid', 'payout', ['id' => 'po_1', 'status' => 'PAID'], 'event-payout', $at), $at)));
 
+        $this->assertInstanceOf(ProcessedCall::class, $sale);
+        $this->assertInstanceOf(ProcessedCall::class, $payout);
         $this->assertSame([[], []], [$sale->reports, $payout->reports]);
     }
 
@@ -210,7 +264,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
     #[\Override]
     protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
     {
-        return SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', self::payment($record), 'event-'.$callId, $at->modify('-2 seconds')), $at);
+        return SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', SquareHarness::withCardAsSent(self::payment($record)), 'event-'.$callId, $at->modify('-2 seconds')), $at);
     }
 
     /**
@@ -292,17 +346,55 @@ final class SquareReceiverTest extends WebhookReceiverConformance
 
     /**
      * What processing has done so far: it answers its reports and does nothing itself, so the only effect
-     * it could have is a call to Square, or a change to what the plugin keeps.
+     * it could have is a call to Square that acts, or a change to what the plugin keeps; a read of the
+     * payment a refund names changes nothing.
      *
      * @param  WebhookReceiver  $receiver  The receiver.
      */
     #[\Override]
     protected function effects(WebhookReceiver $receiver): string
     {
+        $acting = array_filter($this->harness->square->requests(), static fn (Request $request): bool => $request->method() !== 'GET');
+
         return (string) json_encode([
-            array_map(static fn (Request $request): string => $request->method().' '.$request->url(), $this->harness->square->requests()),
+            array_values(array_map(static fn (Request $request): string => $request->method().' '.$request->url(), $acting)),
             serialize($this->harness->cache),
         ]);
+    }
+
+    /**
+     * A payment of the plugin's own, taken through a checkout as the member system takes one.
+     *
+     * @return string Square's id for it.
+     */
+    private function ownPayment(): string
+    {
+        $plugin = $this->harness->plugin();
+        $reference = 'dues-'.bin2hex(random_bytes(8));
+        $start = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(1800, 'USD'), false, 'Dues'));
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $made = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(1800, 'USD'), false, 'Dues', ['sourceId' => 'cnon:ok-'.bin2hex(random_bytes(4)), 'checkout' => $start->companyReference], $start->companyReference));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+
+        return (string) $made->charge?->companyReference;
+    }
+
+    /**
+     * A card the plugin saved, as a checkout that charges nothing saves one.
+     *
+     * @return string The saved method's token.
+     */
+    private function savedCard(): string
+    {
+        $plugin = $this->harness->plugin();
+        $reference = 'card-'.bin2hex(random_bytes(8));
+        $start = $plugin->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'Card'));
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
+        $made = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'Card', ['sourceId' => 'cnon:ok-'.bin2hex(random_bytes(4)), 'checkout' => $start->companyReference], $start->companyReference));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $made);
+        $this->assertNotNull($made->savedMethod);
+
+        return $made->savedMethod->token;
     }
 
     /**
@@ -356,5 +448,76 @@ final class SquareReceiverTest extends WebhookReceiverConformance
     protected function provesByAskingBack(): bool
     {
         return false;
+    }
+
+    /**
+     * The details of the card its genuine notification carries, which are never kept.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return SquareHarness::neverKept();
+    }
+
+    /**
+     * It has no call that is signed and still to be asked back.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * It asks nobody back.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * It asks its sender nothing about a call.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderRequests(WebhookReceiver $receiver): array
+    {
+        return [];
+    }
+
+    /**
+     * It asks nobody back.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderHosts(): array
+    {
+        return [];
+    }
+
+    /**
+     * Its manifest keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
     }
 }

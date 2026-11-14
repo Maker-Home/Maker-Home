@@ -207,6 +207,37 @@ final readonly class SourceLimiter implements RefusedCredentialLimit
     }
 
     /**
+     * Count a call nobody has proven yet against the caller's address, by the number of refused
+     * credentials, after any transaction, writing no security event.
+     *
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function countUnproven(string $callerAddress): void
+    {
+        $key = $this->key(self::BAD_CREDENTIAL, CountedBy::Address, self::countedAs($callerAddress));
+        $this->after->run(function () use ($key): void {
+            $this->limiter->hit($key, self::WINDOW_SECONDS);
+        });
+    }
+
+    /**
+     * Take back one count of a call proven since, after any transaction, while the count stands.
+     *
+     * @param  string  $callerAddress  The caller's address.
+     */
+    #[\Override]
+    public function takeBack(string $callerAddress): void
+    {
+        $key = $this->key(self::BAD_CREDENTIAL, CountedBy::Address, self::countedAs($callerAddress));
+        $this->after->run(function () use ($key): void {
+            if ($this->limiter->attempts($key) > 0) {
+                $this->limiter->decrement($key, self::WINDOW_SECONDS);
+            }
+        });
+    }
+
+    /**
      * What a call is counted against: its source, and its target where the call names one. A target that
      * names a setting of its own is counted by that number and kept under that setting's name, so every
      * class aimed at it adds to one count; any other by its class's number, apart for each class.

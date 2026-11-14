@@ -12,6 +12,7 @@ use App\Support\Refusal;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\HttpClientException;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Psr\Http\Message\ResponseInterface;
 
@@ -19,8 +20,11 @@ use Psr\Http\Message\ResponseInterface;
  * Square's API, as the vendor documents it, and only the endpoints this plugin uses: each is under
  * `https://connect.squareup.com/v2/`, or `https://connect.squareupsandbox.com/v2/` for the sandbox,
  * called with the seller's access token as a bearer token, a body as JSON and a read's arguments in the
- * query. No `Square-Version` header is sent, so the API version is the one the application is set to in
- * Square's developer console. Only those two fixed addresses are called, never one from a setting.
+ * query. Every call names the API version the plugin was written to, which is a setting
+ * ({@see SquareSettings::$squareVersion}), in the `Square-Version` header, so what Square answers is read
+ * as that version gives it and never as the developer console happens to be set; the version Square
+ * answers under is handed back with the answer. Only those two fixed addresses are called, never one
+ * from a setting.
  *
  * Every call verifies the certificate, follows no redirect, takes HTTPS alone, and gives up past a time
  * limit and a size limit. A call that cannot reach Square in time is a time-out fault, and one cut off
@@ -44,6 +48,9 @@ final readonly class SquareApi
 
     /** The largest answer taken. */
     public const int MAXIMUM_BYTES = 2_000_000;
+
+    /** The header a request names its API version in, and an answer the version it was made under. */
+    public const string VERSION_HEADER = 'Square-Version';
 
     /** What a path looks like: segments of letters, digits and the few marks Square's ids carry. */
     private const string PATH = '/^[a-z][a-z-]*(\/[A-Za-z0-9:_%-]+)*$/';
@@ -73,16 +80,15 @@ final readonly class SquareApi
      *
      * @param  string  $path  The endpoint's path under /v2/.
      * @param  array<string, string|int>  $query  Its arguments.
-     * @param  string  $token  The access token.
-     * @param  bool  $sandbox  Whether it goes to the sandbox.
+     * @param  SquareSettings  $settings  The settings, which can call: the token, the sandbox and the version.
      * @return SquareAnswer|Refusal The answer to read; a refusal with code `unavailable`.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
-    public function get(string $path, array $query, #[\SensitiveParameter] string $token, bool $sandbox): SquareAnswer|Refusal
+    public function get(string $path, array $query, SquareSettings $settings): SquareAnswer|Refusal
     {
-        return $this->answerOf($this->send($path, $sandbox, static fn (Factory $http, string $address, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->get($address, $query)), $path, false);
+        return $this->answerOf($this->send($path, $settings, static fn (PendingRequest $http, string $address): Response => $http->get($address, $query)), $path, false);
     }
 
     /**
@@ -90,8 +96,7 @@ final readonly class SquareApi
      *
      * @param  string  $path  The endpoint's path under /v2/.
      * @param  array<string, mixed>  $body  Its body.
-     * @param  string  $token  The access token.
-     * @param  bool  $sandbox  Whether it goes to the sandbox.
+     * @param  SquareSettings  $settings  The settings, which can call: the token, the sandbox and the version.
      * @param  bool  $acts  Whether the call acts at Square; false for the few reads Square takes as a POST.
      * @return SquareAnswer|Refusal The answer to read; a refusal with code `unavailable`, which for a call
      *                              that acts means Square turned it away undone.
@@ -101,30 +106,52 @@ final readonly class SquareApi
      *                       one that cannot tell whether Square acted.
      * @throws PluginNonsense When, for a call that acts, its answer is not JSON.
      */
-    public function post(string $path, array $body, #[\SensitiveParameter] string $token, bool $sandbox, bool $acts = true): SquareAnswer|Refusal
+    public function post(string $path, array $body, SquareSettings $settings, bool $acts = true): SquareAnswer|Refusal
     {
-        return $this->answerOf($this->send($path, $sandbox, static fn (Factory $http, string $address, array $options): Response => $http->withOptions($options)->withToken($token)->acceptJson()->asJson()->post($address, $body === [] ? new \stdClass : $body)), $path, $acts);
+        return $this->answerOf($this->send($path, $settings, static fn (PendingRequest $http, string $address): Response => $http->asJson()->post($address, $body === [] ? new \stdClass : $body)), $path, $acts);
     }
 
     /**
-     * Make one request, with the care every call out takes.
+     * Remove: a DELETE, which acts.
+     *
+     * @param  string  $path  The endpoint's path under /v2/, such as customers and an id.
+     * @param  SquareSettings  $settings  The settings, which can call: the token, the sandbox and the version.
+     * @return SquareAnswer|Refusal The answer to read; a refusal with code `unavailable`, which means Square
+     *                              turned it away undone.
+     *
+     * @throws PluginTimedOut When Square cannot be reached in time.
+     * @throws PluginFailure When its answer is cut off past the size limit, or cannot tell whether Square acted.
+     * @throws PluginNonsense When its answer is not JSON.
+     */
+    public function delete(string $path, SquareSettings $settings): SquareAnswer|Refusal
+    {
+        return $this->answerOf($this->send($path, $settings, static fn (PendingRequest $http, string $address): Response => $http->delete($address)), $path, true);
+    }
+
+    /**
+     * Make one request, with the care every call out takes, under the settings' token and version.
      *
      * @param  string  $path  The endpoint's path.
-     * @param  bool  $sandbox  Whether it goes to the sandbox.
-     * @param  \Closure(Factory, string, array<string, mixed>): Response  $request  Makes the request.
+     * @param  SquareSettings  $settings  The settings, which can call.
+     * @param  \Closure(PendingRequest, string): Response  $request  Makes the request.
      *
      * @throws PluginTimedOut When Square cannot be reached in time.
      * @throws PluginFailure When its answer is cut off past the size limit.
-     * @throws \LogicException When the path is not one.
+     * @throws \LogicException When the path is not one, or the settings cannot call.
      */
-    private function send(string $path, bool $sandbox, \Closure $request): Response
+    private function send(string $path, SquareSettings $settings, \Closure $request): Response
     {
         if (preg_match(self::PATH, $path) !== 1) {
             throw new \LogicException('A path of Square\'s API is segments such as payments or cards/<id>/disable.');
         }
+        if ($settings->callRefusal() !== null) {
+            throw new \LogicException('Square is called only with settings that can call.');
+        }
         $tooLarge = new \ArrayObject;
         try {
-            return $request($this->http, ($sandbox ? self::SANDBOX_ADDRESS : self::ADDRESS).$path, $this->options($tooLarge));
+            $http = $this->http->withOptions($this->options($tooLarge))->withToken((string) $settings->accessToken)->withHeaders([self::VERSION_HEADER => (string) $settings->squareVersion])->acceptJson();
+
+            return $request($http, ($settings->sandbox ? self::SANDBOX_ADDRESS : self::ADDRESS).$path);
         } catch (HttpClientException|GuzzleException) {
             // The library hands back every failed transfer, the size guard's among them, as its own exception.
             throw count($tooLarge) > 0 ? new PluginFailure('Square\'s answer was larger than the plugin takes.') : new PluginTimedOut('Square could not be reached in time.');
@@ -199,7 +226,9 @@ final readonly class SquareApi
             return $acts ? throw new PluginNonsense("Square's answer to {$endpoint} is not JSON of the form its documentation gives.") : self::refused("Square's answer to {$endpoint} is not what its documentation gives.");
         }
 
-        return new SquareAnswer($status, $decoded);
+        $version = $response->header(self::VERSION_HEADER);
+
+        return new SquareAnswer($status, $decoded, $version === '' ? null : mb_substr($version, 0, 40));
     }
 
     /**

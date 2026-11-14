@@ -11,13 +11,13 @@
     {"key": "clientId", "type": "text", "secret": false, "description": "The client id of the account's REST app, from the Apps and Credentials page of PayPal's developer dashboard, for the environment above."},
     {"key": "clientSecret", "type": "text", "secret": true, "description": "The secret of that REST app."},
     {"key": "webhookId", "type": "text", "secret": false, "description": "The id PayPal gave the webhook when this plugin's address was added to the app, which every signed notification is signed for. A notification signed for any other webhook is refused."},
-    {"key": "merchantId", "type": "text", "secret": false, "description": "The account's merchant id, thirteen letters and digits, from the account's business information. A legacy notification meant for any other account is refused."},
-    {"key": "accountEmail", "type": "text", "secret": false, "description": "The account's primary email address, for the legacy notifications that carry no merchant id. A legacy notification meant for any other address is refused."}
+    {"key": "merchantId", "type": "text", "secret": false, "description": "The account's merchant id, thirteen letters and digits, from the account's business information. Legacy notifications are confirmed only once both it and the primary email address are set; one meant for any other account reports nothing."},
+    {"key": "accountEmail", "type": "text", "secret": false, "description": "The account's primary email address, for the legacy notifications that carry no merchant id. Legacy notifications are confirmed only once both it and the merchant id are set; one meant for any other address reports nothing."}
   ],
   "leastAuthority": "A REST app of the account's own, with Accept payments and the vault's Save payment methods and nothing else, its webhook subscribed to the capture, refund, dispute and payment token events. No API user name, password or signature of PayPal's classic API is given: confirming a legacy notification needs none.",
-  "webhook": {"contractVersion": "2"},
+  "webhook": {"contractVersion": "3", "resendDays": 3},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": [],
   "presents": "redirect",
-  "redirectHosts": ["www.paypal.com", "www.sandbox.paypal.com"]
+  "redirectHosts": ["www.paypal.com", "www.sandbox.paypal.com", "paypal.com", "sandbox.paypal.com"]
 }

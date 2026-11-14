@@ -31,7 +31,8 @@ final readonly class ReplayIncomingWebhook
      * Replay it.
      *
      * @param  IncomingWebhookRow  $incomingWebhookId  The call the path named.
-     * @return IncomingWebhook|Refusal A refusal with code `notFound` when its plugin's record is gone.
+     * @return IncomingWebhook|Refusal A refusal with code `notFound` when its plugin's record is gone,
+     *                                 `callNotKept` when nothing of the call is kept.
      */
     public function __invoke(IncomingWebhookRow $incomingWebhookId): IncomingWebhook|Refusal
     {
@@ -40,6 +41,8 @@ final readonly class ReplayIncomingWebhook
             return StandardRefusals::notFound();
         }
 
-        return IncomingWebhook::of($this->replays->replay($incomingWebhookId), $pluginId, false);
+        $waiting = $this->replays->replay($incomingWebhookId);
+
+        return $waiting instanceof Refusal ? $waiting : IncomingWebhook::of($waiting, $pluginId, false);
     }
 }

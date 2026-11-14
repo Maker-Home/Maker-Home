@@ -304,6 +304,9 @@ final class PaymentContractValuesTest extends TestCase
             'settings that carry a number with a fraction' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, self::untyped(['amount' => 4111111111111111.0]))],
             'settings that are too many' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, array_fill_keys(array_map(static fn (int $index): string => 'setting'.$index, range(1, PaymentPresentation::MAX_SETTINGS + 1)), true))],
             'a setting too long' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, ['long' => str_repeat('a', PaymentPresentation::SETTING_MAX_LENGTH + 1)])],
+            'an integrity value for a script it does not load' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/other.js' => 'sha384-'.str_repeat('A', 64)])],
+            'an integrity value that is not a digest' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/fields.js' => 'md5-'.str_repeat('A', 22)])],
+            'an integrity value with a line feed after it' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/fields.js' => 'sha384-'.str_repeat('A', 64)."\n"])],
             'a refund report that names no charge' => [static fn (): object => new PaymentReport(PaymentReportKind::Refund, 're-1', $at, null, null, PaymentOutcome::Succeeded)],
             'a charge report that does not say where it stands' => [static fn (): object => new PaymentReport(PaymentReportKind::Charge, 'ch-1', $at)],
             'a method report that carries no method' => [static fn (): object => new PaymentReport(PaymentReportKind::MethodUpdated, 'tok-1', $at)],
@@ -362,6 +365,9 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertFalse((new PaymentCheckoutHosts(['fields.example']))->within($hosts), 'A wildcard does not cover the name it stands under.');
         $this->assertFalse((new PaymentCheckoutHosts([], [], ['frame.fields.example']))->within($hosts), 'A host is allowed only under the directive that names it.');
         $this->assertSame('https://a.fields.example/v1.js', PaymentPresentation::fields(['https://a.fields.example/v1.js'], $hosts)->scripts[0]);
+        $integrity = ['https://a.fields.example/v1.js' => 'sha384-'.str_repeat('Ab+/', 16)];
+        $this->assertSame($integrity, PaymentPresentation::fields(['https://a.fields.example/v1.js'], $hosts, [], $integrity)->integrity, 'A script\'s integrity value is carried for the page to write.');
+        $this->assertSame([], PaymentPresentation::fields(['https://a.fields.example/v1.js'], $hosts)->integrity);
         $this->assertSame([2, '2'], [count((new PaymentMethodPage([new PaymentAdoptableMethod($method, 'cus_1'), new PaymentAdoptableMethod($method, 'cus_2')], '2'))->methods), '2']);
     }
 

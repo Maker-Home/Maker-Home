@@ -16,8 +16,9 @@ use App\Support\Refusal;
 /**
  * The cards already saved in the account, read a page at a time (`GET /v1/cards`, with `page` and
  * `page_size`, which answers `results` and `total_entries`), each with who it belongs to as far as the
- * card says: its `reference`, or its own id where it carries none, and the `name` and `email` it was
- * saved with. It only reads.
+ * card says: its `reference`, or, where it carries none, a digest of its id, since its id is the method's
+ * token and is carried by nothing but the method itself; and the `name` and `email` it was saved with.
+ * It only reads.
  *
  * This is the call adopting the saved cards would make (docs/design.md MIG-12). The plugin does not
  * declare that ability, and does not offer this call through the contract, until the saved-card proof and
@@ -73,11 +74,22 @@ final readonly class SavedCards
             }
             /** @var array<string, mixed> $card A JSON object's keys are text. */
             $method = GatewayRecords::savedMethod($card);
-            $methods[] = new PaymentAdoptableMethod($method, GatewayRecords::text($card, 'reference') ?? $method->token, GatewayRecords::text($card, 'email'), GatewayRecords::text($card, 'name'));
+            $methods[] = new PaymentAdoptableMethod($method, GatewayRecords::text($card, 'reference') ?? self::customerOf($method->token), GatewayRecords::text($card, 'email'), GatewayRecords::text($card, 'name'));
         }
         $total = $answer->body['total_entries'] ?? null;
         $more = count($results) === $size && (! is_int($total) || $page * $size < $total);
 
         return new PaymentMethodPage($methods, $more ? (string) ($page + 1) : null);
+    }
+
+    /**
+     * The customer reference of a card saved with none: a digest of its id, the same each time it is
+     * listed, from which the id cannot be read.
+     *
+     * @param  string  $token  The card's id.
+     */
+    private static function customerOf(#[\SensitiveParameter] string $token): string
+    {
+        return 'card-'.rtrim(strtr(base64_encode(hash('sha256', 'saved card '.$token, true)), '+/', '-_'), '=');
     }
 }

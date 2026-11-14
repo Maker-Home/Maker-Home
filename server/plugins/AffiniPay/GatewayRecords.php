@@ -20,10 +20,14 @@ use App\Support\Memberships\Money;
  * A transaction's `status` is `AUTHORIZED`, `COMPLETED`, `PENDING`, `VOIDED` or `FAILED`. A charge made
  * to be taken is taken by the gateway each day once it is authorized, so an authorized charge with
  * `auto_capture` true has succeeded, and one with it false is a hold not yet taken; completed has
- * succeeded; pending waits on the processor and is read again later; a void took nothing, and reads as
- * failed at the payment company's side; failed says why in `failure_code`. Each code of the reference's list of
+ * succeeded; pending waits on the processor and is read again later; failed says why in `failure_code`.
+ * A charge that was taken and then voided at the gateway, by an admin in its dashboard, stands as taken,
+ * and its void is what was given back of it, in full: a refund of the charge ({@see voidedRefund()}), never
+ * a failure, so nothing takes it again. A hold voided was let go. Each code of the reference's list of
  * messages is one reason ({@see reasonOf()}); a code it does not give is a fault of the plugin's, since
- * nothing is then known of the method.
+ * nothing is then known of the method. Where a transaction stands is read without the system's
+ * reference ({@see standing()}), since the gateway also holds what this system did not make: a refund in
+ * the dashboard, another application's charge.
  *
  * A saved card's token is its id. Its hints are its `card_type`, the last four digits of its masked
  * `number`, and `exp_month` with `exp_year`; nothing else of it is kept.
@@ -31,7 +35,10 @@ use App\Support\Memberships\Money;
 final class GatewayRecords
 {
     /** The codes the reference gives for a method that will never work: no account, a number refused, a card held or of a kind not taken. */
-    private const array NEVER_WORKS = ['card_number_invalid', 'card_number_incorrect', 'card_declined_no_account', 'card_declined_hold', 'card_type_not_accepted', 'no_account_for_payment_method', 'incorrect_payment_type'];
+    private const array NEVER_WORKS = ['card_number_invalid', 'card_number_incorrect', 'card_declined_no_account', 'card_declined_hold', 'card_type_not_accepted'];
+
+    /** What is added to a charge's id to name the refund its void is. */
+    private const string VOID_MARK = ':voided';
 
     /** The codes for which the payer must act: an expired card, a security code or an address refused, or the bank to be called. */
     private const array PAYER_MUST_ACT = ['card_expired', 'payment_method_expired', 'card_cvv_incorrect', 'card_avs_rejected', 'card_declined', 'card_declined_refer_to_issuer'];
@@ -69,6 +76,43 @@ final class GatewayRecords
     }
 
     /**
+     * Where a transaction of a type stands, in the system's terms, read without the system's reference.
+     *
+     * @param  array<string, mixed>  $transaction  The transaction, as the gateway answers it.
+     * @param  string  $type  `CHARGE` or `REFUND`: what it must be.
+     * @param  \DateTimeImmutable  $now  The time now, for a transaction that says no time.
+     * @return array{id: string, outcome: PaymentOutcome, reason: ?PaymentFailureReason, amount: Money, at: \DateTimeImmutable, captured: bool, released: bool, detail: string}
+     *
+     * @throws PluginNonsense When it is not a transaction of that type the reference describes.
+     */
+    public static function standing(array $transaction, string $type, \DateTimeImmutable $now): array
+    {
+        if (($transaction['type'] ?? null) !== $type) {
+            throw new PluginNonsense('The gateway answered a '.strtolower($type).' with a transaction that is not one.');
+        }
+        $status = self::status($transaction);
+        $held = $type === 'CHARGE' && ($transaction['auto_capture'] ?? true) === false;
+        $outcome = match ($status) {
+            'AUTHORIZED', 'COMPLETED' => PaymentOutcome::Succeeded,
+            'PENDING' => PaymentOutcome::Pending,
+            'VOIDED' => $type === 'CHARGE' ? PaymentOutcome::Succeeded : PaymentOutcome::Failed,
+            default => PaymentOutcome::Failed,
+        };
+        $code = self::text($transaction, 'failure_code');
+
+        return [
+            'id' => self::id($transaction),
+            'outcome' => $outcome,
+            'reason' => $outcome === PaymentOutcome::Failed ? ($status === 'VOIDED' ? PaymentFailureReason::CompanyFault : self::reasonOf($code)) : null,
+            'amount' => self::money($transaction),
+            'at' => self::at($transaction, $now),
+            'captured' => ! ($held && ($status === 'AUTHORIZED' || $status === 'VOIDED')),
+            'released' => $held && $status === 'VOIDED',
+            'detail' => $status === 'VOIDED' ? 'voided' : $code ?? strtolower($status),
+        ];
+    }
+
+    /**
      * A transaction of type `CHARGE` as a charge, under the system's own reference.
      *
      * @param  array<string, mixed>  $transaction  The transaction, as the gateway answers it.
@@ -79,29 +123,9 @@ final class GatewayRecords
      */
     public static function charge(array $transaction, string $reference, \DateTimeImmutable $now): PaymentCharge
     {
-        if (($transaction['type'] ?? null) !== 'CHARGE') {
-            throw new PluginNonsense('The gateway answered a charge with a transaction that is not one.');
-        }
-        $status = self::status($transaction);
-        $failed = $status === 'FAILED' || $status === 'VOIDED';
-        $hold = $status === 'AUTHORIZED' && ($transaction['auto_capture'] ?? true) === false;
-        $outcome = match ($status) {
-            'AUTHORIZED', 'COMPLETED' => PaymentOutcome::Succeeded,
-            'PENDING' => PaymentOutcome::Pending,
-            default => PaymentOutcome::Failed,
-        };
-        $code = self::text($transaction, 'failure_code');
+        $standing = self::standing($transaction, 'CHARGE', $now);
 
-        return new PaymentCharge(
-            $reference,
-            self::id($transaction),
-            $outcome,
-            $failed ? ($status === 'VOIDED' ? PaymentFailureReason::CompanyFault : self::reasonOf($code)) : null,
-            self::money($transaction),
-            self::at($transaction, $now),
-            ! $hold,
-            $status === 'VOIDED' ? 'voided' : $code ?? strtolower($status),
-        );
+        return new PaymentCharge($reference, $standing['id'], $standing['outcome'], $standing['reason'], $standing['amount'], $standing['at'], $standing['captured'], $standing['detail'], $standing['released']);
     }
 
     /**
@@ -115,24 +139,36 @@ final class GatewayRecords
      */
     public static function refund(array $transaction, string $reference, \DateTimeImmutable $now): PaymentRefund
     {
-        if (($transaction['type'] ?? null) !== 'REFUND') {
-            throw new PluginNonsense('The gateway answered a refund with a transaction that is not one.');
-        }
-        $status = self::status($transaction);
-        $outcome = match ($status) {
-            'AUTHORIZED', 'COMPLETED' => PaymentOutcome::Succeeded,
-            'PENDING' => PaymentOutcome::Pending,
-            default => PaymentOutcome::Failed,
-        };
+        $standing = self::standing($transaction, 'REFUND', $now);
 
-        return new PaymentRefund(
-            $reference,
-            self::id($transaction),
-            $outcome,
-            $outcome === PaymentOutcome::Failed ? self::reasonOf(self::text($transaction, 'failure_code')) : null,
-            self::money($transaction),
-            self::at($transaction, $now),
-        );
+        return new PaymentRefund($reference, $standing['id'], $standing['outcome'], $standing['reason'], $standing['amount'], $standing['at']);
+    }
+
+    /**
+     * What a charge taken and then voided gave back: the refund its void is, in full of what was left of
+     * it, named by the charge's id with a mark no id of the gateway's holds, at the moment it was voided;
+     * null for any other transaction, a hold let go among them.
+     *
+     * @param  array<string, mixed>  $transaction  The transaction, as the gateway answers it.
+     * @param  \DateTimeImmutable  $now  The time now, for a transaction that says no time.
+     * @return ?array{id: string, chargeId: string, amount: Money, at: \DateTimeImmutable}
+     *
+     * @throws PluginNonsense When it is not a transaction the reference describes.
+     */
+    public static function voidedRefund(array $transaction, \DateTimeImmutable $now): ?array
+    {
+        if (($transaction['type'] ?? null) !== 'CHARGE' || ($transaction['status'] ?? null) !== 'VOIDED') {
+            return null;
+        }
+        $standing = self::standing($transaction, 'CHARGE', $now);
+        if ($standing['released']) {
+            return null;
+        }
+        $refunded = self::whole($transaction['amount_refunded'] ?? null) ?? 0;
+        $left = new Money(max(0, $standing['amount']->amount - $refunded), $standing['amount']->currency);
+        $at = self::moment(self::text($transaction, 'modified')) ?? $now;
+
+        return ['id' => $standing['id'].self::VOID_MARK, 'chargeId' => $standing['id'], 'amount' => $left, 'at' => $at];
     }
 
     /**

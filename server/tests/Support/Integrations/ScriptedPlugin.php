@@ -24,7 +24,7 @@ use Psr\Clock\ClockInterface;
  * secret setting `signingSecret`. The body is JSON naming its record (`record`) and its own id (`id`), and
  * where it carries one the sender's id for it (`senderId`), which a proven call names; one
  * that says `"unsigned": true` and carries no signature is to be asked back, and asking back proves it
- * unless it says `"genuine": false`, naming it by its sender's id where it carries one; one that is signed and says `"askBack": true` is to be asked back,
+ * unless it says `"genuine": false`, naming it by its sender's id where it carries one, else by its `id`; one that is signed and says `"askBack": true` is to be asked back,
  * its signature having verified. Processing keeps the call's id in the script and in its own store,
  * and what it was handed with the call. Told to, it answers a refusal of its own, with words that must not
  * reach a caller who proved nothing.
@@ -122,6 +122,27 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Webhoo
     }
 
     /**
+     * Keep the call's body without its field `notKept`, or behave as the script says.
+     *
+     * @param  IncomingCall  $call  The call as it arrived.
+     */
+    #[\Override]
+    public function keep(IncomingCall $call): string|Refusal
+    {
+        $this->script->before($this->context->name, 'keep');
+        if ($this->script->refuses($this->context->name, 'keep')) {
+            return new Refusal(RefusalCode::Unavailable, 'Scripted plugin internals are down.', 'The scripted plugin was told to refuse to say what is kept.');
+        }
+        $data = json_decode($call->body, true);
+        if (! is_array($data) || ! array_key_exists('notKept', $data)) {
+            return $call->body;
+        }
+        unset($data['notKept']);
+
+        return (string) json_encode($data);
+    }
+
+    /**
      * Prove a call by asking back: genuine unless it says otherwise.
      *
      * @param  IncomingCall  $call  The call as stored.
@@ -135,7 +156,9 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Webhoo
             return CallProof::refused('The sender did not confirm it.');
         }
 
-        return CallProof::proven($data['record'], null, is_string($data['senderId'] ?? null) ? $data['senderId'] : null);
+        $senderCallId = $data['senderId'] ?? $data['id'] ?? null;
+
+        return CallProof::proven($data['record'], null, is_string($senderCallId) && $senderCallId !== '' ? $senderCallId : null);
     }
 
     /**

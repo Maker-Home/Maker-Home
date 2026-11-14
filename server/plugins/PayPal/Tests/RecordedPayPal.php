@@ -22,9 +22,14 @@ use Psr\Http\Message\ResponseInterface;
  * another id is `ORDER_ALREADY_CAPTURED`. A test chooses how an order's capture ends, how the refunds of
  * the next capture end, and whether a capture fails on PayPal's side before or after it took the money.
  * A refund is held to what is left of its capture after the refunds made of it before, and the capture
- * is marked refunded in part or in whole. The legacy confirmation address answers `VERIFIED` for a
- * message it sent, byte for byte, and `INVALID` for any other; the certificate host serves the one
- * signing certificate it was given. Nothing leaves the process.
+ * is marked refunded in part or in whole. A `custom_id` past PayPal's 127 characters is turned away, as
+ * its references write. A setup token's approval page is on `sandbox.paypal.com`, as PayPal's guide to
+ * saving an account shows it. A test can also have PayPal answer the next call of a kind as it says
+ * ({@see answerNext()}), act on the next capture or refund and lose its answer on the way back
+ * ({@see losesNextAnswer()}), or change an order between the plugin's read of it and its capture
+ * ({@see afterNextRead()}). The legacy confirmation address answers `VERIFIED` for a message it sent,
+ * byte for byte, and `INVALID` for any other; the certificate host serves the one signing certificate it
+ * was given. Nothing leaves the process.
  */
 final class RecordedPayPal
 {
@@ -39,6 +44,9 @@ final class RecordedPayPal
 
     /** The id of the signing certificate it serves. */
     public const string CERTIFICATE_ID = 'CERT-360caa42-fca2a594-a5cafa77';
+
+    /** The longest `custom_id` PayPal takes, by its Orders v2 and Payments v2 references. */
+    public const int CUSTOM_ID_MAX_LENGTH = 127;
 
     /** The HTTP client, faked. */
     public readonly Factory $http;
@@ -57,6 +65,18 @@ final class RecordedPayPal
 
     /** The signing certificate it serves, as PEM. */
     public ?string $certificate = null;
+
+    /** @var list<array{method: string, path: string, status: int, body: string, type: string}> The answers given to the next calls that match, in order. */
+    private array $nextAnswers = [];
+
+    /** @var list<string> The calls, `capture` or `refund`, whose next one acts and whose answer is lost. */
+    private array $losing = [];
+
+    /** @var array<string, string> What becomes of an order once it is next read, by its id. */
+    private array $afterRead = [];
+
+    /** @var array<string, true> The orders PayPal fails on its side to show, by id. */
+    private array $unreadable = [];
 
     /** @var array<string, array<string, mixed>> The orders, by id. */
     private array $orders = [];
@@ -130,6 +150,57 @@ final class RecordedPayPal
     public function letRunOut(string $id): void
     {
         unset($this->orders[$id]);
+    }
+
+    /**
+     * PayPal voids an order the payer never approved: it stays readable, `VOIDED`.
+     *
+     * @param  string  $id  The order.
+     */
+    public function void(string $id): void
+    {
+        if (isset($this->orders[$id])) {
+            $this->orders[$id]['status'] = 'VOIDED';
+        }
+    }
+
+    /**
+     * PayPal answers the next REST call of a method whose path matches a pattern with this answer, and
+     * does nothing for it.
+     *
+     * @param  string  $method  The method.
+     * @param  string  $path  A regular expression the path matches.
+     * @param  int  $status  The status.
+     * @param  string  $body  The body.
+     * @param  string  $type  Its content type.
+     */
+    public function answerNext(string $method, string $path, int $status, string $body, string $type = 'application/json'): void
+    {
+        $this->nextAnswers[] = ['method' => $method, 'path' => $path, 'status' => $status, 'body' => $body, 'type' => $type];
+    }
+
+    /**
+     * PayPal acts on the next call of a kind, keeps its answer under the call's request id as it does for
+     * any answer, and the answer is lost on the way back: the plugin sees no answer in time.
+     *
+     * @param  string  $call  `capture` or `refund`.
+     */
+    public function losesNextAnswer(string $call): void
+    {
+        $this->losing[] = $call;
+    }
+
+    /**
+     * Once the plugin next reads an order, PayPal changes it before the capture comes: `captured`, by a
+     * capture made under another request; `capturedThenUnreadable`, the same, and PayPal then fails on its
+     * side to show the order; or `runOut`, PayPal has the order no more.
+     *
+     * @param  string  $id  The order.
+     * @param  string  $then  What becomes of it.
+     */
+    public function afterNextRead(string $id, string $then): void
+    {
+        $this->afterRead[$id] = $then;
     }
 
     /**
@@ -250,6 +321,13 @@ final class RecordedPayPal
         if (! $request->hasHeader('Authorization', 'Bearer '.self::ACCESS_TOKEN)) {
             return self::json(['name' => 'AUTHENTICATION_FAILURE', 'message' => 'Authentication failed due to invalid authentication credentials or a missing Authorization header.'], 401);
         }
+        foreach ($this->nextAnswers as $index => $next) {
+            if ($next['method'] === $request->method() && preg_match($next['path'], $path) === 1) {
+                array_splice($this->nextAnswers, $index, 1);
+
+                return Factory::response($next['body'], $next['status'], ['Content-Type' => $next['type']]);
+            }
+        }
         $requestId = $request->header('PayPal-Request-Id')[0] ?? null;
         $call = $request->method().' '.(string) preg_replace('/[A-Z0-9]{17}/', '{id}', $path);
         if ($request->method() === 'POST' && $requestId !== null && array_key_exists($call.' '.$requestId, $this->answered)) {
@@ -258,6 +336,17 @@ final class RecordedPayPal
         $answer = $this->rest($request, $path);
         if ($request->method() === 'POST' && $requestId !== null && ! self::failedOnItsSide($answer)) {
             $this->answered[$call.' '.$requestId] = $answer;
+        }
+        $kind = match (true) {
+            str_ends_with($path, '/capture') => 'capture',
+            str_ends_with($path, '/refund') => 'refund',
+            default => null,
+        };
+        $lost = $kind === null ? false : array_search($kind, $this->losing, true);
+        if ($request->method() === 'POST' && $lost !== false) {
+            array_splice($this->losing, $lost, 1);
+
+            return Factory::failedConnection('Operation timed out after 10000 milliseconds with 0 bytes received')($request);
         }
 
         return $answer;
@@ -276,7 +365,7 @@ final class RecordedPayPal
 
         return match (true) {
             $method === 'POST' && $path === '/v2/checkout/orders' => $this->createdOrder($data),
-            $method === 'GET' && preg_match('#^/v2/checkout/orders/([A-Z0-9]+)$#', $path, $id) === 1 => isset($this->orders[$id[1]]) ? self::json($this->order($id[1])) : self::notFound(),
+            $method === 'GET' && preg_match('#^/v2/checkout/orders/([A-Z0-9]+)$#', $path, $id) === 1 => $this->read($id[1]),
             $method === 'POST' && preg_match('#^/v2/checkout/orders/([A-Z0-9]+)/capture$#', $path, $id) === 1 => $this->captured($id[1], $request),
             $method === 'POST' && preg_match('#^/v2/payments/captures/([A-Z0-9]+)/refund$#', $path, $id) === 1 => $this->refunded($id[1], $data),
             $method === 'POST' && $path === '/v3/vault/setup-tokens' => $this->createdSetup($data),
@@ -285,6 +374,35 @@ final class RecordedPayPal
             $method === 'DELETE' && preg_match('#^/v3/vault/payment-tokens/([A-Za-z0-9]+)$#', $path, $id) === 1 => $this->deleted($id[1]),
             default => self::notFound(),
         };
+    }
+
+    /**
+     * An order as a read shows it, and what then becomes of it as a test said.
+     *
+     * @param  string  $id  The order.
+     */
+    private function read(string $id): PromiseInterface
+    {
+        if (isset($this->unreadable[$id])) {
+            return self::json(['name' => 'INTERNAL_SERVER_ERROR', 'message' => 'An internal server error occurred.', 'debug_id' => '90957fca61722'], 500);
+        }
+        if (! isset($this->orders[$id])) {
+            return self::notFound();
+        }
+        $answer = self::json($this->order($id));
+        $then = $this->afterRead[$id] ?? null;
+        unset($this->afterRead[$id]);
+        if ($then === 'runOut') {
+            $this->letRunOut($id);
+        }
+        if ($then === 'captured' || $then === 'capturedThenUnreadable') {
+            $this->takeCapture($id, $this->endings[$id] ?? ['status' => 'COMPLETED']);
+            if ($then === 'capturedThenUnreadable') {
+                $this->unreadable[$id] = true;
+            }
+        }
+
+        return $answer;
     }
 
     /**
@@ -298,6 +416,9 @@ final class RecordedPayPal
         $context = $data['payment_source']['paypal']['experience_context'] ?? null;
         if (($data['intent'] ?? null) !== 'CAPTURE' || ! is_array($unit) || ! is_array($unit['amount'] ?? null) || ! is_array($context) || ! isset($context['return_url'], $context['cancel_url'])) {
             return self::issue(400, 'INVALID_REQUEST', 'MISSING_REQUIRED_PARAMETER');
+        }
+        if (strlen(is_string($unit['custom_id'] ?? null) ? $unit['custom_id'] : '') > self::CUSTOM_ID_MAX_LENGTH) {
+            return self::issue(400, 'INVALID_REQUEST', 'INVALID_STRING_MAX_LENGTH');
         }
         $id = $this->id();
         $this->orders[$id] = [
@@ -354,6 +475,22 @@ final class RecordedPayPal
         if (isset($ending['issue'])) {
             return self::issue(422, 'UNPROCESSABLE_ENTITY', $ending['issue']);
         }
+        $this->takeCapture($id, $ending);
+
+        return $fault === 'afterTaking'
+            ? self::json(['name' => 'INTERNAL_SERVER_ERROR', 'message' => 'An internal server error occurred.', 'debug_id' => '90957fca61721'], 500)
+            : self::json($this->order($id), 201);
+    }
+
+    /**
+     * PayPal captures an order, ending as a test said.
+     *
+     * @param  string  $id  The order.
+     * @param  array{status: string, issue?: string}  $ending  How the capture ends.
+     */
+    private function takeCapture(string $id, array $ending): void
+    {
+        $order = $this->orders[$id];
         $reference = (string) str_replace(',', ':', (string) $order['unit']['custom_id']);
         if (in_array($ending['status'], ['COMPLETED', 'PENDING'], true)) {
             $this->taken[$reference] = ($this->taken[$reference] ?? 0) + 1;
@@ -376,10 +513,6 @@ final class RecordedPayPal
             $this->vault[$token] = $id;
             $this->orders[$id]['vaulted'] = $token;
         }
-
-        return $fault === 'afterTaking'
-            ? self::json(['name' => 'INTERNAL_SERVER_ERROR', 'message' => 'An internal server error occurred.', 'debug_id' => '90957fca61721'], 500)
-            : self::json($this->order($id), 201);
     }
 
     /**
@@ -390,6 +523,9 @@ final class RecordedPayPal
      */
     private function refunded(string $captureId, array $data): PromiseInterface
     {
+        if (strlen(is_string($data['custom_id'] ?? null) ? $data['custom_id'] : '') > self::CUSTOM_ID_MAX_LENGTH) {
+            return self::issue(400, 'INVALID_REQUEST', 'INVALID_STRING_MAX_LENGTH');
+        }
         foreach ($this->orders as $id => $order) {
             foreach ($order['captures'] as $index => $capture) {
                 if ($capture['id'] !== $captureId) {
@@ -456,7 +592,7 @@ final class RecordedPayPal
             'id' => $id,
             'status' => 'PAYER_ACTION_REQUIRED',
             'payment_source' => ['paypal' => ['usage_type' => 'MERCHANT']],
-            'links' => [['href' => 'https://www.sandbox.paypal.com/agreements/approve?approval_session_id='.$id, 'rel' => 'approve', 'method' => 'GET']],
+            'links' => [['href' => 'https://sandbox.paypal.com/agreements/approve?approval_session_id='.$this->id(), 'rel' => 'approve', 'method' => 'GET']],
         ];
 
         return self::json($this->setups[$id], 201);

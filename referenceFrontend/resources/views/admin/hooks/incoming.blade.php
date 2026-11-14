@@ -1,7 +1,8 @@
 {{--
     The stored incoming webhooks (App\Http\Controllers\Admin\Hooks\ShowIncomingWebhooks), filtered as
     listIncomingWebhooks takes it, a page at a time, the plugins named where the person may list them.
-    A filter the API refuses is marked on the form, which stays.
+    A filter the API refuses is marked on the form, which stays. How many calls wait for a sender that
+    could not be asked, and since when, is said above the calls.
 --}}
 @php
     use App\ApiClient\IncomingWebhookState;
@@ -57,6 +58,12 @@
             </form>
         </div>
     </div>
+
+    @if ($waitingForSender > 0)
+        <div class="alert alert-warning" role="status" data-testid="waitingForSender">
+            {{ $waitingForSender === 1 ? '1 call waits' : $waitingForSender.' calls wait' }} for a sender that could not be asked, since <x-moment :at="$waitingForSenderSince" />. Each is asked again every hour until its sender answers, or until it is given up.
+        </div>
+    @endif
 
     <section class="card" aria-labelledby="callsTitle">
         <div class="card-header"><h2 class="card-title" id="callsTitle">Calls</h2></div>

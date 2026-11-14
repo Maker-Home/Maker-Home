@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
+use Plugins\AffiniPay\GatewayApi;
 
 /**
  * The listing of the cards already saved in the account (docs/design.md MIG-12), written for adopting
@@ -43,6 +44,25 @@ final class SavedCardsTest extends TestCase
         $listed = [...$first->methods, ...$second->methods];
         $this->assertSame($tokens, array_map(static fn (PaymentAdoptableMethod $method): string => $method->method->token, $listed));
         $this->assertSame([$references[0], '4242', 'Sample Payer'], [$listed[0]->companyCustomerReference, $listed[0]->method->lastFour, $listed[0]->payerName]);
+    }
+
+    /**
+     * A card saved with no reference is listed under a customer reference that is not its token.
+     */
+    public function test_a_card_saved_with_no_reference_is_listed_under_a_customer_reference_that_is_not_its_token(): void
+    {
+        $harness = new AffiniPayHarness;
+        $card = (new GatewayApi($harness->gateway->http))->post('/v1/cards', ['token_id' => $harness->gateway->issueToken()], RecordedGateway::SECRET_KEY)->record();
+        $this->assertNotNull($card);
+
+        $page = $harness->savedCards()->page(new PaymentPageRequest);
+
+        $this->assertInstanceOf(PaymentMethodPage::class, $page);
+        $this->assertCount(1, $page->methods);
+        $listed = $page->methods[0];
+        $this->assertSame($card['id'], $listed->method->token);
+        $this->assertStringNotContainsString((string) $card['id'], $listed->companyCustomerReference, 'A card\'s id is its token, which nothing but the method itself carries.');
+        $this->assertSame($listed->companyCustomerReference, $harness->savedCards()->page(new PaymentPageRequest)->methods[0]->companyCustomerReference ?? null, 'The same card is listed under the same customer reference each time.');
     }
 
     /**

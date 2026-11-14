@@ -177,4 +177,75 @@ final class FakePaymentReceiverTest extends WebhookReceiverConformance
     {
         return false;
     }
+
+    /**
+     * The details of the card its calls carry, which are never kept.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return FakePaymentPlugin::neverKept();
+    }
+
+    /**
+     * It has no call that is signed and still to be asked back.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * It asks nobody back.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * The host of each request it made of its company.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderRequests(WebhookReceiver $receiver): array
+    {
+        return $this->company->askedOf;
+    }
+
+    /**
+     * It asks nobody back.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderHosts(): array
+    {
+        return [];
+    }
+
+    /**
+     * It keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
+    }
 }

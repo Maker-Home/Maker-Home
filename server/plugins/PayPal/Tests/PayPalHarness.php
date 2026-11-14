@@ -168,6 +168,42 @@ final class PayPalHarness
     }
 
     /**
+     * An event about a capture taken by card, its resource carrying the card as PayPal's capture can: the
+     * cardholder's name, the billing address, the card's first six digits and the code of its security
+     * code's check, beside the display hints.
+     *
+     * @param  array<string, mixed>  $event  The event.
+     * @return array<string, mixed>
+     */
+    public static function withCardAsSent(array $event): array
+    {
+        $resource = is_array($event['resource'] ?? null) ? $event['resource'] : [];
+
+        return [...$event, 'resource' => [
+            ...$resource,
+            'payment_source' => ['card' => [
+                'name' => 'Sample Cardholder',
+                'last_digits' => '4242',
+                'brand' => 'VISA',
+                'billing_address' => ['address_line_1' => '1 Sample Street', 'admin_area_2' => 'Sampletown', 'postal_code' => '00000', 'country_code' => 'US'],
+                'bin_details' => ['bin' => '424242'],
+            ]],
+            'processor_response' => ['avs_code' => 'Y', 'cvv_code' => 'M', 'response_code' => '0000'],
+        ]];
+    }
+
+    /**
+     * The details of the card {@see withCardAsSent()} adds, as the call writes them, which what is kept of
+     * it never holds.
+     *
+     * @return list<string>
+     */
+    public static function neverKept(): array
+    {
+        return ['Sample Cardholder', '1 Sample Street', '"424242"', '"cvv_code"'];
+    }
+
+    /**
      * A legacy notification's body, as PayPal posts it, form-encoded, in the order given.
      *
      * @param  array<string, string>  $fields  Its variables.

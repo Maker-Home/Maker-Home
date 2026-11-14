@@ -391,6 +391,14 @@ enum RefusalCode: string
      */
     case IdempotencyKeyNeeded = 'idempotencyKeyNeeded';
 
+    // The incoming webhooks part.
+
+    /**
+     * Nothing of the call's body is kept, so it cannot be played again: it was refused, or the daily
+     * purge cleared it once it was done with (OPS-13).
+     */
+    case CallNotKept = 'callNotKept';
+
     /**
      * The kind of refusal this code is, so one code always leaves with one status.
      */
@@ -514,6 +522,8 @@ enum RefusalCode: string
             self::PayoutOrderLapsed => RefusalKind::Rule,
             // The API layer.
             self::IdempotencyKeyNeeded => RefusalKind::Malformed,
+            // The incoming webhooks part.
+            self::CallNotKept => RefusalKind::Conflict,
         };
     }
 }

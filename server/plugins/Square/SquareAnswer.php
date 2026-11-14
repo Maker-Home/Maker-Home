@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Plugins\Square;
 
 /**
- * One answer of Square's API that the plugin reads: its status and its JSON body. Square answers a
+ * One answer of Square's API that the plugin reads: its status, its JSON body and the API version
+ * Square says it answered under, where it says one. Square answers a
  * refused request with a status of 400 to 404 and a body whose `errors` name why, each with a
  * `category` and a `code`; a declined payment may carry the failed payment beside them.
  */
@@ -14,10 +15,12 @@ final readonly class SquareAnswer
     /**
      * @param  int  $status  The HTTP status.
      * @param  array<array-key, mixed>  $body  The body, decoded.
+     * @param  ?string  $version  The API version its `Square-Version` header names; null where it names none.
      */
     public function __construct(
         public int $status,
         public array $body,
+        public ?string $version = null,
     ) {}
 
     /**

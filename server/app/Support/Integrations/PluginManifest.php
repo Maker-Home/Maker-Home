@@ -27,7 +27,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "settings": [{"key": "apiKey", "type": "text", "secret": true, "description": "..."}],
  *       "leastAuthority": "A key that can only send.",
  *       "services": ["Psr\\Clock\\ClockInterface"],
- *       "webhook": {"contractVersion": "1", "headers": ["x-event-kind"]},
+ *       "webhook": {"contractVersion": "1", "headers": ["x-event-kind"], "resendDays": 3},
  *       "listensTo": [],
  *       "local": false
  *     }
@@ -35,14 +35,17 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * A payment plugin's manifest also says how its checkout is shown (docs/design.md section 8.2, PAY-2,
  * SEC-18): `presents`, `fields` or `redirect`; for fields, `checkoutScript`, the file name of its own small
  * script in its folder, which the frontend serves from its own origin (R179); and the outside hosts a
- * checkout page must allow for it, by directive, `scriptHosts`, `frameHosts`, `connectHosts` and
- * `imageHosts`, each a list of host names. A checkout of that plugin never asks a page to allow more.
+ * checkout page must allow for it, by directive, `scriptHosts`, `frameHosts`, `connectHosts`,
+ * `imageHosts`, `styleHosts` and `fontHosts`, each a list of host names. A checkout of that plugin never asks a page to allow more.
  * A plugin that sends the payer away names no script and none of those, and names instead, in
  * `redirectHosts`, the hosts of the pages it may send the payer to, at least one: a redirect to any
  * other host is nonsense. No other capability names any of these.
  *
  * `webhook` is null or left out for a plugin that receives no calls, and its `headers` name the headers
- * the plugin needs of a call after the door, which are kept with the stored call; `abilities` may hold
+ * the plugin needs of a call after the door, which are kept with the stored call, and its `resendDays`
+ * the longest, in whole days, its sender may send a call again, which the sender's id of a stored call
+ * outlives (R205); a receiver of the current contract says it, and reading refuses one that is not a
+ * whole number of days from 1 to {@see RESEND_DAYS_MOST}; `abilities` may hold
  * those of its capability and, for one that receives calls, those of the webhook receiver. `services`
  * names each core service the plugin's classes take besides their context (SEC-25, INT-6): the
  * registry compares it with what their constructors ask for and with the services a plugin may take
@@ -60,6 +63,9 @@ final readonly class PluginManifest
 {
     /** The headers a manifest may never keep, since each carries a credential of its own. */
     private const array CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'mh-integration-key'];
+
+    /** The most days a manifest may say its sender sends a call again. */
+    public const int RESEND_DAYS_MOST = 365;
 
     /**
      * @param  string  $name  The plugin's name, which is its folder's.
@@ -80,6 +86,7 @@ final readonly class PluginManifest
      * @param  ?string  $checkoutScript  The file name, in its folder, of a payment plugin's own script for its fields.
      * @param  PaymentCheckoutHosts  $checkoutHosts  The outside hosts a checkout page must allow for it.
      * @param  list<string>  $redirectHosts  The hosts of the pages a payment plugin that sends the payer away may send them to.
+     * @param  ?int  $webhookResendDays  The longest, in days, its sender may send a call again; null where it says none.
      */
     public function __construct(
         public string $name,
@@ -99,6 +106,7 @@ final readonly class PluginManifest
         public ?string $checkoutScript = null,
         public PaymentCheckoutHosts $checkoutHosts = new PaymentCheckoutHosts,
         public array $redirectHosts = [],
+        public ?int $webhookResendDays = null,
     ) {}
 
     /**
@@ -132,6 +140,10 @@ final readonly class PluginManifest
             throw new ManifestRefused("The manifest of {$folder} gives its webhook as something other than an object.");
         }
         $webhookVersion = $webhook === null ? null : self::text($webhook, 'contractVersion', $folder);
+        $resendDays = $webhook === null ? null : ($webhook['resendDays'] ?? null);
+        if ($resendDays !== null && (! is_int($resendDays) || $resendDays < 1 || $resendDays > self::RESEND_DAYS_MOST)) {
+            throw new ManifestRefused("The manifest of {$folder} says the days its sender sends a call again as something other than a whole number from 1 to ".self::RESEND_DAYS_MOST.'.');
+        }
         $leastAuthority = $data['leastAuthority'] ?? null;
         if ($leastAuthority !== null && ! is_string($leastAuthority)) {
             throw new ManifestRefused("The manifest of {$folder} gives its least authority as something other than text.");
@@ -170,6 +182,7 @@ final readonly class PluginManifest
             $checkoutScript,
             $checkoutHosts,
             $redirectHosts,
+            $resendDays,
         );
     }
 
@@ -358,7 +371,7 @@ final readonly class PluginManifest
      */
     private static function checkout(array $data, Capability $capability, string $folder): array
     {
-        $directives = ['scriptHosts', 'frameHosts', 'connectHosts', 'imageHosts'];
+        $directives = ['scriptHosts', 'frameHosts', 'connectHosts', 'imageHosts', 'styleHosts', 'fontHosts'];
         $named = array_intersect(['presents', 'checkoutScript', 'redirectHosts', ...$directives], array_keys($data));
         if ($capability !== Capability::PaymentInterface) {
             if ($named !== []) {
@@ -382,7 +395,7 @@ final readonly class PluginManifest
             $hosts[$directive] = $list;
         }
         try {
-            $checkoutHosts = new PaymentCheckoutHosts($hosts['scriptHosts'], $hosts['frameHosts'], $hosts['connectHosts'], $hosts['imageHosts']);
+            $checkoutHosts = new PaymentCheckoutHosts($hosts['scriptHosts'], $hosts['frameHosts'], $hosts['connectHosts'], $hosts['imageHosts'], $hosts['styleHosts'], $hosts['fontHosts']);
         } catch (PluginNonsense $nonsense) {
             throw new ManifestRefused("The manifest of {$folder} names a checkout host that is not a host's name: {$nonsense->getMessage()}");
         }

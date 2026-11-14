@@ -305,20 +305,21 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_the_incoming_webhooks_are_listed_with_their_filters(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
 
         $response = $this->get('/admin/incomingWebhooks?pluginId=PluginId00000000000001&state=refused');
 
         $response->assertOk();
         self::assertAnAdminPage($response);
         $response->assertSeeInOrder([self::shown('-5 minutes'), 'PluginId00000000000001', 'Refused', '1', 'The signature did not match.']);
+        $response->assertDontSee('data-testid="waitingForSender"', false);
         $this->assertSame(['pluginId' => 'PluginId00000000000001', 'state' => 'refused'], $this->onlyCallTo('GET', '/api/v1/incomingWebhooks')['query']);
     }
 
     public function test_the_plugins_are_offered_by_name_and_a_refused_filter_keeps_the_form_with_its_field_marked(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemPluginView);
-        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null]);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null, 'waitingForSender' => 0, 'waitingForSenderSince' => null]);
         $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::receivingPlugin()], 'nextCursor' => null]);
 
         $listed = $this->get('/admin/incomingWebhooks?pluginId=PluginId00000000000001');
@@ -330,6 +331,18 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $refused->assertStatus(400)->assertSee('data-testid="incomingFilters"', false)->assertSee('Check the filters.')->assertSee('This is not a plugin id.');
         $refused->assertSee('class="form-select is-invalid" id="filterPlugin" name="pluginId"', false);
         self::assertAnAdminPage($refused);
+    }
+
+    public function test_the_calls_waiting_for_a_sender_that_could_not_be_asked_are_counted_with_since_when(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks', 200, ['items' => [self::incoming()], 'nextCursor' => null, 'waitingForSender' => 4, 'waitingForSenderSince' => self::at('-3 hours')]);
+
+        $response = $this->get('/admin/incomingWebhooks');
+
+        $response->assertOk()->assertSee('data-testid="waitingForSender"', false);
+        $response->assertSeeInOrder(['4 calls wait for a sender that could not be asked, since', self::shown('-3 hours')]);
+        self::assertAnAdminPage($response);
     }
 
     public function test_one_incoming_webhook_shows_its_message_as_plain_text_and_replays(): void
@@ -462,6 +475,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'state' => 'refused',
             'attempts' => 1,
             'lastError' => 'The signature did not match.',
+            'bodyClearedAt' => null,
         ], ...$overrides];
     }
 

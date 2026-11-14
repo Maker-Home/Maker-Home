@@ -106,7 +106,8 @@ final class FakePaymentCompany
      *                            `emptyRefusal` (a refusal with no words for a developer),
      *                            `throwsWords` (a contract exception whose message holds one, of a charge or its own test) or
      *                            `swallowsDatabaseError` (it answers rightly after a statement of the
-     *                            database failed under it and it kept going, as a careless plugin might).
+     *                            database failed under it and it kept going, as a careless plugin might) or,
+     *                            of asking back, `unnamed` (a call proven with no sender's id for it).
      */
     public array $answersWrong = [];
 
@@ -123,8 +124,17 @@ final class FakePaymentCompany
     /** Whether it signs the calls it sends; one that signs nothing is asked back for each. */
     public bool $signsCalls = true;
 
+    /** Whether the plugin over it keeps each call whole, card and all, as no plugin may: the suite fails it. */
+    public bool $keepsWhole = false;
+
     /** @var array<string, string> The calls it sent, by their id: each body as it sent it. */
     public array $sentCalls = [];
+
+    /** The host its plugin asks it at about a call, as its settings would fix it. */
+    public const string HOST = 'company.example.test';
+
+    /** @var list<string> The host of each request its plugin made of it to ask about a call, in order. */
+    public array $askedOf = [];
 
     /**
      * @param  ?list<PaymentAbility>  $declared  The abilities its plugin has; null for all.

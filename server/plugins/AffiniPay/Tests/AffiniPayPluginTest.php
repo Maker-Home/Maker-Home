@@ -64,6 +64,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->assertSame([PaymentPresentationKind::Fields, 'checkout.js'], [$manifest->presents, $manifest->checkoutScript]);
         $this->assertFileExists(dirname(__DIR__).'/checkout.js');
         $this->assertEquals(AffiniPayPlugin::checkoutHosts(), $manifest->checkoutHosts, 'A checkout allows the hosts the manifest names, and no more.');
+        $this->assertSame(['api.affinipay.com'], $manifest->checkoutHosts->connectHosts, 'The fields call the gateway\'s API at one host alone.');
         $this->assertTrue($manifest->declares(WebhookReceiverAbility::AsksBack), 'Its events are signed by nothing, so each is proven by asking the gateway.');
         $this->assertFalse($manifest->declares(PaymentAbility::AdoptsSavedMethods), 'Adopting the saved cards waits for the proof (MIG-10, MIG-12).');
         $this->assertNotInstanceOf(PaymentMethodAdopter::class, $this->plugin());
@@ -230,20 +231,21 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     }
 
     /**
-     * A charge the gateway refuses did nothing and one it fails has an outcome not known.
+     * A charge the gateway refuses before acting did nothing and one it fails has an outcome not known.
      */
-    public function test_a_charge_the_gateway_refuses_did_nothing_and_one_it_fails_has_an_outcome_not_known(): void
+    public function test_a_charge_the_gateway_refuses_before_acting_did_nothing_and_one_it_fails_has_an_outcome_not_known(): void
     {
         $token = $this->complete($this->reference('card'), 0, true, $this->harness->gateway->issueToken())->savedMethod?->token;
         $this->assertNotNull($token);
-        $this->harness->gateway->writesAnswered = 429;
-        $limited = $this->reference('limited');
+        $this->harness->gateway->failNext('POST /v1/charges', 422, 'invalid_data');
+        $refusedReference = $this->reference('refused');
 
-        $refused = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($limited, 'key-'.$limited, $token, new Money(100, self::CURRENCY), 'Dues'));
+        $refused = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($refusedReference, 'key-'.$refusedReference, $token, new Money(100, self::CURRENCY), 'Dues'));
         $this->harness->gateway->writesAnswered = 500;
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::Unavailable, $refused->code);
+        $this->assertSame(0, $this->harness->gateway->timesTaken($refusedReference));
         try {
             $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($this->reference('unknown'), $this->reference('key-unknown'), $token, new Money(100, self::CURRENCY), 'Dues'));
             $this->fail('A charge the gateway answers with its own failure has an outcome not known, and is never a refusal.');
@@ -251,6 +253,156 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
             $this->assertStringNotContainsString($token, $failure->getMessage());
             $this->assertStringNotContainsString(RecordedGateway::SECRET_KEY, $failure->getMessage());
         }
+    }
+
+    /**
+     * A refusal at 400 to 499 that is not one the gateway gives before acting has an outcome not known.
+     */
+    public function test_a_refusal_at_400_to_499_that_is_not_one_the_gateway_gives_before_acting_has_an_outcome_not_known(): void
+    {
+        $token = $this->complete($this->reference('card'), 0, true, $this->harness->gateway->issueToken())->savedMethod?->token;
+        $this->assertNotNull($token);
+        $faults = 0;
+
+        foreach ([[403, null], [400, null], [429, null], [429, 'rate_limited']] as [$status, $code]) {
+            $this->harness->gateway->failNext('POST /v1/charges', $status, $code);
+            $reference = $this->reference('proxy');
+            try {
+                $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
+            } catch (PluginFailure) {
+                $faults++;
+            }
+        }
+
+        $this->assertSame(4, $faults, 'Nobody can tell a proxy\'s refusal from the gateway\'s having acted, so none is read as nothing done.');
+    }
+
+    /**
+     * A charge the gateway says exists while a second read misses it has an outcome not known.
+     */
+    public function test_a_charge_the_gateway_says_exists_while_a_second_read_misses_it_has_an_outcome_not_known(): void
+    {
+        $reference = $this->reference('exists-missed');
+        $this->complete($reference, 2500, false, $this->harness->gateway->issueToken());
+        $this->harness->gateway->sourceReadsMissed = 2;
+
+        try {
+            $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $this->harness->gateway->issueToken(), new Money(2500, self::CURRENCY), 'Dues'));
+            $this->fail('The gateway holds a charge under the id, so the call is never answered as nothing done.');
+        } catch (PluginFailure) {
+        }
+
+        $this->assertSame(1, $this->harness->gateway->timesTaken($reference));
+    }
+
+    /**
+     * A refund the gateway says exists while a second read misses it has an outcome not known.
+     */
+    public function test_a_refund_the_gateway_says_exists_while_a_second_read_misses_it_has_an_outcome_not_known(): void
+    {
+        $charge = $this->complete($this->reference('refund-missed'), 1800, false, $this->harness->gateway->issueToken())->charge;
+        $this->assertNotNull($charge);
+        $request = $this->refundRequest($charge, 600);
+        $this->assertInstanceOf(PaymentRefund::class, $this->plugin()->refund($request));
+        $this->harness->gateway->sourceReadsMissed = 2;
+
+        try {
+            $this->plugin()->refund($request);
+            $this->fail('The gateway holds a refund under the id, so the call is never answered as nothing done.');
+        } catch (PluginFailure) {
+        }
+
+        $this->assertSame(1, $this->harness->gateway->timesGivenBack($request->reference));
+    }
+
+    /**
+     * A card saved whose charge was not answered is charged once by the repeat.
+     */
+    public function test_a_card_saved_whose_charge_was_not_answered_is_charged_once_by_the_repeat(): void
+    {
+        foreach (['lost' => [null, null, PluginTimedOut::class], 'refused' => [422, 'invalid_data', PluginFailure::class]] as $stem => [$status, $code, $thrown]) {
+            $reference = $this->reference($stem);
+            $token = $this->harness->gateway->issueToken();
+            $held = $this->harness->gateway->cardsHeld();
+            $this->harness->gateway->failNext('POST /v1/charges', $status, $code);
+
+            try {
+                $this->harness->complete($reference, 2500, true, $token);
+                $this->fail("A card saved whose charge was {$stem} leaves the outcome not known.");
+            } catch (PluginFailure|PluginTimedOut $failure) {
+                $this->assertInstanceOf($thrown, $failure);
+            }
+            $again = $this->complete($reference, 2500, true, $token);
+
+            $this->assertSame(PaymentOutcome::Succeeded, $again->charge?->outcome);
+            $this->assertNotNull($again->savedMethod, 'The repeat finds the card by the checkout\'s reference and answers it.');
+            $this->assertSame(1, $this->harness->gateway->timesTaken($reference), "The card saved for a charge that was {$stem} is charged once.");
+            $this->assertSame($held + 1, $this->harness->gateway->cardsHeld(), 'One card is saved for the checkout, and no second.');
+        }
+    }
+
+    /**
+     * A card saved for a declined charge whose deletion is refused is deleted by the repeat.
+     */
+    public function test_a_card_saved_for_a_declined_charge_whose_deletion_is_refused_is_deleted_by_the_repeat(): void
+    {
+        $reference = $this->reference('kept-card');
+        $token = $this->harness->gateway->issueToken(PaymentOutcome::Failed, PaymentFailureReason::TryAgainLater);
+        $this->harness->gateway->failNext('DELETE /v1/cards/*', 422, 'invalid_data');
+
+        try {
+            $this->harness->complete($reference, 2500, true, $token);
+            $this->fail('A card the gateway would not delete is never left behind in silence.');
+        } catch (PluginFailure) {
+        }
+        $this->assertSame(1, $this->harness->gateway->cardsHeld());
+        $again = $this->complete($reference, 2500, true, $token);
+
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::TryAgainLater, null], [$again->charge?->outcome, $again->charge?->failureReason, $again->savedMethod]);
+        $this->assertSame(0, $this->harness->gateway->cardsHeld(), 'The repeat finds the card by the checkout\'s reference and deletes it.');
+        $this->assertSame(0, $this->harness->gateway->timesTaken($reference));
+    }
+
+    /**
+     * Two completions at once of a saving checkout charge once and the second is told to wait.
+     */
+    public function test_two_completions_at_once_of_a_saving_checkout_charge_once_and_the_second_is_told_to_wait(): void
+    {
+        $reference = $this->reference('at-once');
+        $token = $this->harness->gateway->issueToken();
+        $second = null;
+        $this->harness->gateway->duringNext('POST /v1/cards', function () use (&$second, $reference, $token): void {
+            $second = $this->harness->complete($reference, 2500, true, $token);
+        });
+
+        $first = $this->complete($reference, 2500, true, $token);
+
+        $this->assertSame(PaymentOutcome::Succeeded, $first->charge?->outcome);
+        $this->assertNotNull($first->savedMethod);
+        $this->assertInstanceOf(Refusal::class, $second, 'The second completion, made while the first saves the card, is never answered as an entry used.');
+        $this->assertSame(RefusalCode::Unavailable, $second->code);
+        $this->assertSame(1, $this->harness->gateway->timesTaken($reference));
+        $this->assertSame(1, $this->harness->gateway->cardsHeld());
+    }
+
+    /**
+     * Two completions at once of a checkout that only charges charge once and the second is told to wait.
+     */
+    public function test_two_completions_at_once_of_a_checkout_that_only_charges_charge_once_and_the_second_is_told_to_wait(): void
+    {
+        $reference = $this->reference('at-once-charge');
+        $token = $this->harness->gateway->issueToken();
+        $second = null;
+        $this->harness->gateway->duringNext('POST /v1/charges', function () use (&$second, $reference, $token): void {
+            $second = $this->harness->complete($reference, 2500, false, $token);
+        });
+
+        $first = $this->complete($reference, 2500, false, $token);
+
+        $this->assertSame(PaymentOutcome::Succeeded, $first->charge?->outcome);
+        $this->assertInstanceOf(Refusal::class, $second);
+        $this->assertSame(RefusalCode::Unavailable, $second->code);
+        $this->assertSame(1, $this->harness->gateway->timesTaken($reference));
     }
 
     /**
@@ -384,13 +536,105 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     }
 
     /**
-     * A charge answered in another currency is a failure for an admin.
+     * A charge and a refund name their currency, and one the account does not take is refused before anything is taken.
      */
-    public function test_a_charge_answered_in_another_currency_is_a_failure_for_an_admin(): void
+    public function test_a_charge_and_a_refund_name_their_currency_and_one_the_account_does_not_take_is_refused_before_anything_is_taken(): void
     {
-        $this->expectException(PluginFailure::class);
+        $euro = $this->reference('euro');
+        $charge = $this->complete($this->reference('dollars'), 1800, false, $this->harness->gateway->issueToken())->charge;
+        $this->assertNotNull($charge);
+        $this->plugin()->refund($this->refundRequest($charge, 500));
 
-        $this->harness->complete($this->reference('euro'), 2500, false, $this->harness->gateway->issueToken(), 'EUR');
+        $refused = $this->harness->complete($euro, 2500, false, $this->harness->gateway->issueToken(), 'EUR');
+
+        $this->assertSame(['USD', 'USD'], [$this->harness->gateway->requestsTo('POST', '/v1/charges')[0]->data()['currency'] ?? null, $this->harness->gateway->requestsTo('POST', '/v1/charges/'.$charge->companyReference.'/refund')[0]->data()['currency'] ?? null]);
+        $this->assertInstanceOf(Refusal::class, $refused);
+        $this->assertSame(RefusalCode::Unavailable, $refused->code);
+        $this->assertSame(0, $this->harness->gateway->timesTaken($euro), 'A charge in a currency the account does not take takes nothing.');
+        $this->assertNull($this->harness->gateway->transactionBySource($euro));
+    }
+
+    /**
+     * A card account that is not the merchant's is a fault of the setup and never the card's.
+     */
+    public function test_a_card_account_that_is_not_the_merchant_s_is_a_fault_of_the_setup_and_never_the_card_s(): void
+    {
+        $token = $this->complete($this->reference('card'), 0, true, $this->harness->gateway->issueToken())->savedMethod?->token;
+        $this->assertNotNull($token);
+        $reference = $this->reference('wrong-account');
+        $wrong = $this->harness->plugin(['accountId' => 'acct_another1']);
+
+        $charge = $wrong->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
+        $test = $wrong->selfTest();
+
+        $this->assertInstanceOf(Refusal::class, $charge, 'A wrong card account never tells a member to replace a good card.');
+        $this->assertSame(RefusalCode::Unavailable, $charge->code);
+        $this->assertNull($wrong->readCharge($reference));
+        $this->assertNotNull($this->harness->gateway->card($token));
+        $this->assertNotSame([], $this->harness->log->messages('error'));
+        $this->assertFalse($test->passed, 'Its own test fails a card account the merchant does not have.');
+        $this->assertStringContainsString('card account', $test->detail);
+    }
+
+    /**
+     * A method that does not fit the merchant's accounts is a fault of the setup and never the card's.
+     */
+    public function test_a_method_that_does_not_fit_the_merchant_s_accounts_is_a_fault_of_the_setup_and_never_the_card_s(): void
+    {
+        $token = $this->complete($this->reference('card'), 0, true, $this->harness->gateway->issueToken())->savedMethod?->token;
+        $this->assertNotNull($token);
+
+        foreach (['no_account_for_payment_method', 'incorrect_payment_type'] as $code) {
+            $this->harness->gateway->failNext('POST /v1/charges', 422, $code);
+            $reference = $this->reference('setup');
+
+            $charge = $this->plugin()->chargeSavedMethod(new PaymentChargeRequest($reference, 'key-'.$reference, $token, new Money(100, self::CURRENCY), 'Dues'));
+
+            $this->assertInstanceOf(Refusal::class, $charge, "{$code} is the merchant's setup, never a failed charge.");
+            $this->assertSame(RefusalCode::Unavailable, $charge->code);
+        }
+        $this->assertCount(2, $this->harness->log->messages('error'));
+    }
+
+    /**
+     * A repeat of a completed checkout answers what the first did when nothing of it is remembered.
+     */
+    public function test_a_repeat_of_a_completed_checkout_answers_what_the_first_did_when_nothing_of_it_is_remembered(): void
+    {
+        $saved = $this->reference('forgotten');
+        $declined = $this->reference('forgotten-declined');
+        $savedToken = $this->harness->gateway->issueToken();
+        $declinedToken = $this->harness->gateway->issueToken(PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct);
+        $first = $this->complete($saved, 2500, true, $savedToken);
+        $firstDeclined = $this->complete($declined, 2500, true, $declinedToken);
+        $this->harness->flushCache();
+
+        $again = $this->complete($saved, 2500, true, $savedToken);
+        $againDeclined = $this->complete($declined, 2500, true, $declinedToken);
+
+        $this->assertSame([$first->charge?->companyReference, $first->savedMethod?->token], [$again->charge?->companyReference, $again->savedMethod?->token]);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct, null], [$firstDeclined->charge?->outcome, $firstDeclined->charge?->failureReason, $firstDeclined->savedMethod]);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct, null], [$againDeclined->charge?->outcome, $againDeclined->charge?->failureReason, $againDeclined->savedMethod], 'A repeat after a declined charge removed its card answers the declined charge.');
+        $this->assertSame(1, $this->harness->gateway->timesTaken($saved));
+        $this->assertSame(1, $this->harness->gateway->cardsHeld());
+    }
+
+    /**
+     * A reference longer than the gateway keeps for a card still finds the card it saved.
+     */
+    public function test_a_reference_longer_than_the_gateway_keeps_for_a_card_still_finds_the_card_it_saved(): void
+    {
+        $reference = 'long-'.str_repeat('a', 179).bin2hex(random_bytes(8));
+        $token = $this->harness->gateway->issueToken();
+
+        $first = $this->complete($reference, 2500, true, $token);
+        $again = $this->complete($reference, 2500, true, $token);
+
+        $this->assertSame(200, strlen($reference));
+        $this->assertNotNull($first->savedMethod);
+        $this->assertSame($first->savedMethod->token, $again->savedMethod?->token);
+        $this->assertSame(1, $this->harness->gateway->cardsHeld());
+        $this->assertSame(1, $this->harness->gateway->timesTaken($reference));
     }
 
     /**
@@ -559,7 +803,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     {
         $transaction = $this->harness->gateway->transactionBySource($charge->reference);
         $this->assertNotNull($transaction);
-        $event = $this->harness->gateway->recordEvent($callId, 'transaction.completed', $transaction);
+        $event = $this->harness->gateway->recordEvent($callId, 'transaction.completed', AffiniPayHarness::withMethodAsSent($transaction));
 
         return new IncomingCall((string) json_encode($event, JSON_UNESCAPED_SLASHES), 'application/json', ['user-agent' => 'Gateway-Events/1.0'], $at);
     }
@@ -594,11 +838,47 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
     }
 
     /**
+     * Make the gateway act on the next request of a call and lose its answer on the way back: the charge
+     * that a checkout or a saved card makes, or the refund.
+     *
+     * @param  string  $call  The call: `completeCheckout`, `chargeSavedMethod` or `refund`.
+     */
+    #[\Override]
+    protected function losesNextAnswer(string $call): bool
+    {
+        $this->harness->gateway->failNext($call === 'refund' ? 'POST /v1/charges/*/refund' : 'POST /v1/charges');
+
+        return true;
+    }
+
+    /**
      * The gateway signs nothing, so an event reporting a charge is proven by asking the gateway for it.
      */
     #[\Override]
     protected function provesByAskingBack(): bool
     {
         return true;
+    }
+
+    /**
+     * The details of the method its event of a transaction carries, which are never kept.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return AffiniPayHarness::neverKept();
+    }
+
+    /**
+     * Its manifest keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
     }
 }

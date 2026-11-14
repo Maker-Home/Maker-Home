@@ -6,6 +6,7 @@ namespace Plugins\AffiniPay;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginNonsense;
+use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportKind;
 use App\Support\Integrations\PaymentFields;
 
@@ -24,7 +25,11 @@ use App\Support\Integrations\PaymentFields;
  * system's reference the plugin put in its `data`, at the transaction's own time, so reports of one
  * charge are ordered as it changed and never as its events arrived; `payment_method.updated`, the
  * gateway's account updater having changed a saved card, at the event's time. Every other event is taken
- * and reports nothing.
+ * and reports nothing. A transaction this system did not make, a refund in the gateway's dashboard or
+ * another application's charge, carries no reference of the system's and is reported with none, never
+ * under a placeholder; and a charge taken and then voided is reported as the refund its void is
+ * ({@see GatewayRecords::voidedRefund()}). Two copies of one event are the same when they say the same in
+ * the same words ({@see sameAs()}), whether or not what they say can be reported.
  */
 final readonly class GatewayEvent
 {
@@ -107,18 +112,22 @@ final readonly class GatewayEvent
             $kind = $this->data['type'] ?? null;
             $reference = $this->systemReference();
             if ($kind === 'CHARGE') {
-                $charge = GatewayRecords::charge($this->data, $reference ?? 'unknown', $now);
+                $voided = GatewayRecords::voidedRefund($this->data, $now);
+                if ($voided !== null) {
+                    return new PaymentReport(PaymentReportKind::Refund, $voided['id'], $voided['at'], null, $voided['chargeId'], PaymentOutcome::Succeeded, null, $voided['amount']);
+                }
+                $charge = GatewayRecords::standing($this->data, 'CHARGE', $now);
 
-                return new PaymentReport(PaymentReportKind::Charge, GatewayRecords::id($this->data), $charge->at, $reference, null, $charge->outcome, $charge->failureReason, $charge->amount);
+                return new PaymentReport(PaymentReportKind::Charge, $charge['id'], $charge['at'], $reference, null, $charge['outcome'], $charge['reason'], $charge['amount']);
             }
             if ($kind === 'REFUND') {
-                $refund = GatewayRecords::refund($this->data, $reference ?? 'unknown', $now);
+                $refund = GatewayRecords::standing($this->data, 'REFUND', $now);
                 $chargeId = GatewayRecords::text($this->data, 'charge_id');
                 if ($chargeId === null) {
                     throw new PluginNonsense('A refund the gateway reported names no charge.');
                 }
 
-                return new PaymentReport(PaymentReportKind::Refund, GatewayRecords::id($this->data), $refund->at, $reference, $chargeId, $refund->outcome, $refund->failureReason, $refund->amount);
+                return new PaymentReport(PaymentReportKind::Refund, $refund['id'], $refund['at'], $reference, $chargeId, $refund['outcome'], $refund['reason'], $refund['amount']);
             }
 
             return null;
@@ -130,6 +139,40 @@ final readonly class GatewayEvent
         }
 
         return null;
+    }
+
+    /**
+     * Whether another copy of the event says what this one does, field for field and in the same words:
+     * its id, its type and its record, whatever order the fields come in, and never a value read as the
+     * same number written another way.
+     *
+     * @param  self  $other  The other copy.
+     */
+    public function sameAs(self $other): bool
+    {
+        return $this->id === $other->id && $this->type === $other->type
+            && self::canonical($this->data) === self::canonical($other->data);
+    }
+
+    /**
+     * A record as text, its fields in order of their names at every depth, for comparing two copies.
+     *
+     * @param  array<array-key, mixed>  $record  The record.
+     */
+    private static function canonical(array $record): string
+    {
+        $sorted = static function (mixed $value) use (&$sorted): mixed {
+            if (! is_array($value)) {
+                return $value;
+            }
+            if (! array_is_list($value)) {
+                ksort($value, SORT_STRING);
+            }
+
+            return array_map($sorted, $value);
+        };
+
+        return (string) json_encode($sorted($record), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
     }
 
     /**

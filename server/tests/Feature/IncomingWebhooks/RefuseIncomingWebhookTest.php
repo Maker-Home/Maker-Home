@@ -53,7 +53,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
     {
         $plugin = $this->receiver();
         $this->script->failProcessing($plugin->name(), 'large');
-        $data = ['record' => 'r4', 'id' => 'large', 'padding' => str_repeat('x', IncomingWebhookSettings::DEFAULT_REFUSED_BODY_BYTES)];
+        $data = ['record' => 'r4', 'id' => 'large', 'padding' => str_repeat('x', self::LARGE_PADDING)];
         $this->signed($plugin, $data)->assertStatus(204);
         $this->workCalls($plugin->id);
         $id = $this->idOf($this->rows($plugin)[0]);
@@ -86,10 +86,10 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/refusals', headers: $as)->assertStatus(200);
         $rows = $this->app->make(IncomingWebhookRows::class);
 
-        $rows->purge($keepDays);
+        $rows->purge($keepDays, $keepDays);
         $kept = $this->rows($plugin);
         $this->travel($keepDays + 1)->days();
-        $rows->purge($keepDays);
+        $rows->purge($keepDays, $keepDays);
 
         $this->assertCount(1, $kept, 'Given up today, it is kept the days from today.');
         $this->assertStringStartsWith("Given up by the admin {$adminId->value}.", (string) $kept[0]->last_error);

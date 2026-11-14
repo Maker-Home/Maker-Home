@@ -8,6 +8,7 @@ use App\Http\Requests\Hooks\ListIncomingWebhooksRequest;
 use App\Http\Resources\Hooks\IncomingWebhook;
 use App\Http\Resources\Hooks\IncomingWebhookList;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
+use App\Services\IncomingWebhooks\IncomingWebhookWorker;
 use App\Services\Integrations\PluginRecords;
 use App\Support\Refusal;
 
@@ -15,7 +16,9 @@ use App\Support\Refusal;
  * Read the log of incoming webhooks (docs/design.md INT-9, OPS-13, ADM-5): every call a plugin's
  * outside system made, the newest first, and where its processing stands, without the bodies. A plugin
  * id that names no plugin lists nothing. A call that is done with, refused or processed, is removed
- * once it is older than a setting keeps calls; one that waits or has failed stays.
+ * once it is older than a setting keeps calls; one that waits or has failed stays. The page says how many
+ * calls of the plugins it is filtered to wait for a sender that could not be asked in its tries, and
+ * since when.
  */
 final readonly class ListIncomingWebhooks
 {
@@ -58,6 +61,8 @@ final readonly class ListIncomingWebhooks
             }
         }
 
-        return new IncomingWebhookList($items, $page->nextCursor);
+        [$waiting, $since] = $this->rows->waitForTheirSender($pluginRecordId, IncomingWebhookWorker::ASK_BACK_TRIES);
+
+        return new IncomingWebhookList($items, $page->nextCursor, $waiting, $since);
     }
 }

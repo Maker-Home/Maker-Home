@@ -6,8 +6,8 @@ namespace App\Contracts\Capabilities;
 
 /**
  * The outside hosts a checkout page must allow for a payment plugin's fields, each under the
- * directive of the page's policy it is for (docs/design.md SEC-18, PAY-2): scripts, frames, connections
- * and images. A plugin's manifest declares the most it will ever need; a checkout's presentation names
+ * directive of the page's policy it is for (docs/design.md SEC-18, PAY-2): scripts, frames, connections,
+ * images, style sheets and fonts. A plugin's manifest declares the most it will ever need; a checkout's presentation names
  * what that checkout needs, which is never more than the manifest declares, so a page allows only the
  * hosts that plugin's manifest names.
  *
@@ -24,6 +24,8 @@ final readonly class PaymentCheckoutHosts
      * @param  list<string>  $frameHosts  Where its fields are framed from.
      * @param  list<string>  $connectHosts  What the fields' scripts call.
      * @param  list<string>  $imageHosts  Where its pictures load from.
+     * @param  list<string>  $styleHosts  Where its style sheets load from.
+     * @param  list<string>  $fontHosts  Where its fonts load from.
      *
      * @throws PluginNonsense When a host is not a host's name, or a directive names too many.
      */
@@ -32,8 +34,10 @@ final readonly class PaymentCheckoutHosts
         public array $frameHosts = [],
         public array $connectHosts = [],
         public array $imageHosts = [],
+        public array $styleHosts = [],
+        public array $fontHosts = [],
     ) {
-        foreach ([$scriptHosts, $frameHosts, $connectHosts, $imageHosts] as $hosts) {
+        foreach ([$scriptHosts, $frameHosts, $connectHosts, $imageHosts, $styleHosts, $fontHosts] as $hosts) {
             if (count($hosts) > self::MAX_PER_DIRECTIVE) {
                 throw new PluginNonsense('A directive names at most '.self::MAX_PER_DIRECTIVE.' hosts.');
             }
@@ -67,7 +71,9 @@ final readonly class PaymentCheckoutHosts
         return self::covered($this->scriptHosts, $declared->scriptHosts)
             && self::covered($this->frameHosts, $declared->frameHosts)
             && self::covered($this->connectHosts, $declared->connectHosts)
-            && self::covered($this->imageHosts, $declared->imageHosts);
+            && self::covered($this->imageHosts, $declared->imageHosts)
+            && self::covered($this->styleHosts, $declared->styleHosts)
+            && self::covered($this->fontHosts, $declared->fontHosts);
     }
 
     /**

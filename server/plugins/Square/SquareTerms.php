@@ -48,6 +48,15 @@ final class SquareTerms
     /** The code Square refuses a refund of more than is left of its payment with. */
     public const string REFUND_PAST_WHAT_IS_LEFT = 'REFUND_AMOUNT_INVALID';
 
+    /**
+     * The codes Square refuses a refund with that it will never make: more than is left of the payment, a
+     * payment too old to refund, one under dispute, and a refund the card's bank declined.
+     */
+    public const array REFUND_NEVER_WORKS = [self::REFUND_PAST_WHAT_IS_LEFT, 'PAYMENT_NOT_REFUNDABLE', 'PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE', 'REFUND_DECLINED'];
+
+    /** What the mark a card on file of this plugin's carries as its reference_id begins with. */
+    private const string CARD_MARK = 'mh-';
+
     /** The codes that say the payer's entry cannot be used: a token that ran out or was used already. */
     public const array ENTRY_UNUSABLE = ['CARD_TOKEN_EXPIRED', 'CARD_TOKEN_USED', 'SOURCE_USED', 'SOURCE_EXPIRED'];
 
@@ -101,6 +110,78 @@ final class SquareTerms
         $digest = rtrim(strtr(base64_encode(hash('sha256', $reference, true)), '+/', '-_'), '=');
 
         return self::DIGEST_MARK.substr($digest, 0, self::REFERENCE_MAX_LENGTH - strlen(self::DIGEST_MARK));
+    }
+
+    /**
+     * Whether a reference_id a payment carries is the digest this plugin sends in place of a reference
+     * longer than Square keeps ({@see squareReference()}): its mark first, which no reference of the
+     * system's holds.
+     *
+     * @param  ?string  $reference  The reference_id, as Square keeps it.
+     */
+    public static function isDigest(?string $reference): bool
+    {
+        return $reference !== null && str_starts_with($reference, self::DIGEST_MARK);
+    }
+
+    /**
+     * The mark a card this plugin saves carries as its `reference_id`, by which a notification of a card
+     * is known to be of one this application saved and not of one saved at the register: made from the
+     * application and the card's customer, the same each time, so it is read again with no call and no
+     * memory.
+     *
+     * @param  string  $applicationId  The application's id.
+     * @param  string  $customerId  The card's customer.
+     */
+    public static function cardMark(string $applicationId, string $customerId): string
+    {
+        return self::CARD_MARK.substr(rtrim(strtr(base64_encode(hash('sha256', "card\n".$applicationId."\n".$customerId, true)), '+/', '-_'), '='), 0, 40);
+    }
+
+    /**
+     * Whether a card on file is one this plugin's application saved: it carries the mark made from the
+     * application and its customer.
+     *
+     * @param  array<array-key, mixed>  $card  The card, as Square gives it.
+     * @param  ?string  $applicationId  The application's id in the settings.
+     */
+    public static function ownCard(array $card, ?string $applicationId): bool
+    {
+        $customer = self::text($card, 'customer_id');
+        $mark = self::text($card, 'reference_id');
+
+        return $applicationId !== null && $customer !== null && $mark !== null && hash_equals(self::cardMark($applicationId, $customer), $mark);
+    }
+
+    /**
+     * One part of a whole shared among several by their weights, in whole minor units: each part but the
+     * last is its weight's share rounded down, and the last is what is left, so the parts add up to the
+     * whole exactly. With no weight above nothing, the last takes it all.
+     *
+     * @param  int  $whole  The whole, such as an order's tax, in minor units.
+     * @param  list<int>  $weights  The weights, such as each payment's amount, in their order.
+     * @param  int  $at  The place of the part asked for in that order.
+     */
+    public static function share(int $whole, array $weights, int $at): int
+    {
+        $last = count($weights) - 1;
+        $sum = array_sum(array_map(static fn (int $weight): int => max(0, $weight), $weights));
+        if ($at < 0 || $at > $last) {
+            throw new \LogicException('A share is asked of a place among the weights.');
+        }
+        if ($sum === 0) {
+            return $at === $last ? $whole : 0;
+        }
+        $part = static fn (int $place): int => intdiv($whole * max(0, $weights[$place]), $sum);
+        if ($at < $last) {
+            return $part($at);
+        }
+        $given = 0;
+        for ($place = 0; $place < $last; $place++) {
+            $given += $part($place);
+        }
+
+        return $whole - $given;
     }
 
     /**

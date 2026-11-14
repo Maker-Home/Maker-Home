@@ -14,7 +14,9 @@ use App\Support\Integrations\PaymentFields;
  * directive, and a settings object for the plugin's own small script, which mounts the fields and
  * hands back what the payer's entry gave; the settings are a few named values of text, whole numbers or
  * yes or no, and hold no secret, since the page reads them: the guarded plugin treats as nonsense a
- * presentation that carries the value of any setting its manifest marks secret. A
+ * presentation that carries the value of any setting its manifest marks secret. A script may carry the
+ * integrity value its company publishes for it, which the page writes with it, so that a changed file
+ * at the company's host does not run (SEC-18, R360). A
  * `redirect`: the address the payer is sent to, which brings them back to the checkout's return or
  * cancel address. Either way no card reaches the system (PAY-1).
  */
@@ -29,12 +31,16 @@ final readonly class PaymentPresentation
     /** The most characters a setting's text value has. */
     public const int SETTING_MAX_LENGTH = 2048;
 
+    /** What a script's integrity value looks like: a digest of the SHA-2 family, named and in base 64. */
+    private const string INTEGRITY = '/^sha(256|384|512)-[A-Za-z0-9+\/]{43,86}={0,2}\z/';
+
     /**
      * @param  PaymentPresentationKind  $kind  Which kind it is.
      * @param  list<string>  $scripts  The outside scripts the page loads, each an HTTPS address on one of the script hosts; fields only.
      * @param  PaymentCheckoutHosts  $hosts  The hosts the page must allow; none for a redirect.
      * @param  array<string, string|int|bool|null>  $settings  What the plugin's own script is given; fields only.
      * @param  ?string  $address  Where the payer is sent; a redirect only.
+     * @param  array<string, string>  $integrity  The integrity value of each script that has one, by its address; fields only.
      *
      * @throws PluginNonsense When it does not hold what its kind needs, or holds what it must not.
      */
@@ -44,6 +50,7 @@ final readonly class PaymentPresentation
         public PaymentCheckoutHosts $hosts,
         public array $settings,
         public ?string $address,
+        public array $integrity = [],
     ) {
         if ($kind === PaymentPresentationKind::Redirect) {
             if ($address === null || ! PaymentFields::isAddress($address)) {
@@ -61,6 +68,9 @@ final readonly class PaymentPresentation
                 throw new PluginNonsense('Each outside script is an HTTPS address on one of the script hosts it names.');
             }
         }
+        if (! self::isIntegrityOf($integrity, $scripts)) {
+            throw new PluginNonsense('An integrity value is a SHA-2 digest, in base 64, of one of the scripts it loads.');
+        }
         if (count($settings) > self::MAX_SETTINGS) {
             throw new PluginNonsense('A checkout gives its script at most '.self::MAX_SETTINGS.' settings.');
         }
@@ -70,6 +80,24 @@ final readonly class PaymentPresentation
         if (PaymentCardDigits::otherText()->anyHolds($settings)) {
             throw new PluginNonsense('The settings of a checkout hold no card number.');
         }
+    }
+
+    /**
+     * Whether what a plugin gave as integrity values names only scripts it loads, each with a digest of
+     * the SHA-2 family in base 64, whatever its types claim.
+     *
+     * @param  array<array-key, mixed>  $integrity  What it gave.
+     * @param  list<string>  $scripts  The scripts it loads.
+     */
+    private static function isIntegrityOf(array $integrity, array $scripts): bool
+    {
+        foreach ($integrity as $script => $value) {
+            if (! in_array($script, $scripts, true) || ! is_string($value) || preg_match(self::INTEGRITY, $value) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -97,12 +125,13 @@ final readonly class PaymentPresentation
      * @param  list<string>  $scripts  The outside scripts the page loads.
      * @param  PaymentCheckoutHosts  $hosts  The hosts the page must allow.
      * @param  array<string, string|int|bool|null>  $settings  What the plugin's own script is given: no secret.
+     * @param  array<string, string>  $integrity  The integrity value its company publishes for a script, by the script's address.
      *
      * @throws PluginNonsense As the constructor.
      */
-    public static function fields(array $scripts, PaymentCheckoutHosts $hosts, array $settings = []): self
+    public static function fields(array $scripts, PaymentCheckoutHosts $hosts, array $settings = [], array $integrity = []): self
     {
-        return new self(PaymentPresentationKind::Fields, $scripts, $hosts, $settings, null);
+        return new self(PaymentPresentationKind::Fields, $scripts, $hosts, $settings, null, $integrity);
     }
 
     /**

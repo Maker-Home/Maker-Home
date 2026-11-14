@@ -53,7 +53,7 @@ final class TestPluginFolders
             ],
             'leastAuthority' => 'A key that can only send.',
             'services' => [ClockInterface::class],
-            'webhook' => ['contractVersion' => WebhookReceiver::RECEIVER_VERSION],
+            'webhook' => ['contractVersion' => WebhookReceiver::RECEIVER_VERSION, 'resendDays' => 1],
             'listensTo' => [],
         ];
     }

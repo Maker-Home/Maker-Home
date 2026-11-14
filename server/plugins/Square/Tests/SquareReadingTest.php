@@ -12,6 +12,7 @@ use App\Contracts\Capabilities\PaymentOutsidePage;
 use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
+use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Memberships\Money;
@@ -23,9 +24,10 @@ use Plugins\Square\SquareTerms;
 
 /**
  * What the Square plugin reads over a period (docs/design.md PAY-51, PAY-61, PAY-62): the payments
- * taken at the seller's register, each with the tax its order collected, its location's name and its
- * customer where there is one, a payment the member system started there marked with the system's own
- * reference so it is never read in twice; and what Square paid out, with the fees it kept.
+ * taken at the seller's register, each with its share of the tax its order collected, what was given back
+ * of it, its location's name and its customer where there is one, read again when it changed; a payment
+ * the member system started there marked with the system's own reference so it is never read in twice;
+ * and what Square paid out at every location, with the fees it kept, once it is paid.
  */
 final class SquareReadingTest extends TestCase
 {
@@ -47,26 +49,64 @@ final class SquareReadingTest extends TestCase
      */
     public function test_a_register_sale_is_read_in_with_its_tax_and_its_customer_and_a_payment_it_started_is_marked_as_its_own(): void
     {
-        $sale = $this->harness->square->registerSale(2140, 140, 'CUSTSTOREBUYER', 'buyer@example.org');
+        $sale = $this->harness->square->registerSale(2140, 140, 'CUSTDESKBUYER', 'buyer@example.org');
         $walkIn = $this->harness->square->registerSale(500, 35);
         $own = $this->charge('dues-'.bin2hex(random_bytes(8)), 4500);
         $this->charge('dues-'.str_repeat('z', 50).bin2hex(random_bytes(8)), 3000);
+        $untagged = $this->harness->square->ownPaymentWithoutReference(1500);
         $this->harness->clock->advance(60);
-        $period = new PaymentPeriodRequest(new \DateTimeImmutable('@'.(SquareHarness::START - 3600)), new \DateTimeImmutable('@'.(SquareHarness::START + 3600)));
-        $plugin = $this->harness->plugin();
 
-        $store = $plugin->readOutsidePayments($period);
-        $this->assertInstanceOf(PaymentOutsidePage::class, $store);
-        $online = $plugin->readOutsidePayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($store->nextCursor)));
+        $pages = $this->readAll($this->period());
 
-        $this->assertInstanceOf(PaymentOutsidePage::class, $online);
-        $this->assertNull($online->nextCursor, 'The second of the two locations is the last.');
-        $this->assertSame([$sale, $walkIn], array_map(static fn (PaymentOutsidePayment $payment): string => $payment->companyReference, $store->payments));
-        [$first, $second] = $store->payments;
-        $this->assertSame([2140, 140, 'Store', 'buyer@example.org', 'CUSTSTOREBUYER', null], [$first->amount->amount, $first->tax?->amount, $first->place, $first->payerAddress, $first->companyCustomerReference, $first->reference]);
+        $this->assertCount(4, $pages, 'Each location is read by the time payments were made and by the time they changed.');
+        $this->assertSame([$sale, $walkIn], self::ids($pages[0]->payments));
+        [$first, $second] = $pages[0]->payments;
+        $this->assertSame([2140, 140, 'Front desk', 'buyer@example.org', 'CUSTDESKBUYER', null, null, null], [$first->amount->amount, $first->tax?->amount, $first->place, $first->payerAddress, $first->companyCustomerReference, $first->reference, $first->givenBack, $first->givenBackTax]);
         $this->assertSame([35, null, null, null], [$second->tax?->amount, $second->payerAddress, $second->companyCustomerReference, $second->reference], 'A sale with no customer belongs to nobody.');
-        $this->assertCount(1, $online->payments, 'A payment of its own whose reference Square kept only as its digest is left out, since it cannot be marked as its own.');
-        $this->assertSame([$own[1], $own[0], 'Online'], [$online->payments[0]->companyReference, $online->payments[0]->reference, $online->payments[0]->place], 'A payment the member system started carries its reference, so it is not read in again.');
+        $this->assertSame([], $pages[1]->payments, 'Nothing made before the period changed in it.');
+        $this->assertSame([$own[1], $untagged], self::ids($pages[2]->payments), 'A payment of its own whose reference Square kept only as its digest is left out, since it cannot be marked as its own; one of the application with no reference of the system\'s is read in.');
+        $this->assertSame([$own[0], 'Online', null], [$pages[2]->payments[0]->reference, $pages[2]->payments[0]->place, $pages[2]->payments[1]->reference], 'A payment the member system started carries its reference, so it is not read in again.');
+    }
+
+    /**
+     * A register sale given back later is read again by the time it changed with what was given back.
+     */
+    public function test_a_register_sale_given_back_later_is_read_again_by_the_time_it_changed_with_what_was_given_back(): void
+    {
+        $sale = $this->harness->square->registerSale(2140, 140);
+        $this->harness->clock->advance(60);
+        $before = $this->readAll($this->period());
+        $this->harness->clock->advance(86_400);
+        $this->harness->square->refundAtRegister($sale, 1070, 70);
+        $this->harness->clock->advance(60);
+
+        $after = $this->readAll(new PaymentPeriodRequest(new \DateTimeImmutable('@'.(SquareHarness::START + 86_400)), new \DateTimeImmutable('@'.(SquareHarness::START + 86_400 + 3600))));
+
+        $this->assertSame([$sale], self::ids($before[0]->payments));
+        $this->assertNull($before[0]->payments[0]->givenBack);
+        $this->assertSame([], $after[0]->payments, 'It was not made in the later period.');
+        $this->assertSame([$sale], self::ids($after[1]->payments), 'It changed in the later period, so it is read again as it now stands.');
+        $read = $after[1]->payments[0];
+        $this->assertSame([2140, 140, 1070, 70], [$read->amount->amount, $read->tax?->amount, $read->givenBack?->amount, $read->givenBackTax?->amount]);
+        $asked = self::queryOf($this->harness->square->requestsTo('GET', 'payments')[array_key_last($this->harness->square->requestsTo('GET', 'payments')) - 2]);
+        $this->assertSame(['UPDATED_AT', 'ASC'], [$asked['sort_field'] ?? null, $asked['sort_order'] ?? null]);
+    }
+
+    /**
+     * An order paid in two parts shares its tax by the amounts and a known customer gives the address.
+     */
+    public function test_an_order_paid_in_two_parts_shares_its_tax_by_the_amounts_and_a_known_customer_gives_the_address(): void
+    {
+        $customer = $this->harness->square->customerWithAddress('member@example.org');
+        [$larger, $smaller] = $this->harness->square->registerSaleInParts([1000, 500], 100, $customer);
+        $this->harness->clock->advance(60);
+
+        $page = $this->readAll($this->period())[0];
+
+        $this->assertSame([$larger, $smaller], self::ids($page->payments));
+        $this->assertSame([66, 34], [$page->payments[0]->tax?->amount, $page->payments[1]->tax?->amount], 'The tax is counted once, shared by the amounts, the rest to the last.');
+        $this->assertSame(['member@example.org', 'member@example.org'], [$page->payments[0]->payerAddress, $page->payments[1]->payerAddress], 'Square\'s customer gives the address the register took none of.');
+        $this->assertCount(1, $this->harness->square->requestsTo('POST', 'customers/bulk-retrieve'), 'The customers of a page are read in one call.');
     }
 
     /**
@@ -82,14 +122,41 @@ final class SquareReadingTest extends TestCase
 
         $page = $plugin->readOutsidePayments(new PaymentPeriodRequest($from, $until));
         $made = $plugin->readOutsidePayments(new PaymentPeriodRequest($from, $until, new PaymentPageRequest('made-up')));
+        $past = $plugin->readOutsidePayments(new PaymentPeriodRequest($from, $until, new PaymentPageRequest('2:')));
+        $lapsed = $plugin->readOutsidePayments(new PaymentPeriodRequest($from, $until, new PaymentPageRequest('0:an-expired-cursor')));
 
         $this->assertInstanceOf(PaymentOutsidePage::class, $page);
         $this->assertSame([], $page->payments);
-        $this->assertInstanceOf(Refusal::class, $made);
-        $this->assertSame(RefusalCode::Malformed, $made->code);
-        $query = (string) parse_url($this->harness->square->requestsTo('GET', 'payments')[0]->url(), PHP_URL_QUERY);
-        parse_str($query, $asked);
+        $this->assertSame('1:', $page->nextCursor, 'A cursor is the place reached, a colon and Square\'s own cursor there.');
+        foreach ([$made, $past] as $refused) {
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(RefusalCode::Malformed, $refused->code);
+        }
+        $this->assertInstanceOf(Refusal::class, $lapsed);
+        $this->assertSame(RefusalCode::Unavailable, $lapsed->code, 'A cursor Square no longer takes begins the period again.');
+        $asked = self::queryOf($this->harness->square->requestsTo('GET', 'payments')[0]);
         $this->assertSame([RecordedSquare::LOCATION, SquareTerms::timeText($from), 'ASC'], [$asked['location_id'] ?? null, $asked['begin_time'] ?? null, $asked['sort_order'] ?? null]);
+    }
+
+    /**
+     * A page square continues carries square's own cursor as it is.
+     */
+    public function test_a_page_square_continues_carries_square_s_own_cursor_as_it_is(): void
+    {
+        foreach (range(1, 3) as $sale) {
+            $this->harness->square->registerSale(100 * $sale, 7);
+        }
+        $this->harness->clock->advance(60);
+        $plugin = $this->harness->plugin();
+
+        $first = $plugin->readOutsidePayments(new PaymentPeriodRequest($this->period()->from, $this->period()->until, new PaymentPageRequest(null, 2)));
+
+        $this->assertInstanceOf(PaymentOutsidePage::class, $first);
+        $this->assertSame('0:page-2', $first->nextCursor);
+        $second = $plugin->readOutsidePayments(new PaymentPeriodRequest($this->period()->from, $this->period()->until, new PaymentPageRequest($first->nextCursor, 2)));
+        $this->assertInstanceOf(PaymentOutsidePage::class, $second);
+        $this->assertCount(1, $second->payments);
+        $this->assertSame('1:', $second->nextCursor);
     }
 
     /**
@@ -97,19 +164,42 @@ final class SquareReadingTest extends TestCase
      */
     public function test_a_payout_is_read_with_its_charges_what_it_gave_back_and_the_fees_kept_from_them_and_from_itself(): void
     {
-        $paid = $this->harness->square->payout([['CHARGE', 10000, 319, 'PAYCHARGEONE'], ['CHARGE', 2500, 103, 'PAYCHARGETWO'], ['REFUND', -500, -15, 'PAYCHARGEONE']], 100);
-        $this->harness->square->payout([['CHARGE', 700, 30, 'PAYINFLIGHT']], 0, 'SENT');
+        $paid = $this->harness->square->payout([['CHARGE', 10000, 319, 'PAYCHARGEONE'], ['CHARGE', 2500, 103, 'PAYCHARGETWO'], ['REFUND', -500, -15, 'PAYCHARGEONE'], ['DEPOSIT_FEE', -150, 0, null]], 100);
+        $this->harness->square->payout([['CHARGE', 700, 30, 'PAYFAILED']], 0, 'FAILED');
         $this->harness->clock->advance(60);
 
-        $page = $this->harness->plugin()->readSettlements(new PaymentPeriodRequest(new \DateTimeImmutable('@'.(SquareHarness::START - 3600)), new \DateTimeImmutable('@'.(SquareHarness::START + 3600))));
+        $page = $this->harness->plugin()->readSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
-        $this->assertCount(1, $page->settlements, 'A payout not yet paid is not reported.');
+        $this->assertCount(1, $page->settlements, 'A payout that failed is not reported.');
         $payout = $page->settlements[0];
         $this->assertSame($paid, $payout->companyReference);
-        $this->assertEquals([new Money(12500, 'USD'), new Money(500, 'USD'), new Money(507, 'USD'), null, new Money(11493, 'USD')], [$payout->gross, $payout->returned, $payout->fees, $payout->adjustments, $payout->net]);
+        $this->assertEquals([new Money(12500, 'USD'), new Money(500, 'USD'), new Money(657, 'USD'), null, new Money(11343, 'USD')], [$payout->gross, $payout->returned, $payout->fees, $payout->adjustments, $payout->net], 'A deposit\'s fee is a fee, never an adjustment.');
         $this->assertSame(['PAYCHARGEONE', 'PAYCHARGETWO'], $payout->chargeCompanyReferences);
         $this->assertCount(1, array_filter($this->harness->square->requests(), static fn (Request $request): bool => str_contains($request->url(), '/payout-entries')), 'Only the paid payout\'s entries are read.');
+    }
+
+    /**
+     * A page with a payout on its way is refused until it is paid and every location's payouts are read.
+     */
+    public function test_a_page_with_a_payout_on_its_way_is_refused_until_it_is_paid_and_every_location_s_payouts_are_read(): void
+    {
+        $sent = $this->harness->square->payout([['CHARGE', 700, 30, 'PAYINFLIGHT']], 0, 'SENT');
+        $desk = $this->harness->square->payout([['CHARGE', 2000, 60, 'PAYATDESK']], 0, 'PAID', RecordedSquare::REGISTER_LOCATION);
+        $this->harness->clock->advance(60);
+        $plugin = $this->harness->plugin();
+
+        $onItsWay = $plugin->readSettlements($this->period());
+        $this->harness->square->settlePayout($sent, 'PAID');
+        $online = $plugin->readSettlements($this->period());
+        $this->assertInstanceOf(PaymentSettlementPage::class, $online);
+        $atDesk = $plugin->readSettlements(new PaymentPeriodRequest($this->period()->from, $this->period()->until, new PaymentPageRequest($online->nextCursor)));
+
+        $this->assertInstanceOf(Refusal::class, $onItsWay);
+        $this->assertSame(RefusalCode::Unavailable, $onItsWay->code, 'The core reads the period again once the payout is paid.');
+        $this->assertSame([[$sent], '1:'], [array_map(static fn (PaymentSettlement $settlement): string => $settlement->companyReference, $online->settlements), $online->nextCursor]);
+        $this->assertInstanceOf(PaymentSettlementPage::class, $atDesk);
+        $this->assertSame([[$desk], null], [array_map(static fn (PaymentSettlement $settlement): string => $settlement->companyReference, $atDesk->settlements), $atDesk->nextCursor]);
     }
 
     /**
@@ -120,13 +210,66 @@ final class SquareReadingTest extends TestCase
         $paid = $this->harness->square->payout([['CHARGE', 1000, 59, 'PAYSMALL'], ['REFUND', -4000, -100, 'PAYEARLIER'], ['DISPUTE', -2500, 0, 'PAYDISPUTED'], ['RESERVE_RELEASE', 300, 0, null]]);
         $this->harness->clock->advance(60);
 
-        $page = $this->harness->plugin()->readSettlements(new PaymentPeriodRequest(new \DateTimeImmutable('@'.(SquareHarness::START - 3600)), new \DateTimeImmutable('@'.(SquareHarness::START + 3600))));
+        $page = $this->harness->plugin()->readSettlements($this->period());
 
         $this->assertInstanceOf(PaymentSettlementPage::class, $page);
         $payout = $page->settlements[0];
         $this->assertSame($paid, $payout->companyReference);
         $this->assertEquals([new Money(1000, 'USD'), new Money(6500, 'USD'), new Money(0, 'USD'), new Money(341, 'USD'), new Money(-5159, 'USD')], [$payout->gross, $payout->returned, $payout->fees, $payout->adjustments, $payout->net], 'Fees given back beyond those charged are an adjustment, beside the reserve released.');
         $this->assertSame(['PAYSMALL'], $payout->chargeCompanyReferences);
+    }
+
+    /**
+     * The hour around the world's start.
+     */
+    private function period(): PaymentPeriodRequest
+    {
+        return new PaymentPeriodRequest(new \DateTimeImmutable('@'.(SquareHarness::START - 3600)), new \DateTimeImmutable('@'.(SquareHarness::START + 3600)));
+    }
+
+    /**
+     * Every page of the outside payments of a period, in turn.
+     *
+     * @param  PaymentPeriodRequest  $period  The period.
+     * @return list<PaymentOutsidePage>
+     */
+    private function readAll(PaymentPeriodRequest $period): array
+    {
+        $plugin = $this->harness->plugin();
+        $pages = [];
+        $cursor = null;
+        do {
+            $page = $plugin->readOutsidePayments(new PaymentPeriodRequest($period->from, $period->until, new PaymentPageRequest($cursor)));
+            $this->assertInstanceOf(PaymentOutsidePage::class, $page);
+            $pages[] = $page;
+            $cursor = $page->nextCursor;
+        } while ($cursor !== null && count($pages) < 10);
+
+        return $pages;
+    }
+
+    /**
+     * The plugin's ids of some payments.
+     *
+     * @param  list<PaymentOutsidePayment>  $payments  The payments.
+     * @return list<string>
+     */
+    private static function ids(array $payments): array
+    {
+        return array_map(static fn (PaymentOutsidePayment $payment): string => $payment->companyReference, $payments);
+    }
+
+    /**
+     * The query of a request.
+     *
+     * @param  Request  $request  The request.
+     * @return array<array-key, mixed>
+     */
+    private static function queryOf(Request $request): array
+    {
+        parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
+
+        return $query;
     }
 
     /**

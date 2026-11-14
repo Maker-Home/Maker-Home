@@ -15,12 +15,20 @@ use App\Support\Refusal;
  * codes and carry nothing of the payer. A body that is not JSON is kept as none, and the answer is then
  * never taken as having done what was asked.
  *
- * A status in the 400s is PayPal turning the call away: it did nothing. Any other answer that is not a
- * success, PayPal failing on its side above all, may come after it acted, so a call that moves money or
- * changes a saved account is never answered as not done on it ({@see notDone()}).
+ * Only the statuses PayPal documents for a call it turned away and did nothing with say nothing was done:
+ * 400, 401, 403, 422 and 429, and a 404 that is PayPal's own word that the thing does not exist. Any
+ * other answer that is not a success may come after it acted: PayPal failing on its side, a 409, which
+ * its Orders and Payments references give for a request still in progress under the same request id,
+ * and a 404 that is not PayPal's own JSON, from an edge or a path it does not know. So a call that moves
+ * money or changes a saved account is never answered as not done on one of those ({@see notDone()}),
+ * and only an answer that was understood and names `RESOURCE_NOT_FOUND` is believed as the thing being
+ * gone ({@see notFound()}).
  */
 final readonly class PayPalAnswer
 {
+    /** The statuses of a call PayPal turned away and did nothing with; a 404 only as {@see notFound()} reads it. */
+    private const array TURNED_AWAY = [400, 401, 403, 404, 422, 429];
+
     /**
      * @param  int  $status  The HTTP status.
      * @param  array<array-key, mixed>  $body  The decoded body; empty for none.
@@ -53,11 +61,12 @@ final readonly class PayPalAnswer
     }
 
     /**
-     * Whether PayPal says the thing asked about does not exist.
+     * Whether PayPal says the thing asked about does not exist: a 404 whose body is PayPal's own JSON and
+     * names `RESOURCE_NOT_FOUND`. Any other 404 says nothing of the thing.
      */
     public function notFound(): bool
     {
-        return $this->status === 404;
+        return $this->understood && $this->status === 404 && ($this->body['name'] ?? null) === 'RESOURCE_NOT_FOUND';
     }
 
     /**
@@ -81,8 +90,9 @@ final readonly class PayPalAnswer
 
     /**
      * The refusal of a call that acts, for an answer that is not its success, when PayPal turned the call
-     * away and so did nothing: a status in the 400s. Any other answer may have come after PayPal acted, so
-     * it is never a refusal: the call throws, and the core holds its outcome as unknown and reads it again.
+     * away and so did nothing: one of {@see TURNED_AWAY}, a 404 only where PayPal says the thing does not
+     * exist. Any other answer may have come after PayPal acted, so it is never a refusal: the call throws,
+     * and the core holds its outcome as unknown and reads it again.
      *
      * @param  string  $what  What was asked, for an admin.
      *
@@ -91,7 +101,7 @@ final readonly class PayPalAnswer
      */
     public function notDone(string $what): Refusal
     {
-        if ($this->status >= 400 && $this->status < 500) {
+        if (in_array($this->status, self::TURNED_AWAY, true) && ($this->status !== 404 || $this->notFound())) {
             return $this->unavailable($what);
         }
 

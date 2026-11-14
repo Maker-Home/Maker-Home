@@ -15,8 +15,10 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Http\Client\Factory;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\PayPal\LegacyConfirmation;
+use Plugins\PayPal\PayPalAnswer;
 use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalPayments;
+use Plugins\PayPal\PayPalSettings;
 use Plugins\PayPal\SignedNoticeProof;
 use Psr\Clock\ClockInterface;
 use Tests\Support\Integrations\MemoryPluginStore;
@@ -27,8 +29,23 @@ use Tests\TestCase;
  * The PayPal plugin against PayPal's own sandbox, in the sandbox group, which the default run leaves
  * out: run on purpose with `mh test sandbox`, with `MH_SANDBOX_PAY_PAL` set to a JSON object of the
  * plugin's settings (`settings`) for a sandbox REST app, its environment `sandbox`. It proves the
- * credentials and begins a checkout, which nobody approves, so it runs out at PayPal and takes nothing.
+ * credentials and begins checkouts, which nobody approves, so they run out at PayPal and take nothing.
  * Skipped when it is not set.
+ *
+ * What is still to confirm of this plugin, each built to PayPal's published documentation and its
+ * recorded fake answering as the documentation does (docs/design.md section 8.2, R365); a case here proves
+ * those a test can reach without a payer:
+ * - that a setup token's approval page is on a host the plugin sends a payer to, as the guide to saving
+ *   an account shows it on `sandbox.paypal.com`, and what PayPal adds to the return address of a setup
+ *   token once the payer approves, which the guide does not name (a case here proves the first);
+ * - that the forint and the New Taiwan dollar are taken in whole units (a case here);
+ * - that a thing PayPal does not have is answered 404 with `RESOURCE_NOT_FOUND` (a case here);
+ * - that a capture or a refund repeated while the first is in progress is answered 409, and what it
+ *   answers once the first is done;
+ * - whether a signed notification sent again carries its first transmission time or a new one, which a
+ *   webhook pointed at a listener of the account's own shows;
+ * - that a refund's `custom_id` holds 127 characters at most, so a longer reference is sent as its digest;
+ * - whether the account may charge a saved account with the payer away, which is not declared.
  */
 #[Group('sandbox')]
 final class PayPalSandboxTest extends TestCase
@@ -55,6 +72,47 @@ final class PayPalSandboxTest extends TestCase
         $this->assertInstanceOf(PaymentCheckoutStart::class, $start);
         $this->assertSame(PaymentPresentationKind::Redirect, $start->presentation->kind);
         $this->assertStringStartsWith('https://www.sandbox.paypal.com/', (string) $start->presentation->address);
+    }
+
+    /**
+     * A checkout that only saves sends the payer to a host the plugin takes.
+     */
+    public function test_a_checkout_that_only_saves_sends_the_payer_to_a_host_the_plugin_takes(): void
+    {
+        $reference = 'sandbox-'.bin2hex(random_bytes(8));
+
+        $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money(0, 'USD'), true, 'A sandbox account to save', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12))));
+
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $start, 'PayPal\'s answer names an approval page on one of the plugin\'s hosts.');
+        $this->assertContains(parse_url((string) $start->presentation->address, PHP_URL_HOST), PayPalPayments::PAYER_HOSTS);
+    }
+
+    /**
+     * A checkout in forint or new taiwan dollars is taken in whole units.
+     */
+    public function test_a_checkout_in_forint_or_new_taiwan_dollars_is_taken_in_whole_units(): void
+    {
+        foreach (['HUF' => 500000, 'TWD' => 10000] as $currency => $amount) {
+            $reference = 'sandbox-'.bin2hex(random_bytes(8));
+
+            $start = $this->plugin()->beginCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, new Money($amount, $currency), false, 'A sandbox checkout', 'https://frontend.example.org/checkout/return', 'https://frontend.example.org/checkout/cancel', 'state-'.bin2hex(random_bytes(12))));
+
+            $this->assertInstanceOf(PaymentCheckoutStart::class, $start, $currency);
+        }
+    }
+
+    /**
+     * An order PayPal does not have is answered as paypal's own not found.
+     */
+    public function test_an_order_paypal_does_not_have_is_answered_as_paypal_s_own_not_found(): void
+    {
+        $settings = PayPalSettings::read(new PluginSettings($this->sandbox()));
+        $api = new PayPalApi(new Factory, $this->app->make(ClockInterface::class));
+
+        $answer = $api->json($settings, 'GET', '/v2/checkout/orders/0AB12345CD678901E');
+
+        $this->assertInstanceOf(PayPalAnswer::class, $answer);
+        $this->assertTrue($answer->notFound(), 'Only PayPal\'s own word is believed as the thing being gone.');
     }
 
     /**

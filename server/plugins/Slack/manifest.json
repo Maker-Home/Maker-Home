@@ -12,7 +12,7 @@
     {"key": "channels", "type": "text", "secret": false, "description": "The channels a post may go to, by their ids (such as C0123456789), separated by commas. The app must be a member of each. A post to any other channel is refused. Nothing personal is sent to a channel, so these are the shared channels and the private admin channels."}
   ],
   "leastAuthority": "A bot token with the scopes chat:write (to post as the app to a channel it is a member of and in its direct messages), users:read and users:read.email (to find a person's account by their email address), and nothing else. It cannot read messages, join channels, invite people or change the workspace.",
-  "webhook": {"contractVersion": "2"},
+  "webhook": {"contractVersion": "3", "resendDays": 1},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": []
 }

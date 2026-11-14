@@ -14,12 +14,16 @@ use App\Support\Refusal;
  * Proves a legacy notification by asking PayPal back (docs/design.md PAY-54 steps 2 and 3, SEC-26), as
  * PayPal documents it: the message is posted back to the confirmation address of the environment in the
  * settings, exactly as it came, after `cmd=_notify-validate&`, and PayPal answers `VERIFIED` or `INVALID`.
- * The address is never one the message names. A message PayPal confirms is then checked as meant for the
- * account in the settings, since a genuine message of another account can be sent here as well.
+ * The address is never one the message names.
  *
- * One PayPal does not confirm, and one meant for another account, is refused, and the core discards it
- * and counts it (SEC-28). When PayPal cannot be asked now, or gives another answer, nothing is told, and
- * the message is asked about again later.
+ * One PayPal does not confirm is refused, and the core discards it and counts it against the address it
+ * came from (SEC-28). One PayPal confirms is proven, named by the sender's id of its own
+ * ({@see LegacyNotice::senderCallId()}), so one posted again is set aside. That holds for a message
+ * meant for another account as well: anyone can have PayPal send their own account's messages here, and
+ * a refusal would count them against PayPal's own address, which every account's messages come from, so
+ * the account's own would be turned away (R204). Such a message is processed to nothing, which
+ * {@see PayPalPayments::process()} decides. When PayPal cannot be asked now, or gives another answer,
+ * nothing is told, and the message is asked about again later.
  */
 final readonly class LegacyConfirmation
 {
@@ -33,8 +37,9 @@ final readonly class LegacyConfirmation
      *
      * @param  IncomingCall  $call  The call as stored, with its body.
      * @param  PayPalSettings  $settings  The environment and the account.
-     * @return CallProof|Refusal Proven, about its subscription; refused; a refusal with code `unavailable`
-     *                           when PayPal cannot be asked now.
+     * @return CallProof|Refusal Proven, about its subscription and named by its sender's id; refused when
+     *                           PayPal does not confirm it; a refusal with code `unavailable` when PayPal
+     *                           cannot be asked now.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      */
@@ -55,10 +60,7 @@ final readonly class LegacyConfirmation
         if ($answer['status'] !== 200 || $answer['word'] !== 'VERIFIED') {
             return new Refusal(RefusalCode::Unavailable, "PayPal gave no confirmation of the message (status {$answer['status']}).", 'The payment company could not be asked now.');
         }
-        if (! $notice->meantFor($settings)) {
-            return CallProof::refused('PayPal confirmed the message, and it was meant for another account than the one in the settings.');
-        }
 
-        return CallProof::proven($notice->recordKey);
+        return CallProof::proven($notice->recordKey, null, $notice->senderCallId());
     }
 }

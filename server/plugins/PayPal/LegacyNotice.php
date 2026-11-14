@@ -15,9 +15,20 @@ use App\Support\Integrations\PaymentFields;
  * no signature, so nothing here is believed until PayPal has confirmed the message ({@see
  * LegacyConfirmation}); before that only the record it says it is about is read, to order and hold it.
  *
+ * The body is split into its pairs here, by hand, and never by PHP's own parser, which stops at its limit
+ * of variables, keeps the last of a name sent twice and rewrites a name that holds a dot, a space or a
+ * bracket. What PayPal's check reads of such a body is not documented, so a body that names a variable
+ * twice, or names one PHP would rewrite, is not one of PayPal's and is refused before PayPal is asked: what
+ * is read here is then what PayPal confirmed. A value is kept as it was sent. Only values of a plain form
+ * are read from it (ids, codes, amounts, times, an address), none of which depends on the character set
+ * `charset` names, so none is converted.
+ *
  * The record is the subscription, `subscr_id` or, for a recurring payments profile, `recurring_payment_id`,
  * so a subscription's messages are worked in order; a message that names neither is about its payment
- * (`parent_txn_id`, else `txn_id`). Values are decoded from the character set `charset` names.
+ * (`parent_txn_id`, else `txn_id`). The sender's id for a message, which sets aside one posted again (PAY-54
+ * step 4), is the payment's id with its status where it names both, and otherwise its kind, its
+ * subscription and a digest of its body, since PayPal confirms a message only byte for byte
+ * ({@see senderCallId()}).
  *
  * What it reports, in the system's terms:
  * a payment (`subscr_payment`, `recurring_payment`, or a message with no type) that is `Completed` is a
@@ -50,13 +61,21 @@ final readonly class LegacyNotice
     /** How PayPal writes a time. */
     private const string TIME_FORMAT = 'H:i:s M j, Y T';
 
+    /** The largest body read as a legacy notification. */
+    private const int MAX_BYTES = 20_000;
+
+    /** The characters PHP rewrites in a variable's name, as its parser reads a form. */
+    private const string REWRITTEN = ' .[';
+
     /**
      * @param  array<string, string>  $fields  The message's variables, decoded, by name.
      * @param  string  $recordKey  The record it is about.
+     * @param  string  $digest  A digest of the body as it came, in base64url.
      */
     private function __construct(
         private array $fields,
         public string $recordKey,
+        private string $digest,
     ) {}
 
     /**
@@ -67,18 +86,26 @@ final readonly class LegacyNotice
      */
     public static function read(#[\SensitiveParameter] string $body): self|string
     {
-        if ($body === '' || strlen($body) > 20_000) {
+        if ($body === '' || strlen($body) > self::MAX_BYTES) {
             return 'The call is not a legacy notification of PayPal\'s.';
         }
-        parse_str($body, $parsed);
-        $charset = is_string($parsed['charset'] ?? null) ? $parsed['charset'] : 'UTF-8';
         $fields = [];
-        foreach ($parsed as $name => $value) {
-            if (is_string($name) && is_string($value) && preg_match('/^[a-z0-9_]{1,64}$/', $name) === 1) {
-                $decoded = self::utf8($value, $charset);
-                if ($decoded !== null) {
-                    $fields[$name] = $decoded;
-                }
+        $names = [];
+        foreach (explode('&', $body) as $pair) {
+            if ($pair === '') {
+                continue;
+            }
+            [$name, $value] = [...explode('=', $pair, 2), ''];
+            $name = urldecode($name);
+            if (isset($names[$name])) {
+                return 'The call names a variable twice, which PayPal\'s legacy notifications do not.';
+            }
+            if (strpbrk($name, self::REWRITTEN) !== false) {
+                return 'The call names a variable PHP would read under another name, which PayPal\'s legacy notifications do not.';
+            }
+            $names[$name] = true;
+            if (preg_match('/^[a-z0-9_]{1,64}$/', $name) === 1) {
+                $fields[$name] = urldecode($value);
             }
         }
         if (! isset($fields['txn_type']) && ! isset($fields['payment_status'])) {
@@ -90,7 +117,25 @@ final readonly class LegacyNotice
             $key = 'payment:'.$payment;
         }
 
-        return new self($fields, $key ?? 'legacyNotification');
+        return new self($fields, $key ?? 'legacyNotification', rtrim(strtr(base64_encode(hash('sha256', $body, true)), '+/', '-_'), '='));
+    }
+
+    /**
+     * The sender's id for the message, the same each time PayPal posts it (PAY-54 step 4): a payment's id
+     * with its status, since PayPal warns that the id alone may come more than once; for a message that
+     * names no payment with a status, as a subscription's own events do not, its kind, its subscription
+     * and a digest of its body.
+     */
+    public function senderCallId(): string
+    {
+        $payment = self::idOf($this->fields, 'txn_id');
+        $status = self::words($this->fields['payment_status'] ?? '');
+        if ($payment !== null && $status !== null) {
+            return 'payment:'.$payment.':'.$status;
+        }
+        $subscription = self::idOf($this->fields, 'subscr_id') ?? self::idOf($this->fields, 'recurring_payment_id') ?? '';
+
+        return 'notice:'.(self::words($this->fields['txn_type'] ?? '') ?? 'payment').':'.$subscription.':'.$this->digest;
     }
 
     /**
@@ -147,7 +192,7 @@ final readonly class LegacyNotice
                 $subscription,
                 $this->time() ?? $receivedAt,
                 $payment,
-                $status ?? ($type === '' ? null : self::words($type)),
+                ($status === null ? null : self::words($status)) ?? self::words($type),
                 $gross === null ? null : PayPalValues::decimal($gross, $currency),
                 self::months($this->fields['period3'] ?? null),
                 $payer !== null && filter_var($payer, FILTER_VALIDATE_EMAIL) !== false && PaymentFields::isWords($payer) ? strtolower($payer) : null,
@@ -222,25 +267,5 @@ final readonly class LegacyNotice
     private static function words(string $value): ?string
     {
         return preg_match('/^[A-Za-z0-9_-]{1,64}$/', $value) === 1 ? $value : null;
-    }
-
-    /**
-     * A value in UTF-8, from the character set PayPal names; null when it cannot be read.
-     *
-     * @param  string  $value  The value, as sent.
-     * @param  string  $charset  The character set.
-     */
-    private static function utf8(string $value, string $charset): ?string
-    {
-        if (preg_match('/^utf-?8$/i', $charset) === 1) {
-            return mb_check_encoding($value, 'UTF-8') ? $value : null;
-        }
-        try {
-            $converted = mb_convert_encoding($value, 'UTF-8', $charset);
-        } catch (\ValueError) {
-            return mb_check_encoding($value, 'UTF-8') ? $value : null;
-        }
-
-        return is_string($converted) && mb_check_encoding($converted, 'UTF-8') ? $converted : null;
     }
 }

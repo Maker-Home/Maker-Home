@@ -192,6 +192,17 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
     }
 
     /**
+     * What is kept of a call ({@see KeptNotice}).
+     *
+     * @param  IncomingCall  $call  The call as it arrived.
+     */
+    #[\Override]
+    public function keep(IncomingCall $call): string
+    {
+        return KeptNotice::of($call);
+    }
+
+    /**
      * Confirm a subscription to the topic in the settings, with the token the confirmation carries:
      * Amazon takes it only when it issued it for that topic.
      *
@@ -229,7 +240,7 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
         }
         $this->log->info('Subscription to the notice topic confirmed', ['plugin' => $this->context->name]);
 
-        return CallProof::proven(self::recordKeyOf($notice));
+        return CallProof::proven(self::recordKeyOf($notice), null, self::senderIdOf($notice) ?? 'confirmation:'.hash('sha256', $call->body));
     }
 
     /**

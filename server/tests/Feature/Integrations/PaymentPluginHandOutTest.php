@@ -34,6 +34,7 @@ use App\Enums\Integrations\PaymentReportKind;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\PluginWork;
 use App\Enums\Integrations\SubscriptionReportKind;
+use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PaymentPluginWords;
 use App\Services\Integrations\PluginLog;
@@ -43,6 +44,7 @@ use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use App\Support\Secrets\Keyring;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -585,6 +587,37 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertSame(IncomingWebhookState::Failed->value, $row->state, 'A refusal keeps its code\'s meaning: the call is failed and tried again.');
         $this->assertSame(PaymentPluginWords::REFUSED, $row->last_error, 'The payment company\'s own words are held before the row keeps them.');
         $this->assertStringNotContainsString('4111', (string) json_encode(DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('summary')->all()));
+    }
+
+    public function test_only_what_a_payment_plugin_keeps_of_a_call_is_stored_and_none_of_its_card(): void
+    {
+        $plugin = $this->enable($this->placePayments());
+        $charge = new PaymentCharge('kept-charge-of-the-call', 'fake-ch-kept', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $body = FakePaymentPlugin::chargeCallBody('event-kept', $charge);
+
+        $this->sendCall($plugin->id, $body, FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp()))->assertStatus(204);
+
+        $row = DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->sole();
+        $kept = $this->app->make(Keyring::class)->decrypt(IncomingWebhookRows::purpose(), (string) $row->kept_body);
+        $this->assertSame(FakePaymentPlugin::keptOf($body), $kept);
+        foreach (FakePaymentPlugin::neverKept() as $detail) {
+            $this->assertStringContainsString($detail, $body);
+            $this->assertStringNotContainsString($detail, $kept, 'No detail of the card the call carried is kept.');
+        }
+    }
+
+    public function test_what_a_payment_plugin_keeps_that_could_hold_a_card_number_is_nonsense_and_nothing_is_stored(): void
+    {
+        $plugin = $this->enable($this->placePayments());
+        $charge = new PaymentCharge('kept-card-charge-of-the-call', 'fake-ch-kept-card', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $body = FakePaymentPlugin::chargeCallBody('event-kept-card', $charge);
+        $this->company->answersWrong['keep'] = 'cardNumber';
+
+        $this->sendCall($plugin->id, $body, FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp()))
+            ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+
+        $this->assertSame(0, DB::table('incoming_webhooks')->where('plugin_id', $plugin->recordId)->count(), 'A call whose kept body could hold a card\'s number is not stored; its sender sends it again.');
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all(), 'Its answer is the plugin\'s nonsense, recorded as a fault.');
     }
 
     public function test_a_report_the_core_cannot_take_leaves_its_call_failed_and_holding_its_record(): void

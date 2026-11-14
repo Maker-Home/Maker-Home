@@ -94,9 +94,10 @@ final class SigningKey
      * @param  string  $messageId  The notice's own id.
      * @param  string  $token  The token it carries.
      * @param  \DateTimeImmutable  $at  When it was signed.
+     * @param  ?string  $subscribeUrl  The address the confirmation names to visit; Amazon's own unless given.
      * @return string The body, as it is posted.
      */
-    public function confirmation(string $type, string $messageId, string $token, \DateTimeImmutable $at): string
+    public function confirmation(string $type, string $messageId, string $token, \DateTimeImmutable $at, ?string $subscribeUrl = null): string
     {
         return $this->signed([
             'Type' => $type,
@@ -104,7 +105,7 @@ final class SigningKey
             'Token' => $token,
             'TopicArn' => self::TOPIC,
             'Message' => 'You have chosen to subscribe to the topic '.self::TOPIC.".\nTo confirm the subscription, visit the SubscribeURL included in this message.",
-            'SubscribeURL' => 'https://sns.us-east-1.amazonaws.com/?Action=ConfirmSubscription&TopicArn='.self::TOPIC.'&Token='.$token,
+            'SubscribeURL' => $subscribeUrl ?? 'https://sns.us-east-1.amazonaws.com/?Action=ConfirmSubscription&TopicArn='.self::TOPIC.'&Token='.$token,
             'Timestamp' => $at->format('Y-m-d\TH:i:s.v\Z'),
             'SignatureVersion' => '2',
             'SigningCertURL' => self::ADDRESS,

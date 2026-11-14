@@ -14,18 +14,32 @@ use Psr\Clock\ClockInterface;
 /**
  * The payment gateway as its API reference documents it, faked in Laravel's HTTP client and kept in
  * memory: the merchant (`GET /v1/merchant`), charges (`POST /v1/charges`) and their refunds, transactions
- * read by id and by `source_id`, saved cards (made from a one-time token, listed and
- * filtered by `reference`, deleted) and events (`GET /v1/events/{id}`). Every call is made with the secret
- * key as the HTTP Basic user and no password, and any other key is answered 401 `not_authorized`. A
- * refusal is the reference's body, `messages` each with a `code`, at the status the reference gives for
- * that code; a second transaction under one `source_id` is 409 `resource_exists`.
+ * read by id and by `source_id`, saved cards (made from a one-time token, read, listed and filtered by
+ * `reference`, deleted) and events (`GET /v1/events/{id}`). Every call is made with the secret key as the
+ * HTTP Basic user and no password, and any other key is answered 401 `not_authorized`. A refusal is the
+ * reference's body, `messages` each with a `code`, at the status the reference gives for that code; a
+ * second transaction under one `source_id` is 409 `resource_exists`. The account takes US dollars alone:
+ * a charge in another currency is refused with `unsupported_currency`, and a refund in another currency
+ * than its charge's with `currency_mismatch`, both before anything is done; a charge to a card account
+ * that is not the merchant's is 404 `resource_not_found`.
  *
  * What the hosted fields would give is played by {@see issueToken()}: a one-time token for a test card
  * whose charges, and the refunds of them, end as a test chooses, as the reference's test cards do (4242
  * 4242 4242 4242 succeeds, 4000 0000 0000 0002 is declined). A token works once. A decline is answered
  * 422 with its code, and the failed transaction is kept under its `source_id`. The refunds of a charge
  * are held to what it took, all of them together, as the reference has it: in any number, up to the
- * amount of the charge. Nothing leaves the process.
+ * amount of the charge. A test fails one request by its route once ({@see failNext()}), refused before
+ * the gateway acts or acted on with its answer lost, and runs something of its own while one request is
+ * on its way, before the gateway acts on it ({@see duringNext()}). Nothing leaves the process.
+ *
+ * What it plays that the reference does not confirm, each to be proven by a case of
+ * {@see AffiniPaySandboxTest} once a test account exists: the answer to a one-time token used or run out
+ * and to a deleted card (422 `no_payment_method`); a read by `source_id` made just after a write that
+ * finds nothing ({@see $sourceReadsMissed}); a declined charge's transaction kept under its `source_id`,
+ * and a declined refund's; a refund refused for its charge's status (422 `not_valid_for_transaction_status`)
+ * and its amounts (422 `invalid_data`); `test_mode` and `merchant_accounts` on the merchant; a card read by
+ * its id (`GET /v1/cards/{id}`); the currency codes; a card's `reference` of at most 64 characters; and
+ * every answer at 429.
  */
 final class RecordedGateway
 {
@@ -57,6 +71,18 @@ final class RecordedGateway
 
     /** How many reads by `source_id` still to answer as finding nothing, as a read made just before the transaction is kept would. */
     public int $sourceReadsMissed = 0;
+
+    /** The merchant's card account, the one a charge goes to when it names none. */
+    public const string ACCOUNT_ID = 'acct_1aB2cD3e';
+
+    /** The most characters the gateway keeps as a saved card's `reference`. */
+    public const int CARD_REFERENCE_MAX_LENGTH = 64;
+
+    /** @var array<string, array{status: ?int, code: ?string}> The routes whose next request fails, each refused at a status with a code (none: a body that is not the gateway's) before it acts, or, with no status, acted on and its answer lost. */
+    private array $failures = [];
+
+    /** @var array<string, \Closure(): void> What runs while the next request of a route is on its way, before the gateway acts on it. */
+    private array $during = [];
 
     /** @var array<string, array{outcome: string, refunds: string, used: bool, refusedAtSaving: ?string}> Every one-time token issued, by its id. */
     private array $tokens = [];
@@ -120,6 +146,53 @@ final class RecordedGateway
         $this->tokens[$id] = ['outcome' => $reason->value ?? $outcome->value, 'refunds' => $refundReason->value ?? $refundOutcome->value, 'used' => false, 'refusedAtSaving' => $refusedAtSaving];
 
         return $id;
+    }
+
+    /**
+     * Fail the next request of a route once: refused at a status before the gateway acts on it, or, with
+     * no status, acted on and its answer lost on the way back, as a dropped connection loses it.
+     *
+     * @param  string  $route  The method and the path, a `*` standing for one segment, as in `DELETE /v1/cards/*`.
+     * @param  ?int  $status  The status it is refused at; null to act and lose the answer.
+     * @param  ?string  $code  The code of the refusal's message; null for a body that is not the gateway's, as a proxy's is.
+     */
+    public function failNext(string $route, ?int $status = null, ?string $code = 'server_error'): void
+    {
+        $this->failures[$route] = ['status' => $status, 'code' => $code];
+    }
+
+    /**
+     * Run something while the next request of a route is on its way, before the gateway acts on it, as
+     * a second call made at the same moment does.
+     *
+     * @param  string  $route  The method and the path, a `*` standing for one segment.
+     * @param  \Closure(): void  $meanwhile  What runs.
+     */
+    public function duringNext(string $route, \Closure $meanwhile): void
+    {
+        $this->during[$route] = $meanwhile;
+    }
+
+    /**
+     * How many saved cards it holds, deleted ones left out.
+     */
+    public function cardsHeld(): int
+    {
+        return count(array_diff_key($this->cards, $this->deleted));
+    }
+
+    /**
+     * Keep a transaction no call of this system made, as a refund or a charge made in the gateway's
+     * dashboard or by another application of the account is: with no `source_id` and nothing in its `data`.
+     *
+     * @param  string  $type  CHARGE or REFUND.
+     * @param  int  $amount  Its amount, in cents.
+     * @param  array<string, mixed>  $more  Its other fields, such as a refund's `charge_id`.
+     * @return array<string, mixed>
+     */
+    public function madeElsewhere(string $type, int $amount, array $more = []): array
+    {
+        return $this->transaction($type, $amount, $type === 'CHARGE' ? 'AUTHORIZED' : 'COMPLETED', null, [], ['auto_capture' => true, ...$more]);
     }
 
     /**
@@ -235,7 +308,7 @@ final class RecordedGateway
     private function answer(Request $request): mixed
     {
         if ($this->unreachable) {
-            return Factory::failedConnection('Could not resolve host: api.8am.com')($request);
+            return self::lost($request);
         }
         if (! $request->hasHeader('Authorization', 'Basic '.base64_encode(self::SECRET_KEY.':'))) {
             return self::refused(401, 'not_authorized');
@@ -247,22 +320,58 @@ final class RecordedGateway
             return self::refused($this->writesAnswered, $this->writesAnswered >= 500 ? 'server_error' : 'rate_limited');
         }
         $url = (string) parse_url($request->url(), PHP_URL_PATH);
+        $route = $request->method().' '.$url;
+        $meanwhile = $this->takeOnce($this->during, $route);
+        if ($meanwhile !== null) {
+            $meanwhile();
+        }
+        $failure = $this->takeOnce($this->failures, $route);
+        if ($failure !== null && $failure['status'] !== null) {
+            return $failure['code'] === null
+                ? Factory::response('<html><body>Refused</body></html>', $failure['status'], ['Content-Type' => 'text/html'])
+                : self::refused($failure['status'], $failure['code']);
+        }
         parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
         $body = $request->isJson() ? $request->data() : [];
-        $route = $request->method().' '.$url;
 
-        return match (true) {
-            $route === 'GET /v1/merchant' => self::json(['id' => 'merch_1aB2cD3e', 'name' => 'A sample merchant', 'status' => 'ACTIVE', 'test_mode' => true]),
+        $answer = match (true) {
+            $route === 'GET /v1/merchant' => self::json(['id' => 'merch_1aB2cD3e', 'name' => 'A sample merchant', 'status' => 'ACTIVE', 'test_mode' => true, 'merchant_accounts' => [['id' => self::ACCOUNT_ID, 'name' => 'Operating', 'currency' => 'USD']]]),
             $route === 'GET /v1/transactions/source-id' => $this->bySourceAnswer(is_string($query['id'] ?? null) ? $query['id'] : ''),
             $route === 'POST /v1/charges' => $this->charged($body),
             $route === 'GET /v1/cards' => $this->cardList($query),
             $route === 'POST /v1/cards' => $this->saved($body),
             preg_match('#^POST /v1/charges/([^/]+)/refund$#', $route, $match) === 1 => $this->refunded($match[1], $body),
             preg_match('#^GET /v1/transactions/([^/]+)$#', $route, $match) === 1 => isset($this->transactions[$match[1]]) ? self::json($this->transactions[$match[1]]) : self::refused(404, 'resource_not_found'),
+            preg_match('#^GET /v1/cards/([^/]+)$#', $route, $match) === 1 => $this->card($match[1]) !== null ? self::json((array) $this->card($match[1])) : self::refused(404, 'resource_not_found'),
             preg_match('#^DELETE /v1/cards/([^/]+)$#', $route, $match) === 1 => $this->cardDeleted($match[1]),
             preg_match('#^GET /v1/events/([^/]+)$#', $route, $match) === 1 => isset($this->events[$match[1]]) ? self::json($this->events[$match[1]]) : self::refused(404, 'resource_not_found'),
             default => self::refused(404, 'resource_not_found'),
         };
+
+        return $failure !== null ? self::lost($request) : $answer;
+    }
+
+    /**
+     * Take the entry of the first route that names a request, once: it is gone after.
+     *
+     * @template T
+     *
+     * @param  array<string, T>  $entries  The entries, by route.
+     * @param  string  $route  The request's method and path.
+     * @return T|null
+     */
+    private function takeOnce(array &$entries, string $route): mixed
+    {
+        foreach ($entries as $pattern => $entry) {
+            [$method, $path] = explode(' ', $pattern, 2);
+            if (preg_match('#^'.preg_quote($method, '#').' '.str_replace('\\*', '[^/]+', preg_quote($path, '#')).'$#', $route) === 1) {
+                unset($entries[$pattern]);
+
+                return $entry;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -293,6 +402,12 @@ final class RecordedGateway
         $sourceId = is_string($body['source_id'] ?? null) ? $body['source_id'] : null;
         if (! is_int($amount) || $amount < 1) {
             return self::refused(422, 'invalid_data');
+        }
+        if (($body['account_id'] ?? self::ACCOUNT_ID) !== self::ACCOUNT_ID) {
+            return self::refused(404, 'resource_not_found');
+        }
+        if (($body['currency'] ?? 'USD') !== 'USD') {
+            return self::refused(422, 'unsupported_currency');
         }
         if ($sourceId !== null && isset($this->bySource[$sourceId])) {
             return self::refused(409, 'resource_exists');
@@ -344,6 +459,9 @@ final class RecordedGateway
         if ($sourceId !== null && isset($this->bySource[$sourceId])) {
             return self::refused(409, 'resource_exists');
         }
+        if (($body['currency'] ?? $charge['currency']) !== $charge['currency']) {
+            return self::refused(422, 'currency_mismatch');
+        }
         if (! in_array($charge['status'], ['AUTHORIZED', 'COMPLETED'], true)) {
             return self::refused(422, 'not_valid_for_transaction_status');
         }
@@ -376,6 +494,9 @@ final class RecordedGateway
     private function saved(array $body): mixed
     {
         $token = is_string($body['token_id'] ?? null) ? $body['token_id'] : '';
+        if (is_string($body['reference'] ?? null) && strlen($body['reference']) > self::CARD_REFERENCE_MAX_LENGTH) {
+            return self::refused(422, 'invalid_data');
+        }
         if (! isset($this->tokens[$token]) || $this->tokens[$token]['used']) {
             return self::refused(422, 'no_payment_method');
         }
@@ -452,10 +573,10 @@ final class RecordedGateway
         $this->transactions[$id] = [
             'id' => $id,
             'type' => $type,
-            'account_id' => 'acct_1aB2cD3e',
+            'account_id' => self::ACCOUNT_ID,
             'status' => $status,
             'amount' => $amount,
-            'currency' => 'USD',
+            'currency' => is_string($body['currency'] ?? null) ? $body['currency'] : 'USD',
             'reference' => is_string($body['reference'] ?? null) ? $body['reference'] : null,
             'data' => is_array($body['data'] ?? null) ? $body['data'] : null,
             'authorization_code' => $status === 'FAILED' ? null : 'AUTH'.$this->issued,
@@ -489,6 +610,16 @@ final class RecordedGateway
     private function now(): string
     {
         return $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z');
+    }
+
+    /**
+     * A request whose answer never comes back: the connection drops.
+     *
+     * @param  Request  $request  The request.
+     */
+    private static function lost(Request $request): mixed
+    {
+        return Factory::failedConnection('Could not resolve host: api.8am.com')($request);
     }
 
     /**

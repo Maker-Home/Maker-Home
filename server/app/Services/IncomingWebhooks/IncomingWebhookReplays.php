@@ -19,13 +19,15 @@ use Psr\Log\LoggerInterface;
  * call waits again, and the same job as at its arrival is pushed for its record, so a failed call that
  * now succeeds lets the calls it held go on. Processing a call twice has no further effect, so a
  * processed call may be replayed too. A call that was refused is proven again first, by asking its
- * sender back where its plugin can, and is refused again where it cannot.
+ * sender back where its plugin can, and is refused again where it cannot. A call of which nothing is
+ * kept, refused or cleared by the purge, cannot be replayed: there is nothing to work.
  *
  * A failed call that will never succeed is given up: it is marked refused, so it holds nothing, the
  * count of a plugin's unfinished calls can reach zero and the plugin can be switched off, and the
  * job for its record is pushed so the calls it held go on. So is a waiting call whose plugin has no
  * address now, off or not fitting, which nothing would ever work, and which would otherwise keep its
- * body for good. It keeps its body, and names who gave it up, so a proven call given up can still be
+ * body for good, and a waiting call whose sender could not be asked in its tries, which the worker never
+ * refuses for that (PAY-55). It keeps its body, and names who gave it up, so a proven call given up can still be
  * replayed.
  */
 final readonly class IncomingWebhookReplays
@@ -50,11 +52,19 @@ final readonly class IncomingWebhookReplays
     /**
      * Replay a call. The caller is inside the operation's transaction.
      *
-     * @param  IncomingWebhookRow  $row  The call.
-     * @return IncomingWebhookRow The call as it now is: waiting.
+     * @param  IncomingWebhookRow  $row  The call, read with what is kept of its body.
+     * @return IncomingWebhookRow|Refusal The call as it now is: waiting; a refusal with code `callNotKept`
+     *                                    for a call of which nothing is kept.
      */
-    public function replay(IncomingWebhookRow $row): IncomingWebhookRow
+    public function replay(IncomingWebhookRow $row): IncomingWebhookRow|Refusal
     {
+        if ($row->body === null) {
+            return new Refusal(
+                RefusalCode::CallNotKept,
+                $row->bodyClearedAt === null ? 'Nothing of this call was kept, since it was refused, so it cannot be played again.' : 'What was kept of this call was cleared once it was done with, so it cannot be played again.',
+                'A refused call keeps nothing of its body, and the purge clears what was kept of a call done with.',
+            );
+        }
         $waiting = $this->rows->requeue($row);
         $pluginId = $this->records->publicIds()[$row->pluginRecordId] ?? null;
         if ($pluginId !== null) {
@@ -66,7 +76,8 @@ final readonly class IncomingWebhookReplays
     }
 
     /**
-     * Give up a failed call, or a waiting one whose plugin has no address now. The caller is inside the
+     * Give up a failed call, a waiting one whose plugin has no address now, or a waiting one whose sender
+     * could not be asked in its tries. The caller is inside the
      * operation's transaction, with its actor set.
      *
      * @param  IncomingWebhookRow  $row  The call.
@@ -78,10 +89,10 @@ final readonly class IncomingWebhookReplays
      */
     public function giveUp(IncomingWebhookRow $row): IncomingWebhookRow|Refusal
     {
-        if (! $this->rows->giveUp($row, $this->byWhom(), ! $this->hasAddress($row->pluginRecordId))) {
+        if (! $this->rows->giveUp($row, $this->byWhom(), ! $this->hasAddress($row->pluginRecordId), IncomingWebhookWorker::ASK_BACK_TRIES)) {
             return new Refusal(
                 RefusalCode::NotFailed,
-                'Only a call that failed, or one waiting for a plugin that is off or does not fit, can be given up.',
+                'Only a call that failed, one waiting for a plugin that is off or does not fit, or one waiting for a sender that could not be asked, can be given up.',
                 'The call is waiting for a plugin that works it, processed or refused already.',
             );
         }

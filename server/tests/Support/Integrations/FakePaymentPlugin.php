@@ -46,6 +46,7 @@ use App\Enums\Integrations\PaymentMethodKind;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationKind;
 use App\Enums\Integrations\PaymentReportKind;
+use App\Support\IncomingWebhooks\KeptFields;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -70,11 +71,15 @@ use Psr\Clock\ClockInterface;
  * It receives calls too: a call is genuine when it carries the HMAC-SHA-256 of its timestamp and body
  * under the setting `signingSecret`, made within five minutes of its arrival, in the headers of
  * {@see FakeWebhookReceiver}. Its JSON body names its own id (`id`), what it is about (`record`, the
- * charge's id at the company) and the charge's reference, outcome, amount and time, and processing
- * answers that report in what it answers, the same each time, for the core to take once. Over a company
+ * charge's id at the company) and the charge's reference, outcome, amount and time, and the card it was
+ * taken with as a payment company sends it (its first six digits, its last four, a fingerprint, the
+ * cardholder's name, a billing address and the result of its security code's check); processing answers
+ * that report in what it answers, the same each time, for the core to take once. Of a call it keeps the
+ * fields it reads and of the card only its brand and its last four ({@see KEPT}), unless its company
+ * says it keeps calls whole ({@see FakePaymentCompany::$keepsWhole}), which the suite must fail. Over a company
  * that signs nothing ({@see FakePaymentCompany::$signsCalls}), every call that names its charge is to be
- * asked back, and asking back proves it, named by its id, when the company sent a call under that id with
- * that very body, however long ago: such a company sends a call again until it is answered, and a repeat
+ * asked back, and asking back proves it, named by its id, when the company sent a call under that id of
+ * which that very body is what is kept, however long ago: such a company sends a call again until it is answered, and a repeat
  * is stopped by its id, not by its age.
  *
  * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
@@ -87,6 +92,20 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
 
     /** How far from its arrival a signature may have been made, in seconds. */
     private const int TOLERANCE_SECONDS = 300;
+
+    /** What it keeps of a call: the fields it reads, and of the card the display hints a saved method may carry. */
+    public const array KEPT = ['id', 'record', 'reference', 'outcome', 'amount', 'currency', 'at', 'card' => ['brand', 'lastFour']];
+
+    /** The card a call carries, as the company sends it: what it keeps of it and what it must never keep. */
+    public const array CARD = [
+        'brand' => 'Visa',
+        'lastFour' => '4242',
+        'firstSix' => '424242',
+        'fingerprint' => 'fingerprint-of-the-card',
+        'cardholder' => 'Sample Cardholder',
+        'billingAddress' => '1 Sample Street, Sampletown',
+        'securityCode' => 'securityCodeMatched',
+    ];
 
     /**
      * @param  PluginContext  $context  Its name and settings.
@@ -117,7 +136,32 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
             'amount' => $charge->amount->amount,
             'currency' => $charge->amount->currency,
             'at' => $charge->at->getTimestamp(),
+            'card' => self::CARD,
         ], JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * The details of the card a call carries, as the call writes them, which what is kept of it never
+     * holds: its first six digits, its fingerprint, the cardholder's name, the billing address and the
+     * result of its security code's check.
+     *
+     * @return list<string>
+     */
+    public static function neverKept(): array
+    {
+        return ['"'.self::CARD['firstSix'].'"', self::CARD['fingerprint'], self::CARD['cardholder'], self::CARD['billingAddress'], self::CARD['securityCode']];
+    }
+
+    /**
+     * What is kept of a call's body: the fields it reads.
+     *
+     * @param  string  $body  The body as it arrived.
+     *
+     * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
+     */
+    public static function keptOf(string $body): string
+    {
+        return KeptFields::ofJson($body, self::KEPT);
     }
 
     /**
@@ -523,8 +567,27 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
     }
 
     /**
-     * Prove a stored call by asking the company for the call by its id: genuine when it sent that very
-     * body under that id, whenever it sent it. A company that signs its calls is never asked back.
+     * Keep the fields it reads, or the whole body where its company says it keeps calls whole; told to by
+     * its company, it keeps a card's number beside them, as no plugin may.
+     *
+     * @param  IncomingCall  $call  The call as it arrived.
+     *
+     * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
+     */
+    #[\Override]
+    public function keep(IncomingCall $call): string
+    {
+        if (($this->company->answersWrong['keep'] ?? null) === 'cardNumber') {
+            return self::keptOf($call->body).' 4111 1111 1111 1111';
+        }
+
+        return $this->company->keepsWhole ? $call->body : self::keptOf($call->body);
+    }
+
+    /**
+     * Prove a stored call by asking the company for the call by its id: genuine when what it kept of the
+     * call it sent under that id is that very body, whenever it sent it. A company that signs its calls
+     * is never asked back.
      *
      * @param  IncomingCall  $call  The call as stored.
      */
@@ -537,15 +600,16 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentInte
         $data = self::data($call);
         $id = $data['id'] ?? null;
         $record = $data['record'] ?? null;
+        $this->company->askedOf[] = FakePaymentCompany::HOST;
         $sent = is_string($id) ? ($this->company->sentCalls[$id] ?? null) : null;
         if (! is_string($id) || $sent === null || ! is_string($record) || $record === '') {
             return CallProof::refused('The company sent no call under the id it names.');
         }
-        if (! hash_equals($sent, $call->body)) {
+        if (! hash_equals($this->company->keepsWhole ? $sent : self::keptOf($sent), $call->body)) {
             return CallProof::refused('It does not say what the company sent under its id.');
         }
 
-        return CallProof::proven($record, null, $id);
+        return CallProof::proven($record, null, ($this->company->answersWrong['askBack'] ?? null) === 'unnamed' ? null : $id);
     }
 
     /**

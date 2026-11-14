@@ -6,8 +6,6 @@ namespace Tests\Feature\IncomingWebhooks;
 
 use App\Enums\Catalogue\Permission;
 use App\Support\PublicId;
-use App\Support\RateLimits\IpAddress;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\Integrations\ScriptedPlugin;
 
 /**
@@ -35,23 +33,22 @@ final class ReplayIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(['processed', 2], [$this->rows($plugin)[0]->state, (int) $this->rows($plugin)[0]->attempts]);
     }
 
-    public function test_a_refused_call_replayed_is_proven_again_and_stays_refused_where_its_plugin_cannot_ask_back(): void
+    public function test_a_refused_call_keeps_nothing_and_cannot_be_replayed(): void
     {
         $plugin = $this->receiver();
-        $address = '2001:db8:a:'.bin2hex(random_bytes(2)).'::5';
-        $this->withServerVariables(['REMOTE_ADDR' => $address]);
         $this->sendCall($plugin->id, '{"record":"r2","id":"forged"}', [ScriptedPlugin::SIGNATURE => 'wrong'])->assertStatus(401);
         $id = $this->idOf($this->rows($plugin)[0]);
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay]);
         $this->permissions->reach($adminId, $id);
 
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as)->assertStatus(202)->assertJsonPath('state', 'waiting');
+        $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replays', headers: $as);
         $this->workCalls($plugin->id);
 
+        $this->assertAnswersAsDeclared($response);
+        $response->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
         $row = $this->rows($plugin)[0];
-        $this->assertSame(['refused', 'call:'.$id->value], [$row->state, $row->record_key]);
+        $this->assertSame(['refused', null, null], [$row->state, $row->record_key, $row->kept_body]);
         $this->assertSame([], $this->script->processed[$plugin->name()] ?? []);
-        $this->assertSame(2, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'Refused at the door and again by the job, whose plugin cannot ask back.');
     }
 
     public function test_another_persons_call_is_not_found_and_an_undeclared_field_is_refused(): void

@@ -117,7 +117,9 @@ final readonly class PayPalSettings
 
     /**
      * Why no legacy notification can be confirmed with these settings, or null when one can: an
-     * environment, and the account's merchant id or its primary email address.
+     * environment, and both the account's merchant id and its primary email address, since a message is
+     * meant for the account by the one it carries ({@see LegacyNotice::meantFor()}), and with one of the
+     * two missing a genuine message would be read as another account's.
      */
     public function legacyRefusal(): ?string
     {
@@ -127,7 +129,7 @@ final readonly class PayPalSettings
         $merchantId = $this->merchantId !== null && preg_match(self::MERCHANT_ID, $this->merchantId) === 1;
         $email = $this->accountEmail !== null && filter_var($this->accountEmail, FILTER_VALIDATE_EMAIL) !== false;
 
-        return $merchantId || $email ? null : 'Neither the account\'s merchant id nor its primary email address is set in the plugin\'s settings.';
+        return $merchantId && $email ? null : 'The account\'s merchant id and its primary email address are not both set in the plugin\'s settings, or are not of their forms.';
     }
 
     /**
@@ -152,6 +154,18 @@ final readonly class PayPalSettings
     public function certificateHost(): string
     {
         return self::CERTIFICATE_HOST[$this->environment ?? self::SANDBOX];
+    }
+
+    /**
+     * The certificate host of PayPal's other environment than the one set; null while none is set.
+     */
+    public function otherCertificateHost(): ?string
+    {
+        return match ($this->environment) {
+            self::LIVE => self::CERTIFICATE_HOST[self::SANDBOX],
+            self::SANDBOX => self::CERTIFICATE_HOST[self::LIVE],
+            default => null,
+        };
     }
 
     /**

@@ -16,6 +16,7 @@ use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
+use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Support\Integrations\MemoryPluginCache;
 use App\Support\Memberships\Money;
@@ -27,6 +28,7 @@ use Plugins\Square\SquareApi;
 use Plugins\Square\SquarePlugin;
 use Plugins\Square\SquareReading;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\TestCase;
 
@@ -34,15 +36,38 @@ use Tests\TestCase;
  * The Square plugin against Square's sandbox, in the sandbox group, which the default run leaves out:
  * run on purpose with `mh test sandbox`, with `MH_SANDBOX_SQUARE` set to a JSON object holding the
  * plugin's settings (`settings`) for a sandbox application and its sandbox seller, the sandbox setting
- * on. It saves a card from the sandbox's test token `cnon:card-nonce-ok`, charges it, reads the charge by
- * the system's reference, gives part of it back and reads the location's payments of the last hour.
- * Skipped when it is not set.
+ * on and the API version the plugin was written to set. It saves a card from the sandbox's test token
+ * `cnon:card-nonce-ok`, charges it, reads the charge by the system's reference, gives part of it back and
+ * reads the location's payments of the last hour; it charges a declining test token, a card taken off
+ * file, and saves a card from a payment made with no customer. Skipped when it is not set.
+ *
+ * No account has been tried yet. What only Square can show is built to its published documentation, the
+ * recorded Square answers as that documentation does, and this is the plugin's list of what is still
+ * to confirm, each proven here where a case can prove it:
+ * - an answer names, in its `Square-Version` header, the API version it was made under (its own test);
+ * - a declined payment is answered with its errors alone or beside the failed payment, and is listed;
+ * - a card taken off file is charged no more, answered 404 `NOT_FOUND`, and a deleted customer's cards go with it;
+ * - a card is saved from a payment made with no customer, and keeps the `reference_id` it is given,
+ *   which its `card.*` notifications carry;
+ * - a key Square no longer keeps makes a repeat of a payment answer `CARD_TOKEN_USED`;
+ * - the list of payments reads by the time a payment changed (`updated_at_begin_time`, `sort_field`
+ *   `UPDATED_AT`), a year back by the time made, and answers a cursor it no longer keeps with 400;
+ * - a payment's `refunded_money`, and its order's `net_amounts.tax_money` lowered by the tax given back;
+ * - the customers of a page are read in one call (`customers/bulk-retrieve`), as `responses` by id;
+ * - the kinds of a payout's entries that are a fee, and that their gross is below nothing;
+ * - a refund of a payment too old or under dispute is refused with `PAYMENT_NOT_REFUNDABLE` and
+ *   `PAYMENT_NOT_REFUNDABLE_DUE_TO_DISPUTE`;
+ * - Square's card fields draw and take a card under the checkout page's policy, with the style and font
+ *   hosts the manifest names.
  */
 #[Group('sandbox')]
 final class SquareSandboxTest extends TestCase
 {
     /** The sandbox's single-use token of a card that is taken. */
     private const string GOOD_TOKEN = 'cnon:card-nonce-ok';
+
+    /** The sandbox's single-use token of a card that is declined. */
+    private const string DECLINED_TOKEN = 'cnon:card-nonce-declined';
 
     /**
      * Its own test passes with the sandbox's settings.
@@ -83,6 +108,33 @@ final class SquareSandboxTest extends TestCase
     }
 
     /**
+     * A declining token fails with its reason and a card taken off file is charged no more.
+     */
+    public function test_a_declining_token_fails_with_its_reason_and_a_card_taken_off_file_is_charged_no_more(): void
+    {
+        $plugin = $this->plugin();
+        $run = bin2hex(random_bytes(6));
+
+        $begun = $plugin->beginCheckout(new PaymentCheckoutRequest('sbx-decline-'.$run, 'sbx-decline-'.$run, new Money(100, 'USD'), false, 'Sandbox decline'));
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $begun);
+        $declined = $plugin->completeCheckout(new PaymentCheckoutCompletion('sbx-decline-'.$run, 'sbx-decline-'.$run, new Money(100, 'USD'), false, 'Sandbox decline', ['sourceId' => self::DECLINED_TOKEN, 'checkout' => $begun->companyReference], $begun->companyReference));
+        $kept = $plugin->beginCheckout(new PaymentCheckoutRequest('sbx-keep-'.$run, 'sbx-keep-'.$run, new Money(100, 'USD'), true, 'Sandbox save and pay'));
+        $this->assertInstanceOf(PaymentCheckoutStart::class, $kept);
+        $saved = $plugin->completeCheckout(new PaymentCheckoutCompletion('sbx-keep-'.$run, 'sbx-keep-'.$run, new Money(100, 'USD'), true, 'Sandbox save and pay', ['sourceId' => self::GOOD_TOKEN, 'checkout' => $kept->companyReference], $kept->companyReference));
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $saved);
+        $this->assertNotNull($saved->savedMethod, 'A card is saved from a payment made with no customer.');
+        $this->assertTrue($plugin->removeMethod($saved->savedMethod->token));
+        $after = $plugin->chargeSavedMethod(new PaymentChargeRequest('sbx-after-'.$run, 'sbx-after-'.$run, $saved->savedMethod->token, new Money(100, 'USD'), 'Sandbox after'));
+
+        $this->assertInstanceOf(PaymentCheckoutOutcome::class, $declined);
+        $this->assertNotNull($declined->charge);
+        $this->assertSame(PaymentOutcome::Failed, $declined->charge->outcome);
+        $this->assertNotNull($declined->charge->failureReason);
+        $this->assertInstanceOf(PaymentCharge::class, $after);
+        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason]);
+    }
+
+    /**
      * The plugin with the sandbox's settings, made as the registry makes it.
      */
     private function plugin(): SquarePlugin
@@ -97,6 +149,7 @@ final class SquareSandboxTest extends TestCase
             new SquareReading($api),
             new NotificationReport,
             $clock,
+            $this->app->make(LoggerInterface::class),
         );
     }
 

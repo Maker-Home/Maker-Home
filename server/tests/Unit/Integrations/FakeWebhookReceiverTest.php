@@ -17,6 +17,9 @@ final class FakeWebhookReceiverTest extends WebhookReceiverConformance
     /** The fake's signing secret, for the tests alone. */
     private const string SECRET = 'conformance-signing-secret';
 
+    /** A note its calls carry that it does not read. */
+    private const string NOT_KEPT = 'a note the receiver never reads';
+
     /**
      * A fake receiver with its secret.
      */
@@ -140,7 +143,7 @@ final class FakeWebhookReceiverTest extends WebhookReceiverConformance
      */
     private function signed(string $secret, string $record, string $callId, \DateTimeImmutable $at): IncomingCall
     {
-        $body = (string) json_encode(['record' => $record, 'id' => $callId]);
+        $body = (string) json_encode(['record' => $record, 'id' => $callId, 'note' => self::NOT_KEPT]);
 
         return new IncomingCall($body, 'application/json', FakeWebhookReceiver::signatureHeaders($secret, $body, $at->getTimestamp()), $at);
     }
@@ -152,5 +155,78 @@ final class FakeWebhookReceiverTest extends WebhookReceiverConformance
     protected function provesByAskingBack(): bool
     {
         return false;
+    }
+
+    /**
+     * The note its calls carry, which it does not read and so does not keep.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return [self::NOT_KEPT];
+    }
+
+    /**
+     * It has no call that is signed and still to be asked back.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * A call with no signature that names an address of its own to be asked at.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        return new IncomingCall((string) json_encode(['record' => $record, 'id' => $callId, 'confirmAt' => 'https://elsewhere.example.test/confirm']), 'application/json', [], $at);
+    }
+
+    /**
+     * The host of each request the fake made of its sender.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderRequests(WebhookReceiver $receiver): array
+    {
+        $this->assertInstanceOf(FakeWebhookReceiver::class, $receiver);
+
+        return $receiver->askedOf;
+    }
+
+    /**
+     * Its sender is asked at one host.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderHosts(): array
+    {
+        return [FakeWebhookReceiver::SENDER_HOST];
+    }
+
+    /**
+     * It keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
     }
 }

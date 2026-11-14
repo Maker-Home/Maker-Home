@@ -33,7 +33,8 @@ use Illuminate\Http\Response;
  * The plugins are offered by name, by `listPlugins`, where the person may list them: those that
  * receive calls, and a plugin is named so in the list too; otherwise the plugin is typed by its id,
  * which its own page shows. A filter the API refuses keeps the form on the page with the field marked,
- * in the API's words.
+ * in the API's words. The page says how many of the calls it is filtered to wait for a sender that could
+ * not be asked, and since when: such a call waits to be asked again, and an admin may give it up.
  */
 final readonly class ShowIncomingWebhooks
 {
@@ -83,6 +84,8 @@ final readonly class ShowIncomingWebhooks
 
         $page = $this->views->make('admin.hooks.incoming', [
             'calls' => $answer instanceof IncomingWebhookList ? $answer->items : [],
+            'waitingForSender' => $answer instanceof IncomingWebhookList ? $answer->waitingForSender : 0,
+            'waitingForSenderSince' => $answer instanceof IncomingWebhookList ? $answer->waitingForSenderSince : null,
             'pluginId' => $pluginId,
             'state' => $state,
             'plugins' => $plugins instanceof PluginList ? array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => $plugin->incomingWebhookAddress !== null)) : null,

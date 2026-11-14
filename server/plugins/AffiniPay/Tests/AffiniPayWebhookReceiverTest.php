@@ -6,6 +6,8 @@ namespace Plugins\AffiniPay\Tests;
 
 use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\WebhookReceiver;
+use Illuminate\Http\Client\Request;
+use Plugins\AffiniPay\GatewayApi;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
 /**
@@ -49,7 +51,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
     #[\Override]
     protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
     {
-        return $this->call($this->harness->gateway->recordEvent($callId, 'transaction.completed', $this->transaction($record, 1800)), $at);
+        return $this->call($this->harness->gateway->recordEvent($callId, 'transaction.completed', AffiniPayHarness::withMethodAsSent($this->transaction($record, 1800))), $at);
     }
 
     /**
@@ -170,5 +172,78 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
     protected function provesByAskingBack(): bool
     {
         return true;
+    }
+
+    /**
+     * The details of the method its genuine event carries, which are never kept.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return AffiniPayHarness::neverKept();
+    }
+
+    /**
+     * The gateway signs nothing.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    {
+        return null;
+    }
+
+    /**
+     * An event the gateway kept, posted with a link of another host beside it.
+     *
+     * @param  string  $record  The record.
+     * @param  string  $callId  The call's id.
+     * @param  \DateTimeImmutable  $at  When it arrives.
+     */
+    #[\Override]
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    {
+        $event = $this->harness->gateway->recordEvent($callId, 'transaction.completed', $this->transaction($record, 1800));
+
+        return $this->call([...$event, 'links' => ['self' => 'https://elsewhere.example.test/v1/events/'.$callId]], $at);
+    }
+
+    /**
+     * The host of each request made of the gateway.
+     *
+     * @param  WebhookReceiver  $receiver  The receiver.
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderRequests(WebhookReceiver $receiver): array
+    {
+        return array_map(static fn (Request $request): string => (string) parse_url($request->url(), PHP_URL_HOST), $this->harness->gateway->requests());
+    }
+
+    /**
+     * The gateway's one address.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function senderHosts(): array
+    {
+        return [(string) parse_url(GatewayApi::ADDRESS, PHP_URL_HOST)];
+    }
+
+    /**
+     * Its manifest keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
     }
 }

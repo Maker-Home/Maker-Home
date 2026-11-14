@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use Plugins\Slack\EventProof;
+use Plugins\Slack\KeptEvent;
 use Plugins\Slack\SlackApi;
 use Plugins\Slack\SlackTransport;
 use Tests\Support\Integrations\MemoryPluginStore;
@@ -131,12 +132,12 @@ final class SlackHarness
     }
 
     /**
-     * A call as it is stored: its body and its type, and no headers.
+     * A call as it is stored: what is kept of its body, its type, and no headers.
      *
      * @param  IncomingCall  $call  The call as it arrived.
      */
     public static function stored(IncomingCall $call): IncomingCall
     {
-        return new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
+        return new IncomingCall(KeptEvent::of($call), $call->contentType, [], $call->receivedAt);
     }
 }

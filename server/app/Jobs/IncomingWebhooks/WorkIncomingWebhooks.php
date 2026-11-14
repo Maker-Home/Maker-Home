@@ -13,8 +13,9 @@ use Illuminate\Queue\Attributes\Timeout;
  * OPS-13, D164). It is pushed when a call is stored, when one is replayed, when its plugin is handed
  * out again, and by itself to go on with a long record or to ask a sender back later; it names the
  * record, not the call: the order is read from the stored rows, never from the queue, so any job for a
- * record works every call that waits for it. When another worker is working that record now, or this
- * worker cannot find the plugin, the job is put back to be tried again.
+ * record works every call that waits for it. When another worker is working that record now, a fresh job
+ * is pushed for a little later, so a busy record costs no try; when this worker cannot find the plugin,
+ * the job is put back to be tried again. Each job has a run of its own, which marks the calls it begins.
  *
  * Its time limit is above the worst case of the work it starts: the wait for the record's lock, the
  * time it goes on starting calls, and one call asked back and processed, each call to the plugin at its
@@ -30,6 +31,9 @@ final class WorkIncomingWebhooks extends QueuedJob
     /** The most seconds one run of the job may take before the worker ends it. */
     public const int TIMEOUT_SECONDS = 85;
 
+    /** The run of this job, random, which marks each call it begins and names it when it fails for good. */
+    public readonly string $run;
+
     /**
      * @param  string  $pluginId  The plugin's public id.
      * @param  string  $recordKey  The record, by the plugin's own key.
@@ -37,7 +41,9 @@ final class WorkIncomingWebhooks extends QueuedJob
     public function __construct(
         public readonly string $pluginId,
         public readonly string $recordKey,
-    ) {}
+    ) {
+        $this->run = bin2hex(random_bytes(16));
+    }
 
     /**
      * Work the record's calls.
@@ -46,7 +52,7 @@ final class WorkIncomingWebhooks extends QueuedJob
      */
     public function handle(IncomingWebhookWorker $worker): void
     {
-        $retryAfter = $worker->work($this->pluginId, $this->recordKey, self::LOCK_WAIT_SECONDS);
+        $retryAfter = $worker->work($this->pluginId, $this->recordKey, self::LOCK_WAIT_SECONDS, $this->run);
         if ($retryAfter !== null) {
             $this->release($retryAfter);
         }

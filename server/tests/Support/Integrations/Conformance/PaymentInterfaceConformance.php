@@ -59,9 +59,12 @@ use PHPUnit\Framework\TestCase;
  * processed twice is named alike and answers the same report, stamped with the charge's own time. The
  * report is proven by the path the subclass names ({@see provesByAskingBack()}): at the door, where the
  * door answers proven; or by asking back, where the door answers ask back for it, naming its record, and
- * asking back for the call as it was stored answers proven, for the same record. Asking back has no age
- * rule: a sender that signs nothing sends an event again for days until it is answered, so the report
- * arriving long after its charge is still proven, and a repeat is stopped by the sender's id instead.
+ * asking back for the call as it was stored answers proven, for the same record, named by the sender's
+ * id. Asking back has no age rule: a sender that signs nothing sends an event again for days until it is
+ * answered, so the report arriving long after its charge is still proven, and a repeat is stopped by the
+ * sender's id instead, which is why a report proven by asking back is never left unnamed. The call is
+ * handed to asking back and to processing as the worker hands it: with its row's id as its idempotency
+ * key, the same each time, and the headers its manifest keeps.
  *
  * A checkout completed for another amount than it was begun with, or asked to save a method it was begun
  * without, is refused and takes nothing; one completed, its method removed and completed again saves the
@@ -69,6 +72,11 @@ use PHPUnit\Framework\TestCase;
  * ({@see losesNextAnswer()}), a charge, a completed checkout and a refund whose answer never came throw
  * and never answer a refusal, are found by the system's own id, and taken or given back no second time
  * when the same request is sent again.
+ *
+ * For one that receives calls, what is kept of a call reporting a charge ({@see WebhookReceiver::keep()})
+ * is what asking back and processing are handed, as the system hands them; it holds nothing the card
+ * check reads as a card's number and none of the details of a card the subclass says its call carries
+ * ({@see neverKept()}), and processing it reports the charge.
  *
  * The subclass says how its payer's entry and its saved methods choose an outcome, and counts what its
  * outside system took, held, took of a hold and gave back, from the recorded answers it plays or from a
@@ -165,6 +173,24 @@ abstract class PaymentInterfaceConformance extends TestCase
      * back for it. False for a plugin that receives no calls.
      */
     abstract protected function provesByAskingBack(): bool;
+
+    /**
+     * The details of a card its call reporting a charge carries, as its outside system sends them, which
+     * what is kept of the call must never hold: the card's first six digits, a fingerprint of it, the
+     * cardholder's name, a billing address and a security code in any form, each as the call writes it.
+     * None for a plugin that receives no calls.
+     *
+     * @return list<string>
+     */
+    abstract protected function neverKept(): array;
+
+    /**
+     * The headers its manifest keeps once a call is stored, by lower-case name; none for a plugin that
+     * receives no calls.
+     *
+     * @return list<string>
+     */
+    abstract protected function keptHeaders(): array;
 
     /**
      * Make its outside system act on the next call of a kind and give no answer: the money moves, and the
@@ -398,7 +424,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         if (! in_array(PaymentAbility::ChargesSavedMethod, $this->abilities(), true)) {
             return;
         }
-        foreach (['removed' => $token, 'never-saved' => 'never-saved-'.strtr(bin2hex(random_bytes(8)), '0123456789', 'ghijklmnop')] as $stem => $method) {
+        foreach (['removed' => $token, 'never-saved' => 'never-saved-'.self::randomPart(random_bytes(8))] as $stem => $method) {
             $request = new PaymentChargeRequest($this->reference($stem), $this->reference('key-'.$stem), $method, new Money(self::CHARGED, self::CURRENCY), 'Conformance');
 
             $charged = $plugin->chargeSavedMethod($request);
@@ -558,7 +584,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertInstanceOf(Refusal::class, $unknown);
         $this->assertSame(RefusalCode::NotFound, $unknown->code);
         $this->assertSame([1, 0], [$this->timesTaken($hold->reference), $this->timesCaptured($hold->reference)]);
-        $neverSaved = $plugin->authorize(new PaymentChargeRequest($this->reference('hold-unsaved'), $this->reference('key-hold-unsaved'), 'never-saved-'.strtr(bin2hex(random_bytes(8)), '0123456789', 'ghijklmnop'), new Money(self::CHARGED, self::CURRENCY), 'Conformance'));
+        $neverSaved = $plugin->authorize(new PaymentChargeRequest($this->reference('hold-unsaved'), $this->reference('key-hold-unsaved'), 'never-saved-'.self::randomPart(random_bytes(8)), new Money(self::CHARGED, self::CURRENCY), 'Conformance'));
         $this->assertInstanceOf(PaymentCharge::class, $neverSaved);
         $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$neverSaved->outcome, $neverSaved->failureReason], 'A hold on a method it does not hold fails for good.');
     }
@@ -636,10 +662,13 @@ abstract class PaymentInterfaceConformance extends TestCase
 
         $first = $this->proven($plugin, $call);
         $again = $this->proven($plugin, $this->chargeCall($charge, 'call-'.$charge->reference, $at->modify('+30 seconds')) ?? $call);
-        $stored = new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
+        $stored = $this->kept($plugin, $call);
         $processed = [$plugin->process($stored), $plugin->process($stored)];
 
         $this->assertSame([CallProofVerdict::Proven, CallProofVerdict::Proven], [$first->verdict, $again->verdict]);
+        if ($this->provesByAskingBack()) {
+            $this->assertNotNull($first->senderCallId, 'A report proven by asking back is named, since no age rule stops it being posted again.');
+        }
         $this->assertSame([$first->recordKey, $first->senderCallId], [$again->recordKey, $again->senderCallId], 'The same call is named the same each time, so the door takes it once.');
         $this->assertContainsOnlyInstancesOf(ProcessedCall::class, $processed);
         $this->assertInstanceOf(ProcessedCall::class, $processed[0]);
@@ -652,6 +681,52 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertSame($charge->at->getTimestamp(), $report->at->getTimestamp(), 'A report carries the plugin\'s own time for the charge, never the call\'s arrival, so reports are ordered as they happened.');
         $this->assertNotSame($at->getTimestamp(), $report->at->getTimestamp());
         $this->assertSame([self::CHARGED, self::CURRENCY], [$report->amount?->amount, $report->amount?->currency]);
+    }
+
+    public function test_what_is_kept_of_a_call_reporting_a_charge_holds_nothing_of_its_card_but_the_hints_and_reports_the_charge(): void
+    {
+        $plugin = $this->plugin();
+        $charge = $this->charge($plugin, 'byCheckout', $this->reference('kept'), PaymentOutcome::Succeeded);
+        $call = $this->chargeCall($charge, 'call-'.$charge->reference, $charge->at->modify('+1 hour'));
+        if ($call === null) {
+            $this->assertSame([], $this->neverKept(), 'A plugin that receives no calls keeps nothing of one.');
+
+            return;
+        }
+        $this->assertInstanceOf(WebhookReceiver::class, $plugin);
+        $this->assertNotSame([], $this->neverKept(), 'A plugin that receives calls says what of a card its call carries.');
+        $this->assertSame(CallProofVerdict::Proven, $this->proven($plugin, $call)->verdict);
+
+        $kept = $this->kept($plugin, $call);
+
+        $this->assertFalse(PaymentCardDigits::otherText()->holds($kept->body), 'What is kept of a call holds what could be a card\'s number.');
+        foreach ($this->neverKept() as $text) {
+            $this->assertStringContainsString($text, $call->body, 'A detail never kept is one the call carries.');
+            $this->assertStringNotContainsString($text, $kept->body, 'What is kept of a call holds a detail of a card that is never kept.');
+        }
+        $processed = $plugin->process($kept);
+        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertCount(1, $processed->reports);
+        $report = $processed->reports[0];
+        $this->assertInstanceOf(PaymentReport::class, $report);
+        $this->assertSame([$charge->reference, $charge->companyReference, PaymentOutcome::Succeeded, self::CHARGED], [$report->reference, $report->companyReference, $report->outcome, $report->amount?->amount], 'What is kept of a call reports the charge.');
+    }
+
+    /**
+     * A call as the worker hands it once it is stored: what the plugin keeps of it, asked as the door asks
+     * it of the call as it arrived, with its type, the headers its manifest keeps, and its row's id as the
+     * idempotency key, the same each time it is handed.
+     *
+     * @param  WebhookReceiver  $receiver  The plugin, receiving.
+     * @param  IncomingCall  $call  The call as it arrives.
+     */
+    protected function kept(WebhookReceiver $receiver, IncomingCall $call): IncomingCall
+    {
+        $kept = $receiver->keep($call);
+
+        $this->assertIsString($kept, 'A plugin says what is kept of a call it took.');
+
+        return new IncomingCall($kept, $call->contentType, array_intersect_key($call->headers, array_flip($this->keptHeaders())), $call->receivedAt, 'StoredCallRow00000000001');
     }
 
     /**
@@ -674,11 +749,12 @@ abstract class PaymentInterfaceConformance extends TestCase
             return $atDoor;
         }
         $this->assertSame(CallProofVerdict::AskBack, $atDoor->verdict, 'A call proven by asking back is answered ask back at the door.');
-        $askedBack = $receiver->askBack(new IncomingCall($call->body, $call->contentType, [], $call->receivedAt));
+        $askedBack = $receiver->askBack($this->kept($receiver, $call));
 
         $this->assertInstanceOf(CallProof::class, $askedBack);
         if ($askedBack->verdict === CallProofVerdict::Proven) {
             $this->assertSame($atDoor->recordKey, $askedBack->recordKey, 'A call proven by asking back is about the record the door named.');
+            $this->assertNotNull($askedBack->senderCallId, 'A call proven by asking back names the sender\'s id for it.');
         }
 
         return $askedBack;
@@ -706,7 +782,19 @@ abstract class PaymentInterfaceConformance extends TestCase
      */
     protected function reference(string $stem): string
     {
-        return $stem.'-'.bin2hex(random_bytes(8));
+        return $stem.'-'.self::randomPart(random_bytes(8));
+    }
+
+    /**
+     * The random part of an id of the suite's own: the bytes in hex with each digit written as a letter
+     * (0 as g to 9 as p), so no run of digits in it, however the bytes fall, reads as a card's number and
+     * a run of the suite never fails by chance.
+     *
+     * @param  string  $bytes  The random bytes.
+     */
+    public static function randomPart(string $bytes): string
+    {
+        return strtr(bin2hex($bytes), '0123456789', 'ghijklmnop');
     }
 
     /**

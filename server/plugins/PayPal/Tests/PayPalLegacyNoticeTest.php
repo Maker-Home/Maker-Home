@@ -13,6 +13,7 @@ use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\SubscriptionReportKind;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
+use Plugins\PayPal\KeptNotice;
 use Plugins\PayPal\PayPalApi;
 use Plugins\PayPal\PayPalSettings;
 
@@ -100,23 +101,55 @@ final class PayPalLegacyNoticeTest extends TestCase
     }
 
     /**
-     * A message PayPal confirms for another account is refused.
+     * A message PayPal confirms for another account is proven and reports nothing.
      */
-    public function test_a_message_paypal_confirms_for_another_account_is_refused(): void
+    public function test_a_message_paypal_confirms_for_another_account_is_proven_and_reports_nothing(): void
     {
         $byId = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['receiver_id' => 'ZZZZZZZZZZZZZ']));
         $fields = PayPalHarness::subscriptionPayment(['receiver_email' => 'someone-else@example.org', 'business' => 'someone-else@example.org']);
         unset($fields['receiver_id']);
         $byAddress = PayPalHarness::legacyBody($fields);
-        $this->harness->paypal->sends($byId);
-        $this->harness->paypal->sends($byAddress);
+        $others = [$byId, $byAddress];
+        for ($sent = 0; $sent < 10; $sent++) {
+            $others[] = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['receiver_id' => 'ZZZZZZZZZZZZZ', 'txn_id' => sprintf('OTHERACCOUNT%05d', $sent)]));
+        }
+        $plugin = $this->harness->plugin();
 
-        foreach ([$byId, $byAddress] as $body) {
-            $proof = $this->harness->plugin()->askBack($this->stored($body));
+        foreach ($others as $body) {
+            $this->harness->paypal->sends($body);
+            $proof = $plugin->askBack($this->stored($body));
+            $processed = $plugin->process($this->stored($body));
 
             $this->assertInstanceOf(CallProof::class, $proof);
-            $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+            $this->assertSame(CallProofVerdict::Proven, $proof->verdict, 'PayPal says it is genuine, so nothing is counted against PayPal\'s own address (SEC-28).');
+            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertSame([], $processed->reports);
+            $this->assertStringContainsString('another account', $processed->summary);
         }
+    }
+
+    /**
+     * A message posted again is named alike and a notice of no payment by its kind and its body.
+     */
+    public function test_a_message_posted_again_is_named_alike_and_a_notice_of_no_payment_by_its_kind_and_its_body(): void
+    {
+        $payment = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
+        $ended = array_filter(PayPalHarness::subscriptionPayment(['txn_type' => 'subscr_eot', 'txn_id' => '', 'payment_status' => '', 'payment_date' => '']), static fn (string $value): bool => $value !== '');
+        $endedBody = PayPalHarness::legacyBody($ended);
+        $endedOther = PayPalHarness::legacyBody([...$ended, 'ipn_track_id' => 'b7d4e2a1c0f9b']);
+        foreach ([$payment, $endedBody, $endedOther] as $body) {
+            $this->harness->paypal->sends($body);
+        }
+        $plugin = $this->harness->plugin();
+
+        [$first, $again, $endedFirst, $endedAgain, $endedNext] = array_map(fn (string $body): ?string => $this->senderCallId($plugin->askBack($this->stored($body))), [$payment, $payment, $endedBody, $endedBody, $endedOther]);
+
+        $this->assertSame('payment:61E67681CH3238416:Completed', $first, 'A payment is named by its id with its status (PAY-54 step 4).');
+        $this->assertSame($first, $again, 'A message posted again is the same call, so the worker sets it aside.');
+        $this->assertNotNull($endedFirst);
+        $this->assertStringStartsWith('notice:subscr_eot:I-3XV47BD5TPRA:', $endedFirst, 'A notice of no payment is named by its kind, its subscription and a digest of its body.');
+        $this->assertSame($endedFirst, $endedAgain);
+        $this->assertNotSame($endedFirst, $endedNext, 'Another notice of the same kind is another call.');
     }
 
     /**
@@ -136,16 +169,31 @@ final class PayPalLegacyNoticeTest extends TestCase
     }
 
     /**
-     * Settings with no account to check against tell nothing now and ask nobody.
+     * Settings with either half of the account missing tell nothing now and ask nobody.
      */
-    public function test_settings_with_no_account_to_check_against_tell_nothing_now_and_ask_nobody(): void
+    public function test_settings_with_either_half_of_the_account_missing_tell_nothing_now_and_ask_nobody(): void
     {
-        $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
-        $unset = $this->harness->plugin(['merchantId' => null, 'accountEmail' => null])->askBack($this->stored($body));
-        $this->assertSame([], $this->harness->paypal->requests());
+        $withId = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
+        $fields = PayPalHarness::subscriptionPayment();
+        unset($fields['receiver_id']);
+        $withoutId = PayPalHarness::legacyBody($fields);
+        $settings = ['the merchant id alone' => ['accountEmail' => null], 'the address alone' => ['merchantId' => null], 'neither' => ['merchantId' => null, 'accountEmail' => null]];
 
-        $this->assertInstanceOf(Refusal::class, $unset);
-        $this->assertSame(RefusalCode::Unavailable, $unset->code);
+        foreach ($settings as $case => $changes) {
+            foreach (['with a merchant id' => $withId, 'without one' => $withoutId] as $message => $body) {
+                $this->harness->paypal->sends($body);
+                $plugin = $this->harness->plugin($changes);
+
+                $atTheDoor = $plugin->prove(PayPalHarness::legacy($body, $this->now));
+                $askedBack = $plugin->askBack($this->stored($body));
+
+                foreach (['at the door' => $atTheDoor, 'asked back' => $askedBack] as $where => $answer) {
+                    $this->assertInstanceOf(Refusal::class, $answer, "{$case}, {$message}, {$where}: a genuine message is never refused for a setting missing.");
+                    $this->assertSame(RefusalCode::Unavailable, $answer->code, 'So PayPal sends it again (R357).');
+                }
+            }
+        }
+        $this->assertSame([], $this->harness->paypal->requests());
     }
 
     /**
@@ -220,16 +268,65 @@ final class PayPalLegacyNoticeTest extends TestCase
     }
 
     /**
-     * Values are read in the character set PayPal names.
+     * What is reported is the same whatever character set the message names.
      */
-    public function test_values_are_read_in_the_character_set_paypal_names(): void
+    public function test_what_is_reported_is_the_same_whatever_character_set_the_message_names(): void
     {
-        $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['payer_email' => 'member@example.org'])).'&memo=Caf%E9';
+        $reports = [];
+        foreach (['windows-1252' => '&memo=Caf%E9', 'UTF-8' => '&memo=Caf%C3%A9', 'ISO-8859-1' => '&memo=%FF%FE'] as $charset => $memo) {
+            $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['charset' => $charset])).$memo;
 
-        $processed = $this->harness->plugin()->process($this->stored($body));
+            $report = $this->harness->plugin()->process($this->stored($body))->reports[0] ?? null;
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
-        $this->assertCount(1, $processed->reports);
+            $this->assertInstanceOf(SubscriptionReport::class, $report, $charset);
+            $reports[$charset] = [$report->kind, $report->subscriptionKey, $report->paymentReference, $report->companyStatus, $report->amount?->amount, $report->payerAddress];
+        }
+
+        $this->assertSame([[SubscriptionReportKind::PaymentReceived, 'I-3XV47BD5TPRA', '61E67681CH3238416', 'Completed', 4500, 'member@example.org']], array_values(array_unique($reports, SORT_REGULAR)), 'Only plain values are reported, and none depends on the character set.');
+    }
+
+    /**
+     * A body of more variables than PHP reads is read whole and faults nothing.
+     */
+    public function test_a_body_of_more_variables_than_php_reads_is_read_whole_and_faults_nothing(): void
+    {
+        $pairs = implode('&', array_map(static fn (int $index): string => 'v'.$index.'=1', range(0, 1000)));
+        $notice = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment()).'&'.$pairs;
+
+        $junk = $this->harness->plugin()->prove(PayPalHarness::legacy($pairs, $this->now));
+        $read = $this->harness->plugin()->prove(PayPalHarness::legacy($notice, $this->now));
+
+        $this->assertInstanceOf(CallProof::class, $junk);
+        $this->assertSame(CallProofVerdict::Refused, $junk->verdict, 'Counted as any call with no proof is.');
+        $this->assertInstanceOf(CallProof::class, $read);
+        $this->assertSame([CallProofVerdict::AskBack, 'I-3XV47BD5TPRA'], [$read->verdict, $read->recordKey]);
+        $this->assertSame([], $this->harness->log->entries());
+    }
+
+    /**
+     * A body that repeats a variable or names one PHP would rewrite is refused before PayPal is asked.
+     */
+    public function test_a_body_that_repeats_a_variable_or_names_one_php_would_rewrite_is_refused_before_paypal_is_asked(): void
+    {
+        $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['receiver_id' => 'ZZZZZZZZZZZZZ']));
+        $bodies = [
+            'a second receiver_id' => $body.'&receiver_id='.PayPalHarness::MERCHANT_ID,
+            'a name with a dot' => str_replace('receiver_id=ZZZZZZZZZZZZZ', 'receiver.id='.PayPalHarness::MERCHANT_ID, $body),
+            'a name with a space' => str_replace('receiver_id=ZZZZZZZZZZZZZ', 'receiver+id='.PayPalHarness::MERCHANT_ID, $body),
+            'a name with a bracket' => str_replace('receiver_id=ZZZZZZZZZZZZZ', 'receiver[id='.PayPalHarness::MERCHANT_ID, $body),
+        ];
+        foreach ($bodies as $case => $sent) {
+            $this->harness->paypal->sends($sent);
+
+            $atTheDoor = $this->harness->plugin()->prove(PayPalHarness::legacy($sent, $this->now));
+            $askedBack = $this->harness->plugin()->askBack($this->stored($sent));
+
+            foreach ([$atTheDoor, $askedBack] as $proof) {
+                $this->assertInstanceOf(CallProof::class, $proof, $case);
+                $this->assertSame(CallProofVerdict::Refused, $proof->verdict, $case);
+            }
+        }
+        $this->assertSame([], $this->harness->paypal->requests(), 'Nothing PayPal might read otherwise than here is sent to it.');
     }
 
     /**
@@ -262,12 +359,27 @@ final class PayPalLegacyNoticeTest extends TestCase
     }
 
     /**
-     * A legacy notification as it is stored: its body and its type, and no headers.
+     * The sender's id a proof names, once it is held to be a proven one.
+     *
+     * @param  CallProof|Refusal  $proof  The proof.
+     */
+    private function senderCallId(CallProof|Refusal $proof): ?string
+    {
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+
+        return $proof->senderCallId;
+    }
+
+    /**
+     * A legacy notification as it is stored: what is kept of its body, which is all of it, its type, and no headers.
      *
      * @param  string  $body  Its body.
      */
     private function stored(string $body): IncomingCall
     {
-        return new IncomingCall($body, 'application/x-www-form-urlencoded', [], $this->now, 'incoming-'.bin2hex(random_bytes(4)));
+        $arrived = new IncomingCall($body, 'application/x-www-form-urlencoded', [], $this->now);
+
+        return new IncomingCall(KeptNotice::of($arrived), $arrived->contentType, [], $this->now, 'incoming-'.bin2hex(random_bytes(4)));
     }
 }

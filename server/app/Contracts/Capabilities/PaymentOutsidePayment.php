@@ -10,7 +10,9 @@ use App\Support\Memberships\Money;
 /**
  * A payment taken at a payment company outside this system (docs/design.md PAY-61, PAY-62): the amount,
  * the tax the plugin collected where it reports it, when, where, and who, where the plugin knows the
- * customer.
+ * customer; and what has been given back of it so far, with the tax given back, as the payment company
+ * holds it when it is read. A payment given back after it was read is read again by the time it changed, so the
+ * same payment may be read more than once, each time as it then stood.
  */
 final readonly class PaymentOutsidePayment
 {
@@ -23,6 +25,10 @@ final readonly class PaymentOutsidePayment
      * @param  ?string  $place  The plugin's name for where it was taken, such as a register's location.
      * @param  ?string  $payerAddress  The customer's email address, where the plugin knows the customer.
      * @param  ?string  $companyCustomerReference  The payment company's own id for the customer, where it knows one.
+     * @param  ?Money  $givenBack  What has been given back of it, of the same currency and no more than was
+     *                             taken; null where nothing has, or the payment company does not report it.
+     * @param  ?Money  $givenBackTax  The tax given back with it, of the same currency and no more than the
+     *                                tax; null where none was, or the payment company does not report it.
      *
      * @throws PluginNonsense When a value is not of its shape.
      */
@@ -35,6 +41,8 @@ final readonly class PaymentOutsidePayment
         public ?string $place = null,
         public ?string $payerAddress = null,
         public ?string $companyCustomerReference = null,
+        public ?Money $givenBack = null,
+        public ?Money $givenBackTax = null,
     ) {
         if (! PaymentFields::isCompanyRecordId($companyReference) || ($reference !== null && ! PaymentFields::isReference($reference))
             || ($companyCustomerReference !== null && ! PaymentFields::isCompanyReference($companyCustomerReference))) {
@@ -42,6 +50,10 @@ final readonly class PaymentOutsidePayment
         }
         if (! PaymentFields::isAmount($amount) || ($tax !== null && (! PaymentFields::isAmount($tax) || $tax->currency !== $amount->currency))) {
             throw new PluginNonsense('An outside payment carries an amount, and any tax in the same currency.');
+        }
+        if (($givenBack !== null && (! PaymentFields::isAmount($givenBack) || $givenBack->currency !== $amount->currency || $givenBack->amount > $amount->amount))
+            || ($givenBackTax !== null && ($tax === null || ! PaymentFields::isAmount($givenBackTax) || $givenBackTax->currency !== $amount->currency || $givenBackTax->amount > $tax->amount))) {
+            throw new PluginNonsense('An outside payment gives back no more than it took, and no more tax than it collected, in its currency.');
         }
         if (! PaymentFields::isWords($place) || ! PaymentFields::isWords($payerAddress)) {
             throw new PluginNonsense('An outside payment gives its place and its payer\'s address as short text.');

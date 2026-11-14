@@ -16,7 +16,7 @@
     {"key": "signingCertificateAddress", "type": "address", "secret": false, "description": "The address of the certificate Amazon signs the topic's notices with, as a notice names it in SigningCertURL: https://sns.<region>.amazonaws.com/SimpleNotificationService-<id>.pem. Only this address is fetched, and a notice signed with any other certificate is refused, so it is changed here when Amazon changes its certificate."}
   ],
   "leastAuthority": "An IAM user whose policy allows only ses:SendEmail from the sending identity, ses:GetAccount for the plugin's own test, and sns:ConfirmSubscription on the one topic. It cannot read mail, change identities or manage the account.",
-  "webhook": {"contractVersion": "2"},
+  "webhook": {"contractVersion": "3", "resendDays": 1},
   "services": ["App\\Contracts\\Capabilities\\DeliveryReports", "App\\Contracts\\Capabilities\\Mailers", "App\\Contracts\\Hooks\\OutboundHttp", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": []
 }

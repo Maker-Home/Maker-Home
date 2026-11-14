@@ -307,6 +307,18 @@ final readonly class SamplePayments implements PaymentInterface
     }
 
     /**
+     * The token of the method saved under a reference: the same for the same reference, its digest written
+     * with each digit as a letter (0 as g to 9 as p), so no token, however the digest falls, reads as a
+     * card's number.
+     *
+     * @param  string  $reference  The system's own reference.
+     */
+    public static function tokenFor(string $reference): string
+    {
+        return self::TOKEN_PREFIX.strtr(hash('sha256', $reference), '0123456789', 'ghijklmnop');
+    }
+
+    /**
      * Take money once for a reference: a reference it holds is answered as it stands.
      *
      * @param  string  $reference  The system's own reference.
@@ -341,7 +353,7 @@ final readonly class SamplePayments implements PaymentInterface
      */
     private function saveMethod(string $word, string $reference, string $refundWord): PaymentSavedMethod
     {
-        $token = self::TOKEN_PREFIX.hash('sha256', $reference);
+        $token = self::tokenFor($reference);
         $key = 'method:'.hash('sha256', $token);
         if ($this->context->cache->get($key) === null) {
             $this->context->cache->put($key, json_encode(['later' => $word, 'refunds' => $refundWord], JSON_THROW_ON_ERROR), self::KEEP_SECONDS);

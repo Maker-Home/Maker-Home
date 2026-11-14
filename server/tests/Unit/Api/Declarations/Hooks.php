@@ -136,7 +136,7 @@ final class Hooks
             'ownRecords' => false,
             'namesPerson' => false,
             'idempotencyKey' => false,
-            'refusals' => [],
+            'refusals' => ['callNotKept'],
             'answerStatus' => 202,
         ],
         'replayWebhookDelivery' => [

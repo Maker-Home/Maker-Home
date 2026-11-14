@@ -222,4 +222,26 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
     {
         return false;
     }
+
+    /**
+     * It receives no calls, so it keeps nothing of one.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function neverKept(): array
+    {
+        return [];
+    }
+
+    /**
+     * It receives no calls, and keeps no header.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function keptHeaders(): array
+    {
+        return [];
+    }
 }

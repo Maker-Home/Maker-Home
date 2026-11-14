@@ -68,7 +68,7 @@ final class PayPalTranslation
     {
         $refunds = self::payments($order)['refunds'] ?? null;
         foreach (is_array($refunds) ? $refunds : [] as $refund) {
-            if (is_array($refund) && PayPalValues::reference($refund['custom_id'] ?? null) === $reference) {
+            if (is_array($refund) && PayPalValues::keeps($refund['custom_id'] ?? null, $reference)) {
                 return $refund;
             }
         }
@@ -89,7 +89,7 @@ final class PayPalTranslation
     public static function charge(array $capture, string $reference, Money $asked, \DateTimeImmutable $now): PaymentCharge
     {
         $kept = $capture['custom_id'] ?? null;
-        if ($kept !== null && PayPalValues::reference($kept) !== $reference) {
+        if ($kept !== null && ! PayPalValues::keeps($kept, $reference)) {
             throw new PluginNonsense('PayPal\'s capture keeps another reference than the charge asked about.');
         }
         $status = is_string($capture['status'] ?? null) ? $capture['status'] : '';

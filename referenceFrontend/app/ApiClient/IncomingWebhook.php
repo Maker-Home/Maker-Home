@@ -20,7 +20,8 @@ final readonly class IncomingWebhook
      * @param  IncomingWebhookState|string  $state  Where its processing stands; a call that was not proven is refused.
      * @param  int  $attempts  How many times it was tried.
      * @param  string|null  $lastError  What its last try failed with, or why it was refused.
-     * @param  string|null  $body  The stored message, as it arrived; left out in a list, and null for a refused call whose body was too large to keep.
+     * @param  \DateTimeImmutable|null  $bodyClearedAt  When what was kept of its body was cleared, after which it cannot be replayed; null for a call never cleared.
+     * @param  string|null  $body  What its receiver kept of the message, which is all of it only where the receiver needs it whole; left out in a list, and null for a call of which nothing is kept: one refused, or one cleared.
      */
     public function __construct(
         public string $id,
@@ -29,6 +30,7 @@ final readonly class IncomingWebhook
         public IncomingWebhookState|string $state,
         public int $attempts,
         public ?string $lastError,
+        public ?\DateTimeImmutable $bodyClearedAt,
         public ?string $body,
     ) {}
 
@@ -48,6 +50,7 @@ final readonly class IncomingWebhook
             state: Decode::caseOrValue(IncomingWebhookState::class, Decode::asString(Decode::field($data, 'state'))),
             attempts: Decode::asInt(Decode::field($data, 'attempts')),
             lastError: (Decode::field($data, 'lastError')) === null ? null : Decode::asString(Decode::field($data, 'lastError')),
+            bodyClearedAt: (Decode::field($data, 'bodyClearedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'bodyClearedAt')),
             body: ($data['body'] ?? null) === null ? null : Decode::asString($data['body'] ?? null),
         );
     }
@@ -66,6 +69,7 @@ final readonly class IncomingWebhook
         $fields['state'] = ($this->state instanceof IncomingWebhookState ? $this->state->value : $this->state);
         $fields['attempts'] = $this->attempts;
         $fields['lastError'] = $this->lastError;
+        $fields['bodyClearedAt'] = $this->bodyClearedAt === null ? null : Decode::moment($this->bodyClearedAt);
         $fields['body'] = $this->body;
 
         return $fields;

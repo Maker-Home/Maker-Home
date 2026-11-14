@@ -115,5 +115,7 @@ final class RefusalCodes
         'payoutOrderLapsed' => 422,
         // The API layer.
         'idempotencyKeyNeeded' => 400,
+        // The incoming webhooks part.
+        'callNotKept' => 409,
     ];
 }

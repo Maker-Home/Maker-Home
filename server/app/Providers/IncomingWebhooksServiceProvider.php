@@ -8,6 +8,7 @@ use App\Contracts\IncomingWebhooks\SenderCallIds;
 use App\Contracts\PathRecordResolver;
 use App\Jobs\IncomingWebhooks\PurgeIncomingWebhooks;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
+use App\Services\IncomingWebhooks\IncomingWebhookBodies;
 use App\Services\IncomingWebhooks\IncomingWebhookPathResolver;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\IncomingWebhooks\IncomingWebhookWorker;
@@ -18,6 +19,7 @@ use App\Support\Api\PathRecords;
 use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\SettingDeclarations;
+use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -29,8 +31,8 @@ use Illuminate\Support\ServiceProvider;
  * The incoming webhooks part (docs/design.md INT-9, OPS-13, D164): the webhook queue, its door, the job
  * that works it in order for each record, and its log and replay. A plugin with calls still waiting or
  * failed on the queue is one something depends on, so it is not switched off; a plugin handed out again
- * has the jobs of its waiting calls pushed; a job that fails for good has the call it was on settled; and
- * the calls that are done with are purged daily by age.
+ * has the jobs of its waiting calls pushed; a job that fails for good has the call it began settled; the
+ * calls that are done with are purged daily by age; and what is kept of a call is a re-encryptable store.
  */
 final class IncomingWebhooksServiceProvider extends ServiceProvider
 {
@@ -45,8 +47,8 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings, resolve `incomingWebhookId`, say when the queue still depends on a plugin,
-     * push the waiting calls' jobs when it is handed out again, settle a failed job's call, and schedule
-     * the purge.
+     * push the waiting calls' jobs when it is handed out again, settle a failed job's call, schedule the
+     * purge, and register what is kept of calls as a re-encryptable store.
      */
     public function boot(): void
     {
@@ -54,7 +56,7 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
         $checks = $this->app->make(SettingChecks::class);
         foreach (IncomingWebhookSettings::declarations() as $declaration) {
             $settings->declare($declaration);
-            $checks->add($declaration->name, SettingChecks::atLeast($declaration->name === IncomingWebhookSettings::REFUSED_BODY_BYTES ? 0 : 1));
+            $checks->add($declaration->name, SettingChecks::atLeast(1));
         }
 
         $this->app->make(PathRecords::class)->register('incomingWebhookId', fn (): PathRecordResolver => $this->app->make(IncomingWebhookPathResolver::class));
@@ -75,12 +77,17 @@ final class IncomingWebhooksServiceProvider extends ServiceProvider
             $command = $event->job->payload()['data']['command'] ?? null;
             $job = is_string($command) ? unserialize($command, ['allowed_classes' => [WorkIncomingWebhooks::class]]) : null;
             if ($job instanceof WorkIncomingWebhooks) {
-                $this->app->make(IncomingWebhookWorker::class)->giveUp($job->pluginId, $job->recordKey, 'it failed with '.$event->exception::class.'.');
+                $this->app->make(IncomingWebhookWorker::class)->giveUp($job->pluginId, $job->recordKey, $job->run, 'it failed with '.$event->exception::class.'.');
             }
         });
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeIncomingWebhooks::class)->daily();
+        });
+
+        // Once every part has booted, so the settings' own store stays the first the command walks.
+        $this->app->booted(function (): void {
+            $this->app->make(ReencryptableStores::class)->add('incomingWebhookBodies', fn (): IncomingWebhookBodies => $this->app->make(IncomingWebhookBodies::class));
         });
     }
 }

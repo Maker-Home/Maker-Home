@@ -213,6 +213,17 @@ final readonly class SlackTransport implements MessageTransportInterface, Webhoo
     }
 
     /**
+     * What is kept of a call ({@see KeptEvent}).
+     *
+     * @param  IncomingCall  $call  The call as it arrived.
+     */
+    #[\Override]
+    public function keep(IncomingCall $call): string
+    {
+        return KeptEvent::of($call);
+    }
+
+    /**
      * Slack calls are never proven by asking back: each is signed.
      *
      * @param  IncomingCall  $call  The call as stored.

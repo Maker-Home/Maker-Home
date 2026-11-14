@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Support\Integrations\MemoryPluginCache;
+use Plugins\Square\KeptNotification;
 use Plugins\Square\NotificationProof;
 use Plugins\Square\NotificationReport;
 use Plugins\Square\SquareApi;
@@ -16,6 +17,7 @@ use Plugins\Square\SquareReading;
 use Plugins\Square\SquareTerms;
 use Tests\Support\Integrations\MemoryPluginStore;
 use Tests\Support\Integrations\MovingClock;
+use Tests\Support\MemoryLogger;
 
 /**
  * The Square plugin as a test drives it: made as the registry makes it, with complete settings unless
@@ -30,6 +32,9 @@ final class SquareHarness
     /** The notification address of the webhook subscription. */
     public const string NOTIFICATION_URL = 'https://server.example.org/api/v1/plugins/squarePluginId/incomingWebhooks';
 
+    /** The API version the settings name: plainly made up, since no version is written in the code. */
+    public const string VERSION = '1111-11-11';
+
     /** The time the world starts at. */
     public const int START = 1_800_000_000;
 
@@ -42,6 +47,9 @@ final class SquareHarness
     /** The plugin's own memory, which a test may lose. */
     public MemoryPluginCache $cache;
 
+    /** The log the plugin writes, which a test reads. */
+    public readonly MemoryLogger $log;
+
     /**
      * Everything the plugin is given, fresh.
      */
@@ -50,6 +58,7 @@ final class SquareHarness
         $this->clock = new MovingClock(new \DateTimeImmutable('@'.self::START));
         $this->square = new RecordedSquare($this->clock);
         $this->cache = new MemoryPluginCache($this->clock);
+        $this->log = new MemoryLogger;
     }
 
     /**
@@ -74,7 +83,8 @@ final class SquareHarness
             'sandbox' => false,
             'signatureKey' => self::SIGNATURE_KEY,
             'notificationUrl' => self::NOTIFICATION_URL,
-            'registerLocationIds' => RecordedSquare::STORE.', '.RecordedSquare::LOCATION,
+            'registerLocationIds' => RecordedSquare::REGISTER_LOCATION.', '.RecordedSquare::LOCATION,
+            'squareVersion' => self::VERSION,
         ];
     }
 
@@ -95,6 +105,7 @@ final class SquareHarness
             new SquareReading($api),
             new NotificationReport,
             $this->clock,
+            $this->log,
         );
     }
 
@@ -122,6 +133,40 @@ final class SquareHarness
     }
 
     /**
+     * A payment as Square's notification carries it, with the card it was taken with as Square's
+     * reference shows it: the card's first six digits, its fingerprint, the cardholder's name, a billing
+     * address and the result of the security code's check, beside the display hints.
+     *
+     * @param  array<string, mixed>  $payment  The payment.
+     * @return array<string, mixed>
+     */
+    public static function withCardAsSent(array $payment): array
+    {
+        return [
+            ...$payment,
+            'card_details' => [
+                'status' => 'CAPTURED',
+                'card' => ['card_brand' => 'VISA', 'last_4' => '1111', 'fingerprint' => 'sq-1-NeverKeptFingerprintOfTheCard', 'bin' => '411111', 'cardholder_name' => 'Sample Cardholder', 'card_type' => 'CREDIT'],
+                'cvv_status' => 'CVV_ACCEPTED',
+                'avs_status' => 'AVS_ACCEPTED',
+                'entry_method' => 'KEYED',
+            ],
+            'billing_address' => ['address_line_1' => '1 Sample Street', 'locality' => 'Sampletown', 'postal_code' => '00000'],
+        ];
+    }
+
+    /**
+     * The details of the card {@see withCardAsSent()} adds, as the call writes them, which what is kept of
+     * it never holds.
+     *
+     * @return list<string>
+     */
+    public static function neverKept(): array
+    {
+        return ['"411111"', 'sq-1-NeverKeptFingerprintOfTheCard', 'Sample Cardholder', '1 Sample Street', 'CVV_ACCEPTED'];
+    }
+
+    /**
      * A call as it arrives at the door, with the headers Square sends, signed as Square signs it.
      *
      * @param  string  $body  The body.
@@ -138,12 +183,12 @@ final class SquareHarness
     }
 
     /**
-     * A call as it is stored: its body and its type, and no headers.
+     * A call as it is stored: what is kept of its body, its type, and no headers.
      *
      * @param  IncomingCall  $call  The call as it arrived.
      */
     public static function stored(IncomingCall $call): IncomingCall
     {
-        return new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
+        return new IncomingCall(KeptNotification::of($call), $call->contentType, [], $call->receivedAt);
     }
 }

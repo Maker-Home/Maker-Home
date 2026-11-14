@@ -8,6 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\Permission;
 use App\Services\IncomingWebhooks\IncomingWebhookLocks;
+use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\IncomingWebhooks\IncomingWebhookWorker;
 use App\Support\PublicId;
 use App\Support\RateLimits\IpAddress;
@@ -20,7 +21,8 @@ use Tests\Support\FakeActorContext;
  * replayed; calls about two records do not wait for each other; a call proven only by asking back is
  * proven by the job first, and one its sender does not confirm is refused and holds nothing; and a second
  * arrival of an event proven by asking back is named by its sender's id, as the door names one, and is
- * taken without being worked again.
+ * taken without being worked again; one proven by asking back that names no sender's id is its plugin's
+ * fault, and waits unworked.
  */
 final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 {
@@ -79,23 +81,26 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
     public function test_a_record_another_worker_is_working_is_left_to_it_and_another_record_is_worked(): void
     {
         $plugin = $this->receiver();
+        $this->freezeSecond();
         $this->signed($plugin, ['record' => 'busy', 'id' => 'waits'])->assertStatus(204);
         $this->signed($plugin, ['record' => 'quiet', 'id' => 'goes'])->assertStatus(204);
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
         config(['database.connections.otherWorker' => config('database.connections.'.config('database.default'))]);
         $otherWorker = DB::connection('otherWorker');
         $otherWorker->beginTransaction();
-        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(IncomingWebhookLocks::work((int) $plugin->recordId, 'busy'), 0, $otherWorker));
+        $this->assertTrue($this->app->make(NamedLock::class)->takeForTransaction(IncomingWebhookLocks::work((int) $plugin->recordId, $this->recordKey('busy')), 0, $otherWorker));
         $worker = $this->app->make(IncomingWebhookWorker::class);
+        [$busyKey, $quietKey] = [$this->recordKey('busy'), $this->recordKey('quiet')];
 
         [$busy, $quiet] = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), static fn (): array => [
-            $worker->work($plugin->id->value, 'busy', 0.0),
-            $worker->work($plugin->id->value, 'quiet', 0.0),
+            $worker->work($plugin->id->value, $busyKey, 0.0, 'a-run'),
+            $worker->work($plugin->id->value, $quietKey, 0.0, 'another-run'),
         ]);
         $otherWorker->rollBack();
 
-        $this->assertSame(IncomingWebhookWorker::BUSY_RETRY_SECONDS, $busy, 'The job for a record another worker holds is to be tried again.');
+        $this->assertNull($busy, 'The job for a record another worker holds is done: a fresh job is pushed for it.');
         $this->assertNull($quiet);
+        $this->assertSame([now()->getTimestamp() + IncomingWebhookWorker::BUSY_RETRY_SECONDS], $this->jobTimes($plugin));
         $this->assertSame(['goes'], $this->script->processed[$plugin->name()]);
         $this->assertSame(['waiting', 'processed'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($plugin)));
     }
@@ -133,6 +138,31 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
         $rows = $this->rows($plugin);
         $this->assertSame(['processed', 'processed', 'processed'], array_column($rows, 'state'), 'The second arrival is taken as done, as the door takes a repeat, and holds nothing.');
         $this->assertSame([$senderId, null, $otherId], array_column($rows, 'sender_call_id'), 'The sender\'s id is kept on the arrival that was worked, as the door keeps it.');
+    }
+
+    public function test_a_call_marked_processed_is_marked_proven_in_the_same_write_so_no_stop_between_two_leaves_it_waiting(): void
+    {
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r10', 'id' => 'again', 'unsigned' => true]))->assertStatus(204);
+        $rows = $this->app->make(IncomingWebhookRows::class);
+        $row = $rows->next((int) $plugin->recordId, $this->recordKey('r10'));
+        $this->assertNotNull($row);
+
+        $rows->markProcessed($row);
+
+        $this->assertSame(['processed', true], [$this->rows($plugin)[0]->state, (bool) $this->rows($plugin)[0]->proven]);
+    }
+
+    public function test_a_call_proven_by_asking_back_that_names_no_sender_s_id_is_its_plugin_s_fault_and_waits_unworked(): void
+    {
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'r9', 'unsigned' => true]))->assertStatus(204);
+
+        $this->workCalls($plugin->id);
+
+        $this->assertSame([], $this->script->processed[$plugin->name()] ?? [], 'A call no id names could be posted again and worked again, so it is not worked.');
+        $this->assertSame(['waiting', false, 1], [$this->rows($plugin)[0]->state, (bool) $this->rows($plugin)[0]->proven, (int) $this->rows($plugin)[0]->ask_tries]);
+        $this->assertSame(['nonsense'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('kind')->all());
     }
 
     public function test_an_unsigned_call_of_a_plugin_that_cannot_ask_back_is_a_fault_at_the_door(): void

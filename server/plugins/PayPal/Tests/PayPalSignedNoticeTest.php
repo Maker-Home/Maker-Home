@@ -16,6 +16,7 @@ use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportKind;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
+use Plugins\PayPal\KeptNotice;
 
 /**
  * PayPal's signed notifications (docs/design.md SEC-26, INT-9, INT-16, R102, R205): each is proven at the
@@ -81,19 +82,22 @@ final class PayPalSignedNoticeTest extends TestCase
     }
 
     /**
-     * A notification sent longer ago than the window is refused.
+     * A notification sent longer ago than the three days paypal retries over is refused.
      */
-    public function test_a_notification_sent_longer_ago_than_the_window_is_refused(): void
+    public function test_a_notification_sent_longer_ago_than_the_three_days_paypal_retries_over_is_refused(): void
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234K', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
 
-        $late = $this->harness->plugin()->prove(PayPalHarness::signed($event, $this->now->modify('-601 seconds'), $this->now));
-        $inTime = $this->harness->plugin()->prove(PayPalHarness::signed($event, $this->now->modify('-600 seconds'), $this->now));
+        $late = $this->harness->plugin()->prove(PayPalHarness::signed($event, $this->now->modify('-3 days -1 second'), $this->now));
+        $retried = $this->harness->plugin()->prove(PayPalHarness::signed($event, $this->now->modify('-3 days'), $this->now));
+        $ahead = $this->harness->plugin()->prove(PayPalHarness::signed($event, $this->now->modify('+3 days +1 second'), $this->now));
 
         $this->assertInstanceOf(CallProof::class, $late);
         $this->assertSame(CallProofVerdict::Refused, $late->verdict);
-        $this->assertInstanceOf(CallProof::class, $inTime);
-        $this->assertSame(CallProofVerdict::Proven, $inTime->verdict);
+        $this->assertInstanceOf(CallProof::class, $retried);
+        $this->assertSame([CallProofVerdict::Proven, 'WH-1AB23456CD789012E-3FG45678HI901234K'], [$retried->verdict, $retried->senderCallId], 'A retry that keeps its first time is still taken, and its event\'s id stops a second arrival.');
+        $this->assertInstanceOf(CallProof::class, $ahead);
+        $this->assertSame(CallProofVerdict::Refused, $ahead->verdict);
     }
 
     /**
@@ -112,23 +116,58 @@ final class PayPalSignedNoticeTest extends TestCase
     }
 
     /**
-     * A certificate on another host of PayPal's cannot be proven now and any other host is refused.
+     * A certificate on the other environment's host cannot be proven now and any other host is refused.
      */
-    public function test_a_certificate_on_another_host_of_paypal_s_cannot_be_proven_now_and_any_other_host_is_refused(): void
+    public function test_a_certificate_on_the_other_environment_s_host_cannot_be_proven_now_and_any_other_host_is_refused(): void
     {
         $event = PayPalHarness::captureEvent('WH-1AB23456CD789012E-3FG45678HI901234M', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
-        $paypals = PayPalHarness::signed($event, $this->now, $this->now, ['paypal-cert-url' => 'https://api-m.sandbox.paypal.com/v1/notifications/certs/CERT-360caa42-fca2a594-a5cafa77']);
-        $stranger = PayPalHarness::signed($event, $this->now, $this->now, ['paypal-cert-url' => 'https://certs.example.org/v1/notifications/certs/CERT-360caa42-fca2a594-a5cafa77']);
+        $live = PayPalHarness::signed($event, $this->now, $this->now, ['paypal-cert-url' => 'https://api.paypal.com/v1/notifications/certs/CERT-360caa42-fca2a594-a5cafa77']);
+        $others = [
+            'another host of PayPal\'s' => PayPalHarness::signed($event, $this->now, $this->now, ['paypal-cert-url' => 'https://api-m.sandbox.paypal.com/v1/notifications/certs/CERT-360caa42-fca2a594-a5cafa77']),
+            'a host that only ends as PayPal\'s' => PayPalHarness::signed($event, $this->now, $this->now, ['paypal-cert-url' => 'https://anyone.paypal.com/v1/notifications/certs/CERT-360caa42-fca2a594-a5cafa77']),
+            'a stranger\'s host' => PayPalHarness::signed($event, $this->now, $this->now, ['paypal-cert-url' => 'https://certs.example.org/v1/notifications/certs/CERT-360caa42-fca2a594-a5cafa77']),
+        ];
+        $plugin = $this->harness->plugin();
 
-        $notNow = $this->harness->plugin()->prove($paypals);
-        $refused = $this->harness->plugin()->prove($stranger);
+        $notNow = $plugin->prove($live);
+        $notNowAgain = $plugin->prove($live);
+        foreach ($others as $case => $call) {
+            $refused = $plugin->prove($call);
 
-        $this->assertInstanceOf(Refusal::class, $notNow);
-        $this->assertSame(RefusalCode::Unavailable, $notNow->code);
-        $this->assertTrue($this->harness->log->has('error', 'A PayPal notification names its certificate on a host the plugin does not fetch from'));
-        $this->assertInstanceOf(CallProof::class, $refused);
-        $this->assertSame(CallProofVerdict::Refused, $refused->verdict);
-        $this->assertSame([], $this->harness->paypal->requests(), 'Neither address was fetched.');
+            $this->assertInstanceOf(CallProof::class, $refused, $case);
+            $this->assertSame(CallProofVerdict::Refused, $refused->verdict, "{$case}: counted as any forged call is.");
+        }
+
+        foreach ([$notNow, $notNowAgain] as $answer) {
+            $this->assertInstanceOf(Refusal::class, $answer, 'The environment in the settings may be out of date, so PayPal is to send it again (R102).');
+            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        }
+        $errors = array_values(array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
+        $this->assertCount(1, $errors, 'One error says so, at most once in a while, and no other host raises one.');
+        $this->assertSame('A PayPal notification names its certificate on the host of PayPal\'s other environment', $errors[0]['message']);
+        $this->assertSame([], $this->harness->paypal->requests(), 'No address was fetched.');
+    }
+
+    /**
+     * Calls naming certificates nobody has make one fetch.
+     */
+    public function test_calls_naming_certificates_nobody_has_make_one_fetch(): void
+    {
+        $plugin = $this->harness->plugin();
+        $answers = [];
+        foreach (['CERT-00000000-forged01', 'CERT-00000000-forged02', 'CERT-00000000-forged01'] as $index => $certificate) {
+            $event = PayPalHarness::captureEvent('WH-FORGED-'.$index.'-3FG45678HI901234', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null);
+            $answers[] = $plugin->prove(PayPalHarness::signed($event, $this->now, $this->now, ['paypal-cert-url' => 'https://api.sandbox.paypal.com/v1/notifications/certs/'.$certificate]));
+        }
+
+        foreach ($answers as $answer) {
+            $this->assertInstanceOf(Refusal::class, $answer);
+            $this->assertSame(RefusalCode::Unavailable, $answer->code);
+        }
+        $this->assertCount(1, $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/'), 'A claim for the plugin bounds the calls out, and an id that gave nothing is remembered.');
+        $this->harness->clock->advance(61);
+        $plugin->prove(PayPalHarness::signed(PayPalHarness::captureEvent('WH-GENUINE-3FG45678HI901234', 'PAYMENT.CAPTURE.COMPLETED', '2GG279541U471931P', 'COMPLETED', null), $this->harness->clock->now(), $this->harness->clock->now()));
+        $this->assertCount(2, $this->harness->paypal->requestsTo('GET', 'https://api.sandbox.paypal.com/v1/notifications/certs/'), 'Once the claim runs out a certificate is fetched again.');
     }
 
     /**
@@ -227,6 +266,7 @@ final class PayPalSignedNoticeTest extends TestCase
         foreach (['an outcome not documented' => 'SPLIT_THE_DIFFERENCE', 'no outcome' => null] as $case => $outcome) {
             $processed = $this->harness->plugin()->process($this->stored($this->dispute('WH-DISPUTE-'.md5($case), 'CUSTOMER.DISPUTE.RESOLVED', 'RESOLVED', $outcome)));
 
+            $this->assertInstanceOf(ProcessedCall::class, $processed, $case);
             $this->assertSame([], $processed->reports, $case);
             $this->assertStringContainsString('not of its documented shape', $processed->summary, $case);
         }
@@ -278,12 +318,12 @@ final class PayPalSignedNoticeTest extends TestCase
     }
 
     /**
-     * A call as it is stored: its body and its type, and no headers.
+     * A call as it is stored: what is kept of its body, its type, and no headers.
      *
      * @param  IncomingCall  $call  The call as it arrived.
      */
     private function stored(IncomingCall $call): IncomingCall
     {
-        return new IncomingCall($call->body, $call->contentType, [], $call->receivedAt, 'incoming-'.bin2hex(random_bytes(4)));
+        return new IncomingCall(KeptNotice::of($call), $call->contentType, [], $call->receivedAt, 'incoming-'.bin2hex(random_bytes(4)));
     }
 }

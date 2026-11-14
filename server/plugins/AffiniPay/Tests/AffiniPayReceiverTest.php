@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Plugins\AffiniPay\Tests;
 
 use App\Contracts\Capabilities\CallProof;
+use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
@@ -163,6 +164,97 @@ final class AffiniPayReceiverTest extends TestCase
 
         $this->assertSame($charge['id'], $proof->recordKey);
         $this->assertSame([PaymentReportKind::Refund, $refundReference, $charge['id'], PaymentOutcome::Succeeded, 500], [$report->kind, $report->reference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount]);
+    }
+
+    /**
+     * A refund made in the dashboard is proven and reported with no reference of the system's.
+     */
+    public function test_a_refund_made_in_the_dashboard_is_proven_and_reported_with_no_reference_of_the_system_s(): void
+    {
+        $charge = $this->charged('dashboard-'.bin2hex(random_bytes(8)));
+        $refund = $this->harness->gateway->madeElsewhere('REFUND', 500, ['charge_id' => $charge['id']]);
+        $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_dashboard', 'transaction.completed', $refund)));
+
+        $proof = $this->harness->plugin()->askBack($call);
+        $report = $this->onlyReport($this->harness->plugin()->process($call));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame([CallProofVerdict::Proven, $charge['id']], [$proof->verdict, $proof->recordKey], 'A genuine refund the system did not make is never refused as forged.');
+        $this->assertSame([PaymentReportKind::Refund, null, $refund['id'], $charge['id'], PaymentOutcome::Succeeded, 500], [$report->kind, $report->reference, $report->companyReference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount]);
+    }
+
+    /**
+     * A charge another application made is proven and reported with no reference of the system's.
+     */
+    public function test_a_charge_another_application_made_is_proven_and_reported_with_no_reference_of_the_system_s(): void
+    {
+        $charge = $this->harness->gateway->madeElsewhere('CHARGE', 4200, ['data' => ['invoice' => 'INV-7']]);
+        $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_elsewhere', 'transaction.completed', $charge)));
+
+        $proof = $this->harness->plugin()->askBack($call);
+        $report = $this->onlyReport($this->harness->plugin()->process($call));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        $this->assertSame([PaymentReportKind::Charge, null, $charge['id'], PaymentOutcome::Succeeded, 4200], [$report->kind, $report->reference, $report->companyReference, $report->outcome, $report->amount?->amount]);
+    }
+
+    /**
+     * An event that says what the gateway's copy says is proven even when it cannot be translated.
+     */
+    public function test_an_event_that_says_what_the_gateway_s_copy_says_is_proven_even_when_it_cannot_be_translated(): void
+    {
+        $charge = $this->harness->gateway->madeElsewhere('CHARGE', 4200, ['status' => 'REVIEWING']);
+        $event = $this->harness->gateway->recordEvent('evt_unknown_status', 'transaction.updated', $charge);
+
+        $genuine = $this->harness->plugin()->askBack(AffiniPayHarness::stored($this->harness->call($event)));
+        $changed = $this->harness->plugin()->askBack(AffiniPayHarness::stored($this->harness->call([...$event, 'data' => [...$charge, 'amount' => 1]])));
+
+        $this->assertInstanceOf(CallProof::class, $genuine);
+        $this->assertSame(CallProofVerdict::Proven, $genuine->verdict);
+        $this->assertInstanceOf(CallProof::class, $changed);
+        $this->assertSame(CallProofVerdict::Refused, $changed->verdict);
+    }
+
+    /**
+     * A refund's id that only reads as the same number as the gateway's copy is refused.
+     */
+    public function test_a_refund_s_id_that_only_reads_as_the_same_number_as_the_gateway_s_copy_is_refused(): void
+    {
+        $charge = $this->charged('loose-'.bin2hex(random_bytes(8)));
+        $refund = [...$this->harness->gateway->madeElsewhere('REFUND', 500, ['charge_id' => $charge['id']]), 'id' => '1000'];
+        $event = $this->harness->gateway->recordEvent('evt_loose', 'transaction.completed', $refund);
+
+        $proof = $this->harness->plugin()->askBack(AffiniPayHarness::stored($this->harness->call([...$event, 'data' => [...$refund, 'id' => '1e3']])));
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame(CallProofVerdict::Refused, $proof->verdict, 'The call and the gateway\'s copy are compared as they are written, and 1e3 is not 1000.');
+    }
+
+    /**
+     * A charge voided at the gateway after it was taken is reported as given back in full.
+     */
+    public function test_a_charge_voided_at_the_gateway_after_it_was_taken_is_reported_as_given_back_in_full(): void
+    {
+        $reference = 'voided-'.bin2hex(random_bytes(8));
+        $charge = $this->charged($reference);
+        $this->harness->clock->advance(600);
+        $this->harness->gateway->change((string) $charge['id'], ['status' => 'VOIDED']);
+        $voided = $this->harness->gateway->transactionBySource($reference);
+        $this->assertNotNull($voided);
+        $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_voided', 'transaction.voided', $voided)));
+
+        $proof = $this->harness->plugin()->askBack($call);
+        $report = $this->onlyReport($this->harness->plugin()->process($call));
+        $read = $this->harness->plugin()->readCharge($reference);
+
+        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertSame([CallProofVerdict::Proven, $charge['id']], [$proof->verdict, $proof->recordKey]);
+        $this->assertSame([PaymentReportKind::Refund, null, $charge['id'], PaymentOutcome::Succeeded, null, 1800], [$report->kind, $report->reference, $report->chargeCompanyReference, $report->outcome, $report->failureReason, $report->amount?->amount], 'A void of a charge taken gives it back in full, and is never a failure to be retried.');
+        $this->assertEquals($this->harness->clock->now(), $report->at);
+        $this->assertNotSame($charge['id'], $report->companyReference);
+        $this->assertInstanceOf(PaymentCharge::class, $read);
+        $this->assertSame([PaymentOutcome::Succeeded, null], [$read->outcome, $read->failureReason], 'The charge was taken; what was given back is the refund the event reports.');
     }
 
     /**

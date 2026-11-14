@@ -6,25 +6,31 @@ namespace Tests\Feature\IncomingWebhooks;
 
 use App\Contracts\CallerIdentifier;
 use App\Contracts\IncomingWebhooks\SenderCallIds;
+use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PluginState;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\IncomingWebhooks\SenderCallIdColumn;
 use App\Services\SignIn\PassportCallerIdentifier;
 use App\Support\Api\KeyOnlyCallerIdentifier;
+use App\Support\IncomingWebhooks\IncomingWebhookSettings;
 use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\RateLimitSettings;
+use App\Support\SettingDeclarations;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\IncomingWebhooks\StatedSenderCallIds;
 use Tests\Support\Integrations\ScriptedPlugin;
 use Tests\Support\RateLimits\LimiterStore;
+use Tests\Support\StaticSettings;
 
 /**
  * The operation receiveIncomingWebhook (docs/design.md INT-9, SEC-26, OPS-13, D164, LOG-3): a call is
  * proven by its plugin, stored as it arrived, answered at once, and a job that names its record is
  * pushed, and a second arrival of a call its sender names is answered as taken and is neither stored nor
  * worked again; an unproven call is refused, stored as refused and counted as a refused credential is, and past
- * the count for its address leaves nothing, while a proven call is stored whatever the count; a plugin that is off, receives no calls or
+ * the count for its address leaves nothing, while a proven call is stored whatever the count; an unsigned
+ * call to be asked back is counted as it is stored, its count taken back once it is proven, held to a
+ * size of its own, and not taken while its plugin has as many unproven calls waiting as it may; a plugin that is off, receives no calls or
  * does not fit has no address at all; the body never reaches the log.
  */
 final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
@@ -38,12 +44,30 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $response->assertStatus(204)->assertContent('');
         $rows = $this->rows($plugin);
         $this->assertCount(1, $rows);
-        $this->assertSame(['waiting', true, 'subscription-1', 0, null], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->record_key, (int) $rows[0]->attempts, $rows[0]->last_error]);
-        $this->assertSame((string) json_encode(['record' => 'subscription-1', 'id' => 'call-1']), base64_decode((string) $rows[0]->body_base64, true));
+        $this->assertSame(['waiting', true, $this->recordKey('subscription-1'), 0, null], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->record_key, (int) $rows[0]->attempts, $rows[0]->last_error]);
+        $this->assertSame((string) json_encode(['record' => 'subscription-1', 'id' => 'call-1']), $this->keptBody($rows[0]));
         $jobs = $this->jobsOf($plugin->id->value);
         $this->assertCount(1, $jobs);
-        $this->assertSame('subscription-1', $jobs[0]->recordKey);
+        $this->assertSame($this->recordKey('subscription-1'), $jobs[0]->recordKey);
         $this->assertSame([], $this->script->processed[$plugin->name()] ?? [], 'Nothing is processed before the answer.');
+    }
+
+    public function test_a_record_s_key_is_stored_and_queued_as_a_keyed_digest_never_as_the_key(): void
+    {
+        $plugin = $this->receiver();
+        $token = 'card_'.$this->ids->next()->value;
+
+        $this->signed($plugin, ['record' => $token, 'id' => 'about-a-card'])->assertStatus(204);
+
+        $row = $this->rows($plugin)[0];
+        $this->assertSame($this->recordKey($token), $row->record_key);
+        $this->assertSame(64, strlen((string) $row->record_key), 'A digest, in hexadecimal.');
+        $this->assertNotSame($token, $row->record_key);
+        $this->assertSame([$this->recordKey($token)], array_map(static fn (WorkIncomingWebhooks $job): string => $job->recordKey, $this->jobsOf($plugin->id->value)));
+        $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$token.'%')->count(), 'No queued job carries the key.');
+        $this->assertSame(0, DB::table('incoming_webhooks')->where('record_key', $token)->count());
+        $this->workCalls($plugin->id);
+        $this->assertSame(['about-a-card'], $this->script->processed[$plugin->name()], 'The job works the call by the digest.');
     }
 
     public function test_a_second_arrival_of_a_call_its_sender_names_is_answered_as_taken_and_neither_stored_nor_worked_again(): void
@@ -203,7 +227,61 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $signed->assertStatus(204);
         $unsigned->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $stored = array_values(array_filter($this->rows($plugin), static fn (\stdClass $row): bool => $row->state === 'waiting'));
-        $this->assertSame([['subscription', false]], array_map(static fn (\stdClass $row): array => [$row->record_key, (bool) $row->proven], $stored), 'The signed call waits to be asked back; the unsigned one leaves no row.');
+        $this->assertSame([[$this->recordKey('subscription'), false]], array_map(static fn (\stdClass $row): array => [$row->record_key, (bool) $row->proven], $stored), 'The signed call waits to be asked back; the unsigned one leaves no row.');
+    }
+
+    public function test_an_unsigned_call_to_be_asked_back_is_counted_as_it_is_stored_and_its_count_is_taken_back_once_it_is_proven(): void
+    {
+        $this->travelTo(now()->startOfHour()->addMinutes(10));
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $address = '2001:db8:2:'.bin2hex(random_bytes(2)).'::b';
+        $this->withServerVariables(['REMOTE_ADDR' => $address]);
+        for ($call = 1; $call <= RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE; $call++) {
+            $this->sendCall($plugin->id, (string) json_encode(['record' => "r{$call}", 'id' => "c{$call}", 'unsigned' => true]))->assertStatus(204);
+        }
+
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'past', 'id' => 'past', 'unsigned' => true]))->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->assertSame(0, (int) DB::table('security_events')->where('kind', 'badCredential')->where('subject', IpAddress::parse($address)?->countedAs())->sum('count'), 'A call counted as it is stored is no refused credential.');
+        $this->workCalls($plugin->id);
+
+        $this->assertCount(RateLimitSettings::DEFAULT_BAD_CREDENTIAL_PER_MINUTE, $this->script->processed[$plugin->name()]);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'after', 'id' => 'after', 'unsigned' => true]))->assertStatus(204);
+    }
+
+    public function test_an_unsigned_call_to_be_asked_back_is_held_to_its_own_size_and_a_signed_one_to_the_door_s(): void
+    {
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $padding = str_repeat('x', IncomingWebhookSettings::DEFAULT_UNPROVEN_BODY_BYTES);
+
+        $unsigned = $this->sendCall($plugin->id, (string) json_encode(['record' => 'big', 'id' => 'u', 'unsigned' => true, 'padding' => $padding]));
+        $signed = $this->signed($plugin, ['record' => 'big', 'id' => 's', 'askBack' => true, 'padding' => $padding]);
+
+        $unsigned->assertStatus(413)->assertJsonPath('error.code', 'requestTooLarge');
+        $signed->assertStatus(204);
+        $this->assertSame([[$this->recordKey('big'), false, 's']], array_map(fn (\stdClass $row): array => [$row->record_key, (bool) $row->proven, json_decode((string) $this->keptBody($row), true)['id'] ?? null], $this->rows($plugin)), 'Only the signed one is stored.');
+    }
+
+    public function test_past_its_number_of_waiting_unproven_calls_a_plugin_s_door_answers_that_it_cannot_take_one_now(): void
+    {
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $settings = new StaticSettings($values);
+        $settings->set(IncomingWebhookSettings::UNPROVEN_WAITING_MAX, 2);
+        $this->app->instance(SettingsReader::class, $settings);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'one', 'unsigned' => true]))->assertStatus(204);
+        $this->signed($plugin, ['record' => 'w', 'id' => 'two', 'askBack' => true])->assertStatus(204);
+
+        $third = $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'three', 'unsigned' => true]));
+        $proven = $this->signed($plugin, ['record' => 'w', 'id' => 'proven']);
+
+        $third->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $proven->assertStatus(204);
+        $this->assertSame(['one', 'two', 'proven'], array_map(fn (\stdClass $row): ?string => json_decode((string) $this->keptBody($row), true)['id'] ?? null, $this->rows($plugin)), 'A proven call is stored whatever waits unproven.');
+        $this->workCalls($plugin->id);
+        $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'three', 'unsigned' => true]))->assertStatus(204);
     }
 
     public function test_a_plugin_that_is_off_receives_no_calls_or_does_not_fit_has_no_address(): void
@@ -239,7 +317,8 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->workCalls($plugin->id);
 
         $rows = $this->rows($plugin);
-        $this->assertSame($body, base64_decode((string) $rows[0]->body_base64, true));
+        $this->assertSame($body, $this->keptBody($rows[0]), 'What the receiver keeps of the call is stored as it gave it.');
+        $this->assertStringNotContainsString($marker, (string) $rows[0]->kept_body, 'What is kept is stored encrypted.');
         $this->assertSame(['text/plain', 'processed'], [$rows[0]->content_type, $rows[0]->state]);
         $this->assertSame(0, DB::table('log_entries')->where('message', 'like', '%'.$marker.'%')->orWhere('context', 'like', '%'.$marker.'%')->count());
         $this->assertStringNotContainsString($marker, (string) file_get_contents((string) getenv('MH_LOG_FILE')));
@@ -266,7 +345,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'r5', 'id' => 'c5', 'unsigned' => true]))->assertStatus(204);
 
         $rows = $this->rows($plugin);
-        $this->assertSame(['waiting', false, 'r5'], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->record_key]);
+        $this->assertSame(['waiting', false, $this->recordKey('r5')], [$rows[0]->state, (bool) $rows[0]->proven, $rows[0]->record_key]);
         $this->assertCount(1, $this->jobsOf($plugin->id->value));
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Settings;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Settings\ReencryptableStore;
@@ -20,6 +21,7 @@ use App\Models\People\Person;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Files\StoredFiles;
 use App\Services\Hooks\WebhookSubscriptions;
+use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\Integrations\PluginStores;
 use App\Services\Payments\PaymentMethods;
 use App\Services\SecondFactor\SecondFactorService;
@@ -106,6 +108,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $this->assertInstanceOf(SettingView::class, $this->app->make(SettingsStore::class)->set($setting, 'census'));
                 $this->app->make(PluginStores::class)->for((int) $plugin->recordId)->putSecret('census', 'census-store-secret');
                 $this->app->make(WebhookSubscriptions::class)->add('https://example.org/census', [HookName::PersonCreated], false);
+                $this->app->make(IncomingWebhookRows::class)->store((int) $plugin->recordId, 'census', new IncomingCall('{"census":true}', 'application/json', [], new \DateTimeImmutable), '{"census":true}', true, [], 'census');
                 $this->app->make(IdempotencyKeyStore::class)->keep(new IdempotencyClaim($this->ids->next()->value, 'census', 'key-'.bin2hex(random_bytes(6)), 'fingerprint'), new Response('{"census":true}', 201));
                 $files = $this->app->make(SettingDeclarations::class)->find(FilesSettings::PLUGIN);
                 $this->assertInstanceOf(SettingDeclaration::class, $files);
@@ -119,7 +122,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
             $this->assertInstanceOf(FactorSetUp::class, $factors->setUpAuthenticator($person, 'Phone', $secret, (new Google2FA)->getCurrentOtp($secret)));
         });
         $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
-        $this->assertSame(['Settings', 'Token signing key pair', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Stored file keys', 'Outgoing webhook signing secrets', 'Plugin secrets', 'Saved payment method tokens', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
+        $this->assertSame(['Settings', 'Token signing key pair', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Stored file keys', 'Outgoing webhook signing secrets', 'Kept incoming calls', 'Plugin secrets', 'Saved payment method tokens', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
     }
 
     /**
