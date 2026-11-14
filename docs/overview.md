@@ -402,7 +402,7 @@ A future feature is not scheduled. The design leaves room for it.
 
 ## 3. The order of work
 
-The foundation, phase 1, is nearly built, and phase 2 is being planned. The phases are built back to back, and nothing is released to the public between them (D183).
+The foundation, phase 1, is built and its last fixes are being made, and phase 2 is being built beside them. The phases are built back to back, and nothing is released to the public between them (D183).
 
 Two small tests are still to be run, because the plan leans on their answers. The foundation does not wait for them, and moving the billing does:
 
