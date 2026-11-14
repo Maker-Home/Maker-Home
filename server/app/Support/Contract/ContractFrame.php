@@ -259,6 +259,8 @@ TEXT;
         'handOvers' => 'A hand-over, in which a person fills in their own forms on an admin\'s screen (ADM-10, SEC-33).',
         'shadowBilling' => 'What this system would charge while the import source bills, and how it compares (MIG-15).',
         'billingSwitch' => 'Switching a membership\'s biller, matching saved cards and handing back (MIG-13, MIG-14, MIG-16, MIG-17).',
+        'access' => 'The access check: whether the person who showed a code may use what it guards now, and if not why not (ACC-1, ACC-3, ACC-8).',
+        'printedCodes' => 'The printed codes people carry, which an admin makes for a person and revokes (ACC-4).',
     ];
 
     /**

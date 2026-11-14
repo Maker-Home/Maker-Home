@@ -1,0 +1,171 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Access;
+
+use App\Contracts\People\PersonMerger;
+use App\Contracts\People\Suspensions;
+use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
+use App\Models\People\Person;
+use App\Models\People\Suspension;
+use App\Services\Access\CredentialResolvers;
+use App\Support\PrintedCodes\PrintedCodeText;
+use Database\Fixtures\AccessBenchFixture;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\TableText;
+
+/**
+ * The first slice of access joined end to end, on the merged parts and with no stand-in (docs/design.md
+ * ACC-1, ACC-3, ACC-4, ACC-8, API-22, INT-14, SEC-10, LOG-3): the bench's samples are checked with the
+ * bench's key and answered as the reader's contract writes each row; a code an admin makes through the
+ * operation is allowed, unknown once revoked, follows its person through a merge, and is refused while its
+ * person is suspended; every kind of credential has its resolver; nothing scanned is kept; a key reads its
+ * own state, its words and what it last said of itself; and a role that views access lists codes and does
+ * nothing else.
+ */
+final class AccessSliceJoinedTest extends AccessTestCase
+{
+    /** What the bench's reader says of itself. */
+    private const string USER_AGENT = 'makerhome-reader/1.4.0';
+
+    /** Each bench code's answer, all six fields, as section 3.2 of the reader's contract writes them. */
+    private const array BENCH_ANSWERS = [
+        AccessBenchFixture::GOOD_STANDING => ['allowed' => true, 'reason' => '', 'line1' => 'Ada S.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::IN_GRACE => ['allowed' => true, 'reason' => '', 'line1' => 'Ben S.', 'line2' => 'Payment overdue', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::SUSPENDED => ['allowed' => false, 'reason' => 'suspended', 'line1' => 'Access suspended', 'line2' => 'Ask an admin', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::NO_MEMBERSHIP => ['allowed' => false, 'reason' => 'noMembership', 'line1' => 'No membership', 'line2' => 'Join to use this', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::NOT_JOINED_YET => ['allowed' => false, 'reason' => 'membershipPending', 'line1' => 'Not a member yet', 'line2' => 'Finish joining', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::LAPSED => ['allowed' => false, 'reason' => 'membershipLapsed', 'line1' => 'Dues not paid', 'line2' => 'Pay to use this', 'sessionId' => '', 'seconds' => 0],
+        AccessBenchFixture::PAUSED => ['allowed' => false, 'reason' => 'membershipPaused', 'line1' => 'Membership paused', 'line2' => 'Resume to use this', 'sessionId' => '', 'seconds' => 0],
+    ];
+
+    /** The answer to a code that is nobody's. */
+    private const array UNKNOWN = ['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0];
+
+    /** The own-state read of a key named Sample reader with no words set, byte for byte (section 3.3). */
+    private const string NO_WORDS = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}}}';
+
+    /** The own-state read of the bench's key with its sample words, byte for byte (section 3.3). */
+    private const string BENCH_WORDS = '{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}}';
+
+    public function test_the_slice_joined_answers_as_the_readers_contract_says_and_keeps_nothing_scanned(): void
+    {
+        $this->assertSame(AccessCredentialKind::cases(), $this->app->make(CredentialResolvers::class)->kinds(), 'Every kind of credential has its resolver in the booted application.');
+        $this->app->make(AccessBenchFixture::class)->bench();
+        $bench = ['MH-Integration-Key' => AccessBenchFixture::KEY, 'User-Agent' => self::USER_AGENT];
+        $texts = [...array_keys(self::BENCH_ANSWERS), AccessBenchFixture::REVOKED];
+
+        foreach (self::BENCH_ANSWERS as $code => $answer) {
+            $this->assertSame($answer, $this->check($code, $bench)->assertStatus(200)->json(), AccessBenchFixture::PEOPLE[$code][1]);
+        }
+        $nobody = [];
+        foreach ([AccessBenchFixture::REVOKED, $this->newCode(), 'plain text that is no code'] as $text) {
+            $before = $this->lastRecord();
+            $this->assertSame(self::UNKNOWN, $this->check($text, $bench)->assertStatus(200)->json());
+            $written = $this->recordsAfter($before);
+            $this->assertCount(1, $written);
+            $nobody[] = array_diff_key($written[0]->getAttributes(), array_flip(['id', 'public_id', 'checked_at', 'created_at', 'updated_at']));
+        }
+        $this->assertSame([$nobody[0], $nobody[0]], [$nobody[1], $nobody[2]], 'The revoked code, a code never made and plain text are recorded alike.');
+
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        $member = $this->states->inGoodStanding('Sample Made Member');
+        $made = $this->makeCode($member, $admin['headers']);
+        $texts[] = $made['code'];
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample M.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($made['code'], $bench)->json());
+        $this->callOperation('DELETE', $this->codesPath($member).'/'.$made['id'], headers: $admin['headers'])->assertStatus(200);
+        $this->assertSame(self::UNKNOWN, $this->check($made['code'], $bench)->assertStatus(200)->json(), 'Revoked, it is nobody\'s.');
+
+        $merged = $this->states->inGoodStanding('Sample Merged Member');
+        $kept = $this->states->inGoodStanding('Sample Kept Person');
+        $mergedCode = $this->makeCode($merged, $admin['headers'])['code'];
+        $texts[] = $mergedCode;
+        $this->assertSame('Sample M.', $this->check($mergedCode, $bench)->json('line1'));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample P.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($mergedCode, $bench)->json(), 'It answers for the person kept.');
+
+        $suspended = $this->states->inGoodStanding('Sample Suspended Member');
+        $suspendedCode = $this->makeCode($suspended, $admin['headers'])['code'];
+        $texts[] = $suspendedCode;
+        $suspensions = $this->app->make(Suspensions::class);
+        $this->assertInstanceOf(Suspension::class, DB::transaction(static fn (): mixed => $suspensions->suspend($suspended, 'Sample suspension.', $admin['person'])));
+        $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::SUSPENDED], $this->check($suspendedCode, $bench)->json());
+        $this->assertTrue(DB::transaction(static fn (): bool => $suspensions->reinstate($suspended, $admin['person'])));
+        $this->assertSame(['allowed' => true, 'reason' => '', 'line1' => 'Sample M.', 'line2' => 'Go ahead', 'sessionId' => '', 'seconds' => 0], $this->check($suspendedCode, $bench)->json(), 'Allowed again once reinstated.');
+
+        /** @var list<string> $tables */
+        $tables = DB::table('information_schema.tables')->where('table_schema', DB::raw('current_schema()'))->where('table_type', 'BASE TABLE')->orderBy('table_name')->pluck('table_name')->all();
+        $this->assertContains('printed_codes', $tables);
+        $this->assertContains('access_records', $tables);
+        $logged = json_encode($this->log->entries(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        $this->assertTrue($this->log->has('info', 'Access checked'));
+        foreach ($texts as $text) {
+            $this->assertFalse(TableText::anyHolds($tables, substr($text, strlen(PrintedCodeText::PREFIX))), 'No table holds a code\'s text.');
+            $this->assertSame(1, DB::table('printed_codes')->where('fingerprint', hash('sha256', $text))->count(), 'Its record keeps the fingerprint alone.');
+            $this->assertStringNotContainsString(substr($text, strlen(PrintedCodeText::PREFIX)), $logged, 'No log line holds a code\'s text.');
+        }
+    }
+
+    public function test_a_key_reads_its_own_state_and_its_words_and_shows_what_it_last_said_of_itself(): void
+    {
+        $this->app->make(AccessBenchFixture::class)->bench();
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $this->travel(2)->minutes();
+
+        $read = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY, 'User-Agent' => self::USER_AGENT]);
+
+        $read->assertStatus(200);
+        $this->assertSame(self::BENCH_WORDS, $read->getContent(), 'The bench\'s key, with its sample words.');
+        $benchId = (string) DB::table('integration_keys')->where('name', AccessBenchFixture::KEY_NAME)->whereNull('revoked_at')->orderByDesc('id')->value('public_id');
+        $this->callOperation('GET', '/api/v1/integrationKeys/'.$benchId, headers: $admin['headers'])->assertStatus(200)
+            ->assertJsonPath('clientName', 'makerhome-reader')->assertJsonPath('clientVersion', '1.4.0');
+
+        $plain = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Sample reader', 'permissions' => ['access.check.start']], $admin['headers'])->assertStatus(201);
+        $plainKey = ['MH-Integration-Key' => (string) $plain->json('key')];
+        $this->assertSame(self::NO_WORDS, $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(200)->getContent(), 'A key with no words: values is {} and never [].');
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$plain->json('integrationKey.id'), headers: $admin['headers'])->assertSuccessful();
+        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $plainKey)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+    }
+
+    public function test_a_role_that_views_access_lists_codes_and_is_refused_making_revoking_and_the_check(): void
+    {
+        $maker = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Members->value => Level::View]);
+        $viewer = $this->admin([Area::Access->value => Level::View, Area::Members->value => Level::View]);
+        $member = $this->states->inGoodStanding();
+        $made = $this->makeCode($member, $maker['headers']);
+
+        $this->callOperation('GET', $this->codesPath($member), headers: $viewer['headers'])->assertStatus(200)->assertJsonPath('items.0.id', $made['id']);
+        $this->callOperation('POST', $this->codesPath($member), ['label' => 'Sample tag'], $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('DELETE', $this->codesPath($member).'/'.$made['id'], headers: $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->check($made['code'], $viewer['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.check.start');
+        $this->assertTrue($this->check($made['code'], $maker['headers'])->json('allowed'), 'The code still works: nothing was revoked.');
+    }
+
+    /**
+     * Make a printed code for a person through the operation, as an admin.
+     *
+     * @param  Person  $person  Whose it is.
+     * @param  array<string, string>  $as  The admin's headers.
+     * @return array{id: string, code: string} The code's id and its text, shown this once.
+     */
+    private function makeCode(Person $person, array $as): array
+    {
+        $response = $this->callOperation('POST', $this->codesPath($person), ['label' => 'Sample tag'], $as);
+        $response->assertStatus(201);
+
+        return ['id' => (string) $response->json('printedCode.id'), 'code' => (string) $response->json('code')];
+    }
+
+    /**
+     * The path of a person's printed codes.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function codesPath(Person $person): string
+    {
+        return '/api/v1/people/'.$person->public_id.'/printedCodes';
+    }
+}

@@ -2350,6 +2350,23 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the state of the integration key the call came with.
+     *
+     * `GET /api/v1/integrationKeys/current`, public.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readCurrentIntegrationKey(): CurrentIntegrationKey|Refusal
+    {
+        $response = $this->transport->send('GET', '/api/v1/integrationKeys/current', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CurrentIntegrationKey::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read one integration key, revoked or not, with its health, where it stands, who made it and its recent unusual uses.
      *
      * `GET /api/v1/integrationKeys/{integrationKeyId}`, permission system.integrationKey.view.
@@ -2424,6 +2441,26 @@ final readonly class ApiClient
         }
 
         return MadeIntegrationKey::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set what an integration key's thing shows while it waits.
+     *
+     * `PUT /api/v1/integrationKeys/{integrationKeyId}/screen`, permission system.integrationKey.manage.
+     *
+     * @param  string  $integrationKeyId  The integration key's id.
+     * @param  SetIntegrationKeyScreenRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setIntegrationKeyScreen(string $integrationKeyId, SetIntegrationKeyScreenRequest $body): IntegrationKey|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/integrationKeys/{integrationKeyId}/screen', ['{integrationKeyId}' => rawurlencode((string) $integrationKeyId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return IntegrationKey::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5722,6 +5759,93 @@ final readonly class ApiClient
         }
 
         return ServiceUnit::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Check a scanned credential, and record the check.
+     *
+     * `POST /api/v1/access/check`, permission access.check.start.
+     *
+     * @param  CheckAccessRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function checkAccess(#[\SensitiveParameter] CheckAccessRequest $body): AccessCheckAnswer|Refusal
+    {
+        $response = $this->transport->send('POST', '/api/v1/access/check', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccessCheckAnswer::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a person's printed codes.
+     *
+     * `GET /api/v1/people/{personId}/printedCodes`, permission access.printedCode.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPrintedCodes(string $personId, ?string $cursor = null, ?int $limit = null): PrintedCodeList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/printedCodes', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PrintedCodeList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a printed code for a person, behind a fresh proof each time.
+     *
+     * `POST /api/v1/people/{personId}/printedCodes`, permission access.printedCode.manage.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  MakePrintedCodeRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function makePrintedCode(string $personId, MakePrintedCodeRequest $body): MadePrintedCode|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/printedCodes', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MadePrintedCode::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Revoke a person's printed code.
+     *
+     * `DELETE /api/v1/people/{personId}/printedCodes/{printedCodeId}`, permission access.printedCode.manage.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $printedCodeId  The printed code's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function revokePrintedCode(string $personId, string $printedCodeId): PrintedCode|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/printedCodes/{printedCodeId}', ['{personId}' => rawurlencode((string) $personId), '{printedCodeId}' => rawurlencode((string) $printedCodeId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PrintedCode::fromArray(Decode::asObject($response->object()));
     }
 
     /**

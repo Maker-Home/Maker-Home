@@ -17,6 +17,7 @@ use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Contract\OpaqueBodyRequest;
 use App\Support\Contract\OutsideTokenInput;
+use App\Support\Contract\PresentedCredentialInput;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\Contract\SecretInput;
@@ -455,8 +456,9 @@ final readonly class RuleSchemas
     }
 
     /**
-     * The fields a form request declares secrets ({@see SecretInput}) or tokens an outside system gave
-     * ({@see OutsideTokenInput}), by the key as the rules write it, in the order declared.
+     * The fields a form request declares secrets ({@see SecretInput}), tokens an outside system gave
+     * ({@see OutsideTokenInput}) or credentials a reader scanned ({@see PresentedCredentialInput}), by the
+     * key as the rules write it, in the order declared.
      *
      * @param  class-string<ApiRequest>  $request  The form request.
      * @return list<string>
@@ -469,6 +471,9 @@ final readonly class RuleSchemas
             $fields[] = $attribute->newInstance()->field;
         }
         foreach ($class->getAttributes(OutsideTokenInput::class) as $attribute) {
+            $fields[] = $attribute->newInstance()->field;
+        }
+        foreach ($class->getAttributes(PresentedCredentialInput::class) as $attribute) {
             $fields[] = $attribute->newInstance()->field;
         }
 

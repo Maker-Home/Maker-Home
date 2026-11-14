@@ -33,6 +33,9 @@ final readonly class IntegrationKey
      * @param  list<KeyUnusualUse>  $unusualUses  The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28).
      * @param  bool  $firstParty  True where the key is a first-party frontend's: a frontend's key that holds `system.signIn.pass`, so the frontend that holds it may pass on what a person typed to sign in, to prove it is them, or to change how they sign in (API-13). Derived.
      * @param  string|null  $clientId  The registered client a first-party frontend's key serves, set when it was made and never changed; null for every other key. The client's removal revokes the key (API-17).
+     * @param  IntegrationKeyScreen  $screen  What the thing behind the key is told to show while it waits, as an admin set it.
+     * @param  string|null  $clientName  The name of the program that made the key's last call, as the call stated it, the first product of its `User-Agent`; null where it stated none that fits, or the key never called. Text the caller chose: shown as it is, and never a judgment of the program. Stamped with the last call, at most once a minute.
+     * @param  string|null  $clientVersion  The version that program stated beside its name; null where it stated none, or no name.
      */
     public function __construct(
         public string $id,
@@ -54,6 +57,9 @@ final readonly class IntegrationKey
         public array $unusualUses,
         public bool $firstParty,
         public ?string $clientId,
+        public IntegrationKeyScreen $screen,
+        public ?string $clientName,
+        public ?string $clientVersion,
     ) {}
 
     /**
@@ -85,6 +91,9 @@ final readonly class IntegrationKey
             unusualUses: array_map(static fn (mixed $item): KeyUnusualUse => KeyUnusualUse::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unusualUses'))),
             firstParty: Decode::asBool(Decode::field($data, 'firstParty')),
             clientId: (Decode::field($data, 'clientId')) === null ? null : Decode::asString(Decode::field($data, 'clientId')),
+            screen: IntegrationKeyScreen::fromArray(Decode::asObject(Decode::field($data, 'screen'))),
+            clientName: (Decode::field($data, 'clientName')) === null ? null : Decode::asString(Decode::field($data, 'clientName')),
+            clientVersion: (Decode::field($data, 'clientVersion')) === null ? null : Decode::asString(Decode::field($data, 'clientVersion')),
         );
     }
 
@@ -115,6 +124,9 @@ final readonly class IntegrationKey
         $fields['unusualUses'] = array_map(static fn (KeyUnusualUse $item): array => $item->toArray(), $this->unusualUses);
         $fields['firstParty'] = $this->firstParty;
         $fields['clientId'] = $this->clientId;
+        $fields['screen'] = $this->screen->toArray();
+        $fields['clientName'] = $this->clientName;
+        $fields['clientVersion'] = $this->clientVersion;
 
         return $fields;
     }

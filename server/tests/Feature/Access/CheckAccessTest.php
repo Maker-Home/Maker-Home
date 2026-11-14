@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Access;
+
+use App\Contracts\People\PersonMerger;
+use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessReason;
+use App\Models\Access\AccessRecord;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
+use App\Services\Access\AccessDecision;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\Access\AccessQuestion;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The access check (docs/design.md ACC-1, ACC-2, ACC-3, ACC-8, ACC-13, MEM-6, PAY-23, SEC-10): each
+ * state a person can be in is answered with its two lines word for word, in all six fields, always 200;
+ * a name is shortened to fit; nobody's credential is one answer, whichever way it is nobody's; every
+ * check is one record, a second scan included; and one check makes a fixed number of statements however
+ * many people are on record.
+ */
+final class CheckAccessTest extends AccessTestCase
+{
+    /**
+     * The statements one check of a member's code makes, once its key has called this minute: the API
+     * layer's, the code's one read, the person's read, their standing's reads, the key's row, the record
+     * and its audit entry.
+     */
+    private const int STATEMENTS_OF_ONE_CHECK = 33;
+
+    public function test_each_state_is_answered_with_its_two_lines_word_for_word_and_recorded(): void
+    {
+        $reader = $this->reader();
+        /** @var list<array{0: ?Person, 1: bool, 2: string, 3: string, 4: string}> $rows */
+        $rows = [
+            [$this->states->inGoodStanding('Sample Member One'), true, '', 'Sample O.', 'Go ahead'],
+            [$this->states->inGrace('Sample Member Two'), true, '', 'Sample T.', 'Payment overdue'],
+            [null, false, 'credentialUnknown', 'Code not known', 'Ask for a new one'],
+            [$this->states->suspended('Sample Member Three'), false, 'suspended', 'Access suspended', 'Ask an admin'],
+            [$this->states->nonmember('Sample Member Four'), false, 'noMembership', 'No membership', 'Join to use this'],
+            [$this->states->pending('Sample Member Five'), false, 'membershipPending', 'Not a member yet', 'Finish joining'],
+            [$this->states->lapsed('Sample Member Six'), false, 'membershipLapsed', 'Dues not paid', 'Pay to use this'],
+            [$this->states->paused('Sample Member Seven'), false, 'membershipPaused', 'Membership paused', 'Resume to use this'],
+        ];
+
+        foreach ($rows as [$person, $allowed, $reason, $line1, $line2]) {
+            $before = $this->lastRecord();
+            $code = $person === null ? $this->newCode() : $this->codeOf($person);
+
+            $response = $this->check($code, $reader);
+
+            $response->assertStatus(200);
+            $this->assertSame(['allowed' => $allowed, 'reason' => $reason, 'line1' => $line1, 'line2' => $line2, 'sessionId' => '', 'seconds' => 0], $response->json());
+            $records = $this->recordsAfter($before);
+            $this->assertCount(1, $records);
+            $this->assertSame([$person?->id, $person === null ? null : AccessCredentialKind::PrintedCode, $allowed, $reason === '' ? null : AccessReason::from($reason)], [
+                $records[0]->person_id, $records[0]->credential_kind, $records[0]->allowed, $records[0]->reason,
+            ]);
+            if (! $allowed && $person !== null) {
+                $words = preg_split('/\s+/', $person->name) ?: [];
+                foreach ([$words[0], $words[count($words) - 1]] as $word) {
+                    $this->assertStringNotContainsString($word, (string) $response->getContent(), 'A refusal holds nothing of the name.');
+                }
+            }
+        }
+    }
+
+    public function test_a_long_name_and_a_name_of_one_word_are_cut_to_fit_a_line(): void
+    {
+        $reader = $this->reader();
+        $long = $this->states->inGoodStanding('Samplewithaveryverylongfirstname Middle Lastname');
+        $one = $this->states->inGrace('Singlewordnamethatgoesonandon');
+
+        $this->check($this->codeOf($long), $reader)->assertStatus(200)->assertJsonPath('line1', 'Samplewithaveryve L.')->assertJsonPath('line2', 'Go ahead');
+        $this->check($this->codeOf($one), $reader)->assertStatus(200)->assertJsonPath('line1', 'Singlewordnamethatgo')->assertJsonPath('line2', 'Payment overdue');
+        $this->assertSame(20, mb_strlen('Samplewithaveryve L.'));
+    }
+
+    public function test_a_second_scan_is_answered_as_the_first_and_recorded_again(): void
+    {
+        $reader = $this->reader();
+        $code = $this->codeOf($this->states->inGoodStanding());
+        $before = $this->lastRecord();
+
+        $first = $this->check($code, $reader)->assertStatus(200)->json();
+        $second = $this->check($code, $reader)->assertStatus(200)->json();
+
+        $this->assertSame($first, $second);
+        $this->assertCount(2, $this->recordsAfter($before));
+    }
+
+    public function test_the_record_names_the_key_that_asked_and_none_where_a_signed_in_admin_asked(): void
+    {
+        $admin = $this->admin();
+        $made = $this->makeKey($admin['headers']);
+        $code = $this->codeOf($this->states->inGoodStanding());
+        $key = $this->app->make(IntegrationKeyService::class)->find($made['id']);
+        $this->assertInstanceOf(IntegrationKey::class, $key);
+
+        $before = $this->lastRecord();
+        $this->check($code, $made['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
+        $this->check($code, $admin['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
+
+        $records = $this->recordsAfter($before);
+        $this->assertSame([$key->id, null], [$records[0]->integration_key_id, $records[1]->integration_key_id]);
+        $entries = DB::table('audit_entries')->where('record_kind', 'accessRecord')->whereIn('record_public_id', [$records[0]->public_id, $records[1]->public_id])->orderBy('sequence')->get();
+        $this->assertCount(2, $entries, 'Each record is written through the audit path.');
+        $this->assertSame($admin['person']->public_id, $entries->last()?->actor_person_id);
+    }
+
+    public function test_nobodys_credential_is_one_answer_one_record_one_log_line_and_the_same_work(): void
+    {
+        $reader = $this->reader();
+        $revoked = $this->revokedCode();
+        $this->check($this->newCode(), $reader)->assertStatus(200)->assertJsonPath('reason', 'credentialUnknown');
+
+        $answers = [];
+        $statements = [];
+        $records = [];
+        $logs = [];
+        foreach (['not a code at all', $this->newCode(), $revoked] as $credential) {
+            $before = $this->lastRecord();
+            $logged = count($this->log->entries());
+            $statements[] = $this->statementsOf(function () use ($credential, $reader, &$answers): void {
+                $answers[] = $this->check($credential, $reader)->assertStatus(200)->getContent();
+            });
+            $written = $this->recordsAfter($before);
+            $this->assertCount(1, $written);
+            $records[] = array_diff_key($written[0]->getAttributes(), array_flip(['id', 'public_id', 'checked_at', 'created_at', 'updated_at']));
+            $logs[] = array_values(array_filter(array_slice($this->log->entries(), $logged), static fn (array $entry): bool => $entry['message'] === 'Access checked'));
+        }
+
+        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0}', $answers[0]);
+        $this->assertSame([$answers[0], $answers[0]], [$answers[1], $answers[2]], 'Equal bodies.');
+        $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]], 'Equal records, but for their ids and moments.');
+        $this->assertNull($records[0]['person_id']);
+        $this->assertNull($records[0]['credential_kind']);
+        $this->assertSame([$statements[0], $statements[0]], [$statements[1], $statements[2]], 'The same number of statements.');
+        $this->assertCount(1, $logs[0]);
+        $this->assertSame([$logs[0], $logs[0]], [$logs[1], $logs[2]], 'Equal log lines.');
+        $this->assertArrayNotHasKey('personId', $logs[0][0]['context']);
+    }
+
+    public function test_one_check_makes_a_fixed_number_of_statements_with_one_person_on_record_and_with_many(): void
+    {
+        $reader = $this->reader();
+        $code = $this->codeOf($this->states->inGoodStanding());
+        $this->check($code, $reader)->assertStatus(200);
+
+        $alone = $this->statementsOf(fn (): mixed => $this->check($code, $reader)->assertStatus(200)->assertJsonPath('allowed', true));
+        for ($i = 0; $i < 25; $i++) {
+            $this->codeOf($this->states->inGoodStanding());
+            $this->codeOf($this->states->lapsed());
+        }
+        $many = $this->statementsOf(fn (): mixed => $this->check($code, $reader)->assertStatus(200)->assertJsonPath('allowed', true));
+
+        $this->assertSame([self::STATEMENTS_OF_ONE_CHECK, self::STATEMENTS_OF_ONE_CHECK], [$alone, $many]);
+    }
+
+    public function test_the_decider_asked_about_a_past_moment_answers_from_that_days_standing(): void
+    {
+        $person = $this->states->lapsed();
+        $decision = $this->app->make(AccessDecision::class);
+        $now = CarbonImmutable::now();
+
+        $then = $decision->decide(new AccessQuestion($person, $now->subDays(45)));
+        $today = $decision->decide(new AccessQuestion($person, $now));
+
+        $this->assertTrue($then->allowed, 'Forty-five days ago the membership was paid up.');
+        $this->assertSame([AccessReason::MembershipLapsed], $today->reasons);
+    }
+
+    public function test_a_merge_moves_a_persons_records_to_the_person_kept_and_their_code_still_checks_as_theirs(): void
+    {
+        $reader = $this->reader();
+        $merged = $this->states->inGoodStanding();
+        $kept = $this->states->inGoodStanding();
+        $this->check($this->codeOf($merged), $reader)->assertStatus(200);
+        $record = $this->stored(AccessRecord::class)->where('person_id', $merged->id)->sole();
+
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));
+
+        $this->assertSame($kept->id, $this->stored(AccessRecord::class)->whereKey($record->id)->value('person_id'));
+        $this->assertSame(0, $this->stored(AccessRecord::class)->where('person_id', $merged->id)->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_kind', 'accessRecord')->where('record_public_id', $record->public_id)->where('action', 'updated')->count());
+    }
+
+    /**
+     * How many statements some work sends to the database.
+     *
+     * @param  \Closure(): mixed  $work  The work.
+     */
+    private function statementsOf(\Closure $work): int
+    {
+        /** @var \ArrayObject<int, string> $seen */
+        $seen = new \ArrayObject;
+        DB::listen(static function (QueryExecuted $query) use ($seen): void {
+            $seen->append($query->sql);
+        });
+        $work();
+        $made = $seen->count();
+        // The listener stays for the rest of the test, so what it saw is set aside for a later count.
+        $seen->exchangeArray([]);
+
+        return $made;
+    }
+}

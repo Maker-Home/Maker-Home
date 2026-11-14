@@ -306,11 +306,11 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $key = $this->app->make(IntegrationKeyService::class)->find($made['id']);
         $this->assertInstanceOf(IntegrationKey::class, $key);
         $health = $this->app->make(KeyHealth::class);
-        $health->stamp($key);
+        $health->stamp($key, null);
         $this->travel(10)->seconds();
 
         $lockedByUs = DB::transaction(static function () use ($health, $key): bool {
-            $health->stamp($key);
+            $health->stamp($key, null);
 
             return (bool) DB::selectOne('SELECT xmax::text = (pg_current_xact_id()::text) AS locked FROM key_activity WHERE integration_key_id = ?', [$key->id])?->locked;
         });

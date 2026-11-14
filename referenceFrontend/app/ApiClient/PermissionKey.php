@@ -152,4 +152,7 @@ enum PermissionKey: string
     case SystemCheckoutView = 'system.checkout.view';
     case SystemCheckoutManage = 'system.checkout.manage';
     case SystemSignInPass = 'system.signIn.pass';
+    case AccessCheckStart = 'access.check.start';
+    case AccessPrintedCodeView = 'access.printedCode.view';
+    case AccessPrintedCodeManage = 'access.printedCode.manage';
 }

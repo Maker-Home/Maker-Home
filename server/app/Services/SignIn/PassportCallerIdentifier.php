@@ -79,7 +79,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
         }
         $key = null;
         if ($request->headers->has(KeyOnlyCallerIdentifier::KEY_HEADER)) {
-            $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER), AddressFacts::of($request)->callerAddress());
+            $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER), AddressFacts::of($request)->callerAddress(), $request->headers->get('User-Agent'));
             if ($key === null) {
                 return StandardRefusals::noCredential();
             }

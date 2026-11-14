@@ -8,6 +8,7 @@ use App\Enums\WorkingTable;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\WorkingStore;
 use App\Support\IntegrationKeys\KeyHealthFacts;
+use App\Support\IntegrationKeys\StatedClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -18,7 +19,9 @@ use Psr\Clock\ClockInterface;
  * place both are stamped and told.
  *
  * A call is stamped in the working table `key_activity`, never on the key's record, and at most once a
- * minute for a key, so a busy key writes one small row a minute and a call writes no audit entry. A key
+ * minute for a key, so a busy key writes one small row a minute and a call writes no audit entry. What
+ * the program that made the call said of itself ({@see StatedClient}) is written by the same statement,
+ * so it is as fresh as the stamp and costs no write of its own. A key
  * has gone quiet when it is expected to call at least every so often, is live, and has not called (or,
  * never having called, was made) longer ago than that and the minute a stamp may lag the call it
  * records. Quiet is derived when asked, from the stamp, and
@@ -33,6 +36,12 @@ final readonly class KeyHealth
     /** When a key last called, read beside the key's row. */
     private const string LAST_CALLED_SQL = '(SELECT key_activity.last_called_at FROM key_activity WHERE key_activity.integration_key_id = integration_keys.id)';
 
+    /** The name the program that made a key's last stamped call stated, read beside the key's row. */
+    private const string CLIENT_NAME_SQL = '(SELECT key_activity.client_name FROM key_activity WHERE key_activity.integration_key_id = integration_keys.id)';
+
+    /** The version that program stated, read beside the key's row. */
+    private const string CLIENT_VERSION_SQL = '(SELECT key_activity.client_version FROM key_activity WHERE key_activity.integration_key_id = integration_keys.id)';
+
     /**
      * @param  WorkingStore  $store  Writes and reads the stamps.
      * @param  ClockInterface  $clock  The time now.
@@ -43,31 +52,33 @@ final readonly class KeyHealth
     ) {}
 
     /**
-     * Stamp a call of a key now, unless it was stamped in the last minute. Inside the minute the update
-     * matches no row and so locks none, and only a key's first call makes its row.
+     * Stamp a call of a key now, with what its caller said of itself, unless it was stamped in the last
+     * minute. Inside the minute the update matches no row and so locks none, and only a key's first call
+     * makes its row.
      *
      * @param  IntegrationKey  $key  The key that called.
+     * @param  ?StatedClient  $client  What the call said of itself; null where it said nothing that fits.
      */
-    public function stamp(IntegrationKey $key): void
+    public function stamp(IntegrationKey $key, ?StatedClient $client): void
     {
         $now = $this->now();
         $at = $now->format(IntegrationKey::MOMENT_FORMAT);
         $stamped = $this->store->statement(
             WorkingTable::KeyActivity,
-            'UPDATE key_activity SET last_called_at = ? WHERE integration_key_id = ? AND (last_called_at IS NULL OR last_called_at <= ?)',
-            [$at, $key->id, $now->subSeconds(self::STAMP_EVERY_SECONDS)->format(IntegrationKey::MOMENT_FORMAT)],
+            'UPDATE key_activity SET last_called_at = ?, client_name = ?, client_version = ? WHERE integration_key_id = ? AND (last_called_at IS NULL OR last_called_at <= ?)',
+            [$at, $client?->name, $client?->version, $key->id, $now->subSeconds(self::STAMP_EVERY_SECONDS)->format(IntegrationKey::MOMENT_FORMAT)],
         );
         if ($stamped === 0) {
             $this->store->statement(
                 WorkingTable::KeyActivity,
-                'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at) VALUES (?, ?, NULL) ON CONFLICT (integration_key_id) DO NOTHING',
-                [$key->id, $at],
+                'INSERT INTO key_activity (integration_key_id, last_called_at, quiet_announced_at, client_name, client_version) VALUES (?, ?, NULL, ?, ?) ON CONFLICT (integration_key_id) DO NOTHING',
+                [$key->id, $at, $client?->name, $client?->version],
             );
         }
     }
 
     /**
-     * When each key last called and whether it is quiet now.
+     * When each key last called, whether it is quiet now, and what its last stamped call said of itself.
      *
      * @param  list<IntegrationKey>  $keys  The keys.
      * @return array<int, KeyHealthFacts> By the key's row key.
@@ -82,13 +93,17 @@ final readonly class KeyHealth
             ->select('id')
             ->selectRaw(self::LAST_CALLED_SQL.' AS last_called_at')
             ->selectRaw("({$quietSql}) AS quiet", $bindings)
+            ->selectRaw(self::CLIENT_NAME_SQL.' AS client_name')
+            ->selectRaw(self::CLIENT_VERSION_SQL.' AS client_version')
             ->toBase()->get();
         $facts = [];
         foreach ($rows as $row) {
-            /** @var object{id: int|string, last_called_at: ?string, quiet: bool|string|null} $row */
+            /** @var object{id: int|string, last_called_at: ?string, quiet: bool|string|null, client_name: ?string, client_version: ?string} $row */
             $facts[(int) $row->id] = new KeyHealthFacts(
                 $row->last_called_at === null ? null : CarbonImmutable::parse($row->last_called_at)->utc(),
                 $row->quiet === true || $row->quiet === 't',
+                $row->client_name,
+                $row->client_version,
             );
         }
 

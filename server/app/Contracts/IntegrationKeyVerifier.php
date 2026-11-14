@@ -23,9 +23,12 @@ interface IntegrationKeyVerifier
      * @param  string  $calledFrom  The address the call came from, as the API layer read the connection
      *                              (the front's, where the front vouched for one), so a key calling from
      *                              an address it has not called from before is noticed (SEC-28).
+     * @param  ?string  $userAgent  The call's `User-Agent` header, exactly as sent; null where none came.
+     *                              What it states is kept as what the key's program last said of itself
+     *                              (INT-14), and read by nothing that decides.
      * @return ?VerifiedIntegrationKey Null when the value is no key, or a revoked or ended one.
      */
-    public function verify(#[\SensitiveParameter] string $presentedKey, string $calledFrom): ?VerifiedIntegrationKey;
+    public function verify(#[\SensitiveParameter] string $presentedKey, string $calledFrom, ?string $userAgent): ?VerifiedIntegrationKey;
 
     /**
      * Record, on the audit path, that a key alone was answered with people's data: the key, how many

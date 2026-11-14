@@ -13,6 +13,7 @@ use App\Support\Audit\Actor;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Dev\DevelopmentSite;
 use App\Support\SignInPages\SampleAdmin;
+use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\FrontendFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Console\Attributes\Description;
@@ -71,6 +72,9 @@ final class LoadSamplesCommand extends DatabaseCommand
             $this->warn("Revoked the development frontend's earlier key {$frontend['revoked']->short_code}, which could not pass on sign-ins: make the frontend's container again (docker compose up -d mh-frontend) so it is given the new one.");
         }
         $this->line("The sample admin {$admin->public_id} signs in with ".SampleAdmin::ADDRESS.', or as '.SampleAdmin::SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::PASSWORD.'.');
+        foreach ($actors->actingAs($system, static fn (): array => $container->make(AccessBenchFixture::class)->bench()) as $line) {
+            $this->line($line);
+        }
         foreach ($site->notices() as $notice) {
             $this->warn($notice);
         }

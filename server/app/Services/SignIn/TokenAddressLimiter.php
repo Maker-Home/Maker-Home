@@ -153,7 +153,7 @@ final readonly class TokenAddressLimiter
         if (! $request->headers->has(KeyOnlyCallerIdentifier::KEY_HEADER)) {
             return $connection;
         }
-        $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER), $connection->callerAddress());
+        $key = $this->keys->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::KEY_HEADER), $connection->callerAddress(), $request->headers->get('User-Agent'));
         if ($key === null) {
             return $this->refusedCredentials->refusedCredential($connection->callerAddress()) ?? new RefusalResponse(StandardRefusals::noCredential());
         }

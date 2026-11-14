@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Access;
+
+use App\Enums\Access\AccessNotice;
+use App\Enums\Access\AccessReason;
+use App\Support\Access\AccessAnswer;
+use App\Support\Access\AccessWords;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * The words a reader shows (docs/design.md ACC-3, ACC-8, PAY-23): each refusal's two lines word for
+ * word, naming nobody; an allowed answer's first line the first name and the first letter of the last,
+ * cut to fit; and no line over twenty characters, whatever the name.
+ */
+final class AccessWordsTest extends TestCase
+{
+    public function test_each_refusal_has_its_two_lines_word_for_word_and_names_nobody(): void
+    {
+        $expected = [
+            'credentialUnknown' => ['Code not known', 'Ask for a new one'],
+            'suspended' => ['Access suspended', 'Ask an admin'],
+            'noMembership' => ['No membership', 'Join to use this'],
+            'membershipPending' => ['Not a member yet', 'Finish joining'],
+            'membershipLapsed' => ['Dues not paid', 'Pay to use this'],
+            'membershipPaused' => ['Membership paused', 'Resume to use this'],
+        ];
+        $this->assertSame(array_keys($expected), array_values(array_filter(array_map(static fn (AccessReason $reason): string => $reason->value, AccessReason::cases()))));
+
+        foreach ($expected as $reason => [$line1, $line2]) {
+            $lines = AccessWords::of(AccessAnswer::refused(AccessReason::from($reason)), 'Sample Member One');
+
+            $this->assertSame([$line1, $line2], [$lines->line1, $lines->line2]);
+            $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line1));
+            $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line2));
+        }
+    }
+
+    public function test_an_allowed_answer_names_the_person_shortly_and_says_to_go_ahead_or_that_payment_is_overdue(): void
+    {
+        $good = AccessWords::of(AccessAnswer::allowed(), 'Sample Member One');
+        $grace = AccessWords::of(AccessAnswer::allowed(AccessNotice::PaymentOverdue), 'Sample Member One');
+
+        $this->assertSame(['Sample O.', 'Go ahead'], [$good->line1, $good->line2]);
+        $this->assertSame(['Sample O.', 'Payment overdue'], [$grace->line1, $grace->line2]);
+    }
+
+    public function test_a_name_is_cut_to_fit_a_line_whatever_its_length_and_its_words(): void
+    {
+        $this->assertSame('Sample O.', AccessWords::shortName("  Sample \t Member\nOne  "));
+        $this->assertSame('Sample', AccessWords::shortName('Sample'));
+        $this->assertSame('Welcome', AccessWords::shortName('   '));
+        $this->assertSame(str_repeat('É', 17).' Ö.', AccessWords::shortName(str_repeat('É', 40).' Östlich'));
+        $this->assertSame(str_repeat('a', 20), AccessWords::shortName(str_repeat('a', 40)));
+        foreach (['A', 'A B', str_repeat('Long', 30).' '.str_repeat('Name', 30), str_repeat('x', 19).' Y', str_repeat('名', 30).' 字'] as $name) {
+            $short = AccessWords::shortName($name);
+            $this->assertNotSame('', $short);
+            $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($short), $name);
+        }
+    }
+
+    public function test_a_refusal_never_carries_the_empty_reason(): void
+    {
+        $this->expectException(\LogicException::class);
+
+        AccessWords::refusal(AccessReason::None);
+    }
+}

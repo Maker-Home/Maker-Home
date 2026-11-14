@@ -1,0 +1,154 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\IntegrationKeys;
+
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Models\Permissions\RoleGrant;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\RoleDefinition;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The operation readCurrentIntegrationKey (docs/design.md API-22, INT-14, D38): a key reads its own state,
+ * whatever it is for, and the answer is exactly what the reader's contract writes out, an empty set of
+ * words as `{}` and never `[]`; what it holds follows its maker's roles; a call with no key, a revoked
+ * key or a person's token alone is refused as no credential; a frontend's key beside a person's token
+ * reads the key's state; `current` is never read as a key's id; the answer names nobody and nothing of
+ * another key, takes no input and is never stored.
+ */
+final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
+{
+    /** Where the key reads its own state. */
+    private const string PATH = '/api/v1/integrationKeys/current';
+
+    public function test_with_no_words_set_the_answer_is_the_contracts_first_text_byte_for_byte(): void
+    {
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $made = $this->makeKey($admin['headers'], ['access.check.start'], ['name' => 'Sample reader']);
+
+        $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
+
+        $read->assertStatus(200);
+        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"","values":{}}}', $read->getContent());
+    }
+
+    public function test_with_the_sample_words_the_answer_is_the_contracts_second_text_byte_for_byte(): void
+    {
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $made = $this->makeKey($admin['headers'], ['access.check.start'], ['name' => 'Sample reader']);
+        $this->callOperation('PUT', '/api/v1/integrationKeys/'.$made['id'].'/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome', 'place' => 'Sample place', 'link' => 'https://example.org', 'note' => 'Scan your code here']], $admin['headers'])->assertStatus(200);
+
+        $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
+
+        $read->assertStatus(200);
+        $this->assertSame('{"name":"Sample reader","permissionsHeld":["access.check.start"],"expectedEverySeconds":null,"endsAt":null,"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}}}', $read->getContent());
+    }
+
+    public function test_it_answers_how_often_the_key_is_expected_to_call_and_when_it_ends(): void
+    {
+        $admin = $this->admin();
+        $endsAt = now()->addDays(3)->utc()->startOfSecond();
+        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 120, 'endsAt' => $endsAt->format('Y-m-d\TH:i:s\Z')]);
+
+        $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
+
+        $read->assertJsonPath('expectedEverySeconds', 120);
+        $this->assertSame($endsAt->getTimestamp(), strtotime((string) $read->json('endsAt')));
+    }
+
+    public function test_a_key_whose_maker_lost_a_role_reads_fewer_permissions(): void
+    {
+        $maker = $this->admin(apart: [Permission::ReportsPersonalDataExport]);
+        $levels = [];
+        foreach (Area::cases() as $area) {
+            $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
+        }
+        $members = $this->app->make(RoleGrantService::class)->give($maker['person'], $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($levels), [])), null, null);
+        $this->assertInstanceOf(RoleGrant::class, $members);
+        $made = $this->makeKey($maker['headers'], ['system.job.view', 'members.person.list'], ['endsAt' => now()->addDays(10)->utc()->format('Y-m-d\TH:i:s\Z')]);
+        $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'members.person.list']);
+
+        $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, null));
+
+        $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view']);
+    }
+
+    public function test_no_key_a_revoked_key_and_a_persons_token_alone_are_each_refused_as_no_credential(): void
+    {
+        $admin = $this->admin();
+        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $member = $this->callers->signedIn();
+        $personal = $this->callers->withPersonalToken();
+
+        $none = $this->callOperation('GET', self::PATH);
+        $token = $this->callOperation('GET', self::PATH, headers: $member['headers']);
+        $personalToken = $this->callOperation('GET', self::PATH, headers: $personal['headers']);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->assertStatus(204);
+        $revoked = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']));
+
+        foreach ([$none, $token, $personalToken, $revoked] as $refused) {
+            $refused->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        }
+        $this->assertSame($none->json('error.code'), $token->json('error.code'));
+    }
+
+    public function test_a_frontends_key_beside_a_persons_token_reads_the_keys_own_state(): void
+    {
+        $admin = $this->admin(apart: [Permission::SystemCallerAddressState]);
+        $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state'], ['name' => 'Sample frontend']);
+        $member = $this->callers->signedIn();
+
+        $read = $this->callOperation('GET', self::PATH, headers: [...$member['headers'], ...$this->withKey($frontend['key'])]);
+
+        $read->assertStatus(200)->assertJsonPath('name', 'Sample frontend')->assertJsonPath('permissionsHeld', ['system.callerAddress.state']);
+    }
+
+    public function test_current_is_never_read_as_an_id_and_a_key_is_still_read_by_its_id(): void
+    {
+        $admin = $this->admin();
+        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['name' => 'Read by its id']);
+
+        $this->callOperation('GET', self::PATH, headers: $admin['headers'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('id', $made['id'])->assertJsonPath('name', 'Read by its id');
+        $this->callOperation('PATCH', self::PATH, ['name' => 'No'], $admin['headers'])->assertStatus(404);
+    }
+
+    public function test_the_answer_names_nobody_and_nothing_of_another_key_and_takes_no_input(): void
+    {
+        $admin = $this->admin();
+        $made = $this->makeKey($admin['headers'], ['system.job.view']);
+        $this->makeKey($admin['headers'], ['system.job.view'], ['name' => 'Another key']);
+        $schemas = json_decode((string) file_get_contents(base_path('../api/openapi.json')), true);
+        $this->assertIsArray($schemas);
+
+        $read = $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
+
+        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'screen'], array_keys((array) $read->json()));
+        $this->assertSame(['name', 'permissionsHeld', 'expectedEverySeconds', 'endsAt', 'screen'], array_keys($schemas['components']['schemas']['currentIntegrationKey']['properties']));
+        $this->assertSame(['layout', 'values'], array_keys($schemas['components']['schemas']['integrationKeyScreen']['properties']));
+        $content = (string) $read->getContent();
+        foreach ([$admin['personId'], $made['id'], 'Another key', $this->address] as $absent) {
+            $this->assertStringNotContainsString($absent, $content);
+        }
+        $this->callOperation('GET', self::PATH.'?inService=true', headers: $this->withKey($made['key']))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inService']]]);
+        $this->callOperation('GET', self::PATH, ['name' => 'Mine'], $this->withKey($made['key']))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+    }
+
+    public function test_a_read_with_a_key_is_heard_from_as_any_call_with_a_key_is(): void
+    {
+        $admin = $this->admin();
+        $made = $this->makeKey($admin['headers'], ['system.job.view'], ['expectedEverySeconds' => 600]);
+        $this->assertNull(DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')->where('integration_keys.public_id', $made['id'])->value('last_called_at'));
+
+        $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200);
+
+        $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('quiet', false);
+        $this->assertNotNull(DB::table('key_activity')->join('integration_keys', 'integration_keys.id', '=', 'key_activity.integration_key_id')->where('integration_keys.public_id', $made['id'])->value('last_called_at'));
+    }
+}

@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Access;
+
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\Permissions\StartingRoles;
+use PHPUnit\Framework\TestCase;
+use Tests\Unit\Api\Catalogue\AccessPermissions;
+
+/**
+ * The three permission keys of the first slice of access (docs/design.md PRM-1, PRM-2, PRM-12, PRM-14,
+ * ACC-4, ACC-8): each sits in the area access at its level, with its marks, as its row in the table says;
+ * a key may hold the check and never the making of a code; and the system admin's starting role gives
+ * all three.
+ */
+final class AccessPermissionsTest extends TestCase
+{
+    /** The three keys, by their values. */
+    private const array KEYS = ['access.check.start', 'access.printedCode.view', 'access.printedCode.manage'];
+
+    public function test_each_key_has_its_area_level_and_marks_and_its_row(): void
+    {
+        $this->assertSame(self::KEYS, array_keys(AccessPermissions::ROWS));
+        $this->assertSame(
+            self::KEYS,
+            array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->area() === Area::Access))),
+            'The area holds these three and no other.',
+        );
+        foreach (self::KEYS as $key) {
+            $permission = Permission::from($key);
+            $row = AccessPermissions::ROWS[$key];
+            $this->assertSame($row['level'], $permission->level()?->value, $key);
+            $this->assertSame([], $permission->relationships(), "{$key}: no relationship gives it.");
+            $this->assertSame($row['personOnly'], $permission->personOnly(), $key);
+            $this->assertSame($row['readsPersonalData'], $permission->readsPersonalData(), $key);
+            $this->assertFalse($permission->heldInGoodStanding(), "{$key}: good standing does not give it.");
+            $this->assertSame([], $permission->mayBeLimitedTo(), "{$key}: a holding of it is never limited.");
+        }
+    }
+
+    public function test_the_check_is_at_manage_for_a_key_and_reads_no_personal_data(): void
+    {
+        $this->assertSame(Level::Manage, Permission::AccessCheckStart->level());
+        $this->assertFalse(Permission::AccessCheckStart->personOnly(), 'A reader\'s key holds it.');
+        $this->assertFalse(Permission::AccessCheckStart->readsPersonalData(), 'So a key that holds it needs no end and no export permission.');
+    }
+
+    public function test_listing_codes_reads_personal_data_and_making_one_is_for_a_person_only(): void
+    {
+        $this->assertSame(Level::View, Permission::AccessPrintedCodeView->level());
+        $this->assertTrue(Permission::AccessPrintedCodeView->readsPersonalData());
+        $this->assertFalse(Permission::AccessPrintedCodeView->personOnly());
+        $this->assertSame(Level::Manage, Permission::AccessPrintedCodeManage->level());
+        $this->assertTrue(Permission::AccessPrintedCodeManage->personOnly(), 'Making a way in is not for a key (PRM-14).');
+        $this->assertFalse(Permission::AccessPrintedCodeManage->readsPersonalData());
+    }
+
+    public function test_the_system_admins_starting_role_gives_all_three(): void
+    {
+        $roles = array_values(array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => $role->name === StartingRoles::SYSTEM_ADMIN));
+        $this->assertCount(1, $roles);
+        $given = array_map(static fn (Permission $permission): string => $permission->value, $roles[0]->gives());
+
+        foreach (self::KEYS as $key) {
+            $this->assertContains($key, $given, $key);
+        }
+    }
+}

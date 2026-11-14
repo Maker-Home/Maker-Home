@@ -1,0 +1,176 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures;
+
+use App\Contracts\Memberships\Memberships;
+use App\Contracts\People\Suspensions;
+use App\Enums\Memberships\MembershipWriter;
+use App\Models\Memberships\Membership;
+use App\Models\Memberships\Plan;
+use App\Models\People\Person;
+use App\Support\Memberships\NewMembership;
+use App\Support\Refusal;
+
+/**
+ * People in each state the access check answers for (docs/design.md ACC-2, ACC-3, MEM-6), for tests,
+ * built through the people and memberships parts' services as an operation would build them, never by
+ * writing rows. Each is a person of their own, with the name given or a made-up one, on a plan of their
+ * own, in the state they are named for today. The caller sets who is acting.
+ */
+final readonly class AccessCheckFixture
+{
+    /**
+     * @param  PersonFixture  $people  Makes the people.
+     * @param  MembershipFixture  $plans  Makes the plans, and counts days from today.
+     * @param  Memberships  $memberships  Opens memberships and records their spans and pauses.
+     * @param  Suspensions  $suspensions  Suspends a person.
+     */
+    public function __construct(
+        private PersonFixture $people,
+        private MembershipFixture $plans,
+        private Memberships $memberships,
+        private Suspensions $suspensions,
+    ) {}
+
+    /**
+     * A member in good standing: paid from ten days ago to twenty days on.
+     *
+     * @param  ?string  $name  Their name; a made-up one when null.
+     */
+    public function inGoodStanding(?string $name = null): Person
+    {
+        return $this->paid($this->people->person(name: $name), -10, 20);
+    }
+
+    /**
+     * A member whose last paid day was three days ago, inside the grace period.
+     *
+     * @param  ?string  $name  Their name; a made-up one when null.
+     */
+    public function inGrace(?string $name = null): Person
+    {
+        return $this->paid($this->people->person(name: $name), -33, -3);
+    }
+
+    /**
+     * A member whose last paid day was thirty days ago, well past the grace period.
+     *
+     * @param  ?string  $name  Their name; a made-up one when null.
+     */
+    public function lapsed(?string $name = null): Person
+    {
+        return $this->paid($this->people->person(name: $name), -60, -30);
+    }
+
+    /**
+     * A member who is paid up and paused since two days ago, until resumed.
+     *
+     * @param  ?string  $name  Their name; a made-up one when null.
+     *
+     * @throws \LogicException When the pause is refused.
+     */
+    public function paused(?string $name = null): Person
+    {
+        $person = $this->people->person(name: $name);
+        $membership = $this->membershipOf($person, -10, 20);
+        $this->accepted($this->memberships->pause($membership, $this->plans->day(-2), null, 'Sample pause.', $this->people->person()));
+
+        return $person;
+    }
+
+    /**
+     * A person whose joining is started and not finished: a membership opened and never paid.
+     *
+     * @param  ?string  $name  Their name; a made-up one when null.
+     */
+    public function pending(?string $name = null): Person
+    {
+        $person = $this->people->person(name: $name);
+        $this->accepted($this->memberships->open(new NewMembership($person, $this->plan())));
+
+        return $person;
+    }
+
+    /**
+     * A member in good standing who is suspended now, until lifted.
+     *
+     * @param  ?string  $name  Their name; a made-up one when null.
+     *
+     * @throws \LogicException When the suspension is refused.
+     */
+    public function suspended(?string $name = null): Person
+    {
+        $person = $this->inGoodStanding($name);
+        $this->accepted($this->suspensions->suspend($person, 'Sample suspension.', $this->people->person(50)));
+
+        return $person;
+    }
+
+    /**
+     * A nonmember: a person no membership covers.
+     *
+     * @param  ?string  $name  Their name; a made-up one when null.
+     */
+    public function nonmember(?string $name = null): Person
+    {
+        return $this->people->person(name: $name);
+    }
+
+    /**
+     * Give a person a membership with one paid span, and answer the person.
+     *
+     * @param  Person  $person  The person.
+     * @param  int  $from  The span's first day, in days from today.
+     * @param  int  $through  Its last paid day, in days from today.
+     */
+    private function paid(Person $person, int $from, int $through): Person
+    {
+        $this->membershipOf($person, $from, $through);
+
+        return $person;
+    }
+
+    /**
+     * A membership of a person with one paid span.
+     *
+     * @param  Person  $person  The holder.
+     * @param  int  $from  The span's first day, in days from today.
+     * @param  int  $through  Its last paid day, in days from today.
+     */
+    private function membershipOf(Person $person, int $from, int $through): Membership
+    {
+        $membership = $this->accepted($this->memberships->open(new NewMembership($person, $this->plan())));
+        $this->accepted($this->memberships->recordPeriod($membership, $this->plans->day($from), $this->plans->day($through), MembershipWriter::Payment));
+
+        return $membership;
+    }
+
+    /**
+     * A plan of the person's own, with the grace period of the plans' fixture.
+     */
+    private function plan(): Plan
+    {
+        return $this->plans->plan();
+    }
+
+    /**
+     * Stop at a refusal a fixture should never meet.
+     *
+     * @template TAnswer of object
+     *
+     * @param  TAnswer|Refusal  $answer  What a service answered.
+     * @return TAnswer
+     *
+     * @throws \LogicException When it refused.
+     */
+    private function accepted(object $answer): object
+    {
+        if ($answer instanceof Refusal) {
+            throw new \LogicException("A sample was refused: {$answer->devMessage}");
+        }
+
+        return $answer;
+    }
+}

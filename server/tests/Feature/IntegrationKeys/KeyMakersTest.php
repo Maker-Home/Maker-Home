@@ -118,7 +118,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->callOperation('POST', $path, headers: $systemOnly['headers'])->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->callOperation('POST', $path, headers: $withoutExport['headers'])->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
 
-        $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($made['key'], $this->address), 'The key keeps its text.');
+        $this->assertNotNull($this->app->make(IntegrationKeyVerifier::class)->verify($made['key'], $this->address, null), 'The key keeps its text.');
         $this->assertSame(0, $this->entries($made['id'], 'updated'));
         $this->assertSame([], $this->announced(HookName::IntegrationKeyReplaced));
     }

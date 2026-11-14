@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Access;
+
+use App\Contracts\AuditedRecord;
+use App\Enums\Access\AccessCredentialKind;
+use App\Enums\Access\AccessReason;
+use App\Enums\AuditClass;
+use App\Models\Concerns\Audited;
+use App\Models\Concerns\HasPublicId;
+use App\Models\Concerns\KeptAsWritten;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
+use App\Models\People\WritesMoments;
+use App\Services\Access\AccessCheck;
+use App\Support\Audit\AuditReference;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Table;
+use Illuminate\Database\Eloquent\Model;
+
+/**
+ * The record of one access check made with start (docs/design.md ACC-13, SEC-8, LOG-3): who asked, the
+ * person the credential belongs to if known, its kind if known, whether it was allowed, the reason and
+ * the moment. It says what the server answered, never what a latch did. It never holds what was scanned,
+ * nor anything worked out from it. A row is only ever added, and never changed or removed, but for a
+ * merge moving the person it names (MEM-14). It is personal data: no operation reads it yet. Written
+ * only through {@see AccessCheck}.
+ *
+ * @property int $id
+ * @property string $public_id
+ * @property ?int $integration_key_id The key that asked; null where a signed-in admin asked.
+ * @property ?int $person_id The person the credential belongs to; null where it belongs to nobody on record.
+ * @property ?AccessCredentialKind $credential_kind The kind of credential; null where it belongs to nobody on record.
+ * @property bool $allowed Whether the check allowed.
+ * @property ?AccessReason $reason Why it refused, the reason a reader shows; null when it allowed.
+ * @property CarbonImmutable $checked_at The moment the check was answered for.
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
+ */
+#[Table('access_records')]
+#[Fillable(['integration_key_id', 'person_id', 'credential_kind', 'allowed', 'reason', 'checked_at'])]
+final class AccessRecord extends Model implements AuditedRecord
+{
+    use Audited, KeptAsWritten {
+        KeptAsWritten::performUpdate insteadof Audited;
+        KeptAsWritten::performDeleteOnModel insteadof Audited;
+    }
+    use HasPublicId;
+    use WritesMoments;
+
+    /**
+     * Each column's audit class: nothing of the row is a secret, and who came in when is read through
+     * whoever may read the record, which no operation does yet.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditClasses(): array
+    {
+        return [
+            'public_id' => AuditClass::Ordinary,
+            'integration_key_id' => AuditClass::Ordinary,
+            'person_id' => AuditClass::Ordinary,
+            'credential_kind' => AuditClass::Ordinary,
+            'allowed' => AuditClass::Ordinary,
+            'reason' => AuditClass::Ordinary,
+            'checked_at' => AuditClass::Ordinary,
+            'created_at' => AuditClass::Ordinary,
+            'updated_at' => AuditClass::Ordinary,
+        ];
+    }
+
+    /**
+     * What each reference column refers to: the key that asked and the person.
+     *
+     * @return array<string, AuditReference>
+     */
+    #[\Override]
+    public static function auditReferences(): array
+    {
+        return [
+            'integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
+            'person_id' => AuditReference::toRecord(Person::class),
+        ];
+    }
+
+    /**
+     * The column that names a person, which a merge moves (MEM-14).
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function personColumns(): array
+    {
+        return ['person_id'];
+    }
+
+    /**
+     * The columns' PHP types.
+     *
+     * @return array<string, string>
+     */
+    #[\Override]
+    protected function casts(): array
+    {
+        return [
+            'integration_key_id' => 'integer',
+            'person_id' => 'integer',
+            'credential_kind' => AccessCredentialKind::class,
+            'allowed' => 'boolean',
+            'reason' => AccessReason::class,
+            'checked_at' => 'immutable_datetime',
+            'created_at' => 'immutable_datetime',
+            'updated_at' => 'immutable_datetime',
+        ];
+    }
+}

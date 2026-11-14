@@ -11,6 +11,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\AuditPath;
 use App\Services\RateLimits\SecurityEvents;
 use App\Support\Api\VerifiedIntegrationKey;
+use App\Support\IntegrationKeys\StatedClient;
 use App\Support\PublicId;
 use Psr\Log\LoggerInterface;
 
@@ -19,7 +20,8 @@ use Psr\Log\LoggerInterface;
  * API layer's caller-identifying step asks it, for a key alone and for a frontend's key beside a
  * person's token alike (API-17).
  *
- * A live key is stamped as having called, at most once a minute ({@see KeyHealth}), and its call is
+ * A live key is stamped as having called, at most once a minute ({@see KeyHealth}), with what its
+ * program said of itself in its `User-Agent` ({@see StatedClient}), and its call is
  * counted against the address it came from, which raises a security event when the key has not called
  * from there before ({@see KeyAddresses}). A value that is no
  * key, a wrong secret behind a right short id, and a key revoked or past its end are all the same
@@ -61,15 +63,16 @@ final readonly class StoredKeyVerifier implements IntegrationKeyVerifier
      *
      * @param  string  $presentedKey  The header's value, exactly as sent.
      * @param  string  $calledFrom  The address the call came from.
+     * @param  ?string  $userAgent  The call's `User-Agent` header, exactly as sent; null where none came.
      */
     #[\Override]
-    public function verify(#[\SensitiveParameter] string $presentedKey, string $calledFrom): ?VerifiedIntegrationKey
+    public function verify(#[\SensitiveParameter] string $presentedKey, string $calledFrom, ?string $userAgent): ?VerifiedIntegrationKey
     {
         $key = $this->keys->liveKeyOf($presentedKey);
         if ($key === null) {
             return null;
         }
-        $this->health->stamp($key);
+        $this->health->stamp($key, StatedClient::of($userAgent));
         $isNewAddress = $this->addresses->count($key, $calledFrom);
         if (IntegrationKeyKind::marked($key->givenPermissions())) {
             $this->watchMarked($key, $isNewAddress, $calledFrom);

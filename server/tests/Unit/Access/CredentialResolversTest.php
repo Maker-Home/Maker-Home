@@ -1,0 +1,167 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Access;
+
+use App\Contracts\Access\CredentialResolver;
+use App\Enums\Access\AccessCredentialKind;
+use App\Services\Access\CredentialResolvers;
+use App\Support\Access\ResolvedCredential;
+use App\Support\PublicId;
+use Tests\Support\Access\FakeCredentialResolver;
+use Tests\TestCase;
+
+/**
+ * The registry of kinds of credential (docs/design.md ACC-4, SEC-10, LOG-3): it answers nobody while it
+ * is empty, asks every resolver every time and answers the first that found a person, makes a resolver
+ * once and only when a credential is first resolved, refuses a kind added twice and a text that is
+ * empty, and leaves the text shown out of every exception's trace. The container gives one per process.
+ */
+final class CredentialResolversTest extends TestCase
+{
+    /** A code as a printed code's text is shaped, which nothing here keeps. */
+    private const string TEXT = 'mhc_SampleTextOfAPrintedCodeFortyThreeChars0';
+
+    private \DateTimeImmutable $at;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->at = new \DateTimeImmutable('@1000000000');
+    }
+
+    public function test_it_answers_nobody_while_no_resolver_is_added(): void
+    {
+        $registry = new CredentialResolvers;
+
+        $this->assertSame([], $registry->kinds());
+        $this->assertNull($registry->resolve(self::TEXT, $this->at));
+    }
+
+    public function test_it_answers_whose_a_text_is_with_the_kind_of_its_resolver(): void
+    {
+        $person = $this->personId("\x01");
+        $fake = new FakeCredentialResolver;
+        $fake->holds(self::TEXT, $person);
+        $registry = new CredentialResolvers;
+        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => $fake);
+
+        $resolved = $registry->resolve(self::TEXT, $this->at);
+
+        $this->assertInstanceOf(ResolvedCredential::class, $resolved);
+        $this->assertSame(AccessCredentialKind::PrintedCode, $resolved->kind);
+        $this->assertSame($person->value, $resolved->personId->value);
+        $this->assertNull($registry->resolve(self::TEXT.'x', $this->at), 'A text that only begins as a held one is nobody\'s.');
+        $this->assertNull($registry->resolve('not a code at all', $this->at));
+        $this->assertSame([AccessCredentialKind::PrintedCode], $registry->kinds());
+    }
+
+    public function test_it_asks_every_resolver_every_time_whether_or_not_the_text_is_somebodys(): void
+    {
+        $fake = new FakeCredentialResolver;
+        $fake->holds(self::TEXT, $this->personId("\x02"));
+        $registry = new CredentialResolvers;
+        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => $fake);
+
+        $this->assertNotNull($registry->resolve(self::TEXT, $this->at));
+        $this->assertNull($registry->resolve('nobody\'s', $this->at));
+        $this->assertNotNull($registry->resolve(self::TEXT, $this->at));
+
+        $this->assertSame(3, $fake->timesAsked(), 'Asked for somebody\'s text and for nobody\'s alike, and again each time.');
+    }
+
+    public function test_a_resolver_is_made_the_first_time_a_text_is_resolved_and_only_once(): void
+    {
+        $made = 0;
+        $registry = new CredentialResolvers;
+        $registry->add(AccessCredentialKind::PrintedCode, static function () use (&$made): CredentialResolver {
+            $made++;
+
+            return new FakeCredentialResolver;
+        });
+        $this->assertSame(0, $made, 'Adding a kind builds nothing.');
+
+        $registry->resolve(self::TEXT, $this->at);
+        $registry->resolve(self::TEXT, $this->at);
+
+        $this->assertSame(1, $made);
+    }
+
+    public function test_a_kind_added_twice_is_refused(): void
+    {
+        $registry = new CredentialResolvers;
+        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => new FakeCredentialResolver);
+
+        $this->expectException(\LogicException::class);
+        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => new FakeCredentialResolver);
+    }
+
+    public function test_no_text_is_refused_before_any_resolver_is_asked(): void
+    {
+        $fake = new FakeCredentialResolver;
+        $registry = new CredentialResolvers;
+        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => $fake);
+
+        try {
+            $registry->resolve('', $this->at);
+            $this->fail('An empty text is no credential.');
+        } catch (\InvalidArgumentException) {
+            $this->assertSame(0, $fake->timesAsked());
+        }
+        $this->expectException(\InvalidArgumentException::class);
+        (new CredentialResolvers)->resolve('', $this->at);
+    }
+
+    public function test_the_text_shown_is_in_no_trace_of_an_exception_a_resolver_throws(): void
+    {
+        $registry = new CredentialResolvers;
+        $registry->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => new class implements CredentialResolver
+        {
+            /**
+             * Fails as a resolver whose database is gone would.
+             *
+             * @param  string  $presented  What was shown.
+             * @param  \DateTimeImmutable  $at  The moment.
+             *
+             * @throws \RuntimeException Always.
+             */
+            #[\Override]
+            public function resolve(#[\SensitiveParameter] string $presented, \DateTimeImmutable $at): ?ResolvedCredential
+            {
+                throw new \RuntimeException('The store of codes cannot be reached.');
+            }
+        });
+
+        try {
+            $registry->resolve(self::TEXT, $this->at);
+            $this->fail('The resolver\'s fault reaches the caller.');
+        } catch (\RuntimeException $fault) {
+            $this->assertStringNotContainsString(self::TEXT, $fault->getMessage());
+            $this->assertStringNotContainsString(self::TEXT, $fault->getTraceAsString());
+            $this->assertStringNotContainsString(self::TEXT, print_r($fault->getTrace(), true));
+        }
+    }
+
+    public function test_the_container_gives_one_registry_per_process(): void
+    {
+        $first = $this->app->make(CredentialResolvers::class);
+
+        $this->assertSame($first, $this->app->make(CredentialResolvers::class));
+        $this->assertSame(AccessCredentialKind::cases(), $this->app->make(CredentialResolvers::class)->kinds(), 'What the parts added at boot is kept, a kind for every case.');
+
+        $this->expectException(\LogicException::class);
+        $this->app->make(CredentialResolvers::class)->add(AccessCredentialKind::PrintedCode, static fn (): CredentialResolver => new FakeCredentialResolver);
+    }
+
+    /**
+     * A person's id, made from one byte repeated.
+     *
+     * @param  string  $byte  The byte.
+     */
+    private function personId(string $byte): PublicId
+    {
+        return PublicId::fromBits(str_repeat($byte, 16));
+    }
+}

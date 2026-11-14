@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\Access;
+
+/**
+ * Why the access check refused, as a fixed code (docs/design.md ACC-3): empty when it allowed. A reader
+ * branches on whether it was allowed alone and shows the two lines of any reason, one it does not know
+ * among them, since more reasons are added as more checks are built.
+ */
+enum AccessReason: string
+{
+    /** Nothing refused: the check allowed. */
+    case None = '';
+
+    /** The credential belongs to nobody: text that is no code, a code never made or no longer working, or a code of a person no longer on record. */
+    case CredentialUnknown = 'credentialUnknown';
+
+    /** The person is suspended. */
+    case Suspended = 'suspended';
+
+    /** No membership covers the person, or the one that did has ended. */
+    case NoMembership = 'noMembership';
+
+    /** The person's joining is not finished. */
+    case MembershipPending = 'membershipPending';
+
+    /** The membership is past its grace period. */
+    case MembershipLapsed = 'membershipLapsed';
+
+    /** The membership is paused. */
+    case MembershipPaused = 'membershipPaused';
+}

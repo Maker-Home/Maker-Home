@@ -38,10 +38,10 @@ enum RateLimitClass: string
     /** Work done under a role's permission. Counted also by a target where the operation names one (SEC-14). */
     case Admin = 'admin';
 
-    /** Operations made for integrations. No operation in this file uses it. */
+    /** Operations made for integrations, such as a key's read of its own state (API-22, INT-14). */
     case Integration = 'integration';
 
-    /** The access check a reader makes (ACC-25). No operation in this file uses it. */
+    /** The access check a reader makes (ACC-8, ACC-25). */
     case AccessCheck = 'accessCheck';
 
     /** A plugin's outside system calling in (INT-9). */

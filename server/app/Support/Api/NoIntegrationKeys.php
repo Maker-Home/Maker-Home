@@ -17,9 +17,10 @@ final readonly class NoIntegrationKeys implements IntegrationKeyVerifier
      *
      * @param  string  $presentedKey  The header's value.
      * @param  string  $calledFrom  The address the call came from.
+     * @param  ?string  $userAgent  The call's `User-Agent` header.
      */
     #[\Override]
-    public function verify(#[\SensitiveParameter] string $presentedKey, string $calledFrom): ?VerifiedIntegrationKey
+    public function verify(#[\SensitiveParameter] string $presentedKey, string $calledFrom, ?string $userAgent): ?VerifiedIntegrationKey
     {
         return null;
     }

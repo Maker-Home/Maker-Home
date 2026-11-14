@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Access;
+
+use App\Contracts\ActorContext;
+use App\Contracts\FreshProofVerifier;
+use App\Contracts\SettingsReader;
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
+use App\Http\Requests\Access\CheckAccessRequest;
+use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
+use App\Http\Requests\PrintedCodes\MakePrintedCodeRequest;
+use App\Models\Access\AccessRecord;
+use App\Models\People\Person;
+use App\Models\Permissions\RoleGrant;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Services\SignIn\SigningKeys;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\PublicIdGenerator;
+use App\Support\SettingDeclarations;
+use Database\Fixtures\AccessCheckFixture;
+use Database\Fixtures\CallerFixture;
+use Database\Fixtures\PersonFixture;
+use Database\Fixtures\PrintedCodeFixture;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Once;
+use Illuminate\Testing\TestResponse;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
+use Tests\Support\Api\ScriptedFreshProofs;
+use Tests\Support\FakeActorContext;
+use Tests\Support\MemoryLogger;
+use Tests\Support\StaticSettings;
+
+/**
+ * The base of the access part's tests: every step real, end to end. A key is made through its operation
+ * by an admin whose role gives the access check, and presented in `MH-Integration-Key`; the permission
+ * function is the real one. A person's code is a real printed code, made through the printed codes part,
+ * and resolved by its real resolver; each read of the codes' table is counted, so a test can say that a
+ * call refused before any decision resolved nothing.
+ * The log is recorded in memory, settings are their defaults as values a test may change, fresh proofs
+ * are given, and each test calls from an address of its own.
+ */
+abstract class AccessTestCase extends ApiTestCase
+{
+    protected PrintedCodeFixture $codes;
+
+    /** How many reads of the printed codes' table this test has made to resolve a text, the making of a code not counted. */
+    protected int $codeReads = 0;
+
+    protected MemoryLogger $log;
+
+    protected StaticSettings $settings;
+
+    protected CallerFixture $callers;
+
+    protected AccessCheckFixture $states;
+
+    protected PersonFixture $people;
+
+    protected PublicIdGenerator $ids;
+
+    /** The address this test calls from. */
+    protected string $address;
+
+    /** How many addresses this run has handed out. */
+    private static int $addresses = 0;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $keys = $this->app->make(SigningKeys::class);
+        if (! $keys->exist()) {
+            $keys->make();
+        }
+        $this->log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $this->log);
+        $values = [];
+        foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
+            $values[$name] = $declaration->default;
+        }
+        $this->settings = new StaticSettings($values);
+        $this->app->instance(SettingsReader::class, $this->settings);
+        $proofs = new ScriptedFreshProofs;
+        $proofs->given = true;
+        $this->app->instance(FreshProofVerifier::class, $proofs);
+        $this->codes = $this->app->make(PrintedCodeFixture::class);
+        DB::listen(function (QueryExecuted $query): void {
+            if (str_starts_with(strtolower(ltrim($query->sql)), 'select') && str_contains($query->sql, 'printed_codes')) {
+                $this->codeReads++;
+            }
+        });
+        $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
+        $this->callers = $this->app->make(CallerFixture::class);
+        $this->states = $this->app->make(AccessCheckFixture::class);
+        $this->people = $this->app->make(PersonFixture::class);
+        $this->ids = $this->app->make(PublicIdGenerator::class);
+        $n = self::$addresses++;
+        $this->address = '2001:db8:54:'.dechex($n + 1).'::1';
+        $this->withServerVariables(['REMOTE_ADDR' => $this->address]);
+    }
+
+    /**
+     * Call an operation, as the base class does, each call as a request of its own: Passport keeps what
+     * it found for the rest of a request, and the API layer's input step would hand the next call within
+     * this application the form request it bound.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $uri  The path, with any query.
+     * @param  ?array<string, mixed>  $body  The JSON body; null sends none.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    #[\Override]
+    protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
+    {
+        Once::flush();
+        $response = parent::callOperation($method, $uri, $body, $headers);
+        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, MakePrintedCodeRequest::class] as $formRequest) {
+            $this->app->forgetInstance($formRequest);
+        }
+
+        return $response;
+    }
+
+    /**
+     * A person signed in with a token, holding a role of this test's own: the system and access areas
+     * at manage unless other levels are given, every other area at none.
+     *
+     * @param  array<string, Level>  $levels  Area value to level.
+     * @return array{person: Person, headers: array<string, string>, grant: RoleGrant}
+     */
+    protected function admin(array $levels = [Area::System->value => Level::Manage, Area::Access->value => Level::Manage]): array
+    {
+        $signedIn = $this->callers->admin();
+        $all = [];
+        foreach (Area::cases() as $area) {
+            $all[$area->value] = $levels[$area->value] ?? Level::None;
+        }
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Role '.$this->ids->next()->value, new AreaLevels($all), []));
+        $grant = $this->app->make(RoleGrantService::class)->give($signedIn['person'], $role, null, null);
+        $this->assertInstanceOf(RoleGrant::class, $grant);
+
+        return ['person' => $signedIn['person'], 'headers' => $signedIn['headers'], 'grant' => $grant];
+    }
+
+    /**
+     * Make a key through its operation, as an admin who holds what it is given.
+     *
+     * @param  array<string, string>  $as  The admin's headers.
+     * @param  list<string>  $permissions  The permission keys it is given.
+     * @return array{id: string, key: string, headers: array<string, string>}
+     */
+    protected function makeKey(array $as, array $permissions = ['access.check.start']): array
+    {
+        $response = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Sample reader '.$this->ids->next()->value, 'permissions' => $permissions], $as);
+        $response->assertStatus(201);
+        $key = (string) $response->json('key');
+
+        return ['id' => (string) $response->json('integrationKey.id'), 'key' => $key, 'headers' => ['MH-Integration-Key' => $key]];
+    }
+
+    /**
+     * A key that holds the check, made by an admin of the test's own.
+     *
+     * @return array<string, string> The header that presents it.
+     */
+    protected function reader(): array
+    {
+        return $this->makeKey($this->admin()['headers'])['headers'];
+    }
+
+    /**
+     * A printed code's text of a production shape, `mhc_` and 43 characters, that nobody holds yet.
+     */
+    protected function newCode(): string
+    {
+        return 'mhc_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
+    }
+
+    /**
+     * The text of a new printed code that a person holds, made through the printed codes part.
+     *
+     * @param  Person  $person  Whose it is.
+     */
+    protected function codeOf(Person $person): string
+    {
+        $reads = $this->codeReads;
+        $text = $this->codes->code($person)->text->text();
+        $this->codeReads = $reads;
+
+        return $text;
+    }
+
+    /**
+     * The text of a printed code that was made for a person and then revoked.
+     */
+    protected function revokedCode(): string
+    {
+        $reads = $this->codeReads;
+        $text = $this->codes->revoked()->text->text();
+        $this->codeReads = $reads;
+
+        return $text;
+    }
+
+    /**
+     * Check a credential with start.
+     *
+     * @param  string  $credential  What was scanned.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @return TestResponse<Response>
+     */
+    protected function check(string $credential, array $as): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/access/check', ['credential' => $credential, 'action' => 'start'], $as);
+    }
+
+    /**
+     * The records written since a record, or since the start when none.
+     *
+     * @param  ?int  $after  The row key of the last record seen; null for every record.
+     * @return list<AccessRecord>
+     */
+    protected function recordsAfter(?int $after): array
+    {
+        return array_values($this->stored(AccessRecord::class)->where('id', '>', $after ?? 0)->orderBy('id')->get()->all());
+    }
+
+    /**
+     * A query over one of the part's records, for reading back what a service stored.
+     *
+     * @template TModel of Model
+     *
+     * @param  class-string<TModel>  $model  The record's model.
+     * @return Builder<TModel>
+     */
+    protected function stored(string $model): Builder
+    {
+        return (new $model)->newQuery();
+    }
+
+    /**
+     * The row key of the newest record, or 0 when there is none.
+     */
+    protected function lastRecord(): int
+    {
+        return (int) $this->stored(AccessRecord::class)->max('id');
+    }
+}

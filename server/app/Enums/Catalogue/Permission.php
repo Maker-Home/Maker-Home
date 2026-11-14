@@ -523,6 +523,27 @@ enum Permission: string
      */
     case SystemSignInPass = 'system.signIn.pass';
 
+    // The access part.
+
+    /**
+     * Ask the access check whether the person who showed a code may go in now: the one permission a
+     * reader's key needs, and one a key may hold (ACC-8, ACC-14, PRM-14). It is not marked as reading
+     * personal data, since an answer names only the holder of the code shown, by a short name, and every
+     * check is recorded.
+     */
+    case AccessCheckStart = 'access.check.start';
+
+    // The printed codes part.
+
+    /** List a person's printed codes, the revoked ones included, but never a code itself (ACC-4). */
+    case AccessPrintedCodeView = 'access.printedCode.view';
+
+    /**
+     * Make a printed code for a person, and revoke one (ACC-4). For a person only: making a way in is not
+     * for a key, as making a key is not (PRM-14).
+     */
+    case AccessPrintedCodeManage = 'access.printedCode.manage';
+
     /**
      * The area the permission belongs to.
      */
@@ -695,6 +716,11 @@ enum Permission: string
             self::SystemCheckoutManage => Area::System,
             // Signing in on a frontend.
             self::SystemSignInPass => Area::System,
+            // The access part.
+            self::AccessCheckStart => Area::Access,
+            // The printed codes part.
+            self::AccessPrintedCodeView,
+            self::AccessPrintedCodeManage => Area::Access,
         };
     }
 
@@ -870,6 +896,11 @@ enum Permission: string
             self::SystemCheckoutManage => Level::Manage,
             // Signing in on a frontend.
             self::SystemSignInPass => null,
+            // The access part.
+            self::AccessCheckStart => Level::Manage,
+            // The printed codes part.
+            self::AccessPrintedCodeView => Level::View,
+            self::AccessPrintedCodeManage => Level::Manage,
         };
     }
 
@@ -931,6 +962,11 @@ enum Permission: string
             self::MessagesPageRead => [Relationship::Audience],
             // The reports part.
             self::ReportsSavedViewOwn => [Relationship::Own],
+            // The access part: no relationship gives the check.
+            self::AccessCheckStart => [],
+            // The printed codes part: a person neither lists nor makes their own.
+            self::AccessPrintedCodeView,
+            self::AccessPrintedCodeManage => [],
             default => [],
         };
     }
@@ -999,6 +1035,11 @@ enum Permission: string
             self::MessagesChannelView => true,
             // The reports part: running a report reads the people it is about.
             self::ReportsReportRun => true,
+            // The access part: the check names only the holder of the code shown, by a short name.
+            self::AccessCheckStart => false,
+            // The printed codes part: listing reads whose codes they are.
+            self::AccessPrintedCodeView => true,
+            self::AccessPrintedCodeManage => false,
             default => false,
         };
     }
@@ -1011,6 +1052,11 @@ enum Permission: string
     {
         return match ($this) {
             self::MembersDirectorySearch => true,
+            // The access part.
+            self::AccessCheckStart => false,
+            // The printed codes part.
+            self::AccessPrintedCodeView,
+            self::AccessPrintedCodeManage => false,
             default => false,
         };
     }
@@ -1026,6 +1072,11 @@ enum Permission: string
     {
         return match ($this) {
             self::MessagesBlastSend => [HoldingLimitKind::MailingList],
+            // The access part.
+            self::AccessCheckStart => [],
+            // The printed codes part.
+            self::AccessPrintedCodeView,
+            self::AccessPrintedCodeManage => [],
             default => [],
         };
     }
@@ -1208,6 +1259,11 @@ enum Permission: string
             self::SystemCheckoutManage => false,
             // Signing in on a frontend.
             self::SystemSignInPass => false,
+            // The access part: the check is the one a reader's key holds.
+            self::AccessCheckStart => false,
+            // The printed codes part: making a way in is not for a key, as making a key is not.
+            self::AccessPrintedCodeManage => true,
+            self::AccessPrintedCodeView => false,
         };
     }
 }

@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Access;
+
+use App\Enums\Access\AccessNotice;
+use App\Enums\Access\AccessReason;
+use App\Enums\Memberships\Standing;
+use App\Models\People\Person;
+use App\Services\Access\AccessDecision;
+use App\Support\Access\AccessAnswer;
+use App\Support\Access\AccessQuestion;
+use PHPUnit\Framework\TestCase;
+use Tests\Support\Access\ScriptedStandings;
+
+/**
+ * The one decider (docs/design.md ACC-1, ACC-2, ACC-3, MEM-6, PAY-23): nobody is refused as unknown and
+ * no standing is asked; good standing allows; grace allows with the notice that the payment is overdue;
+ * suspended, pending, lapsed and paused each refuse with their own reason; none and ended refuse as no
+ * membership; and the moment asked about is the moment standing is asked at.
+ */
+final class AccessDecisionTest extends TestCase
+{
+    public function test_a_credential_of_nobody_is_refused_as_unknown_with_no_standing_asked(): void
+    {
+        $standings = new ScriptedStandings;
+
+        $answer = (new AccessDecision($standings))->decide(new AccessQuestion(null, new \DateTimeImmutable('@0')));
+
+        $this->assertFalse($answer->allowed);
+        $this->assertSame([AccessReason::CredentialUnknown], $answer->reasons);
+        $this->assertSame([], $standings->askedAt);
+    }
+
+    public function test_each_standing_is_answered_with_its_reason_or_notice(): void
+    {
+        $standings = new ScriptedStandings;
+        $decision = new AccessDecision($standings);
+        $expected = [
+            [Standing::Good, true, [], null],
+            [Standing::Grace, true, [], AccessNotice::PaymentOverdue],
+            [Standing::Suspended, false, [AccessReason::Suspended], null],
+            [Standing::Pending, false, [AccessReason::MembershipPending], null],
+            [Standing::Lapsed, false, [AccessReason::MembershipLapsed], null],
+            [Standing::Paused, false, [AccessReason::MembershipPaused], null],
+            [Standing::Ended, false, [AccessReason::NoMembership], null],
+            [null, false, [AccessReason::NoMembership], null],
+        ];
+        $this->assertCount(count(Standing::cases()) + 1, $expected, 'Every standing, and none, is answered.');
+
+        foreach ($expected as [$standing, $allowed, $reasons, $notice]) {
+            $standings->standing = $standing;
+
+            $answer = $decision->decide(new AccessQuestion(new Person, new \DateTimeImmutable('@0')));
+
+            $this->assertSame([$allowed, $reasons, $notice], [$answer->allowed, $answer->reasons, $answer->notice], 'For '.($standing->value ?? 'none').'.');
+        }
+    }
+
+    public function test_the_moment_asked_about_is_the_moment_standing_is_asked_at(): void
+    {
+        $standings = new ScriptedStandings;
+        $standings->standing = Standing::Good;
+        $past = new \DateTimeImmutable('@1000000');
+
+        (new AccessDecision($standings))->decide(new AccessQuestion(new Person, $past));
+
+        $this->assertSame([$past], $standings->askedAt);
+    }
+
+    public function test_an_answer_keeps_its_facts_together(): void
+    {
+        $this->assertSame(AccessReason::None, AccessAnswer::allowed()->reason());
+        $this->assertSame(AccessReason::Suspended, AccessAnswer::refused(AccessReason::Suspended, AccessReason::MembershipLapsed)->reason());
+        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(true, [AccessReason::Suspended], null), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [], null), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::None], null), \InvalidArgumentException::class);
+        $this->assertThrows(static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::Suspended], AccessNotice::PaymentOverdue), \InvalidArgumentException::class);
+    }
+
+    /**
+     * Assert that some work throws.
+     *
+     * @param  \Closure(): mixed  $work  The work.
+     * @param  class-string<\Throwable>  $class  What it throws.
+     */
+    private function assertThrows(\Closure $work, string $class): void
+    {
+        try {
+            $work();
+        } catch (\Throwable $thrown) {
+            $this->assertInstanceOf($class, $thrown);
+
+            return;
+        }
+        $this->fail("Nothing was thrown, where {$class} was expected.");
+    }
+}

@@ -117,10 +117,12 @@ final class OperationProofs
         'withdrawTextConsent' => FreshProof::None,
         'listIntegrationKeys' => FreshProof::None,
         'makeIntegrationKey' => FreshProof::Each,
+        'readCurrentIntegrationKey' => FreshProof::None,
         'readIntegrationKey' => FreshProof::None,
         'changeIntegrationKey' => FreshProof::None,
         'revokeIntegrationKey' => FreshProof::Recent,
         'replaceIntegrationKey' => FreshProof::Each,
+        'setIntegrationKeyScreen' => FreshProof::None,
         'listPlugins' => FreshProof::None,
         'readPlugin' => FreshProof::None,
         'listPluginFaults' => FreshProof::None,
@@ -265,6 +267,10 @@ final class OperationProofs
         'changeService' => FreshProof::None,
         'listServiceUnits' => FreshProof::None,
         'addServiceUnit' => FreshProof::None,
+        'checkAccess' => FreshProof::None,
+        'listPrintedCodes' => FreshProof::None,
+        'makePrintedCode' => FreshProof::Each,
+        'revokePrintedCode' => FreshProof::None,
     ];
 
     /**
