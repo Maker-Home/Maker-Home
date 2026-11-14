@@ -9,13 +9,17 @@ use App\ApiClient\PlanList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people/{personId}/memberships/new`: the form that assigns a person a sponsored,
  * scholarship or volunteer membership (docs/design.md MEM-11), with a reason and an end date where there
- * is one. It is opened from the person's page; the plans to choose from are the API's (listPlans).
+ * is one. It is opened from the person's page; the plans to choose from are the API's (listPlans). The
+ * form carries an idempotency key ({@see IdempotencyKeys}), the one it last sent where that sending's
+ * outcome is not known, so a press after an unsure answer assigns no second membership.
  */
 final readonly class ShowAssignMembership
 {
@@ -26,32 +30,36 @@ final readonly class ShowAssignMembership
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes the plans' refusal fit to show.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
+        private IdempotencyKeys $keys,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $personId  The person's id, from the path.
      */
-    public function __invoke(string $personId): Response
+    public function __invoke(Request $request, string $personId): Response
     {
         $person = $this->api->readPerson($personId);
         if ($person instanceof Refusal) {
             return $this->pages->refusedPage($person, 'readPerson', 'Assign a membership');
         }
-        $plans = $this->api->listPlans(null, self::PLANS);
+        $plans = $this->api->listPlans(limit: self::PLANS);
 
         return new Response($this->views->make('admin.memberships.assign', [
             'person' => $person,
             'plans' => $plans instanceof PlanList ? $plans->items : [],
             'plansRefusal' => $plans instanceof Refusal ? $this->refusals->forPerson($plans, 'listPlans') : null,
+            'idempotencyKey' => $this->keys->forForm($request, AssignMembership::FORM),
         ])->render());
     }
 }

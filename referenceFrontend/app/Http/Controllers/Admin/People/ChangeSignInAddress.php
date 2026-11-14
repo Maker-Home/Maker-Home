@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/signInAddress`: a volunteer who has checked a photo ID against the
+ * `POST /admin/people/{personId}/signInAddress`: an admin who has checked a photo ID against the
  * person in front of them gives the person a new sign-in address, or a first one (docs/design.md MEM-21,
  * D178, MIG-4), by `changeSignInAddressForPerson`, with the kind of ID seen. The API asks a fresh proof
  * each time, so the first answer sends the browser to give one and the form is sent again from the page

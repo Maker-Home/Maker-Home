@@ -1,8 +1,10 @@
 {{--
     One stored incoming webhook (App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook): the message as it
-    arrived, as plain text, and a replay for a person who may replay.
+    arrived, as plain text, and a replay for a person who may replay; for a call that failed, the same
+    person may also give it up, behind a confirm that says what that throws away.
 --}}
 @php
+    use App\ApiClient\IncomingWebhookState;
     use App\Support\Admin\IntegrationWords;
 @endphp
 <x-layouts.admin title="Incoming webhook">
@@ -36,10 +38,15 @@
                 </div>
                 @if ($mayReplay)
                     <div class="card-footer">
-                        <form method="post" action="{{ route('admin.incomingWebhooks.replay', ['incomingWebhookId' => $call->id]) }}" data-testid="replayForm">
-                            @csrf
-                            <button type="submit" class="btn btn-primary">Process it again</button>
-                        </form>
+                        <div class="btn-list">
+                            <form method="post" action="{{ route('admin.incomingWebhooks.replay', ['incomingWebhookId' => $call->id]) }}" data-testid="replayForm">
+                                @csrf
+                                <button type="submit" class="btn btn-primary">Process it again</button>
+                            </form>
+                            @if ($call->state === IncomingWebhookState::Failed)
+                                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#refuseModal">Give it up</button>
+                            @endif
+                        </div>
                     </div>
                 @endif
             </section>
@@ -58,4 +65,26 @@
             </section>
         </div>
     </div>
+
+    @if ($mayReplay && $call->state === IncomingWebhookState::Failed)
+        <div class="modal modal-blur fade" id="refuseModal" tabindex="-1" aria-labelledby="refuseModalTitle" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <form class="modal-content" method="post" action="{{ route('admin.incomingWebhooks.refuse', ['incomingWebhookId' => $call->id]) }}" data-testid="refuseForm">
+                    @csrf
+                    <div class="modal-header">
+                        <h2 class="modal-title h3" id="refuseModalTitle">Give up this call?</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>It is marked refused and is not processed: what it told this system is thrown away, unless it is processed again from this page.</p>
+                        <p class="mb-0">The later calls about its record, which wait behind it now, go on without it.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep it</button>
+                        <button type="submit" class="btn btn-danger">Give it up</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 </x-layouts.admin>

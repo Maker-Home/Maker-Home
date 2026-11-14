@@ -3,8 +3,7 @@
     permissions that stand apart, offered from the catalogue (docs/design.md PRM-3). A field the API
     refused is marked on its field, and what was typed comes back: a sent form with no permission ticked
     comes back with none, and the role's own list is shown only on a first view. Included with $role (null for a new
-    one), $apart, $action, $method and $submit, and $confirm: the id of the dialog that shows who the change
-    reaches and sends the form, or null for a form sent by its own button.
+    one), $apart, $action, $method and $submit, and $hint, what pressing it leads to.
 --}}
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
@@ -12,7 +11,7 @@
     $carried = old('name') !== null ? old('permissionsApart', []) : ($role?->permissionsApart ?? []);
     $carried = is_array($carried) ? $carried : [];
 @endphp
-@php($confirm ??= null)
+@php($hint ??= 'Saving asks you to prove it is you again.')
 <form method="post" action="{{ $action }}" novalidate data-testid="roleForm" id="roleForm">
     @csrf
     @if ($method !== 'POST')
@@ -53,10 +52,6 @@
         @endforelse
         <x-admin.field-error field="permissionsApart" id="permissionsApartError" />
     </fieldset>
-    <p class="form-hint">Saving asks you to prove it is you again.</p>
-    @if ($confirm === null)
-        <button type="submit" class="btn btn-primary">{{ $submit }}</button>
-    @else
-        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#{{ $confirm }}">{{ $submit }}</button>
-    @endif
+    <p class="form-hint">{{ $hint }}</p>
+    <button type="submit" class="btn btn-primary">{{ $submit }}</button>
 </form>

@@ -1,13 +1,16 @@
 {{--
     One integration key (App\Http\Controllers\Admin\Keys\ShowIntegrationKey): how it stands, what it was
     given and what it holds now, whether it has outlived its maker or reads personal data, who made it
-    ($maker, the key's madeBy, null where the API does not let the caller see their name), the form that changes it, and revoking
-    and replacing it behind dialogs that say what happens.
+    ($maker, the key's madeBy, null where the API does not let the caller see their name), its recent
+    unusual uses, the form that changes it and replacing it, offered only while it works, and revoking it
+    while it is not revoked, behind dialogs that say what happens. Where the key is this site's own
+    ($ownKey), the page and both dialogs say what stops.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $refused = $refused instanceof \App\Support\Api\ShownRefusal ? $refused : null;
+    $working = $key->state === \App\ApiClient\IntegrationKeyState::Working;
 @endphp
 <x-layouts.admin :title="$key->name">
     <div class="page-header d-print-none">
@@ -19,7 +22,9 @@
             @if ($key->revokedAt === null)
                 <div class="col-auto">
                     <div class="btn-list">
-                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#replaceKey">Replace the key</button>
+                        @if ($working)
+                            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#replaceKey">Replace the key</button>
+                        @endif
                         <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#revokeKey">Revoke the key</button>
                     </div>
                 </div>
@@ -27,6 +32,9 @@
         </div>
     </div>
     <x-admin.flash />
+    @if ($ownKey)
+        <div class="alert alert-warning" role="note" data-testid="ownKey">This is this site's own key, which it sends on every call to the member system. Replacing or revoking it stops every page of this site at once.</div>
+    @endif
     <div class="row row-cards">
         <div class="col-12 col-lg-6">
             <section class="card" aria-labelledby="keyFactsTitle" data-testid="keyFacts">
@@ -52,6 +60,9 @@
                         <dt class="col-5">State</dt>
                         <dd class="col-7">
                             <x-admin.key-state :key="$key" :since="true" />
+                            @if ($key->state === \App\ApiClient\IntegrationKeyState::Ended)
+                                <div class="text-secondary" data-testid="keyEndedHint">A key past its end is not replaced: make a new key in its place.</div>
+                            @endif
                             @if ($key->outlivesMaker)
                                 <span class="badge bg-danger-lt" data-testid="keyOutlivesMaker">Outlived its maker</span>
                             @endif
@@ -83,7 +94,38 @@
                 </div>
             </section>
         </div>
-        @if ($key->revokedAt === null)
+        <div class="col-12 col-lg-6">
+            <section class="card" aria-labelledby="unusualUsesTitle" data-testid="keyUnusualUses">
+                <div class="card-header"><h2 class="card-title" id="unusualUsesTitle">Unusual uses</h2></div>
+                <div class="table-responsive" tabindex="0" role="region" aria-label="The key's unusual uses, which scroll sideways on a narrow screen">
+                    <table class="table card-table table-vcenter">
+                        <thead>
+                            <tr><th scope="col">What</th><th scope="col">Where or which day</th><th scope="col">When</th></tr>
+                        </thead>
+                        <tbody>
+                            @forelse ($key->unusualUses as $use)
+                                @php
+                                    $what = match ($use->kind) {
+                                        \App\ApiClient\UnusualKeyUse::NewAddress => 'Called from a new address',
+                                        \App\ApiClient\UnusualKeyUse::UnusualVolume => 'Far more calls than on its usual days',
+                                        default => $use->kind,
+                                    };
+                                @endphp
+                                <tr>
+                                    <td>{{ $what }}</td>
+                                    <td>{{ $use->address ?? ($use->day === null ? '' : $use->day.', a UTC day') }}</td>
+                                    <td>{{ $moments->show($use->at) }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="3">No unusual use of this key was counted lately.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer"><p class="form-hint mb-0">Judge each before revoking the key: a new address or a busy day may be the key's own work.</p></div>
+            </section>
+        </div>
+        @if ($working)
             <div class="col-12 col-lg-6">
                 <section class="card" aria-labelledby="changeKeyTitle">
                     <div class="card-header"><h2 class="card-title" id="changeKeyTitle">Change it</h2></div>
@@ -122,7 +164,12 @@
                             <h2 class="modal-title h3" id="revokeKeyTitle">Revoke {{ $key->name }}?</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
-                        <div class="modal-body">The key stops working at once, for good. It stays listed as revoked. You may be asked to prove it is you again.</div>
+                        <div class="modal-body">
+                            <p @class(['mb-0' => ! $ownKey])>The key stops working at once, for good. It stays listed as revoked. You may be asked to prove it is you again.</p>
+                            @if ($ownKey)
+                                <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is this site's own key. Revoking it stops every page of this site at once, for you and everyone else, and the site stays down until a system admin runs <code>mh client add --frontend-key</code> on the server and puts the new key into this site's environment.</p>
+                            @endif
+                        </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep it</button>
                             <button type="submit" class="btn btn-danger">Revoke</button>
@@ -131,6 +178,8 @@
                 </div>
             </div>
         </div>
+    @endif
+    @if ($working)
         <div class="modal modal-blur fade" id="replaceKey" tabindex="-1" aria-labelledby="replaceKeyTitle" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered" role="document">
                 <div class="modal-content">
@@ -140,7 +189,12 @@
                             <h2 class="modal-title h3" id="replaceKeyTitle">Replace {{ $key->name }}?</h2>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                         </div>
-                        <div class="modal-body">The key gets a new value, shown once on the next page. The old value stops working at once. You will be asked to prove it is you again.</div>
+                        <div class="modal-body">
+                            <p @class(['mb-0' => ! $ownKey])>The key gets a new value, shown once on the next page. The old value stops working at once. You will be asked to prove it is you again.</p>
+                            @if ($ownKey)
+                                <p class="text-danger mb-0" data-testid="ownKeyReplaceWarning">This is this site's own key. Its old value stops working at once, so every page of this site fails until the new value is put into this site's environment, as <code>MH_FRONTEND_KEY</code>, and the site is started again. Copy the new value from the next page before you leave it.</p>
+                            @endif
+                        </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep it</button>
                             <button type="submit" class="btn btn-primary">Replace</button>

@@ -193,11 +193,70 @@ final class QueuesTest extends AdminTestCase
 
         $page->assertSee('href="http://localhost/admin/keys/KeyKeyKeyKeyKeyKeyKey01"', false);
         $page->assertSee('href="http://localhost/admin/log?id=LineLineLineLineLine01"', false);
-        $page->assertSee('href="http://localhost/admin/jobs/queue?state=failed"', false);
+        $page->assertSee('href="http://localhost/admin/jobs/queue"', false);
+        $page->assertDontSee('/admin/jobs/queue?state=failed', false);
         $page->assertSee('href="http://localhost/admin/jobs/runs?status=failed"', false);
         $page->assertSee('href="http://localhost/admin/webhookDeliveries/DeliveryDeliveryDeli01"', false);
-        $page->assertDontSee('href="http://localhost/admin/providers"', false);
+        $page->assertDontSee('href="http://localhost/admin/providers', false);
         $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'), 'A provider fault leads nowhere for a person who may not see providers.');
+    }
+
+    public function test_a_providers_fault_leads_to_its_provider_and_the_backup_watchs_line_to_backups(): void
+    {
+        $this->holding(PermissionKey::SystemLogView, PermissionKey::SystemProviderView, PermissionKey::SystemBackupView);
+        $faults = '/api/v1/queues/systemFaults/items';
+        $about = static fn (string $kind, string $id, array $fields): array => self::item(['id' => $id, 'queueKey' => 'systemFaults', 'record' => ['kind' => $kind, 'id' => $id], 'person' => null, ...$fields]);
+        $this->api->answer('GET', $faults, 200, self::page([
+            $about('providerFault', 'FaultFaultFaultFault01', ['providerId' => 'ProviderProviderProvi01']),
+            $about('logEntry', 'LineLineLineLineLine01', ['staleBackup' => true]),
+            $about('logEntry', 'LineLineLineLineLine02', ['staleBackup' => false]),
+        ]));
+
+        $page = $this->get('/admin/queues/systemFaults')->assertOk();
+
+        $page->assertSee('href="http://localhost/admin/providers/ProviderProviderProvi01"', false)->assertSee('The provider and its faults');
+        $page->assertSee('href="http://localhost/admin/backups"', false);
+        $page->assertDontSee('href="http://localhost/admin/log?id=LineLineLineLineLine01"', false);
+        $page->assertSee('href="http://localhost/admin/log?id=LineLineLineLineLine02"', false);
+    }
+
+    public function test_a_security_events_item_says_what_was_refused_against_what_and_how_often_and_leads_to_its_own_page(): void
+    {
+        $this->holding(PermissionKey::SystemRateLimitView);
+        $events = '/api/v1/queues/securityEvents/items';
+        $event = static fn (string $id, array $facts): array => self::item(['id' => $id, 'queueKey' => 'securityEvents', 'record' => ['kind' => 'securityEvent', 'id' => $id], 'person' => null, 'securityEvent' => $facts]);
+        $this->api->answer('GET', $events, 200, self::page([
+            $event('EventEventEventEvent01', ['kind' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'count' => 14, 'subject' => '192.0.2.10']),
+            $event('EventEventEventEvent02', ['kind' => 'wrongPassword', 'rateLimitClass' => null, 'countedBy' => null, 'count' => 1, 'subject' => null]),
+        ]));
+
+        $page = $this->get('/admin/queues/securityEvents')->assertOk();
+
+        $page->assertSee('Over limit, 14 times')->assertSee('Sign in, counted by address')->assertSee('<code>192.0.2.10</code>', false);
+        $page->assertSee('Wrong password, once')->assertSee('Not shown to you');
+        $page->assertSee('href="http://localhost/admin/queues/securityEvents/events/EventEventEventEvent01"', false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'));
+        $this->assertStringNotContainsString('href="http://localhost/admin/limits" data-testid="itemLeadsTo"', (string) $page->getContent());
+        self::assertNothingInline($page);
+    }
+
+    public function test_a_security_event_is_read_by_its_id_and_leads_a_holder_of_blocking_to_the_blocked_addresses(): void
+    {
+        $this->holding(PermissionKey::SystemRateLimitView, PermissionKey::SystemAddressBlock);
+        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent01', 200, [
+            'id' => 'EventEventEventEvent01', 'kind' => 'overLimit', 'rateLimitClass' => 'signIn', 'countedBy' => 'address', 'subject' => '192.0.2.10',
+            'count' => 14, 'firstCountedAt' => self::at('-3 hours'), 'lastCountedAt' => self::at('-1 hour'),
+        ]);
+        $this->api->answer('GET', '/api/v1/securityEvents/EventEventEventEvent02', 404, self::refusal('notFound', 'There is no such security event.'));
+
+        $page = $this->get('/admin/queues/securityEvents/events/EventEventEventEvent01')->assertOk();
+        $gone = $this->get('/admin/queues/securityEvents/events/EventEventEventEvent02');
+
+        $page->assertSee('<code>192.0.2.10</code>', false)->assertSee(self::shown('-3 hours'))->assertSee(self::shown('-1 hour'));
+        $page->assertSee('href="http://localhost/admin/limits/blocked"', false);
+        $page->assertHeader('Cache-Control', 'no-store, private');
+        self::assertNothingInline($page);
+        $gone->assertNotFound()->assertSee('There is no such security event.');
     }
 
     public function test_a_holder_of_the_queues_settings_is_led_to_them_from_the_queue(): void
@@ -322,7 +381,7 @@ final class QueuesTest extends AdminTestCase
     {
         return [
             'id' => $id, 'name' => $name, 'capability' => 'messageTransport', 'interfaceVersion' => '1', 'state' => 'inUse', 'fits' => true, 'unfitReason' => null,
-            'abilities' => ['carriesChat'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
+            'abilities' => ['carriesChat', 'toSharedPlace'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ];
     }
 

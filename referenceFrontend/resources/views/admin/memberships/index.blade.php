@@ -1,7 +1,7 @@
 {{--
     Every membership (App\Http\Controllers\Admin\Memberships\ListMemberships, ADM-1, MEM-6), with the
     operation's filters and sort, paged by the API's cursor. $memberships is null where the API
-    refused, with $refusal then.
+    refused, with $refusal then. One that covers a household is the payer's (R207), and says so.
 --}}
 @use('App\Support\Admin\Words')
 @use('App\ApiClient\Standing')
@@ -69,11 +69,16 @@
             @else
                 <div class="table-responsive" tabindex="0" role="region" aria-label="The memberships, which scroll sideways on a narrow screen">
                     <table class="table card-table table-vcenter" data-testid="memberships">
-                        <thead><tr><th scope="col">Person</th><th scope="col">Plan</th><th scope="col">Standing</th><th scope="col">Started</th><th scope="col">Paid through</th></tr></thead>
+                        <thead><tr><th scope="col">Held by</th><th scope="col">Plan</th><th scope="col">Standing</th><th scope="col">Started</th><th scope="col">Paid through</th></tr></thead>
                         <tbody>
                             @foreach ($memberships->items as $membership)
                                 <tr>
-                                    <td><a href="{{ route('admin.memberships.show', ['membershipId' => $membership->id]) }}">{{ $membership->person->name }}</a></td>
+                                    <td>
+                                        <a href="{{ route('admin.memberships.show', ['membershipId' => $membership->id]) }}">{{ $membership->person->name }}</a>
+                                        @if ($membership->householdId !== null)
+                                            <span class="text-secondary small" data-testid="householdMembership">for a household, who pays</span>
+                                        @endif
+                                    </td>
                                     <td>{{ $membership->plan->name }}</td>
                                     <td>{{ Words::of($membership->standing) }}</td>
                                     <td>{{ $membership->startedOn ?? '—' }}</td>

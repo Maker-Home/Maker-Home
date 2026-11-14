@@ -9,9 +9,12 @@ use App\ApiClient\PermissionHolder;
 /**
  * Who has a shell on the server, as the report of who may do what shows it (docs/design.md PRM-8, R132):
  * every person who holds the global admin permission now, each with a tick where the setting
- * `shellAccessPersonIds`, an object keyed by person id, names them, and apart, the people it names who
- * hold it no longer, to be taken off once their shell is gone. Nothing here is worked out beyond putting the two answers side by
- * side: the list is the setting, and who holds the permission is the API's answer.
+ * `shellAccessPersonIds`, an object keyed by person id, names them, and apart, the people it names who are
+ * not among those holders. Of those, the ones the API says hold the permission no longer are to be taken
+ * off once their shell is gone; the rest are people the API does not show this viewer (R129), who may
+ * still be system admins, so the page says to check the role before taking anyone off. Nothing here is
+ * worked out beyond putting the answers side by side: the list is the setting, who holds the permission
+ * is the API's answer, and whether one person holds it no longer is that person's own answer.
  */
 final readonly class ShellAccess
 {
@@ -26,20 +29,22 @@ final readonly class ShellAccess
 
     /**
      * @param  list<array{id: string, name: string, listed: bool}>  $admins  Each system admin now, and whether the list names them.
-     * @param  list<string>  $apart  The ids on the list of people who are not a system admin now.
+     * @param  list<string>  $noLonger  The ids on the list of people the API says hold the global admin permission no longer.
+     * @param  list<string>  $unseen  The ids on the list of people who are not among the holders shown to this viewer, and whom the API did not say hold it no longer.
      */
     public function __construct(
         public array $admins,
-        public array $apart,
+        public array $noLonger,
+        public array $unseen,
     ) {}
 
     /**
-     * The two answers side by side.
+     * The ids the setting names.
      *
-     * @param  list<PermissionHolder>  $holders  Who holds the global admin permission now.
      * @param  string|int|float|bool|array<mixed>|\stdClass|null  $listed  The setting's value: an object of person id to true.
+     * @return list<string>
      */
-    public static function of(array $holders, string|int|float|bool|array|\stdClass|null $listed): self
+    public static function listedIds(string|int|float|bool|array|\stdClass|null $listed): array
     {
         $ids = [];
         if ($listed instanceof \stdClass) {
@@ -49,12 +54,39 @@ final readonly class ShellAccess
                 }
             }
         }
+
+        return $ids;
+    }
+
+    /**
+     * The ids the setting names that are not among the holders.
+     *
+     * @param  list<PermissionHolder>  $holders  Who holds the global admin permission now, as shown to the viewer.
+     * @param  list<string>  $listedIds  The ids the setting names.
+     * @return list<string>
+     */
+    public static function apart(array $holders, array $listedIds): array
+    {
+        return array_values(array_diff($listedIds, array_map(static fn (PermissionHolder $holder): string => $holder->person->id, $holders)));
+    }
+
+    /**
+     * The answers side by side.
+     *
+     * @param  list<PermissionHolder>  $holders  Who holds the global admin permission now, every page of it.
+     * @param  string|int|float|bool|array<mixed>|\stdClass|null  $listed  The setting's value: an object of person id to true.
+     * @param  list<string>  $noLonger  Those apart whom the API answered as holding it no longer.
+     */
+    public static function of(array $holders, string|int|float|bool|array|\stdClass|null $listed, array $noLonger): self
+    {
+        $ids = self::listedIds($listed);
         $admins = [];
         foreach ($holders as $holder) {
             $admins[$holder->person->id] = ['id' => $holder->person->id, 'name' => $holder->person->name, 'listed' => in_array($holder->person->id, $ids, true)];
         }
+        $apart = self::apart($holders, $ids);
 
-        return new self(array_values($admins), array_values(array_diff($ids, array_map('strval', array_keys($admins)))));
+        return new self(array_values($admins), array_values(array_intersect($apart, $noLonger)), array_values(array_diff($apart, $noLonger)));
     }
 
     /**
@@ -66,7 +98,7 @@ final readonly class ShellAccess
     {
         $ticked = array_filter($this->admins, static fn (array $admin): bool => $admin['listed']);
 
-        return [...array_map(static fn (array $admin): string => $admin['id'], array_values($ticked)), ...$this->apart];
+        return [...array_map(static fn (array $admin): string => $admin['id'], array_values($ticked)), ...$this->noLonger, ...$this->unseen];
     }
 
     /**

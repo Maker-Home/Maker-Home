@@ -10,17 +10,19 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\PlanList;
 use App\ApiClient\Refusal;
 use App\ApiClient\Standing;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * `GET /admin/memberships`: every membership (docs/design.md ADM-1, MEM-6, listMemberships), filtered
  * by plan, standing or household and sorted as the operation allows, paged by the API's cursor. Its
  * standing is derived by the API when the list is asked for. The plans to filter by are the API's,
- * asked only of a person who may see plans.
+ * asked only of a person who may see plans. A refusal is shown above the list in the API's words, on a
+ * page answered with the status that refusal has on every screen ({@see AdminAnswers::statusOf()}).
  */
 final readonly class ListMemberships
 {
@@ -45,7 +47,7 @@ final readonly class ListMemberships
      *
      * @param  Request  $request  The request, with the filters, the sort and the cursor in its query.
      */
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): Response
     {
         $filters = [];
         foreach (['planId', 'householdId', 'cursor'] as $name) {
@@ -64,14 +66,21 @@ final readonly class ListMemberships
         if ($sort !== null) {
             $filters['sort'] = $sort->value;
         }
-        $memberships = $this->api->listMemberships($filters['planId'] ?? null, $standing, $filters['householdId'] ?? null, $sort, $filters['cursor'] ?? null);
-        $plans = $this->access->holds(PermissionKey::MembersPlanView) ? $this->api->listPlans(null, self::PLANS) : null;
+        $memberships = $this->api->listMemberships(
+            planId: $filters['planId'] ?? null,
+            standing: $standing,
+            householdId: $filters['householdId'] ?? null,
+            sort: $sort,
+            cursor: $filters['cursor'] ?? null,
+        );
+        $plans = $this->access->holds(PermissionKey::MembersPlanView) ? $this->api->listPlans(limit: self::PLANS) : null;
+        $refusal = $memberships instanceof Refusal ? $this->refusals->forPerson($memberships, 'listMemberships') : null;
 
-        return $this->views->make('admin.memberships.index', [
+        return new Response($this->views->make('admin.memberships.index', [
             'memberships' => $memberships instanceof Refusal ? null : $memberships,
-            'refusal' => $memberships instanceof Refusal ? $this->refusals->forPerson($memberships, 'listMemberships') : null,
+            'refusal' => $refusal,
             'plans' => $plans instanceof PlanList ? $plans->items : [],
             'filters' => $filters,
-        ]);
+        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

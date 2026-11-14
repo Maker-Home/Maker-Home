@@ -187,6 +187,26 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         $this->assertSame([], $this->api->callsTo('PATCH', self::SUBSCRIPTION_PATH));
     }
 
+    public function test_a_change_made_by_another_admin_since_the_page_was_drawn_is_not_put_back(): void
+    {
+        $this->holding(PermissionKey::SystemWebhookSubscriptionView, PermissionKey::SystemWebhookSubscriptionManage);
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription());
+        $page = $this->get('/admin/webhooks/'.self::SUBSCRIPTION_ID);
+        $page->assertSee('name="drawn[address]" value="https://hooks.example.org/in"', false)->assertSee('name="drawn[carriesPersonalData]" value="0"', false);
+        preg_match('#name="drawn\[hooks\]" value="([^"]*)"#', (string) $page->getContent(), $hooks);
+        $this->assertSame('person.created membership.lapsed', $hooks[1] ?? null);
+        $this->api->answer('GET', self::SUBSCRIPTION_PATH, 200, self::subscription(['carriesPersonalData' => true, 'hooks' => ['person.created']]));
+        $this->api->answer('PATCH', self::SUBSCRIPTION_PATH, 200, ['webhookSubscription' => self::subscription()]);
+
+        $this->patch('/admin/webhooks/'.self::SUBSCRIPTION_ID, [
+            'address' => 'https://hooks.example.org/in',
+            'hooks' => ['membership.lapsed', 'person.created', 'person.updated'],
+            'drawn' => ['address' => 'https://hooks.example.org/in', 'hooks' => 'person.created membership.lapsed', 'carriesPersonalData' => '0'],
+        ]);
+
+        $this->assertSame(['hooks' => ['membership.lapsed', 'person.created', 'person.updated']], $this->onlyCallTo('PATCH', self::SUBSCRIPTION_PATH)['body']);
+    }
+
     public function test_changing_asks_for_a_fresh_proof_and_finishes_once(): void
     {
         $this->holding(PermissionKey::SystemWebhookSubscriptionManage);
@@ -326,6 +346,44 @@ final class HooksScreenTest extends IntegrationScreenTestCase
 
         $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/replays')
             ->assertSessionHas('admin.done', 'The call was put on the queue to be processed again.');
+    }
+
+    public function test_a_failed_call_can_be_given_up_behind_a_confirm_that_says_what_it_throws_away(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'lastError' => 'The member it names is not on record.', 'body' => '{}']));
+
+        $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
+
+        self::assertAnAdminPage($response);
+        $response->assertSee('data-bs-target="#refuseModal"', false)->assertSee('action="http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals"', false);
+        $response->assertSee('It is marked refused and is not processed')->assertSee('The later calls about its record, which wait behind it now, go on without it.');
+        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals', 200, self::incoming(['state' => 'refused', 'lastError' => 'Given up by an admin.']));
+
+        $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals')
+            ->assertRedirect('http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID)
+            ->assertSessionHas('admin.done', 'The call was given up. The later calls about its record no longer wait for it.');
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals'));
+    }
+
+    public function test_giving_up_is_offered_only_on_a_failed_call_and_a_refusal_is_shown_in_its_words(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'processed', 'lastError' => null, 'body' => '{}']));
+        $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('refuseModal', false);
+        $this->api->answer('POST', '/api/v1/incomingWebhooks/'.self::INCOMING_ID.'/refusals', 409, self::refusal('notFailed', 'Only a call that failed can be given up.'));
+
+        $this->post('/admin/incomingWebhooks/'.self::INCOMING_ID.'/refusals')
+            ->assertRedirect('http://localhost/admin/incomingWebhooks/'.self::INCOMING_ID)
+            ->assertSessionHas('admin.refusal', ['code' => 'notFailed', 'message' => 'Only a call that failed can be given up.', 'fields' => []]);
+    }
+
+    public function test_giving_up_is_not_offered_to_a_person_who_may_not_replay(): void
+    {
+        $this->holding(PermissionKey::SystemIncomingWebhookView);
+        $this->api->answer('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}']));
+
+        $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->assertDontSee('refuseModal', false)->assertDontSee('data-testid="replayForm"', false);
     }
 
     public function test_reading_an_incoming_webhook_asks_for_a_recent_proof_for_that_call(): void

@@ -5,9 +5,15 @@
     contact details, secondFactorSetUp for the sign-in, suspended for the account, createdAt for the
     admin's). Each part beside the record is null when the person may not see it, a ShownRefusal when
     the API refused it, and otherwise the API's answer. $may holds each permission the person has.
-    $chatTransports is null when no chat account can be tied here, and otherwise the transports a tie
-    can name; $signInKey is the idempotency key of the sign-in address form.
+    $chatTransports is null when no chat account can be tied here, and otherwise the chat transports
+    (listChatTransports), each with whether it takes a tie now; $refreshRun is the run a refresh from the
+    import source started, as the API answers it now, or null; $signInKey and $emailLinkKey are the
+    idempotency keys of the sign-in address form and of the form that sends the confirming link again.
 --}}
+@use('App\ApiClient\ImportRunState')
+@use('App\ApiClient\TiedBy')
+@use('App\Http\Controllers\Admin\People\ShowPerson')
+@use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
 @php
@@ -28,23 +34,29 @@
     $chatPoints = array_values(array_filter($person->contactPoints ?? [], static fn ($point): bool => $point->providerId !== null));
     $transportName = static function (string $providerId) use ($chatTransports): string {
         foreach (is_array($chatTransports) ? $chatTransports : [] as $transport) {
-            if ($transport->id === $providerId) {
+            if ($transport->providerId === $providerId) {
                 return $transport->name;
             }
         }
 
         return 'Chat';
     };
+    $takingTies = array_values(array_filter(is_array($chatTransports) ? $chatTransports : [], static fn ($transport): bool => $transport->takesTies));
+    $notTakingTies = array_values(array_filter(is_array($chatTransports) ? $chatTransports : [], static fn ($transport): bool => ! $transport->takesTies));
     $tiedAt = [];
     foreach ($chatPoints as $point) {
         $tiedAt[$point->providerId] = $point->address;
     }
     $chosenTransport = $faults->form === 'chatAccount' ? old('providerId') : null;
     $mayCorrectBirth = $may['members.person.correct'] && $may['members.person.viewAge'];
-    $membershipImported = $memberships !== null && ! $memberships instanceof ShownRefusal
-        && array_filter($memberships->items, static fn ($membership): bool => $membership->inChargeElsewhere === true) !== [];
+    $importedMemberships = $memberships !== null && ! $memberships instanceof ShownRefusal
+        ? array_values(array_filter($memberships->items, static fn ($membership): bool => $membership->inChargeElsewhere === true)) : [];
+    $membershipImported = $importedMemberships !== [];
 @endphp
 <x-layouts.admin :title="$person->name">
+    <x-slot:scripts>
+        <script src="/assets/sendOnce.js?v={{ (int) filemtime(public_path('assets/sendOnce.js')) }}" defer></script>
+    </x-slot:scripts>
     <div class="page-header d-print-none">
         <div class="row align-items-center g-2">
             <div class="col">
@@ -81,7 +93,15 @@
                 <div class="card-body">
                     <dl class="row mb-0">
                         @if ($profile)
-                            <dt class="col-5">Email for messages</dt><dd class="col-7" data-testid="email">{{ $person->email ?? '—' }}</dd>
+                            <dt class="col-5">Email for messages</dt>
+                            <dd class="col-7" data-testid="email">
+                                {{ $person->email ?? '—' }}
+                                @if ($person->email !== null && $person->emailConfirmed === true)
+                                    <span class="badge bg-success-lt" data-testid="emailConfirmed">Confirmed</span>
+                                @elseif ($person->email !== null && $person->emailConfirmed === false)
+                                    <span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>
+                                @endif
+                            </dd>
                             <dt class="col-5">Phone</dt><dd class="col-7">{{ $person->phone ?? '—' }}</dd>
                             <dt class="col-5">Postal address</dt>
                             <dd class="col-7">
@@ -111,8 +131,8 @@
                                         @else
                                             <span class="badge bg-danger-lt">Does not work{{ $point->notWorkingReason !== null ? ': '.Words::of($point->notWorkingReason) : '' }}</span>
                                         @endif
-                                        @if ($point->tiedBy !== null)
-                                            <span class="text-secondary small">{{ ($point->tiedBy instanceof \BackedEnum ? $point->tiedBy->value : $point->tiedBy) === 'hand' ? 'Tied by hand' : 'Found by the email address' }}</span>
+                                        @if ($point->tiedBy instanceof TiedBy)
+                                            <span class="text-secondary small" data-testid="tiedBy">{{ match ($point->tiedBy) { TiedBy::Hand => 'Tied by hand', TiedBy::Match => 'Found by the email address', TiedBy::Import => 'Tied by the import, from the account the import source keeps' } }}</span>
                                         @endif
                                         @if ($point->providerId !== null && $may['messages.chatAccount.tie'])
                                             <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#untieChat-{{ $point->providerId }}">Untie</button>
@@ -153,6 +173,17 @@
                     <div class="card-header"><h2 class="card-title" id="detailsTitle">Contact details</h2></div>
                     <div class="card-body">
                         @include('admin.shared.formRefusal', ['form' => 'details'])
+                        @include('admin.shared.formRefusal', ['form' => 'emailLink'])
+                        @if ($person->email !== null && $person->emailConfirmed === false)
+                            <div class="mb-3" data-testid="emailLink">
+                                <p>{{ $person->email }} is not confirmed as theirs, so messages to it leave out what they typed. The link that confirms it can be sent again; an older one still works.</p>
+                                <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" data-mh-send-once>
+                                    @csrf
+                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
+                                    <button type="submit" class="btn btn-outline-primary">Send the confirming link again</button>
+                                </form>
+                            </div>
+                        @endif
                         @if ($imported)
                             <div class="alert alert-info" role="status" data-testid="inChargeElsewhere">
                                 The import source is in charge of this person's email address and phone, so they are read-only here until that changes. The postal address and the emergency contact are entered here.
@@ -270,10 +301,8 @@
                         @include('admin.shared.formRefusal', ['form' => 'chatAccount'])
                         @if ($chatTransports instanceof ShownRefusal)
                             <x-refusal :refusal="$chatTransports" />
-                        @elseif ($chatTransports === [] && ! $may['system.provider.view'])
-                            <p class="mb-0" data-testid="chatTiedByAdmin">A system admin ties a chat account by hand: only they are shown the chat transports in use.</p>
-                        @elseif ($chatTransports === [])
-                            <p class="mb-0">No chat transport is in use.</p>
+                        @elseif ($takingTies === [])
+                            <p class="mb-0" data-testid="noChatTransport">No chat transport takes a tie now.</p>
                         @else
                             <p>Where the system found no account by the person's email address, tie theirs by hand. A transport the person already has an account at keeps only the one tied now.</p>
                             <form method="post" action="{{ route('admin.people.chatAccounts.tie', ['personId' => $person->id]) }}">
@@ -282,22 +311,25 @@
                                     <label class="form-label required" for="chatAccount-providerId">Chat transport</label>
                                     <select @class(['form-select', 'is-invalid' => $faults->fieldFor('chatAccount', 'providerId') !== null]) id="chatAccount-providerId" name="providerId" required
                                             @if ($faults->fieldFor('chatAccount', 'providerId') !== null) aria-invalid="true" aria-describedby="chatAccount-providerId-error" @endif>
-                                        @foreach ($chatTransports as $transport)
-                                            <option value="{{ $transport->id }}" @selected($chosenTransport === $transport->id)>{{ $transport->name }}{{ isset($tiedAt[$transport->id]) ? ', replacing '.$tiedAt[$transport->id] : '' }}</option>
+                                        @foreach ($takingTies as $transport)
+                                            <option value="{{ $transport->providerId }}" @selected($chosenTransport === $transport->providerId)>{{ $transport->name }}{{ isset($tiedAt[$transport->providerId]) ? ', replacing '.$tiedAt[$transport->providerId] : '' }}</option>
                                         @endforeach
                                     </select>
                                     @if ($faults->fieldFor('chatAccount', 'providerId') !== null)
                                         <div class="invalid-feedback" id="chatAccount-providerId-error">{{ $faults->fieldFor('chatAccount', 'providerId') }}</div>
                                     @endif
                                 </div>
-                                @foreach ($chatTransports as $transport)
-                                    @if (isset($tiedAt[$transport->id]))
-                                        <p class="text-secondary" data-testid="tieReplaces">At {{ $transport->name }} the person already has the account {{ $tiedAt[$transport->id] }}. Tying another there unties it.</p>
+                                @foreach ($takingTies as $transport)
+                                    @if (isset($tiedAt[$transport->providerId]))
+                                        <p class="text-secondary" data-testid="tieReplaces">At {{ $transport->name }} the person already has the account {{ $tiedAt[$transport->providerId] }}. Tying another there unties it.</p>
                                     @endif
                                 @endforeach
                                 @include('admin.shared.field', ['form' => 'chatAccount', 'field' => 'account', 'name' => 'account', 'label' => 'Account id at the transport', 'required' => true, 'autocomplete' => 'off', 'value' => ''])
                                 <button type="submit" class="btn btn-primary">Tie the account</button>
                             </form>
+                        @endif
+                        @if (! $chatTransports instanceof ShownRefusal && $notTakingTies !== [])
+                            <p class="text-secondary mt-3 mb-0" data-testid="noTiesAt">Takes no new tie now: {{ implode(', ', array_map(static fn ($transport): string => $transport->name, $notTakingTies)) }}.</p>
                         @endif
                     </div>
                 </section>
@@ -310,13 +342,42 @@
                     <div class="card-header"><h2 class="card-title" id="importTitle">Import source</h2></div>
                     <div class="card-body">
                         @include('admin.shared.formRefusal', ['form' => 'refresh'])
-                        @if ($person->importedAt !== null)
-                            <p data-testid="importedAt">Last brought from the import source <x-moment :at="$person->importedAt" />.</p>
+                        @if ($refreshRun instanceof ShownRefusal)
+                            <x-refusal :refusal="$refreshRun" />
+                        @elseif ($refreshRun !== null)
+                            <div @class(['alert', 'alert-danger' => $refreshRun->state === ImportRunState::Failed, 'alert-info' => $refreshRun->state !== ImportRunState::Failed]) role="status" data-testid="refreshRun">
+                                @switch ($refreshRun->state)
+                                    @case (ImportRunState::Waiting)
+                                        The refresh is waiting for a worker.
+                                        @break
+                                    @case (ImportRunState::Running)
+                                        The refresh is running.
+                                        @break
+                                    @case (ImportRunState::Finished)
+                                        The refresh finished <x-moment :at="$refreshRun->finishedAt" />: {{ $refreshRun->changedCount }} changed, {{ $refreshRun->madeCount }} made, {{ $refreshRun->unchangedCount }} as the source has them.
+                                        @break
+                                    @case (ImportRunState::Failed)
+                                        The refresh failed: {{ $refreshRun->failure ?? 'the API gives no reason.' }}
+                                        @break
+                                    @default
+                                        The refresh is {{ Words::of($refreshRun->state) }}.
+                                @endswitch
+                            </div>
+                        @endif
+                        @if ($imported && $person->importedAt !== null)
+                            <p data-testid="importedAt">Their details were last brought from the import source <x-moment :at="$person->importedAt" />.</p>
                         @elseif ($imported)
                             <p data-testid="importedAt">The import source has not brought this person's details yet.</p>
-                        @else
-                            <p data-testid="importedAt">The import source keeps a membership of theirs. When it last brought it is not given here.</p>
                         @endif
+                        @foreach ($importedMemberships as $membership)
+                            <p data-testid="membershipBroughtAt">
+                                @if ($membership->lastBroughtAt !== null)
+                                    Their membership on {{ $membership->plan->name }} was last brought from the import source <x-moment :at="$membership->lastBroughtAt" />.
+                                @else
+                                    The import source keeps their membership on {{ $membership->plan->name }}, and has not brought it yet.
+                                @endif
+                            </p>
+                        @endforeach
                         <p>What changed at the import source shows here after its next run. Bring this person up to date now instead.</p>
                         <form method="post" action="{{ route('admin.people.importRefresh', ['personId' => $person->id]) }}">
                             @csrf
@@ -479,7 +540,12 @@
                                 <tbody>
                                     @foreach ($memberships->items as $membership)
                                         <tr>
-                                            <td><a href="{{ route('admin.memberships.show', ['membershipId' => $membership->id]) }}">{{ $membership->plan->name }}</a></td>
+                                            <td>
+                                                <a href="{{ route('admin.memberships.show', ['membershipId' => $membership->id]) }}">{{ $membership->plan->name }}</a>
+                                                @if ($membership->householdId !== null)
+                                                    <span class="text-secondary small" data-testid="householdMembership">for the household, paid for by {{ $membership->person->name }}</span>
+                                                @endif
+                                            </td>
                                             <td><span class="badge {{ $standingBadge($membership->standing) }}">{{ Words::of($membership->standing) }}</span></td>
                                             <td>{{ $membership->startedOn ?? '—' }}</td>
                                             <td>{{ $membership->paidThrough ?? '—' }}</td>
@@ -571,20 +637,21 @@
                     <div class="card-header">
                         <h2 class="card-title" id="historyTitle">History</h2>
                         <div class="card-actions btn-list">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.audit', ['recordKind' => \App\Http\Controllers\Admin\People\ShowPerson::PERSON_RECORD, 'recordId' => $person->id]) }}">The whole history</a>
+                            <a class="btn btn-outline-primary" href="{{ route('admin.audit', ['aboutPersonId' => $person->id]) }}">The whole history</a>
                             <a class="btn btn-outline-secondary" href="{{ route('admin.audit', ['actorPersonId' => $person->id]) }}">What they did</a>
                         </div>
                     </div>
                     @if ($history instanceof ShownRefusal)
                         <div class="card-body"><x-refusal :refusal="$history" /></div>
                     @elseif ($history->items === [])
-                        <div class="card-body"><p class="mb-0">No change to this record is recorded.</p></div>
+                        <div class="card-body"><p class="mb-0">No change about this person is recorded.</p></div>
                     @else
                         <ul class="list-group list-group-flush">
                             @foreach ($history->items as $entry)
                                 <li class="list-group-item" data-testid="historyEntry">
-                                    <div>{{ Words::of($entry->kind) }}{{ $entry->operationId !== null ? ', through '.$entry->operationId : '' }}</div>
+                                    <div>{{ Words::of($entry->record->kind) }}: {{ strtolower(Words::of($entry->kind)) }}{{ $entry->operationId !== null ? ', through '.$entry->operationId : '' }}</div>
                                     <div class="text-secondary small">
+                                        <span data-testid="historyActed">{{ $entry->actor->personId === $person->id ? 'By them' : 'To them' }}</span> ·
                                         <x-moment :at="$entry->at" />
                                         @if ($entry->changes !== [])
                                             · {{ implode(', ', array_map(static fn ($change): string => $change->field, $entry->changes)) }}

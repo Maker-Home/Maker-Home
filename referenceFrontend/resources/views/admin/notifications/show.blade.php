@@ -79,6 +79,10 @@
                                 <fieldset class="mb-4">
                                     <legend class="h4">{{ IntegrationWords::channel($channel) }}</legend>
                                     @if ($hasSubject)
+                                        <input type="hidden" name="drawn[wording][{{ $channel->value }}][subject]" value="{{ $wording?->subject ?? '' }}">
+                                    @endif
+                                    <input type="hidden" name="drawn[wording][{{ $channel->value }}][body]" value="{{ $wording?->body ?? '' }}">
+                                    @if ($hasSubject)
                                         <div class="mb-2">
                                             <label class="form-label" for="subject{{ $loop->index }}">Subject</label>
                                             <input type="text" @class(['form-control', 'is-invalid' => $subjectAtFault]) id="subject{{ $loop->index }}" name="wording[{{ $channel->value }}][subject]" value="{{ old($subjectField, $wording?->subject ?? '') }}" @if ($subjectAtFault) aria-invalid="true" aria-describedby="subject{{ $loop->index }}Error" @endif>
@@ -102,6 +106,11 @@
                                 <fieldset class="mb-4" data-testid="sharedPlaces">
                                     <legend class="h4">Shared places it is posted to</legend>
                                     <p class="form-hint">Nothing personal can be addressed to a shared place. Leave a row empty to remove it.</p>
+                                    <input type="hidden" name="drawn[placeCount]" value="{{ count($places) }}">
+                                    @foreach ($places as $drawnRow => $drawnPlace)
+                                        <input type="hidden" name="drawn[places][{{ $drawnRow }}][providerId]" value="{{ $drawnPlace->providerId }}">
+                                        <input type="hidden" name="drawn[places][{{ $drawnRow }}][place]" value="{{ $drawnPlace->place }}">
+                                    @endforeach
                                     @php
                                         // One row for each place saved and each row the form sent back, and one empty row.
                                         $sentRows = old('places');

@@ -49,6 +49,9 @@
         <h1 class="page-title">{{ Words::of($key) }}: settings</h1>
     </div>
     @include('admin.shared.done')
+    @if ($queue->roleIds === [])
+        <div class="alert alert-warning" role="status" data-testid="givenToNoRole">{{ Words::of($key) }} is given to no role, so nobody is shown its items. Tick a role below to give it one.</div>
+    @endif
     <section class="card" aria-labelledby="settingsTitle">
         <div class="card-header">
             <h2 class="card-title" id="settingsTitle">Who works it, and where it posts</h2>

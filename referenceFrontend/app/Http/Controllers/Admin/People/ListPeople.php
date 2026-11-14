@@ -10,18 +10,20 @@ use App\ApiClient\PersonSort;
 use App\ApiClient\PlanList;
 use App\ApiClient\Refusal;
 use App\ApiClient\Standing;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * `GET /admin/people`: the list of people (docs/design.md ADM-1, listPeople), with its search, its
  * filters and its sort, each passed to the API as chosen, paged by the API's cursor. The API filters
  * and sorts only on fields the person may see. The plans to filter by are the API's (listPlans), asked
  * only of a person who may see plans. A refusal, a search too short among them, is shown above the
- * list in the API's words.
+ * list in the API's words, on a page answered with the status that refusal has on every screen
+ * ({@see AdminAnswers::statusOf()}).
  */
 final readonly class ListPeople
 {
@@ -52,29 +54,30 @@ final readonly class ListPeople
      *
      * @param  Request  $request  The request, with the search, the filters, the sort and the cursor in its query.
      */
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): Response
     {
         $filters = self::filters($request);
         $choice = static fn (string $name): ?bool => isset($filters[$name]) ? self::CHOICES[$filters[$name]] : null;
         $people = $this->api->listPeople(
-            $filters['search'] ?? null,
-            isset($filters['standing']) ? Standing::from($filters['standing']) : null,
-            $filters['planId'] ?? null,
-            $choice('suspended'),
-            $choice('hasSignIn'),
-            $choice('hasChatAccount'),
-            isset($filters['sort']) ? PersonSort::from($filters['sort']) : null,
-            $filters['cursor'] ?? null,
+            search: $filters['search'] ?? null,
+            standing: isset($filters['standing']) ? Standing::from($filters['standing']) : null,
+            planId: $filters['planId'] ?? null,
+            suspended: $choice('suspended'),
+            hasSignIn: $choice('hasSignIn'),
+            hasChatAccount: $choice('hasChatAccount'),
+            sort: isset($filters['sort']) ? PersonSort::from($filters['sort']) : null,
+            cursor: $filters['cursor'] ?? null,
         );
-        $plans = $this->access->holds(PermissionKey::MembersPlanView) ? $this->api->listPlans(null, self::PLANS) : null;
+        $plans = $this->access->holds(PermissionKey::MembersPlanView) ? $this->api->listPlans(limit: self::PLANS) : null;
+        $refusal = $people instanceof Refusal ? $this->refusals->forPerson($people, 'listPeople') : null;
 
-        return $this->views->make('admin.people.index', [
+        return new Response($this->views->make('admin.people.index', [
             'people' => $people instanceof Refusal ? null : $people,
-            'refusal' => $people instanceof Refusal ? $this->refusals->forPerson($people, 'listPeople') : null,
+            'refusal' => $refusal,
             'plans' => $plans instanceof PlanList ? $plans->items : [],
             'filters' => $filters,
             'mayCreate' => $this->access->holds(PermissionKey::MembersPersonCreate),
-        ]);
+        ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 
     /**

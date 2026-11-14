@@ -9,11 +9,12 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\Setting;
+use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * `GET /admin`: the home of the person's roles (docs/design.md QUE-1): the queues given to a role they
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
  * always asked for: whether a person works a queue is a relationship the API answers from the queue's
  * roles (D155), not a permission a role lists, so the home cannot know beforehand. A person the API
  * answers with no queue, or refuses as holding no permission for it, is told that no queue is given to
- * a role they hold; any other refusal is shown in the API's words. A queue key this frontend's client
+ * a role they hold; any other refusal is shown in the API's words, on a page answered with the status
+ * that refusal has on every screen ({@see AdminAnswers::statusOf()}). A queue key this frontend's client
  * does not know, which a newer server may list, is shown with its count and without a link, since its
  * page cannot be opened here until the frontend is brought up to date.
  *
@@ -52,7 +54,7 @@ final readonly class ShowHome
      *
      * @param  Request  $request  The request, with the list's cursor in its query.
      */
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): Response
     {
         $cursor = $request->query('cursor');
         $cursor = is_string($cursor) && $cursor !== '' ? $cursor : null;
@@ -61,13 +63,15 @@ final readonly class ShowHome
         if ($queues instanceof Refusal && $queues->error->code === RefusalCode::PermissionMissing->value) {
             $this->refusals->forPerson($queues, 'listQueues');
 
-            return $this->views->make('admin.home.index', ['queues' => null, 'refusal' => null, 'cursor' => $cursor, 'unset' => $unset]);
+            return new Response($this->views->make('admin.home.index', ['queues' => null, 'refusal' => null, 'cursor' => $cursor, 'unset' => $unset])->render());
         }
         if ($queues instanceof Refusal) {
-            return $this->views->make('admin.home.index', ['queues' => null, 'refusal' => $this->refusals->forPerson($queues, 'listQueues'), 'cursor' => $cursor, 'unset' => $unset]);
+            $shown = $this->refusals->forPerson($queues, 'listQueues');
+
+            return new Response($this->views->make('admin.home.index', ['queues' => null, 'refusal' => $shown, 'cursor' => $cursor, 'unset' => $unset])->render(), AdminAnswers::statusOf($shown));
         }
 
-        return $this->views->make('admin.home.index', ['queues' => $queues, 'refusal' => null, 'cursor' => $cursor, 'unset' => $unset]);
+        return new Response($this->views->make('admin.home.index', ['queues' => $queues, 'refusal' => null, 'cursor' => $cursor, 'unset' => $unset])->render());
     }
 
     /**

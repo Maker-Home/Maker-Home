@@ -40,7 +40,7 @@
         @include('admin.roles.keysCard', ['keys' => $readingKeys, 'cardId' => 'keysReadingPersonalData', 'title' => 'Keys that read personal data', 'empty' => 'No key that is not revoked reads personal data.', 'hint' => 'Each key not revoked one of whose permissions reads personal data.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::READING_KEYS_CURSOR])
     @endif
     @if ($outlivingKeys !== null)
-        @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys that have outlived their maker', 'empty' => 'No key that is not revoked has outlived its maker.', 'hint' => 'Each key not revoked whose maker is suspended or no longer holds every permission it was given.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::OUTLIVING_KEYS_CURSOR])
+        @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys that have outlived their maker', 'empty' => 'No working key has outlived its maker.', 'hint' => 'Each working key whose maker is gone, suspended or no longer holds every permission it was given. A key revoked or past its end has outlived nobody.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::OUTLIVING_KEYS_CURSOR])
     @endif
     @if ($carryingSubscriptions !== null)
         <section class="card mb-3" aria-labelledby="subscriptionsCarryingTitle" data-testid="subscriptionsCarryingPersonalData">
@@ -92,13 +92,23 @@
                         @empty
                             <p>Nobody holds the global admin permission.</p>
                         @endforelse
-                        @if ($shell->apart !== [])
+                        @if ($shell->noLonger !== [])
                             <h3 class="h4 mt-3">On the list, and no longer a system admin</h3>
                             <p class="text-secondary">Take each off once their shell is gone.</p>
-                            @foreach ($shell->apart as $personId)
-                                <label class="form-check" data-testid="shellAccessApart">
+                            @foreach ($shell->noLonger as $personId)
+                                <label class="form-check" data-testid="shellAccessNoLonger">
                                     <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $personId }}" checked @disabled(! $mayChangeShell)>
                                     <span class="form-check-label"><a href="{{ route('admin.people.show', ['personId' => $personId]) }}"><code>{{ $personId }}</code></a></span>
+                                </label>
+                            @endforeach
+                        @endif
+                        @if ($shell->unseen !== [])
+                            <h3 class="h4 mt-3">On the list, and not among the system admins shown to you</h3>
+                            <p class="text-secondary">The member system does not show you whether each of these still holds the role. Ask someone who may see them to check the role before you take anyone off.</p>
+                            @foreach ($shell->unseen as $personId)
+                                <label class="form-check" data-testid="shellAccessUnseen">
+                                    <input class="form-check-input" type="checkbox" name="{{ \App\Support\Admin\Roles\ShellAccess::FIELD }}[]" value="{{ $personId }}" checked @disabled(! $mayChangeShell)>
+                                    <span class="form-check-label"><code>{{ $personId }}</code></span>
                                 </label>
                             @endforeach
                         @endif

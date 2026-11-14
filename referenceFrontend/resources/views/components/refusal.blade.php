@@ -1,7 +1,8 @@
 {{--
     An API refusal as a page shows it: the person's sentence, and under it what is wrong with each field
-    the refusal names (App\Support\Api\ShownRefusal). The developer's message is never here. Every value
-    came from the API, so each is escaped.
+    the refusal names (App\Support\Api\ShownRefusal). For a missing permission, one line names the
+    permission the API says was missing and that a system admin can give a role that holds it (PRM-8,
+    R238). The developer's message is never here. Every value came from the API, so each is escaped.
 
     A refusal because the role's powers have lapsed (`secondFactorNeeded`, docs/design.md SEC-21) on a
     page leads on to give the second factor again and come back to the page (App\Services\Admin\FreshProofs::wayOn()).
@@ -20,6 +21,9 @@
         </div>
         <div>
             <h2 class="alert-title h4">{{ $refusal->message }}</h2>
+            @if ($refusal->permission !== null)
+                <p class="mb-0" data-testid="refusalPermission">The permission missing is <code>{{ $refusal->permission }}</code>. A system admin can give you a role that holds it.</p>
+            @endif
             @if ($refusal->fields !== [])
                 <ul class="mb-0">
                     @foreach ($refusal->fields as $fieldName => $fieldMessage)

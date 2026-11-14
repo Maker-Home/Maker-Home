@@ -14,6 +14,7 @@ use App\Contracts\ProvenAction;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -126,16 +127,20 @@ final readonly class ScheduleJob implements ProvenAction
     }
 
     /**
-     * The value to send for a parameter, as the kind the job declares.
+     * The value to send for a parameter, as the kind the job declares. A whole number longer than PHP
+     * holds exactly (more than 18 digits) goes as the text typed, for the API to refuse in its own words,
+     * never as the largest number or a rounded one.
      *
      * @param  string  $type  `string`, `number` or `boolean`.
      * @param  string  $text  What was typed or chosen.
      */
     private static function valueOf(string $type, string $text): string|int|float|bool
     {
+        $wholeNumber = FormInput::wholeNumberOf($text);
+
         return match (true) {
-            $type === 'number' && preg_match('/^-?\d+$/', $text) === 1 => (int) $text,
-            $type === 'number' && is_numeric($text) => (float) $text,
+            $type === 'number' && $wholeNumber !== null => $wholeNumber,
+            $type === 'number' && is_numeric($text) && preg_match('/^-?[0-9]{19,}$/', $text) !== 1 => (float) $text,
             $type === 'boolean' && in_array($text, ['true', 'false'], true) => $text === 'true',
             default => $text,
         };

@@ -160,6 +160,19 @@ final class FormInput
     }
 
     /**
+     * What was typed as a whole number, where it reads as one PHP can hold exactly: an optional minus and
+     * at most 18 digits. Anything longer is never cast, since a cast would turn it into the largest number
+     * PHP holds; the caller sends the text typed and the API says what is wrong with it.
+     *
+     * @param  string  $text  What was typed.
+     * @return ?int Null where it is not such a number.
+     */
+    public static function wholeNumberOf(string $text): ?int
+    {
+        return preg_match('/^-?[0-9]{1,18}$/', $text) === 1 ? (int) $text : null;
+    }
+
+    /**
      * A filter of the address's query that is `yes` or `no`.
      *
      * @param  Request  $request  The request.

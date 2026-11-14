@@ -16,7 +16,7 @@
         @else
             <div class="table-responsive" tabindex="0" role="region" aria-label="The plans, which scroll sideways on a narrow screen">
                 <table class="table card-table table-vcenter" data-testid="plans">
-                    <thead><tr><th scope="col">Name</th><th scope="col">Price, in minor units</th><th scope="col">Term</th><th scope="col">People covered</th><th scope="col">The public can buy it</th></tr></thead>
+                    <thead><tr><th scope="col">Name</th><th scope="col">Price for one term</th><th scope="col">Term</th><th scope="col">People covered</th><th scope="col">The public can buy it</th></tr></thead>
                     <tbody>
                         @foreach ($plans->items as $plan)
                             <tr>

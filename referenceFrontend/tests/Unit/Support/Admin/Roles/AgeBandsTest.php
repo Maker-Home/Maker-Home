@@ -45,4 +45,18 @@ final class AgeBandsTest extends TestCase
         $this->assertSame($viewed, $byAge[0]['permission']);
         $this->assertSame([Relationship::Guardian], $byAge[0]['relationships']);
     }
+
+    public function test_which_relationships_end_at_18_is_read_from_the_catalogue_and_never_worked_out_here(): void
+    {
+        $guardianForLife = new Permission('members.contact.view', Area::Members, CatalogueLevel::View, [Relationship::Own, Relationship::Guardian], [], false, true, 'Read contact points.');
+        $newer = new Permission('events.registration.view', Area::Events, CatalogueLevel::View, [Relationship::Own, 'aNewerRelationship'], ['aNewerRelationship'], false, true, 'Read registrations.');
+
+        $byAge = AgeBands::of([0, 18], [$guardianForLife, $newer])->byAge;
+
+        $this->assertCount(1, $byAge, 'A guardian the catalogue does not end at 18 is not listed.');
+        $this->assertSame($newer, $byAge[0]['permission']);
+        $this->assertSame(['aNewerRelationship'], $byAge[0]['relationships']);
+        $this->assertSame('aNewerRelationship', AgeBands::meaning('aNewerRelationship'));
+        $this->assertSame('A guardian, for their child under 18', AgeBands::meaning(Relationship::Guardian));
+    }
 }

@@ -1,6 +1,6 @@
 // The admin screens for clients, driven as an admin does (docs/design.md API-14, API-17, D185):
 // registering a client through a fresh proof with its secret shown once, changing its return addresses,
-// and removing it.
+// and removing it; and this site's own client, whose page and remove dialog say what removing it stops.
 
 import { expect, test } from '../../helpers/watch.js';
 import { giveFreshProof, openAdminPage, signInAsAdmin } from '../adminSession.js';
@@ -44,4 +44,23 @@ test('an address the API refuses is shown on the form in its words', async ({ pa
 
     await expect(page.getByTestId('refusal')).toBeVisible();
     await expect(page.getByLabel('Return addresses')).toHaveClass(/is-invalid/);
+});
+
+test('this site\'s own client says on its page and in its remove dialog that removing it stops signing in here', async ({ page, request }) => {
+    await signInAsAdmin(page, request, { path: '/admin/clients' });
+
+    await openAdminPage(page, '/admin/clients');
+    const own = page.getByTestId('clients').getByRole('link', { name: 'Reference frontend', exact: true });
+    for (let pages = 0; pages < 20 && (await own.count()) === 0; pages += 1) {
+        await page.getByTestId('nextPage').click();
+        await expect(page.getByTestId('clients')).toBeVisible();
+    }
+    await own.first().click();
+
+    await expect(page.getByTestId('ownClient')).toBeVisible();
+    await page.getByRole('button', { name: 'Remove the client' }).click();
+    await expect(page.getByRole('dialog').getByTestId('ownClientWarning')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Keep it' }).click();
+    await page.reload();
+    await expect(page.getByTestId('ownClient')).toBeVisible();
 });

@@ -2,9 +2,10 @@
 
 /*
  * The admin screens' people (docs/design.md ADM-1, ADM-2, MEM-10, MEM-14, AGE-8): the list, a new
- * person, a person's page and its forms, and merging two records. From the page also: a sign-in address
- * given after a photo ID is checked (MEM-21), a chat account tied and untied by hand (SLK-2), and the
- * person brought up to date from the import source (MIG-29).
+ * person, a person's page and its forms, and merging two records. From the page also: the link that
+ * confirms the email address sent again (SEC-14), a sign-in address given after a photo ID is checked
+ * (MEM-21), a chat account tied and untied by hand (SLK-2), and the person brought up to date from the
+ * import source (MIG-29).
  */
 
 declare(strict_types=1);
@@ -19,6 +20,7 @@ use App\Http\Controllers\Admin\People\MergePeople;
 use App\Http\Controllers\Admin\People\RefreshFromImport;
 use App\Http\Controllers\Admin\People\ReinstatePerson;
 use App\Http\Controllers\Admin\People\RemoveGuardian;
+use App\Http\Controllers\Admin\People\SendEmailConfirmationLink;
 use App\Http\Controllers\Admin\People\ShowCreatePerson;
 use App\Http\Controllers\Admin\People\ShowMerge;
 use App\Http\Controllers\Admin\People\ShowPerson;
@@ -35,6 +37,7 @@ Route::prefix('admin/people')->middleware(RequireSignIn::ALIAS)->name('admin.peo
     Route::post('/', CreatePerson::class)->name('store');
     Route::get('/{personId}', ShowPerson::class)->name('show');
     Route::post('/{personId}/details', UpdatePersonDetails::class)->name('details');
+    Route::post('/{personId}/emailConfirmationLinks', SendEmailConfirmationLink::class)->name('emailLink');
     Route::post('/{personId}/name', ChangePersonName::class)->name('name');
     Route::post('/{personId}/dateOfBirth', ChangePersonDateOfBirth::class)->name('dateOfBirth');
     Route::post('/{personId}/suspension', SuspendPerson::class)->name('suspend');

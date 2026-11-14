@@ -1,7 +1,9 @@
 {{--
     One provider (App\Http\Controllers\Admin\Providers\ShowProvider): what its manifest declares, its id,
     whether it fits (a provider that does not fit is handed to nothing, whatever its state, and the API's
-    reason says what to do), its settings, each drawn by the type its manifest declares with its description under it, its state,
+    reason says what to do), its settings, each drawn by the type its manifest declares with its description
+    under it and carrying the value it was drawn with, so only what the person changes is sent (a yes or no
+    as three choices: not set, yes, no), its state,
     its self-test and its recent faults. A secret setting is never drawn back: the API sends none, its
     field is always empty and kept out of the browser's password store, and it is removed only by its
     "clear" tick.
@@ -91,13 +93,17 @@
                                             </label>
                                         @endif
                                     @elseif ($type === ProviderSettingType::Boolean)
-                                        <input type="hidden" name="settings[{{ $setting->key }}]" value="0">
-                                        <label class="form-check">
-                                            <input @class(['form-check-input', 'is-invalid' => $atFault]) type="checkbox" id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="1" @checked(old($fieldName, ChangeProviderSettings::shown($setting->value)) === '1') aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
-                                            <span class="form-check-label">{{ $setting->key }}</span>
-                                        </label>
+                                        @php($chosen = old($fieldName, ChangeProviderSettings::shown($setting->value)))
+                                        <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangeProviderSettings::shown($setting->value) }}">
+                                        <label class="form-label" for="{{ $fieldId }}">{{ $setting->key }}</label>
+                                        <select @class(['form-select', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
+                                            <option value="" @selected($chosen === '')>Not set</option>
+                                            <option value="1" @selected($chosen === '1')>Yes</option>
+                                            <option value="0" @selected($chosen === '0')>No</option>
+                                        </select>
                                         <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? '' : 'Not set yet.' }}</div>
                                     @else
+                                        <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangeProviderSettings::shown($setting->value) }}">
                                         <label class="form-label" for="{{ $fieldId }}">{{ $setting->key }}</label>
                                         <input type="{{ match ($type) { ProviderSettingType::Integer, ProviderSettingType::Number => 'number', ProviderSettingType::Address => 'url', default => 'text' } }}" @if ($type === ProviderSettingType::Integer) step="1" @elseif ($type === ProviderSettingType::Number) step="any" @endif @class(['form-control', 'is-invalid' => $atFault]) id="{{ $fieldId }}" name="settings[{{ $setting->key }}]" value="{{ old($fieldName, ChangeProviderSettings::shown($setting->value)) }}" autocomplete="off" spellcheck="false" aria-describedby="{{ $describedBy }}" @if ($atFault) aria-invalid="true" @endif>
                                         <div class="form-hint" id="{{ $fieldId }}Hint">{{ $setting->description }} {{ $setting->isSet ? 'Set.' : 'Not set yet.' }}</div>

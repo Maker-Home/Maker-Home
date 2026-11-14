@@ -30,11 +30,14 @@ final class ContractAnswers
      * @param  string  $code  The refusal code.
      * @param  string  $message  The sentence for the person.
      * @param  array<string, string>  $fields  Each field at fault.
+     * @param  ?string  $permission  For `permissionMissing`, the key of the permission that was missing.
      * @return array<string, mixed>
      */
-    public static function refusal(string $code, string $message = 'The member system refused this.', array $fields = []): array
+    public static function refusal(string $code, string $message = 'The member system refused this.', array $fields = [], ?string $permission = null): array
     {
-        return ['error' => ['code' => $code, 'message' => $message, 'devMessage' => 'A developer\'s message the page never shows.', 'fields' => (object) $fields]];
+        $error = ['code' => $code, 'message' => $message, 'devMessage' => 'A developer\'s message the page never shows.', 'fields' => (object) $fields];
+
+        return ['error' => $permission === null ? $error : $error + ['permission' => $permission]];
     }
 
     /**

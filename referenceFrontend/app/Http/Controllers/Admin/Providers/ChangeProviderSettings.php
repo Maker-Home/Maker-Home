@@ -22,15 +22,22 @@ use Illuminate\Http\Response;
  * Sends a provider's settings form (docs/design.md INT-6, SEC-4), by `changeProviderSettings`, which
  * asks for a fresh proof each time.
  *
- * Only what the person changed is sent, each value as the type the manifest declares and never as the
- * type of the value set now, so a setting with no value yet can be given its first: a whole number and a
- * number go as numbers, a yes or no ticked or not goes as true or false, and text and an address go as
- * text. What does not read as its type goes as the text typed, and the API says what is wrong with it.
- * An ordinary setting emptied is sent as null, which removes its value; a yes or no never set and left
- * unticked is left as it is. A secret is sent only where something was typed into it, so an emptied
- * secret field is left unchanged, and is removed (sent as null) only where its "clear" tick is set. A
- * secret is never kept as old input or drawn back into the page. The API takes only the keys the
- * manifest declares and says what is wrong with any other.
+ * Only what the person changed is sent. The form carries each field's value as the page drew it
+ * (`drawn[<key>]`), and a field is sent only where what was sent differs from that: never because the
+ * provider was changed by someone else since the page was drawn, so opening and saving a page changes
+ * nothing the person did not touch. A field the form drew no value for, which no form of this page sends,
+ * is compared with the provider as it stands.
+ *
+ * Each value goes as the type the manifest declares and never as the type of the value set now, so a
+ * setting with no value yet can be given its first: a whole number and a number go as numbers, and text
+ * and an address go as text. A yes or no is three choices, not set, yes and no, sent as null, true or
+ * false, so a yes or no never set can be given no, and one set can be put back to not set. What does not
+ * read as its type goes as the text typed, and the API says what is wrong with it; so does a whole number
+ * longer than PHP holds exactly, never cast to the largest one. An ordinary setting emptied is sent as
+ * null, which removes its value. A secret is sent only where something was typed into it, as its declared
+ * type, so an emptied secret field is left unchanged, and is removed (sent as null) only where its "clear"
+ * tick is set. A secret is never drawn, never kept as old input and never drawn back into the page. The
+ * API takes only the keys the manifest declares and says what is wrong with any other.
  */
 final readonly class ChangeProviderSettings
 {
@@ -50,7 +57,7 @@ final readonly class ChangeProviderSettings
     /**
      * Send the changed settings.
      *
-     * @param  Request  $request  The form, with `settings[<key>]` and, for a secret to remove, `clear[<key>]`.
+     * @param  Request  $request  The form, with `settings[<key>]`, `drawn[<key>]` and, for a secret to remove, `clear[<key>]`.
      * @param  string  $providerId  The installed provider's id.
      */
     public function __invoke(Request $request, string $providerId): RedirectResponse|Response
@@ -61,7 +68,8 @@ final readonly class ChangeProviderSettings
         }
         $page = $this->urls->route('admin.providers.show', ['providerId' => $providerId]);
         $typed = FormInput::named($request, 'settings');
-        $changes = self::changes($provider, $typed, array_keys(array_filter(FormInput::named($request, 'clear'), static fn (string $tick): bool => $tick === '1')));
+        $cleared = array_keys(array_filter(FormInput::named($request, 'clear'), static fn (string $tick): bool => $tick === '1'));
+        $changes = self::changes($provider, $typed, FormInput::named($request, 'drawn'), $cleared);
         if ($changes === []) {
             $this->feedback->done('Nothing was changed.');
 
@@ -79,32 +87,32 @@ final readonly class ChangeProviderSettings
     }
 
     /**
-     * The settings to send: each one the person changed, as the type its manifest declares.
+     * The settings to send: each one the person changed from what the page drew, as the type its manifest
+     * declares. The provider as it stands gives which settings there are, their types and which are
+     * secrets, and what a field is compared with only where the form drew it no value.
      *
      * @param  Provider  $provider  The provider as it stands.
-     * @param  array<string, string>  $typed  What was typed, by key.
+     * @param  array<string, string>  $typed  What was typed or chosen, by key.
+     * @param  array<string, string>  $drawn  Each field's value as the page drew it, by key.
      * @param  list<string>  $cleared  The secrets whose "clear" tick was set.
      * @return array<string, string|int|float|bool|null>
      */
-    public static function changes(Provider $provider, #[\SensitiveParameter] array $typed, array $cleared = []): array
+    public static function changes(Provider $provider, #[\SensitiveParameter] array $typed, array $drawn, array $cleared = []): array
     {
         $changes = [];
         foreach ($provider->settings as $setting) {
             $text = $typed[$setting->key] ?? null;
+            $type = self::fieldType($setting);
             if ($setting->secret) {
                 if (in_array($setting->key, $cleared, true) && $setting->isSet) {
                     $changes[$setting->key] = null;
                 } elseif ($text !== null && $text !== '') {
-                    $changes[$setting->key] = $text;
+                    $changes[$setting->key] = self::typedAs($type, $text);
                 }
 
                 continue;
             }
-            if ($text === null || $text === self::shown($setting->value)) {
-                continue;
-            }
-            $type = $setting->type instanceof ProviderSettingType ? $setting->type : ProviderSettingType::Text;
-            if ($type === ProviderSettingType::Boolean && $setting->value === null && $text === '0') {
+            if ($text === null || $text === ($drawn[$setting->key] ?? self::shown($setting->value))) {
                 continue;
             }
             $changes[$setting->key] = self::typedAs($type, $text);
@@ -140,22 +148,25 @@ final readonly class ChangeProviderSettings
     }
 
     /**
-     * What was typed, as the type the manifest declares: text where it does not read as that type,
-     * which the API then refuses in its own words; null for an emptied field.
+     * What was typed or chosen, as the type the manifest declares: text where it does not read as that
+     * type, which the API then refuses in its own words; null for an emptied field, and for a yes or no
+     * chosen as not set.
      *
      * @param  ProviderSettingType  $type  The declared type.
-     * @param  string  $text  What was typed.
+     * @param  string  $text  What was typed, or `1`, `0` or empty for a yes or no.
      */
-    private static function typedAs(ProviderSettingType $type, string $text): string|int|float|bool|null
+    private static function typedAs(ProviderSettingType $type, #[\SensitiveParameter] string $text): string|int|float|bool|null
     {
-        if ($text === '' && $type !== ProviderSettingType::Boolean) {
+        if ($text === '') {
             return null;
         }
+        $wholeNumber = FormInput::wholeNumberOf($text);
 
         return match (true) {
             $type === ProviderSettingType::Boolean && in_array($text, ['0', '1'], true) => $text === '1',
-            $type === ProviderSettingType::Integer && preg_match('/^-?\d+$/', $text) === 1 => (int) $text,
-            $type === ProviderSettingType::Number && is_numeric($text) => (float) $text,
+            $type === ProviderSettingType::Integer && $wholeNumber !== null => $wholeNumber,
+            $type === ProviderSettingType::Number && $wholeNumber !== null => (float) $wholeNumber,
+            $type === ProviderSettingType::Number && is_numeric($text) && preg_match('/^-?[0-9]{19,}$/', $text) !== 1 => (float) $text,
             default => $text,
         };
     }

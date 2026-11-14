@@ -18,6 +18,9 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
 {
     private const string PROVIDER_ID = 'ProviderId000000000001';
 
+    /** The provider's fields as its page draws them, for a form sent from that page. */
+    private const array DRAWN = ['senderAddress' => 'sender@example.org', 'batchSize' => '10', 'sandbox' => '1'];
+
     private const string PROVIDER_PATH = '/api/v1/providers/'.self::PROVIDER_ID;
 
     public function test_the_list_shows_each_provider_with_its_capability_state_and_faults_and_pages_on(): void
@@ -137,7 +140,7 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider());
         $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 200, self::provider());
 
-        $response = $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => 'a new secret', 'batchSize' => '25', 'sandbox' => '0']]);
+        $response = $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => 'a new secret', 'batchSize' => '25', 'sandbox' => '0'], 'drawn' => self::DRAWN]);
 
         $response->assertRedirect('http://localhost/admin/providers/'.self::PROVIDER_ID)->assertSessionMissing('_old_input');
         $this->assertSame(['settings' => ['apiKey' => 'a new secret', 'batchSize' => 25, 'sandbox' => false]], $this->onlyCallTo('PUT', self::PROVIDER_PATH.'/settings')['body']);
@@ -156,10 +159,10 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
 
         $page = $this->get('/admin/providers/'.self::PROVIDER_ID);
         $this->api->answer('GET', self::PROVIDER_PATH, 200, $unset);
-        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '271828', 'sandbox' => '1']]);
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '271828', 'sandbox' => '1'], 'drawn' => ['accountId' => '', 'sandbox' => '']]);
 
         $page->assertOk()->assertSee('The number of the account at the outside system.')->assertSee('Whether calls go to the test sandbox.');
-        $page->assertSee('<input type="number"  step="1"  class="form-control" id="setting0"', false)->assertSee('<input type="hidden" name="settings[sandbox]" value="0">', false);
+        $page->assertSee('<input type="number"  step="1"  class="form-control" id="setting0"', false)->assertSee('<input type="hidden" name="drawn[sandbox]" value="">', false);
         $this->assertSame(['settings' => ['accountId' => 271828, 'sandbox' => true]], $this->onlyCallTo('PUT', self::PROVIDER_PATH.'/settings')['body']);
     }
 
@@ -173,7 +176,9 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
 
         $page = (string) $response->getContent();
         $this->assertMatchesRegularExpression('#<input type="number"\s+step="1"\s+class="form-control" id="setting0" name="settings\[accountId\]" value=""#', $page);
-        $this->assertMatchesRegularExpression('#<input type="hidden" name="settings\[sandbox\]" value="0">\s*<label class="form-check">\s*<input class="form-check-input" type="checkbox" id="setting1" name="settings\[sandbox\]" value="1"\s+aria-describedby#', $page);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="drawn\[sandbox\]" value="">\s*<label class="form-label" for="setting1">sandbox</label>\s*<select class="form-select" id="setting1" name="settings\[sandbox\]"[^>]*>\s*<option value=""\s+selected>Not set</option>\s*<option value="1"\s*>Yes</option>\s*<option value="0"\s*>No</option>#', $page);
+        $this->assertMatchesRegularExpression('#<input type="hidden" name="drawn\[accountId\]" value="">#', $page);
+        $this->assertDoesNotMatchRegularExpression('#name="drawn\[apiKey\]"#', $page, 'A secret is never drawn.');
         $this->assertMatchesRegularExpression('#<input type="number"\s+step="any"\s+class="form-control" id="setting2" name="settings\[rate\]"#', $page);
         $response->assertSee('type="url"', false)->assertSee('The account at the source.')->assertSee('Whether calls go to the sandbox.');
         $response->assertSee('name="settings[apiKey]" value="" autocomplete="new-password"', false)->assertSee('name="clear[apiKey]" value="1"', false);
@@ -187,12 +192,65 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider(['settings' => self::unsetSettings()]));
         $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 200, self::provider());
 
-        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '12345', 'sandbox' => '1', 'rate' => '2.5', 'callAddress' => 'https://source.example.org/', 'apiKey' => '']]);
-        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '', 'sandbox' => '0', 'rate' => '', 'callAddress' => '', 'apiKey' => '']]);
+        $drawn = ['accountId' => '', 'sandbox' => '', 'rate' => '', 'callAddress' => ''];
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '12345', 'sandbox' => '1', 'rate' => '2.5', 'callAddress' => 'https://source.example.org/', 'apiKey' => ''], 'drawn' => $drawn]);
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['accountId' => '', 'sandbox' => '', 'rate' => '', 'callAddress' => '', 'apiKey' => ''], 'drawn' => $drawn]);
 
         $sent = $this->api->callsTo('PUT', self::PROVIDER_PATH.'/settings');
-        $this->assertCount(1, $sent, 'A form left as it is sends nothing, and an unticked yes or no never set stays unset.');
+        $this->assertCount(1, $sent, 'A form left as it is sends nothing, and a yes or no left not set stays unset.');
         $this->assertSame(['settings' => ['accountId' => 12345, 'sandbox' => true, 'rate' => 2.5, 'callAddress' => 'https://source.example.org/']], $sent[0]['body']);
+    }
+
+    public function test_a_value_changed_by_someone_else_since_the_page_was_drawn_is_not_put_back(): void
+    {
+        $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
+        $changedMeanwhile = self::provider(['settings' => [
+            ['key' => 'senderAddress', 'type' => 'text', 'description' => 'The address mail is sent from.', 'secret' => false, 'isSet' => true, 'value' => 'another@example.org'],
+            ['key' => 'apiKey', 'type' => 'text', 'description' => 'The key the provider gave.', 'secret' => true, 'isSet' => true, 'value' => null],
+            ['key' => 'batchSize', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'isSet' => true, 'value' => 10],
+            ['key' => 'sandbox', 'type' => 'boolean', 'description' => 'Whether mail goes to the provider\'s test sandbox.', 'secret' => false, 'isSet' => true, 'value' => false],
+        ]]);
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, $changedMeanwhile);
+        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 200, $changedMeanwhile);
+
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '20', 'sandbox' => '1'], 'drawn' => self::DRAWN]);
+
+        $this->assertSame(['settings' => ['batchSize' => 20]], $this->onlyCallTo('PUT', self::PROVIDER_PATH.'/settings')['body']);
+    }
+
+    public function test_a_yes_or_no_never_set_can_be_given_no_and_one_set_can_be_put_back_to_not_set(): void
+    {
+        $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider(['settings' => self::unsetSettings()]));
+        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 200, self::provider());
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider());
+        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 200, self::provider());
+
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['sandbox' => '0'], 'drawn' => ['sandbox' => '']]);
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['sandbox' => ''], 'drawn' => ['sandbox' => '1']]);
+
+        $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('PUT', self::PROVIDER_PATH.'/settings'));
+        $this->assertSame([['settings' => ['sandbox' => false]], ['settings' => ['sandbox' => null]]], $sent);
+    }
+
+    public function test_a_secret_is_sent_as_its_declared_type_and_a_whole_number_too_long_to_hold_as_typed(): void
+    {
+        $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
+        $settings = [
+            ['key' => 'pin', 'type' => 'integer', 'description' => 'The account\'s number, kept secret.', 'secret' => true, 'isSet' => false, 'value' => null],
+            ['key' => 'batchSize', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'isSet' => true, 'value' => 10],
+        ];
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider(['settings' => $settings]));
+        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 200, self::provider(['settings' => $settings]));
+        $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider(['settings' => $settings]));
+        $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.batchSize' => 'This must be a whole number.']));
+
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['pin' => '4711', 'batchSize' => '10'], 'drawn' => ['batchSize' => '10']]);
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['pin' => '', 'batchSize' => '12345678901234567890'], 'drawn' => ['batchSize' => '10']]);
+
+        $sent = $this->api->callsTo('PUT', self::PROVIDER_PATH.'/settings');
+        $this->assertSame(['settings' => ['pin' => 4711]], $sent[0]['body']);
+        $this->assertSame(['settings' => ['batchSize' => '12345678901234567890']], $sent[1]['body']);
     }
 
     public function test_a_secret_is_cleared_only_by_its_tick_and_an_emptied_field_leaves_it_as_it_is(): void
@@ -211,7 +269,7 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemProviderView, PermissionKey::SystemProviderChangeKeys);
         $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider());
 
-        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '10', 'sandbox' => '1']])
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '10', 'sandbox' => '1'], 'drawn' => self::DRAWN])
             ->assertRedirect('http://localhost/admin/providers/'.self::PROVIDER_ID)
             ->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->assertSame([], $this->api->callsTo('PUT', self::PROVIDER_PATH.'/settings'));
@@ -223,7 +281,7 @@ final class ProvidersScreenTest extends IntegrationScreenTestCase
         $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider());
         $this->api->answer('PUT', self::PROVIDER_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
 
-        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['senderAddress' => 'not an address', 'apiKey' => 'typed secret']])
+        $this->put('/admin/providers/'.self::PROVIDER_ID.'/settings', ['settings' => ['senderAddress' => 'not an address', 'apiKey' => 'typed secret'], 'drawn' => self::DRAWN])
             ->assertRedirect('http://localhost/admin/providers/'.self::PROVIDER_ID)
             ->assertSessionHas('_old_input', ['settings' => ['senderAddress' => 'not an address']]);
         $this->api->answer('GET', self::PROVIDER_PATH, 200, self::provider());

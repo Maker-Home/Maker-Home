@@ -11,19 +11,17 @@ use App\ApiClient\Relationship;
  * The age bands as a permission screen shows them, read only (docs/design.md AGE-2, AGE-3, PRM-9): the
  * bands the setting `ageBands` draws, each from the age it starts at to the year before the next one
  * starts, and the permissions of the catalogue that a relationship tied to a person under 18 gives.
- * Nothing is worked out here but the words: the lines are the setting's, the permissions the API's.
+ * Nothing is worked out here but the words: the lines are the setting's, and which relationships hold
+ * only while a person is under 18 is the catalogue's answer (`relationshipsUnder18`, PRM-15, AGE-8).
  */
 final readonly class AgeBands
 {
     /** The setting the bands are. */
     public const string SETTING = 'ageBands';
 
-    /** @var list<Relationship> The relationships of the catalogue that hold only while a person is under 18 (PRM-15, AGE-8). */
-    public const array UNDER_18 = [Relationship::HouseholdUnder18, Relationship::Guardian, Relationship::Child];
-
     /**
      * @param  list<string>  $bands  Each band in words, youngest first; empty when the setting cannot be read as bands.
-     * @param  list<array{permission: Permission, relationships: list<Relationship>}>  $byAge  Each permission a relationship tied to age gives, with those relationships.
+     * @param  list<array{permission: Permission, relationships: list<Relationship|string>}>  $byAge  Each permission a relationship tied to age gives, with those relationships.
      */
     public function __construct(
         public array $bands,
@@ -40,12 +38,8 @@ final readonly class AgeBands
     {
         $byAge = [];
         foreach ($catalogue as $permission) {
-            $tied = array_values(array_filter(
-                array_map(static fn (Relationship|string $relationship): ?Relationship => $relationship instanceof Relationship ? $relationship : Relationship::tryFrom($relationship), $permission->relationships),
-                static fn (?Relationship $relationship): bool => $relationship !== null && in_array($relationship, self::UNDER_18, true),
-            ));
-            if ($tied !== []) {
-                $byAge[] = ['permission' => $permission, 'relationships' => $tied];
+            if ($permission->relationshipsUnder18 !== []) {
+                $byAge[] = ['permission' => $permission, 'relationships' => $permission->relationshipsUnder18];
             }
         }
 
@@ -53,17 +47,18 @@ final readonly class AgeBands
     }
 
     /**
-     * What a relationship tied to age means, in words.
+     * What a relationship tied to age means, in words: a relationship this page has no words for, one a
+     * newer server may add, is shown by its key.
      *
-     * @param  Relationship  $relationship  One of {@see self::UNDER_18}.
+     * @param  Relationship|string  $relationship  A relationship the catalogue says holds only under 18.
      */
-    public static function meaning(Relationship $relationship): string
+    public static function meaning(Relationship|string $relationship): string
     {
         return match ($relationship) {
             Relationship::HouseholdUnder18 => 'Someone in the household not known to be 18 or over',
             Relationship::Guardian => 'A guardian, for their child under 18',
             Relationship::Child => 'A child under 18, for their guardian',
-            default => $relationship->value,
+            default => $relationship instanceof Relationship ? $relationship->value : $relationship,
         };
     }
 

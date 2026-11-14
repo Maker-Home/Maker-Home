@@ -2,7 +2,8 @@
     A queue's items (App\Http\Controllers\Admin\Queues\ShowQueue, QUE-2): each item's record and where
     it is fixed ($links, by item, null where it leads nowhere the person may go), since when, who took it
     and its notes, with taking, taking again, letting go and adding a note. An item leaves the queue when
-    its fact changes. $personId is the signed-in person's, to offer what they took; $mayManage whether
+    its fact changes. An item of the security events says what was refused, against what and how often,
+    as far as the API gives it to the person. $personId is the signed-in person's, to offer what they took; $mayManage whether
     they may change the queue's settings. Every form carries the filter and the page it was sent from,
     and an answer about an item no longer on this page is shown above the list.
 --}}
@@ -64,6 +65,8 @@
                             <h2 class="card-title" id="item-{{ $item->id }}">
                                 @if ($item->person !== null)
                                     <a href="{{ route('admin.people.show', ['personId' => $item->person->id]) }}">{{ $item->person->name }}</a>
+                                @elseif ($item->securityEvent !== null)
+                                    {{ Words::of($item->securityEvent->kind) }}, {{ $item->securityEvent->count === 1 ? 'once' : $item->securityEvent->count.' times' }}
                                 @else
                                     {{ Words::of($kind) }} {{ $item->record->id }}
                                 @endif
@@ -79,6 +82,24 @@
                             <dl class="row mb-3">
                                 <dt class="col-5 col-md-3">About</dt>
                                 <dd class="col-7 col-md-9">{{ Words::of($kind) }}</dd>
+                                @if ($item->securityEvent !== null)
+                                    <dt class="col-5 col-md-3">What</dt>
+                                    <dd class="col-7 col-md-9" data-testid="eventKind">{{ Words::of($item->securityEvent->kind) }}</dd>
+                                    @if ($item->securityEvent->rateLimitClass !== null)
+                                        <dt class="col-5 col-md-3">Limit</dt>
+                                        <dd class="col-7 col-md-9">{{ Words::of($item->securityEvent->rateLimitClass) }}{{ $item->securityEvent->countedBy !== null ? ', counted by '.strtolower(Words::of($item->securityEvent->countedBy)) : '' }}</dd>
+                                    @endif
+                                    <dt class="col-5 col-md-3">Against</dt>
+                                    <dd class="col-7 col-md-9" data-testid="eventSubject">
+                                        @if ($item->securityEvent->subject !== null)
+                                            <code>{{ $item->securityEvent->subject }}</code>
+                                        @else
+                                            <span class="text-secondary">Not shown to you</span>
+                                        @endif
+                                    </dd>
+                                    <dt class="col-5 col-md-3">Times</dt>
+                                    <dd class="col-7 col-md-9" data-testid="eventCount">{{ $item->securityEvent->count }}</dd>
+                                @endif
                                 <dt class="col-5 col-md-3">Since</dt>
                                 <dd class="col-7 col-md-9"><x-moment :at="$item->since" /></dd>
                                 <dt class="col-5 col-md-3">Taken by</dt>

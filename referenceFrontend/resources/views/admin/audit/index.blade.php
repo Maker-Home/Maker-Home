@@ -1,6 +1,6 @@
 {{--
     The audit trail (App\Http\Controllers\Admin\Audit\ListAuditEntries): a search by time, by who, by
-    record, by kind, by operation and by request, and the entries found, each with who did it, through
+    record, by a setting's key, by the person it is about, by kind, by operation and by request, and the entries found, each with who did it, through
     what, from where, and each field's change as its audit class allows.
 --}}
 @php
@@ -23,8 +23,10 @@
                     'integrationKeyId' => ['Done with the integration key', 'text'],
                     'recordKind' => ['Kind of record', 'text'],
                     'recordId' => ['Record id', 'text'],
+                    'settingKey' => ['Setting key', 'text'],
                     'operationId' => ['Operation', 'text'],
                     'requestId' => ['Request id', 'text'],
+                    'aboutPersonId' => ['About the person', 'text'],
                 ] as $filterName => [$filterLabel, $filterType])
                     <div class="col-12 col-md-6 col-xl-3">
                         <label class="form-label" for="audit-{{ $filterName }}">{{ $filterLabel }}</label>

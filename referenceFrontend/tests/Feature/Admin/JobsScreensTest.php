@@ -173,6 +173,21 @@ final class JobsScreensTest extends SystemScreenTestCase
         $response->assertSee('value="7.5"', false)->assertSee('is-invalid', false)->assertSee('<option value="daily" selected>', false);
     }
 
+    public function test_a_whole_number_too_long_to_hold_is_sent_as_typed_for_the_api_to_refuse(): void
+    {
+        $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemJobSchedule);
+        $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
+        $this->refuse('POST', '/api/v1/scheduledJobs', 422, 'notSchedulable', 'That job cannot be scheduled with those parameters.', ['parameters.days' => 'This is a whole number of days.']);
+
+        foreach (['12345678901234567890', '-123456789012345678'] as $typed) {
+            $this->post('/admin/jobs/schedulable/integrationKeys.announceQuietKeys', ['schedule' => 'daily', 'parameters' => ['days' => $typed], 'types' => ['days' => 'number']]);
+        }
+
+        $sent = $this->sent('POST', '/api/v1/scheduledJobs');
+        $this->assertSame(['days' => '12345678901234567890'], self::bodyOf($sent[0])['parameters']);
+        $this->assertSame(['days' => -123456789012345678], self::bodyOf($sent[1])['parameters']);
+    }
+
     public function test_removing_a_scheduled_job_calls_the_api_and_says_so(): void
     {
         $this->signInHolding(PermissionKey::SystemJobSchedule);

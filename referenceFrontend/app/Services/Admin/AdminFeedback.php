@@ -44,7 +44,7 @@ final readonly class AdminFeedback
      */
     public function refused(ShownRefusal $refusal, ?string $form = null): void
     {
-        $this->session->flash(self::REFUSAL, [...($form === null ? [] : ['form' => $form]), 'code' => $refusal->code, 'message' => $refusal->message, 'fields' => $refusal->fields]);
+        $this->session->flash(self::REFUSAL, [...($form === null ? [] : ['form' => $form]), 'code' => $refusal->code, 'message' => $refusal->message, 'fields' => $refusal->fields, ...($refusal->permission === null ? [] : ['permission' => $refusal->permission])]);
     }
 
     /**
@@ -73,7 +73,7 @@ final readonly class AdminFeedback
      * A refusal as {@see refused()} flashes it, read back.
      *
      * @param  ?array<array-key, mixed>  $kept  What the session holds under {@see REFUSAL}, when it holds an
-     *                                          array: `code`, `message`, `fields` and `form`.
+     *                                          array: `code`, `message`, `fields`, and `permission` and `form` where given.
      * @return ?ShownRefusal Null when it is not one.
      */
     public static function refusalFrom(?array $kept): ?ShownRefusal
@@ -88,7 +88,7 @@ final readonly class AdminFeedback
             }
         }
 
-        return new ShownRefusal($kept['code'], $kept['message'], $fields);
+        return new ShownRefusal($kept['code'], $kept['message'], $fields, is_string($kept['permission'] ?? null) ? $kept['permission'] : null);
     }
 
     /**

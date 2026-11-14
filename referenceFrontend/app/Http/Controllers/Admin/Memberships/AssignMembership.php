@@ -11,6 +11,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,11 +21,16 @@ use Illuminate\Http\Request;
  * `POST /admin/people/{personId}/memberships`: assign the person the path names a membership without an invoice (docs/design.md MEM-11,
  * assignMembership), of a kind, with a reason and an end date where there is one. The API asks for a
  * recent fresh proof, so the first answer may send the browser to give one, and the form is sent again
- * from the page it comes back to. A kind not in the contract's list cannot be sent, and is answered
- * here as the API answers a malformed field.
+ * from the page it comes back to. The form carries the idempotency key its page drew, and the sending
+ * after the proof carries the same, so a second press, a retry after an unsure answer and the sending
+ * again are each answered with the first membership and assign no second one (API-4, R64). A kind not in
+ * the contract's list cannot be sent, and is answered here as the API answers a malformed field.
  */
 final readonly class AssignMembership
 {
+    /** The form's name on its page. */
+    public const string FORM = 'assign';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The membership's page and the form's.
@@ -53,7 +60,7 @@ final readonly class AssignMembership
         if ($kind === null) {
             $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a kind that is not in the list.', ['kind' => 'Choose what kind of membership it is.'], null));
 
-            return $this->outcome->refused($request, $refusal, 'assignMembership', 'assign', $backTo);
+            return $this->outcome->refused($request, $refusal, 'assignMembership', self::FORM, $backTo);
         }
         $assigned = $this->api->assignMembership(new AssignMembershipRequest(
             $personId,
@@ -61,9 +68,9 @@ final readonly class AssignMembership
             $kind,
             $input['reason'],
             $input['endsOn'] === '' ? null : $input['endsOn'],
-        ));
+        ), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($assigned instanceof Refusal) {
-            return $this->outcome->refused($request, $assigned, 'assignMembership', 'assign', $backTo, []);
+            return $this->outcome->refused($request, $assigned, 'assignMembership', self::FORM, $backTo, []);
         }
 
         return $this->outcome->done($request, $this->urls->route('admin.memberships.show', ['membershipId' => $assigned->id]), 'The membership was assigned.');

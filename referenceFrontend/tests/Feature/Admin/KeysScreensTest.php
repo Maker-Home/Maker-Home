@@ -32,7 +32,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Integration keys');
-        $page->assertSeeInOrder(['Frontend', 'Works', 'Door reader', 'Gone quiet', 'Old script', 'Revoked']);
+        $page->assertSeeInOrder(['Frontend', 'Working', 'Door reader', 'Gone quiet', 'Old script', 'Revoked']);
         $this->assertSame(['quiet' => 'true', 'revoked' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['quiet' => 1, 'revoked' => 1]));
         $page->assertSee('rel="next"', false);
     }
@@ -47,7 +47,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys?readsPersonalData=yes&outlivesMaker=no');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="keyState">Ended</span>', false)->assertDontSee('data-testid="keyState">Gone quiet', false)->assertDontSee('data-testid="keyState">Works', false);
+        $page->assertSee('data-testid="keyState">Ended</span>', false)->assertDontSee('data-testid="keyState">Gone quiet', false)->assertDontSee('data-testid="keyState">Working', false);
         $this->assertSame(['readsPersonalData' => 'true', 'outlivesMaker' => 'false'], array_intersect_key($this->api->callsTo('GET', '/api/v1/integrationKeys')[0]['query'], ['readsPersonalData' => 1, 'outlivesMaker' => 1]));
         $page->assertSee('name="readsPersonalData"', false)->assertSee('name="outlivesMaker"', false);
     }
@@ -61,21 +61,115 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/keys/'.A::id('door'));
 
         self::assertAdminPage($page);
-        $page->assertSee('Works')->assertSee('data-testid="keyOutlivesMaker"', false)->assertSee('data-testid="keyReadsPersonalData"', false);
+        $page->assertSee('data-testid="keyState">Holds less than it was given</span>', false)->assertDontSee('data-testid="keyState">Working', false)->assertSee('data-testid="keyOutlivesMaker"', false)->assertSee('data-testid="keyReadsPersonalData"', false);
         $held = (string) preg_replace('/\s+/', ' ', (string) $page->getContent());
         $this->assertMatchesRegularExpression('#data-testid="keyPermissionsHeld"> <ul[^>]*> <li><code>system\.role\.view</code></li> </ul>#', $held, 'It holds now only what its maker still gives.');
+    }
+
+    public function test_a_working_key_reads_what_it_holds_now_before_whether_it_has_gone_quiet(): void
+    {
+        $this->signInHolding(['system.integrationKey.view']);
+        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([
+            ['permissionsHeld' => [], 'quiet' => true] + A::integrationKey('none', 'Holds none', ['system.role.view']),
+            ['permissionsHeld' => ['system.role.view'], 'quiet' => true] + A::integrationKey('less', 'Holds some', ['system.role.view', 'members.person.list']),
+            A::integrationKey('all', 'Holds all', ['system.role.view', 'members.person.list']),
+        ]));
+
+        $page = $this->get('/admin/keys');
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Holds none', 'Holds nothing now', 'Holds some', 'Holds less than it was given', 'Holds all', 'Working']);
+        $page->assertDontSee('Works')->assertDontSee('data-testid="keyState">Gone quiet', false);
+    }
+
+    public function test_a_key_past_its_end_is_offered_no_replacement_and_no_change_and_says_a_new_key_is_made_instead(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('past'), 200, ['state' => 'ended', 'endsAt' => A::MOMENT, 'permissionsHeld' => []] + A::integrationKey('past', 'Past its end'));
+
+        $page = $this->get('/admin/keys/'.A::id('past'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('data-testid="keyState">Ended</span>', false)->assertSee('data-testid="keyEndedHint"', false)->assertSee('make a new key in its place');
+        $page->assertDontSee('Replace the key')->assertDontSee('id="replaceKey"', false)->assertDontSee('data-testid="changeKeyForm"', false);
+        $page->assertSee('Revoke the key');
+    }
+
+    public function test_a_revoked_key_is_offered_nothing_to_do(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('old'), 200, A::integrationKey('old', 'Old script', revokedAt: A::MOMENT));
+
+        $page = $this->get('/admin/keys/'.A::id('old'));
+
+        self::assertAdminPage($page);
+        $page->assertDontSee('Replace the key')->assertDontSee('Revoke the key')->assertDontSee('data-testid="changeKeyForm"', false);
+    }
+
+    public function test_this_sites_own_key_says_in_the_page_and_both_dialogs_that_replacing_or_revoking_it_stops_the_site(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('front'), 200, ['publicId' => 'testFront'] + A::integrationKey('front', 'Frontend'));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+
+        $own = $this->get('/admin/keys/'.A::id('front'));
+        $other = $this->get('/admin/keys/'.A::id('door'));
+
+        self::assertAdminPage($own);
+        $own->assertSee('data-testid="ownKey"', false)->assertSee('data-testid="ownKeyRevokeWarning"', false)->assertSee('data-testid="ownKeyReplaceWarning"', false);
+        $own->assertSee('mh client add --frontend-key')->assertSee('MH_FRONTEND_KEY');
+        $other->assertOk()->assertDontSee('data-testid="ownKey', false);
+    }
+
+    public function test_a_key_lists_its_unusual_uses_as_the_api_answers_them(): void
+    {
+        $this->signInHolding(['system.integrationKey.view']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, ['unusualUses' => [
+            ['kind' => 'newAddress', 'address' => '203.0.113.7', 'day' => null, 'at' => '2030-01-14T22:00:00Z'],
+            ['kind' => 'unusualVolume', 'address' => null, 'day' => '2030-01-12', 'at' => '2030-01-13T00:05:00Z'],
+        ]] + A::integrationKey('door', 'Door reader'));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('calm'), 200, A::integrationKey('calm', 'Calm key'));
+
+        $page = $this->get('/admin/keys/'.A::id('door'));
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Unusual uses', 'Called from a new address', '203.0.113.7', '14 Jan 2030, 22:00 UTC', 'Far more calls than on its usual days', '2030-01-12, a UTC day', '13 Jan 2030, 00:05 UTC']);
+        $this->get('/admin/keys/'.A::id('calm'))->assertSee('No unusual use of this key was counted lately.');
     }
 
     public function test_a_person_who_may_not_view_keys_is_not_offered_them_and_is_shown_the_refusal(): void
     {
         $this->signInHolding(['system.role.view']);
-        $this->api->answer('GET', '/api/v1/integrationKeys', 403, A::refusal('permissionMissing', 'You may not see the keys.'));
+        $this->api->answer('GET', '/api/v1/integrationKeys', 403, A::refusal('permissionMissing', 'You may not see the keys.', permission: 'system.integrationKey.view'));
 
         $page = $this->get('/admin/keys');
 
         self::assertAdminPage($page, 403);
         self::assertMenuLacks($page, 'Integration keys');
-        $page->assertSee('You may not see the keys.');
+        $page->assertSeeInOrder(['You may not see the keys.', 'The permission missing is <code>system.integrationKey.view</code>. A system admin can give you a role that holds it.'], false);
+        $page->assertDontSee('A developer\'s message the page never shows.');
+    }
+
+    public function test_a_form_refused_for_a_missing_permission_names_the_permission_under_the_apis_words(): void
+    {
+        $this->signInHolding(['system.integrationKey.view']);
+        $keyId = A::id('door');
+        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 403, A::refusal('permissionMissing', 'You may not change keys.', permission: 'system.integrationKey.manage'));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
+
+        $this->from('/admin/keys/'.$keyId)->patch('/admin/keys/'.$keyId, ['name' => 'Front door', 'expectedEverySeconds' => ''])->assertRedirect('/admin/keys/'.$keyId);
+
+        $page = $this->get('/admin/keys/'.$keyId);
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['data-testid="refusal"', 'You may not change keys.', 'data-testid="refusalPermission"', '<code>system.integrationKey.manage</code>'], false);
+    }
+
+    public function test_a_refusal_that_is_not_for_a_missing_permission_names_no_permission(): void
+    {
+        $this->signInHolding(['system.integrationKey.view']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('other'), 404, A::refusal('notFound', 'There is no such key.'));
+
+        $this->get('/admin/keys/'.A::id('other'))->assertSee('There is no such key.')->assertDontSee('data-testid="refusalPermission"', false);
     }
 
     public function test_the_new_key_form_offers_every_permission_but_those_for_a_person_only(): void

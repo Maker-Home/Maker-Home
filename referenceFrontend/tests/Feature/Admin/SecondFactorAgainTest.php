@@ -152,12 +152,12 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
         $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
-        $again = $this->sendThroughFreshProof('POST', '/api/v1/roles', 409, A::refusal('roleNameTaken', 'Another role already has this name.', ['name' => 'Another role already has this name.']), '/admin/roles/new', 'POST', '/admin/roles', self::ROLE, 'createRole', []);
+        $again = $this->sendThroughFreshProof('POST', '/api/v1/roles', 400, A::refusal('malformed', 'Another role already has this name.', ['name' => 'Another role already has this name.']), '/admin/roles/new', 'POST', '/admin/roles', self::ROLE, 'createRole', []);
 
         $again->assertRedirect('/admin/roles/new');
         $page = $this->get('/admin/roles/new');
         self::assertAdminPage($page);
-        $page->assertSee('data-code="roleNameTaken"', false)->assertSee('Another role already has this name.')->assertSee('value="Helpers"', false);
+        $page->assertSee('data-code="malformed"', false)->assertSee('Another role already has this name.')->assertSee('value="Helpers"', false);
         $page->assertDontSee('Nothing to finish');
         $this->assertMatchesRegularExpression('/<input[^>]*class="[^"]*is-invalid[^"]*"[^>]*id="roleName"/', (string) $page->getContent());
     }

@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Imports;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\ImportLineKind;
+use App\ApiClient\Omitted;
+use App\ApiClient\SettleGoneImportRecordRequest;
+use App\Services\Admin\IntegrationScreenAnswers;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\ProofFor;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `POST /admin/imports/{importRunId}/settlements`: settle a record linked here that the source no longer
+ * gives (docs/design.md MIG-3, R117), by `settleGoneImportRecord`, from its row on the run's page behind a
+ * confirm that says what follows: the record is listed and counted no more, and for a membership, where a
+ * last day is given, each of its spans that reads later is corrected to it. A last day left empty changes
+ * nothing of the membership. The operation asks for a fresh proof each time. Done or refused, the browser
+ * goes back to the run's page, a refusal in the API's words with the day typed put back on the row.
+ */
+final readonly class SettleGoneImportRecord
+{
+    /** The form's field for a membership's last day. */
+    public const string ENDS_ON_FIELD = 'endsOn';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  IntegrationScreenAnswers  $answers  Settles the call, round the sign-in pages for a proof.
+     * @param  UrlGenerator  $urls  The run's page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private IntegrationScreenAnswers $answers,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * Settle the record.
+     *
+     * @param  Request  $request  The confirmed form: `providerId`, `kind`, `sourceReference` and, for a
+     *                            membership, `endsOn` (a day, or empty).
+     * @param  string  $importRunId  The run whose page the record is on.
+     */
+    public function __invoke(Request $request, string $importRunId): RedirectResponse
+    {
+        $page = $this->urls->route('admin.imports.show', ['importRunId' => $importRunId]);
+        $sourceReference = FormInput::sent($request, 'sourceReference') ?? '';
+        $endsOn = FormInput::filled($request, self::ENDS_ON_FIELD);
+        $typed = ['sourceReference' => $sourceReference, self::ENDS_ON_FIELD => $endsOn ?? ''];
+        $kind = ImportLineKind::tryFrom(FormInput::sent($request, 'kind') ?? '');
+        if ($kind === null) {
+            return $this->answers->back(new ShownRefusal('malformed', 'Nothing was settled: settle the record from its row on the run\'s page.'), $page, $typed);
+        }
+        $body = new SettleGoneImportRecordRequest(
+            FormInput::sent($request, 'providerId') ?? '',
+            $kind,
+            $sourceReference,
+            $kind === ImportLineKind::Memberships && $endsOn !== null ? $endsOn : Omitted::Field,
+        );
+
+        return $this->answers->settle(
+            $this->api->settleGoneImportRecord($body),
+            'settleGoneImportRecord',
+            $page,
+            'The record is settled. It is listed and counted no more.',
+            new ProofFor([], $request),
+            $typed,
+        );
+    }
+}

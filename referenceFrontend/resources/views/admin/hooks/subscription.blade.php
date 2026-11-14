@@ -50,6 +50,9 @@
                         <form method="post" action="{{ route('admin.webhooks.change', ['webhookSubscriptionId' => $subscription->id]) }}" data-testid="changeSubscriptionForm" novalidate>
                             @csrf
                             @method('PATCH')
+                            <input type="hidden" name="drawn[address]" value="{{ $subscription->address }}">
+                            <input type="hidden" name="drawn[hooks]" value="{{ implode(' ', $hookNames) }}">
+                            <input type="hidden" name="drawn[carriesPersonalData]" value="{{ $subscription->carriesPersonalData ? '1' : '0' }}">
                             @include('admin.hooks.hookChoices', ['address' => old('address', $subscription->address), 'chosen' => array_values(array_filter((array) old('hooks', $hookNames), is_string(...))), 'carries' => old('carriesPersonalData', $subscription->carriesPersonalData ? '1' : '0') === '1'])
                             <p class="text-secondary">A new address gets a new signing secret, shown once. Saving asks you to prove it is you again.</p>
                             <div class="btn-list">

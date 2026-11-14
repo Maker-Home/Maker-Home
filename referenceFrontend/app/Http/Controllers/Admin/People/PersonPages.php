@@ -20,10 +20,11 @@ final readonly class PersonPages
      * A person's page.
      *
      * @param  string  $personId  The person's id.
+     * @param  array<string, string>  $query  What its query carries, such as the run a refresh started.
      */
-    public function person(string $personId): string
+    public function person(string $personId, array $query = []): string
     {
-        return $this->urls->route('admin.people.show', ['personId' => $personId]);
+        return $this->urls->route('admin.people.show', ['personId' => $personId, ...$query]);
     }
 
     /**

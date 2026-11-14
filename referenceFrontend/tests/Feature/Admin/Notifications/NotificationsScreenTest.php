@@ -91,7 +91,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response->assertDontSee('data-testid="wordingForm"', false)->assertDontSee('data-testid="testForm"', false);
     }
 
-    public function test_saving_sends_every_channels_wording_when_one_changed_and_nothing_when_none_did(): void
+    public function test_saving_sends_only_the_channel_whose_wording_changed_and_nothing_when_none_did(): void
     {
         $this->holding(PermissionKey::MessagesNotificationManage);
         $this->api->always('GET', self::PATH, 200, self::notification());
@@ -103,7 +103,6 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         ]])->assertRedirect('http://localhost/admin/notifications/'.self::KEY)->assertSessionHas('admin.done', 'The notification was saved.');
         $this->assertSame(['wording' => [
             ['channel' => 'email', 'subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
-            ['channel' => 'chatDirectMessage', 'subject' => null, 'body' => 'Your membership lapsed.'],
         ]], $this->onlyCallTo('PATCH', self::PATH)['body']);
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => [
@@ -111,6 +110,55 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'chatDirectMessage' => ['body' => 'Your membership lapsed.'],
         ]])->assertSessionHas('admin.done', 'Nothing was changed.');
         $this->assertCount(1, $this->api->callsTo('PATCH', self::PATH));
+    }
+
+    public function test_the_page_draws_what_it_shows_and_a_change_made_since_by_another_admin_is_not_put_back(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $this->api->answer('GET', self::PATH, 200, self::notification());
+        $page = $this->get('/admin/notifications/'.self::KEY)->assertOk();
+        $page->assertSee('name="drawn[wording][email][subject]" value="Your membership has lapsed"', false);
+        $page->assertSee('name="drawn[wording][chatDirectMessage][body]" value="Your membership lapsed."', false)->assertDontSee('name="drawn[wording][chatDirectMessage][subject]"', false);
+        self::assertAnAdminPage($page);
+        $this->api->answer('GET', self::PATH, 200, self::notification(['wording' => [
+            ['channel' => 'email', 'subject' => 'Changed by another admin', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
+            ['channel' => 'chatDirectMessage', 'subject' => null, 'body' => 'Your membership lapsed.'],
+        ]]));
+        $this->api->answer('PATCH', self::PATH, 200, self::notification());
+        $drawn = [
+            'email' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
+            'chatDirectMessage' => ['body' => 'Your membership lapsed.'],
+        ];
+
+        $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'wording' => [...$drawn, 'chatDirectMessage' => ['body' => 'Your membership has lapsed: renew it to come back.']],
+            'drawn' => ['wording' => $drawn],
+        ]);
+
+        $this->assertSame(['wording' => [
+            ['channel' => 'chatDirectMessage', 'subject' => null, 'body' => 'Your membership has lapsed: renew it to come back.'],
+        ]], $this->onlyCallTo('PATCH', self::PATH)['body']);
+    }
+
+    public function test_shared_places_changed_since_by_another_admin_are_not_put_back_and_unshown_places_are_never_sent(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationManage);
+        $this->api->answer('GET', self::PATH, 200, self::notification(['audience' => 'channel', 'channels' => ['chatChannel'], 'wording' => [['channel' => 'chatChannel', 'subject' => null, 'body' => 'A class was published.']], 'sharedPlaces' => [['providerId' => 'ChatProviderId00000001', 'place' => 'placeAddedMeanwhile']]]));
+        $this->api->answer('GET', self::PATH, 200, self::notification(['sharedPlaces' => [['providerId' => 'ChatProviderId00000001', 'place' => 'sampleChannel']]]));
+        $this->api->answer('PATCH', self::PATH, 200, self::notification());
+
+        $this->post('/admin/notifications/'.self::KEY.'/wording', [
+            'wording' => ['chatChannel' => ['body' => 'A class was published.']],
+            'places' => [['providerId' => '', 'place' => '']],
+            'drawn' => ['wording' => ['chatChannel' => ['body' => 'A class was published.']], 'placeCount' => '0'],
+        ])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->post('/admin/notifications/'.self::KEY.'/wording', ['wording' => [
+            'email' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
+        ]]);
+
+        $this->assertSame(['wording' => [
+            ['channel' => 'email', 'subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
+        ]], $this->onlyCallTo('PATCH', self::PATH)['body'], 'A form that showed no shared places sends none.');
     }
 
     public function test_a_notification_told_to_a_shared_place_edits_its_places(): void
@@ -122,7 +170,8 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->get('/admin/notifications/'.self::KEY)
             ->assertSee('data-testid="sharedPlaces"', false)
             ->assertSee('name="places[0][place]" value="sampleChannel"', false)
-            ->assertSee('name="places[1][place]" value=""', false);
+            ->assertSee('name="places[1][place]" value=""', false)
+            ->assertSee('name="drawn[placeCount]" value="1"', false)->assertSee('name="drawn[places][0][place]" value="sampleChannel"', false);
         $this->api->answer('PATCH', self::PATH, 200, $shared);
 
         $this->post('/admin/notifications/'.self::KEY.'/wording', [

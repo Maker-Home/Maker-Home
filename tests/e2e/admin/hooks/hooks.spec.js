@@ -1,6 +1,6 @@
 // The hooks and webhooks screens, driven as an admin does (docs/design.md ADM-5, INT-8, OPS-13): a
-// subscription added with the fresh proof given and its signing secret shown once, one opened and
-// removed behind its confirm, and the two logs opened. Every page passes the shared checks under the
+// subscription added with the fresh proof given and its signing secret shown once, one changed with
+// what was not touched kept, one opened and removed behind its confirm, and the two logs opened. Every page passes the shared checks under the
 // console watch.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -53,6 +53,25 @@ test('a subscription is removed behind its confirm and leaves the list', async (
 
     await expect(page.getByTestId('notice')).toContainText('The subscription was removed.');
     await expect(page.getByRole('link', { name: made.address })).toHaveCount(0);
+});
+
+test('a subscription changed through the fresh proof keeps what was not touched', async ({ page, request }) => {
+    const made = await runFixture(request, 'integrationScreens', 'subscription');
+    const admin = await signInAsAdmin(page, request, AS_ADMIN);
+    await openPage(page, '/admin/webhooks');
+    await page.getByRole('link', { name: made.address }).click();
+    const subscriptionPage = new URL(page.url()).pathname;
+
+    await page.getByLabel('membership.lapsed').check();
+    await page.getByRole('button', { name: 'Save the subscription' }).click();
+    await giveFreshProof(page, admin);
+
+    await expect(page.getByTestId('notice')).toHaveText('The subscription was changed.');
+    await openPage(page, subscriptionPage);
+    await expect(page.getByLabel('membership.lapsed')).toBeChecked();
+    await expect(page.getByLabel('person.created')).toBeChecked();
+    await expect(page.getByRole('heading', { name: made.address })).toBeVisible();
+    await expect(page.getByTestId('signingSecret')).toHaveCount(0);
 });
 
 test('the delivery log and the incoming log open after a recent proof', async ({ page, request }) => {

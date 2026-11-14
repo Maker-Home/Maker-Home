@@ -1,6 +1,7 @@
 // The admin screens for sign-in sessions, driven as a person does (docs/design.md SEC-21, API-18, D188,
 // SEC-61): this browser listed among the sessions, a personal token made through a fresh proof and shown
-// once, revoking it, resetting another person's second factor, and signing out everywhere.
+// once, revoking it, resetting another person's second factor, a reset refused for a person who has
+// none, and signing out everywhere.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -35,6 +36,20 @@ test('an admin resets another person\'s second factor through a fresh proof', as
     await giveFreshProof(page, admin);
 
     await expect(page.getByTestId('done')).toContainText('The second factor was reset.');
+});
+
+test('a reset of a person who has no second factor is refused in the API\'s words', async ({ page, request }) => {
+    const admin = await signInAsAdmin(page, request, { path: '/admin/sessions/secondFactorResets' });
+    const member = await runFixture(request, 'securityScreens', 'member', { password: PASSWORD });
+
+    await openAdminPage(page, `/admin/sessions/secondFactorResets?search=${encodeURIComponent(member.address)}`);
+    await expect(page.getByTestId('personFound')).toHaveCount(1);
+    await page.getByTestId('peopleFound').getByRole('button', { name: /Reset the second factor/ }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Reset' }).click();
+    await giveFreshProof(page, admin);
+
+    await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'noSecondFactor');
+    await expect(page.getByTestId('done')).toHaveCount(0);
 });
 
 test('signing out everywhere signs this browser out', async ({ page, request }) => {

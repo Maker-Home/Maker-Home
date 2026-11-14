@@ -12,7 +12,8 @@ use Illuminate\Http\Client\Response;
  * A transport that answers each call by its method and path, as a test scripts them, and records every
  * call with what it sent. A route given several answers gives them in order and then keeps giving the
  * last, so a page that asks twice in one request, or the menu that asks on every page, needs one answer.
- * A call nobody scripted fails the test.
+ * A call nobody scripted fails the test. Every answer scripted is one the contract gives
+ * ({@see ContractAnswers}), or the test fails as it scripts it, but for the two that say they are not.
  */
 final class RoutedApiTransport implements ApiTransport
 {
@@ -35,6 +36,39 @@ final class RoutedApiTransport implements ApiTransport
      */
     public function answer(string $method, string $path, int $status, ?array $body = null): self
     {
+        $this->answers[$method.' '.$path][] = self::given($method, $path, $status, $body, false);
+
+        return $this;
+    }
+
+    /**
+     * Script an answer the contract gives but for a value outside one of its lists, as a newer server
+     * may answer with a value added to a list: for a test of how a screen shows a value the client does
+     * not know. Every other part of the answer is held to the contract.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  int  $status  The answer's status.
+     * @param  array<array-key, mixed>  $body  The answer's JSON body.
+     */
+    public function answerWithAValueAdded(string $method, string $path, int $status, array $body): self
+    {
+        $this->answers[$method.' '.$path][] = self::given($method, $path, $status, $body, true);
+
+        return $this;
+    }
+
+    /**
+     * Script an answer the contract does not give, for a test of how a screen meets a server that
+     * answers wrongly: a broken answer it cannot read. Nothing else is scripted this way.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  int  $status  The answer's status.
+     * @param  array<array-key, mixed>|null  $body  The answer's JSON body; null for none.
+     */
+    public function answerOutsideTheContract(string $method, string $path, int $status, ?array $body = null): self
+    {
         $this->answers[$method.' '.$path][] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)];
 
         return $this;
@@ -51,9 +85,29 @@ final class RoutedApiTransport implements ApiTransport
      */
     public function fallback(string $method, string $path, int $status, ?array $body = null): self
     {
-        $this->fallbacks[$method.' '.$path] = [$status, $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)];
+        $this->fallbacks[$method.' '.$path] = self::given($method, $path, $status, $body, false);
 
         return $this;
+    }
+
+    /**
+     * An answer as it is kept, once the contract is found to give it.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @param  int  $status  The status.
+     * @param  array<array-key, mixed>|null  $body  The JSON body; null for none.
+     * @param  bool  $listsMayGrow  Whether a value outside its list of allowed values is let through.
+     * @return array{0: int, 1: string}
+     *
+     * @throws \LogicException When the contract does not give it.
+     */
+    private static function given(string $method, string $path, int $status, ?array $body, bool $listsMayGrow): array
+    {
+        $json = $body === null ? '' : (string) json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+        ContractAnswers::assertGiven($method, $path, $status, $json, $listsMayGrow);
+
+        return [$status, $json];
     }
 
     /**

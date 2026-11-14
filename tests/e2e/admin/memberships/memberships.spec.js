@@ -1,6 +1,7 @@
 // The plans and memberships screens (docs/design.md MEM-3, MEM-6), on a desktop: a plan made and
-// changed, its price typed and shown in whole units of its currency, and the memberships listed by plan. Assigning a membership asks a recent fresh proof on the
-// sign-in pages, which these specs do not give.
+// changed, its price typed and shown in whole units of its currency, and the memberships listed by plan.
+// Assigning and ending a membership ask a recent fresh proof on the sign-in pages; assignAndEnd.spec.js
+// gives it.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';

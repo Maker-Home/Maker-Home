@@ -3,7 +3,8 @@
 /*
  * The admin screens for hooks and webhooks (docs/design.md ADM-5, INT-8, INT-9, OPS-13), behind the
  * sign-in door: the outgoing subscriptions under /admin/webhooks, their delivery log under
- * /admin/webhookDeliveries and the stored incoming calls under /admin/incomingWebhooks. Whether the
+ * /admin/webhookDeliveries and the stored incoming calls under /admin/incomingWebhooks, where a failed
+ * call can be processed again or given up. Whether the
  * person may use them is the API's answer. A form that asks for a fresh proof is offered to send again
  * once it is given (App\Services\Admin\FreshProofs).
  */
@@ -12,6 +13,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Hooks\AddWebhookSubscription;
 use App\Http\Controllers\Admin\Hooks\ChangeWebhookSubscription;
+use App\Http\Controllers\Admin\Hooks\RefuseIncomingWebhook;
 use App\Http\Controllers\Admin\Hooks\RemoveWebhookSubscription;
 use App\Http\Controllers\Admin\Hooks\ReplayIncomingWebhook;
 use App\Http\Controllers\Admin\Hooks\ReplayWebhookDelivery;
@@ -40,4 +42,5 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/incomingWebhooks', ShowIncomingWebhooks::class)->name('incomingWebhooks');
     Route::get('/incomingWebhooks/{incomingWebhookId}', ShowIncomingWebhook::class)->name('incomingWebhooks.show');
     Route::post('/incomingWebhooks/{incomingWebhookId}/replays', ReplayIncomingWebhook::class)->name('incomingWebhooks.replay');
+    Route::post('/incomingWebhooks/{incomingWebhookId}/refusals', RefuseIncomingWebhook::class)->name('incomingWebhooks.refuse');
 });

@@ -1,10 +1,15 @@
 {{--
     Assigning a membership (App\Http\Controllers\Admin\Memberships\ShowAssignMembership, MEM-11): $person
-    is the person it is for, and $plans the plans the API gave, with $plansRefusal where it refused.
+    is the person it is for, and $plans the plans the API gave, with $plansRefusal where it refused;
+    $idempotencyKey is the key the form sends, so a second press assigns no second membership.
 --}}
 @use('App\ApiClient\AssignmentKind')
+@use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\Words')
 <x-layouts.admin title="Assign a membership">
+    <x-slot:scripts>
+        <script src="/assets/sendOnce.js?v={{ (int) filemtime(public_path('assets/sendOnce.js')) }}" defer></script>
+    </x-slot:scripts>
     <div class="page-header d-print-none">
         <div class="page-pretitle"><a href="{{ route('admin.people.show', ['personId' => $person->id]) }}">{{ $person->name }}</a></div>
         <h1 class="page-title">Assign a membership</h1>
@@ -17,8 +22,9 @@
                 <x-refusal :refusal="$plansRefusal" />
             @endif
             <p>It starts without an invoice. The plan's other start conditions still apply. You may be asked to prove it is you.</p>
-            <form method="post" action="{{ route('admin.people.memberships.store', ['personId' => $person->id]) }}" data-testid="assignForm">
+            <form method="post" action="{{ route('admin.people.memberships.store', ['personId' => $person->id]) }}" data-testid="assignForm" data-mh-send-once>
                 @csrf
+                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                 <div class="mb-3">
                     <label class="form-label required" for="assign-planId">Plan</label>
                     <select @class(['form-select', 'is-invalid' => $faults->fieldFor('assign', 'planId') !== null]) id="assign-planId" name="planId" required>

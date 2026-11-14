@@ -1,8 +1,8 @@
 {{--
     One import run (App\Http\Controllers\Admin\Imports\ShowImportRun): why it failed, its facts with what it
     made, changed, left and was refused (what it would do, for a dry run), its comparison with the source,
-    and the records it could not place, a page at a time, each settled by hand from its row
-    (admin/imports/unplacedActions.blade.php, offered where $mayLink). A finished dry run offers the real
+    and the records it could not place, a page at a time, each settled by hand from its row as the API
+    says it can be (admin/imports/unplacedActions.blade.php, offered where $mayLink). A finished dry run offers the real
     run of its source, behind a confirm that names the source and says it writes.
 --}}
 @php

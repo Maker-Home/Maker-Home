@@ -17,8 +17,8 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'guardianMissing', 'count' => 3, 'roleIds' => ['RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'none', 'sharedPlaces' => []]],
-            ['key' => 'systemFaults', 'count' => 0, 'roleIds' => ['RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'dailySummary', 'sharedPlaces' => []]],
+            ['key' => 'guardianMissing', 'count' => 3],
+            ['key' => 'systemFaults', 'count' => 0],
         ]));
 
         $response = $this->get('/admin')->assertOk();
@@ -33,7 +33,7 @@ final class HomeTest extends AdminTestCase
     {
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([
-            ['key' => 'unreachable', 'count' => 1, 'roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []]],
+            ['key' => 'unreachable', 'count' => 1],
         ], 'theNextCursor'));
         $this->api->answer('GET', '/api/v1/queues', 200, self::page([]));
 
@@ -58,7 +58,7 @@ final class HomeTest extends AdminTestCase
         $this->holding();
         $this->api->answer('GET', '/api/v1/queues', 429, self::refusal('overLimit', 'Too many calls just now. Wait a minute.'));
 
-        $this->get('/admin')->assertOk()->assertSee('Too many calls just now. Wait a minute.')->assertDontSee('A developer message');
+        $this->get('/admin')->assertStatus(429)->assertSee('Too many calls just now. Wait a minute.')->assertDontSee('A developer message');
     }
 
     public function test_the_menu_offers_each_section_only_to_a_person_the_api_says_may_use_it(): void
@@ -101,7 +101,7 @@ final class HomeTest extends AdminTestCase
     public function test_a_queue_key_this_frontend_does_not_know_is_shown_with_its_count_and_no_link(): void
     {
         $this->holding();
-        $this->api->answer('GET', '/api/v1/queues', 200, self::page([
+        $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, self::page([
             ['key' => 'laterQueue', 'count' => 4],
             ['key' => 'unreachable', 'count' => 1],
         ]));
@@ -160,6 +160,6 @@ final class HomeTest extends AdminTestCase
      */
     private static function setting(string $key, bool $isSet, string $value): array
     {
-        return ['key' => $key, 'secret' => false, 'isSet' => $isSet, 'structured' => false, 'type' => 'text', 'value' => $value, 'updatedAt' => $isSet ? self::at('-1 day') : null, 'default' => ''];
+        return ['key' => $key, 'secret' => false, 'isSet' => $isSet, 'type' => 'text', 'value' => $value, 'updatedAt' => $isSet ? self::at('-1 day') : null, 'default' => ''];
     }
 }

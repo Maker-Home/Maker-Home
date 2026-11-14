@@ -27,9 +27,12 @@ use Illuminate\Http\Response;
  * An answer the page cannot read is shown as the refusal `unexpected`, never as an error page.
  *
  * Under the holdings, for a person the API says may read the settings, who has a shell on the server
- * (R132): every holder of the global admin permission now, ticked where the setting
- * `shellAccessPersonIds` names them, with those it names who hold it no longer shown apart, and the
- * ticks saved whole by a holder of `system.setting.manage`. A refusal of either read is shown in that
+ * (R132): every holder of the global admin permission now, read page by page to the end, ticked where
+ * the setting `shellAccessPersonIds` names them, and apart those it names who are not among them. Each of
+ * those is asked about by their own permissions (`listPersonPermissions`): one the API answers as no
+ * longer holding the permission is shown as such, and one it does not answer for this viewer (R129) is
+ * shown as not among the system admins shown to them. The changed ticks are saved by a holder of
+ * `system.setting.manage` (SaveShellAccess). A refusal of the setting or of the holders is shown in that
  * card alone.
  *
  * Beside them, the other powers that reach past a role (PRM-8, PRM-12): for a person the API says may
@@ -41,8 +44,14 @@ use Illuminate\Http\Response;
  */
 final readonly class ListGivenRoles
 {
-    /** The most system admins the shell card lists: the largest page a list gives (SEC-48). */
-    private const int MOST_ADMINS = 200;
+    /** How many holders one page of the shell card's read asks for: the largest page a list gives (SEC-48). */
+    private const int PAGE = 200;
+
+    /** The most pages of holders, or of one person's permissions, the shell card reads, so one view's cost is bounded. */
+    private const int MOST_PAGES = 20;
+
+    /** The most people apart from the holders the shell card asks about one by one; the rest are shown as not shown to the viewer. */
+    private const int MOST_ASKED = 50;
 
     /** The query field of the cursor of the keys that read personal data. */
     public const string READING_KEYS_CURSOR = 'readingKeysCursor';
@@ -111,16 +120,64 @@ final readonly class ListGivenRoles
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'readSetting');
         }
-        try {
-            $holders = $this->api->listPermissionHolders(PermissionKey::SystemGlobalAdmin->value, null, self::MOST_ADMINS);
-        } catch (UnexpectedAnswer $failure) {
-            $holders = UnreadableAnswer::of($failure);
+        $holders = [];
+        $cursor = null;
+        for ($page = 0; $page < self::MOST_PAGES; $page++) {
+            try {
+                $read = $this->api->listPermissionHolders(PermissionKey::SystemGlobalAdmin->value, $cursor, self::PAGE);
+            } catch (UnexpectedAnswer $failure) {
+                $read = UnreadableAnswer::of($failure);
+            }
+            if ($read instanceof Refusal) {
+                return $this->refusals->forPerson($read, 'listPermissionHolders');
+            }
+            $holders = [...$holders, ...$read->items];
+            $cursor = $read->nextCursor;
+            if ($cursor === null) {
+                break;
+            }
         }
-        if ($holders instanceof Refusal) {
-            return $this->refusals->forPerson($holders, 'listPermissionHolders');
+        $noLonger = [];
+        foreach (array_slice(ShellAccess::apart($holders, ShellAccess::listedIds($listed->value)), 0, self::MOST_ASKED) as $personId) {
+            if ($this->holdsNoLonger($personId)) {
+                $noLonger[] = $personId;
+            }
         }
 
-        return ShellAccess::of($holders->items, $listed->value);
+        return ShellAccess::of($holders, $listed->value, $noLonger);
+    }
+
+    /**
+     * Whether the API answers, for this viewer, that a person holds the global admin permission no
+     * longer: false where it does not answer about them at all (a person they may not name, R129), where
+     * the answer cannot be read, and where they hold it.
+     *
+     * @param  string  $personId  The person, as the shell list names them.
+     */
+    private function holdsNoLonger(string $personId): bool
+    {
+        $cursor = null;
+        for ($page = 0; $page < self::MOST_PAGES; $page++) {
+            try {
+                $read = $this->api->listPersonPermissions($personId, $cursor, self::PAGE);
+            } catch (UnexpectedAnswer) {
+                return false;
+            }
+            if ($read instanceof Refusal) {
+                return false;
+            }
+            foreach ($read->items as $held) {
+                if ($held->permission === PermissionKey::SystemGlobalAdmin->value) {
+                    return false;
+                }
+            }
+            $cursor = $read->nextCursor;
+            if ($cursor === null) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

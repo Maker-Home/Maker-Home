@@ -1,8 +1,9 @@
 {{--
-    One system setting (App\Http\Controllers\Admin\Settings\ShowSetting) and the forms that change it, each
-    field shaped by the setting's declared type: the value replaced (a structured one as JSON), an object
-    also changed part by part, keeping it a secret and putting it back to its default each behind a
-    confirm. The API asks for a fresh proof when a form is sent, and the person comes back here once it is
+    One system setting (App\Http\Controllers\Admin\Settings\ShowSetting), its declared default beside its
+    value, the way to its entries in the audit trail, and the forms that change it, each field shaped by the
+    setting's declared type: the value replaced (a structured one as JSON), an object also changed part by
+    part, keeping it a secret and putting it back to its default (the confirm shows both values) each behind
+    a confirm. A secret's field left empty keeps its value, and clearing a secret text is its own tick. The API asks for a fresh proof when a form is sent, and the person comes back here once it is
     given. A field the API finds at fault is marked.
 --}}
 @php
@@ -25,6 +26,8 @@
                         <dl class="row mb-0">
                             <dt class="col-sm-4">Value</dt>
                             <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
+                            <dt class="col-sm-4">Its default</dt>
+                            <dd class="col-sm-8" data-testid="settingDefault">@include('admin.settings.default', ['setting' => $setting])</dd>
                             <dt class="col-sm-4">Set</dt>
                             <dd class="col-sm-8">{{ $setting->isSet ? 'Yes' : 'No, the declared default is used' }}</dd>
                             <dt class="col-sm-4">Secret</dt>
@@ -32,7 +35,9 @@
                             <dt class="col-sm-4">Type</dt>
                             <dd class="col-sm-8" data-testid="settingType">{{ match ($type) { SettingType::Text => 'Text', SettingType::Integer => 'A whole number', SettingType::Boolean => 'True or false', SettingType::Structured => 'Structured: an object or a list' } }}</dd>
                             <dt class="col-sm-4">Last changed</dt>
-                            <dd class="col-sm-8 mb-0"><x-moment :at="$setting->updatedAt" /></dd>
+                            <dd class="col-sm-8"><x-moment :at="$setting->updatedAt" /></dd>
+                            <dt class="col-sm-4">History</dt>
+                            <dd class="col-sm-8 mb-0"><a href="{{ route('admin.audit', ['settingKey' => $settingKey]) }}" data-testid="settingHistory">Every change in the audit trail</a></dd>
                         </dl>
                     </div>
                 </section>
@@ -73,7 +78,13 @@
                                 @endif
                             </div>
                             @if ($setting->secret)
-                                <p class="form-hint">This setting is a secret: what is typed is stored encrypted, and stays a secret.</p>
+                                <p class="form-hint" data-testid="secretHint">This setting is a secret: what is typed is stored encrypted, and stays a secret. Left empty, it keeps the value it has. Putting it back to its default removes the value.</p>
+                                @if ($setting->isSet && $type === SettingType::Text)
+                                    <label class="form-check mb-3">
+                                        <input class="form-check-input" type="checkbox" name="clear" value="1">
+                                        <span class="form-check-label">Clear it: store empty text in its place, whatever the field holds</span>
+                                    </label>
+                                @endif
                             @endif
                             <div class="btn-list">
                                 <button type="submit" class="btn btn-primary">Save the value</button>
@@ -138,6 +149,12 @@
                         </div>
                         <div class="modal-body">
                             <p>The value stored now is removed, and the setting reads the default its part declares.</p>
+                            <dl class="row" data-testid="unsetValues">
+                                <dt class="col-sm-4">Now</dt>
+                                <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
+                                <dt class="col-sm-4">Its default</dt>
+                                <dd class="col-sm-8">@include('admin.settings.default', ['setting' => $setting])</dd>
+                            </dl>
                             <p class="mb-0">{{ $setting->secret ? 'It is then a secret only if its part declares it one.' : 'Nothing else changes.' }}</p>
                         </div>
                         <div class="modal-footer">

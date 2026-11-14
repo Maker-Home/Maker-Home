@@ -66,6 +66,46 @@ final class AuditScreenTest extends SystemScreenTestCase
         ], self::queryOf($this->sent('GET', '/api/v1/auditEntries')[0]));
     }
 
+    public function test_the_entries_about_a_person_are_searched_by_their_id_and_kept_on_the_next_page(): void
+    {
+        $this->signInHolding(PermissionKey::SystemAuditView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries']);
+
+        $response = $this->get('/admin/audit?aboutPersonId='.self::PERSON_ID)->assertOk();
+
+        $this->assertSame(['aboutPersonId' => self::PERSON_ID], self::queryOf($this->sent('GET', '/api/v1/auditEntries')[0]));
+        $response->assertSee('id="audit-aboutPersonId" name="aboutPersonId" value="'.self::PERSON_ID.'"', false);
+        $response->assertSee('href="http://localhost/admin/audit?aboutPersonId='.self::PERSON_ID.'&amp;cursor=nextEntries"', false);
+    }
+
+    public function test_a_settings_entries_are_found_by_its_key_and_the_next_page_keeps_it(): void
+    {
+        $this->signInHolding(PermissionKey::SystemAuditView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries']);
+
+        $response = $this->get('/admin/audit?settingKey=backupStaleAfterHours')->assertOk();
+
+        $this->assertSame(['settingKey' => 'backupStaleAfterHours'], self::queryOf($this->sent('GET', '/api/v1/auditEntries')[0]));
+        $response->assertSee('id="audit-settingKey" name="settingKey" value="backupStaleAfterHours"', false);
+        $response->assertSee('href="http://localhost/admin/audit?settingKey=backupStaleAfterHours&amp;cursor=nextEntries"', false);
+    }
+
+    public function test_a_settings_key_and_the_person_an_entry_is_about_are_searched_together_and_both_kept(): void
+    {
+        $this->signInHolding(PermissionKey::SystemAuditView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/auditEntries', 200, ['items' => [self::entry()], 'nextCursor' => 'nextEntries']);
+
+        $response = $this->get('/admin/audit?settingKey=backupStaleAfterHours&aboutPersonId='.self::PERSON_ID)->assertOk();
+
+        $this->assertSame(['aboutPersonId' => self::PERSON_ID, 'settingKey' => 'backupStaleAfterHours'], self::queryOf($this->sent('GET', '/api/v1/auditEntries')[0]));
+        $response->assertSee('id="audit-settingKey" name="settingKey" value="backupStaleAfterHours"', false);
+        $response->assertSee('id="audit-aboutPersonId" name="aboutPersonId" value="'.self::PERSON_ID.'"', false);
+        $response->assertSee('href="http://localhost/admin/audit?settingKey=backupStaleAfterHours&amp;aboutPersonId='.self::PERSON_ID.'&amp;cursor=nextEntries"', false);
+    }
+
     public function test_the_next_page_is_asked_with_the_cursor_as_the_cursor(): void
     {
         $this->signInHolding(PermissionKey::SystemAuditView);

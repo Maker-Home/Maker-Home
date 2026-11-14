@@ -29,12 +29,22 @@ final class PeopleTest extends AdminTestCase
         self::assertNothingInline($response);
     }
 
+    public function test_a_later_page_of_people_is_asked_with_its_cursor_as_the_cursor(): void
+    {
+        $this->holding(PermissionKey::MembersPersonList);
+        $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+
+        $this->get('/admin/people?cursor=pageTwo&hasChatAccount=yes')->assertOk();
+
+        $this->assertSame(['hasChatAccount' => 'true', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+    }
+
     public function test_a_search_the_api_refuses_is_shown_above_the_list_in_its_words(): void
     {
         $this->holding(PermissionKey::MembersPersonList);
         $this->api->answer('GET', self::PEOPLE, 400, self::refusal('malformed', 'A search is at least two letters.', ['search' => 'Type at least two letters.']));
 
-        $this->get('/admin/people?search=a')->assertOk()->assertSee('A search is at least two letters.')->assertSee('data-testid="peopleFilters"', false);
+        $this->get('/admin/people?search=a')->assertStatus(400)->assertSee('A search is at least two letters.')->assertSee('data-testid="peopleFilters"', false);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
     }
@@ -44,7 +54,7 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::SystemQueueWork);
         $this->api->answer('GET', self::PEOPLE, 403, self::refusal('permissionMissing', 'You may not list people.'));
 
-        $response = $this->get('/admin/people')->assertOk();
+        $response = $this->get('/admin/people')->assertForbidden();
 
         $response->assertDontSee('<span class="nav-link-title">People</span>', false);
         $response->assertSee('You may not list people.')->assertDontSee('New person');

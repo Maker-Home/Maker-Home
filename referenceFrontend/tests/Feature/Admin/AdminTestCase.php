@@ -174,7 +174,7 @@ abstract class AdminTestCase extends TestCase
         return [
             'id' => $id,
             'name' => 'Sample plan',
-            'price' => ['amount' => 2500, 'currency' => 'USD', 'securityContact' => null],
+            'price' => ['amount' => 2500, 'currency' => 'USD'],
             'term' => 'monthly',
             'peopleCovered' => 1,
             'gracePeriodSeconds' => 1209600,

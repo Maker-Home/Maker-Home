@@ -11,7 +11,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Who has a shell: every system admin with a tick where the setting names them, and those it names who
- * are not one now apart; a save sends only the ticks that changed.
+ * are not among them apart, split by whether the API answered that they hold the role no longer; a save
+ * sends only the ticks that changed.
  */
 final class ShellAccessTest extends TestCase
 {
@@ -19,22 +20,26 @@ final class ShellAccessTest extends TestCase
     {
         $holders = [new PermissionHolder(new PersonSummary('adminOneAdminOneAdmin1', 'One'), []), new PermissionHolder(new PersonSummary('adminTwoAdminTwoAdmin2', 'Two'), [])];
 
-        $shell = ShellAccess::of($holders, (object) ['adminTwoAdminTwoAdmin2' => true, 'goneGoneGoneGoneGone01' => true]);
+        $listed = (object) ['adminTwoAdminTwoAdmin2' => true, 'goneGoneGoneGoneGone01' => true, 'hiddenHiddenHiddenHid1' => true];
+
+        $shell = ShellAccess::of($holders, $listed, ['goneGoneGoneGoneGone01']);
 
         $this->assertSame([['id' => 'adminOneAdminOneAdmin1', 'name' => 'One', 'listed' => false], ['id' => 'adminTwoAdminTwoAdmin2', 'name' => 'Two', 'listed' => true]], $shell->admins);
-        $this->assertSame(['goneGoneGoneGoneGone01'], $shell->apart);
-        $this->assertSame(['adminTwoAdminTwoAdmin2', 'goneGoneGoneGoneGone01'], $shell->listed());
+        $this->assertSame(['goneGoneGoneGoneGone01', 'hiddenHiddenHiddenHid1'], ShellAccess::apart($holders, ShellAccess::listedIds($listed)));
+        $this->assertSame(['goneGoneGoneGoneGone01'], $shell->noLonger);
+        $this->assertSame(['hiddenHiddenHiddenHid1'], $shell->unseen, 'One the API did not answer for is never shown as no longer a system admin.');
+        $this->assertSame(['adminTwoAdminTwoAdmin2', 'goneGoneGoneGoneGone01', 'hiddenHiddenHiddenHid1'], $shell->listed());
     }
 
     public function test_a_setting_with_nothing_set_or_not_an_object_ticks_nobody(): void
     {
         $holders = [new PermissionHolder(new PersonSummary('adminOneAdminOneAdmin1', 'One'), [])];
 
-        $this->assertFalse(ShellAccess::of($holders, null)->admins[0]['listed']);
-        $this->assertFalse(ShellAccess::of($holders, 'adminOneAdminOneAdmin1')->admins[0]['listed']);
-        $this->assertFalse(ShellAccess::of($holders, ['adminOneAdminOneAdmin1'])->admins[0]['listed']);
-        $this->assertFalse(ShellAccess::of($holders, new \stdClass)->admins[0]['listed']);
-        $this->assertSame([], ShellAccess::of($holders, (object) ['otherOtherOtherOther01' => false])->apart);
+        $this->assertFalse(ShellAccess::of($holders, null, [])->admins[0]['listed']);
+        $this->assertFalse(ShellAccess::of($holders, 'adminOneAdminOneAdmin1', [])->admins[0]['listed']);
+        $this->assertFalse(ShellAccess::of($holders, ['adminOneAdminOneAdmin1'], [])->admins[0]['listed']);
+        $this->assertFalse(ShellAccess::of($holders, new \stdClass, [])->admins[0]['listed']);
+        $this->assertSame([], ShellAccess::of($holders, (object) ['otherOtherOtherOther01' => false], [])->listed());
     }
 
     public function test_a_save_adds_each_newly_ticked_takes_off_each_unticked_and_names_nobody_else(): void
@@ -43,5 +48,16 @@ final class ShellAccessTest extends TestCase
 
         $this->assertEquals((object) ['addedAddedAddedAdded01' => true, 'offOffOffOffOffOffOff1' => null], $patch);
         $this->assertEquals(new \stdClass, ShellAccess::patch(['keptKeptKeptKeptKept01'], ['keptKeptKeptKeptKept01']));
+    }
+
+    public function test_two_admins_saving_from_forms_drawn_from_one_list_each_send_only_their_own_change(): void
+    {
+        $drawn = ['keptKeptKeptKeptKept01', 'offOffOffOffOffOffOff1'];
+
+        $first = ShellAccess::patch(['keptKeptKeptKeptKept01'], $drawn);
+        $second = ShellAccess::patch(['keptKeptKeptKeptKept01', 'offOffOffOffOffOffOff1', 'addedAddedAddedAdded01'], $drawn);
+
+        $this->assertEquals((object) ['offOffOffOffOffOffOff1' => null], $first);
+        $this->assertEquals((object) ['addedAddedAddedAdded01' => true], $second, 'The second names neither the one the first took off nor anyone it did not change.');
     }
 }

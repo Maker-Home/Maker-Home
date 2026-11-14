@@ -1,7 +1,7 @@
 {{--
-    One role (App\Http\Controllers\Admin\Roles\ShowRole): the form that changes it, sent from a dialog
-    that first shows who holds the role and so whose powers the change reaches, who holds it, and retiring
-    it behind a dialog that says what happens.
+    One role (App\Http\Controllers\Admin\Roles\ShowRole): the form that changes it, sent first to the step
+    that shows the change against the role as stored and whose powers it reaches (ReviewRoleChange), who
+    holds it, and retiring it behind a dialog that says what happens.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <x-layouts.admin :title="$role->name">
@@ -22,7 +22,7 @@
             <section class="card" aria-labelledby="changeRoleTitle">
                 <div class="card-header"><h2 class="card-title" id="changeRoleTitle">What the role may do</h2></div>
                 <div class="card-body">
-                    @include('admin.roles.form', ['role' => $role, 'apart' => $apart, 'action' => route('admin.roles.change', ['roleId' => $role->id]), 'method' => 'PATCH', 'submit' => 'Save the role', 'confirm' => 'confirmRoleChange'])
+                    @include('admin.roles.form', ['role' => $role, 'apart' => $apart, 'action' => route('admin.roles.review', ['roleId' => $role->id]), 'method' => 'POST', 'submit' => 'Review the change', 'hint' => 'The next page shows the change beside the role as it is now, and who it reaches. Nothing is saved until you save it there, which asks you to prove it is you again.'])
                 </div>
             </section>
         </div>
@@ -49,37 +49,6 @@
                 </div>
                 <div class="card-footer"><x-admin.pager :cursor="$holders->nextCursor" label="Pages of who holds the role" /></div>
             </section>
-        </div>
-    </div>
-
-    <div class="modal modal-blur fade" id="confirmRoleChange" tabindex="-1" aria-labelledby="confirmRoleChangeTitle" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2 class="modal-title h3" id="confirmRoleChangeTitle">Save {{ $role->name }}?</h2>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body" data-testid="roleChangeReaches">
-                    @if ($holders->items === [])
-                        <p class="mb-0">Nobody holds this role, so the change reaches nobody now.</p>
-                    @else
-                        <p>What the form says now is what each of these people may do through the role, from their next request:</p>
-                        <ul>
-                            @foreach ($holders->items as $holding)
-                                <li>{{ $holding->person->name }}</li>
-                            @endforeach
-                        </ul>
-                        @if ($holders->nextCursor !== null)
-                            <p>More people hold it than are listed here: the list under Who holds it goes on.</p>
-                        @endif
-                    @endif
-                    <p class="mb-0">You will be asked to prove it is you again.</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Go back to the form</button>
-                    <button type="submit" class="btn btn-primary" form="roleForm">Save the role</button>
-                </div>
-            </div>
         </div>
     </div>
 

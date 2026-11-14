@@ -17,27 +17,33 @@ test('a queue is given to a role and posts each new item, and is put back', asyn
     await openPage(page, '/admin/queues/unreachable/settings');
 
     const form = page.getByTestId('queueSettingsForm');
-    const roles = form.getByRole('checkbox');
-    await expect(roles.first()).toBeVisible();
-    const wasTicked = await roles.first().isChecked();
+    // A role not yet ticked is ticked, so the save never takes the queue from every role, which asks a
+    // confirm of its own (queueNoRole.spec.js).
+    const role = await form.getByRole('checkbox', { checked: false }).first().getAttribute('value');
+    const box = (within) => within.locator(`input[name="roleIds[]"][value="${role}"]`);
     const wasPosting = await form.getByRole('radio', { checked: true }).getAttribute('value');
 
     try {
-        await roles.first().setChecked(!wasTicked);
+        await box(form).check();
         await form.getByLabel('Posts each new item').check();
         await form.getByRole('button', { name: 'Save the settings' }).click();
 
         await expect(page.getByTestId('done')).toHaveText('The queue\'s settings were saved.');
         // The page passed its checks above; it is opened again only to read what was saved.
         await page.goto('/admin/queues/unreachable/settings');
-        await expect(page.getByTestId('queueSettingsForm').getByRole('checkbox').first()).toBeChecked({ checked: !wasTicked });
+        await expect(box(page.getByTestId('queueSettingsForm'))).toBeChecked();
         await expect(page.getByTestId('queueSettingsForm').getByLabel('Posts each new item')).toBeChecked();
     } finally {
         await page.goto('/admin/queues/unreachable/settings');
         const again = page.getByTestId('queueSettingsForm');
-        await again.getByRole('checkbox').first().setChecked(wasTicked);
+        await box(again).uncheck();
         await again.locator(`input[name="mode"][value="${wasPosting}"]`).check();
         await again.getByRole('button', { name: 'Save the settings' }).click();
+        // A queue that had no role before is put back to none through its confirm.
+        await expect(page.getByTestId('done').or(page.getByTestId('confirmNoRole'))).toBeVisible();
+        if (await page.getByTestId('confirmNoRole').isVisible()) {
+            await page.getByTestId('confirmNoRole').getByRole('button', { name: 'Give it to no role' }).click();
+        }
         await expect(page.getByTestId('done')).toBeVisible();
     }
 });

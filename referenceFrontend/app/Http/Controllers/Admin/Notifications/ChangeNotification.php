@@ -25,9 +25,12 @@ use Illuminate\Http\Response;
 
 /**
  * Sends a notification's changed wording and shared places (docs/design.md NTF-1, SLK-5, SLK-9), by
- * `changeNotification`, which asks for a recent fresh proof. The wording of every channel the form shows
- * is sent when any of it changed, and the shared places when they changed; with nothing changed nothing
- * is sent. The API refuses wording that would put something personal in a shared place, in its own
+ * `changeNotification`, which asks for a recent fresh proof. The form carries the wording of each channel
+ * and the shared places as the page drew them (`drawn[...]`), and only what the person changed from that
+ * is sent: the wording of each channel whose subject or body differs, alone, and the shared places when
+ * they differ; never what another admin changed since the page was drawn. What the form drew no value for
+ * is compared with the notification as it stands, and shared places the form did not show are not sent.
+ * With nothing changed nothing is sent. The API refuses wording that would put something personal in a shared place, in its own
  * words. It names a field at fault by its place in the list sent (`wording.0.body`, `sharedPlaces.1.place`),
  * so each is renamed to the field of the form it came from (`wording.email.body`, `places.2.place`)
  * before the page marks it, and what was typed is put back into the form.
@@ -50,7 +53,9 @@ final readonly class ChangeNotification
     /**
      * Send what changed.
      *
-     * @param  Request  $request  The form, with `wording[<channel>][subject|body]` and `places[<n>][providerId|place]`.
+     * @param  Request  $request  The form, with `wording[<channel>][subject|body]`, `places[<n>][providerId|place]`
+     *                            and the same as drawn under `drawn[wording]` and `drawn[places]`, with
+     *                            `drawn[placeCount]`, which says the places were drawn, none among them.
      * @param  string  $notificationKey  The notification's key in the catalogue.
      */
     public function __invoke(Request $request, string $notificationKey): RedirectResponse|Response
@@ -62,8 +67,15 @@ final readonly class ChangeNotification
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey]);
         $sentPlaces = FormInput::group($request, 'places');
         $wording = self::wordingSent(FormInput::group($request, 'wording'));
-        $places = self::placesSent($sentPlaces);
-        $body = self::changes($notification, $wording, $places);
+        $places = array_key_exists('places', $request->request->all()) ? self::placesSent($sentPlaces) : null;
+        $drawn = FormInput::group($request, 'drawn');
+        $body = self::changes(
+            $notification,
+            $wording,
+            $places,
+            self::wordingSent(is_array($drawn['wording'] ?? null) ? $drawn['wording'] : []),
+            isset($drawn['placeCount']) ? self::placesSent(is_array($drawn['places'] ?? null) ? $drawn['places'] : []) : null,
+        );
         if ($body === null) {
             $this->feedback->done('Nothing was changed.');
 
@@ -111,15 +123,20 @@ final readonly class ChangeNotification
     }
 
     /**
-     * The operation's body: the wording when any channel's differs from what is saved, and the shared
-     * places when they differ.
+     * The operation's body: the wording of each channel whose wording differs from what the page drew,
+     * and the shared places when they differ from what it drew. Where the form drew a channel or the
+     * places no value, they are compared with the notification as saved.
      *
      * @param  Notification  $notification  The notification as saved.
      * @param  array<string, array{subject: ?string, body: string}>  $wording  The wording sent, by channel.
-     * @param  list<array{providerId: string, place: string}>  $places  The shared places sent.
+     * @param  ?list<array{providerId: string, place: string}>  $places  The shared places sent; null where
+     *                                                                   the form showed none.
+     * @param  array<string, array{subject: ?string, body: string}>  $drawnWording  The wording the page drew, by channel.
+     * @param  ?list<array{providerId: string, place: string}>  $drawnPlaces  The shared places the page
+     *                                                                        drew; null where it drew none.
      * @return ?ChangeNotificationRequest Null when nothing differs.
      */
-    public static function changes(Notification $notification, array $wording, array $places): ?ChangeNotificationRequest
+    public static function changes(Notification $notification, array $wording, ?array $places, array $drawnWording = [], ?array $drawnPlaces = null): ?ChangeNotificationRequest
     {
         $saved = [];
         foreach ($notification->wording as $channelWording) {
@@ -127,23 +144,21 @@ final readonly class ChangeNotification
             $saved[$channelName] = ['subject' => $channelWording->subject, 'body' => $channelWording->body];
         }
         $sentWording = [];
-        $wordingChanged = false;
         foreach ($wording as $channelName => $text) {
             $channel = Channel::tryFrom($channelName);
-            if ($channel === null) {
+            if ($channel === null || ($drawnWording[$channelName] ?? $saved[$channelName] ?? null) === $text) {
                 continue;
             }
             $sentWording[] = new NotificationWordingInput($channel, $text['subject'], $text['body']);
-            $wordingChanged = $wordingChanged || ($saved[$channelName] ?? null) !== $text;
         }
         $savedPlaces = array_map(static fn (SharedPlace $place): array => ['providerId' => $place->providerId, 'place' => $place->place], $notification->sharedPlaces);
-        $placesChanged = $places !== $savedPlaces;
-        if (! $wordingChanged && ! $placesChanged) {
+        $placesChanged = $places !== null && $places !== ($drawnPlaces ?? $savedPlaces);
+        if ($sentWording === [] && ! $placesChanged) {
             return null;
         }
 
         return new ChangeNotificationRequest(
-            $wordingChanged ? $sentWording : Omitted::Field,
+            $sentWording === [] ? Omitted::Field : $sentWording,
             $placesChanged ? array_map(static fn (array $place): SharedPlaceInput => new SharedPlaceInput($place['providerId'], $place['place']), $places) : Omitted::Field,
         );
     }

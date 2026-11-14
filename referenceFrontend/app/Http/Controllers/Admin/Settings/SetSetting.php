@@ -13,6 +13,7 @@ use App\ApiClient\SettingType;
 use App\Contracts\ProvenAction;
 use App\Services\Admin\SystemScreenAnswers;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -26,8 +27,13 @@ use Illuminate\Http\Request;
  * number goes as a number, a yes or no as true or false, and a structured value as the JSON typed,
  * objects kept apart from lists, so a list stays a list and `{}` an object. A whole number or a yes or
  * no that does not read as one goes as the text typed, and the API says what is wrong with it; JSON
- * that does not read is not sent. The value is kept a secret only when the person pressed the button
- * that says so, behind its confirm. What was typed for a secret is never put back into the form.
+ * that does not read is not sent. A whole number longer than PHP holds exactly (more than 18 digits) goes as
+ * the text typed too, never as the largest number. The value is kept a secret only when the person pressed
+ * the button that says so, behind its confirm. What was typed for a secret is never put back into the form.
+ *
+ * A secret's field is always drawn empty, so a secret's field left empty keeps the value stored: nothing is
+ * sent, and the form says to type the new value. Clearing a secret text is its own tick, which sends the
+ * empty text; the field is never read as a clearing (docs/design.md SEC-4).
  */
 final readonly class SetSetting implements ProvenAction
 {
@@ -47,7 +53,7 @@ final readonly class SetSetting implements ProvenAction
     /**
      * Send the new value.
      *
-     * @param  Request  $request  The form: `value`, `type`, and `secret` and `wasSecret` when they are 1.
+     * @param  Request  $request  The form: `value`, `type`, and `secret`, `wasSecret` and `clear` when they are 1.
      * @param  string  $settingKey  The setting's key, from the path.
      */
     public function __invoke(Request $request, string $settingKey): RedirectResponse
@@ -57,6 +63,7 @@ final readonly class SetSetting implements ProvenAction
         $value = $request->input('value');
         $secret = $request->input('secret') === '1';
         $wasSecret = $request->input('wasSecret') === '1';
+        $clear = $wasSecret && $request->input('clear') === '1';
         $page = $this->urls->route('admin.settings.show', ['settingKey' => $settingKey]);
         $input = ['type' => $type->value];
         if (! $secret && ! $wasSecret && is_string($value)) {
@@ -68,7 +75,7 @@ final readonly class SetSetting implements ProvenAction
             $request,
             'setSetting',
             ['settingKey' => $settingKey],
-            ['settingKey' => $settingKey, 'type' => $type->value, 'value' => is_string($value) ? $value : '', 'secret' => $secret],
+            ['settingKey' => $settingKey, 'type' => $type->value, 'value' => is_string($value) ? $value : '', 'secret' => $secret, 'wasSecret' => $wasSecret, 'clear' => $clear],
             $input,
             $page,
             $page,
@@ -78,7 +85,9 @@ final readonly class SetSetting implements ProvenAction
     /**
      * Make the call.
      *
-     * @param  array<string, mixed>  $data  `settingKey`, `type`, `value` (the text typed) and `secret`.
+     * @param  array<string, mixed>  $data  `settingKey`, `type`, `value` (the text typed), `secret`,
+     *                                      `wasSecret` (the setting is a secret now) and `clear` (its
+     *                                      clearing was ticked).
      */
     #[\Override]
     public function perform(array $data): string|ShownRefusal
@@ -86,7 +95,15 @@ final readonly class SetSetting implements ProvenAction
         $settingKey = is_string($data['settingKey'] ?? null) ? $data['settingKey'] : '';
         $text = is_string($data['value'] ?? null) ? $data['value'] : '';
         $type = SettingType::tryFrom(is_string($data['type'] ?? null) ? $data['type'] : '') ?? SettingType::Text;
-        $value = self::valueOf($type, $text);
+        $clear = ($data['clear'] ?? false) === true && $type === SettingType::Text;
+        if (($data['wasSecret'] ?? false) === true && $text === '' && ! $clear) {
+            return new ShownRefusal(
+                RefusalCode::Malformed->value,
+                'Nothing was changed: the secret keeps its value. Type the new value to replace it.',
+                ['value' => 'Type the new value. Left empty, the secret keeps the value it has.'],
+            );
+        }
+        $value = $clear ? '' : self::valueOf($type, $text);
         if ($value instanceof ShownRefusal) {
             return $value;
         }
@@ -126,7 +143,7 @@ final readonly class SetSetting implements ProvenAction
         }
 
         return match (true) {
-            $type === SettingType::Integer && preg_match('/^-?\d+$/', $text) === 1 => (int) $text,
+            $type === SettingType::Integer && FormInput::wholeNumberOf($text) !== null => (int) $text,
             $type === SettingType::Boolean && in_array($text, ['true', 'false'], true) => $text === 'true',
             default => $text,
         };

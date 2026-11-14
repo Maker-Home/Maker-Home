@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Keys;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Support\FrontendWiring;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -16,18 +17,26 @@ use Illuminate\Http\Response;
  * revoking and replacing it. Its value is never here: it was shown once, when it was made. Its maker,
  * whose powers a key given chosen permissions shares (R71), is named as the key's answer names them, and
  * otherwise shown as someone the caller may not see. A key's end is set when it is made:
- * the page says so beside it (R131).
+ * the page says so beside it (R131), and a key past its end is offered neither the change form nor
+ * a replacement, which the API refuses. The key's recent unusual uses are listed as the answer gives
+ * them (SEC-28), to be judged before it is revoked.
+ *
+ * Where the key is this site's own, the one it sends on every call (API-17), told by the short public
+ * id that the key's text carries, the page and both dialogs say that replacing or revoking it stops every
+ * page of this site.
  */
 final readonly class ShowIntegrationKey
 {
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  FrontendWiring  $wiring  This site's own key, by its public id.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
+        private FrontendWiring $wiring,
         private Factory $views,
     ) {}
 
@@ -43,6 +52,10 @@ final readonly class ShowIntegrationKey
             return $this->answers->refusedPage($key, 'readIntegrationKey', 'Integration key');
         }
 
-        return new Response($this->views->make('admin.keys.show', ['key' => $key, 'maker' => $key->madeBy])->render());
+        return new Response($this->views->make('admin.keys.show', [
+            'key' => $key,
+            'maker' => $key->madeBy,
+            'ownKey' => $key->publicId === $this->wiring->frontendKeyId(),
+        ])->render());
     }
 }

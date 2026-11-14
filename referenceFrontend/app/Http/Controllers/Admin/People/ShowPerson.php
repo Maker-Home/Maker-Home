@@ -6,21 +6,18 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\AuditEntryKind;
-use App\ApiClient\Capability;
+use App\ApiClient\ChatTransport;
+use App\ApiClient\ChatTransportList;
+use App\ApiClient\ImportRun;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonSummary;
-use App\ApiClient\Provider;
-use App\ApiClient\ProviderList;
-use App\ApiClient\ProviderState;
 use App\ApiClient\Refusal;
-use App\ApiClient\RefusalCode;
-use App\Contracts\RandomSource;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -34,27 +31,29 @@ use Illuminate\Http\Response;
  * (listPersonMessages), each paged by its own cursor. Each part is asked only of a person who holds its
  * permission, and a part the API refuses shows its refusal in its place.
  *
- * The actions are offered as the person's permissions allow: their details changed, their name and date
+ * The actions are offered as the person's permissions allow: their details changed, the link that
+ * confirms their email address sent again while it is not confirmed (SEC-14), their name and date
  * of birth changed, suspending and reinstating, guardians added and removed, a merge reviewed and a
  * membership assigned, a sign-in address given after a photo ID is checked (MEM-21), with the
  * idempotency key the page draws, a chat account tied and untied (SLK-2), and the person brought up to
- * date from the import source (MIG-29). The API still answers each. What the import source is in charge
- * of (the name, the date of birth, the email address and the phone) is shown read-only with the reason,
- * and the postal address and the emergency contact are still entered (MIG-25). `find` in the query
+ * date from the import source (MIG-29), with the state of the run that was started and, beside each
+ * membership the source keeps, when the source last brought it. The API still answers each. What the
+ * import source is in charge of (the name, the date of birth, the email address and the phone) is shown
+ * read-only with the reason, and the postal address and the emergency contact are still entered (MIG-25). `find` in the query
  * searches the roll (listPeople) for a guardian to add or a record to merge, a page at a time by its
  * own cursor, each person found shown with their email address where the API answers it.
  *
- * The page leads to what is kept on other screens (ADM-2, AUD-7): the newest changes to the person's
- * record (listAuditEntries on that record, changes only, so the page's own reads and what the person did
- * to other records are left to the whole trail) with the way to the whole of it and to what the person
- * did, their roles, and resetting their second factor. The chat transports a tie can name are the
- * message transports in use that carry chat (listProviders), asked only of a person who may see providers.
- * Times are shown in the organization's time zone.
+ * The page leads to what is kept on other screens (ADM-2, AUD-7, W-110): the newest changes about the
+ * person (listAuditEntries by aboutPersonId, changes only, so the page's own reads are left to the whole
+ * trail): to their record and the records of their own, such as a contact point, the sign-in address
+ * with the ID that was seen, a guardian, a suspension, a membership or a role, each with its kind of
+ * record and whether the person did it or it was done to them; the way to the whole of it and to what
+ * the person did, their roles, and resetting their second factor. The chat transports a tie can name are
+ * those listChatTransports gives a holder of the permission to tie one, and only those that take a tie
+ * now are offered. Times are shown in the organization's time zone.
  *
- * The sign-in address form's idempotency key is drawn anew for each view, but for the view after a
- * sending whose outcome is not known (`unavailable`, `unexpected`, `idempotencyKeyInFlight`): there the
- * key that was sent is put back, so that pressing again repeats that sending and is answered with its
- * first result (API-4, R64).
+ * The sign-in address form and the form that sends the confirming link again each carry an idempotency
+ * key ({@see IdempotencyKeys}), so a press repeated after an unsure answer is answered with the first.
  */
 final readonly class ShowPerson
 {
@@ -64,8 +63,11 @@ final readonly class ShowPerson
     /** The query's name of the search's cursor. */
     public const string FIND_CURSOR = 'findCursor';
 
-    /** The refusals after which a sending's outcome is not known, so its idempotency key is kept for a repeat. */
-    private const array UNSURE = [RefusalCode::Unavailable, RefusalCode::Unexpected, RefusalCode::IdempotencyKeyInFlight];
+    /** The query's name of the run a refresh from the import source started, to show its state. */
+    public const string REFRESH_RUN = 'refreshRun';
+
+    /** The most chat transports offered: the largest page the API gives. */
+    private const int TRANSPORTS = 200;
 
     /** How many people the duplicates and the search show. */
     private const int FEW = 10;
@@ -76,18 +78,12 @@ final readonly class ShowPerson
     /** The kind of record a person is in the audit trail. */
     public const string PERSON_RECORD = 'person';
 
-    /** The ability a message transport declares when it carries chat. */
-    public const string CARRIES_CHAT = 'carriesChat';
-
-    /** How many random bytes an idempotency key is made of. */
-    private const int IDEMPOTENCY_BYTES = 16;
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  RefusalsForPeople  $refusals  Makes a part's refusal fit to show.
-     * @param  RandomSource  $random  The idempotency key of the sign-in address form.
+     * @param  IdempotencyKeys  $keys  The idempotency keys of the forms that take one.
      * @param  OrganizationTime  $time  The organization's time zone, which times are shown in.
      * @param  Factory  $views  Blade.
      */
@@ -96,7 +92,7 @@ final readonly class ShowPerson
         private CurrentPerson $access,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
-        private RandomSource $random,
+        private IdempotencyKeys $keys,
         private OrganizationTime $time,
         private Factory $views,
     ) {}
@@ -149,53 +145,48 @@ final readonly class ShowPerson
             'messages' => $this->access->holds(PermissionKey::MessagesRecordView)
                 ? $this->part($this->api->listPersonMessages($personId, $cursors['messages']), 'listPersonMessages') : null,
             'history' => $this->access->holds(PermissionKey::SystemAuditView)
-                ? $this->part($this->api->listAuditEntries(recordKind: self::PERSON_RECORD, recordId: $personId, kind: AuditEntryKind::Change, limit: self::HISTORY), 'listAuditEntries') : null,
+                ? $this->part($this->api->listAuditEntries(kind: AuditEntryKind::Change, aboutPersonId: $personId, limit: self::HISTORY), 'listAuditEntries') : null,
             'chatTransports' => $this->chatTransports($person),
-            'signInKey' => $this->signInKey($request),
+            'refreshRun' => $this->refreshRun($request, $personId),
+            'signInKey' => $this->keys->forForm($request, 'signInAddress'),
+            'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
             'zone' => $this->time->zone(),
         ])->render());
     }
 
     /**
-     * The idempotency key of the sign-in address form: the one last sent, where its outcome is not known,
-     * and otherwise a new one.
-     *
-     * @param  Request  $request  The request, with what the last sending of the form left.
-     */
-    private function signInKey(Request $request): string
-    {
-        $refused = $request->session()->get(AdminFeedback::REFUSAL);
-        $sent = $request->old('idempotencyKey');
-        if (is_array($refused) && ($refused['form'] ?? null) === 'signInAddress' && is_string($sent) && preg_match('/^[0-9a-f]{32}$/', $sent) === 1
-            && in_array(RefusalCode::tryFrom(is_string($refused['code'] ?? null) ? $refused['code'] : ''), self::UNSURE, true)) {
-            return $sent;
-        }
-
-        return bin2hex($this->random->bytes(self::IDEMPOTENCY_BYTES));
-    }
-
-    /**
      * The chat transports a tie can name: null when the person may not tie one or cannot see the
-     * person's contact points, and otherwise the message transports in use that carry chat, as far as the
-     * person may see providers.
+     * person's contact points, and otherwise the transports listChatTransports gives, each with whether
+     * it takes a tie now.
      *
      * @param  Person  $person  The person as read.
-     * @return list<Provider>|ShownRefusal|null
+     * @return list<ChatTransport>|ShownRefusal|null
      */
     private function chatTransports(Person $person): array|ShownRefusal|null
     {
         if ($person->contactPoints === null || ! $this->access->holds(PermissionKey::MessagesChatAccountTie)) {
             return null;
         }
-        if (! $this->access->holds(PermissionKey::SystemProviderView)) {
-            return [];
-        }
-        $listed = $this->part($this->api->listProviders(Capability::MessageTransport, ProviderState::InUse), 'listProviders');
-        if (! $listed instanceof ProviderList) {
-            return $listed;
+        $listed = $this->part($this->api->listChatTransports(limit: self::TRANSPORTS), 'listChatTransports');
+
+        return $listed instanceof ChatTransportList ? $listed->items : $listed;
+    }
+
+    /**
+     * The run a refresh from the import source started, as the API answers it now: null where no run is
+     * named, or the person may not refresh people.
+     *
+     * @param  Request  $request  The request, with the run's id in its query where a refresh just started one.
+     * @param  string  $personId  The person's id.
+     */
+    private function refreshRun(Request $request, string $personId): ImportRun|ShownRefusal|null
+    {
+        $runId = $request->query(self::REFRESH_RUN);
+        if (! is_string($runId) || $runId === '' || ! $this->access->holds(PermissionKey::MembersPersonRefresh)) {
+            return null;
         }
 
-        return array_values(array_filter($listed->items, static fn (Provider $provider): bool => in_array(self::CARRIES_CHAT, $provider->abilities, true)));
+        return $this->part($this->api->readPersonImportRefresh($personId, $runId), 'readPersonImportRefresh');
     }
 
     /**

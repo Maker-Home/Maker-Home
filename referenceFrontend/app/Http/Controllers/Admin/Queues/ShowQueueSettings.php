@@ -24,7 +24,8 @@ use Illuminate\Http\Response;
  * `GET /admin/queues/{queueKey}/settings`: a queue's settings (docs/design.md QUE-3, QUE-4, SLK-6,
  * readQueue), for a holder of the queue's manage permission: the roles that work it, chosen from the
  * roles (listRoles), and whether it posts a daily summary or each new item to shared places, each place
- * at a message transport in use (listProviders). Roles and transports are asked only of a person who may
+ * at a message transport in use that carries chat to a shared place (listProviders), the only ones
+ * changeQueue takes. Roles and transports are asked only of a person who may
  * see them; where they may not, or the API refuses, what the queue holds is still shown by its ids and
  * kept as it is. The form is changed with changeQueue ({@see ChangeQueue}).
  */
@@ -38,6 +39,9 @@ final readonly class ShowQueueSettings
 
     /** The most shared places a queue posts to, as the contract allows. */
     public const int MOST_PLACES = 10;
+
+    /** The abilities a message transport declares when it can post to a shared place (SLK-6). */
+    private const array POSTS_TO_A_PLACE = ['carriesChat', 'toSharedPlace'];
 
     /**
      * @param  ApiClient  $api  The API.
@@ -91,7 +95,8 @@ final readonly class ShowQueueSettings
     }
 
     /**
-     * The message transports in use a shared place can be at.
+     * The message transports in use a shared place can be at: those that declare both abilities of
+     * posting to one.
      *
      * @return list<Provider>|ShownRefusal|null Null where the person may not list providers.
      */
@@ -101,7 +106,10 @@ final readonly class ShowQueueSettings
             return null;
         }
         $providers = $this->api->listProviders(Capability::MessageTransport, ProviderState::InUse, null, self::MOST);
+        if (! $providers instanceof ProviderList) {
+            return $this->refusals->forPerson($providers, 'listProviders');
+        }
 
-        return $providers instanceof ProviderList ? $providers->items : $this->refusals->forPerson($providers, 'listProviders');
+        return array_values(array_filter($providers->items, static fn (Provider $provider): bool => array_diff(self::POSTS_TO_A_PLACE, $provider->abilities) === []));
     }
 }

@@ -20,7 +20,8 @@ use Illuminate\Http\Response;
 /**
  * One stored incoming webhook (docs/design.md OPS-13, INT-9), by `readIncomingWebhook`, with the message
  * as it arrived, shown as plain text: it was written by an outside system, and can hold a payer's
- * address or a reference to a payment method. A replay is offered to a person the API says may replay.
+ * address or a reference to a payment method. A replay is offered to a person the API says may replay,
+ * and to the same person, on a call that failed, the way to give it up ({@see RefuseIncomingWebhook}).
  * The operation asks for a recent fresh proof.
  */
 final readonly class ShowIncomingWebhook

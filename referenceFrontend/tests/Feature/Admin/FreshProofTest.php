@@ -207,7 +207,7 @@ final class FreshProofTest extends AdminTestCase
     public function test_an_action_that_needs_no_proof_never_asks_for_one(): void
     {
         $this->holding(PermissionKey::MembersPersonCorrect);
-        $this->api->answer('PUT', '/api/v1/people/'.self::OTHER.'/name', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
+        $this->api->answerOutsideTheContract('PUT', '/api/v1/people/'.self::OTHER.'/name', 403, self::refusal('freshProofNeeded', 'Prove it is you first.'));
 
         $this->post('/admin/people/'.self::OTHER.'/name', ['name' => 'A Name'])->assertSessionHas('admin.refusal.code', 'freshProofNeeded');
 

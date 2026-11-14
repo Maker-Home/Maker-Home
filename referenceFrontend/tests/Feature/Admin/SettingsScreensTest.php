@@ -84,6 +84,78 @@ final class SettingsScreensTest extends SystemScreenTestCase
         self::assertNothingInline($response);
     }
 
+    public function test_a_setting_shows_its_default_beside_its_value_and_the_confirm_shows_both_and_its_history_is_one_search(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/backupStaleAfterHours', 200, self::setting('backupStaleAfterHours', 48, type: 'integer', overrides: ['default' => 26]));
+
+        $response = $this->get('/admin/settings/backupStaleAfterHours')->assertOk();
+
+        $html = (string) $response->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="settingDefault">\s*<code>26</code>#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="unsetValues">\s*<dt[^>]*>Now</dt>\s*<dd[^>]*>\s*<code>48</code>\s*</dd>\s*<dt[^>]*>Its default</dt>\s*<dd[^>]*>\s*<code>26</code>#', $html);
+        $response->assertSee('href="http://localhost/admin/audit?settingKey=backupStaleAfterHours"', false);
+        self::assertNothingInline($response);
+    }
+
+    public function test_a_secrets_default_is_said_never_to_be_given_and_its_field_left_empty_keeps_it(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/mailApiKey', 200, self::setting('mailApiKey', null, secret: true));
+        $this->answer('GET', '/api/v1/settings/mailPort', 200, self::setting('mailPort', null, secret: true, type: 'integer'));
+
+        $text = $this->get('/admin/settings/mailApiKey')->assertOk();
+        $number = $this->get('/admin/settings/mailPort')->assertOk();
+
+        $text->assertSee('Not shown: a secret\'s default is never given', false)->assertSee('Left empty, it keeps the value it has.');
+        $text->assertSee('type="checkbox" name="clear" value="1"', false);
+        $number->assertDontSee('name="clear"', false);
+    }
+
+    public function test_a_secret_left_empty_is_not_sent_and_its_field_says_to_type_the_new_value(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+
+        $this->post('/admin/settings/mailApiKey', ['type' => 'text', 'value' => '', 'wasSecret' => '1'])
+            ->assertRedirect('http://localhost/admin/settings/mailApiKey');
+        $this->answer('GET', '/api/v1/settings/mailApiKey', 200, self::setting('mailApiKey', null, secret: true));
+        $page = $this->get('/admin/settings/mailApiKey')->assertOk();
+
+        $this->assertSame([], $this->sent('PUT', '/api/v1/settings/mailApiKey'));
+        $page->assertSee('Nothing was changed: the secret keeps its value. Type the new value to replace it.');
+        $page->assertSee('id="valueError"', false)->assertSee('is-invalid', false);
+    }
+
+    public function test_clearing_a_secret_is_its_own_tick_and_sends_empty_text_whatever_the_field_holds(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->answer('PUT', '/api/v1/settings/mailApiKey', 200, self::setting('mailApiKey', null, secret: true));
+        $this->answer('PUT', '/api/v1/settings/organizationName', 200, self::setting('organizationName', 'A sample place'));
+
+        $this->post('/admin/settings/mailApiKey', ['type' => 'text', 'value' => 'typed by mistake', 'wasSecret' => '1', 'clear' => '1']);
+        $this->post('/admin/settings/organizationName', ['type' => 'text', 'value' => 'A sample place', 'clear' => '1']);
+
+        $this->assertSame(['value' => ''], self::bodyOf($this->sent('PUT', '/api/v1/settings/mailApiKey')[0]));
+        $this->assertSame(['value' => 'A sample place'], self::bodyOf($this->sent('PUT', '/api/v1/settings/organizationName')[0]), 'The tick clears only a secret.');
+    }
+
+    public function test_a_whole_number_too_long_to_hold_is_sent_as_typed_for_the_api_to_refuse(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingManage);
+        $this->refuse('PUT', '/api/v1/settings/backupKeepCount', 400, 'malformed', 'Check the value.', ['value' => 'This must be a whole number.']);
+        $this->answer('PUT', '/api/v1/settings/backupKeepCount', 200, self::setting('backupKeepCount', 123456789012345678, type: 'integer'));
+
+        $this->post('/admin/settings/backupKeepCount', ['type' => 'integer', 'value' => '12345678901234567890']);
+        $this->post('/admin/settings/backupKeepCount', ['type' => 'integer', 'value' => '-123456789012345678']);
+
+        $sent = $this->sent('PUT', '/api/v1/settings/backupKeepCount');
+        $this->assertSame('{"value":"12345678901234567890"}', $sent[0]->body());
+        $this->assertSame('{"value":-123456789012345678}', $sent[1]->body());
+    }
+
     public function test_a_structured_object_is_replaced_whole_or_changed_part_by_part(): void
     {
         $this->signInHolding(PermissionKey::SystemSettingView);
@@ -127,6 +199,23 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->post('/admin/settings/ageBands', ['type' => 'structured', 'value' => html_entity_decode($drawn[1] ?? '', ENT_QUOTES)]);
 
         $this->assertSame('{"value":{"1":"one","2":{},"bands":[{"below":13},{}]}}', $this->sent('PUT', '/api/v1/settings/ageBands')[0]->body());
+    }
+
+    public function test_an_emptied_map_reads_as_an_object_keeps_its_patch_form_and_is_sent_as_one(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings/ageBands', 200, self::setting('ageBands', new \stdClass, type: 'structured'));
+        $this->answer('PUT', '/api/v1/settings/ageBands', 200, self::setting('ageBands', new \stdClass, type: 'structured'));
+        $this->answer('PUT', '/api/v1/settings/ageBands', 200, self::setting('ageBands', json_decode('{"0":1}', false, 512, JSON_THROW_ON_ERROR), type: 'structured'));
+
+        $this->get('/admin/settings/ageBands')->assertOk()->assertSee('data-testid="settingPatch"', false)->assertSee('>{}</textarea>', false);
+        $this->post('/admin/settings/ageBands', ['type' => 'structured', 'value' => '{}']);
+        $this->post('/admin/settings/ageBands', ['type' => 'structured', 'value' => '{"0": 1}']);
+
+        $sent = $this->sent('PUT', '/api/v1/settings/ageBands');
+        $this->assertSame('{"value":{}}', $sent[0]->body());
+        $this->assertSame('{"value":{"0":1}}', $sent[1]->body());
     }
 
     public function test_a_structured_value_that_is_not_json_is_not_sent_and_its_field_is_marked(): void
@@ -328,10 +417,11 @@ final class SettingsScreensTest extends SystemScreenTestCase
      * @param  bool  $secret  Whether it is a secret.
      * @param  bool  $isSet  Whether it is set.
      * @param  string  $type  The type it is declared with.
+     * @param  array<string, mixed>  $overrides  Fields to change, such as a default that is not the value.
      * @return array<string, mixed>
      */
-    private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text'): array
+    private static function setting(string $key, string|int|bool|array|\stdClass|null $value, bool $secret = false, bool $isSet = true, string $type = 'text', array $overrides = []): array
     {
-        return ['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value];
+        return [...['key' => $key, 'secret' => $secret, 'isSet' => $isSet, 'type' => $type, 'value' => $value, 'updatedAt' => $isSet ? gmdate('Y-m-d\TH:i:s\Z', time() - 3600) : null, 'default' => $secret ? null : $value], ...$overrides];
     }
 }

@@ -21,7 +21,11 @@
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <a href="{{ route('admin.queues.settings', ['queueKey' => $key]) }}">{{ Words::of($key) }}</a>
                             <span class="text-secondary">
-                                {{ count($queue->roleIds) === 1 ? 'Given to 1 role' : 'Given to '.count($queue->roleIds).' roles' }} ·
+                                @if ($queue->roleIds === [])
+                                    <span class="text-warning" data-testid="givenToNoRole">Given to no role, so nobody sees its items</span> ·
+                                @else
+                                    {{ count($queue->roleIds) === 1 ? 'Given to 1 role' : 'Given to '.count($queue->roleIds).' roles' }} ·
+                                @endif
                                 {{ match ($queue->posting->mode) { PostingMode::DailySummary => 'Posts a daily summary', PostingMode::EachItem => 'Posts each new item', PostingMode::None => 'Posts nothing', default => 'Posts as '.$queue->posting->mode } }}
                             </span>
                         </div>
