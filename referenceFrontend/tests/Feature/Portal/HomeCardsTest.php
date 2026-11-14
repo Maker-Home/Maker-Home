@@ -1,0 +1,361 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Portal;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Portal\Home\SendEmailConfirmationLink;
+use App\Services\Admin\AdminFeedback;
+use App\Support\Portal\PortalSlots;
+use Illuminate\Support\Facades\View;
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * The cards of the member's home (App\Http\Controllers\Portal\Home\ShowHome): the membership with its
+ * plan and the last day paid for, the calendar at the centre with its empty state, what is left to finish
+ * with the way to send the confirming link again, what the person owes, their children, and for a person
+ * with a role what waits for them. Each card shows what one operation answers, says so plainly when it has
+ * nothing, or is not drawn, and tells a refusal in the API's own words.
+ */
+final class HomeCardsTest extends PortalTestCase
+{
+    public function test_the_membership_card_tells_the_plan_and_the_last_day_paid_for_in_words(): void
+    {
+        $membership = ['paidThrough' => '2030-02-15'] + self::membershipAnswer('good', 'Sample monthly');
+        $this->signInAsMember(['name' => 'Ada Sample'], [$membership]);
+
+        $response = $this->get('/portal');
+
+        self::assertPortalPage($response);
+        $response->assertSeeInOrder(['Your membership', 'Your membership is in good standing.', 'Plan: Sample monthly', 'Paid through 15 February 2030']);
+    }
+
+    public function test_a_membership_with_no_last_day_paid_for_says_none(): void
+    {
+        $membership = ['paidThrough' => null] + self::membershipAnswer('good', 'Sample free plan');
+        $this->signInAsMember([], [$membership]);
+
+        $this->get('/portal')->assertOk()->assertSee('Plan: Sample free plan')->assertDontSee('Paid through')->assertDontSee('data-testid="paidThrough"', false);
+    }
+
+    public function test_the_calendar_stands_at_the_centre_says_nothing_is_on_and_offers_a_members_chips(): void
+    {
+        $this->signInAsMember();
+
+        $response = $this->get('/portal');
+
+        $response->assertOk()->assertSee('data-testid="calendar"', false)->assertSee('Coming up')->assertSee('Nothing is on the calendar yet.');
+        $response->assertSee('href="http://localhost/portal?show=mine"', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'), 'No operation answers events, and none is made up.');
+    }
+
+    public function test_a_filter_with_nothing_matching_offers_to_show_everything(): void
+    {
+        $this->signInAsMember();
+
+        $this->get('/portal?show=classes')->assertOk()->assertSee('Nothing matches.')->assertSee('Show everything');
+    }
+
+    public function test_on_a_phone_the_membership_and_what_is_left_come_before_the_calendar_and_the_rest_after(): void
+    {
+        $this->signInHolding([PermissionKey::MembersPersonView->value]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, [
+            'emailConfirmed' => false,
+            'guardianOf' => [A::personSummary('child', 'Sample Child')],
+        ]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list([self::membershipAnswer('good')]));
+        $this->api->answer('GET', $this->path('balance'), 200, self::balanceAnswer(2500));
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+        View::addNamespace('portalTest', __DIR__.'/views');
+        $this->app->afterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
+            $slots->addCard('portalTest::firstCard', 10);
+        });
+
+        $html = (string) $this->get('/portal')->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="greeting".*data-testid="standing".*data-testid="toFinish".*data-testid="calendarEmpty".*data-testid="balance".*data-testid="children".*data-testid="waitingForYou".*data-testid="firstCard"#s', $html);
+        $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main">#s', $html);
+    }
+
+    public function test_nothing_left_to_finish_draws_no_card(): void
+    {
+        $this->signInAsMember(['emailConfirmed' => true, 'secondFactorSetUp' => false]);
+
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="toFinish"', false)->assertDontSee('To finish');
+    }
+
+    public function test_an_address_not_confirmed_is_left_to_finish_with_a_form_that_sends_its_link_again(): void
+    {
+        $this->signInAsMember(['email' => 'ada@example.org', 'emailConfirmed' => false]);
+
+        $response = $this->get('/portal');
+
+        self::assertPortalPage($response);
+        $response->assertSee('To finish')->assertSee('Confirm your address for messages, ada@example.org, with the link sent to it.');
+        $this->assertSame(1, preg_match('#data-testid="confirmEmail">.*?<form method="post" action="http://localhost/portal/emailConfirmationLinks">.*?name="_token".*?name="idempotencyKey" value="[0-9a-f]{32}".*?Send the link again#s', (string) $response->getContent()));
+    }
+
+    public function test_the_link_is_sent_again_and_a_press_after_an_unsure_answer_repeats_the_first_sending(): void
+    {
+        $this->signInAsMember(['emailConfirmed' => false]);
+        $this->api->answer('POST', $this->path('emailConfirmationLinks'), 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->answer('POST', $this->path('emailConfirmationLinks'), 202);
+
+        $page = $this->get('/portal')->assertOk();
+        $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $found));
+        $key = $found[1] ?? '';
+        $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect('http://localhost/portal');
+        $again = $this->get('/portal')->assertOk();
+        $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => $key])
+            ->assertRedirect('http://localhost/portal')
+            ->assertSessionHas(AdminFeedback::DONE, SendEmailConfirmationLink::DONE);
+        $done = $this->get('/portal')->assertOk();
+
+        $again->assertSeeInOrder(['data-testid="confirmEmail"', 'The system cannot answer just now. Try again in a minute.', 'name="idempotencyKey" value="'.$key.'"'], false);
+        $done->assertSee(SendEmailConfirmationLink::DONE)->assertDontSee('value="'.$key.'"', false);
+        $calls = $this->api->callsTo('POST', $this->path('emailConfirmationLinks'));
+        $this->assertSame([$key, $key], array_map(static fn (array $call): string => $call['headers']['Idempotency-Key'] ?? '', $calls), 'One key, from the sending whose answer did not arrive to the press again.');
+    }
+
+    public function test_a_refused_link_is_told_in_the_card_in_the_apis_words(): void
+    {
+        $this->signInAsMember(['emailConfirmed' => false]);
+        $this->api->answer('POST', $this->path('emailConfirmationLinks'), 429, A::refusal('overLimit', 'You have asked for that link too often today.'));
+
+        $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('http://localhost/portal');
+        $response = $this->get('/portal');
+
+        self::assertPortalPage($response);
+        $response->assertSeeInOrder(['data-testid="toFinish"', 'data-testid="confirmEmail"', 'You have asked for that link too often today.', 'Send the link again'], false);
+        $response->assertDontSee('A developer\'s message the page never shows.');
+    }
+
+    public function test_sending_the_link_with_nobody_signed_in_goes_to_sign_in_and_asks_nothing(): void
+    {
+        $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
+
+        $this->assertSame([], $this->api->calls);
+    }
+
+    public function test_a_person_with_a_role_and_no_second_factor_is_led_to_set_one_up(): void
+    {
+        $this->signInHolding([PermissionKey::MembersPersonView->value]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => false]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+
+        $response = $this->get('/portal');
+
+        self::assertPortalPage($response);
+        $response->assertSeeInOrder(['data-testid="setUpSecondFactor"', 'You hold a role, and a role works only once you sign in with a second factor.', 'href="http://localhost/portal/security/secondFactors"', 'Set up a second factor'], false);
+    }
+
+    public function test_a_second_factor_is_not_asked_again_of_a_person_who_has_one(): void
+    {
+        $this->signInHolding([PermissionKey::MembersPersonView->value]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+
+        $this->get('/portal')->assertOk()->assertSee('Waiting for you')->assertDontSee('data-testid="setUpSecondFactor"', false);
+    }
+
+    public function test_a_second_factor_is_not_asked_of_a_member_who_holds_no_role(): void
+    {
+        $this->signInAsMember(['secondFactorSetUp' => false]);
+
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="setUpSecondFactor"', false)->assertDontSee('second factor');
+    }
+
+    public function test_only_an_agreement_the_person_is_not_current_in_is_left_to_finish(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->path('agreements'), 200, A::list([
+            self::agreementAnswer('liabilityWaiver', 'the liability waiver', true),
+            self::agreementAnswer('codeOfConduct', 'the code of conduct', false),
+        ]));
+
+        $response = $this->get('/portal');
+
+        $response->assertOk()->assertSee('You have not signed the current version of the code of conduct.');
+        $response->assertDontSee('the liability waiver');
+        $this->assertSame('50', $this->api->callsTo('GET', $this->path('agreements'))[0]['query']['limit'] ?? null);
+    }
+
+    public function test_refused_agreements_are_told_in_the_card_in_the_apis_words(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->path('agreements'), 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
+
+        $response = $this->get('/portal');
+
+        $response->assertOk()->assertSeeInOrder(['data-testid="toFinish"', 'The member system is busy. Try again soon.'], false);
+        $response->assertSee('Your membership');
+    }
+
+    public function test_a_balance_with_nothing_in_it_draws_no_card(): void
+    {
+        $this->signInAsMember();
+
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="balance"', false)->assertDontSee('What you owe');
+        $this->assertCount(1, $this->api->callsTo('GET', $this->path('balance')));
+    }
+
+    public function test_what_the_person_owes_is_told_with_what_is_overdue_and_in_credit(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->path('balance'), 200, self::balanceAnswer(4500, 2000, 0));
+
+        $response = $this->get('/portal');
+
+        self::assertPortalPage($response);
+        $response->assertSeeInOrder(['What you owe', 'You owe', '45.00 USD', 'Of that, overdue', '20.00 USD', 'In credit', '0.00 USD']);
+    }
+
+    public function test_credit_alone_draws_the_card(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->path('balance'), 200, self::balanceAnswer(0, 0, 1250));
+
+        $this->get('/portal')->assertOk()->assertSee('data-testid="balance"', false)->assertSee('12.50 USD');
+    }
+
+    public function test_a_refused_balance_is_told_in_its_card_in_the_apis_words(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', $this->path('balance'), 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
+
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['What you owe', 'Too many requests just now. Wait a minute.']);
+    }
+
+    public function test_a_guardian_sees_each_child_leading_to_the_childs_page(): void
+    {
+        $this->signInAsMember(['guardianOf' => [A::personSummary('firstChild', 'Sample First Child'), A::personSummary('secondChild', 'Sample Second Child')]]);
+
+        $response = $this->get('/portal');
+
+        $response->assertOk()->assertSeeInOrder(['Your children', 'Sample First Child', 'Sample Second Child']);
+        $response->assertSee('href="http://localhost/portal/profile/children/'.A::id('firstChild').'"', false);
+        $response->assertSee('href="http://localhost/portal/profile/children/'.A::id('secondChild').'"', false);
+    }
+
+    public function test_a_person_with_no_children_sees_no_childrens_card(): void
+    {
+        $this->signInAsMember();
+
+        $this->get('/portal')->assertOk()->assertDontSee('Your children');
+    }
+
+    public function test_a_member_with_no_role_sees_nothing_of_the_admin_pages_and_no_queue_is_asked_for(): void
+    {
+        $this->signInAsMember();
+
+        $response = $this->get('/portal');
+
+        $response->assertOk()->assertDontSee('Waiting for you')->assertDontSee('http://localhost/admin', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/queues'));
+    }
+
+    public function test_a_person_with_a_role_sees_the_three_fullest_queues_with_their_counts_leading_to_the_admin_home(): void
+    {
+        $this->signInWithRole([
+            ['key' => 'guardianMissing', 'count' => 2],
+            ['key' => 'unreachable', 'count' => 0],
+            ['key' => 'goneQuiet', 'count' => 9],
+            ['key' => 'systemFaults', 'count' => 2],
+            ['key' => 'securityEvents', 'count' => 1],
+        ]);
+
+        $response = $this->get('/portal');
+
+        self::assertPortalPage($response);
+        $response->assertSeeInOrder(['Waiting for you', 'href="http://localhost/admin"', 'data-testid="waiting-goneQuiet"', 'Gone quiet', '9', 'data-testid="waiting-guardianMissing"', 'Guardian missing', '2', 'data-testid="waiting-systemFaults"', 'System faults', '2'], false);
+        $response->assertSee('href="http://localhost/admin/queues/goneQuiet"', false);
+        $response->assertDontSee('data-testid="waiting-securityEvents"', false)->assertDontSee('data-testid="waiting-unreachable"', false);
+        $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/queues')[0]['query']['limit'] ?? null);
+    }
+
+    public function test_a_person_with_a_role_and_nothing_in_their_queues_is_told_nothing_is_waiting(): void
+    {
+        $this->signInWithRole([['key' => 'guardianMissing', 'count' => 0]]);
+
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['Waiting for you', 'Nothing is waiting.'])->assertDontSee('data-testid="waiting-', false);
+    }
+
+    public function test_a_person_whose_roles_give_no_queue_is_told_nothing_is_waiting(): void
+    {
+        $this->signInWithRole([]);
+        $this->api->answer('GET', '/api/v1/queues', 403, A::refusal('permissionMissing', 'You may not do that.', [], PermissionKey::SystemQueueWork->value));
+
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['Waiting for you', 'Nothing is waiting.'])->assertDontSee('You may not do that.');
+    }
+
+    public function test_any_other_refusal_of_the_queues_is_told_in_the_card_in_the_apis_words(): void
+    {
+        $this->signInWithRole([]);
+        $this->api->answer('GET', '/api/v1/queues', 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
+
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['Waiting for you', 'Too many requests just now. Wait a minute.'])->assertDontSee('Nothing is waiting.');
+    }
+
+    public function test_a_queue_this_frontend_does_not_know_is_shown_leading_to_the_admin_home(): void
+    {
+        $this->signInWithRole([]);
+        $this->api->answerWithAValueAdded('GET', '/api/v1/queues', 200, A::list([['key' => 'someNewQueue', 'count' => 4]]));
+
+        $response = $this->get('/portal');
+
+        $response->assertOk()->assertSeeInOrder(['data-testid="waiting-someNewQueue"', 'href="http://localhost/admin"', 'Some new queue', '4'], false);
+    }
+
+    public function test_a_refused_record_reads_nothing_else_of_the_person(): void
+    {
+        $this->signInHolding([PermissionKey::MembersPersonView->value]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 503, A::refusal('unavailable', 'The member system is busy. Try again soon.'));
+
+        $this->get('/portal')->assertStatus(200)->assertSee('The member system is busy. Try again soon.');
+
+        $this->assertSame([], $this->api->callsTo('GET', $this->path('balance')));
+        $this->assertSame([], $this->api->callsTo('GET', $this->path('agreements')));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/queues'));
+    }
+
+    /**
+     * An operation's path under the signed-in person.
+     *
+     * @param  string  $under  What of the person: `balance`, `agreements`.
+     */
+    private function path(string $under): string
+    {
+        return '/api/v1/people/'.$this->personId.'/'.$under;
+    }
+
+    /**
+     * Sign in a person who holds a role, with no membership, whose queues the API lists as given.
+     *
+     * @param  list<array{key: string, count: int}>  $queues  The queues, in the catalogue's order.
+     */
+    private function signInWithRole(array $queues): void
+    {
+        $this->signInHolding([PermissionKey::SystemQueueWork->value]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['secondFactorSetUp' => true]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list([]));
+        if ($queues !== []) {
+            $this->api->answer('GET', '/api/v1/queues', 200, A::list($queues));
+        }
+    }
+
+    /**
+     * An agreement as `listPersonAgreements` answers it, never signed.
+     *
+     * @param  string  $key  Its key.
+     * @param  string  $name  Its name.
+     * @param  bool  $current  Whether the person is current in it.
+     * @return array<string, mixed>
+     */
+    private static function agreementAnswer(string $key, string $name, bool $current): array
+    {
+        return ['personId' => A::id('signedIn'), 'agreementKey' => $key, 'name' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'signatures' => []];
+    }
+}

@@ -1,12 +1,35 @@
-// The portal's installable, offline shell, on a phone (docs/design.md POR-1, POR-2, POR-3): the manifest
-// and the worker are valid and the portal installs; with the network cut the shell opens with the stored
-// name and standing and a banner; the worker's store holds no answer to a signed-in request; signing out
-// clears the stored name; and each shell page passes the checks every page owes at 360 pixels.
+// The portal's installable, offline shell, on a phone (docs/design.md POR-1, POR-2, POR-3): the member's
+// menu opens as a sheet by its button and holds the bar's entries, the account menu under the person's
+// name holds their profile, their sign-in and security and signing out, and a member with no role sees no
+// switch to the admin pages; the manifest and the worker are valid and the portal installs; with the
+// network cut the shell opens with the stored name and standing and a banner; the worker's store holds no
+// answer to a signed-in request; signing out clears the stored name; and each shell page passes the
+// checks every page owes at 360 pixels.
 
 import { openPage } from '../../helpers/pages.js';
 import { stage } from '../../helpers/stage.js';
 import { expect, test } from '../../helpers/watch.js';
-import { KEPT, openPortalPage, signInAsPortalMember, waitForTheWorker } from './portalPages.js';
+import { KEPT, openAccountMenu, openPortalMenu, openPortalPage, signInAsPortalMember, waitForTheWorker } from './portalPages.js';
+
+test('the menu opens as a sheet on a phone, and the account menu holds the person\'s own pages and signing out', async ({ page, request }) => {
+    await signInAsPortalMember(page, request);
+    await openPortalPage(page, '/portal');
+
+    await expect(page.getByTestId('portalNavigation')).toBeHidden();
+    const menu = await openPortalMenu(page);
+    await expect(menu.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    await expect(menu.getByRole('link', { name: 'Security', exact: true })).toHaveCount(0);
+    await expect(page.getByTestId('areaSwitch')).toHaveCount(0);
+    await expect(page.getByTestId('areaSwitchInMenu')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+
+    const account = await openAccountMenu(page);
+    await expect(account.getByRole('link', { name: 'Profile' })).toBeVisible();
+    await expect(account.getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await account.getByRole('link', { name: 'Sign-in and security' }).click();
+    await expect(page).toHaveURL(new RegExp(`^${stage.frontendUrl}/portal/security/signIn`));
+    await expect(page.getByTestId('securityTabs').getByRole('link', { name: 'How you sign in' })).toHaveAttribute('aria-current', 'page');
+});
 
 test('the portal installs: its manifest names it and its icons, and its worker governs /portal', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
@@ -78,9 +101,9 @@ test('signing out clears the name and standing kept on the phone', async ({ page
     await openPortalPage(page, '/portal');
     await expect.poll(() => page.evaluate((key) => window.localStorage.getItem(key), KEPT)).not.toBeNull();
 
-    await page.getByTestId('portalNavigation').getByRole('button', { name: 'Sign out' }).click();
+    await (await openAccountMenu(page)).getByRole('button', { name: 'Sign out' }).click();
 
-    await expect(page.getByTestId('publicNavigation')).toBeVisible();
+    await expect(page.getByTestId('signInLink')).toBeVisible();
     expect(await page.evaluate((key) => window.localStorage.getItem(key), KEPT)).toBeNull();
 });
 

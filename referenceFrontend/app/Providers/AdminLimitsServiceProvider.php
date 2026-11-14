@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
+use App\Support\Admin\AdminMenuGroup;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -26,7 +27,7 @@ final class AdminLimitsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add(new AdminMenuEntry('Rate limits', 'admin.limits.index', self::POSITION, PermissionKey::SystemRateLimitView));
+            $menu->add((new AdminMenuEntry('Rate limits', 'admin.limits.index', self::POSITION, PermissionKey::SystemRateLimitView))->in(AdminMenuGroup::System));
         });
     }
 }

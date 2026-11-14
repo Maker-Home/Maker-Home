@@ -103,7 +103,7 @@ final class SignInFlowTest extends TestCase
         $grant = new TokenGrant('access', 'refresh', time() + 600);
         $transport = new FakeApiTransport([[504, $this->refusal('unexpected', 'It may have gone through.')], [200, '{"code":"theCode","secondFactorSetUpDue":false}']]);
 
-        $this->assertSame('/', $this->flow(new FakeAuthorizationServer([$grant]), $transport)->withPassword('a@example.org', 'p', self::RETURN_ADDRESS));
+        $this->assertSame('/portal', $this->flow(new FakeAuthorizationServer([$grant]), $transport)->withPassword('a@example.org', 'p', self::RETURN_ADDRESS), 'With no page kept, the member\'s home.');
 
         $this->assertSame($grant, $this->store->grant());
     }

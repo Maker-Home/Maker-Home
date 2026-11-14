@@ -5,16 +5,24 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Services\SignIn\SessionSignInStore;
+use App\Support\Admin\AdminMenu;
 use App\Support\SignIn\TokenGrant;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * What every signed-in layout shares: the organization's name, read from the API once a page and never
  * written into a view (docs/design.md OPS-9), and the way to the portal's own sign-in security pages
- * (SEC-2, POR-16), where the server's security page is no longer reached from.
+ * (SEC-2, POR-16), where the server's security page is no longer reached from. And the admin layout's own
+ * shell: the menu in its groups, the switch to the member's pages, the account menu, and the width word.
  */
 final class LayoutTest extends AdminScreenTestCase
 {
+    /** Enough permissions for more than {@see AdminMenu::FLAT_MOST} entries, so the menu is in groups. */
+    private const array MANY = [
+        'members.person.list', 'members.membership.list', 'members.plan.view', 'system.role.view', 'system.setting.view',
+        'system.job.view', 'system.log.view', 'system.audit.view', 'system.plugin.view',
+    ];
+
     public function test_an_admin_page_names_the_organization_as_the_api_answers_it_read_once(): void
     {
         $this->signedIn();
@@ -25,7 +33,8 @@ final class LayoutTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('<title>Roles · A Workshop Of Its Own</title>', false);
-        $page->assertSee('data-testid="organizationName">A Workshop Of Its Own</a>', false);
+        $page->assertSee('data-testid="organizationName"><span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">A Workshop Of Its Own</span></a>', false);
+        $page->assertSee('<a class="mh-header__brand" href="http://localhost/admin"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The organization is read once for the page.');
     }
 
@@ -69,6 +78,99 @@ final class LayoutTest extends AdminScreenTestCase
         }
     }
 
+    public function test_the_group_that_holds_the_page_shown_is_open_and_the_rest_are_closed(): void
+    {
+        $this->signInHolding(self::MANY);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+
+        $page = $this->get('/admin/roles');
+
+        self::assertAdminPage($page);
+        self::assertMenuGroup($page, 'Set up', true);
+        self::assertMenuGroup($page, 'People', false);
+        self::assertMenuGroup($page, 'System', false);
+        self::assertMenuEntryIn($page, 'Roles', 'Set up');
+        self::assertMenuEntryIn($page, 'Home', null);
+        $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/admin\/roles"\s+aria-current="page"\s*><span class="nav-link-title">Roles<\/span><\/a>/', (string) $page->getContent());
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'aria-current="page"'), 'One entry is the page shown.');
+    }
+
+    public function test_a_page_under_an_entry_opens_the_entrys_group(): void
+    {
+        $this->signInHolding(self::MANY);
+        $this->api->answer('GET', '/api/v1/roles/'.A::id('role'), 404, A::refusal('notFound', 'There is no such role.'));
+
+        $page = $this->get('/admin/roles/'.A::id('role'));
+
+        self::assertMenuGroup($page, 'Set up', true);
+        self::assertMenuGroup($page, 'People', false);
+    }
+
+    public function test_a_person_offered_few_screens_is_given_one_flat_list(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.setting.view', 'members.person.list']);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+
+        $page = $this->get('/admin/roles');
+
+        $this->assertStringNotContainsString('mh-menu__group', (string) $page->getContent());
+        $page->assertSeeInOrder(['<span class="nav-link-title">Home</span>', '<span class="nav-link-title">People</span>', '<span class="nav-link-title">Roles</span>', '<span class="nav-link-title">Settings</span>'], false);
+    }
+
+    public function test_the_switch_leads_to_the_members_pages_and_marks_the_admin_side_in_the_header_and_first_in_the_menu(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+
+        $html = (string) $this->get('/admin/roles')->getContent();
+
+        foreach (['areaSwitch', 'areaSwitchInMenu'] as $testid) {
+            $this->assertMatchesRegularExpression('/<nav class="mh-switch" aria-label="Switch between your member pages and the admin pages" data-testid="'.$testid.'">\s*<a href="http:\/\/localhost\/portal" >Member<\/a>\s*<a href="http:\/\/localhost\/admin"  aria-current="true" >Admin<\/a>/', $html);
+        }
+        $menu = self::between($html, 'data-testid="adminNavigation"', '</nav>');
+        $this->assertStringContainsString('data-testid="areaSwitchInMenu"', $menu, 'On a phone the switch is first in the menu\'s sheet.');
+        $this->assertStringContainsString('<a class="mh-menu-button" href="#menu" aria-label="Show the menu">', $html, 'The phone\'s menu opens by a link, with script off.');
+    }
+
+    public function test_the_account_menu_names_the_person_as_the_api_answers_and_holds_their_own_pages(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+
+        $page = $this->get('/admin/roles');
+
+        $account = self::between((string) $page->getContent(), 'data-testid="accountMenu"', '</details>');
+        $this->assertStringContainsString(self::ACCOUNT_NAME, $account);
+        $this->assertStringContainsString(self::ACCOUNT_ADDRESS, $account);
+        $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/portal\/profile"\s*><span class="nav-link-title">Profile<\/span><\/a>/', $account);
+        $this->assertStringContainsString('data-testid="signInAndSecurity"', $account);
+        $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/signOut" class="mh-account__out" data-mh-sign-out>\s*<input type="hidden" name="_token"/', $account);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'The person is read once for the page.');
+    }
+
+    public function test_where_the_api_does_not_answer_the_persons_record_the_account_menu_says_signed_in(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 503, A::refusal('unavailable', 'Later.'));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+
+        $page = $this->get('/admin/roles');
+
+        self::assertAdminPage($page);
+        $page->assertSee('<span class="mh-account__name">Signed in</span>', false)->assertDontSee(self::ACCOUNT_NAME)->assertDontSee('Later.');
+    }
+
+    public function test_a_page_says_its_width_in_one_word_and_the_layout_writes_the_class(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+
+        $page = $this->get('/admin/roles');
+
+        $page->assertSee('<body class="mh-area-admin">', false)->assertSee('<div class="mh-page">', false);
+        $this->assertStringNotContainsString('container-fluid', self::between((string) $page->getContent(), '<header', '</header>'));
+    }
+
     public function test_a_browser_nobody_is_signed_in_through_is_sent_to_sign_in_first(): void
     {
         $this->get('/signInAndSecurity?returnTo=%2Fadmin')->assertRedirectContains('/signIn?returnTo=');
@@ -82,5 +184,22 @@ final class LayoutTest extends AdminScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->answer('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/permissions', 200, A::list([A::personPermission('system.role.view')]));
+    }
+
+    /**
+     * The part of a page from a mark to the first end after it.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $from  Where the part starts.
+     * @param  string  $to  What ends it.
+     */
+    private static function between(string $html, string $from, string $to): string
+    {
+        $start = strpos($html, $from);
+        self::assertNotFalse($start, 'The page holds '.$from.'.');
+        $end = strpos($html, $to, $start);
+        self::assertNotFalse($end, 'The part ends with '.$to.'.');
+
+        return substr($html, $start, $end - $start);
     }
 }

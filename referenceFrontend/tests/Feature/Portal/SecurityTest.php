@@ -8,6 +8,8 @@ use App\Services\Admin\FreshProofs;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -31,6 +33,32 @@ final class SecurityTest extends PortalTestCase
         $response->assertSee('Change your password, the address you sign in with and your second factors.')->assertDontSee('own sign-in pages');
         $response->assertSee('data-mh-sign-out', false);
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/sessions/'.$this->sessionId.'"\s+data-mh-sign-out\s*>#', (string) $response->getContent());
+    }
+
+    public function test_the_page_and_how_you_sign_in_share_a_strip_of_tabs_that_leads_each_to_the_other(): void
+    {
+        $this->signInAsMember();
+        $this->scriptLists();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, [
+            'signInAddress' => 'member@example.org',
+            'hasPassword' => true,
+            'leastPasswordLength' => 12,
+            'suggestedPasswordLength' => 16,
+            'signInAddressChangeWaitsUntil' => null,
+        ]);
+
+        $sessions = self::tabsOf($this->get('/portal/security'));
+        $signIn = self::tabsOf($this->get('/portal/security/signIn'));
+
+        $tab = static fn (string $href, string $label, bool $shown): string => '#<a href="'.preg_quote($href, '#').'"\s*'.($shown ? 'aria-current="page"\s*' : '').'>'.$label.'</a>#';
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', false), $sessions);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', true), $sessions);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security#tokensTitle', 'Personal tokens', false), $sessions);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', true), $signIn);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', false), $signIn);
+        $this->assertSame(1, substr_count($sessions, 'aria-current'), 'The page marks one tab.');
+        $this->assertSame(1, substr_count($signIn, 'aria-current'), 'The page marks one tab.');
+        $this->assertStringContainsString('<h2 class="card-title" id="tokensTitle">', (string) $this->get('/portal/security')->getContent(), 'The tokens\' tab leads to a part the page holds.');
     }
 
     public function test_a_list_the_api_refuses_is_the_refusal_page_in_its_words(): void
@@ -179,5 +207,21 @@ final class SecurityTest extends PortalTestCase
             A::signInSession('otherDevice', 'Desktop, Sample browser'),
         ]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/personalTokens', 200, A::list([A::personalToken('calendarToken', 'Calendar script')]));
+    }
+
+    /**
+     * The strip of tabs the sign-in and security pages share, as a page draws it.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     */
+    private static function tabsOf(TestResponse $response): string
+    {
+        self::assertPortalPage($response);
+        if (preg_match('#<nav class="mh-tabs" aria-label="Sign-in and security" data-testid="securityTabs">.*?</nav>#s', (string) $response->getContent(), $tabs) !== 1) {
+            self::fail('The page draws no strip of tabs.');
+        }
+        self::assertSame(1, substr_count((string) $response->getContent(), 'data-testid="securityTabs"'), 'The page draws the strip of tabs once.');
+
+        return $tabs[0];
     }
 }

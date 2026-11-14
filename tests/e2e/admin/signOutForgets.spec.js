@@ -5,11 +5,14 @@
 
 import { openPage } from '../helpers/pages.js';
 import { stage } from '../helpers/stage.js';
-import { expect, test } from '../helpers/watch.js';
+import { expect, expectErrorStatus, test } from '../helpers/watch.js';
 import { signIn, signInAsAdmin } from './adminSession.js';
 
 /** The admin these screens are for: one who holds a role at the top level of every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
+
+/** A page in the public layout that a signed-in person sees: one not found. */
+const PUBLIC_PAGE = '/noSuchPageAtAll';
 
 /** The key the portal keeps what it shows offline under (public/assets/portal/portal.js). */
 const KEPT = 'mhPortalKept';
@@ -38,15 +41,20 @@ test('a sign-out from the public page and from an admin screen leaves nothing of
     const admin = await signInAsAdmin(page, request, AS_ADMIN);
 
     await keepOnTheDevice(page);
-    await openPage(page, '/');
-    await page.getByTestId('publicNavigation').getByRole('button', { name: 'Sign out' }).click();
+    // A signed-in person who opens the home is sent to their own; a page of the public layout they still
+    // see is one not found, whose account menu holds the way out.
+    expectErrorStatus(page, PUBLIC_PAGE, 404);
+    await page.goto(PUBLIC_PAGE);
+    await page.getByTestId('accountMenu').locator('summary').click();
+    await page.getByTestId('accountMenu').getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(new RegExp(`^${stage.frontendUrl}/?$`));
     expect(await kept(page)).toBeNull();
 
     await signIn(page, admin, '/portal');
     await keepOnTheDevice(page);
     await openPage(page, '/admin');
-    await page.getByTestId('adminNavigation').getByRole('button', { name: 'Sign out' }).click();
+    await page.getByTestId('accountMenu').locator('summary').click();
+    await page.getByTestId('accountMenu').getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(new RegExp(`^${stage.frontendUrl}/?$`));
     expect(await kept(page)).toBeNull();
 });

@@ -1,5 +1,5 @@
 {{-- The frontend's registered return address, which no browser is sent to (App\Http\Controllers\SignIn\ShowNothingToFinish): nothing to finish, and the way to sign in. --}}
-<x-layouts.public title="Sign in">
+<x-layouts.public title="Sign in" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">Nothing to finish</h1>
     </div>

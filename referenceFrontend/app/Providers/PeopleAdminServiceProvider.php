@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
+use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
@@ -31,7 +32,7 @@ final class PeopleAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add(new AdminMenuEntry('People', 'admin.people.index', self::MENU_POSITION, PermissionKey::MembersPersonList));
+            $menu->add((new AdminMenuEntry('People', 'admin.people.index', self::MENU_POSITION, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People));
         });
     }
 

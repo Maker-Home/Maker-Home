@@ -72,6 +72,7 @@ final class SignInRoundTripTest extends TestCase
 
         $this->get('/signIn?returnTo=/admin')->assertRedirect('/admin');
         $this->get('/signIn?returnTo=//elsewhere.example')->assertRedirect('/');
+        $this->get('/signIn')->assertRedirect('/portal');
     }
 
     public function test_a_password_signs_the_browser_in_with_a_code_exchanged_at_the_token_address_under_a_new_session_id(): void
@@ -157,7 +158,7 @@ final class SignInRoundTripTest extends TestCase
         $this->api->answer('POST', self::PASSWORDS, 500, self::refusal('unexpected', 'It may have gone through.'));
         $this->api->answer('POST', self::CODES, 200, self::ISSUED);
 
-        $this->post('/signIn/password', ['address' => 'someone@example.org', 'password' => 'p'])->assertRedirect('/');
+        $this->post('/signIn/password', ['address' => 'someone@example.org', 'password' => 'p'])->assertRedirect('/portal');
 
         $this->assertSame('personToken', $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
     }
@@ -532,7 +533,7 @@ final class SignInRoundTripTest extends TestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('oldToken', 'oldRenewal', time() + 5))->toArray()]);
 
-        return $this->sessionId($this->get('/')->assertOk());
+        return $this->sessionId($this->get('/')->assertRedirect('http://localhost/portal'));
     }
 
     /**

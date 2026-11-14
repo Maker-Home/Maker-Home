@@ -95,7 +95,10 @@ final class ShellTest extends PortalTestCase
         $this->assertStringNotContainsString('<form', $html, 'The page the worker keeps carries no form and so no forgery secret.');
         $this->assertStringNotContainsString('name="_token"', $html);
         $this->assertStringNotContainsString('<a class="nav-link"', $html, 'Every menu entry is greyed out.');
-        $response->assertSee('<span class="nav-link disabled" aria-disabled="true"><span class="nav-link-title">Profile</span></span>', false);
+        $response->assertSee('<span class="nav-link disabled" aria-disabled="true"><span class="nav-link-title">Home</span></span>', false);
+        $this->assertStringNotContainsString('data-testid="accountMenu"', $html, 'The offline page draws no account menu.');
+        $this->assertStringNotContainsString('mh-switch', $html, 'The offline page draws no switch.');
+        $this->assertStringNotContainsString('Signed in', $html);
         $this->assertSame([], $this->api->calls);
     }
 

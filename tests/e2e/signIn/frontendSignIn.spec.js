@@ -14,6 +14,7 @@ import { openPage } from '../helpers/pages.js';
 import { expectFrontendCookies } from '../helpers/smoke.js';
 import { stage } from '../helpers/stage.js';
 import { expect, expectErrorStatus, test } from '../helpers/watch.js';
+import { openAccountMenu } from '../portal/shell/portalPages.js';
 import {
     frontendAddress, givePassword, PASSWORD, serverVisits, signInWithPassword, signOutOfThePortal, startsWith,
 } from './frontendSignInPages.js';
@@ -29,7 +30,7 @@ test('a password signs the browser in on the frontend, back to the page asked fo
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
 
     await openPage(page, '/');
-    await page.getByTestId('publicNavigation').getByRole('link', { name: 'Sign in' }).click();
+    await page.getByTestId('signInLink').click();
     await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
     await page.goto('/portal/security');
     await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
@@ -39,7 +40,7 @@ test('a password signs the browser in on the frontend, back to the page asked fo
     await givePassword(page, made.address, PASSWORD);
 
     await expect(page).toHaveURL(frontendAddress('/portal/security'));
-    await expect(page.getByTestId('portalNavigation').getByRole('button', { name: 'Sign out' })).toBeVisible();
+    await expect((await openAccountMenu(page)).getByRole('button', { name: 'Sign out' })).toBeVisible();
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
     await expectFrontendCookies(context, stage);
     expect(visits, 'the browser never went to the server').toEqual([]);

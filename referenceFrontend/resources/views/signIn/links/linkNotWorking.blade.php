@@ -2,7 +2,7 @@
     The one page for an emailed link that does not work (App\Http\Controllers\SignIn\Links\ShowLinkNotWorking),
     or, where the server refused to open it for another reason, that refusal in its words.
 --}}
-<x-layouts.public title="This link does not work">
+<x-layouts.public title="This link does not work" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">This link does not work</h1>
     </div>

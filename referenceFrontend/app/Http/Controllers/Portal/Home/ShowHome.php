@@ -4,52 +4,187 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Home;
 
+use App\ApiClient\ApiClient;
+use App\ApiClient\LedgerBalance;
 use App\ApiClient\MembershipList;
 use App\ApiClient\Person;
+use App\ApiClient\PersonAgreement;
+use App\ApiClient\PersonAgreementList;
+use App\ApiClient\QueueList;
+use App\ApiClient\QueueSummary;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\UnexpectedAnswer;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
+use App\Support\Admin\FormFaults;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
+use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StandingWords;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Log\LoggerInterface;
 
 /**
- * `GET /portal`: the portal's home, made for a phone first (docs/design.md section 12, POR-1, POR-6): the
- * person's name, where their membership stands in plain words, and the cards later packages add
- * (App\Support\Portal\PortalSlots). The page also hands the name and the standing to the portal's own
- * script, which keeps them on the phone for the offline page (POR-3).
+ * `GET /portal`: the member's home, made for a phone first (docs/design.md section 12, POR-1, POR-6).
+ * The calendar stands at its centre, and the cards stand beside it on a wide screen; on a phone the
+ * membership and what is left to finish come first, then the calendar, then the rest. Each card shows
+ * what one operation answers:
  *
- * The home is the shell every other page is reached from, so it always opens: what the API refused, the
- * record or the memberships, is told in the API's own words in the card it would have filled.
+ * - **Your membership:** where it stands in plain words, its plan and the last day paid for
+ *   (`readPerson`, `listPersonMemberships`). The card hands the name and the standing to the portal's own
+ *   script, which keeps them on the phone for the offline page (POR-3).
+ * - **The calendar:** no operation answers events yet, so it is drawn with none and says so.
+ * - **To finish:** an address for messages not yet confirmed, with the way to send its link again
+ *   (`sendEmailConfirmationLink`); a role held with no second factor, which every admin signs in with
+ *   (SEC-2); an agreement the person is not current in (`listPersonAgreements`). Not drawn when nothing is
+ *   left.
+ * - **What you owe:** owed, overdue and in credit (`readPersonBalance`). Not drawn when all are nothing.
+ * - **Your children:** each child the person is a guardian of, leading to the child's page.
+ * - **Waiting for you:** for a person the API says holds any permission, the fullest queues given to a
+ *   role they hold, with their counts (`listQueues`), leading to the admin home.
+ * - The cards later packages add (App\Support\Portal\PortalSlots).
+ *
+ * The home is the shell every other page is reached from, so it always opens: what the API refused is
+ * told in the API's own words in the card it would have filled. A figure no operation gives is never
+ * worked out here.
  */
 final readonly class ShowHome
 {
+    /** How many queues the card for an admin shows: the fullest. */
+    public const int QUEUES_SHOWN = 3;
+
+    /** How many queues are read: one page, as large as a list gives, which holds the whole catalogue. */
+    public const int QUEUES_READ = 200;
+
+    /** The name of the form that sends the confirming link again, as its refusal names it. */
+    public const string EMAIL_LINK_FORM = 'emailLink';
+
     /**
-     * @param  PortalPerson  $person  Who is signed in, their record and their memberships.
+     * @param  ApiClient  $api  The API, for the queues.
+     * @param  PortalPerson  $person  Who is signed in: their record, memberships, balance and agreements.
+     * @param  CurrentPerson  $access  Whether the API says the person holds any permission.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.
+     * @param  IdempotencyKeys  $keys  The idempotency key of the form that sends the link again.
+     * @param  Session  $session  What the last form left.
+     * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
+        private ApiClient $api,
         private PortalPerson $person,
+        private CurrentPerson $access,
         private RefusalsForPeople $refusals,
+        private IdempotencyKeys $keys,
+        private Session $session,
+        private LoggerInterface $log,
         private Factory $views,
     ) {}
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with what the last sending of the link's form left.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $record = $this->person->record();
-        $memberships = $record instanceof Person ? $this->person->memberships() : null;
+        $person = $record instanceof Person ? $record : null;
+        $memberships = $person !== null ? $this->person->memberships() : null;
         $told = $memberships instanceof MembershipList ? StandingWords::told($memberships->items) : null;
+        $agreements = $person !== null ? $this->person->agreements() : null;
+        $balance = $person !== null ? $this->person->balance() : null;
+        $admin = $person !== null && $this->access->permissions() !== [];
 
         return new Response($this->views->make('portal.home', [
-            'person' => $record instanceof Person ? $record : null,
+            'person' => $person,
             'recordRefused' => $record instanceof Refusal ? $this->refusals->forPerson($record, 'readPerson') : null,
             'membershipsRefused' => $memberships instanceof Refusal ? $this->refusals->forPerson($memberships, 'listPersonMemberships') : null,
             'told' => $told,
             'standing' => $memberships instanceof MembershipList ? StandingWords::sentence($told) : null,
+            'paidThrough' => self::dayInWords($told?->paidThrough),
+            'emailToConfirm' => $person !== null && $person->email !== null && $person->emailConfirmed === false ? $person->email : null,
+            'secondFactorMissing' => $admin && $person->secondFactorSetUp === false,
+            'agreementsDue' => $agreements instanceof PersonAgreementList ? array_values(array_filter($agreements->items, static fn (PersonAgreement $agreement): bool => ! $agreement->current)) : [],
+            'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
+            'balance' => $balance instanceof LedgerBalance && self::owesOrHolds($balance) ? $balance : null,
+            'balanceRefused' => $balance instanceof Refusal ? $this->refusals->forPerson($balance, 'readPersonBalance') : null,
+            'children' => $this->person->children(),
+            ...$this->waiting($admin),
+            'faults' => FormFaults::fromSession($this->session),
+            'emailLinkKey' => $this->keys->forForm($request, self::EMAIL_LINK_FORM),
         ])->render());
+    }
+
+    /**
+     * The fullest queues given to a role the person holds, for a person the API says holds a permission.
+     * A person whose roles give no queue is told that nothing is waiting; any other refusal is told in
+     * the API's words in the card.
+     *
+     * @param  bool  $admin  Whether the API says the person holds any permission.
+     * @return array{waiting: ?list<QueueSummary>, waitingRefused: ?ShownRefusal} `waiting` is null where
+     *                                                                            the card is not drawn.
+     */
+    private function waiting(bool $admin): array
+    {
+        if (! $admin) {
+            return ['waiting' => null, 'waitingRefused' => null];
+        }
+        try {
+            $queues = $this->api->listQueues(null, self::QUEUES_READ);
+        } catch (UnexpectedAnswer $failure) {
+            $this->log->warning('The person\'s queues could not be read', ['reason' => $failure->getMessage()]);
+            $queues = PortalRefusals::unreadable();
+        }
+        if (! $queues instanceof Refusal) {
+            return ['waiting' => self::fullest($queues), 'waitingRefused' => null];
+        }
+        $shown = $this->refusals->forPerson($queues, 'listQueues');
+
+        return ['waiting' => [], 'waitingRefused' => $queues->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
+    }
+
+    /**
+     * The queues with items in them, the fullest first, and of equal ones the catalogue's order.
+     *
+     * @param  QueueList  $queues  The queues, in the catalogue's order.
+     * @return list<QueueSummary>
+     */
+    private static function fullest(QueueList $queues): array
+    {
+        $waiting = array_values(array_filter($queues->items, static fn (QueueSummary $queue): bool => $queue->count > 0));
+        usort($waiting, static fn (QueueSummary $one, QueueSummary $other): int => $other->count <=> $one->count);
+
+        return array_slice($waiting, 0, self::QUEUES_SHOWN);
+    }
+
+    /**
+     * Whether a balance has anything in it to tell: something owed, overdue or in credit.
+     *
+     * @param  LedgerBalance  $balance  The balance.
+     */
+    private static function owesOrHolds(LedgerBalance $balance): bool
+    {
+        return $balance->owed->amount !== 0 || $balance->overdue->amount !== 0 || $balance->inCredit->amount !== 0;
+    }
+
+    /**
+     * A day as the API writes it, in words a member reads: `2030-02-15` reads "15 February 2030".
+     *
+     * @param  ?string  $day  The day, `Y-m-d`; null for none.
+     * @return ?string Null for none; the API's own text where it is not a day.
+     */
+    private static function dayInWords(?string $day): ?string
+    {
+        if ($day === null) {
+            return null;
+        }
+        $read = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
+
+        return $read instanceof \DateTimeImmutable && $read->format('Y-m-d') === $day ? $read->format('j F Y') : $day;
     }
 }

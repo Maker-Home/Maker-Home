@@ -2,7 +2,7 @@
     The page a sign-in link leads to (App\Http\Controllers\SignIn\Links\ShowEmailedLink): whose sign-in it
     is, whose sign-in in this browser a press replaces, and the press. Opening it does nothing.
 --}}
-<x-layouts.public title="Sign in with your link">
+<x-layouts.public title="Sign in with your link" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">Sign in with your link</h1>
     </div>

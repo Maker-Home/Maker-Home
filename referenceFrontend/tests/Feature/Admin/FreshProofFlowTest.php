@@ -251,6 +251,7 @@ final class FreshProofFlowTest extends IntegrationScreenTestCase
             'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+9 minutes'), 'signInSessionId' => 'SignInSessionId0000002',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null,
         ]);
+        $this->api->always('GET', '/api/v1/people/SomeoneElseEntirely001', 200, AdminScreenTestCase::ownRecord('SomeoneElseEntirely001'));
         $this->api->always('GET', '/api/v1/people/SomeoneElseEntirely001/permissions', 200, ['items' => [], 'nextCursor' => null]);
         // Each request to a real frontend is a process of its own; here the application, and the
         // controllers its routes keep, last from one request to the next, so what they hold of the person

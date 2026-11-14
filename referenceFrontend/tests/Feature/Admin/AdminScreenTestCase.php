@@ -9,6 +9,8 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FreshProofs;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
+use Dom\Element;
+use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -23,6 +25,12 @@ use Tests\TestCase;
  */
 abstract class AdminScreenTestCase extends TestCase
 {
+    /** The name the account menu shows for the signed-in person, as readPerson answers it. */
+    public const string ACCOUNT_NAME = 'Account Holder';
+
+    /** The sign-in address the account menu shows for the signed-in person. */
+    public const string ACCOUNT_ADDRESS = 'account.holder@example.org';
+
     /** The signed-in person's id. */
     protected string $personId;
 
@@ -41,6 +49,19 @@ abstract class AdminScreenTestCase extends TestCase
         $this->app->instance(ApiTransport::class, $this->api);
         $this->personId = A::id('signedIn');
         $this->sessionId = A::id('thisBrowser');
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::ownRecord($this->personId));
+    }
+
+    /**
+     * The signed-in person's own record as readPerson answers it, which the admin layout's account menu
+     * shows: a test that scripts its own answer for the record is answered that first.
+     *
+     * @param  string  $id  The person's id.
+     * @return array<string, mixed>
+     */
+    public static function ownRecord(string $id): array
+    {
+        return ['id' => $id, 'name' => self::ACCOUNT_NAME, 'signInAddress' => self::ACCOUNT_ADDRESS];
     }
 
     /**
@@ -99,6 +120,64 @@ abstract class AdminScreenTestCase extends TestCase
     protected static function assertMenuLacks(TestResponse $response, string $label): void
     {
         $response->assertDontSee('<span class="nav-link-title">'.$label.'</span>', false);
+    }
+
+    /**
+     * Assert where the admin menu draws an entry: under a group's heading, or with no heading.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     * @param  string  $label  What the entry says.
+     * @param  ?string  $group  The group's heading, or null for an entry drawn with no heading.
+     */
+    public static function assertMenuEntryIn(TestResponse $response, string $label, ?string $group): void
+    {
+        $entry = null;
+        foreach (self::adminMenu($response)->querySelectorAll('.nav-link-title') as $title) {
+            if ($title->textContent === $label) {
+                $entry = $title;
+            }
+        }
+        self::assertNotNull($entry, 'The admin menu offers '.$label.'.');
+        $details = $entry->closest('details.mh-menu__group');
+        self::assertSame($group, $details?->querySelector('.mh-menu__heading')?->textContent, $label.' stands '.($group === null ? 'with no heading' : 'in '.$group).'.');
+    }
+
+    /**
+     * Assert whether the admin menu draws a group under its heading, and whether open.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     * @param  string  $group  The group's heading.
+     * @param  ?bool  $open  Whether it is open; null to assert that the group is not drawn under a heading.
+     */
+    public static function assertMenuGroup(TestResponse $response, string $group, ?bool $open): void
+    {
+        $found = null;
+        foreach (self::adminMenu($response)->querySelectorAll('details.mh-menu__group') as $details) {
+            if ($details->querySelector('.mh-menu__heading')?->textContent === $group) {
+                $found = $details;
+            }
+        }
+        if ($open === null) {
+            self::assertNull($found, 'The group '.$group.' is not drawn under a heading.');
+
+            return;
+        }
+        self::assertNotNull($found, 'The group '.$group.' is drawn.');
+        self::assertSame($open, $found->hasAttribute('open'), 'The group '.$group.' is '.($open ? 'open' : 'closed').'.');
+    }
+
+    /**
+     * The admin menu of a page, read as the browser reads it.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     */
+    private static function adminMenu(TestResponse $response): Element
+    {
+        $document = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+        $menu = $document->querySelector('[data-testid="adminNavigation"]');
+        self::assertNotNull($menu, 'The page draws the admin menu.');
+
+        return $menu;
     }
 
     /**

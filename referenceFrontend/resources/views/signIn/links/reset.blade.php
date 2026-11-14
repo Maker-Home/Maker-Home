@@ -6,7 +6,7 @@
     $fault = $refusal?->fields['address'] ?? null;
     $entered = old('address', '');
 @endphp
-<x-layouts.public title="Choose a new password">
+<x-layouts.public title="Choose a new password" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">Choose a new password</h1>
     </div>

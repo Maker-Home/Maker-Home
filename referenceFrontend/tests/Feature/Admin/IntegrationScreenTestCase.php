@@ -71,6 +71,7 @@ abstract class IntegrationScreenTestCase extends TestCase
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
         ]);
+        $this->api->always('GET', '/api/v1/people/'.self::PERSON_ID, 200, AdminScreenTestCase::ownRecord(self::PERSON_ID));
         $this->api->always('GET', '/api/v1/people/'.self::PERSON_ID.'/permissions', 200, [
             'items' => array_map(static fn (PermissionKey $permission): array => [
                 'permission' => $permission->value,

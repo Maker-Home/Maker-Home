@@ -1,47 +1,51 @@
 {{--
-    The admin screens' layout: the kit's page shell with a menu down the side on a desktop, folded into a
-    top bar on a phone (docs/design.md section 13). The menu is $menu, which the service providers feed
-    (App\Support\Admin\AdminMenu); a screen never edits this file to add itself. The brand is the
-    organization's name as the API answers it (OPS-9), and under the menu are the way to the portal's
-    security pages (SEC-2, POR-16) and the sign-out form. The dialog that confirms it is you is drawn
-    by the page shell it stands on (x-layouts.page).
+    The admin screens' layout (docs/design.md section 13), in the kit's shell (x-layouts.page, the admin
+    area): the header across the top with the brand, which is the organization's name as the API answers it
+    (OPS-9) and leads to the admin home; the switch to the member's pages; and the account menu, with who is
+    signed in, their profile, the one way to their sign-in and security (SEC-2, POR-16) and the sign-out
+    form. The menu stands down the left side of a wide screen and scrolls by itself; on a phone it is a
+    sheet the header's menu button opens, with the switch first.
+
+    The menu is $adminMenu, in its groups (App\Support\Admin\AdminMenu::sectionsFor()); each screen adds
+    its entry in its own service provider and never edits this file to add itself. Each group is a
+    <details> element, open when it holds the page shown, so the menu works with script off. The switch is drawn only where
+    $showsSwitch says the API gives the person a permission, so a member with no role never sees it; the
+    account menu shows $accountName and $accountAddress as readPerson answers them. All four come from
+    App\Providers\AdminServiceProvider. `width` is the page's word for its width (App\Enums\PageWidth). The
+    dialog that confirms it is you is drawn by the page shell.
 --}}
-@props(['title', 'scripts' => null])
+@props(['title', 'scripts' => null, 'width' => 'full'])
 @inject('organization', 'App\Services\Admin\OrganizationTime')
-<x-layouts.page :title="$title" :scripts="$scripts" :site-name="$organization->name()">
-    <x-slot:navigation>
-        <aside class="navbar navbar-vertical navbar-expand-lg" data-testid="adminNavigation" aria-label="Admin screens">
-            <div class="container-fluid">
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#adminMenu"
-                        aria-controls="adminMenu" aria-expanded="false" aria-label="Show the menu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <a class="navbar-brand" href="{{ route('admin.home') }}" data-testid="organizationName">{{ $organization->name() }}</a>
-                <div class="collapse navbar-collapse" id="adminMenu">
-                    <ul class="navbar-nav pt-lg-3">
-                        @foreach ($menu as $entry)
-                            <li @class(['nav-item', 'active' => request()->routeIs($entry->routeName)])>
-                                <a class="nav-link" href="{{ route($entry->routeName) }}" @if (request()->routeIs($entry->routeName)) aria-current="page" @endif>
-                                    <span class="nav-link-title">{{ $entry->label }}</span>
-                                </a>
-                            </li>
+<x-layouts.page :title="$title" :scripts="$scripts" :site-name="$organization->name()" area="admin" :width="$width" :home="route('admin.home')">
+    <x-slot:menu>
+        <x-menu variant="side" label="Admin screens" testid="adminNavigation">
+            @if ($showsSwitch)
+                <x-slot:before>
+                    <x-area-switch area="admin" testid="areaSwitchInMenu" />
+                </x-slot:before>
+            @endif
+            @foreach ($adminMenu as $section)
+                @if ($section->group === null)
+                    @foreach ($section->entries as $entry)
+                        <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" />
+                    @endforeach
+                @else
+                    <x-menu.group :label="(string) $section->group->label()" :open="$section->open" data-testid="menuGroup-{{ $section->group->value }}">
+                        @foreach ($section->entries as $entry)
+                            <x-menu.entry :href="route($entry->routeName)" :label="$entry->label" :current="request()->routeIs($entry->routeName)" />
                         @endforeach
-                    </ul>
-                    <div class="mt-auto px-3 pt-3">
-                        <a class="btn btn-outline-secondary w-100" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity">
-                            Sign-in and security
-                        </a>
-                    </div>
-                    <form method="post" action="{{ route('signOut') }}" class="p-3" data-mh-sign-out>
-                        @csrf
-                        <button type="submit" class="btn btn-outline-secondary w-100">
-                            <x-icon name="logout" />
-                            Sign out
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </aside>
-    </x-slot:navigation>
+                    </x-menu.group>
+                @endif
+            @endforeach
+        </x-menu>
+    </x-slot:menu>
+    <x-slot:actions>
+        @if ($showsSwitch)
+            <x-area-switch area="admin" />
+        @endif
+        <x-account-menu :name="$accountName" :email="$accountAddress">
+            <x-menu.entry :href="route('portal.profile')" label="Profile" />
+        </x-account-menu>
+    </x-slot:actions>
     {{ $slot }}
 </x-layouts.page>

@@ -7,14 +7,19 @@ namespace App\Support\Admin;
 use App\ApiClient\PermissionKey;
 
 /**
- * One entry of the admin screens' menu: what it says, the route it opens, where it stands, and the
- * permissions that offer it. Whether the person holds one is the API's answer (listPersonPermissions),
- * asked once a request; the menu decides nothing itself (docs/design.md PRM-11).
+ * One entry of the admin screens' menu: what it says, the route it opens, its group and where it stands
+ * in it, and the permissions that offer it. Whether the person holds one is the API's answer
+ * (listPersonPermissions), asked once a request; the menu decides nothing itself (docs/design.md PRM-11).
+ *
+ *     (new AdminMenuEntry('People', 'admin.people.index', 20, PermissionKey::MembersPersonList))->in(AdminMenuGroup::People)
  */
 final readonly class AdminMenuEntry
 {
     /** @var list<PermissionKey> The entry is offered to a person who holds any of these; empty, to every signed-in person. */
     public array $permissions;
+
+    /** The group it stands in, which {@see in()} names; null for none named, which the menu draws under More. */
+    public ?AdminMenuGroup $group;
 
     /**
      * @param  string  $label  What the menu says, in the project's words.
@@ -31,6 +36,42 @@ final readonly class AdminMenuEntry
         PermissionKey ...$permissions,
     ) {
         $this->permissions = array_values($permissions);
+        $this->group = null;
+    }
+
+    /**
+     * The same entry in a group.
+     *
+     * @param  AdminMenuGroup  $group  The group it stands in.
+     */
+    public function in(AdminMenuGroup $group): self
+    {
+        return clone ($this, ['group' => $group]);
+    }
+
+    /**
+     * The group the menu draws it in: the one it names, or More for an entry that names none.
+     */
+    public function shownIn(): AdminMenuGroup
+    {
+        return $this->group ?? AdminMenuGroup::More;
+    }
+
+    /**
+     * Whether the page of a route belongs to the entry: the route it opens, or a page under it, such as
+     * one record of its list (`admin.people.show` under `admin.people.index`, `admin.jobs.show` under
+     * `admin.jobs`). The menu opens the group that holds the page by it.
+     *
+     * @param  string  $routeName  The route of the page shown.
+     */
+    public function holdsRoute(string $routeName): bool
+    {
+        if ($routeName === $this->routeName) {
+            return true;
+        }
+        $base = str_ends_with($this->routeName, '.index') ? substr($this->routeName, 0, -strlen('.index')) : $this->routeName;
+
+        return str_starts_with($routeName, $base.'.');
     }
 
     /**

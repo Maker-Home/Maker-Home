@@ -5,7 +5,7 @@
     empty; after a refusal only the address is put back, with the server's own words above the form. The
     link form and the reset page are the link's own pages, reached by their paths.
 --}}
-<x-layouts.public title="Sign in">
+<x-layouts.public title="Sign in" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">Sign in</h1>
     </div>

@@ -12,7 +12,7 @@
     $wayValues = array_map(static fn (\App\ApiClient\ProofWay $way): string => $way->value, $ways);
     $title = 'Your second factor';
 @endphp
-<x-layouts.public :title="$title">
+<x-layouts.public :title="$title" width="reading">
     @if ($passkeyOptions !== null)
         <x-slot:scripts>
             <script src="/assets/passkey.js?v={{ (int) filemtime(public_path('assets/passkey.js')) }}" defer></script>

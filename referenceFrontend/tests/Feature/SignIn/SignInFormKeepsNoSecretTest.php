@@ -44,7 +44,7 @@ final class SignInFormKeepsNoSecretTest extends TestCase
 
         $answer = $this->sendThePassword();
 
-        $answer->assertRedirect('/');
+        $answer->assertRedirect('/portal');
         Http::assertSent(static fn (SentRequest $request): bool => $request['code'] === self::CODE);
         $this->assertKeptNowhere($answer, [self::PASSWORD, self::CODE, self::HANDLE, self::NEW_HANDLE]);
     }

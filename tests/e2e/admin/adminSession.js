@@ -212,6 +212,41 @@ async function answerTheDialog(page, admin) {
 }
 
 /**
+ * An entry of the admin menu, ready to press: on a phone the menu's sheet is opened first, and an entry in
+ * a closed group has its group opened. A group is a <details> element, so an entry in a closed one is not
+ * visible, and a locator that looks only at what is shown would call it absent.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {string} name What the entry says.
+ * @returns {Promise<import('@playwright/test').Locator>} The entry's link, visible.
+ */
+export async function menuLink(page, name) {
+    const menu = page.getByTestId('adminNavigation');
+    if (!(await menu.isVisible())) {
+        await page.getByRole('link', { name: 'Show the menu' }).click();
+    }
+    const link = menu.getByRole('link', { name, exact: true, includeHidden: true });
+    const group = menu.locator('details.mh-menu__group').filter({ has: link });
+    if ((await group.count()) > 0 && (await group.getAttribute('open')) === null) {
+        await group.locator('summary').click();
+    }
+    await expect(link).toBeVisible();
+    return link;
+}
+
+/**
+ * How many entries of the admin menu say a name, whether shown or folded in a closed group or a phone's
+ * closed sheet.
+ *
+ * @param {import('@playwright/test').Page} page The page.
+ * @param {string} name What the entry says.
+ * @returns {Promise<number>} The count: 1 where the menu offers it, 0 where it does not.
+ */
+export async function menuOffers(page, name) {
+    return page.getByTestId('adminNavigation').getByRole('link', { name, exact: true, includeHidden: true }).count();
+}
+
+/**
  * Open an admin page, make the checks every page owes, and see the admin menu.
  *
  * @param {import('@playwright/test').Page} page The page.

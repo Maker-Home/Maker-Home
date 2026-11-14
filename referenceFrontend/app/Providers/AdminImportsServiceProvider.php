@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
+use App\Support\Admin\AdminMenuGroup;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -25,7 +26,7 @@ final class AdminImportsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add(new AdminMenuEntry('Imports', 'admin.imports', self::POSITION, PermissionKey::SystemImportView));
+            $menu->add((new AdminMenuEntry('Imports', 'admin.imports', self::POSITION, PermissionKey::SystemImportView))->in(AdminMenuGroup::Connections));
         });
     }
 }

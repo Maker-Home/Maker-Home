@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * PKCE secret, asks for the one-time code with its challenge (`issueSignInCode`) and exchanges the code
  * at the token address with the secret, as any client does. The token and its renewal value go into
  * the session store under a new session id and never to the browser. It then goes to the path kept
- * under `signIn.returnTo`, or, where the server says a person who holds a role is to set up a second
+ * under `signIn.returnTo`, or to the member's home ({@see HOME}) where none was kept, or, where the server says a person who holds a role is to set up a second
  * factor first, keeps that path under `signIn.afterSetUp` and goes to the set-up page. The same finish
  * runs at `/signIn/finish`, which the link's pages and the second factor's step send a browser to, and
  * silently when a page of a signed-in face is asked for by a browser with a handle and no token here.
@@ -60,8 +60,11 @@ final readonly class SignInFlow
     /** The page a new password is set on, after a link's second factor. */
     public const string NEW_PASSWORD = '/signIn/newPassword';
 
-    /** Where a sign-in goes when no page to go back to was kept. */
-    public const string HOME = '/';
+    /**
+     * Where a sign-in goes when no page to go back to was kept: the member's home, for an admin too, since
+     * a member's pages are the regular ones and the switch to the admin pages is in their header.
+     */
+    public const string HOME = '/portal';
 
     /**
      * @param  SignInStore  $store  Where the token and the page to go back to are kept.

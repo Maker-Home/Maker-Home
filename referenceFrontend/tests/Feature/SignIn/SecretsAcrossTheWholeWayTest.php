@@ -76,7 +76,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
             ->assertRedirect('/signIn/secondFactor?step=signIn');
         $this->get('/signIn/secondFactor?step=signIn')->assertOk()->assertSee('data-testid="secondFactorStep"', false);
         $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => self::STEP_CODE])->assertRedirect('/signIn/finish');
-        $this->get('/signIn/finish')->assertRedirect('/');
+        $this->get('/signIn/finish')->assertRedirect('/portal');
         $this->assertSame(['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => self::STEP_CODE], $this->api->callsTo('POST', '/api/v1/frontendSignIns/secondFactorAnswers')[0]['body']);
 
         $this->signedInAdmin();

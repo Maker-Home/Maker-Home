@@ -2,7 +2,7 @@
     What every request for a link is told, whether or not the address is on file
     (App\Http\Controllers\SignIn\Links\ShowLinkSent).
 --}}
-<x-layouts.public title="Check your email">
+<x-layouts.public title="Check your email" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">Check your email</h1>
     </div>

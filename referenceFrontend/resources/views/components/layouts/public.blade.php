@@ -1,46 +1,43 @@
 {{--
-    The public face's layout: a top bar with the public pages and the way in, for anyone, on a phone and
-    on a desktop (docs/design.md section 5.4), and for a signed-in person that they are, their portal and
-    the way out, with the way to the portal's security pages (SEC-2, POR-16). It never needs a session and
-    reads nothing from the API, so an error page can use it and a public page may be kept.
+    The public area's layout (docs/design.md section 5.4), in the kit's shell (x-layouts.page): the
+    header with the brand, the public pages along the top, and on the right the way in for a visitor or,
+    for a person signed in, the account menu with their home, their sign-in and security (SEC-2, POR-16)
+    and the way out. On a phone the menu button opens the pages as a sheet under the header, with script
+    off too.
+
+    It reads nothing from the API, so an error page can use it and a visitor's page may be kept. The
+    brand is `siteName`: a public page that reads the organization (the home, the calendar) passes its
+    name (OPS-9); any other shows the system's own. The account menu says "Signed in" and no name, since
+    no person is read here, and there is no switch to the admin pages, which only the API could offer.
+
+    `width` is the page's word for its width (App\Enums\PageWidth). `signInReturnTo` is a path on the
+    frontend that the page names as the one to come back to after signing in, such as the calendar's; the
+    request's own address is never copied into the link. With none, a sign-in lands on the member's home
+    (App\Services\SignIn\SignInFlow::HOME).
 --}}
-@props(['title', 'scripts' => null])
+@props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => \App\Services\Admin\OrganizationTime::NO_NAME, 'signInReturnTo' => null])
 @php
     $signedIn = app(\App\Services\SignIn\SignedInSession::class)->isSignedIn();
+    $signInHref = $signInReturnTo !== null && \App\Support\LocalPath::is($signInReturnTo)
+        ? route('signIn.start', ['returnTo' => $signInReturnTo])
+        : route('signIn.start');
 @endphp
-<x-layouts.page :title="$title" :scripts="$scripts">
-    <x-slot:navigation>
-        <header class="navbar navbar-expand-md d-print-none" data-testid="publicNavigation">
-            <div class="container-xl">
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicMenu"
-                        aria-controls="publicMenu" aria-expanded="false" aria-label="Show the menu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <a class="navbar-brand pe-0 pe-md-3" href="{{ route('public.home') }}">MakerHome</a>
-                <div class="navbar-nav flex-row order-md-last">
-                    @if ($signedIn)
-                        <span class="align-self-center me-2" data-testid="signedIn">Signed in</span>
-                        <a class="btn btn-primary me-2" href="{{ route('portal.home') }}">Your portal</a>
-                        <a class="btn btn-outline-secondary me-2" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity">Sign-in and security</a>
-                        <form method="post" action="{{ route('signOut') }}" data-mh-sign-out>
-                            @csrf
-                            <button type="submit" class="btn btn-outline-secondary">Sign out</button>
-                        </form>
-                    @else
-                        <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => route('portal.home', [], false)]) }}">Sign in</a>
-                    @endif
-                </div>
-                <div class="collapse navbar-collapse" id="publicMenu">
-                    <ul class="navbar-nav">
-                        <li @class(['nav-item', 'active' => request()->routeIs('public.home')])>
-                            <a class="nav-link" href="{{ route('public.home') }}" @if (request()->routeIs('public.home')) aria-current="page" @endif>
-                                <span class="nav-link-title">Home</span>
-                            </a>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </header>
-    </x-slot:navigation>
+<x-layouts.page :title="$title" :scripts="$scripts" area="public" :width="$width" :site-name="$siteName"
+    :home="$signedIn ? route('portal.home') : route('public.home')">
+    <x-slot:menu>
+        <x-menu variant="top" label="Pages" testid="publicNavigation">
+            <x-menu.entry :href="route('events')" label="Classes and events" :current="request()->routeIs('events', 'events.*')" />
+        </x-menu>
+    </x-slot:menu>
+    <x-slot:actions>
+        @if ($signedIn)
+            <x-account-menu>
+                <x-menu.entry :href="route('portal.home')" label="Your home" />
+                <x-menu.entry :href="route('portal.profile')" label="Profile" />
+            </x-account-menu>
+        @else
+            <a class="btn btn-primary" href="{{ $signInHref }}" data-testid="signInLink">Sign in</a>
+        @endif
+    </x-slot:actions>
     {{ $slot }}
 </x-layouts.page>

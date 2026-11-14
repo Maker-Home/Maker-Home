@@ -1,5 +1,5 @@
 {{-- A sign-out the server could not be told of: what that leaves, and what to do (App\Http\Controllers\SignIn\ShowSignOutNotFinished). --}}
-<x-layouts.public title="Sign out">
+<x-layouts.public title="Sign out" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">Sign out</h1>
     </div>

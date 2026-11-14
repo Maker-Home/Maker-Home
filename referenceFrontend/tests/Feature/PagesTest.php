@@ -42,6 +42,8 @@ final class PagesTest extends TestCase
     {
         return [
             'the public home page' => ['/', false],
+            'the calendar for a visitor' => ['/events', false],
+            'the calendar for a person signed in' => ['/events', true],
             'the component page' => ['/components', false],
             'the component page in the portal layout' => ['/components/portal', false],
             'the component page in the admin layout' => ['/components/admin', false],
@@ -87,7 +89,8 @@ final class PagesTest extends TestCase
     public static function signOutForms(): array
     {
         return [
-            'the public home page' => ['/', true],
+            'the public layout, signed in' => ['/signOut/notFinished', true],
+            'the calendar, signed in' => ['/events', true],
             'the component page' => ['/components', false],
             'the portal home page' => ['/portal', true],
             'the admin home page' => ['/admin', true],
@@ -178,7 +181,7 @@ final class PagesTest extends TestCase
 
         $response = $this->get('/noSuchPage/at/all');
 
-        $response->assertNotFound()->assertSee('Page not found')->assertSee('Your portal');
+        $response->assertNotFound()->assertSee('Page not found')->assertSee('data-testid="signedIn"', false)->assertSee('Your home');
         $response->assertHeader('Cache-Control', 'no-store, private');
     }
 
@@ -252,7 +255,7 @@ final class PagesTest extends TestCase
 
         $this->signIn();
 
-        $this->get('/')->assertSee('Your portal');
+        $this->get('/')->assertRedirect('http://localhost/portal');
         $this->get('/portal')->assertOk()->assertSee('data-testid="portalNavigation"', false)->assertSee('Sign out');
         $this->get('/admin')->assertOk()->assertSee('data-testid="adminNavigation"', false)->assertSee('aria-current="page"', false);
     }

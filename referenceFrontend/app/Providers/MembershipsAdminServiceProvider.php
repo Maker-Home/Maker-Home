@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
+use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
@@ -35,8 +36,8 @@ final class MembershipsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add(new AdminMenuEntry('Memberships', 'admin.memberships.index', self::MEMBERSHIPS_POSITION, PermissionKey::MembersMembershipList));
-            $menu->add(new AdminMenuEntry('Plans', 'admin.plans.index', self::PLANS_POSITION, PermissionKey::MembersPlanView));
+            $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index', self::MEMBERSHIPS_POSITION, PermissionKey::MembersMembershipList))->in(AdminMenuGroup::People));
+            $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', self::PLANS_POSITION, PermissionKey::MembersPlanView))->in(AdminMenuGroup::SetUp));
         });
     }
 

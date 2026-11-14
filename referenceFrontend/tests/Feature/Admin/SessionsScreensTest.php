@@ -19,7 +19,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
     /** A personal token as the API makes one. */
     private const string TOKEN = 'eyJpersonalTokenShownThisOnceAndNeverAgain';
 
-    public function test_the_person_sees_their_own_sessions_and_tokens_offered_though_they_hold_no_role(): void
+    public function test_the_person_sees_their_own_sessions_and_tokens_though_they_hold_no_role_and_the_menu_leads_to_their_security_instead(): void
     {
         $this->signInHolding([]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSessions', 200, A::list([
@@ -31,8 +31,9 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/sessions?tokensCursor=secondPage');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Sign-in sessions');
+        self::assertMenuLacks($page, 'Sign-in sessions');
         self::assertMenuLacks($page, 'Second factor resets');
+        $page->assertSee('data-testid="signInAndSecurity"', false);
         $page->assertSeeInOrder(['A browser on a laptop', 'This browser', 'Sign out here', 'A browser on a phone', 'End it']);
         $page->assertSee('Calendar script')->assertSee('15 Apr 2030, 09:30 UTC');
         $page->assertSee('cursor=moreSessions', false);

@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\ApiClient\PermissionKey;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
+use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\View;
@@ -31,7 +32,7 @@ final class QueuesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add(new AdminMenuEntry('Queues', 'admin.queues.index', self::MENU_POSITION, PermissionKey::SystemQueueManage));
+            $menu->add((new AdminMenuEntry('Queues', 'admin.queues.index', self::MENU_POSITION, PermissionKey::SystemQueueManage))->in(AdminMenuGroup::SetUp));
         });
     }
 

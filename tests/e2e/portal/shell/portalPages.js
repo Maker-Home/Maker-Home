@@ -29,14 +29,48 @@ export async function signInAsPortalMember(page, request, path = '/portal') {
 }
 
 /**
- * Open a portal page and make the checks every page owes.
+ * Open a portal page and make the checks every page owes. The member's menu is in the page, though on a
+ * phone it is hidden until its button opens it ({@link openPortalMenu}).
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {string} path The page's path.
  */
 export async function openPortalPage(page, path) {
     await openPage(page, path);
-    await expect(page.getByTestId('portalNavigation')).toBeVisible();
+    await expect(page.getByTestId('portalNavigation')).toHaveCount(1);
+}
+
+/**
+ * Open the account menu under the person's name, where their profile, their sign-in and security and
+ * signing out are, and answer it. It is a <details> element, so it is opened by a press of its heading.
+ *
+ * @param {import('@playwright/test').Page} page The page, on a signed-in page.
+ * @returns {Promise<import('@playwright/test').Locator>} The open account menu.
+ */
+export async function openAccountMenu(page) {
+    const menu = page.getByTestId('accountMenu');
+    if (!(await menu.evaluate((element) => element.open))) {
+        await menu.locator('summary').click();
+    }
+    await expect(menu.getByTestId('signedIn')).toBeVisible();
+    return menu;
+}
+
+/**
+ * Open the member's menu: on a phone by its button, which shows the menu as a sheet under the header; on
+ * a wide screen it is along the top already. Answer the menu.
+ *
+ * @param {import('@playwright/test').Page} page The page, on a portal page.
+ * @returns {Promise<import('@playwright/test').Locator>} The menu, shown.
+ */
+export async function openPortalMenu(page) {
+    const menu = page.getByTestId('portalNavigation');
+    const button = page.getByRole('link', { name: 'Show the menu' });
+    if (await button.isVisible()) {
+        await button.click();
+    }
+    await expect(menu).toBeVisible();
+    return menu;
 }
 
 /**

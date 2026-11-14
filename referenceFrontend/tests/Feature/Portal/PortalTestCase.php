@@ -19,14 +19,49 @@ use Tests\Support\Admin\ContractAnswers as A;
 abstract class PortalTestCase extends AdminScreenTestCase
 {
     /**
+     * Give what the home reads of every member, which a test of one of its cards scripts itself only to
+     * say something else: a balance with nothing in it, and no agreement.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/balance', 200, self::balanceAnswer());
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([]));
+    }
+
+    /**
+     * The person's balance as `readPersonBalance` answers it, each amount in minor units of US dollars.
+     *
+     * @param  int  $owed  What they owe.
+     * @param  int  $overdue  What of that is overdue.
+     * @param  int  $inCredit  What they have in credit.
+     * @return array<string, mixed>
+     */
+    protected static function balanceAnswer(int $owed = 0, int $overdue = 0, int $inCredit = 0): array
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+
+        return [
+            'person' => A::personSummary('signedIn', 'Sample Member'),
+            'owed' => $money($owed),
+            'overdue' => $money($overdue),
+            'inCredit' => $money($inCredit),
+            'awaitingDecision' => $money(0),
+        ];
+    }
+
+    /**
      * Sign a member in, whose own record the API answers with these fields and whose memberships it lists.
      *
      * @param  array<string, mixed>  $fields  Fields of their record in place of the defaults.
      * @param  list<array<string, mixed>>  $memberships  Their memberships, the newest first.
+     * @param  list<string>  $permissions  The permission keys the API says they hold through a role; none
+     *                                     for a member with no role.
      */
-    protected function signInAsMember(array $fields = [], array $memberships = []): void
+    protected function signInAsMember(array $fields = [], array $memberships = [], array $permissions = []): void
     {
-        $this->signInHolding([]);
+        $this->signInHolding($permissions);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, $fields));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/memberships', 200, A::list($memberships));
     }
@@ -97,6 +132,48 @@ abstract class PortalTestCase extends AdminScreenTestCase
     protected static function day(string $relative): string
     {
         return CarbonImmutable::now('UTC')->modify($relative)->format('Y-m-d');
+    }
+
+    /**
+     * Assert that the account menu, under the person's name, offers an entry.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     * @param  string  $label  What the entry says.
+     */
+    protected static function assertAccountMenuOffers(TestResponse $response, string $label): void
+    {
+        self::assertStringContainsString('<span class="nav-link-title">'.$label.'</span>', self::accountMenuOf($response), 'The account menu offers '.$label.'.');
+    }
+
+    /**
+     * The account menu of a page, as drawn: the person's name, their own entries, the way to their sign-in
+     * and security, and the sign-out form.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     */
+    protected static function accountMenuOf(TestResponse $response): string
+    {
+        if (preg_match('#<details\b[^>]*data-testid="accountMenu"[^>]*>.*?</details>#s', (string) $response->getContent(), $menu) !== 1) {
+            self::fail('The page draws no account menu.');
+        }
+
+        return $menu[0];
+    }
+
+    /**
+     * The member's menu bar of a page, as drawn: from the menu to the header's right side, which holds
+     * the switch and the account menu.
+     *
+     * @param  TestResponse<Response>  $response  The page.
+     */
+    protected static function barOf(TestResponse $response): string
+    {
+        $html = (string) $response->getContent();
+        if (preg_match('#data-testid="portalNavigation".*?(?=<div class="mh-header__actions">|</header>)#s', $html, $bar) !== 1) {
+            self::fail('The page draws no member\'s menu.');
+        }
+
+        return $bar[0];
     }
 
     /**

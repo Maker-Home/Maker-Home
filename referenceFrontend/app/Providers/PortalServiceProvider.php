@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Enums\PortalMenuPlace;
 use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
@@ -15,21 +16,20 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The member portal's frame (docs/design.md section 12): one menu and one set of slots for the
- * application, which later portal packages add to in their own service providers, the portal's own three entries
- * (home, profile, security), the signed-in person as the API answers them, read once a request, and the
- * files of the installable, offline shell. The routes are routes/web/portal.php, behind the sign-in door,
- * and routes/web/portalShell.php, which a browser fetches with nobody signed in.
+ * application, which later portal packages add to in their own service providers, the portal's own two
+ * entries (the home along the bar, the profile in the account menu under the person's name), the
+ * signed-in person as the API answers them, read once a request, and the files of the installable,
+ * offline shell. The person's sign-in and security is no entry of the menu: the account menu always ends
+ * with it, as the one way to those pages (SEC-2, POR-16). The routes are routes/web/portal.php, behind the
+ * sign-in door, and routes/web/portalShell.php, which a browser fetches with nobody signed in.
  */
 final class PortalServiceProvider extends ServiceProvider
 {
-    /** Where the home page stands in the menu: first. */
+    /** Where the home page stands along the bar: first. */
     public const int HOME_POSITION = 0;
 
-    /** Where the profile stands in the menu. */
+    /** Where the profile stands in the account menu: first. */
     public const int PROFILE_POSITION = 10;
-
-    /** Where the security page stands in the menu: last of the portal's own. */
-    public const int SECURITY_POSITION = 90;
 
     /**
      * Make the menu, the slots and the shell one for the application, the signed-in person one for each
@@ -44,18 +44,20 @@ final class PortalServiceProvider extends ServiceProvider
         $this->app->scoped(PortalPerson::class);
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
             $menu->add(new PortalMenuEntry('Home', 'portal.home', self::HOME_POSITION));
-            $menu->add(new PortalMenuEntry('Profile', 'portal.profile', self::PROFILE_POSITION));
-            $menu->add(new PortalMenuEntry('Security', 'portal.security', self::SECURITY_POSITION));
+            $menu->add((new PortalMenuEntry('Profile', 'portal.profile', self::PROFILE_POSITION))->in(PortalMenuPlace::Account));
         });
     }
 
     /**
-     * Give the portal layout the menu the person is offered.
+     * Give the member's layout the menu and the signed-in person, from which it draws the bar, the account
+     * menu and, for a person the API says has anything in the admin area, the switch to the admin pages.
+     * The layout asks nothing of either on the offline page.
      */
     public function boot(): void
     {
         View::composer('components.layouts.portal', static function (BladeView $view): void {
-            $view->with('portalMenu', app(PortalMenu::class)->entriesFor(app(PortalPerson::class)));
+            $view->with('portalMenu', app(PortalMenu::class));
+            $view->with('portalPerson', app(PortalPerson::class));
         });
     }
 }

@@ -4,7 +4,7 @@
     longer works, can only be started again; any other refusal, a wait among them, can also be tried
     again from the step's own address.
 --}}
-<x-layouts.public title="Your second factor">
+<x-layouts.public title="Your second factor" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">Your second factor</h1>
     </div>

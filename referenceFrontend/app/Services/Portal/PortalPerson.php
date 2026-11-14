@@ -6,8 +6,10 @@ namespace App\Services\Portal;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\LedgerBalance;
 use App\ApiClient\MembershipList;
 use App\ApiClient\Person;
+use App\ApiClient\PersonAgreementList;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
@@ -19,7 +21,9 @@ use Psr\Log\LoggerInterface;
 /**
  * The signed-in person as the portal reads them (docs/design.md section 12): who they are from the token
  * in use ({@see CurrentPerson}), their own record as `readPerson` answers it, with the fields their
- * relationship to it lets them see, and their memberships as `listPersonMemberships` answers them.
+ * relationship to it lets them see, their memberships as `listPersonMemberships` answers them, what they
+ * owe and have in credit as `readPersonBalance` answers it, and whether they are current in each agreement
+ * as `listPersonAgreements` answers it.
  *
  * One instance serves one request, so each answer is asked for once in a request and never kept past it.
  * Nobody signed in is null; a refusal is the API's; an answer the client cannot read is told in the log
@@ -29,6 +33,9 @@ final class PortalPerson
 {
     /** How many memberships are read: the newest page, which holds the one whose standing is told. */
     public const int MEMBERSHIPS_READ = 50;
+
+    /** How many agreements are read: one page, which holds every agreement the organization asks people to sign. */
+    public const int AGREEMENTS_READ = 50;
 
     /** Whether the person's record has been asked for in this request. */
     private bool $recordRead = false;
@@ -41,6 +48,18 @@ final class PortalPerson
 
     /** The memberships, once read. */
     private MembershipList|Refusal|null $memberships = null;
+
+    /** Whether the person's balance has been asked for in this request. */
+    private bool $balanceRead = false;
+
+    /** The balance, once read. */
+    private LedgerBalance|Refusal|null $balance = null;
+
+    /** Whether the person's agreements have been asked for in this request. */
+    private bool $agreementsRead = false;
+
+    /** The agreements, once read. */
+    private PersonAgreementList|Refusal|null $agreements = null;
 
     /**
      * @param  ApiClient  $api  The API.
@@ -123,6 +142,60 @@ final class PortalPerson
         }
 
         return $this->memberships;
+    }
+
+    /**
+     * What the person owes, what of it is overdue and what they have in credit (PRM-15).
+     *
+     * @return LedgerBalance|Refusal|null Null when nobody is signed in.
+     */
+    public function balance(): LedgerBalance|Refusal|null
+    {
+        if ($this->balanceRead) {
+            return $this->balance;
+        }
+        $this->balanceRead = true;
+        $token = $this->token();
+        if (! $token instanceof CurrentToken) {
+            $this->balance = $token;
+
+            return $this->balance;
+        }
+        try {
+            $this->balance = $this->api->readPersonBalance($token->personId);
+        } catch (UnexpectedAnswer $failure) {
+            $this->log->warning('The person\'s balance could not be read', ['reason' => $failure->getMessage()]);
+            $this->balance = PortalRefusals::unreadable();
+        }
+
+        return $this->balance;
+    }
+
+    /**
+     * Each agreement and whether the person is current in it now.
+     *
+     * @return PersonAgreementList|Refusal|null Null when nobody is signed in.
+     */
+    public function agreements(): PersonAgreementList|Refusal|null
+    {
+        if ($this->agreementsRead) {
+            return $this->agreements;
+        }
+        $this->agreementsRead = true;
+        $token = $this->token();
+        if (! $token instanceof CurrentToken) {
+            $this->agreements = $token;
+
+            return $this->agreements;
+        }
+        try {
+            $this->agreements = $this->api->listPersonAgreements($token->personId, null, self::AGREEMENTS_READ);
+        } catch (UnexpectedAnswer $failure) {
+            $this->log->warning('The person\'s agreements could not be read', ['reason' => $failure->getMessage()]);
+            $this->agreements = PortalRefusals::unreadable();
+        }
+
+        return $this->agreements;
     }
 
     /**

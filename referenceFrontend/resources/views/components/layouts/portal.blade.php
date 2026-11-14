@@ -1,24 +1,46 @@
 {{--
-    The member portal's layout, made for a phone first (docs/design.md section 12, POR-1): one column, a
-    top bar whose menu folds away below the desktop width, and the sign-out form, which carries the
-    forgery secret; the menu ends with the way to the portal's security pages (SEC-2, POR-16). The brand is the
-    organization's name as the API answers it (OPS-9), and the system's own on the offline page, which
-    reads nothing from the API. The menu is $portalMenu, which the service providers feed (App\Support\Portal\PortalMenu),
-    and the banners at the top of every page are the views later packages add (App\Support\Portal\PortalSlots);
-    a page never edits this file to add itself.
+    The member's layout, made for a phone first (docs/design.md section 12, POR-1), in the kit's shell
+    (x-layouts.page, area `member`): one header with the menu button on a phone, the brand, the bar of the
+    member's pages along the top, and on the right the switch to the admin pages and the account menu.
+
+    The brand is the organization's name as the API answers it (OPS-9), and the system's own on the offline
+    page, which reads nothing from the API; it leads to the member's home. The menu is $portalMenu, which
+    the service providers feed (App\Support\Portal\PortalMenu): the bar holds the entries placed along it
+    and the bar's groups, each a <details> that opens with script off, and the account menu holds the
+    entries placed under the person's name, then the one way to their sign-in and security, then the
+    sign-out form, which carries the forgery secret (SEC-2, POR-16). A page never edits this file to add
+    itself. On a phone the bar is a sheet under the header, opened by a link to its id.
+
+    The switch between the member's pages and the admin pages is drawn only for a person the API says has
+    anything in the admin area: `listPersonPermissions` answers at least one permission
+    (App\Services\Admin\CurrentPerson, asked once a page and kept nowhere). A member with no role never
+    sees it, nor any word of the admin pages. It stands in the header on a wide screen and first in the
+    menu's sheet on a phone. The account menu names the person as `readPerson` answers them
+    ($portalPerson, App\Services\Portal\PortalPerson), and says "Signed in" where that read is refused.
+
+    The banners at the top of every page are the views later packages add (App\Support\Portal\PortalSlots).
+    `width` is the page's one word for its width (App\Enums\PageWidth), `full` or `reading`.
 
     The head names the web manifest, so the portal installs (POR-2), and loads the portal's own script,
     which registers the service worker and keeps the person's name and standing for the offline page
     (POR-3, public/assets/portal/portal.js). `offline` draws the layout as the offline page shows it: every
-    menu entry greyed out, since each needs the network, no banner and no sign-out form, so the page the
-    worker keeps holds no forgery secret.
+    entry of the bar greyed out, since each needs the network, and no banner, no switch, no account menu
+    and no sign-out form, so the page the worker keeps holds no forgery secret and no name, and asks the
+    API nothing.
 --}}
-@props(['title', 'offline' => false, 'scripts' => null])
+@props(['title', 'offline' => false, 'scripts' => null, 'width' => 'full'])
 @inject('shell', 'App\Support\Portal\PortalShell')
 @inject('slots', 'App\Support\Portal\PortalSlots')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
-@php($siteName = $offline ? \App\Services\Admin\OrganizationTime::NO_NAME : $organization->name())
-<x-layouts.page :title="$title" body-class="mh-portal" :site-name="$siteName">
+@php
+    $siteName = $offline ? \App\Services\Admin\OrganizationTime::NO_NAME : $organization->name();
+    $bar = $portalMenu->barFor($offline ? null : $portalPerson);
+    $accountEntries = $offline ? [] : $portalMenu->accountFor($portalPerson);
+    $record = $offline ? null : $portalPerson->record();
+    $person = $record instanceof \App\ApiClient\Person ? $record : null;
+    $hasAdminPages = ! $offline && app(\App\Services\Admin\CurrentPerson::class)->permissions() !== [];
+@endphp
+<x-layouts.page :title="$title" area="member" :width="$width" body-class="mh-portal" :site-name="$siteName" :home="route('portal.home')">
     <x-slot:head>
         <link rel="manifest" href="{{ route('portal.shell.manifest', [], false) }}">
     </x-slot:head>
@@ -26,52 +48,44 @@
         <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::SCRIPT) }}" data-service-worker="{{ $shell->workerAddress(route('portal.shell.worker', [], false)) }}" data-worker-scope="/portal" data-update-browser="{{ route('portal.shell.updateBrowser', [], false) }}" defer></script>
         {{ $scripts }}
     </x-slot:scripts>
-    <x-slot:navigation>
-        <header class="navbar navbar-expand-lg d-print-none" data-testid="portalNavigation">
-            <div class="container-xl">
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#portalMenu"
-                        aria-controls="portalMenu" aria-expanded="false" aria-label="Show the menu">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <a class="navbar-brand pe-0 pe-lg-3" href="{{ route('portal.home') }}" data-testid="organizationName">{{ $siteName }}</a>
-                @unless ($offline)
-                    <div class="navbar-nav flex-row order-lg-last">
-                        <form method="post" action="{{ route('signOut') }}" data-mh-sign-out>
-                            @csrf
-                            <button type="submit" class="btn btn-outline-secondary">
-                                <x-icon name="logout" />
-                                Sign out
-                            </button>
-                        </form>
-                    </div>
-                @endunless
-                <div class="collapse navbar-collapse" id="portalMenu">
-                    <ul class="navbar-nav">
-                        @foreach ($portalMenu as $entry)
+    <x-slot:menu>
+        <x-menu label="Your pages" testid="portalNavigation">
+            @if ($hasAdminPages)
+                <x-slot:before>
+                    <x-area-switch area="member" testid="areaSwitchInMenu" />
+                </x-slot:before>
+            @endif
+            @foreach ($bar as $item)
+                @if ($item instanceof \App\Support\Portal\PortalMenuGroup)
+                    <x-menu.group :label="$item->heading()">
+                        @foreach ($item->entries as $entry)
                             @if ($offline)
-                                <li class="nav-item">
-                                    <span class="nav-link disabled" aria-disabled="true"><span class="nav-link-title">{{ $entry->label }}</span></span>
-                                </li>
+                                <x-menu.entry :label="$entry->label" disabled />
                             @else
-                                <li @class(['nav-item', 'active' => request()->routeIs(...$entry->marksRoutes())])>
-                                    <a class="nav-link" href="{{ route($entry->routeName) }}" @if (request()->routeIs(...$entry->marksRoutes())) aria-current="page" @endif>
-                                        <span class="nav-link-title">{{ $entry->label }}</span>
-                                    </a>
-                                </li>
+                                <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" />
                             @endif
                         @endforeach
-                        @unless ($offline)
-                            <li class="nav-item">
-                                <a class="nav-link" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity">
-                                    <span class="nav-link-title">Sign-in and security</span>
-                                </a>
-                            </li>
-                        @endunless
-                    </ul>
-                </div>
-            </div>
-        </header>
-    </x-slot:navigation>
+                    </x-menu.group>
+                @elseif ($offline)
+                    <x-menu.entry :label="$item->label" disabled />
+                @else
+                    <x-menu.entry :label="$item->label" :href="route($item->routeName)" :current="request()->routeIs(...$item->marksRoutes())" />
+                @endif
+            @endforeach
+        </x-menu>
+    </x-slot:menu>
+    @unless ($offline)
+        <x-slot:actions>
+            @if ($hasAdminPages)
+                <x-area-switch area="member" />
+            @endif
+            <x-account-menu :name="$person?->name" :email="$person?->signInAddress">
+                @foreach ($accountEntries as $entry)
+                    <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" />
+                @endforeach
+            </x-account-menu>
+        </x-slot:actions>
+    @endunless
     @unless ($offline)
         @foreach ($slots->banners() as $banner)
             @include($banner)

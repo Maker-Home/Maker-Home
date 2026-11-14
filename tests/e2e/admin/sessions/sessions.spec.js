@@ -1,11 +1,12 @@
 // The admin screens for sign-in sessions, driven as a person does (docs/design.md SEC-21, API-18, D188,
 // SEC-61): this browser listed among the sessions, a personal token made through a fresh proof and shown
 // once, revoking it, resetting another person's second factor, a reset refused for a person who has
-// none, and signing out everywhere.
+// none, and signing out everywhere. The person's own sessions are not an entry of the admin menu: the
+// account menu's "Sign-in and security" is their way in from every area, and the page keeps its address.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
-import { giveFreshProof, openAdminPage, PASSWORD, signInAsAdmin } from '../adminSession.js';
+import { giveFreshProof, menuLink, menuOffers, openAdminPage, PASSWORD, signInAsAdmin } from '../adminSession.js';
 
 test('this browser is listed, a token is made and shown once, and revoked', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/sessions' });
@@ -24,6 +25,22 @@ test('this browser is listed, a token is made and shown once, and revoked', asyn
     await page.getByTestId('personalTokens').getByRole('button', { name: `Revoke ${name}` }).click();
     await expect(page.getByTestId('done')).toHaveText('The token was revoked. It no longer works.');
     await expect(page.getByTestId('personalTokens')).not.toContainText(name);
+});
+
+test('the admin menu offers second factor resets and not the person\'s own sessions, which the account menu leads to', async ({ page, request }) => {
+    await signInAsAdmin(page, request);
+
+    expect(await menuOffers(page, 'Sign-in sessions')).toBe(0);
+    await (await menuLink(page, 'Second factor resets')).click();
+    await expect(page).toHaveURL(/\/admin\/sessions\/secondFactorResets$/);
+    await expect(page.getByTestId('adminNavigation').getByRole('link', { name: 'Second factor resets', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    const account = page.getByTestId('accountMenu');
+    await account.locator('summary').click();
+    await account.getByTestId('signInAndSecurity').click();
+    await expect(page).toHaveURL(/\/portal\/security\/signIn$/);
+    await openAdminPage(page, '/admin/sessions');
+    await expect(page.getByTestId('signInSessions')).toContainText('This browser');
 });
 
 test('an admin resets another person\'s second factor through a fresh proof', async ({ page, request }) => {

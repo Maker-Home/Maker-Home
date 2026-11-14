@@ -8,6 +8,7 @@
     <div class="page-header d-print-none">
         <h1 class="page-title">How you sign in</h1>
     </div>
+    @include('portal.security.tabs')
     @include('admin.shared.done')
     <div class="row row-cards">
         <div class="col-12 col-lg-8">

@@ -112,6 +112,7 @@ abstract class SystemScreenTestCase extends TestCase
             'rolePowersLive' => true,
             'rolePowersUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 3600),
         ]);
+        $this->answer('GET', '/api/v1/people/'.self::PERSON_ID, 200, AdminScreenTestCase::ownRecord(self::PERSON_ID));
         $this->answer('GET', '/api/v1/people/'.self::PERSON_ID.'/permissions', 200, [
             'items' => array_map(static fn (PermissionKey $permission): array => [
                 'permission' => $permission->value,
@@ -124,14 +125,20 @@ abstract class SystemScreenTestCase extends TestCase
     }
 
     /**
-     * Script the admin home's own calls: the person has no queues to work, and the organization's
-     * details, which the home reads for a person who may see the settings, are all set.
+     * Script the admin home's own calls: the person has no queues to work, the organization's
+     * details, which the home reads for a person who may see the settings, are all set, and each card
+     * the home reads for a person who may see it has nothing to show and nothing wrong.
      */
     protected function homeWithNoQueues(): void
     {
         $this->answer('GET', '/api/v1/queues', 200, ['items' => [], 'nextCursor' => null]);
         foreach (array_keys(ShowHome::ORGANIZATION_SETTINGS) as $key) {
             $this->answer('GET', '/api/v1/settings/'.$key, 200, ['key' => $key, 'secret' => false, 'isSet' => true, 'type' => 'text', 'keyed' => false, 'value' => 'Set', 'updatedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600), 'default' => '']);
+        }
+        $this->answer('GET', '/api/v1/health', 200, ['status' => 'ok']);
+        $this->answer('GET', '/api/v1/backups/status', 200, ['lastGoodBackup' => null, 'lastWholeStoredFiles' => null, 'lastRestoreTest' => null, 'stale' => true]);
+        foreach (['/api/v1/plugins', '/api/v1/jobQueueItems', '/api/v1/rateLimitHits', '/api/v1/integrationKeys', '/api/v1/importRuns'] as $list) {
+            $this->answer('GET', $list, 200, ['items' => [], 'nextCursor' => null]);
         }
     }
 

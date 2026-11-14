@@ -3,7 +3,7 @@
     the way to try again. Where the site's own key may not pass sign-ins on, it says too what the site's
     admin does to mend it, since nobody can sign in here until then.
 --}}
-<x-layouts.public title="Sign in">
+<x-layouts.public title="Sign in" width="reading">
     <div class="page-header d-print-none">
         <h1 class="page-title">Sign in</h1>
     </div>

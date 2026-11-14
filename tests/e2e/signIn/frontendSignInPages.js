@@ -6,6 +6,7 @@
 
 import { PASSWORD } from '../admin/adminSession.js';
 import { stage } from '../helpers/stage.js';
+import { openAccountMenu } from '../portal/shell/portalPages.js';
 import { expect, expectErrorStatus } from '../helpers/watch.js';
 
 export { PASSWORD };
@@ -60,14 +61,14 @@ export async function signInWithPassword(page, address, password, path = '/porta
 }
 
 /**
- * Sign out from the portal's menu, which lands on the frontend's public home page.
+ * Sign out from the account menu under the person's name, which lands on the frontend's public home page.
  *
  * @param {import('@playwright/test').Page} page The page, on a portal page.
  */
 export async function signOutOfThePortal(page) {
-    await page.getByTestId('portalNavigation').getByRole('button', { name: 'Sign out' }).click();
+    await (await openAccountMenu(page)).getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL(frontendAddress('/'));
-    await expect(page.getByTestId('publicNavigation').getByRole('link', { name: 'Sign in' })).toBeVisible();
+    await expect(page.getByTestId('signInLink')).toBeVisible();
 }
 
 /**

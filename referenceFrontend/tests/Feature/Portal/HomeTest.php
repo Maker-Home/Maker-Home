@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\ApiClient\PermissionKey;
+use App\Enums\PortalMenuPlace;
 use App\Services\Portal\PortalPerson;
 use App\Support\Portal\PortalMenu;
 use App\Support\Portal\PortalMenuEntry;
@@ -14,8 +16,9 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * The portal's home (App\Http\Controllers\Portal\Home\ShowHome): the person's name, their standing in
- * plain words, the cards and banners later packages add, the menu, and what the page hands the portal's
- * script to keep for the offline page.
+ * plain words, the cards and banners later packages add, and what the page hands the portal's script to
+ * keep for the offline page; and the member's shell every portal page is drawn in: the bar and its groups,
+ * the account menu under the person's name, and the switch to the admin pages for a person with a role.
  */
 final class HomeTest extends PortalTestCase
 {
@@ -119,16 +122,83 @@ final class HomeTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/portal\.js\?v=\d+" data-service-worker="/portal/serviceWorker\.js\?v=\d+" data-worker-scope="/portal" data-update-browser="/portal/updateBrowser" defer></script>#', $html);
     }
 
-    public function test_the_menu_offers_the_portals_pages_in_order_and_marks_the_one_shown(): void
+    public function test_the_bar_offers_the_home_and_the_account_menu_holds_the_persons_own_pages(): void
     {
         $this->signInAsMember();
 
-        $html = (string) $this->get('/portal/profile')->getContent();
+        $response = $this->get('/portal/profile');
 
-        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Home</span>.*<span class="nav-link-title">Profile</span>.*<span class="nav-link-title">Security</span>#s', $html);
-        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/portal/profile"\s+aria-current="page"\s*>#', $html);
-        $this->assertDoesNotMatchRegularExpression('#href="http://localhost/portal"\s+aria-current#', $html);
-        $this->assertStringContainsString('data-mh-sign-out', $html);
+        $bar = self::barOf($response);
+        $this->assertStringContainsString('<span class="nav-link-title">Home</span>', $bar);
+        $this->assertStringNotContainsString('<span class="nav-link-title">Profile</span>', $bar, 'The profile is under the person\'s name, not along the bar.');
+        self::assertAccountMenuOffers($response, 'Profile');
+        self::assertAccountMenuOffers($response, 'Sign-in and security');
+        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Profile</span>.*<span class="nav-link-title">Sign-in and security</span>.*data-mh-sign-out#s', self::accountMenuOf($response));
+        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/portal/profile"\s+aria-current="page"\s*>#', self::accountMenuOf($response));
+        $this->assertDoesNotMatchRegularExpression('#href="http://localhost/portal"\s+aria-current#', (string) $response->getContent());
+    }
+
+    public function test_the_duplicate_security_entry_is_gone_and_sign_in_and_security_is_the_one_way_in(): void
+    {
+        $this->signInAsMember();
+
+        $response = $this->get('/portal');
+
+        self::assertMenuLacks($response, 'Security');
+        $this->assertSame(1, substr_count((string) $response->getContent(), 'data-testid="signInAndSecurity"'));
+        $this->assertStringContainsString('href="http://localhost/signInAndSecurity"', self::accountMenuOf($response));
+    }
+
+    public function test_the_account_menu_names_the_person_and_their_sign_in_address(): void
+    {
+        $this->signInAsMember(['name' => 'Ada Sample', 'signInAddress' => 'ada@example.org']);
+
+        $menu = self::accountMenuOf($this->get('/portal/profile'));
+
+        $this->assertStringContainsString('<span class="mh-account__name">Ada Sample</span>', $menu);
+        $this->assertStringContainsString('<span class="mh-account__who-email">ada@example.org</span>', $menu);
+        $this->assertStringContainsString('AS', $menu);
+    }
+
+    public function test_the_account_menu_says_signed_in_where_the_record_is_refused(): void
+    {
+        $this->signInHolding([]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId, 429, A::refusal('overLimit', 'Too many requests just now. Wait a minute.'));
+
+        $menu = self::accountMenuOf($this->get('/portal'));
+
+        $this->assertStringContainsString('<span class="mh-account__name">Signed in</span>', $menu);
+        $this->assertStringContainsString('data-mh-sign-out', $menu);
+    }
+
+    public function test_a_member_with_no_role_is_never_shown_the_switch_or_a_word_of_the_admin_pages(): void
+    {
+        $this->signInAsMember();
+
+        $response = $this->get('/portal');
+
+        self::assertPortalPage($response);
+        $html = (string) $response->getContent();
+        $this->assertStringNotContainsString('data-testid="areaSwitch', $html);
+        $this->assertStringNotContainsString('/admin', $html);
+        $this->assertStringNotContainsString('Admin', $html);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/permissions'), 'The switch is asked for once a page.');
+    }
+
+    public function test_a_person_with_a_role_is_shown_the_switch_in_the_header_and_first_in_the_menu(): void
+    {
+        $this->signInAsMember([], [], [PermissionKey::MembersPersonList->value]);
+        // The home's card of what is waiting, which a person with a role is shown.
+        $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
+
+        $response = $this->get('/portal');
+
+        $html = (string) $response->getContent();
+        foreach (['areaSwitch', 'areaSwitchInMenu'] as $switch) {
+            $this->assertMatchesRegularExpression('#<nav class="mh-switch" aria-label="Switch between your member pages and the admin pages" data-testid="'.$switch.'">\s*<a href="http://localhost/portal"\s+aria-current="true"\s*>Member</a>\s*<a href="http://localhost/admin"\s*>Admin</a>#', $html);
+        }
+        $this->assertMatchesRegularExpression('#data-testid="portalNavigation"[^>]*>\s*<div class="mh-menu__before">\s*<nav class="mh-switch"#', $html, 'On a phone the switch is the first thing in the menu\'s sheet.');
+        $this->assertMatchesRegularExpression('#<div class="mh-header__actions">\s*<nav class="mh-switch".*data-testid="accountMenu"#s', $html, 'On a wide screen the switch stands before the account menu.');
     }
 
     public function test_an_entry_whose_page_is_not_for_the_person_is_not_offered(): void
@@ -140,6 +210,36 @@ final class HomeTest extends PortalTestCase
         $this->signInAsMember();
 
         $this->assertStringNotContainsString('For guardians', (string) $this->get('/portal')->getContent());
+    }
+
+    public function test_a_group_of_the_bar_is_drawn_with_its_entries_and_a_group_of_one_is_that_entry_alone(): void
+    {
+        $this->app->afterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
+            $menu->add((new PortalMenuEntry('Sessions', 'portal.security', 20))->in(PortalMenuPlace::Membership));
+            $menu->add((new PortalMenuEntry('Sign-in', 'portal.security.signIn', 10))->in(PortalMenuPlace::Membership));
+            $menu->add((new PortalMenuEntry('Passkeys', 'portal.security.passkeys', 10))->in(PortalMenuPlace::Community));
+        });
+        $this->signInAsMember();
+
+        $bar = self::barOf($this->get('/portal'));
+
+        $this->assertMatchesRegularExpression('#<details class="mh-menu__group"\s*>\s*<summary>\s*<span class="mh-menu__heading">Membership</span>.*<span class="nav-link-title">Sign-in</span>.*<span class="nav-link-title">Sessions</span>.*</details>#s', $bar);
+        $this->assertStringNotContainsString('mh-menu__heading">Community', $bar, 'A group of one entry has no heading.');
+        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Home</span>.*mh-menu__heading">Membership.*<a class="nav-link" href="http://localhost/portal/security/passkeys"\s*><span class="nav-link-title">Passkeys</span>#s', $bar);
+    }
+
+    public function test_an_entry_placed_in_the_account_menu_is_drawn_there_and_not_along_the_bar(): void
+    {
+        $this->app->afterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
+            $menu->add((new PortalMenuEntry('Preferences', 'portal.security.signIn', 20))->in(PortalMenuPlace::Account));
+        });
+        $this->signInAsMember();
+
+        $response = $this->get('/portal');
+
+        self::assertAccountMenuOffers($response, 'Preferences');
+        $this->assertStringNotContainsString('Preferences', self::barOf($response));
+        $this->assertMatchesRegularExpression('#Profile.*Preferences.*Sign-in and security#s', self::accountMenuOf($response));
     }
 
     public function test_the_cards_and_banners_later_packages_add_are_drawn_in_their_order(): void

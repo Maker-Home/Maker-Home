@@ -8,7 +8,7 @@ import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
-import { giveFreshProof, openAdminPage, signInAsAdmin, signInAsMember } from '../adminSession.js';
+import { giveFreshProof, menuOffers, openAdminPage, signInAsAdmin, signInAsMember } from '../adminSession.js';
 
 test('an admin makes a role through a fresh proof and sees it listed with its levels', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { path: '/admin/roles' });
@@ -180,7 +180,8 @@ test('the catalogue and who holds each permission are shown', async ({ page, req
 test('a member who holds no role is not offered the roles, and the page shows the API\'s refusal', async ({ page, request }) => {
     await signInAsMember(page, request);
 
-    await expect(page.getByTestId('adminNavigation').getByRole('link', { name: 'Roles' })).toHaveCount(0);
+    expect(await menuOffers(page, 'Roles')).toBe(0);
+    await expect(page.getByTestId('areaSwitch')).toHaveCount(0);
     expectErrorStatus(page, '/admin/roles', 403);
     const response = await page.goto('/admin/roles');
     expect(response.status()).toBe(403);
