@@ -13,7 +13,9 @@ namespace Tests\Support;
  * not declared, a value of another type, or one outside its list.
  *
  * The body is read with JSON's objects kept, so an empty object and an empty list are told apart. A
- * value the contract leaves free (no type) is not checked.
+ * value the contract leaves free (no type) is not checked. A test of how a screen meets a value a newer
+ * server may add to a list (the contract's description says a client ignores one it does not know) asks
+ * for the lists to be let grow: the value must still be of its type, and only its list is not checked.
  */
 final class ContractAnswers
 {
@@ -27,12 +29,13 @@ final class ContractAnswers
      * @param  string  $path  The path, with each id in place.
      * @param  int  $status  The answer's status.
      * @param  string  $json  The answer's body as JSON text; empty for none.
+     * @param  bool  $listsMayGrow  Whether a value outside its list of allowed values is let through.
      *
      * @throws \LogicException When it does not.
      */
-    public static function assertGiven(string $method, string $path, int $status, string $json): void
+    public static function assertGiven(string $method, string $path, int $status, string $json, bool $listsMayGrow = false): void
     {
-        $problem = self::problem($method, $path, $status, $json);
+        $problem = self::problem($method, $path, $status, $json, $listsMayGrow);
         if ($problem !== null) {
             throw new \LogicException("The test scripts an answer to {$method} {$path} that the contract does not give: {$problem}");
         }
@@ -45,8 +48,9 @@ final class ContractAnswers
      * @param  string  $path  The path.
      * @param  int  $status  The status.
      * @param  string  $json  The body as JSON text; empty for none.
+     * @param  bool  $listsMayGrow  Whether a value outside its list of allowed values is let through.
      */
-    public static function problem(string $method, string $path, int $status, string $json): ?string
+    public static function problem(string $method, string $path, int $status, string $json, bool $listsMayGrow = false): ?string
     {
         $operation = self::operation(strtolower($method), $path);
         if ($operation === null) {
@@ -73,7 +77,7 @@ final class ContractAnswers
         } catch (\JsonException) {
             return "{$operation['operationId']} answers {$status} with JSON, and this is not JSON.";
         }
-        $fault = self::fault($schema, $body, 'the body');
+        $fault = self::fault($schema, $body, 'the body', $listsMayGrow);
         if ($fault !== null) {
             return "{$operation['operationId']} {$status}: {$fault}";
         }
@@ -119,15 +123,16 @@ final class ContractAnswers
      * @param  array<array-key, mixed>  $schema  The schema.
      * @param  string|int|float|bool|list<mixed>|\stdClass|null  $value  The value, decoded with objects kept.
      * @param  string  $where  Where the value is, for the message.
+     * @param  bool  $listsMayGrow  Whether a value outside its list of allowed values is let through.
      */
-    private static function fault(array $schema, mixed $value, string $where): ?string
+    private static function fault(array $schema, mixed $value, string $where, bool $listsMayGrow = false): ?string
     {
         if (isset($schema['$ref']) && is_string($schema['$ref'])) {
-            return self::fault(self::resolve($schema['$ref']), $value, $where);
+            return self::fault(self::resolve($schema['$ref']), $value, $where, $listsMayGrow);
         }
         if (is_array($schema['oneOf'] ?? null)) {
             foreach ($schema['oneOf'] as $alternative) {
-                if (is_array($alternative) && self::fault($alternative, $value, $where) === null) {
+                if (is_array($alternative) && self::fault($alternative, $value, $where, $listsMayGrow) === null) {
                     return null;
                 }
             }
@@ -141,15 +146,15 @@ final class ContractAnswers
         if (! in_array(self::typeOf($value), $types, true) && ! (self::typeOf($value) === 'integer' && in_array('number', $types, true))) {
             return "{$where} is ".self::typeOf($value).', where the contract has '.implode(' or ', array_map('strval', $types)).'.';
         }
-        if (isset($schema['enum']) && is_array($schema['enum']) && $value !== null && ! in_array($value, $schema['enum'], true)) {
+        if (! $listsMayGrow && isset($schema['enum']) && is_array($schema['enum']) && $value !== null && ! in_array($value, $schema['enum'], true)) {
             return "{$where} is ".var_export($value, true).', which is not one of its values.';
         }
         if ($value instanceof \stdClass) {
-            return self::objectFault($schema, $value, $where);
+            return self::objectFault($schema, $value, $where, $listsMayGrow);
         }
         if (is_array($value) && is_array($schema['items'] ?? null)) {
             foreach ($value as $index => $item) {
-                $fault = self::fault($schema['items'], $item, "{$where}[{$index}]");
+                $fault = self::fault($schema['items'], $item, "{$where}[{$index}]", $listsMayGrow);
                 if ($fault !== null) {
                     return $fault;
                 }
@@ -165,8 +170,9 @@ final class ContractAnswers
      * @param  array<array-key, mixed>  $schema  The object's schema.
      * @param  \stdClass  $value  The object.
      * @param  string  $where  Where it is.
+     * @param  bool  $listsMayGrow  Whether a value outside its list of allowed values is let through.
      */
-    private static function objectFault(array $schema, \stdClass $value, string $where): ?string
+    private static function objectFault(array $schema, \stdClass $value, string $where, bool $listsMayGrow): ?string
     {
         $fields = get_object_vars($value);
         $properties = is_array($schema['properties'] ?? null) ? $schema['properties'] : [];
@@ -179,11 +185,11 @@ final class ContractAnswers
         foreach ($fields as $name => $field) {
             $name = (string) $name;
             if (is_array($properties[$name] ?? null)) {
-                $fault = self::fault($properties[$name], $field, "{$where}.{$name}");
+                $fault = self::fault($properties[$name], $field, "{$where}.{$name}", $listsMayGrow);
             } elseif ($others === false) {
                 $fault = "{$where} has {$name}, which the contract does not declare.";
             } else {
-                $fault = is_array($others) ? self::fault($others, $field, "{$where}.{$name}") : null;
+                $fault = is_array($others) ? self::fault($others, $field, "{$where}.{$name}", $listsMayGrow) : null;
             }
             if ($fault !== null) {
                 return $fault;

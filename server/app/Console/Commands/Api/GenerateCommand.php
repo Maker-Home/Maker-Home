@@ -21,9 +21,11 @@ use Illuminate\Routing\Router;
  * is made in the code and the command is run again. The same code always writes the same bytes, so a
  * second run changes nothing.
  *
- * Nothing is written when the contract cannot be: each thing the code does not declare is printed, and
- * the command fails. The test that the committed files are what this command writes is the check that
- * writes nothing.
+ * Nothing is written unless both the contract and the client were built: each thing the code does not
+ * declare, or that the client cannot carry, is printed, and the command fails. Each file is written
+ * under a name of its own beside its place, and only once every one is written are they renamed into
+ * place, so a file that cannot be written leaves every file as it was. It takes no option: the test that the committed files are what this
+ * command writes is the check that writes nothing.
  *
  *     mh api generate
  */
@@ -32,7 +34,7 @@ use Illuminate\Routing\Router;
 final class GenerateCommand extends Command
 {
     /**
-     * Generate the contract, then write it and the client.
+     * Generate the contract and its client, then write both.
      *
      * @param  Router  $router  The application's routes.
      * @param  ContractGenerator  $generator  Writes the contract.
@@ -45,17 +47,80 @@ final class GenerateCommand extends Command
         try {
             $contract = ContractFiles::encode($generator->generate($router->getRoutes()->getRoutes(), $frame));
         } catch (ContractError $error) {
-            $this->error('The contract cannot be written, and nothing was:');
-            foreach ($error->problems as $problem) {
-                $this->line('  '.$problem);
-            }
-
-            return self::FAILURE;
+            return $this->nothingWritten('The contract cannot be written, and nothing was:', $error->problems);
         }
-        file_put_contents($files->contractPath(), $contract);
-        $written = $client->write(ContractFiles::decode($contract), $files->clientFolder());
+        try {
+            $clientFiles = $client->files(ContractFiles::decode($contract));
+        } catch (\LogicException $error) {
+            return $this->nothingWritten('The client cannot be written from the contract, and nothing was:', [$error->getMessage()]);
+        }
+        $folder = $files->clientFolder();
+        if (! is_dir($folder) && ! mkdir($folder, 0o775, true) && ! is_dir($folder)) {
+            return $this->nothingWritten('The client cannot be written, and nothing was:', ["The folder {$folder} cannot be made."]);
+        }
+        $writes = [$files->contractPath() => $contract];
+        foreach ($clientFiles as $name => $text) {
+            $writes[$folder.'/'.$name] = $text;
+        }
+        $staged = $this->stage($writes);
+        if (is_string($staged)) {
+            return $this->nothingWritten('The files cannot be written, and nothing was:', [$staged]);
+        }
+        foreach ($staged as $temporary => $path) {
+            rename($temporary, $path);
+        }
+        foreach (glob($folder.'/*.php') ?: [] as $existing) {
+            if (! isset($clientFiles[basename($existing)])) {
+                unlink($existing);
+            }
+        }
+        $written = count($clientFiles);
         $this->info("Wrote api/openapi.json and the client's {$written} files under referenceFrontend/app/ApiClient.");
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Write each file under a temporary name beside its place; on a failure, take back every one written.
+     *
+     * @param  array<string, string>  $writes  Each file's bytes, by its path.
+     * @return array<string, string>|string Each temporary path to the path it becomes; or what failed.
+     */
+    private function stage(array $writes): array|string
+    {
+        $staged = [];
+        $suffix = '.'.bin2hex(random_bytes(6)).'.writing';
+        foreach ($writes as $path => $bytes) {
+            $temporary = $path.$suffix;
+            if (@file_put_contents($temporary, $bytes) !== strlen($bytes)) {
+                foreach (array_keys($staged) as $written) {
+                    unlink($written);
+                }
+                if (is_file($temporary)) {
+                    unlink($temporary);
+                }
+
+                return "{$path} cannot be written.";
+            }
+            $staged[$temporary] = $path;
+        }
+
+        return $staged;
+    }
+
+    /**
+     * Print why nothing was written, and fail.
+     *
+     * @param  string  $heading  What could not be written.
+     * @param  list<string>  $problems  Each reason.
+     */
+    private function nothingWritten(string $heading, array $problems): int
+    {
+        $this->error($heading);
+        foreach ($problems as $problem) {
+            $this->line('  '.$problem);
+        }
+
+        return self::FAILURE;
     }
 }

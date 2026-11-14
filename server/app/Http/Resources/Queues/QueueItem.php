@@ -24,9 +24,9 @@ final readonly class QueueItem
      * @param  PublicId  $id  The item's id.
      * @param  QueueKey  $queueKey  Its queue.
      * @param  QueueItemRecord  $record  The record its fact is about.
-     * @param  ?PersonSummary  $person  The person it is about; null when it is about none.
+     * @param  ?PersonSummary  $person  The person it is about; null when it is about none. An item about a person is given only to a caller who may see them.
      * @param  \DateTimeInterface  $since  Since when the fact has held.
-     * @param  ?PersonSummary  $takenBy  Who took it; null when nobody has, the take has lapsed, or the caller may not see their name.
+     * @param  ?PersonSummary  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller may not see their name. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
      * @param  ?\DateTimeInterface  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
      */

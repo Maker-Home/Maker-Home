@@ -66,26 +66,31 @@ final readonly class OperationDeclaration
     }
 
     /**
-     * Every refusal the operation can answer: the API layer's own, for every operation and for what it
-     * declares, and its own.
+     * Every refusal the operation can answer, the one list the contract, the answer check and the log of
+     * an undeclared refusal read: the API layer's own, for every operation (a malformed request, a
+     * credential sent that is unknown or ended, a blocked address, a request too large, a rate limit, an
+     * unexpected failure, the server unable to answer), for what it declares (a record its path names, an
+     * idempotency key, a permission and its scopes, a fresh proof), and its own.
      *
      * @return list<RefusalCode>
      */
     public function answerableRefusals(): array
     {
-        $codes = [
-            RefusalCode::Malformed, RefusalCode::OverLimit, RefusalCode::NotFound, RefusalCode::AddressBlocked,
-            RefusalCode::RequestTooLarge, RefusalCode::Unexpected, RefusalCode::Unavailable,
-        ];
-        if ($this->takesIdempotencyKey) {
-            array_push($codes, RefusalCode::IdempotencyKeyReused, RefusalCode::IdempotencyKeyInFlight);
-        }
+        $codes = [RefusalCode::Malformed, RefusalCode::NoCredential];
         if (! $this->isPublic()) {
-            array_push($codes, RefusalCode::NoCredential, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::SecondFactorNeeded);
+            array_push($codes, RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::SecondFactorNeeded);
         }
         if ($this->freshProof !== FreshProof::None) {
             $codes[] = RefusalCode::FreshProofNeeded;
         }
+        $codes[] = RefusalCode::AddressBlocked;
+        if (str_contains($this->path, '{')) {
+            $codes[] = RefusalCode::NotFound;
+        }
+        if ($this->takesIdempotencyKey) {
+            array_push($codes, RefusalCode::IdempotencyKeyReused, RefusalCode::IdempotencyKeyInFlight);
+        }
+        array_push($codes, RefusalCode::RequestTooLarge, RefusalCode::OverLimit, RefusalCode::Unexpected, RefusalCode::Unavailable);
         foreach ($this->refusals as $code) {
             if (! in_array($code, $codes, true)) {
                 $codes[] = $code;

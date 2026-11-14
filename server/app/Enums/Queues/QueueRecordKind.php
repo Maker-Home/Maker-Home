@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Queues;
 
 /**
- * What kind of record a queue item's fact is about (the contract's `queueItem.record.kind`): the record
+ * What kind of record a queue item's fact is about: the record
  * a person opens to work the item. A note or a take on an item is kept by the queue, this kind and the
  * record's id.
  */

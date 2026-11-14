@@ -17,6 +17,7 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('Wording not yet saved, to preview in place of the saved wording.', field: 'wording')]
 #[NamedInput('wording', 'notificationWordingInput')]
+#[Describes('The subject line, on a channel that has one.', field: 'wording.subject')]
 final class PreviewNotificationRequest extends ApiRequest
 {
     use ReadsWording;

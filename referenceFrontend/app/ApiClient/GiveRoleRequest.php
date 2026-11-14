@@ -12,7 +12,7 @@ final readonly class GiveRoleRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the role ends by itself, where it is given for a time.
+     * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the role ends by itself, where it is given for a time: a moment later than now.
      */
     public function __construct(
         public string $roleId,

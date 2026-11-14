@@ -13,6 +13,8 @@ final readonly class ChangeIntegrationKeyRequest
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string|Omitted  $name  What the key is called; a key always has a name.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,

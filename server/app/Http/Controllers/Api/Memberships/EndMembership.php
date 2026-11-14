@@ -16,8 +16,7 @@ use App\Support\Refusal;
 /**
  * End an assigned membership early (docs/design.md MEM-11): whoever may assign a membership ends one
  * before the end it has, at once or from a later day, with a reason that is for admins only. A wrong
- * assignment is ended and assigned again. The end is announced as `membership.ended`. Who may, and the
- * fresh proof it asks for, are the API layer's, as for an assignment.
+ * assignment is ended and assigned again. The end is announced as `membership.ended`.
  *
  * The operation is for a person only, so the caller always names the admin who ends it.
  */

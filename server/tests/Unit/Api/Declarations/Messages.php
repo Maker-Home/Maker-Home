@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Api\Declarations;
+
+use Tests\Unit\Api\RouteWalkTest;
+
+/**
+ * What each operation of the tag `messages` declares, written by hand: the table the route walk holds
+ * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
+ * and a declaration changed on a route is changed here too, on purpose.
+ */
+final class Messages
+{
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    public const array OPERATIONS = [
+        'changeNotification' => [
+            'permission' => 'messages.notification.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unknownReference'],
+        ],
+        'listNotifications' => [
+            'permission' => 'messages.notification.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listPersonMessages' => [
+            'permission' => 'messages.record.view',
+            'rateLimitClass' => 'signedInMember',
+            'freshProof' => 'none',
+            'scopes' => ['everything', 'personalToken'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'previewNotification' => [
+            'permission' => 'messages.notification.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readNotification' => [
+            'permission' => 'messages.notification.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'sendNotificationTest' => [
+            'permission' => 'messages.notification.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => true,
+            'refusals' => ['noWorkingChannel', 'unavailable'],
+        ],
+        'tieChatAccount' => [
+            'permission' => 'messages.chatAccount.tie',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['chatAccountTaken'],
+        ],
+        'untieChatAccount' => [
+            'permission' => 'messages.chatAccount.tie',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+    ];
+}

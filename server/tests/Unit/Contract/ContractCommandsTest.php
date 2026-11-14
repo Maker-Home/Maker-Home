@@ -14,16 +14,18 @@ use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractFrame;
+use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\Bad\ReturnsArray;
 use Tests\Unit\Contract\Samples\SampleSketches;
+use Tests\Unit\Contract\Samples\Sketches\ReadOmittedSketch;
 
 /**
- * `mh api generate` writes the contract from the code and the client from the contract, the same bytes
- * each time, and writes nothing when the code does not declare enough; `mh api release` refuses without
+ * `mh api generate` takes no option, writes the contract from the code and the client from the contract,
+ * the same bytes each time, and writes nothing unless both were built and every file could be written; `mh api release` refuses without
  * its confirmation and a contract that is not committed, and otherwise releases the committed bytes.
  * Every command runs against a folder of its own that stands for the repository, with the samples as the
  * routes.
@@ -87,6 +89,60 @@ final class ContractCommandsTest extends TestCase
         $this->assertDirectoryDoesNotExist($this->files->clientFolder());
     }
 
+    public function test_generate_declares_no_option_and_refuses_the_ones_it_once_had(): void
+    {
+        $command = $this->app->make(Kernel::class)->all()['mh:api:generate'];
+        $application = $command->getApplication();
+        $this->assertNotNull($application);
+
+        $this->assertSame([], array_values(array_diff(array_keys($command->getDefinition()->getOptions()), array_keys($application->getDefinition()->getOptions()))));
+        foreach (['--write', '--client', '--tag'] as $option) {
+            [$exitCode, $printed] = $this->runCommand('mh:api:generate', [$option => true]);
+
+            $this->assertSame(1, $exitCode, $option);
+            $this->assertStringContainsString("The \"{$option}\" option does not exist.", $printed);
+            $this->assertFileDoesNotExist($this->files->contractPath(), $option);
+        }
+    }
+
+    public function test_generate_writes_nothing_when_the_client_cannot_be_built_from_the_contract(): void
+    {
+        file_put_contents($this->files->contractPath(), "{}\n");
+        Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->get('/omittedSketches', ReadOmittedSketch::class)->middleware([
+            CheckPermission::public(),
+            RateLimit::using(RateLimitClass::PublicReading),
+            CheckFreshProof::using(FreshProof::None),
+            CheckScope::none(),
+        ]);
+
+        [$exitCode, $printed] = $this->runCommand('mh:api:generate');
+
+        $this->assertSame(1, $exitCode, $printed);
+        $this->assertStringContainsString('The client cannot be written from the contract, and nothing was:', $printed);
+        $this->assertStringContainsString('Omitted', $printed);
+        $this->assertSame("{}\n", file_get_contents($this->files->contractPath()));
+        $this->assertDirectoryDoesNotExist($this->files->clientFolder());
+    }
+
+    public function test_generate_leaves_every_file_as_it_was_when_one_cannot_be_written(): void
+    {
+        $this->runCommand('mh:api:generate');
+        $before = $this->written();
+        file_put_contents($this->files->contractPath(), "{}\n");
+        $before['api/openapi.json'] = "{}\n";
+        chmod($this->files->clientFolder(), 0o555);
+        try {
+            [$exitCode, $printed] = $this->runCommand('mh:api:generate');
+        } finally {
+            chmod($this->files->clientFolder(), 0o775);
+        }
+
+        $this->assertSame(1, $exitCode, $printed);
+        $this->assertStringContainsString('The files cannot be written, and nothing was:', $printed);
+        $this->assertSame($before, $this->written());
+        $this->assertSame([], [...glob(dirname($this->files->contractPath()).'/*.writing') ?: [], ...glob($this->files->clientFolder().'/*.writing') ?: []]);
+    }
+
     public function test_release_refuses_without_its_confirmation_and_a_contract_that_is_not_committed(): void
     {
         [$exitCode, $printed] = $this->runCommand('mh:api:release');
@@ -107,7 +163,53 @@ final class ContractCommandsTest extends TestCase
         [$exitCode, $printed] = $this->runCommand('mh:api:release', ['--confirm' => true]);
 
         $this->assertSame(0, $exitCode, $printed);
+        $this->assertStringContainsString('This is the first release: set ContractFiles::RELEASED to true', $printed);
         $this->assertSame(file_get_contents($this->files->contractPath()), file_get_contents($this->files->releasedPath()));
+        $this->assertSame($this->generated(), file_get_contents($this->files->releasedPath()));
+    }
+
+    public function test_release_refuses_a_contract_that_would_break_a_client_of_the_one_released_before(): void
+    {
+        $this->runCommand('mh:api:generate');
+        $released = ContractFiles::decode($this->generated());
+        $paths = $released['paths'];
+        $this->assertIsArray($paths);
+        $paths['/api/v1/retiredSketches'] = $paths['/api/v1/sketches'];
+        $released['paths'] = $paths;
+        file_put_contents($this->files->releasedPath(), ContractFiles::encode($released));
+
+        [$exitCode, $printed] = $this->runCommand('mh:api:release', ['--confirm' => true]);
+
+        $this->assertSame(1, $exitCode, $printed);
+        $this->assertStringContainsString('would break a client of the one released before, and was not released', $printed);
+        $this->assertStringContainsString('removed  listSketches (GET /api/v1/retiredSketches)  operation', $printed);
+        $this->assertSame(ContractFiles::encode($released), file_get_contents($this->files->releasedPath()));
+    }
+
+    public function test_release_refuses_once_a_release_is_recorded_and_its_file_is_missing(): void
+    {
+        $this->files = new ContractFiles(dirname($this->files->contractPath(), 2), released: true);
+        $this->app->instance(ContractFiles::class, $this->files);
+        $this->runCommand('mh:api:generate');
+
+        [$exitCode, $printed] = $this->runCommand('mh:api:release', ['--confirm' => true]);
+
+        $this->assertSame(1, $exitCode, $printed);
+        $this->assertStringContainsString('ContractFiles::RELEASED records a release, and api/openapi.released.json is missing', $printed);
+        $this->assertFileDoesNotExist($this->files->releasedPath());
+    }
+
+    public function test_release_after_a_release_holds_no_reminder_and_keeps_what_it_was_held_to(): void
+    {
+        $this->files = new ContractFiles(dirname($this->files->contractPath(), 2), released: true);
+        $this->app->instance(ContractFiles::class, $this->files);
+        $this->runCommand('mh:api:generate');
+        file_put_contents($this->files->releasedPath(), $this->generated());
+
+        [$exitCode, $printed] = $this->runCommand('mh:api:release', ['--confirm' => true]);
+
+        $this->assertSame(0, $exitCode, $printed);
+        $this->assertStringNotContainsString('first release', $printed);
         $this->assertSame($this->generated(), file_get_contents($this->files->releasedPath()));
     }
 

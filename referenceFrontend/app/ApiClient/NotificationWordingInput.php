@@ -11,6 +11,8 @@ final readonly class NotificationWordingInput
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string|null  $subject  The subject line, on a channel that has one.
      */
     public function __construct(
         public Channel $channel,

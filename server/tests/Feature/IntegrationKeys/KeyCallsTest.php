@@ -88,6 +88,17 @@ final class KeyCallsTest extends IntegrationKeysTestCase
         $this->assertSame(2, array_sum($this->badCredentials()));
     }
 
+    public function test_a_revoked_key_sent_to_a_public_operation_is_refused_as_its_contract_says(): void
+    {
+        $admin = $this->admin();
+        $revoked = $this->makeKey($admin['headers'], ['system.integrationKey.view']);
+        $this->callOperation('GET', '/api/v1/health', headers: $this->withKey($revoked['key']))->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $admin['headers'])->assertStatus(204);
+
+        $this->callOperation('GET', '/api/v1/health', headers: $this->withKey($revoked['key']))->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperation('GET', '/api/v1/health')->assertStatus(200);
+    }
+
     public function test_a_replaced_keys_old_text_stops_at_once_and_the_new_one_works(): void
     {
         $admin = $this->admin();

@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\JobQueue;
 
 /**
- * Where an item of the job queue stands (the contract's `jobQueueItem.state`).
- *
- * Laravel deletes a job from its queue when it is done, so no item is ever answered as `done`: the
- * value is the contract's, and a list filtered by it is empty.
+ * Where an item of the job queue stands. No item is ever answered as `done`, since a job leaves the
+ * queue when it is done, and a list filtered by it is empty.
  */
 enum JobQueueItemState: string
 {
@@ -18,9 +16,9 @@ enum JobQueueItemState: string
     /** Taken by a worker. */
     case Running = 'running';
 
-    /** Done. Laravel keeps no row of it. */
+    /** Done, and so out of the queue. */
     case Done = 'done';
 
-    /** Failed for good, a row of `failed_jobs`, until it is tried again. */
+    /** Failed for good, until it is tried again. */
     case Failed = 'failed';
 }

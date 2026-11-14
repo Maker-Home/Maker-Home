@@ -17,8 +17,8 @@ use App\Support\Refusal;
  * each time. The answer carries the key, this once and never again; making it announces
  * `integrationKey.created`, which says whether it reads personal data, so the board can be told.
  *
- * What the maker may give it is {@see KeyGrantRules}' answer: never a permission for a person only, never
- * one the maker does not hold, and a key that reads personal data only from a holder of the permission
+ * What the maker may give it ({@see KeyGrantRules}): never a permission for a person only, never one the
+ * maker does not hold, and a key that reads personal data only from a holder of the permission
  * to export it, with an end. A frontend's key is made here, given `system.callerAddress.state` alone.
  * Making a key is for a person only, so the permission function refuses it to a key alone.
  */

@@ -13,9 +13,16 @@ use App\Enums\Catalogue\VisibilityClass;
  */
 enum PersonSort: string
 {
+    /** By name, first to last. */
     case Name = 'name';
+
+    /** By name, last to first. */
     case NameDescending = '-name';
+
+    /** By when the record was made, first to last. */
     case CreatedAt = 'createdAt';
+
+    /** By when the record was made, last to first. */
     case CreatedAtDescending = '-createdAt';
 
     /**

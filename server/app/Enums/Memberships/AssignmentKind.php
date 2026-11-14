@@ -9,7 +9,12 @@ namespace App\Enums\Memberships;
  */
 enum AssignmentKind: string
 {
+    /** Paid for by a sponsor. */
     case Sponsored = 'sponsored';
+
+    /** Given as a scholarship. */
     case Scholarship = 'scholarship';
+
+    /** Given for volunteering. */
     case Volunteer = 'volunteer';
 }

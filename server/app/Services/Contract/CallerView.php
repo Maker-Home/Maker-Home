@@ -13,7 +13,8 @@ namespace App\Services\Contract;
  * A schema is resolved through its references and written as its types (null among them where it may be
  * null), enum values, format, fields, required fields, extra fields, items and visibility. An input also
  * keeps its bounds and pattern, which decide what the server accepts. A person's record keeps its
- * required fields like any other: the fields every caller who reaches it sees. The security is each
+ * required fields like any other: the fields every caller who reaches it sees. `x-ownRecords` is read as
+ * true where it is written true and false otherwise. The security is each
  * alternative as its schemes' names joined by `+`, the empty name for no credential.
  */
 final readonly class CallerView
@@ -128,6 +129,7 @@ final readonly class CallerView
             'x-rateLimitClass' => $operation['x-rateLimitClass'] ?? null,
             'x-freshProof' => $operation['x-freshProof'] ?? null,
             'x-scopes' => $scopes,
+            'x-ownRecords' => ($operation['x-ownRecords'] ?? false) === true,
             'security' => $this->security($operation['security'] ?? null),
             'parameters' => $parameters,
             'body' => $this->body($contract, $operation['requestBody'] ?? null, ! $sent),

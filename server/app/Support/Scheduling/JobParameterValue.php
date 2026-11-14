@@ -43,6 +43,6 @@ final readonly class JobParameterValue implements DeclaresSchema, ValidationRule
     #[\Override]
     public function contractSchema(): array
     {
-        return ['type' => ['string', 'number', 'boolean']];
+        return ['type' => ['string', 'number', 'boolean'], 'maxLength' => self::MAXIMUM_LENGTH];
     }
 }

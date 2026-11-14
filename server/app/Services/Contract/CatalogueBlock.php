@@ -17,6 +17,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Integrations\ListedCapability;
 use App\Support\Api\RefusalResponse;
 
 /**
@@ -33,6 +34,7 @@ final readonly class CatalogueBlock
     private const array SCHEMA_NAMES = [
         Permission::class => 'permissionKey',
         TokenScope::class => 'scope',
+        ListedCapability::class => 'capability',
     ];
 
     /** The catalogue each text-valued enum names. */
@@ -158,6 +160,22 @@ final readonly class CatalogueBlock
     public function personOnly(Permission $permission): bool
     {
         return in_array($permission, self::PERSON_ONLY, true);
+    }
+
+    /**
+     * The scopes a person's token may carry, each with its meaning: the scopes of the token's flow in the
+     * security schemes, so they are always the catalogue's.
+     *
+     * @return array<string, string> The meaning, by scope.
+     */
+    public function scopeMeanings(): array
+    {
+        $meanings = [];
+        foreach (TokenScope::cases() as $scope) {
+            $meanings[$scope->value] = $this->meaningOf(TokenScope::class, $scope);
+        }
+
+        return $meanings;
     }
 
     /**

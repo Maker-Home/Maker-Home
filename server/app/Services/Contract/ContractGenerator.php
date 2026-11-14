@@ -16,8 +16,9 @@ use Illuminate\Routing\Route;
  * Writes the API contract from the code (docs/design.md API-1, D153, D171, R45): every operation of the
  * given routes, as {@see OperationDescriber} reads it, inside the {@see ContractFrame}, with the
  * catalogues and the sign-in pages as the two root blocks, and the calls the server makes to outside
- * addresses, as their parts declare them ({@see OutgoingWebhooks}), as the `webhooks` block: each one of
- * a tag that an operation written carries, so a contract of some tags carries those tags' webhooks.
+ * addresses, as their parts declare them ({@see OutgoingWebhooks}), as the `webhooks` block: every one
+ * declared, each of a tag of the frame and with an operation id of its own. Only a contract of some
+ * routes, made so on purpose, carries just the webhooks of the tags its operations carry.
  *
  * The order is fixed, so the same code always gives the same bytes: paths by their tag's place in the
  * frame and then by path, methods as GET, PUT, POST, PATCH, DELETE, and every component by name. Each
@@ -48,11 +49,14 @@ final readonly class ContractGenerator
      *
      * @param  iterable<Route>  $routes  The routes; those that are not operations are passed over.
      * @param  ContractFrame  $frame  What is not an operation.
+     * @param  bool  $everyWebhook  Whether every declared webhook is written, as the contract always does;
+     *                              false for a contract of some routes on purpose, which carries the
+     *                              webhooks of the tags its operations carry.
      * @return array<string, mixed> The document; an empty JSON object is a `\stdClass`.
      *
      * @throws ContractError Naming every operation and thing that cannot be written.
      */
-    public function generate(iterable $routes, ContractFrame $frame): array
+    public function generate(iterable $routes, ContractFrame $frame, bool $everyWebhook = true): array
     {
         $registry = new SchemaRegistry(ContractFrame::SCHEMAS);
         $tagOrder = array_flip(array_keys($frame->tags));
@@ -83,9 +87,16 @@ final readonly class ContractGenerator
         $webhooks = [];
         $writtenTags = array_flip(array_column($described, 'tag'));
         foreach ($this->webhooks->all() as $name => $webhook) {
-            if (! isset($writtenTags[$webhook->tag])) {
+            if (! $everyWebhook && ! isset($writtenTags[$webhook->tag])) {
                 continue;
             }
+            if (! isset($tagOrder[$webhook->tag])) {
+                $problems[] = "the webhook {$name}: its tag {$webhook->tag} is not one of the contract frame's tags";
+            }
+            if (isset($ids[$webhook->operationId])) {
+                $problems[] = "the webhook {$name}: the operation id {$webhook->operationId} is also {$ids[$webhook->operationId]}";
+            }
+            $ids[$webhook->operationId] = "the webhook {$name}";
             try {
                 $body = $this->types->resource($webhook->body, $registry);
             } catch (ContractError $error) {
@@ -108,16 +119,25 @@ final readonly class ContractGenerator
                 'responses' => ['2XX' => ['description' => $webhook->answered]],
             ]];
         }
+        $catalogues = $this->catalogues->block();
+        foreach ($catalogues as $catalogue => $entries) {
+            foreach (is_array($entries) ? $entries : [] as $value => $entry) {
+                if (is_array($entry) && ($entry['meaning'] ?? null) === '') {
+                    $problems[] = "x-catalogues.{$catalogue}: the value {$value} has no doc comment on its case, which says what it means";
+                }
+            }
+        }
         if ($problems !== []) {
             throw new ContractError($problems);
         }
 
-        return $this->document($described, $frame, $registry, $tagOrder, $webhooks);
+        return $this->document($catalogues, $described, $frame, $registry, $tagOrder, $webhooks);
     }
 
     /**
      * The document around the operations.
      *
+     * @param  array<string, mixed>  $catalogues  The root block `x-catalogues`.
      * @param  list<array{method: string, path: string, tag: string, operationId: string, operation: array<string, mixed>, pathParameters: array<string, array<string, mixed>>}>  $described  The operations.
      * @param  ContractFrame  $frame  What is not an operation.
      * @param  SchemaRegistry  $registry  The named schemas.
@@ -125,7 +145,7 @@ final readonly class ContractGenerator
      * @param  array<string, array<string, mixed>>  $webhooks  The `webhooks` block, by name; none leaves it out.
      * @return array<string, mixed>
      */
-    private function document(array $described, ContractFrame $frame, SchemaRegistry $registry, array $tagOrder, array $webhooks): array
+    private function document(array $catalogues, array $described, ContractFrame $frame, SchemaRegistry $registry, array $tagOrder, array $webhooks): array
     {
         $paths = [];
         $placeOfPath = [];
@@ -166,17 +186,17 @@ final readonly class ContractGenerator
             }
         }
         $securitySchemes = ContractFrame::SECURITY_SCHEMES;
+        $securitySchemes['personToken']['flows']['authorizationCode']['scopes'] = $this->catalogues->scopeMeanings();
         $headers = ContractFrame::HEADERS;
-        $responses = ContractFrame::RESPONSES;
+        $responses = ContractFrame::responses();
         ksort($securitySchemes, SORT_STRING);
         ksort($headers, SORT_STRING);
-        ksort($responses, SORT_STRING);
 
         $document = [
             'openapi' => ContractFrame::OPENAPI,
-            'info' => [...ContractFrame::INFO, 'description' => ContractFrame::DESCRIPTION],
+            'info' => [...ContractFrame::INFO, 'description' => ContractFrame::description()],
             'servers' => ContractFrame::SERVERS,
-            'x-catalogues' => $this->catalogues->block(),
+            'x-catalogues' => $catalogues,
             'x-signInPages' => SignInPages::PAGES,
             'tags' => $tags,
             'paths' => $paths === [] ? new \stdClass : $paths,

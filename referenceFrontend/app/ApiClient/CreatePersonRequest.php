@@ -11,6 +11,8 @@ final readonly class CreatePersonRequest
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string|null|Omitted  $dateOfBirth  The day the person was born: a day no later than today.
      */
     public function __construct(
         public string $name,

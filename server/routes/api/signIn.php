@@ -57,7 +57,10 @@ $clients = static fn (Permission $permission, FreshProof $proof): array => [
     CheckScope::using(TokenScope::Everything),
 ];
 
-Route::get('/tokens/current', [ReadCurrentToken::class, '__invoke'])->middleware($current(TokenScope::Everything, TokenScope::PersonalToken));
+Route::get('/tokens/current', [ReadCurrentToken::class, '__invoke'])->middleware([
+    ...$current(TokenScope::Everything, TokenScope::PersonalToken),
+    DeclareRefusals::using(RefusalCode::NotFound),
+]);
 Route::delete('/tokens/current', [RevokeCurrentToken::class, '__invoke'])->middleware($current());
 Route::post('/freshProofRequests', [RequestFreshProof::class, '__invoke'])->middleware([
     ...$current(),

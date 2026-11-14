@@ -18,6 +18,9 @@ final readonly class CallAnswer
     /** The most characters an answer has. */
     public const int MAX_LENGTH = 512;
 
+    /** What an answer is: 1 to {@see MAX_LENGTH} printable ASCII characters. */
+    public const string PATTERN = '^[\x20-\x7E]{1,'.self::MAX_LENGTH.'}$';
+
     /** The type it is sent as. */
     public const string CONTENT_TYPE = 'text/plain; charset=utf-8';
 
@@ -31,7 +34,7 @@ final readonly class CallAnswer
      */
     public function __construct(public string $body)
     {
-        if (preg_match('/^[\x20-\x7E]{1,'.self::MAX_LENGTH.'}$/D', $body) !== 1) {
+        if (preg_match('/'.self::PATTERN.'/D', $body) !== 1) {
             throw new ProviderNonsense('An answer to a call is 1 to '.self::MAX_LENGTH.' printable ASCII characters.');
         }
         $this->contentType = self::CONTENT_TYPE;

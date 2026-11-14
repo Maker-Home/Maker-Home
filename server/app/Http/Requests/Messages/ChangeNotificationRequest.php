@@ -21,6 +21,9 @@ use App\Support\Refusal;
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('wording.*', 'notificationWordingInput')]
 #[NamedInput('sharedPlaces.*', 'sharedPlaceInput')]
+#[Describes('The subject line, on a channel that has one.', field: 'wording.*.subject')]
+#[Describes('The message transport that reaches the place.', field: 'sharedPlaces.*.providerId')]
+#[Describes('The transport\'s own name or id for the place.', field: 'sharedPlaces.*.place')]
 final class ChangeNotificationRequest extends ApiRequest
 {
     use ReadsWording;

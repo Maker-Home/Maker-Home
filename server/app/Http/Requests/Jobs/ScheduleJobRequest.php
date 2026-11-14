@@ -18,6 +18,7 @@ use Illuminate\Validation\Rule;
  */
 #[Describes('The key of a schedulable job.', field: 'job')]
 #[Describes('When to run, where the schedule is once.', field: 'runAt')]
+#[Describes('The values of the parameters the job declares, by name, each checked against what the job declares.', field: 'parameters')]
 final class ScheduleJobRequest extends ApiRequest
 {
     /**

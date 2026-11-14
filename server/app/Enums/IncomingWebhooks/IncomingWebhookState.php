@@ -14,9 +14,16 @@ namespace App\Enums\IncomingWebhooks;
  */
 enum IncomingWebhookState: string
 {
+    /** Stored, and waiting for its record's job. */
     case Waiting = 'waiting';
+
+    /** Processed; processing it again has no further effect. */
     case Processed = 'processed';
+
+    /** Its processing failed; it holds every later call about its record until it is replayed. */
     case Failed = 'failed';
+
+    /** Not proven; kept for the log, with why in its last error, and holding nothing. */
     case Refused = 'refused';
 
 }

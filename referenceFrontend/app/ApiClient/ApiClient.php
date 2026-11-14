@@ -20,7 +20,7 @@ final readonly class ApiClient
     public function __construct(private ApiTransport $transport) {}
 
     /**
-     * List the registered clients: the frontends and apps registered to send people to the sign-in pages, the newest first.
+     * List the registered clients.
      *
      * `GET /api/v1/clients`, permission system.client.view.
      *
@@ -47,7 +47,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Register a client: a frontend or an app, with its name and the exact addresses it may send people back to.
+     * Register a client.
      *
      * `POST /api/v1/clients`, permission system.client.manage.
      *
@@ -105,7 +105,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Remove a client: it can no longer send people to the sign-in pages, exchange a code or renew a token, and no token issued to it is accepted.
+     * Remove a client.
      *
      * `DELETE /api/v1/clients/{clientId}`, permission system.client.manage.
      *
@@ -124,7 +124,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask for a fresh proof for one operation: the client names the operation and the record, and is answered with the page on the sign-in pages to send the person to.
+     * Ask for a fresh proof for one operation.
      *
      * `POST /api/v1/freshProofRequests`, permission members.signIn.own.
      *
@@ -143,7 +143,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's personal tokens: each with its name, when it was made and last used, and when it ends.
+     * List a person's personal tokens.
      *
      * `GET /api/v1/people/{personId}/personalTokens`, permission members.signIn.own.
      *
@@ -171,7 +171,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Make a personal token: a member's token for their own scripts, shown this once.
+     * Make a personal token.
      *
      * `POST /api/v1/people/{personId}/personalTokens`, permission members.signIn.own.
      *
@@ -191,7 +191,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Revoke a personal token: it stops working at once.
+     * Revoke a personal token.
      *
      * `DELETE /api/v1/people/{personId}/personalTokens/{personalTokenId}`, permission members.signIn.own.
      *
@@ -230,13 +230,13 @@ final readonly class ApiClient
     }
 
     /**
-     * Change another person's sign-in address: a volunteer who has checked a photo ID against the person in front of them records that it was seen, of what kind and by whom, and enters the new address.
+     * Change another person's sign-in address.
      *
      * `POST /api/v1/people/{personId}/signInAddressChanges`, permission members.signInAddress.changeForAnother.
      *
      * @param  string  $personId  The person's id.
      * @param  ChangeSignInAddressForPersonRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -255,7 +255,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's sign-in sessions: where they are signed in, the device, and when each was first seen and last used.
+     * List a person's sign-in sessions.
      *
      * `GET /api/v1/people/{personId}/signInSessions`, permission members.signIn.own.
      *
@@ -283,7 +283,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Sign the person out everywhere: every browser's sign-in session ends, the one the call was made from included, and every token under each with it.
+     * Sign the person out everywhere.
      *
      * `DELETE /api/v1/people/{personId}/signInSessions`, permission members.signIn.own.
      *
@@ -302,7 +302,7 @@ final readonly class ApiClient
     }
 
     /**
-     * End one sign-in session of the person: every token issued under it ends at once, and the frontend's copy with it.
+     * End one sign-in session of the person.
      *
      * `DELETE /api/v1/people/{personId}/signInSessions/{signInSessionId}`, permission members.signIn.own.
      *
@@ -322,7 +322,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read what the server holds about the token in use: who it stands for, its client, its scope and times, when each factor was last proven in its sign-in session, and whether the person's roles count now.
+     * Read what the server holds about the token in use.
      *
      * `GET /api/v1/tokens/current`, permission members.signIn.own.
      *
@@ -339,7 +339,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Revoke the token in use: it and its renewal value end now, and the sign-in session it belongs to goes on.
+     * Revoke the token in use.
      *
      * `DELETE /api/v1/tokens/current`, permission members.signIn.own.
      *
@@ -356,7 +356,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one household: the payer, the people paid for together and the plan the account is on now, derived as it is read.
+     * Read one household.
      *
      * `GET /api/v1/households/{householdId}`, permission members.membership.view.
      *
@@ -375,7 +375,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List and search the people on record: the roll, with words to search for, filters and an order.
+     * List and search the people on record.
      *
      * `GET /api/v1/people`, permission members.person.list.
      *
@@ -449,7 +449,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one person: one operation for every caller.
+     * Read one person.
      *
      * `GET /api/v1/people/{personId}`, permission members.person.view.
      *
@@ -468,7 +468,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a person's contact details and emergency contact: the person changes their own, a guardian keeps their child's up to date, and an admin changes anyone's, as the permission function says.
+     * Change a person's contact details and emergency contact.
      *
      * `PATCH /api/v1/people/{personId}`, permission members.person.update.
      *
@@ -488,7 +488,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Correct or remove a person's date of birth: under a role's permission only, because the age band follows from it and an age line is a limit nobody lifts for themselves.
+     * Correct or remove a person's date of birth.
      *
      * `PUT /api/v1/people/{personId}/dateOfBirth`, permission members.person.correct.
      *
@@ -508,7 +508,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Put a guardian on a person's record: an adult on record tied to a person under 18, both by a recorded date of birth.
+     * Put a guardian on a person's record.
      *
      * `PUT /api/v1/people/{personId}/guardians/{guardianPersonId}`, permission members.guardian.manage.
      *
@@ -548,7 +548,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Merge two records where neither has a sign-in: the record named in the body goes into the one in the path, and both histories stay.
+     * Merge two records where neither has a sign-in.
      *
      * `POST /api/v1/people/{personId}/merges`, permission members.person.merge.
      *
@@ -568,7 +568,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Correct a person's name: under a role's permission only, as the operation's permission says.
+     * Correct a person's name.
      *
      * `PUT /api/v1/people/{personId}/name`, permission members.person.correct.
      *
@@ -588,7 +588,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the people a person looks like: people already on record who share their name and date of birth, an email address, a phone number or a postal address, for an admin to review and merge.
+     * List the people a person looks like.
      *
      * `GET /api/v1/people/{personId}/possibleDuplicates`, permission members.person.list.
      *
@@ -616,7 +616,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Merge two records where either has a sign-in: the record named in the body goes into the one in the path, both histories stay, and exactly one sign-in survives, the one chosen.
+     * Merge two records where either has a sign-in.
      *
      * `POST /api/v1/people/{personId}/signInMerges`, permission members.person.mergeWithSignIn.
      *
@@ -656,7 +656,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Reinstate a suspended person: every suspension that holds is lifted, and standing returns to whatever the recorded facts give, since it is derived.
+     * Reinstate a suspended person.
      *
      * `DELETE /api/v1/people/{personId}/suspension`, permission members.person.suspend.
      *
@@ -675,7 +675,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List and search memberships: every membership, by plan, standing and household.
+     * List and search memberships.
      *
      * `GET /api/v1/memberships`, permission members.membership.list.
      *
@@ -718,7 +718,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Assign a membership without charge: a sponsored, scholarship or volunteer membership with a recorded reason and an optional end, started today with no invoice.
+     * Assign a membership without charge.
      *
      * `POST /api/v1/memberships`, permission members.membership.assign.
      *
@@ -737,7 +737,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one membership: its plan, its dates, and its standing derived now.
+     * Read one membership.
      *
      * `GET /api/v1/memberships/{membershipId}`, permission members.membership.view.
      *
@@ -756,7 +756,7 @@ final readonly class ApiClient
     }
 
     /**
-     * End an assigned membership early: whoever may assign a membership ends one before the end it has, at once or from a later day, with a reason that is for admins only.
+     * End an assigned membership early.
      *
      * `PUT /api/v1/memberships/{membershipId}/end`, permission members.membership.assign.
      *
@@ -776,7 +776,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a person's memberships: every membership they hold or have held, and every one that covers their household, the newest first.
+     * List a person's memberships.
      *
      * `GET /api/v1/people/{personId}/memberships`, permission members.membership.view.
      *
@@ -869,7 +869,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a plan, its price included: only the fields sent change.
+     * Change a plan, its price included.
      *
      * `PATCH /api/v1/plans/{planId}`, permission money.plan.manage.
      *
@@ -889,7 +889,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List every admin with their roles: every holding that counts now, oldest first, of one role if asked, so that powers nobody uses can be taken back.
+     * List every admin with their roles.
      *
      * `GET /api/v1/givenRoles`, permission system.role.view.
      *
@@ -968,7 +968,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change when a person's role ends: a new end, or none.
+     * Change when a person's role ends.
      *
      * `PATCH /api/v1/people/{personId}/givenRoles/{givenRoleId}`, permission system.globalAdmin.
      *
@@ -989,7 +989,7 @@ final readonly class ApiClient
     }
 
     /**
-     * End a person's role now: it takes effect on the person's next request.
+     * End a person's role now.
      *
      * `DELETE /api/v1/people/{personId}/givenRoles/{givenRoleId}`, permission system.globalAdmin.
      *
@@ -1009,7 +1009,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List what a person may do through their roles: each permission their roles give now, in the catalogue's order, with the roles that give it.
+     * List what a person may do through their roles.
      *
      * `GET /api/v1/people/{personId}/permissions`, permission system.role.view.
      *
@@ -1037,7 +1037,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the catalogue of permissions: every row of `x-catalogues.permissions`, in the catalogue's order, for the screen that sets what a role may do.
+     * List the catalogue of permissions.
      *
      * `GET /api/v1/permissions`, permission system.role.view.
      *
@@ -1064,7 +1064,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List who holds a permission: every person whose roles give it now, with the roles that do, in the order the people were first recorded.
+     * List who holds a permission.
      *
      * `GET /api/v1/permissions/{permissionKey}/holders`, permission system.role.view.
      *
@@ -1119,7 +1119,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Create a role: a name, a level in each area, and the permissions that stand apart which it carries.
+     * Create a role.
      *
      * `POST /api/v1/roles`, permission system.globalAdmin.
      *
@@ -1157,7 +1157,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change what a role may do: only what is sent is changed, and it takes effect on the next request of everyone who holds the role.
+     * Change what a role may do.
      *
      * `PATCH /api/v1/roles/{roleId}`, permission system.globalAdmin.
      *
@@ -1177,7 +1177,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Retire a role: it gives nothing from then on.
+     * Retire a role.
      *
      * `DELETE /api/v1/roles/{roleId}`, permission system.globalAdmin.
      *
@@ -1196,7 +1196,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the caller's queues, with a count on each: the home of a role.
+     * List the caller's queues, with a count on each.
      *
      * `GET /api/v1/queues`, permission system.queue.work.
      *
@@ -1223,7 +1223,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one queue's settings: the roles it is given to and where it posts, whoever it is given to, and how many of its items the caller is given.
+     * Read one queue's settings.
      *
      * `GET /api/v1/queues/{queueKey}`, permission system.queue.manage.
      *
@@ -1242,7 +1242,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a queue's settings: the roles it is given to, which changes who sees it, and whether it posts a daily summary or each new item to admin channels.
+     * Change a queue's settings.
      *
      * `PATCH /api/v1/queues/{queueKey}`, permission system.queue.manage.
      *
@@ -1262,7 +1262,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the items of a queue: each is there because of a fact, and leaves when the fact changes; nobody ticks one off.
+     * List the items of a queue.
      *
      * `GET /api/v1/queues/{queueKey}/items`, permission system.queue.work.
      *
@@ -1294,7 +1294,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Add a note to a queue item: the item answers with every note it has, the new one last.
+     * Add a note to a queue item.
      *
      * `POST /api/v1/queues/{queueKey}/items/{queueItemId}/notes`, permission system.queue.work.
      *
@@ -1315,7 +1315,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Take a queue item: it is marked as the caller's, so that two people do not work the same one.
+     * Take a queue item.
      *
      * `PUT /api/v1/queues/{queueKey}/items/{queueItemId}/taker`, permission system.queue.work.
      *
@@ -1335,7 +1335,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Give a queue item back: the caller lets go of an item they took.
+     * Give a queue item back.
      *
      * `DELETE /api/v1/queues/{queueKey}/items/{queueItemId}/taker`, permission system.queue.work.
      *
@@ -1355,7 +1355,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the catalogue of notifications: each with the hook that triggers it, who is told, its channels, whether it can be turned off, when it goes and its wording, in key order.
+     * List the catalogue of notifications.
      *
      * `GET /api/v1/notifications`, permission messages.notification.view.
      *
@@ -1447,7 +1447,7 @@ final readonly class ApiClient
      *
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
      * @param  SendNotificationTestRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -1507,7 +1507,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the messages to a person: every one, with its channel and delivery state, the newest first.
+     * List the messages to a person.
      *
      * `GET /api/v1/people/{personId}/messages`, permission messages.record.view.
      *
@@ -1535,7 +1535,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the integration keys: every key, the newest first, with when each last called, whether one expected to call has gone quiet, and where each stands.
+     * List the integration keys.
      *
      * `GET /api/v1/integrationKeys`, permission system.integrationKey.view.
      *
@@ -1616,7 +1616,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a key's name, or how often it is expected to call: a key expected to call that goes quiet is announced, and announced again when it is heard from.
+     * Change a key's name, or how often it is expected to call.
      *
      * `PATCH /api/v1/integrationKeys/{integrationKeyId}`, permission system.integrationKey.manage.
      *
@@ -1636,7 +1636,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Revoke an integration key: it stops working at once, in one step, and its record stays, marked as revoked.
+     * Revoke an integration key.
      *
      * `DELETE /api/v1/integrationKeys/{integrationKeyId}`, permission system.integrationKey.manage.
      *
@@ -1655,7 +1655,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Replace an integration key, behind a fresh proof each time: the key gets a new value in one step, the old value stops working at once, and the new one is shown this once.
+     * Replace an integration key, behind a fresh proof each time.
      *
      * `POST /api/v1/integrationKeys/{integrationKeyId}/replacements`, permission system.integrationKey.manage.
      *
@@ -1674,18 +1674,18 @@ final readonly class ApiClient
     }
 
     /**
-     * List the installed providers: every provider whose folder is in place, as its manifest describes it, in name order, one capability's or one state's when asked.
+     * List the installed providers.
      *
      * `GET /api/v1/providers`, permission system.provider.view.
      *
-     * @param  ListedCapability|null  $capability  Only providers of this capability.
+     * @param  Capability|null  $capability  Only providers of this capability.
      * @param  ProviderState|null  $state  Only providers in this state.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listProviders(?ListedCapability $capability = null, ?ProviderState $state = null, ?string $cursor = null, ?int $limit = null): ProviderList|Refusal
+    public function listProviders(?Capability $capability = null, ?ProviderState $state = null, ?string $cursor = null, ?int $limit = null): ProviderList|Refusal
     {
         $query = [];
         if ($capability !== null) {
@@ -1709,7 +1709,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one provider: its capability and interface version, the abilities it declares, the settings it needs and whether each is set, and the least authority its key needs at the outside system.
+     * Read one provider.
      *
      * `GET /api/v1/providers/{providerId}`, permission system.provider.view.
      *
@@ -1728,7 +1728,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List a provider's recent faults: each time it threw, timed out or answered nonsense at the boundary of its contract, the newest first, for as long as faults are kept.
+     * List a provider's recent faults.
      *
      * `GET /api/v1/providers/{providerId}/faults`, permission system.provider.view.
      *
@@ -1756,7 +1756,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a provider's keys and settings: only the settings its manifest declares, each of its declared type; a null takes a value away.
+     * Change a provider's keys and settings.
      *
      * `PUT /api/v1/providers/{providerId}/settings`, permission system.provider.changeKeys.
      *
@@ -1776,7 +1776,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Enable a provider, wind it down or switch it off: a provider built for another version of its interface is refused anything but off, and a provider is switched off only when nothing still depends on it.
+     * Enable a provider, wind it down or switch it off.
      *
      * `PUT /api/v1/providers/{providerId}/state`, permission system.provider.manage.
      *
@@ -1796,12 +1796,12 @@ final readonly class ApiClient
     }
 
     /**
-     * Run a provider's test: its own test against its outside system, with the settings as saved, in any state.
+     * Run a provider's test.
      *
      * `POST /api/v1/providers/{providerId}/tests`, permission system.provider.manage.
      *
      * @param  string  $providerId  The provider's id.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -1820,7 +1820,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read the log of incoming webhooks: every call a provider's outside system made, the newest first, and where its processing stands, without the bodies.
+     * Read the log of incoming webhooks.
      *
      * `GET /api/v1/incomingWebhooks`, permission system.incomingWebhook.view.
      *
@@ -1855,7 +1855,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one stored incoming webhook: with the stored message, which can hold a payer's address or a reference to a payment method, so the operation asks for a recent fresh proof.
+     * Read one stored incoming webhook.
      *
      * `GET /api/v1/incomingWebhooks/{incomingWebhookId}`, permission system.incomingWebhook.view.
      *
@@ -1874,7 +1874,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Process a stored incoming webhook again: it waits on the webhook queue again and the job for its record is pushed, so a failed call that now succeeds lets the calls it held go on.
+     * Process a stored incoming webhook again.
      *
      * `POST /api/v1/incomingWebhooks/{incomingWebhookId}/replays`, permission system.incomingWebhook.replay.
      *
@@ -1893,7 +1893,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Take a call from a provider's outside system: the one address it calls, which only a provider that receives calls, fits and is not off has.
+     * Take a call from a provider's outside system.
      *
      * `POST /api/v1/providers/{providerId}/incomingWebhooks`, public.
      *
@@ -1916,7 +1916,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read the delivery log of outgoing webhooks: each delivery with its tries and where it stands, the newest first, without what was sent, behind a recent fresh proof.
+     * Read the delivery log of outgoing webhooks.
      *
      * `GET /api/v1/webhookDeliveries`, permission system.webhookDelivery.view.
      *
@@ -1974,7 +1974,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Send an outgoing webhook delivery again: the same body, with the same hook id, is put on the job queue for the same address, with the queue's tries again.
+     * Send an outgoing webhook delivery again.
      *
      * `POST /api/v1/webhookDeliveries/{webhookDeliveryId}/replays`, permission system.webhookDelivery.replay.
      *
@@ -1993,7 +1993,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the outgoing webhook subscriptions: those that hold, the newest first, each with when a delivery on it was last taken.
+     * List the outgoing webhook subscriptions.
      *
      * `GET /api/v1/webhookSubscriptions`, permission system.webhookSubscription.view.
      *
@@ -2062,7 +2062,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change an outgoing webhook subscription, behind a fresh proof each time: only the fields sent are changed.
+     * Change an outgoing webhook subscription, behind a fresh proof each time.
      *
      * `PATCH /api/v1/webhookSubscriptions/{webhookSubscriptionId}`, permission system.webhookSubscription.manage.
      *
@@ -2082,7 +2082,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Remove an outgoing webhook subscription: nothing more is delivered to its address, a delivery still waiting among them.
+     * Remove an outgoing webhook subscription.
      *
      * `DELETE /api/v1/webhookSubscriptions/{webhookSubscriptionId}`, permission system.webhookSubscription.manage.
      *
@@ -2101,7 +2101,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the items of the job queue: the failed items, which stay visible until they are tried again, then the items waiting or being worked.
+     * List the items of the job queue.
      *
      * `GET /api/v1/jobQueueItems`, permission system.job.view.
      *
@@ -2136,7 +2136,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Try a failed item of the job queue again: it waits in its queue from now, with its attempts set back to none, and keeps its id.
+     * Try a failed item of the job queue again.
      *
      * `POST /api/v1/jobQueueItems/{jobQueueItemId}/retries`, permission system.job.retry.
      *
@@ -2155,7 +2155,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the jobs that can be scheduled: only those that declare themselves schedulable, with the parameters each declares, by key.
+     * List the jobs that can be scheduled.
      *
      * `GET /api/v1/schedulableJobs`, permission system.job.view.
      *
@@ -2182,7 +2182,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the runs of scheduled jobs: every run, with its status, process, host, start and end, the newest first.
+     * List the runs of scheduled jobs.
      *
      * `GET /api/v1/scheduledJobRuns`, permission system.job.view.
      *
@@ -2221,7 +2221,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the scheduled jobs: the built-in schedule by key, then the jobs people scheduled in the order they were made, each with when its last run and its last success started.
+     * List the scheduled jobs.
      *
      * `GET /api/v1/scheduledJobs`, permission system.job.view.
      *
@@ -2248,7 +2248,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Schedule a job: a schedulable job, with the parameters it declares, on one of the eight schedules or once at a time.
+     * Schedule a job.
      *
      * `POST /api/v1/scheduledJobs`, permission system.job.schedule.
      *
@@ -2267,7 +2267,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Remove a job a person scheduled: it is taken off the schedule at the next tick.
+     * Remove a job a person scheduled.
      *
      * `DELETE /api/v1/scheduledJobs/{scheduledJobId}`, permission system.job.schedule.
      *
@@ -2286,7 +2286,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Search the audit trail: any record's history field by field, what was done by a person or a key, by time, by kind, by operation and by request, newest first.
+     * Search the audit trail.
      *
      * `GET /api/v1/auditEntries`, permission system.audit.view.
      *
@@ -2353,7 +2353,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Search the stored log: by time, by request, by person and by level, newest first, without access to the server.
+     * Search the stored log.
      *
      * `GET /api/v1/logEntries`, permission system.log.view.
      *
@@ -2404,7 +2404,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the blocked addresses: the blocks that hold now, the newest first.
+     * List the blocked addresses.
      *
      * `GET /api/v1/blockedAddresses`, permission system.rateLimit.view.
      *
@@ -2431,7 +2431,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Block an address or a range, in one step: every request from it is refused from then on, until its end if it has one.
+     * Block an address or a range, in one step.
      *
      * `POST /api/v1/blockedAddresses`, permission system.address.block.
      *
@@ -2450,7 +2450,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Lift a block: it ends now, and requests from its range are answered again.
+     * Lift a block.
      *
      * `DELETE /api/v1/blockedAddresses/{blockedAddressId}`, permission system.address.block.
      *
@@ -2469,7 +2469,7 @@ final readonly class ApiClient
     }
 
     /**
-     * See what is being limited: each source or target over a limit now, with the seconds until it may call again.
+     * See what is being limited.
      *
      * `GET /api/v1/rateLimitHits`, permission system.rateLimit.view.
      *
@@ -2500,7 +2500,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the system settings: every setting a part declares, in name order, with its value in force.
+     * List the system settings.
      *
      * `GET /api/v1/settings`, permission system.setting.view.
      *
@@ -2527,7 +2527,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one system setting: its value in force, read from the table now.
+     * Read one system setting.
      *
      * `GET /api/v1/settings/{settingKey}`, permission system.setting.view.
      *
@@ -2546,7 +2546,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Set a system setting: its value is replaced.
+     * Set a system setting.
      *
      * `PUT /api/v1/settings/{settingKey}`, permission system.setting.manage.
      *
@@ -2566,7 +2566,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change a structured setting in place: the named parts change and the rest is left as it is, applied to the value as stored now, so a caller holding an older copy cannot overwrite what was changed since.
+     * Change a structured setting in place.
      *
      * `PATCH /api/v1/settings/{settingKey}`, permission system.setting.manage.
      *
@@ -2605,7 +2605,7 @@ final readonly class ApiClient
     }
 
     /**
-     * List the import runs: every run, the newest first, kept to one source or one state where asked, each with its comparison.
+     * List the import runs.
      *
      * `GET /api/v1/importRuns`, permission system.import.view.
      *
@@ -2640,7 +2640,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Start an import run: taken, written as waiting and handed to a worker, which reads the source and ends the run with its comparison.
+     * Start an import run.
      *
      * `POST /api/v1/importRuns`, permission system.import.run.
      *
@@ -2659,7 +2659,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one import run and its comparison: its counts on both sides, and how many records it could not place.
+     * Read one import run and its comparison.
      *
      * `GET /api/v1/importRuns/{importRunId}`, permission system.import.view.
      *
@@ -2726,7 +2726,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Bring one person up to date from the import source they came from: a run of that source kept to the person and their memberships, started now and handed to a worker, which writes what it finds.
+     * Bring one person up to date from the import source they came from.
      *
      * `POST /api/v1/people/{personId}/importRefreshes`, permission members.person.refresh.
      *
@@ -2762,7 +2762,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Ask whether the server is up: a health address for monitoring, which says nothing else about the system.
+     * Ask whether the server is up.
      *
      * `GET /api/v1/health`, public.
      *
@@ -2779,7 +2779,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read what the organization calls itself: its name, time zone and currency, which a frontend needs before anyone signs in, and the security contact, which the frontend publishes on its own host as the server does on the back end's.
+     * Read what the organization calls itself.
      *
      * `GET /api/v1/organization`, public.
      *
@@ -2796,7 +2796,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Read this specification: the API contract itself, as JSON, so a member writing a script or a volunteer building a reader has everything in one place.
+     * Read this specification.
      *
      * `GET /api/v1/specification`, public.
      *

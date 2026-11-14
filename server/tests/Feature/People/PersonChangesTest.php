@@ -4,16 +4,25 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Level;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\CredentialKind;
 use App\Models\People\Person;
+use App\Services\Permissions\PermissionFunction;
+use App\Support\Api\Caller;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\People\ChargedPeople;
+use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
  * The operations that make and change a person's record (docs/design.md MEM-1, MEM-13, MEM-14, AGE-1,
@@ -41,6 +50,23 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->assertSame(['name' => 'Sample Contact', 'phone' => '+1 555 010 0001'], $response->json('person.emergencyContact'));
         $this->assertSame('1 Sample Street', $this->stored(Person::class)->where('public_id', $response->json('person.id'))->value('postal_line_1'));
         $this->assertCount(1, array_filter($this->announced(HookName::PersonCreated), static fn (array $about): bool => $about['personId'] === $response->json('person.id')));
+    }
+
+    public function test_a_key_that_may_create_and_not_view_makes_the_record_and_is_answered_without_it(): void
+    {
+        $keyId = $this->ids->next();
+        $token = $this->ids->next()->value;
+        $this->callers->accept($token, new Caller(CredentialKind::IntegrationKey, integrationKeyId: $keyId));
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersPersonCreate]]));
+        $this->app->instance(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
+        $this->app->forgetInstance(PermissionFunction::class);
+        $this->app->forgetInstance(PermissionAnswer::class);
+        $name = 'Sample Keyed '.$this->ids->next()->value;
+
+        $response = $this->callOperation('POST', '/api/v1/people', ['name' => $name], ['Authorization' => 'Bearer '.$token])->assertStatus(201);
+
+        $this->assertSame(['possibleDuplicates'], array_keys((array) $response->json()), 'The record the key may not see is left out, which its contract allows.');
+        $this->assertTrue($this->stored(Person::class)->where('name', $name)->exists());
     }
 
     public function test_create_person_refuses_an_undeclared_field_a_bad_shape_and_a_member(): void

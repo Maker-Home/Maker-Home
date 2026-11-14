@@ -15,7 +15,7 @@ final readonly class Queue
      * The fields, as the contract names them.
      *
      * @param  QueueKey|string  $key  Its key.
-     * @param  int  $count  How many of its items the caller is given now.
+     * @param  int  $count  How many of its items the caller is given now: an item about a person the caller may not see is not counted.
      * @param  list<string>  $roleIds  The roles it is given to.
      * @param  QueuePosting  $posting  Where it posts.
      */

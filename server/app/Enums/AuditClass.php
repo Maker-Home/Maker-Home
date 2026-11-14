@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * What an audit entry may hold of a field (docs/design.md AUD-9). Every column of an audited model is
- * declared in one of the three, on the model.
+ * What an audit entry may hold of a field (docs/design.md AUD-9). Every field of an audited record is in
+ * one of the three.
  */
 enum AuditClass: string
 {

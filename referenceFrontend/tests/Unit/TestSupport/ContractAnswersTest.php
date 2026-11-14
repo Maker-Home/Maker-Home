@@ -29,7 +29,7 @@ final class ContractAnswersTest extends TestCase
     {
         $problem = ContractAnswers::problem('PUT', '/api/v1/settings/organization.name', 422, self::refusal('malformed'));
 
-        $this->assertSame('setSetting does not answer 422; it answers 200, 400, 401, 403, 404, 429.', $problem);
+        $this->assertSame('setSetting does not answer 422; it answers 200, 400, 401, 403, 404, 413, 429, 500, 503.', $problem);
     }
 
     public function test_a_refusal_code_its_status_does_not_carry_is_named(): void

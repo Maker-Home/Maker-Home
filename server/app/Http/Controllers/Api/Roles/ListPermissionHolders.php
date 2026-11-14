@@ -14,9 +14,8 @@ use App\Support\Refusal;
 
 /**
  * List who holds a permission (docs/design.md PRM-8): every person whose roles give it now, with the
- * roles that do, in the order the people were first recorded.
- * A holding names its person whole, so one whose person's name the caller may not see is left out of the
- * page by the answer writer (R129).
+ * roles that do, in the order the people were first recorded. A holding names its person whole, so one
+ * whose person's name the caller may not see is left out of the page (R129).
  */
 final readonly class ListPermissionHolders
 {

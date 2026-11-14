@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -16,6 +17,7 @@ use App\Support\PublicId;
  * The person who drew a sketch: a person's record, every field with its visibility class, and the id
  * and the name, which every caller of a sketch sees, always there.
  */
+#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person'])]
 final readonly class SketchOwner implements PersonRecordAnswer
 {
     /**

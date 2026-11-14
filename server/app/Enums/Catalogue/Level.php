@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Catalogue;
 
 /**
- * How much of an area a role may do (docs/design.md PRM-2): the schema `level`. Each level
- * includes the ones below it. A permission that stands apart from the levels has none.
+ * How much of an area a role may do (docs/design.md PRM-2). Each level includes the ones below it. A permission that stands apart from the levels has none.
  */
 enum Level: string
 {

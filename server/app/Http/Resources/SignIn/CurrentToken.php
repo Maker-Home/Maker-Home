@@ -29,7 +29,7 @@ final readonly class CurrentToken implements PersonRecordAnswer
      * @param  \DateTimeInterface  $expiresAt  When it runs out.
      * @param  ?PublicId  $signInSessionId  Its sign-in session; null for a personal token.
      * @param  list<FactorProof>  $factors  When and how each factor was last proven in that session.
-     * @param  bool  $rolePowersLive  Whether the person's roles count now.
+     * @param  bool  $rolePowersLive  Whether the person's roles count now. They do for a set time after the second factor was last proven, and for a shorter time idle (SEC-21).
      * @param  ?\DateTimeInterface  $rolePowersUntil  When they stop counting unless the second factor is given again.
      */
     public function __construct(

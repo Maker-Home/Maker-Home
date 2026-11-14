@@ -15,7 +15,7 @@ final readonly class QueueSummary
      * The fields, as the contract names them.
      *
      * @param  QueueKey|string  $key  Its key.
-     * @param  int  $count  How many of its items the caller is given now.
+     * @param  int  $count  How many of its items the caller is given now: an item about a person the caller may not see is not counted.
      */
     public function __construct(
         public QueueKey|string $key,

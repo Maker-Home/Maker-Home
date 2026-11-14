@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Api\Declarations;
+
+use Tests\Unit\Api\RouteWalkTest;
+
+/**
+ * What each operation of the tag `jobs` declares, written by hand: the table the route walk holds
+ * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
+ * and a declaration changed on a route is changed here too, on purpose.
+ */
+final class Jobs
+{
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    public const array OPERATIONS = [
+        'listJobQueueItems' => [
+            'permission' => 'system.job.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listSchedulableJobs' => [
+            'permission' => 'system.job.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listScheduledJobRuns' => [
+            'permission' => 'system.job.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listScheduledJobs' => [
+            'permission' => 'system.job.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'removeScheduledJob' => [
+            'permission' => 'system.job.schedule',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'retryJobQueueItem' => [
+            'permission' => 'system.job.retry',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['notFailed'],
+        ],
+        'scheduleJob' => [
+            'permission' => 'system.job.schedule',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['notSchedulable'],
+        ],
+    ];
+}

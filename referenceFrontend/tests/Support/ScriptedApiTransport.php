@@ -42,6 +42,27 @@ final class ScriptedApiTransport implements ApiTransport
     }
 
     /**
+     * Script one answer the contract gives but for a value outside one of its lists, as a newer server
+     * may answer with a value added to a list: for a test of how a screen shows a value the client does
+     * not know. Every other part of the answer is held to the contract.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  int  $status  The answer's status.
+     * @param  array<string, mixed>  $body  The answer's JSON.
+     *
+     * @throws \LogicException When the contract does not give it, a list aside.
+     */
+    public function answerWithAValueAdded(string $method, string $path, int $status, array $body): self
+    {
+        $json = (string) json_encode($body, JSON_THROW_ON_ERROR);
+        ContractAnswers::assertGiven($method, $path, $status, $json, listsMayGrow: true);
+        $this->once[$method.' '.$path][] = [$status, $json];
+
+        return $this;
+    }
+
+    /**
      * Script one answer the contract does not give, for a test of how the frontend meets a server that
      * answers wrongly: a broken answer it cannot read. Nothing else is scripted this way.
      *

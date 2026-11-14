@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
+use App\Support\Contract\Example;
 use App\Support\Memberships\Money as MoneyValue;
 
 /**
  * An amount of money, as the API gives it: a count of minor units and an ISO 4217 code.
  */
+#[Example(['amount' => 2500, 'currency' => 'USD'])]
 final readonly class Money
 {
     /**

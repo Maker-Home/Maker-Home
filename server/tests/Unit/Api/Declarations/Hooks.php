@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Api\Declarations;
+
+use Tests\Unit\Api\RouteWalkTest;
+
+/**
+ * What each operation of the tag `hooks` declares, written by hand: the table the route walk holds
+ * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
+ * and a declaration changed on a route is changed here too, on purpose.
+ */
+final class Hooks
+{
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    public const array OPERATIONS = [
+        'addWebhookSubscription' => [
+            'permission' => 'system.webhookSubscription.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['addressRefused', 'exportPermissionNeeded'],
+        ],
+        'changeWebhookSubscription' => [
+            'permission' => 'system.webhookSubscription.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['addressRefused', 'exportPermissionNeeded'],
+        ],
+        'listIncomingWebhooks' => [
+            'permission' => 'system.incomingWebhook.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listWebhookDeliveries' => [
+            'permission' => 'system.webhookDelivery.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listWebhookSubscriptions' => [
+            'permission' => 'system.webhookSubscription.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readIncomingWebhook' => [
+            'permission' => 'system.incomingWebhook.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readWebhookDelivery' => [
+            'permission' => 'system.webhookDelivery.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readWebhookSubscription' => [
+            'permission' => 'system.webhookSubscription.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'receiveIncomingWebhook' => [
+            'permission' => 'public',
+            'rateLimitClass' => 'incomingNotification',
+            'freshProof' => 'none',
+            'scopes' => [],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['noCredential'],
+        ],
+        'removeWebhookSubscription' => [
+            'permission' => 'system.webhookSubscription.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'replayIncomingWebhook' => [
+            'permission' => 'system.incomingWebhook.replay',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'replayWebhookDelivery' => [
+            'permission' => 'system.webhookDelivery.replay',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+    ];
+}

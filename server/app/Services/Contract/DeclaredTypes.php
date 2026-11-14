@@ -71,36 +71,125 @@ final class DeclaredTypes
     }
 
     /**
-     * The first sentence of a class's doc comment, without its full stop: the summary of an operation.
+     * The summary of an operation: the first sentence of its controller's header, up to a colon if it
+     * has one, without its full stop.
      *
-     * @param  \ReflectionClass<covariant object>  $class  The class.
+     * @param  \ReflectionClass<covariant object>  $class  The controller.
      */
     public function summary(\ReflectionClass $class): ?string
     {
-        $sentence = $this->firstSentence($class);
+        return $this->operationText($class)[0];
+    }
 
-        return $sentence === null ? null : rtrim($sentence, '.');
+    /**
+     * The description of an operation: the rest of its controller's header after the summary, what
+     * followed the first sentence's colon first, its paragraphs kept apart by a blank line. Null where
+     * the header is one sentence with no colon.
+     *
+     * @param  \ReflectionClass<covariant object>  $class  The controller.
+     */
+    public function description(\ReflectionClass $class): ?string
+    {
+        return $this->operationText($class)[1];
     }
 
     /**
      * The first sentence of a class's doc comment, as it is written: the description of the schema a
-     * resource class or an enum is.
+     * resource class is.
      *
      * @param  \ReflectionClass<covariant object>  $class  The class.
      */
     public function firstSentence(\ReflectionClass $class): ?string
     {
-        $text = trim(implode(' ', $this->prose((string) $class->getDocComment())));
-        if ($text === '') {
+        $paragraphs = $this->paragraphs((string) $class->getDocComment());
+        if ($paragraphs === []) {
             return null;
         }
-        $sentence = preg_match('/^(.+?[.!?])(?:\s|$)/s', $text, $match) === 1 ? $match[1] : $text;
 
-        // A reference into the project's own documents means nothing to a caller, and a class is named
-        // by its short name.
-        $sentence = (string) preg_replace('#\s*\(docs/[^)]*\)#', '', $sentence);
+        return self::splitSentence($paragraphs[0])[0];
+    }
 
-        return (string) preg_replace('#\{@see (?:[A-Za-z0-9_]+\\\\)*([A-Za-z0-9_]+)(?:::[^}]*)?\}#', '$1', $sentence);
+    /**
+     * The first paragraph of a class's doc comment: the description of the schema an enum is, above the
+     * lines that say what each value means.
+     *
+     * @param  \ReflectionClass<covariant object>  $class  The class.
+     */
+    public function firstParagraph(\ReflectionClass $class): ?string
+    {
+        return $this->paragraphs((string) $class->getDocComment())[0] ?? null;
+    }
+
+    /**
+     * An operation's summary and description, from its controller's header.
+     *
+     * @param  \ReflectionClass<covariant object>  $class  The controller.
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function operationText(\ReflectionClass $class): array
+    {
+        $paragraphs = $this->paragraphs((string) $class->getDocComment());
+        if ($paragraphs === []) {
+            return [null, null];
+        }
+        [$sentence, $rest] = self::splitSentence(array_shift($paragraphs));
+        $colon = strpos($sentence, ': ');
+        $first = [];
+        if ($colon !== false) {
+            $first[] = ucfirst(substr($sentence, $colon + 2));
+            $sentence = substr($sentence, 0, $colon);
+        }
+        if ($rest !== '') {
+            $first[] = $rest;
+        }
+        if ($first !== []) {
+            array_unshift($paragraphs, implode(' ', $first));
+        }
+
+        return [rtrim($sentence, '.'), $paragraphs === [] ? null : implode("\n\n", $paragraphs)];
+    }
+
+    /**
+     * A paragraph's first sentence, and the rest of it.
+     *
+     * @param  string  $paragraph  The paragraph.
+     * @return array{0: string, 1: string}
+     */
+    private static function splitSentence(string $paragraph): array
+    {
+        if (preg_match('/^(.+?[.!?])(?:\s+(.*))?$/s', $paragraph, $match) !== 1) {
+            return [$paragraph, ''];
+        }
+
+        return [$match[1], trim($match[2] ?? '')];
+    }
+
+    /**
+     * The paragraphs of a doc comment's prose, each on one line, as a caller reads them: a reference into
+     * the project's own documents, or to a class in brackets, means nothing to a caller and is left out,
+     * and a class named in the text is named by its short name.
+     *
+     * @param  string  $docComment  The doc comment, or empty.
+     * @return list<string>
+     */
+    private function paragraphs(string $docComment): array
+    {
+        $paragraphs = [];
+        $current = [];
+        foreach ([...$this->prose($docComment), ''] as $line) {
+            if ($line !== '') {
+                $current[] = $line;
+
+                continue;
+            }
+            if ($current !== []) {
+                $text = (string) preg_replace(['#\s*\(docs/[^)]*\)#', '#\s*\(\{@see [^}]*\}\)#'], '', implode(' ', $current));
+                $paragraphs[] = (string) preg_replace('#\{@see (?:[A-Za-z0-9_]+\\\\)*([A-Za-z0-9_]+)(?:::[^}]*)?\}#', '$1', $text);
+                $current = [];
+            }
+        }
+
+        return $paragraphs;
     }
 
     /**

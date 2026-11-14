@@ -67,7 +67,7 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckFreshProof::using(FreshProof::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::StillDependedOn),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::StillDependedOn, RefusalCode::NotFound),
     AnswerStatus::using(201),
 ]);
 Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->middleware([

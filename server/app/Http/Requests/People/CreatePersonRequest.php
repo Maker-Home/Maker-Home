@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 use App\Support\People\NewPerson;
 
@@ -14,6 +16,9 @@ use App\Support\People\NewPerson;
  */
 #[NamedInput('postalAddress', 'postalAddressInput')]
 #[NamedInput('emergencyContact', 'emergencyContactInput')]
+#[Describes('An ISO 3166 two-letter country code.', field: 'postalAddress.country')]
+#[Describes('The day the person was born: a day no later than today.', field: 'dateOfBirth', checkedBeyondRules: true)]
+#[Example(['name' => 'Example Person', 'email' => 'person@example.org'])]
 final class CreatePersonRequest extends ApiRequest
 {
     use PersonFields;

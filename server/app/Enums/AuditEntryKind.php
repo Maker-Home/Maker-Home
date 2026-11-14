@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * What an audit entry is about, as the contract's audit entry names it.
+ * What an audit entry is about.
  */
 enum AuditEntryKind: string
 {

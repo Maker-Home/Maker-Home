@@ -6,7 +6,10 @@ namespace Tests\Unit\Hooks;
 
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
+use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
+use App\Support\Contract\OutgoingWebhook;
+use App\Support\Contract\OutgoingWebhooks;
 use App\Support\Hooks\HookDeliveryWebhook;
 use App\Support\Hooks\WebhookSignature;
 use Illuminate\Routing\Router;
@@ -14,8 +17,8 @@ use Tests\TestCase;
 
 /**
  * The delivery a receiver is sent is declared once (docs/design.md API-1, INT-8): the contract's
- * `webhooks.hookDelivery` and its body's schema are written from the hooks part's declaration. A contract
- * with no operation of the hooks tag carries no such block.
+ * `webhooks.hookDelivery` and its body's schema are written from the hooks part's declaration, in every
+ * contract the code generates, and only one made of some routes on purpose leaves it out.
  */
 final class HookDeliveryContractTest extends TestCase
 {
@@ -46,11 +49,28 @@ final class HookDeliveryContractTest extends TestCase
         $this->assertFalse($body['additionalProperties']);
     }
 
-    public function test_a_contract_with_no_operation_of_its_tag_carries_no_webhook(): void
+    public function test_every_declared_webhook_is_written_and_only_a_contract_of_some_routes_leaves_one_out(): void
     {
-        $built = $this->app->make(ContractGenerator::class)->generate([], new ContractFrame);
+        $generator = $this->app->make(ContractGenerator::class);
 
-        $this->assertArrayNotHasKey('webhooks', $built);
+        $this->assertArrayHasKey(HookDeliveryWebhook::declaration()->name, $generator->generate([], new ContractFrame)['webhooks'] ?? [], 'A webhook needs no operation of its tag.');
+        $this->assertArrayNotHasKey('webhooks', $generator->generate([], new ContractFrame, everyWebhook: false));
+    }
+
+    public function test_a_webhook_whose_tag_the_frame_lacks_or_whose_id_is_taken_stops_it(): void
+    {
+        $declared = HookDeliveryWebhook::declaration();
+        $this->app->make(OutgoingWebhooks::class)->declare(new OutgoingWebhook('sampleCall', $declared->operationId, 'sampleTag', 'A call.', 'A sample call.', [], $declared->body, 'Taken.'));
+
+        try {
+            $this->app->make(ContractGenerator::class)->generate([], new ContractFrame);
+            $this->fail('The webhook was written.');
+        } catch (ContractError $error) {
+            $this->assertSame([
+                "the webhook sampleCall: its tag sampleTag is not one of the contract frame's tags",
+                "the webhook sampleCall: the operation id {$declared->operationId} is also the webhook {$declared->name}",
+            ], $error->problems);
+        }
     }
 
     /**

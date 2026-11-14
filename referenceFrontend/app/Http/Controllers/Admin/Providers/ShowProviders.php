@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Providers;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ListedCapability;
+use App\ApiClient\Capability;
 use App\ApiClient\ProviderList;
 use App\ApiClient\ProviderState;
 use App\Services\Admin\IntegrationScreenAnswers;
@@ -44,7 +44,7 @@ final readonly class ShowProviders
      */
     public function __invoke(Request $request): View|Response|RedirectResponse
     {
-        $capability = ListedCapability::tryFrom(FormInput::query($request, 'capability') ?? '');
+        $capability = Capability::tryFrom(FormInput::query($request, 'capability') ?? '');
         $state = ProviderState::tryFrom(FormInput::query($request, 'state') ?? '');
         $answer = $this->api->listProviders($capability, $state, FormInput::query($request, 'cursor'));
         if (! $answer instanceof ProviderList) {

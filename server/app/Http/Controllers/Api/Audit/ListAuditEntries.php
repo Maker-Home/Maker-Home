@@ -25,6 +25,7 @@ use Illuminate\Pagination\Cursor;
 /**
  * Search the audit trail (docs/design.md AUD-1 to AUD-7, AUD-9): any record's history field by field,
  * what was done by a person or a key, by time, by kind, by operation and by request, newest first.
+ * Entries are only ever added: no operation edits or removes one.
  * Everything about one person is asked by `aboutPersonId`: what was done to their record, what they
  * did and what was done for them, under their id and under the id of every record merged into theirs.
  * What a person did (`actorPersonId`), and a person's own history (`recordKind` person with

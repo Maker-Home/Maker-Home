@@ -9,6 +9,9 @@ namespace App\Enums\Memberships;
  */
 enum PlanTerm: string
 {
+    /** A term of one month. */
     case Monthly = 'monthly';
+
+    /** A term of one year. */
     case Yearly = 'yearly';
 }

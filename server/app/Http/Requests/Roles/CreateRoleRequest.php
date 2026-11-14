@@ -6,6 +6,8 @@ namespace App\Http\Requests\Roles;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Validation\Rule;
@@ -15,6 +17,8 @@ use Illuminate\Validation\Rule;
  * permissions apart it carries.
  */
 #[NamedInput('levels', 'roleLevelsInput')]
+#[Describes('The permissions that stand apart from the levels that the role carries by name. A permission that sits at a level is refused here: a role holds it by its level.', field: 'permissionsApart', checkedBeyondRules: true)]
+#[Example(['name' => 'Role A', 'levels' => ['members' => 'manage', 'money' => 'work', 'events' => 'view', 'certifications' => 'view', 'access' => 'view', 'messages' => 'work', 'reports' => 'view', 'system' => 'none'], 'permissionsApart' => ['members.signInAddress.changeForAnother']])]
 final class CreateRoleRequest extends ApiRequest
 {
     use ReadsRole;

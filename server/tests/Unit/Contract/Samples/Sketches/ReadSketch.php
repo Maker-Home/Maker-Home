@@ -10,7 +10,10 @@ use Tests\Unit\Contract\Samples\SketchAnswer;
 use Tests\Unit\Contract\Samples\SketchKind;
 
 /**
- * Read one sketch (docs/design.md API-1). Its path names a record.
+ * Read one sketch (docs/design.md API-1): the one its path names. Its path names a record, as
+ * {@see SketchAnswer} says.
+ *
+ * A sketch nobody may see is not found ({@see SampleSketches}).
  */
 final readonly class ReadSketch
 {

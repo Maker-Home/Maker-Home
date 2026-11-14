@@ -9,17 +9,19 @@ use App\Support\Api\AnswerWriter;
 use App\Support\Api\OpaqueAnswer;
 use App\Support\Api\Page;
 use App\Support\Api\RefusalResponse;
+use App\Support\Api\ServedDocument;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\DocType;
+use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The schemas of answers, from the PHP types that declare them (docs/design.md API-1, SEC-10).
@@ -34,14 +36,20 @@ use Illuminate\Http\JsonResponse;
  * property says {@see MayBeLeftOut}, is left out when null. A text field says what it holds with
  * {@see Format}; a field of a person carries its {@see Visibility}, and {@see AlwaysPresent} where every
  * caller of every operation that answers it sees it. Each class is one named schema, named for the
- * class, and described by its doc comment's first sentence, as is each enum's; a {@see Page} of a class
- * is the schema `<name>List`.
+ * class, described by its doc comment's first sentence and shown by its {@see Example}; an enum is
+ * described by its header's first paragraph and a line for each value, its case's doc comment, but for a
+ * catalogue's, whose values mean what `x-catalogues` says; a {@see Page} of a class is the schema
+ * `<name>List`. The published contract, served whole, is a {@see ServedDocument}, and no other response
+ * an operation makes itself is an answer.
  *
  * Nothing is guessed: a property with no type, an array with no declared items, or a type an answer
  * cannot carry stops the generator with the class and the property.
  */
 final readonly class TypeSchemas
 {
+    /** The namespace of the catalogue enums, whose values' meanings are the catalogues' own. */
+    private const string CATALOGUES = 'App\\Enums\\Catalogue\\';
+
     /**
      * @param  DeclaredTypes  $types  Reads doc comment types.
      * @param  CatalogueBlock  $catalogues  How an enum's field is written.
@@ -56,9 +64,14 @@ final readonly class TypeSchemas
      *
      * @param  \ReflectionMethod  $invoke  The controller's `__invoke`.
      * @param  SchemaRegistry  $registry  Where named schemas go.
-     * @return array{schema: ?array<string, mixed>, opaque?: bool} The body's schema; null when it answers
-     *                                                             with no body; `opaque` when it answers
-     *                                                             with no body or a body of a provider's.
+     * @return array{schema: ?array<string, mixed>, opaque?: bool, withheld?: bool, page?: bool} The body's schema; null
+     *                                                                                           when it answers with no body;
+     *                                                                                           `opaque` when it answers with no
+     *                                                                                           body or a body of a provider's;
+     *                                                                                           `withheld` when the record it
+     *                                                                                           answers may not be given, which
+     *                                                                                           is answered as not found;
+     *                                                                                           `page` when it is a page of a list.
      *
      * @throws ContractError When the return type is not one an operation may declare.
      */
@@ -101,17 +114,20 @@ final readonly class TypeSchemas
             return ['schema' => null];
         }
         if ($name === Page::class) {
-            return ['schema' => $this->pageOf($invoke, $registry, $where)];
+            return ['schema' => $this->pageOf($invoke, $registry, $where), 'page' => true];
         }
-        if (is_a($name, JsonResponse::class, true)) {
-            // A document the operation writes whole, such as the served contract: an object of any fields.
+        if ($name === ServedDocument::class) {
+            // A document the operation serves whole, the published contract: an object of any fields.
             return ['schema' => ['type' => 'object', 'additionalProperties' => true]];
+        }
+        if (is_a($name, Response::class, true)) {
+            throw new ContractError(["{$where} is {$name}, a response the operation makes itself, which declares nothing of its body; an answer is a resource class"]);
         }
         if (! class_exists($name)) {
             throw new ContractError(["{$where} is {$name}, which an operation cannot answer"]);
         }
 
-        return ['schema' => $this->resource($name, $registry)];
+        return ['schema' => $this->resource($name, $registry), 'withheld' => $this->classMayBeWithheld($name, [])];
     }
 
     /**
@@ -144,10 +160,36 @@ final readonly class TypeSchemas
     {
         return $registry->reference($this->catalogues->schemaName($enum), $enum, function () use ($enum): array {
             $schema = $this->catalogues->schemaOf($enum);
-            $description = $this->types->firstSentence(new \ReflectionEnum($enum));
-            if (! isset($schema['description']) && $description !== null) {
-                $schema['description'] = $description;
+            if (isset($schema['description'])) {
+                return $schema;
             }
+            $reflection = new \ReflectionEnum($enum);
+            $header = $this->types->firstParagraph($reflection);
+            if ($header === null) {
+                throw new ContractError(["{$enum} has no doc comment, which says what its values are"]);
+            }
+            if (str_starts_with($enum, self::CATALOGUES)) {
+                // A catalogue's values mean what its rows in `x-catalogues` say.
+                $schema['description'] = $header;
+
+                return $schema;
+            }
+            $lines = [];
+            $missing = [];
+            foreach ($reflection->getCases() as $case) {
+                /** @var \ReflectionEnumBackedCase $case */
+                $meaning = $this->types->meaning($case);
+                if ($meaning === null) {
+                    $missing[] = "{$enum}::{$case->getName()} has no doc comment, which says what its value means";
+
+                    continue;
+                }
+                $lines[] = '- `'.$case->getBackingValue().'`: '.$meaning;
+            }
+            if ($missing !== []) {
+                throw new ContractError($missing);
+            }
+            $schema['description'] = $header."\n\n".implode("\n", $lines);
 
             return $schema;
         });
@@ -212,8 +254,11 @@ final readonly class TypeSchemas
      * The schema of a resource class's fields.
      *
      * Every field of a resource that is not a person's is always there, and so required, but for one
-     * that says {@see MayBeLeftOut}. A field of a person's record is there when the caller may see its
-     * visibility class, so it is required only where it says {@see AlwaysPresent}.
+     * that says {@see MayBeLeftOut} and one that holds a record which may not be given (as
+     * {@see self::mayBeWithheld()} says), which the answer writer leaves out where it is not given. A
+     * field of a person's record is there when the caller may see its visibility class. Either is
+     * required only where it says {@see AlwaysPresent}, and then the record that holds it is not given
+     * where it is not.
      *
      * @param  \ReflectionClass<covariant object>  $class  The class.
      * @param  SchemaRegistry  $registry  Where named schemas go.
@@ -241,8 +286,9 @@ final readonly class TypeSchemas
 
                 continue;
             }
-            if ($alwaysPresent && ! $isPerson) {
-                $problems[] = "{$where}: AlwaysPresent is said of a field of a person's record; every other field is there unless it may be left out";
+            $holdsWithheld = ! $isPerson && $this->mayBeWithheld($property->getType(), []);
+            if ($alwaysPresent && ! $isPerson && ! $holdsWithheld) {
+                $problems[] = "{$where}: AlwaysPresent is said of a field of a person's record, or of a field holding a record that may not be given; every other field is there unless it may be left out";
 
                 continue;
             }
@@ -261,7 +307,7 @@ final readonly class TypeSchemas
             if ($visibility !== []) {
                 $schema['x-visibility'] = $visibility[0]->newInstance()->class->value;
             }
-            if ($isPerson ? $alwaysPresent : ! $mayBeLeftOut) {
+            if ($isPerson || $holdsWithheld ? $alwaysPresent : ! $mayBeLeftOut) {
                 $required[] = $property->getName();
             }
             $properties[$property->getName()] = $schema;
@@ -280,9 +326,51 @@ final readonly class TypeSchemas
         if ($description !== null) {
             $schema['description'] = $description;
         }
+        foreach ($class->getAttributes(Example::class) as $example) {
+            $schema['examples'] = [$example->newInstance()->value];
+        }
         $schema['properties'] = $properties === [] ? new \stdClass : $properties;
 
         return $schema;
+    }
+
+    /**
+     * Whether a field of this type may hold a record that is not given to the caller, as the answer
+     * writer judges it: a person's record that has a field said to be {@see AlwaysPresent}, which is not
+     * given where the caller may not see that field, or a record that has an {@see AlwaysPresent} field
+     * of such a type.
+     *
+     * @param  ?\ReflectionType  $type  The field's type.
+     * @param  list<string>  $seen  The classes already being asked about, so a record that holds itself ends.
+     */
+    private function mayBeWithheld(?\ReflectionType $type, array $seen): bool
+    {
+        return $type instanceof \ReflectionNamedType && ! $type->isBuiltin() && $this->classMayBeWithheld($type->getName(), $seen);
+    }
+
+    /**
+     * Whether a record of a class may not be given to the caller ({@see self::mayBeWithheld()}).
+     *
+     * @param  string  $class  The class.
+     * @param  list<string>  $seen  The classes already being asked about.
+     */
+    private function classMayBeWithheld(string $class, array $seen): bool
+    {
+        if (in_array($class, $seen, true) || ! class_exists($class) || is_a($class, \UnitEnum::class, true)
+            || is_a($class, \DateTimeInterface::class, true) || $class === PublicId::class) {
+            return false;
+        }
+        $reflection = new \ReflectionClass($class);
+        foreach ($reflection->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
+            if ($property->isStatic() || $property->getAttributes(AlwaysPresent::class) === []) {
+                continue;
+            }
+            if ($reflection->implementsInterface(PersonRecordAnswer::class) || $this->mayBeWithheld($property->getType(), [...$seen, $class])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

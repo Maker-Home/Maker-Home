@@ -18,6 +18,7 @@ use Illuminate\Validation\Rule;
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('levels', 'roleLevelsInput')]
+#[Describes('The permissions that stand apart from the levels that the role carries by name. A permission that sits at a level is refused here: a role holds it by its level.', field: 'permissionsApart', checkedBeyondRules: true)]
 final class ChangeRoleRequest extends ApiRequest
 {
     use ReadsRole;

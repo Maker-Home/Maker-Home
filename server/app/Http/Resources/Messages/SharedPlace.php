@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Messages;
 
+use App\Support\Contract\Example;
 use App\Support\Notifications\SharedPlace as Place;
 use App\Support\PublicId;
 
 /**
  * A shared place a notification is posted to, as the API gives it (docs/design.md SLK-5).
  */
+#[Example(['providerId' => 'Tb4WpY8sHdKq7mZx2NvR9t', 'place' => 'placeholderChannel'])]
 final readonly class SharedPlace
 {
     /**

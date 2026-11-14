@@ -14,7 +14,7 @@ final readonly class ChangeRoleRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<string>|Omitted  $permissionsApart
+     * @param  list<string>|Omitted  $permissionsApart  The permissions that stand apart from the levels that the role carries by name. A permission that sits at a level is refused here: a role holds it by its level.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,

@@ -18,6 +18,7 @@ use App\Support\People\DetailsChange;
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('postalAddress', 'postalAddressInput')]
 #[NamedInput('emergencyContact', 'emergencyContactInput')]
+#[Describes('An ISO 3166 two-letter country code.', field: 'postalAddress.country')]
 final class UpdatePersonDetailsRequest extends ApiRequest
 {
     use PersonFields;

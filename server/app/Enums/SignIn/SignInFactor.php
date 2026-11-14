@@ -5,8 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SignIn;
 
 /**
- * A way a person proves who they are in a sign-in session (docs/design.md API-15, SEC-2): the
- * contract's `factorProof.factor`. An authenticator code and a passkey or security key are second factors.
+ * A way a person proves who they are in a sign-in session (docs/design.md API-15, SEC-2). An authenticator code and a passkey or security key are second factors.
  * A development sign-in is neither: it is the record that the sample admin of a developer's machine
  * signed in with the sample password, which there makes a role's powers live with no second factor
  * (OPS-37, D192), so a session never says a second factor was proven when none was.

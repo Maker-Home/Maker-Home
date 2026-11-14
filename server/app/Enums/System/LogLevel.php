@@ -7,15 +7,21 @@ namespace App\Enums\System;
 use Monolog\Level;
 
 /**
- * The levels of a stored log line, as the contract names them (docs/codingStandards.md, Logging): what
- * a developer follows one request by, what an admin might look for, what was refused or retried, and
- * an operation that failed. Monolog's finer levels are stored as the one of these they mean.
+ * The levels of a stored log line (docs/codingStandards.md, Logging), from the least serious to the
+ * most. A finer level of the logger is stored as the one of these it means.
  */
 enum LogLevel: string
 {
+    /** What a developer follows one request by. */
     case Debug = 'debug';
+
+    /** What an admin might look for. */
     case Info = 'info';
+
+    /** What was refused or retried. */
     case Warning = 'warning';
+
+    /** An operation that failed. */
     case Error = 'error';
 
     /**

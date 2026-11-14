@@ -61,6 +61,25 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response->assertDontSee('data-testid="sharedPlaces"', false);
     }
 
+    public function test_a_channel_the_frontend_does_not_know_is_shown_as_its_text_and_offered_no_form(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $this->api->answerWithAValueAdded('GET', self::PATH, 200, self::notification([
+            'channels' => ['email', 'pager'],
+            'wording' => [
+                ['channel' => 'email', 'subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'],
+                ['channel' => 'pager', 'subject' => null, 'body' => 'Lapsed.'],
+            ],
+        ]));
+
+        $response = $this->get('/admin/notifications/'.self::KEY);
+
+        $response->assertOk();
+        $response->assertSee('Email, pager');
+        $response->assertSee('name="wording[email][subject]" value="Your membership has lapsed"', false);
+        $response->assertDontSee('name="wording[pager][body]"', false);
+    }
+
     public function test_a_person_who_may_only_read_sees_the_wording_and_no_form(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);

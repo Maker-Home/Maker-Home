@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Http\Middleware\CheckPermission;
+use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use Illuminate\Routing\Route;
 use Tests\Support\Api\RouteWalk;
@@ -16,6 +20,14 @@ use Tests\TestCase;
  * The census accounts for: the operations, under `/api/v1`, each of which the walk holds to its
  * declarations; Passport's two addresses, `GET /oauth/authorize` and `POST /oauth/token`; and the
  * sign-in pages under `/signIn`, each named.
+ *
+ * What each operation declares is held to a table written by hand, one file for each tag under
+ * `Declarations/`, so that a declaration made looser or stricter on a route fails here by name until
+ * its row is changed on purpose: the permission (or `public`), the rate limit class, the fresh proof,
+ * the scopes, whether it acts on the caller's own records alone, whether it takes an `Idempotency-Key`,
+ * and the refusal codes its own code can answer beyond the layer's. An operation added adds its row.
+ *
+ * @phpstan-type Row array{table: string, permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}
  */
 final class RouteWalkTest extends TestCase
 {
@@ -100,6 +112,26 @@ final class RouteWalkTest extends TestCase
         $this->assertSame([], $walk->findings($walk->load(base_path('routes/api'))));
     }
 
+    public function test_every_operation_declares_what_its_row_in_the_tables_says(): void
+    {
+        $walk = new RouteWalk($this->app);
+
+        $this->assertSame([], $this->differences($walk->load(base_path('routes/api')), self::tables()));
+    }
+
+    public function test_the_tables_find_an_operation_with_no_row_and_a_row_with_no_operation(): void
+    {
+        $walk = new RouteWalk($this->app);
+        $tables = self::tables();
+        unset($tables['giveRole']);
+        $tables['readNothing'] = ['table' => 'Roles', 'permission' => 'public', 'rateLimitClass' => 'admin', 'freshProof' => 'none', 'scopes' => [], 'ownRecords' => false, 'idempotencyKey' => false, 'refusals' => []];
+
+        $this->assertSame(
+            ['giveRole: has no row in tests/Unit/Api/Declarations/Roles.php', 'readNothing: has a row in tests/Unit/Api/Declarations/Roles.php and no operation'],
+            $this->differences($walk->load(base_path('routes/api')), $tables),
+        );
+    }
+
     public function test_the_walk_finds_an_operation_declared_twice_a_missing_declaration_a_misnamed_controller_and_an_unresolved_parameter(): void
     {
         $walk = new RouteWalk($this->app);
@@ -136,5 +168,114 @@ final class RouteWalkTest extends TestCase
         }
 
         $this->assertSame([], $unaccounted);
+    }
+
+    /**
+     * Where the operations' routes differ from the tables.
+     *
+     * @param  list<Route>  $routes  The operations' routes.
+     * @param  array<string, Row>  $tables  Each operation's row, with the table it is in under `table`.
+     * @return list<string> One line for each difference.
+     */
+    private function differences(array $routes, array $tables): array
+    {
+        $operations = $this->app->make(OperationDeclarations::class);
+        $differences = [];
+        foreach ($routes as $route) {
+            $declared = $operations->read($route);
+            $id = $declared->operationId;
+            $tag = self::tagOf($declared);
+            $row = $tables[$id] ?? null;
+            unset($tables[$id]);
+            if ($row === null) {
+                $differences[] = "{$id}: has no row in tests/Unit/Api/Declarations/{$tag}.php";
+
+                continue;
+            }
+            if ($row['table'] !== $tag) {
+                $differences[] = "{$id}: has its row in Declarations/{$row['table']}.php, where its tag's table is {$tag}.php";
+            }
+            foreach (self::facts($declared) as $fact => $value) {
+                if ($row[$fact] !== $value) {
+                    $differences[] = "{$id}: {$fact} is ".self::text($value).', where its row says '.self::text($row[$fact]);
+                }
+            }
+        }
+        foreach ($tables as $id => $row) {
+            $differences[] = "{$id}: has a row in tests/Unit/Api/Declarations/".$row['table'].'.php and no operation';
+        }
+
+        return $differences;
+    }
+
+    /**
+     * What an operation declares, as its row writes it.
+     *
+     * @param  OperationDeclaration  $declared  The operation's declarations, read from its route.
+     * @return array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}
+     */
+    private static function facts(OperationDeclaration $declared): array
+    {
+        $scopes = array_map(static fn (TokenScope $scope): string => $scope->value, $declared->scopes);
+        sort($scopes);
+        $refusals = array_map(static fn (RefusalCode $code): string => $code->value, $declared->refusals);
+        sort($refusals);
+
+        return [
+            'permission' => $declared->permission->value ?? CheckPermission::PUBLIC,
+            'rateLimitClass' => $declared->rateLimitClass->value,
+            'freshProof' => $declared->freshProof->value,
+            'scopes' => $scopes,
+            'ownRecords' => $declared->ownRecordsOnly,
+            'idempotencyKey' => $declared->takesIdempotencyKey,
+            'refusals' => $refusals,
+        ];
+    }
+
+    /**
+     * The table an operation's row belongs in: its controller's folder, which is its tag.
+     *
+     * @param  OperationDeclaration  $declared  The operation's declarations.
+     */
+    private static function tagOf(OperationDeclaration $declared): string
+    {
+        $parts = explode('\\', substr($declared->controller, strlen(OperationDeclarations::CONTROLLER_NAMESPACE)));
+
+        return $parts[0];
+    }
+
+    /**
+     * Every row of every table, by operation id, each with the table it is in under `table`.
+     *
+     * @return array<string, Row>
+     */
+    private static function tables(): array
+    {
+        $rows = [];
+        $files = glob(__DIR__.'/Declarations/*.php') ?: [];
+        sort($files);
+        foreach ($files as $file) {
+            $table = basename($file, '.php');
+            $operations = constant('Tests\\Unit\\Api\\Declarations\\'.$table.'::OPERATIONS');
+            self::assertIsArray($operations);
+            foreach ($operations as $id => $row) {
+                self::assertIsArray($row);
+                self::assertArrayNotHasKey((string) $id, $rows, "{$id} has a row in two tables.");
+                $rows[(string) $id] = ['table' => $table, ...$row];
+            }
+        }
+
+        /** @var array<string, Row> $rows */
+        return $rows;
+    }
+
+    /**
+     * A value as a difference shows it.
+     *
+     * @param  array<mixed>|bool|string|null  $value  A row's value: text, a flag, a list of text, or null for none.
+     */
+    private static function text(array|bool|string|null $value): string
+    {
+        return (string) json_encode($value, JSON_UNESCAPED_SLASHES);
     }
 }

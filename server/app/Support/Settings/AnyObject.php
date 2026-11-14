@@ -16,9 +16,8 @@ use Illuminate\Translation\PotentiallyTranslatedString;
  * field as sent, decoded with objects kept apart ({@see SettingValues::tree()}), the rule decides object
  * or list from that; without it, from the array alone.
  *
- * The contract writes it as an object of any properties. Its schema names no `type`, because the
- * generator reads a typed object as one that declares its fields; a schema with `additionalProperties`
- * is an object to every reader of it.
+ * The contract writes it as an object of any properties, marked `x-freeForm`, since its properties belong
+ * to the setting.
  */
 final readonly class AnyObject implements DeclaresSchema, ValidationRule
 {
@@ -59,6 +58,6 @@ final readonly class AnyObject implements DeclaresSchema, ValidationRule
     #[\Override]
     public function contractSchema(): array
     {
-        return ['x-freeForm' => true, 'additionalProperties' => true];
+        return ['type' => 'object', 'x-freeForm' => true, 'additionalProperties' => true];
     }
 }

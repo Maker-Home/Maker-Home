@@ -25,7 +25,7 @@ final readonly class IntegrationKey
      * @param  string  $name  What it is called.
      * @param  list<Permission>  $permissions  What it was given.
      * @param  ?\DateTimeInterface  $endsAt  When the key stops working. Always set on a key that reads personal data (PRM-12).
-     * @param  PublicId  $madeByPersonId  The person who made it.
+     * @param  PublicId  $madeByPersonId  The person who made the key, or last replaced it: a replacement makes the replacer its maker (R71).
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $lastCalledAt  When the key last called (INT-14).
      * @param  ?int  $expectedEverySeconds  Set where the key is expected to call at least this often.

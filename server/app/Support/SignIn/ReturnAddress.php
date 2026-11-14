@@ -19,6 +19,9 @@ use Illuminate\Translation\PotentiallyTranslatedString;
  */
 final readonly class ReturnAddress implements DeclaresSchema, ValidationRule
 {
+    /** What the contract's pattern holds of the rule: https, a host, no user part and no fragment. */
+    public const string PATTERN = '^https://[^/?#@]+(?:[/?][^#]*)?$';
+
     /**
      * Fail an address the rule does not allow.
      *
@@ -67,7 +70,7 @@ final readonly class ReturnAddress implements DeclaresSchema, ValidationRule
     #[\Override]
     public function contractSchema(): array
     {
-        return ['type' => 'string', 'format' => 'uri'];
+        return ['type' => 'string', 'format' => 'uri', 'pattern' => self::PATTERN, 'description' => 'An https address with a host, no user part and no fragment, whose host is not a loopback IP address.'];
     }
 
     /**

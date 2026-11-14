@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\Contract;
 
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\RefusalKind;
+use App\Http\Middleware\KeepIdempotency;
+use App\Providers\SignInServiceProvider;
+use App\Services\Contract\CatalogueBlock;
+use App\Support\Api\PageRequest;
+use App\Support\Api\RefusalResponse;
+
 /**
  * The parts of the API contract that are not operations (docs/design.md API-1, D153): the document's
  * information, its server, its tags, its two security schemes, and the headers, parameters, answers
@@ -25,14 +33,20 @@ final readonly class ContractFrame
     /** The shared answer to a call with no credential, or one that is unknown, ended or run out. */
     public const string NO_CREDENTIAL = 'noCredential';
 
-    /** The shared answer to a caller who may not use the operation. */
-    public const string NOT_PERMITTED = 'notPermitted';
-
     /** The shared answer for a record that does not exist or is not the caller's. */
     public const string NOT_FOUND = 'notFound';
 
     /** The shared answer to a caller over a rate limit. */
     public const string OVER_LIMIT = 'overLimit';
+
+    /** The shared answer to a request larger than the server takes. */
+    public const string TOO_LARGE = 'requestTooLarge';
+
+    /** The shared answer to a failure that is not the caller's doing. */
+    public const string UNEXPECTED = 'unexpected';
+
+    /** The shared answer when the server cannot answer now. */
+    public const string UNAVAILABLE = 'unavailable';
 
     /** The shared schema of every refusal. */
     public const string REFUSAL_SCHEMA = 'refusal';
@@ -55,8 +69,8 @@ final readonly class ContractFrame
     /** The header of the id of the request. */
     public const string REQUEST_ID = 'requestId';
 
-    /** The document's description: what holds for every operation. */
-    public const string DESCRIPTION = <<<'TEXT'
+    /** The document's description, what holds for every operation, but for the refusal statuses ({@see self::description()}). */
+    private const string DESCRIPTION = <<<'TEXT'
 Every capability of the member system is an operation here before it is a screen (P1, API-1).
 The reference frontend uses only these operations (P2, API-8).
 
@@ -80,14 +94,16 @@ is null on the last page. A list is filtered and sorted only on the fields it de
 only on fields the caller may see (API-5).
 
 **Refusals.** Every refusal is the one envelope, `{"error": {"code", "message", "devMessage",
-"fields"}}` (API-3). The statuses are 400 malformed, 401 no credential, 403 the caller may not
-use the operation, 404 not found, 409 conflict, 422 refused by a rule and 429 over the limit.
+"fields"}}` (API-3). The statuses are {statuses}.
 A record that is not the caller's is answered 404, exactly as one that does not exist
 (SEC-10). The codes are `x-catalogues.refusalCodes`, and each response names the codes it
 can carry in `x-refusalCodes`.
 
 **Input.** A request is checked against this specification before any code acts on it. What
-is not described here is refused, not ignored (SEC-17).
+is not described here is refused, not ignored (SEC-17). A blank string, empty or of spaces
+alone, is refused in every field but one whose whole value is the caller's own, which says so:
+a field with nothing to say is left out, or sent as null where it takes null. A field the
+operation requires is never empty: a required text, list or object carries something.
 
 **Credentials** (design section 5.3). A person's token is a signed token and travels as `Authorization: Bearer`.
 A personal token travels the same way. An integration key travels in `MH-Integration-Key`.
@@ -205,20 +221,19 @@ TEXT;
         'billingSwitch' => 'Switching a membership\'s biller, matching saved cards and handing back (MIG-13, MIG-14, MIG-16, MIG-17).',
     ];
 
-    /** How a caller proves who it is. */
+    /**
+     * How a caller proves who it is. The scopes of the person's token's flow are the catalogue's, each with
+     * its meaning, and the generator writes them in ({@see CatalogueBlock::scopeMeanings()}).
+     */
     public const array SECURITY_SCHEMES = [
         'personToken' => [
             'type' => 'oauth2',
             'description' => 'A person\'s token: a signed token sent as `Authorization: Bearer`. The server keeps its id and can revoke it. A personal token is sent the same way (API-15, API-18).',
             'flows' => [
                 'authorizationCode' => [
-                    'authorizationUrl' => '/oauth/authorize',
-                    'tokenUrl' => '/oauth/token',
-                    'refreshUrl' => '/oauth/token',
-                    'scopes' => [
-                        'everything' => 'Everything the person may do. What a registered client\'s tokens carry (API-14, API-24).',
-                        'personalToken' => 'A personal token. It reads its member\'s own records and acts for the member, with none of the member\'s roles (API-18).',
-                    ],
+                    'authorizationUrl' => '/'.SignInServiceProvider::AUTHORIZATION_ADDRESS,
+                    'tokenUrl' => '/'.SignInServiceProvider::TOKEN_ADDRESS,
+                    'refreshUrl' => '/'.SignInServiceProvider::TOKEN_ADDRESS,
                 ],
             ],
         ],
@@ -263,6 +278,7 @@ TEXT;
             'description' => 'The nextCursor of the page before. Left out for the first page (API-5).',
             'schema' => [
                 'type' => 'string',
+                'minLength' => 1,
                 'maxLength' => 512,
             ],
         ],
@@ -274,19 +290,18 @@ TEXT;
             'schema' => [
                 'type' => 'integer',
                 'minimum' => 1,
-                'maximum' => 200,
-                'default' => 50,
+                'maximum' => PageRequest::MAXIMUM_LIMIT,
+                'default' => PageRequest::DEFAULT_LIMIT,
             ],
         ],
         'idempotencyKey' => [
             'name' => 'Idempotency-Key',
             'in' => 'header',
             'required' => false,
-            'description' => 'A value of the caller\'s choosing. A repeat of the call with the same value is answered with the first result (API-4).',
+            'description' => 'A value of the caller\'s choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).',
             'schema' => [
                 'type' => 'string',
-                'minLength' => 16,
-                'maxLength' => 128,
+                'pattern' => KeepIdempotency::KEY_PATTERN,
             ],
         ],
         'callerAddress' => [
@@ -301,119 +316,46 @@ TEXT;
         ],
     ];
 
-    /** The refusals operations share. */
-    public const array RESPONSES = [
-        'malformed' => [
-            'description' => 'The request does not match this specification.',
-            'x-refusalCodes' => [
-                'malformed',
-            ],
-            'headers' => [
-                'Cache-Control' => [
-                    '$ref' => '#/components/headers/noStore',
-                ],
-                'MH-Request-Id' => [
-                    '$ref' => '#/components/headers/requestId',
-                ],
-            ],
-            'content' => [
-                'application/json' => [
-                    'schema' => [
-                        '$ref' => '#/components/schemas/refusal',
-                    ],
-                ],
-            ],
-        ],
-        'noCredential' => [
-            'description' => 'No credential was sent, or it is unknown, ended or run out.',
-            'x-refusalCodes' => [
-                'noCredential',
-            ],
-            'headers' => [
-                'Cache-Control' => [
-                    '$ref' => '#/components/headers/noStore',
-                ],
-                'MH-Request-Id' => [
-                    '$ref' => '#/components/headers/requestId',
-                ],
-            ],
-            'content' => [
-                'application/json' => [
-                    'schema' => [
-                        '$ref' => '#/components/schemas/refusal',
-                    ],
-                ],
-            ],
-        ],
-        'notPermitted' => [
-            'description' => 'The caller may not use the operation.',
-            'x-refusalCodes' => [
-                'permissionMissing',
-                'scopeExcludes',
-                'secondFactorNeeded',
-                'freshProofNeeded',
-            ],
-            'headers' => [
-                'Cache-Control' => [
-                    '$ref' => '#/components/headers/noStore',
-                ],
-                'MH-Request-Id' => [
-                    '$ref' => '#/components/headers/requestId',
-                ],
-            ],
-            'content' => [
-                'application/json' => [
-                    'schema' => [
-                        '$ref' => '#/components/schemas/refusal',
-                    ],
-                ],
-            ],
-        ],
-        'notFound' => [
-            'description' => 'The record does not exist, or is not the caller\'s. The two are answered alike (SEC-10).',
-            'x-refusalCodes' => [
-                'notFound',
-            ],
-            'headers' => [
-                'Cache-Control' => [
-                    '$ref' => '#/components/headers/noStore',
-                ],
-                'MH-Request-Id' => [
-                    '$ref' => '#/components/headers/requestId',
-                ],
-            ],
-            'content' => [
-                'application/json' => [
-                    'schema' => [
-                        '$ref' => '#/components/schemas/refusal',
-                    ],
-                ],
-            ],
-        ],
-        'overLimit' => [
-            'description' => 'The caller is over a rate limit.',
-            'x-refusalCodes' => [
-                'overLimit',
-            ],
-            'headers' => [
-                'Retry-After' => [
-                    '$ref' => '#/components/headers/retryAfter',
-                ],
-                'Cache-Control' => [
-                    '$ref' => '#/components/headers/noStore',
-                ],
-                'MH-Request-Id' => [
-                    '$ref' => '#/components/headers/requestId',
-                ],
-            ],
-            'content' => [
-                'application/json' => [
-                    'schema' => [
-                        '$ref' => '#/components/schemas/refusal',
-                    ],
-                ],
-            ],
-        ],
+    /**
+     * The refusals operations share, each the answer of one status that carries one code alone: an
+     * operation whose refusals of that status are that code alone refers to it.
+     */
+    public const array SHARED_REFUSALS = [
+        self::MALFORMED => RefusalCode::Malformed,
+        self::NO_CREDENTIAL => RefusalCode::NoCredential,
+        self::NOT_FOUND => RefusalCode::NotFound,
+        self::TOO_LARGE => RefusalCode::RequestTooLarge,
+        self::OVER_LIMIT => RefusalCode::OverLimit,
+        self::UNEXPECTED => RefusalCode::Unexpected,
+        self::UNAVAILABLE => RefusalCode::Unavailable,
+    ];
+
+    /** What the answer of each refusal status says, by status. */
+    public const array REFUSAL_DESCRIPTIONS = [
+        400 => 'The request does not match this specification.',
+        401 => 'No credential was sent, or it is unknown, ended or run out.',
+        403 => 'The caller may not use the operation.',
+        404 => 'The record does not exist, or is not the caller\'s. The two are answered alike (SEC-10).',
+        409 => 'Conflict.',
+        413 => 'The request is larger than the server takes.',
+        422 => 'Refused by a rule.',
+        429 => 'The caller is over a rate limit.',
+        500 => 'A failure that is not the caller\'s doing.',
+        503 => 'The server cannot answer now.',
+    ];
+
+    /** How the document's description names each refusal status. */
+    private const array STATUS_WORDS = [
+        400 => 'malformed',
+        401 => 'no credential',
+        403 => 'the caller may not use the operation',
+        404 => 'not found',
+        409 => 'conflict',
+        413 => 'a request too large',
+        422 => 'refused by a rule',
+        429 => 'over the limit',
+        500 => 'a failure that is not the caller\'s doing',
+        503 => 'the server cannot answer now',
     ];
 
     /** The schemas every operation leans on. */
@@ -422,6 +364,7 @@ TEXT;
             'type' => 'string',
             'pattern' => '^[A-Za-z0-9]{22,64}$',
             'description' => 'A long random string from the system\'s random source. Never a counter and never a database key (SEC-10).',
+            'examples' => ['Kq7mZx2NvR9tLb4WpY8sHd'],
         ],
         'refusal' => [
             'type' => 'object',
@@ -430,6 +373,7 @@ TEXT;
                 'error',
             ],
             'description' => 'The one shape of every refusal (API-3).',
+            'examples' => [['error' => ['code' => 'malformed', 'message' => 'Check the fields marked.', 'devMessage' => 'The body does not match the operation\'s input.', 'fields' => ['email' => 'This is an email address.']]]],
             'properties' => [
                 'error' => [
                     'type' => 'object',
@@ -465,6 +409,64 @@ TEXT;
             ],
         ],
     ];
+
+    /**
+     * The document's description, with every status a refusal can have, as the API layer gives them.
+     *
+     * @throws \LogicException For a status this frame has no words for.
+     */
+    public static function description(): string
+    {
+        $statuses = [];
+        foreach (RefusalKind::cases() as $kind) {
+            $status = RefusalResponse::statusOf($kind);
+            $statuses[$status] = $status.' '.(self::STATUS_WORDS[$status] ?? throw new \LogicException("The contract frame has no words for the refusal status {$status}."));
+        }
+        ksort($statuses);
+        $last = array_pop($statuses);
+
+        return str_replace('{statuses}', implode(', ', $statuses).' and '.$last, self::DESCRIPTION);
+    }
+
+    /**
+     * The shared refusals, as the contract's `components.responses`, by name.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public static function responses(): array
+    {
+        $responses = [];
+        foreach (self::SHARED_REFUSALS as $name => $code) {
+            $responses[$name] = self::refusalResponse(RefusalResponse::statusOf($code->kind()), [$code->value]);
+        }
+        ksort($responses, SORT_STRING);
+
+        return $responses;
+    }
+
+    /**
+     * The answer of one refusal status that carries some codes.
+     *
+     * @param  int  $status  The status.
+     * @param  list<string>  $codes  The codes, in the order they are listed.
+     * @return array<string, mixed>
+     *
+     * @throws \LogicException For a status this frame has no words for.
+     */
+    public static function refusalResponse(int $status, array $codes): array
+    {
+        $headers = $status === 429 ? ['Retry-After' => ['$ref' => '#/components/headers/retryAfter']] : [];
+
+        return [
+            'description' => self::REFUSAL_DESCRIPTIONS[$status] ?? throw new \LogicException("The contract frame has no words for the refusal status {$status}."),
+            'x-refusalCodes' => $codes,
+            'headers' => [...$headers,
+                'Cache-Control' => ['$ref' => '#/components/headers/'.self::NO_STORE],
+                'MH-Request-Id' => ['$ref' => '#/components/headers/'.self::REQUEST_ID],
+            ],
+            'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/'.self::REFUSAL_SCHEMA]]],
+        ];
+    }
 
     /**
      * @param  array<string, string>  $tags  The tags operations may carry, with what each covers, in order.

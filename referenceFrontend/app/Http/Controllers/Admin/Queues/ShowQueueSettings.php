@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Queues;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ListedCapability;
+use App\ApiClient\Capability;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Provider;
 use App\ApiClient\ProviderList;
@@ -100,7 +100,7 @@ final readonly class ShowQueueSettings
         if (! $this->access->holds(PermissionKey::SystemProviderView)) {
             return null;
         }
-        $providers = $this->api->listProviders(ListedCapability::MessageTransport, ProviderState::InUse, null, self::MOST);
+        $providers = $this->api->listProviders(Capability::MessageTransport, ProviderState::InUse, null, self::MOST);
 
         return $providers instanceof ProviderList ? $providers->items : $this->refusals->forPerson($providers, 'listProviders');
     }

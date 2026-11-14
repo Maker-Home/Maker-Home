@@ -12,8 +12,7 @@ use App\Support\Refusal;
 
 /**
  * Search the stored log (docs/design.md LOG-1, LOG-2, LOG-4): by time, by request, by person and by
- * level, newest first, without access to the server. It asks for a recent fresh proof, as the contract
- * declares.
+ * level, newest first, without access to the server.
  */
 final readonly class ListLogEntries
 {

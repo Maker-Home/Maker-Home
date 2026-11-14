@@ -11,6 +11,8 @@ final readonly class ChangeGivenRoleRequest
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  \DateTimeImmutable|null  $endsAt  When the role ends by itself, a moment later than now; null for no end.
      */
     public function __construct(
         public ?\DateTimeImmutable $endsAt,

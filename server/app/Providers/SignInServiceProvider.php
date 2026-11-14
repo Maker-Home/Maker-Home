@@ -104,6 +104,12 @@ use League\OAuth2\Server\ResourceServer;
  */
 final class SignInServiceProvider extends ServiceProvider
 {
+    /** The authorization address of OAuth 2, which a client sends a person's browser to. */
+    public const string AUTHORIZATION_ADDRESS = 'oauth/authorize';
+
+    /** The token address of OAuth 2, where a client exchanges a code and renews a token. */
+    public const string TOKEN_ADDRESS = 'oauth/token';
+
     /** Where the sealed signing pair is kept, under Laravel's storage folder. */
     private const string SIGNING_KEYS_FILE = 'signIn/tokenSigningKeys';
 
@@ -246,10 +252,10 @@ final class SignInServiceProvider extends ServiceProvider
      */
     private function registerAddresses(): void
     {
-        Route::get('oauth/authorize', [AuthorizationController::class, 'authorize'])
+        Route::get(self::AUTHORIZATION_ADDRESS, [AuthorizationController::class, 'authorize'])
             ->middleware([RateLimit::using(RateLimitClass::SignIn), StartSession::class, RequireS256Challenge::class])
             ->name('passport.authorizations.authorize');
-        Route::post('oauth/token', [AccessTokenController::class, 'issueToken'])
+        Route::post(self::TOKEN_ADDRESS, [AccessTokenController::class, 'issueToken'])
             ->middleware([LimitTokenAddress::class, ActAtTokenAddress::class, IssueInOneTransaction::class])
             ->name('passport.token');
     }

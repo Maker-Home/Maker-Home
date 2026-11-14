@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Api\Declarations;
+
+use Tests\Unit\Api\RouteWalkTest;
+
+/**
+ * What each operation of the tag `queues` declares, written by hand: the table the route walk holds
+ * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
+ * and a declaration changed on a route is changed here too, on purpose.
+ */
+final class Queues
+{
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    public const array OPERATIONS = [
+        'addQueueItemNote' => [
+            'permission' => 'system.queue.work',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'changeQueue' => [
+            'permission' => 'system.queue.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['unknownReference'],
+        ],
+        'listQueueItems' => [
+            'permission' => 'system.queue.work',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listQueues' => [
+            'permission' => 'system.queue.work',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => true,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readQueue' => [
+            'permission' => 'system.queue.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'releaseQueueItem' => [
+            'permission' => 'system.queue.work',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['takenByAnother'],
+        ],
+        'takeQueueItem' => [
+            'permission' => 'system.queue.work',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['takenByAnother'],
+        ],
+    ];
+}

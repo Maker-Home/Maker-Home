@@ -25,8 +25,7 @@ use App\Support\Refusal;
  *
  * For a person who holds a role the change belongs to a system admin: a caller who does not also hold
  * `system.globalAdmin` is refused with `roleHolder`, as the sign-in address rule answers, and it is
- * answered again at confirmation. The permission, the fresh proof and the idempotency key are the API
- * layer's.
+ * answered again at confirmation.
  */
 final readonly class ChangeSignInAddressForPerson
 {

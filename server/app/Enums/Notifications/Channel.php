@@ -14,8 +14,13 @@ use App\Enums\Integrations\MessageChannel;
  */
 enum Channel: string
 {
+    /** Email to a person. */
     case Email = 'email';
+
+    /** A direct message at a chat transport. */
     case ChatDirectMessage = 'chatDirectMessage';
+
+    /** A post to a shared place at a chat transport. */
     case ChatChannel = 'chatChannel';
 
     /**

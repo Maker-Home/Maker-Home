@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * Who did it, as the contract's audit entry names it (AUD-1, AUD-4, OPS-31).
+ * Who did what an audit entry records (AUD-1, AUD-4, OPS-31).
  */
 enum ActorKind: string
 {

@@ -17,8 +17,7 @@ use App\Support\Refusal;
 /**
  * Merge two records where either has a sign-in (docs/design.md MEM-14, PRM-2): the record named in the
  * body goes into the one in the path, both histories stay, and exactly one sign-in survives, the one
- * chosen. It belongs to a system admin and asks for a fresh proof each time, which the API layer
- * checks. The `person.merged` hook tells both addresses. Nobody merges their own record, and a merge
+ * chosen. It belongs to a system admin and asks for a fresh proof each time. The `person.merged` hook tells both addresses. Nobody merges their own record, and a merge
  * that moves a role belongs to a holder of the global admin permission (PRM-7), as the merge answers.
  */
 final readonly class MergePeopleWithSignIn

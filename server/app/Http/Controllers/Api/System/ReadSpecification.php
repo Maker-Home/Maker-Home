@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\System;
 
 use App\Services\System\Specification;
-use Illuminate\Http\JsonResponse;
+use App\Support\Api\ServedDocument;
 
 /**
  * Read this specification (docs/design.md API-9): the API contract itself, as JSON, so a member writing
@@ -24,8 +24,8 @@ final readonly class ReadSpecification
      *
      * @throws \RuntimeException When the contract cannot be read.
      */
-    public function __invoke(): JsonResponse
+    public function __invoke(): ServedDocument
     {
-        return new JsonResponse($this->specification->text(), 200, [], 0, true);
+        return new ServedDocument($this->specification->text());
     }
 }

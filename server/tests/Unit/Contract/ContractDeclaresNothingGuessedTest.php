@@ -8,20 +8,29 @@ use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
+use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckFreshProof;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
 use App\Services\Contract\ContractGenerator;
+use App\Services\Contract\TypeSchemas;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Contract\ContractError;
+use App\Support\Contract\SchemaRegistry;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
+use Tests\Unit\Contract\Samples\Bad\PagesWithoutCursor;
 use Tests\Unit\Contract\Samples\Bad\ReturnsArray;
+use Tests\Unit\Contract\Samples\Bad\ReturnsJsonResponse;
 use Tests\Unit\Contract\Samples\Bad\ReturnsMutable;
 use Tests\Unit\Contract\Samples\Bad\ReturnsUntypedList;
 use Tests\Unit\Contract\Samples\Bad\TakesUuid;
+use Tests\Unit\Contract\Samples\Bad\Undocumented;
+use Tests\Unit\Contract\Samples\HalfDocumentedKind;
+use Tests\Unit\Contract\Samples\RulesHolder;
 use Tests\Unit\Contract\Samples\SampleSketches;
+use Tests\Unit\Contract\Samples\Sketches\ReadSketch;
 
 /**
  * The generator infers nothing: what the code does not declare stops it, with an error that names the
@@ -57,6 +66,10 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
             ['returnsMutable (GET /api/v1/badMutables): Tests\Unit\Contract\Samples\Bad\MutableAnswer is not a final readonly resource class'],
             $this->problemsOf('get', '/badMutables', ReturnsMutable::class),
         );
+        $this->assertSame(
+            ['returnsJsonResponse (GET /api/v1/badResponses): the return type of '.ReturnsJsonResponse::class.'::__invoke is Illuminate\Http\JsonResponse, a response the operation makes itself, which declares nothing of its body; an answer is a resource class'],
+            $this->problemsOf('get', '/badResponses', ReturnsJsonResponse::class),
+        );
     }
 
     public function test_a_path_parameter_that_is_not_an_id_and_not_declared_stops_it(): void
@@ -78,21 +91,50 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
         );
     }
 
+    public function test_a_body_under_204_a_page_without_its_fields_and_a_controller_without_a_header_stop_it(): void
+    {
+        $this->assertSame(
+            ['readSketch (GET /api/v1/badStatuses/{sketchId}): it declares the answer status 204, which has no body, and answers a body'],
+            $this->problemsOf('get', '/badStatuses/{sketchId}', ReadSketch::class, [AnswerStatus::using(204)]),
+        );
+        RulesHolder::$rules = ['title' => ['sometimes', 'string']];
+        $this->assertSame(
+            ['pagesWithoutCursor (GET /api/v1/badPages): it answers a page of a list, and its request does not declare the page fields cursor and limit'],
+            $this->problemsOf('get', '/badPages', PagesWithoutCursor::class),
+        );
+        $this->assertSame(
+            ['undocumented (DELETE /api/v1/badHeaders): its controller '.Undocumented::class.' has no doc comment, whose first sentence is the operation\'s summary'],
+            $this->problemsOf('delete', '/badHeaders', Undocumented::class),
+        );
+    }
+
+    public function test_a_value_whose_case_says_nothing_of_what_it_means_stops_it(): void
+    {
+        try {
+            $this->app->make(TypeSchemas::class)->enum(HalfDocumentedKind::class, new SchemaRegistry);
+            $this->fail('The enum was written.');
+        } catch (ContractError $error) {
+            $this->assertSame([HalfDocumentedKind::class.'::Unsaid has no doc comment, which says what its value means'], $error->problems);
+        }
+    }
+
     /**
      * What stops the generator for one operation declared whole.
      *
      * @param  string  $method  The method, lower case.
      * @param  string  $path  The path under `/api/v1`.
      * @param  class-string  $controller  The controller.
+     * @param  list<string>  $more  Declarations beyond the four.
      * @return list<string>
      */
-    private function problemsOf(string $method, string $path, string $controller): array
+    private function problemsOf(string $method, string $path, string $controller, array $more = []): array
     {
         $route = Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->{$method}($path, $controller)->middleware([
             CheckPermission::using(Permission::MembersPersonView),
             RateLimit::using(RateLimitClass::Admin),
             CheckFreshProof::using(FreshProof::None),
             CheckScope::using(TokenScope::Everything),
+            ...$more,
         ]);
 
         return $this->problems([$route]);
@@ -107,7 +149,7 @@ final class ContractDeclaresNothingGuessedTest extends TestCase
     private function problems(array $routes): array
     {
         try {
-            $this->app->make(ContractGenerator::class)->generate($routes, SampleSketches::frame());
+            $this->app->make(ContractGenerator::class)->generate($routes, SampleSketches::frame(), everyWebhook: false);
         } catch (ContractError $error) {
             return $error->problems;
         }

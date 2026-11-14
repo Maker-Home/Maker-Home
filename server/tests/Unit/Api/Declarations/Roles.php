@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Api\Declarations;
+
+use Tests\Unit\Api\RouteWalkTest;
+
+/**
+ * What each operation of the tag `roles` declares, written by hand: the table the route walk holds
+ * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
+ * and a declaration changed on a route is changed here too, on purpose.
+ */
+final class Roles
+{
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    public const array OPERATIONS = [
+        'changeGivenRole' => [
+            'permission' => 'system.globalAdmin',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['lastSystemAdmin', 'ownRoles'],
+        ],
+        'changeRole' => [
+            'permission' => 'system.globalAdmin',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['lastSystemAdmin', 'ownRoles'],
+        ],
+        'createRole' => [
+            'permission' => 'system.globalAdmin',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'endGivenRole' => [
+            'permission' => 'system.globalAdmin',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['lastSystemAdmin', 'ownRoles'],
+        ],
+        'giveRole' => [
+            'permission' => 'system.globalAdmin',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['ownRoles', 'roleAlreadyHeld', 'unknownReference'],
+        ],
+        'listGivenRoles' => [
+            'permission' => 'system.role.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listPermissionHolders' => [
+            'permission' => 'system.role.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listPermissions' => [
+            'permission' => 'system.role.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listPersonGivenRoles' => [
+            'permission' => 'system.role.view',
+            'rateLimitClass' => 'signedInMember',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listPersonPermissions' => [
+            'permission' => 'system.role.view',
+            'rateLimitClass' => 'signedInMember',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listRoles' => [
+            'permission' => 'system.role.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readRole' => [
+            'permission' => 'system.role.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'retireRole' => [
+            'permission' => 'system.globalAdmin',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'each',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['roleStillHeld'],
+        ],
+    ];
+}

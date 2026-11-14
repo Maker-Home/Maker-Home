@@ -26,7 +26,7 @@ final readonly class AuditEntry
      * @param  ?string  $operationId  The operation used.
      * @param  AuditRecord  $record  The record.
      * @param  list<AuditChange>  $changes  Each field's change.
-     * @param  AuditOrigin  $from  Where the request came from.
+     * @param  AuditOrigin  $from  Where the request came from (SEC-54).
      * @param  ?PublicId  $requestId  The request it was made in (LOG-2).
      */
     public function __construct(

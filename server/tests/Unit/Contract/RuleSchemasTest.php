@@ -13,14 +13,20 @@ use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\SchemaRegistry;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Redirector;
+use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
+use Tests\Unit\Contract\Samples\CheckedAfterRequest;
 use Tests\Unit\Contract\Samples\ListSketchesRequest;
 use Tests\Unit\Contract\Samples\MakeSketchRequest;
 use Tests\Unit\Contract\Samples\MisdescribedRequest;
 use Tests\Unit\Contract\Samples\MisnamedRequest;
 use Tests\Unit\Contract\Samples\RulesHolder;
 use Tests\Unit\Contract\Samples\SampleSketches;
+use Tests\Unit\Contract\Samples\UncheckedAfterRequest;
 use Tests\Unit\Contract\Samples\UnknownNamedRequest;
 
 /**
@@ -32,7 +38,7 @@ final class RuleSchemasTest extends TestCase
 {
     public function test_the_validator_and_the_contract_agree_on_every_body(): void
     {
-        $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame())));
+        $contract = ContractFiles::decode(ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame(), everyWebhook: false)));
         $base = '"title": "A sketch", "kind": "draft", "note": null';
         $bodies = [
             'the place left out' => ["{{$base}}", true],
@@ -42,12 +48,13 @@ final class RuleSchemasTest extends TestCase
             'too few fields' => ['{"title": "A sketch", "kind": "draft"}', false],
             'labels twice the same' => ["{{$base}, \"labels\": [\"a\", \"a\"]}", false],
             'labels each once' => ["{{$base}, \"labels\": [\"a\", \"b\"]}", true],
+            'a blank note' => ['{"title": "A sketch", "kind": "draft", "note": "", "shared": true}', false],
+            'a blank room' => ["{{$base}, \"place\": {\"room\": \"\"}}", false],
+            'a field it does not declare' => ["{{$base}, \"colour\": \"red\"}", false],
         ];
 
         foreach ($bodies as $case => [$json, $accepted]) {
-            /** @var array<string, mixed> $body */
-            $body = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-            $this->assertSame($accepted, $this->validatorAccepts($body), "{$case}: the validator");
+            $this->assertSame($accepted, $this->formRequestAccepts(MakeSketchRequest::class, $json), "{$case}: the form request");
             /** @var \stdClass $sent */
             $sent = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
             $problems = $this->app->make(SchemaValidator::class)->problems(
@@ -91,6 +98,35 @@ final class RuleSchemasTest extends TestCase
         ], 'GET'));
     }
 
+    public function test_sometimes_beside_required_and_a_moment_in_some_of_its_formats_stop_it(): void
+    {
+        $this->assertSame(['%s field title: says both sometimes and required, so whether it may be left out is not declared'], $this->problems([
+            'title' => ['sometimes', 'required', 'string'],
+        ]));
+        $this->assertSame(['%s field at: a date_format is a day (Y-m-d) or a moment in every one of the formats Y-m-d\\TH:i:sP,Y-m-d\\TH:i:sp,Y-m-d\\TH:i:s.vP,Y-m-d\\TH:i:s.vp,Y-m-d\\TH:i:s.uP,Y-m-d\\TH:i:s.up, which the contract writes as date-time'], $this->problems([
+            'at' => ['sometimes', 'string', 'date_format:Y-m-d\\TH:i:sP'],
+        ]));
+        $every = 'Y-m-d\\TH:i:s.up,Y-m-d\\TH:i:sP,Y-m-d\\TH:i:sp,Y-m-d\\TH:i:s.vP,Y-m-d\\TH:i:s.vp,Y-m-d\\TH:i:s.uP';
+        $this->assertSame('date-time', $this->input(['at' => ['sometimes', 'string', 'date_format:'.$every]])['body']['properties']['at']['format'] ?? null, 'In any order.');
+    }
+
+    public function test_a_check_beyond_the_rules_is_said_of_the_field_it_can_fail_or_stops_it(): void
+    {
+        try {
+            $this->app->make(RuleSchemas::class)->input(UncheckedAfterRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
+            $this->fail('A check beyond the rules was left unsaid.');
+        } catch (ContractError $error) {
+            $this->assertSame([UncheckedAfterRequest::class.': its after() checks its input beyond its rules, and no Describes says of a field, with checkedBeyondRules, what it checks'], $error->problems);
+        }
+        $input = $this->app->make(RuleSchemas::class)->input(CheckedAfterRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
+
+        $this->assertSame('When the sketch is due: a day after it was started.', $input['body']['properties']['dueOn']['description'] ?? null);
+        $today = now()->format('Y-m-d');
+        $yesterday = now()->subDay()->format('Y-m-d');
+        $this->assertFalse($this->formRequestAccepts(CheckedAfterRequest::class, "{\"startedOn\": \"{$today}\", \"dueOn\": \"{$yesterday}\"}"), 'The form request runs the check the words say.');
+        $this->assertTrue($this->formRequestAccepts(CheckedAfterRequest::class, "{\"startedOn\": \"{$yesterday}\", \"dueOn\": \"{$today}\"}"));
+    }
+
     public function test_a_required_child_of_a_parent_that_is_surely_there_is_required_inside_it(): void
     {
         $input = $this->input(['place' => ['required', 'array'], 'place.room' => ['required', 'string']]);
@@ -99,16 +135,24 @@ final class RuleSchemasTest extends TestCase
         $this->assertSame(['room'], $input['body']['properties']['place']['required'] ?? null);
     }
 
-    public function test_present_is_a_field_that_must_be_sent_and_may_be_empty(): void
+    public function test_present_must_be_sent_and_required_must_be_sent_with_something_in_it(): void
     {
         $contracts = [
-            'a text that may be empty' => [
+            'a text that must be sent' => [
                 ['note' => ['present', 'string']],
-                ['left out' => ['{}', false], 'empty' => ['{"note": ""}', true], 'written' => ['{"note": "A note"}', true], 'null' => ['{"note": null}', false]],
+                ['left out' => ['{}', false], 'blank' => ['{"note": ""}', false], 'written' => ['{"note": "A note"}', true], 'null' => ['{"note": null}', false]],
             ],
             'a list that may be empty' => [
                 ['labels' => ['present', 'list'], 'labels.*' => ['string']],
                 ['left out' => ['{}', false], 'empty' => ['{"labels": []}', true], 'written' => ['{"labels": ["a"]}', true], 'null' => ['{"labels": null}', false]],
+            ],
+            'a list that may not be empty' => [
+                ['labels' => ['required', 'list'], 'labels.*' => ['string']],
+                ['left out' => ['{}', false], 'empty' => ['{"labels": []}', false], 'written' => ['{"labels": ["a"]}', true]],
+            ],
+            'a map that may not be empty' => [
+                ['weights' => ['required', 'array'], 'weights.*' => ['integer']],
+                ['left out' => ['{}', false], 'empty' => ['{"weights": {}}', false], 'written' => ['{"weights": {"a": 1}}', true]],
             ],
         ];
 
@@ -117,9 +161,8 @@ final class RuleSchemasTest extends TestCase
             $this->assertSame([array_key_first($rules)], $input['body']['names'] ?? null, "{$contract}: the field is required");
             $schema = ['type' => 'object', 'properties' => $input['body']['properties'] ?? [], 'required' => $input['body']['names'] ?? []];
             foreach ($bodies as $case => [$json, $accepted]) {
-                /** @var array<string, mixed> $body */
-                $body = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-                $this->assertSame($accepted, Validator::make($body, $rules)->passes(), "{$contract}, {$case}: the validator");
+                RulesHolder::$rules = $rules;
+                $this->assertSame($accepted, $this->formRequestAccepts(RulesHolder::class, $json), "{$contract}, {$case}: the form request");
                 /** @var \stdClass $sent */
                 $sent = json_decode($json, false, 512, JSON_THROW_ON_ERROR);
                 $problems = $this->app->make(SchemaValidator::class)->problems($sent, $schema, []);
@@ -173,19 +216,26 @@ final class RuleSchemasTest extends TestCase
     }
 
     /**
-     * Whether Laravel's validator, with the request's check of its least number of fields, accepts a body.
+     * Whether an operation's form request accepts a JSON body, made and checked as the API layer's input
+     * step makes it: from the request, with every field it does not declare refused, its blanks refused
+     * and its `after()` checks run.
      *
-     * @param  array<string, mixed>  $body  The body.
+     * @param  class-string<ApiRequest>  $class  The form request.
+     * @param  string  $json  The body as sent.
      */
-    private function validatorAccepts(array $body): bool
+    private function formRequestAccepts(string $class, string $json): bool
     {
-        $rules = (new MakeSketchRequest)->rules();
-        $validator = Validator::make($body, $rules);
-        $validator->after(static function (\Illuminate\Validation\Validator $validator) use ($body, $rules): void {
-            (new MinimumFields(3))->check($validator, $body, array_keys($rules));
-        });
+        $this->app->instance('request', Request::create('/api/v1/sketches', 'POST', server: ['CONTENT_TYPE' => 'application/json'], content: $json));
+        // A form request is handed a redirector it never uses here; this one needs no session.
+        $this->app->instance(Redirector::class, new Redirector($this->app->make(UrlGenerator::class)));
+        $this->app->forgetInstance($class);
+        try {
+            $this->app->make($class);
+        } catch (ValidationException) {
+            return false;
+        }
 
-        return $validator->passes();
+        return true;
     }
 
     /**
@@ -202,7 +252,7 @@ final class RuleSchemasTest extends TestCase
         return $this->app->make(RuleSchemas::class)->input($request::class, $method, new SchemaRegistry(ContractFrame::SCHEMAS));
     }
 
-    public function test_a_description_is_said_once_of_a_field_at_the_top_of_the_input_or_of_a_body(): void
+    public function test_a_description_and_a_default_are_said_once_of_what_the_rules_declare(): void
     {
         $problems = static function (string $method): array {
             try {
@@ -216,10 +266,12 @@ final class RuleSchemasTest extends TestCase
 
         $this->assertSame([
             '%s: a description names nothing, which is not a field its rules declare at the top of the input',
-            '%s: a description names place.room, which is not a field its rules declare at the top of the input',
+            '%s: a description names place.seat, which is not a key its rules declare',
             '%s: the field title is described twice',
             '%s: a description of the body as a whole is said once, of a JSON body with fields',
             '%s: a description says nothing',
+            '%s: a default names nothing, which is not a field its rules declare at the top of the input',
+            '%s: the default of title is not of the field\'s type',
         ], $problems('POST'));
         $this->assertContains('%s: a description of the body as a whole is said once, of a JSON body with fields', $problems('GET'), 'A query is no body.');
     }

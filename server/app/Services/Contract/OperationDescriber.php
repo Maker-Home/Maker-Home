@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Contract;
 
+use App\Contracts\Capabilities\CallAnswer;
 use App\Enums\Catalogue\FreshProof;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\RefusalKind;
 use App\Http\Requests\ApiRequest;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
@@ -24,33 +24,26 @@ use Illuminate\Routing\Route;
  * classes declare (docs/design.md API-1, API-10).
  *
  * The route gives the method, the path and the declarations; the controller's folder gives the tag and
- * its name the id; its class header's first sentence is the summary. The form request gives the query
- * or the body, the return type of `__invoke` the answer. The rest follows from those by the API's own
- * rules:
+ * its name the id; its class header gives the summary, its first sentence up to a colon, and the
+ * description, the rest of it. The form request gives the query or the body, the return type of
+ * `__invoke` the answer. The rest follows from those by the API's own rules:
  *
  * - Security. A public operation takes no credential or a key; another takes a person's token, with or
  *   without a frontend's key, and a key alone where the permission is not a person's alone
  *   ({@see CatalogueBlock::personOnly()}) and no fresh proof is asked, since a key can give none. A
  *   public operation with an opaque body is a provider's outside system calling in, and has no key.
- * - Refusals. 400 always, since a field the operation does not declare is refused even where it declares
- *   none (SEC-17), 401 and 403 where the operation is not public, 404 where the path
- *   names a record, 429 always, and each refusal the operation declares under the status of its kind.
- *   The refusals the API layer can give any operation (an unexpected failure, the service unavailable,
- *   a request too large, a blocked address, a reused or in-flight idempotency key) are written under no
- *   operation: they are entries of `x-catalogues.refusalCodes`, each with its status, and nothing more.
+ * - Refusals. Every refusal the operation can answer, the API layer's and its own, as
+ *   {@see OperationDeclaration::answerableRefusals()} lists them, each under the status of its kind; a
+ *   status whose one code is a shared answer's refers to it ({@see ContractFrame::SHARED_REFUSALS}).
  * - Headers. Every answer carries its request id; every answer that is not public carries no-store.
+ * - Own records. A permission the route declares for the caller's own records alone is `x-ownRecords`.
+ *
+ * It stops, rather than write a guess, at a controller with no header, a body under 204, a page of a
+ * list whose request has no page fields, and an answer that may not be given, so is not found, where the
+ * operation cannot answer not found.
  */
 final readonly class OperationDescriber
 {
-    /** The refusals of the shared answers, by status. */
-    private const array SHARED_RESPONSES = [
-        400 => ContractFrame::MALFORMED,
-        401 => ContractFrame::NO_CREDENTIAL,
-        403 => ContractFrame::NOT_PERMITTED,
-        404 => ContractFrame::NOT_FOUND,
-        429 => ContractFrame::OVER_LIMIT,
-    ];
-
     /** What a success says, by status. */
     private const array SUCCESS = [200 => 'The answer.', 201 => 'Made.', 202 => 'Taken.', 204 => 'Done. No content.'];
 
@@ -146,6 +139,19 @@ final readonly class OperationDescriber
         } catch (ContractError $error) {
             $problems = [...$problems, ...$error->problems];
         }
+        if ($declared->answerStatus === 204 && $answer['schema'] !== null) {
+            $problems[] = 'it declares the answer status 204, which has no body, and answers a body';
+        }
+        $queryFields = array_column($input['query'], 'name');
+        if (($answer['page'] ?? false) && array_diff(ContractFrame::PAGE_PARAMETERS, $queryFields) !== []) {
+            $problems[] = 'it answers a page of a list, and its request does not declare the page fields '.implode(' and ', ContractFrame::PAGE_PARAMETERS);
+        }
+        if ($this->docs->summary($controller) === null) {
+            $problems[] = "its controller {$declared->controller} has no doc comment, whose first sentence is the operation's summary";
+        }
+        if (($answer['withheld'] ?? false) && ! in_array(RefusalCode::NotFound, $declared->answerableRefusals(), true)) {
+            $problems[] = 'its answer is a record that may not be given, which is answered as not found, and its path names no record; it declares the refusal notFound';
+        }
         if ($problems !== []) {
             throw new ContractError($problems);
         }
@@ -155,12 +161,18 @@ final readonly class OperationDescriber
         if ($summary !== null) {
             $operation['summary'] = $summary;
         }
+        $description = $this->docs->description($controller);
+        if ($description !== null) {
+            $operation['description'] = $description;
+        }
         $operation += [
             'operationId' => $declared->operationId,
             'x-permission' => $declared->permission->value ?? 'public',
             'x-rateLimitClass' => $declared->rateLimitClass->value,
             'x-freshProof' => $declared->freshProof->value,
             'x-scopes' => array_map(static fn (TokenScope $scope): string => $scope->value, $declared->scopes),
+            // A permission held through a relationship reaches the caller's own records alone.
+            ...($declared->ownRecordsOnly ? ['x-ownRecords' => true] : []),
             'security' => $this->security($declared, $input['opaque']),
             'parameters' => $this->parameters($declared, $input['query'], $input['opaque']),
         ];
@@ -179,12 +191,15 @@ final readonly class OperationDescriber
                 if (isset($body['description'])) {
                     $schema['description'] = $body['description'];
                 }
+                if (isset($body['examples'])) {
+                    $schema['examples'] = $body['examples'];
+                }
 
                 return [...$schema, 'properties' => $body['properties']];
             });
             $operation['requestBody'] = ['required' => true, 'content' => ['application/json' => ['schema' => $reference]]];
         }
-        $operation['responses'] = $this->responses($declared, $answer['schema'], $pathParameters !== [], $answer['opaque'] ?? false);
+        $operation['responses'] = $this->responses($declared, $answer['schema'], $answer['opaque'] ?? false);
 
         return [
             'method' => strtolower($declared->method),
@@ -310,7 +325,7 @@ final readonly class OperationDescriber
         foreach ($query as $field) {
             $shared = ContractFrame::PARAMETERS[$field['name']] ?? null;
             if ($shared !== null && in_array($field['name'], ContractFrame::PAGE_PARAMETERS, true)
-                && ! $field['required'] && ! isset($field['description']) && array_diff_key($shared['schema'], ['default' => true]) === $field['schema']) {
+                && ! $field['required'] && ! isset($field['description']) && self::sameSchema(array_diff_key($shared['schema'], ['default' => true]), $field['schema'])) {
                 $parameters[] = ['$ref' => '#/components/parameters/'.$field['name']];
 
                 continue;
@@ -326,15 +341,28 @@ final readonly class OperationDescriber
     }
 
     /**
+     * Whether two schemas of plain keywords say the same, in whatever order their keywords are written.
+     *
+     * @param  array<string, mixed>  $one  A schema.
+     * @param  array<string, mixed>  $other  Another.
+     */
+    private static function sameSchema(array $one, array $other): bool
+    {
+        ksort($one);
+        ksort($other);
+
+        return $one === $other;
+    }
+
+    /**
      * The operation's answers, by status.
      *
      * @param  OperationDeclaration  $declared  What the operation declares.
      * @param  ?array<string, mixed>  $body  The schema of a success's body; null for none.
-     * @param  bool  $namesRecords  Whether its path names a record, so can be not found.
-     * @param  bool  $opaque  Whether it may answer a provider's body, of any type, beside no body.
+     * @param  bool  $opaque  Whether it may answer a provider's short text, beside no body.
      * @return array<int, array<string, mixed>> By status.
      */
-    private function responses(OperationDeclaration $declared, ?array $body, bool $namesRecords, bool $opaque = false): array
+    private function responses(OperationDeclaration $declared, ?array $body, bool $opaque = false): array
     {
         $public = $declared->isPublic();
         $status = $declared->answerStatus ?? ($body === null ? 204 : 200);
@@ -347,29 +375,16 @@ final readonly class OperationDescriber
         $responses = [$status => $success];
         if ($opaque) {
             $responses[200] = [
-                'description' => 'The provider\'s own answer, for its outside system to read.',
+                'description' => 'The provider\'s own answer to a call it proved, for its outside system to read; a call that is not proven is never answered so.',
                 'headers' => $headers,
-                'content' => ['*/*' => ['x-opaqueBody' => true, 'schema' => ['type' => 'string', 'format' => 'binary']]],
+                'content' => ['text/plain' => ['schema' => ['type' => 'string', 'minLength' => 1, 'maxLength' => CallAnswer::MAX_LENGTH, 'pattern' => CallAnswer::PATTERN]]],
             ];
         }
 
-        $groups = [400 => $this->sharedCodes(400)];
-        if (! $public) {
-            $groups[401] = $this->sharedCodes(401);
-            $groups[403] = $this->sharedCodes(403);
+        $groups = [];
+        foreach ($declared->answerableRefusals() as $code) {
+            $groups[RefusalResponse::statusOf($code->kind())][] = $code->value;
         }
-        if ($namesRecords) {
-            $groups[404] = $this->sharedCodes(404);
-        }
-        $groups[429] = $this->sharedCodes(429);
-        foreach ($declared->refusals as $code) {
-            $codeStatus = RefusalResponse::statusOf($code->kind());
-            $groups[$codeStatus] ??= [];
-            if (! in_array($code->value, $groups[$codeStatus], true)) {
-                $groups[$codeStatus][] = $code->value;
-            }
-        }
-        ksort($groups);
         foreach ($groups as $codeStatus => $codes) {
             $responses[$codeStatus] = $this->refusalResponse($codeStatus, $codes);
         }
@@ -379,18 +394,7 @@ final readonly class OperationDescriber
     }
 
     /**
-     * The codes a shared answer carries.
-     *
-     * @param  int  $status  Its status.
-     * @return list<string>
-     */
-    private function sharedCodes(int $status): array
-    {
-        return ContractFrame::RESPONSES[self::SHARED_RESPONSES[$status]]['x-refusalCodes'];
-    }
-
-    /**
-     * The answer for one refusal status: the shared one when the codes are its, else its own.
+     * The answer for one refusal status: the shared one where its one code is all it carries, else its own.
      *
      * @param  int  $status  The status.
      * @param  list<string>  $codes  The codes it carries.
@@ -398,25 +402,12 @@ final readonly class OperationDescriber
      */
     private function refusalResponse(int $status, array $codes): array
     {
-        $shared = self::SHARED_RESPONSES[$status] ?? null;
-        if ($shared !== null && $codes === $this->sharedCodes($status)) {
-            return ['$ref' => '#/components/responses/'.$shared];
+        foreach (ContractFrame::SHARED_REFUSALS as $name => $code) {
+            if ($codes === [$code->value]) {
+                return ['$ref' => '#/components/responses/'.$name];
+            }
         }
-        $kind = RefusalCode::from($codes[0])->kind();
-        $description = $shared !== null ? (string) ContractFrame::RESPONSES[$shared]['description'] : match ($kind) {
-            RefusalKind::Conflict => 'Conflict.',
-            RefusalKind::Rule => 'Refused by a rule.',
-            default => 'Refused.',
-        };
 
-        return [
-            'description' => $description,
-            'x-refusalCodes' => $codes,
-            'headers' => [
-                'Cache-Control' => ['$ref' => '#/components/headers/'.ContractFrame::NO_STORE],
-                'MH-Request-Id' => ['$ref' => '#/components/headers/'.ContractFrame::REQUEST_ID],
-            ],
-            'content' => ['application/json' => ['schema' => SchemaRegistry::refTo(ContractFrame::REFUSAL_SCHEMA)]],
-        ];
+        return ContractFrame::refusalResponse($status, $codes);
     }
 }

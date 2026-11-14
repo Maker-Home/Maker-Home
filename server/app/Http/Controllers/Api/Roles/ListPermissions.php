@@ -18,8 +18,8 @@ use App\Support\Refusal;
  * List the catalogue of permissions (docs/design.md PRM-1, PRM-8): every row of `x-catalogues.permissions`,
  * in the catalogue's order, for the screen that sets what a role may do.
  *
- * The list names no record, so a relationship reaches none of it: the API layer lets only a caller who
- * holds `system.role.view` for everyone reach it.
+ * The list names no record, so a relationship reaches none of it: only a caller who holds
+ * `system.role.view` for everyone reaches it.
  */
 final readonly class ListPermissions
 {

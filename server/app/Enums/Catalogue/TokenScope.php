@@ -34,7 +34,7 @@ enum TokenScope: string
     case StopDonationLink = 'stopDonationLink';
 
     /**
-     * A hand-over: the person fills in their own forms on a volunteer's screen, and reaches nothing
+     * A hand-over: the person fills in their own forms on an admin's screen, and reaches nothing
      * else (SEC-33).
      */
     case HandOver = 'handOver';

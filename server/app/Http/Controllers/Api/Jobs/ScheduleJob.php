@@ -15,9 +15,8 @@ use App\Support\Refusal;
  * declares, on one of the eight schedules or once at a time. Its runs are the system's doing at this
  * person's request.
  *
- * Who may schedule is the permission function's answer alone (PRM-11). The row names its person, so
- * `system.job.schedule` is for a person only (PRM-14) and the permission function refuses it to a key
- * alone; this controller decides nothing of its own about the credential.
+ * The schedule names its person, so `system.job.schedule` is for a person only (PRM-14) and is refused
+ * to a key alone.
  */
 final readonly class ScheduleJob
 {

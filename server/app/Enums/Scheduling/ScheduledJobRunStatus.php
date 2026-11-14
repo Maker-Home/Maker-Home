@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Enums\Scheduling;
 
 /**
- * A run's status as the API gives it and filters by (the contract's `scheduledJobRun.status`).
+ * Where a run of a scheduled job stands, as a list of runs gives it and filters by.
  */
 enum ScheduledJobRunStatus: string
 {
+    /** Started and not ended. */
     case Running = 'running';
+
+    /** Ended and did its work. */
     case Succeeded = 'succeeded';
+
+    /** Ended in a failure, or was skipped. */
     case Failed = 'failed';
 
     /**

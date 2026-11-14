@@ -15,10 +15,8 @@ use App\Support\Refusal;
  * Block an address or a range, in one step (docs/design.md SEC-7, SEC-29, SEC-63): every request from it
  * is refused from then on, until its end if it has one. A block names the person who made it.
  *
- * Who may block is the permission function's answer alone (PRM-11), asked by the permission step before
- * this runs. A block names a person, so `system.address.block` is for a person only (PRM-14) and the
- * permission function refuses it to a key alone; this controller decides nothing of its own about the
- * credential.
+ * A block names a person, so `system.address.block` is for a person only (PRM-14) and is refused to a
+ * key alone.
  *
  * A range that holds the caller's own address, or the connection's, is refused with `ownAddress` unless
  * the caller sends `confirmOwnAddress`, so that nobody shuts themselves out by a slip.

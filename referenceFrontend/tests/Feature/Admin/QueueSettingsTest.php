@@ -38,6 +38,36 @@ final class QueueSettingsTest extends AdminTestCase
         self::assertNothingInline($page);
     }
 
+    public function test_a_posting_the_frontend_does_not_know_is_listed_as_its_text(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage);
+        foreach (self::queueKeys() as $key) {
+            if ('/api/v1/queues/'.$key !== self::QUEUE) {
+                $this->api->answer('GET', '/api/v1/queues/'.$key, 200, self::queue([], 'none', [], $key));
+            }
+        }
+        $this->api->answer('GET', self::QUEUE, 200, self::queue([], 'weeklyDigest', []));
+
+        $page = $this->get('/admin/queues')->assertOk();
+
+        $page->assertSee('Posts as weeklyDigest');
+    }
+
+    public function test_a_queues_settings_with_a_posting_the_frontend_does_not_know_show_it_and_carry_it_as_drawn(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage, PermissionKey::SystemRoleView);
+        $this->api->answer('GET', self::QUEUE, 200, self::queue([self::BOARD], 'weeklyDigest', []));
+        $this->api->answer('GET', '/api/v1/roles', 200, self::page([self::role(self::BOARD, 'Board')]));
+
+        $page = $this->get('/admin/queues/securityEvents/settings')->assertOk();
+
+        $page->assertSee('It posts as <code>weeklyDigest</code>, which this screen does not know.', false);
+        $content = (string) $page->getContent();
+        $this->assertMatchesRegularExpression('#name="drawn\[mode\]" value="weeklyDigest"#', $content);
+        $this->assertDoesNotMatchRegularExpression('#name="mode" value="\w+"\s+required\s+checked#', $content);
+        self::assertNothingInline($page);
+    }
+
     public function test_a_person_who_may_not_manage_queues_is_not_offered_them(): void
     {
         $this->holding(PermissionKey::SystemQueueWork);

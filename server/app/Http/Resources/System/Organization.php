@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\System;
 
+use App\Support\Contract\Example;
+
 /**
  * What the organization calls itself, how it counts time and money, and where a problem with the
  * system's security is reported (docs/design.md OPS-9, SEC-31): all of it settings, which a frontend
  * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`.
  */
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null])]
 final readonly class Organization
 {
     /**

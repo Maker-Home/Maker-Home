@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 use App\Enums\Catalogue\RefusalCode;
+use App\Support\Api\OperationDeclaration;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\SchemaRegistry;
@@ -13,23 +14,15 @@ use Illuminate\Routing\Route;
 /**
  * Checks an answer against what its operation declares in the contract (docs/design.md API-1,
  * codingStandards.md Tests): a success has a status the operation answers, and its body is that
- * answer's schema; a refusal is the one envelope, with a code the answer for its status names. The API
- * layer can refuse any operation for a few reasons the contract writes under no operation, only as
- * entries of `x-catalogues.refusalCodes`: those codes pass under any status, and a repeated or
- * unfinished idempotency key only where the operation takes one. Malformed input and a missing
- * credential are declared per operation, and pass only where the operation declares them.
+ * answer's schema; a refusal is the one envelope, with a code the answer for its status names. Every
+ * refusal an operation can give, the API layer's among them, is written under the operation
+ * ({@see OperationDeclaration::answerableRefusals()}), so a code passes only where its status names it.
  *
  * `ApiTestCase` applies it to every answer a test receives, so a test of an operation fails when the
  * operation answers something its contract does not say.
  */
 final readonly class AnswerSchemaCheck
 {
-    /** The refusals the API layer can give any operation, which the contract writes under none. */
-    private const array LAYER_WIDE = [RefusalCode::AddressBlocked, RefusalCode::RequestTooLarge, RefusalCode::Unexpected, RefusalCode::Unavailable];
-
-    /** The refusals of an idempotency key, which only an operation that takes one can give. */
-    private const array IDEMPOTENCY = [RefusalCode::IdempotencyKeyReused, RefusalCode::IdempotencyKeyInFlight];
-
     /**
      * @param  OperationDescriber  $describer  Writes the operation's contract.
      * @param  SchemaValidator  $validator  Checks a body against a schema.
@@ -60,7 +53,7 @@ final readonly class AnswerSchemaCheck
         $responses = $operation['responses'];
         $response = $responses[$status] ?? null;
         if (is_array($response) && isset($response['$ref'])) {
-            $response = ContractFrame::RESPONSES[substr((string) $response['$ref'], strlen('#/components/responses/'))] ?? null;
+            $response = ContractFrame::responses()[substr((string) $response['$ref'], strlen('#/components/responses/'))] ?? null;
         }
         $label = $this->describer->label($route);
 
@@ -68,9 +61,11 @@ final readonly class AnswerSchemaCheck
             if (! is_array($response)) {
                 return ["{$label} answered {$status}, which it does not declare"];
             }
-            if (($response['content']['*/*']['x-opaqueBody'] ?? false) === true) {
-                // A provider's own body: the contract says nothing of its shape.
-                return [];
+            $text = $response['content']['text/plain']['schema'] ?? null;
+            if (is_array($text)) {
+                // A provider's own short text, checked as the text it is.
+                /** @var array<string, mixed> $text */
+                return $this->validator->problems($content, $text, []);
             }
             $schema = $response['content']['application/json']['schema'] ?? null;
             if (! is_array($schema)) {
@@ -88,24 +83,11 @@ final readonly class AnswerSchemaCheck
         $decoded = json_decode($content, true);
         $code = is_array($decoded) && is_array($decoded['error'] ?? null) ? RefusalCode::tryFrom((string) ($decoded['error']['code'] ?? '')) : null;
         $declared = is_array($response) && is_array($response['x-refusalCodes'] ?? null) ? $response['x-refusalCodes'] : [];
-        $layerWide = in_array($code, self::LAYER_WIDE, true) || (in_array($code, self::IDEMPOTENCY, true) && self::takesIdempotencyKey($operation));
-        if ($code === null || (! in_array($code->value, $declared, true) && ! $layerWide)) {
+        if ($code === null || ! in_array($code->value, $declared, true)) {
             return ["{$label} refused with ".($code->value ?? 'an unknown code')." under {$status}, which its contract does not name there"];
         }
 
         return [];
-    }
-
-    /**
-     * Whether an operation takes an idempotency key.
-     *
-     * @param  array<string, mixed>  $operation  The operation as the contract writes it.
-     */
-    private static function takesIdempotencyKey(array $operation): bool
-    {
-        $parameters = is_array($operation['parameters'] ?? null) ? $operation['parameters'] : [];
-
-        return in_array(['$ref' => '#/components/parameters/'.ContractFrame::IDEMPOTENCY_KEY], $parameters, true);
     }
 
     /**

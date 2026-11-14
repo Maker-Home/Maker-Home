@@ -16,8 +16,6 @@ use Illuminate\Http\Request;
  * every browser's sign-in session of theirs ends, so they sign in and set up a new one. The change is
  * recorded, and the hook it announces tells the person on every channel they have and every system admin.
  * A person never resets their own.
- *
- * The permission, the fresh proof asked each time and the transaction are the API layer's.
  */
 final readonly class ResetSecondFactor
 {

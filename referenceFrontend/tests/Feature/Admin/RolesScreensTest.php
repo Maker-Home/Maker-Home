@@ -111,6 +111,21 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertSame($roleId, $this->api->callsTo('GET', '/api/v1/givenRoles')[0]['query']['roleId']);
     }
 
+    public function test_a_role_with_a_level_the_frontend_does_not_know_is_shown_as_an_answer_the_page_cannot_read_and_offers_no_form(): void
+    {
+        $this->signInHolding(['system.role.view', 'system.globalAdmin']);
+        $roleId = A::id('front');
+        $this->api->answer('GET', '/api/v1/roles/'.$roleId, 200, A::role('front', 'Front desk', ['money' => 'audit']));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+
+        $page = $this->get('/admin/roles/'.$roleId);
+
+        self::assertAdminPage($page, 502);
+        $page->assertSee('data-code="unexpected"', false)->assertSee('The member system gave an answer this page cannot read.');
+        $page->assertDontSee('data-testid="roleForm"', false);
+    }
+
     public function test_a_role_the_api_does_not_find_is_not_found(): void
     {
         $this->signInHolding(['system.role.view']);

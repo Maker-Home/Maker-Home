@@ -13,6 +13,7 @@ final readonly class MakeIntegrationKeyRequest
      * The fields, as the contract names them.
      *
      * @param  list<string>  $permissions
+     * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the key ends by itself, where it should: a moment later than now.
      */
     public function __construct(
         public string $name,

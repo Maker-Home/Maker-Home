@@ -7,7 +7,7 @@
     use App\Support\Admin\IntegrationWords;
     $saved = [];
     foreach ($notification->wording as $channelWording) {
-        $saved[$channelWording->channel->value] = $channelWording;
+        $saved[$channelWording->channel instanceof Channel ? $channelWording->channel->value : $channelWording->channel] = $channelWording;
     }
     $channels = array_values(array_filter($notification->channels, static fn (Channel|string $channel): bool => $channel instanceof Channel));
     $places = $notification->sharedPlaces;

@@ -50,7 +50,7 @@ final class SampleSketches
         $routes = [];
         Routes::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use (&$routes): void {
             $routes[] = Routes::get('/sketches', ListSketches::class)->middleware([
-                CheckPermission::using(Permission::MembersPersonList),
+                CheckPermission::ownRecords(Permission::MembersSignInOwn),
                 RateLimit::using(RateLimitClass::Admin),
                 CheckFreshProof::using(FreshProof::None),
                 CheckScope::using(TokenScope::Everything),

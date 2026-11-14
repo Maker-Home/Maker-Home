@@ -25,6 +25,8 @@ use Illuminate\Validation\Rule;
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('posting', 'queuePostingInput')]
 #[NamedInput('posting.sharedPlaces.*', 'sharedPlaceInput')]
+#[Describes('The message transport that reaches the place.', field: 'posting.sharedPlaces.*.providerId')]
+#[Describes('The transport\'s own name or id for the place.', field: 'posting.sharedPlaces.*.place')]
 final class ChangeQueueRequest extends ApiRequest
 {
     /** The most roles one queue is given to. */

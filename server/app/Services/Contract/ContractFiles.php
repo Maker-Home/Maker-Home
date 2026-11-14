@@ -11,6 +11,10 @@ namespace App\Services\Contract;
  * `api/openapi.json` is the contract, written from the code by `mh api generate` and by nothing else.
  * `api/openapi.released.json` is the last released contract, written only by `mh api release`. The
  * reference frontend's client is generated from the contract into `referenceFrontend/app/ApiClient`.
+ *
+ * Whether a contract has been released is recorded here, in {@see self::RELEASED}, and not read from
+ * whether the released file is there: a deleted released file then fails the breaking-change test and
+ * refuses a release, where it would otherwise read as never released.
  */
 final readonly class ContractFiles
 {
@@ -18,9 +22,24 @@ final readonly class ContractFiles
     public const int JSON_FLAGS = JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
 
     /**
-     * @param  string  $repositoryRoot  The repository's root, which holds `api/`, `server/` and `referenceFrontend/`.
+     * Whether a contract has been released. It is set to true by hand, in the change that commits the
+     * first `api/openapi.released.json`, as `mh api release` says when it writes that file.
      */
-    public function __construct(private string $repositoryRoot) {}
+    public const bool RELEASED = false;
+
+    /**
+     * @param  string  $repositoryRoot  The repository's root, which holds `api/`, `server/` and `referenceFrontend/`.
+     * @param  bool  $released  Whether a contract has been released: {@see self::RELEASED}, but where a test stands for another repository.
+     */
+    public function __construct(private string $repositoryRoot, private bool $released = self::RELEASED) {}
+
+    /**
+     * Whether a contract has been released, so `api/openapi.released.json` must be there.
+     */
+    public function released(): bool
+    {
+        return $this->released;
+    }
 
     /**
      * The contract's path.

@@ -10,8 +10,9 @@ use App\Services\Memberships\PlanService;
 use App\Support\Refusal;
 
 /**
- * Make a plan (docs/design.md MEM-3, PRM-2, D175). Who may is the permission function's answer to the
- * permission the route declares, which only the treasurer's role holds.
+ * Make a plan (docs/design.md MEM-3, PRM-2, D175): its price, its term, how many people it covers, its
+ * grace period, whether a membership on it needs an admin's approval before it starts, and whether the
+ * public can buy it. Only the treasurer's role holds the permission.
  */
 final readonly class CreatePlan
 {

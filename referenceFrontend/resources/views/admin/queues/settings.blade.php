@@ -18,7 +18,8 @@
     $knownRoles = array_map(static fn ($role): string => $role->id, $roleList);
     $otherRoles = array_values(array_diff($queue->roleIds, $knownRoles));
     $ticked = $typed ? array_values(array_filter((array) old('roleIds', []), 'is_string')) : $queue->roleIds;
-    $mode = $typed ? (string) old('mode', '') : $queue->posting->mode->value;
+    $drawnMode = $queue->posting->mode instanceof PostingMode ? $queue->posting->mode->value : $queue->posting->mode;
+    $mode = $typed ? (string) old('mode', '') : $drawnMode;
     $transportList = is_array($transports) ? $transports : [];
     $transportNames = [];
     foreach ($transportList as $transport) {
@@ -60,7 +61,7 @@
                 @foreach ($queue->roleIds as $roleId)
                     <input type="hidden" name="{{ ChangeQueue::DRAWN }}[roleIds][]" value="{{ $roleId }}">
                 @endforeach
-                <input type="hidden" name="{{ ChangeQueue::DRAWN }}[mode]" value="{{ $queue->posting->mode->value }}">
+                <input type="hidden" name="{{ ChangeQueue::DRAWN }}[mode]" value="{{ $drawnMode }}">
                 @foreach ($queue->posting->sharedPlaces as $index => $place)
                     <input type="hidden" name="{{ ChangeQueue::DRAWN }}[places][{{ $index }}][providerId]" value="{{ $place->providerId }}">
                     <input type="hidden" name="{{ ChangeQueue::DRAWN }}[places][{{ $index }}][place]" value="{{ $place->place }}">
@@ -90,6 +91,9 @@
                 </fieldset>
                 <fieldset class="mb-3">
                     <legend class="form-label required">Posting</legend>
+                    @if (PostingMode::tryFrom($drawnMode) === null)
+                        <p data-testid="unknownMode">It posts as <code>{{ $drawnMode }}</code>, which this screen does not know. Saving sends the posting chosen here.</p>
+                    @endif
                     @foreach (PostingMode::cases() as $case)
                         <label class="form-check">
                             <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'posting.mode') !== null]) type="radio" name="mode" value="{{ $case->value }}" required @checked($mode === $case->value)>

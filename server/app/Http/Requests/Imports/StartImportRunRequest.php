@@ -6,6 +6,7 @@ namespace App\Http\Requests\Imports;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\InputDefault;
 
 /**
  * The input of starting an import run (docs/design.md MIG-3): the import source, and whether the run is
@@ -14,6 +15,7 @@ use App\Support\Contract\Describes;
  */
 #[Describes('The import source to read.', field: 'providerId')]
 #[Describes('A dry run writes nothing. It is the default (MIG-3).', field: 'dryRun')]
+#[InputDefault('dryRun', true)]
 final class StartImportRunRequest extends ApiRequest
 {
     /**
@@ -43,6 +45,6 @@ final class StartImportRunRequest extends ApiRequest
      */
     public function dryRun(): bool
     {
-        return $this->validated('dryRun', true) !== false;
+        return $this->validated('dryRun', InputDefault::of(self::class, 'dryRun')) !== false;
     }
 }

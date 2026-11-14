@@ -2,6 +2,7 @@
     Every queue's settings, listed (App\Http\Controllers\Admin\Queues\ListQueueSettings, QUE-3, QUE-4):
     $queues holds each catalogue key's queue as readQueue answered it, or its refusal fit to show.
 --}}
+@use('App\ApiClient\PostingMode')
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
 <x-layouts.admin title="Queues">
@@ -21,7 +22,7 @@
                             <a href="{{ route('admin.queues.settings', ['queueKey' => $key]) }}">{{ Words::of($key) }}</a>
                             <span class="text-secondary">
                                 {{ count($queue->roleIds) === 1 ? 'Given to 1 role' : 'Given to '.count($queue->roleIds).' roles' }} ·
-                                {{ match ($queue->posting->mode->value) { 'dailySummary' => 'Posts a daily summary', 'eachItem' => 'Posts each new item', default => 'Posts nothing' } }}
+                                {{ match ($queue->posting->mode) { PostingMode::DailySummary => 'Posts a daily summary', PostingMode::EachItem => 'Posts each new item', PostingMode::None => 'Posts nothing', default => 'Posts as '.$queue->posting->mode } }}
                             </span>
                         </div>
                     @endif

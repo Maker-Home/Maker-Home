@@ -66,7 +66,7 @@ final class SettingValuesTest extends TestCase
         $this->assertTrue($this->passes('patch', [5], new AnyObject(static fn (): mixed => (object) ['0' => 5])), 'An object keyed by numbers, as sent.');
         $this->assertFalse($this->passes('patch', [5], new AnyObject(static fn (): mixed => [5])), 'A list, as sent.');
         $this->assertSame(['x-freeForm' => true], (new AnyValue)->contractSchema());
-        $this->assertSame(['x-freeForm' => true, 'additionalProperties' => true], (new AnyObject)->contractSchema());
+        $this->assertSame(['type' => 'object', 'x-freeForm' => true, 'additionalProperties' => true], (new AnyObject)->contractSchema());
     }
 
     /**

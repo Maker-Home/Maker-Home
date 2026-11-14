@@ -13,7 +13,7 @@ final readonly class BlockAddressRequest
      * The fields, as the contract names them.
      *
      * @param  string  $range  An address, or a range in CIDR form.
-     * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the block lifts by itself, where it should.
+     * @param  \DateTimeImmutable|null|Omitted  $endsAt  When the block lifts by itself, where it should: a moment later than now.
      * @param  bool|Omitted  $confirmOwnAddress  True to block a range that holds the caller's own address.
      */
     public function __construct(

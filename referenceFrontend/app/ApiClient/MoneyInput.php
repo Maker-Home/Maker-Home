@@ -11,6 +11,9 @@ final readonly class MoneyInput
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  int  $amount  A count of minor units.
+     * @param  string  $currency  An ISO 4217 currency code.
      */
     public function __construct(
         public int $amount,

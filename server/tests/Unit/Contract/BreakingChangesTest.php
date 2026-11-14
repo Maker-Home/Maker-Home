@@ -6,6 +6,7 @@ namespace Tests\Unit\Contract;
 
 use App\Services\Contract\BreakingChanges;
 use App\Services\Contract\CallerView;
+use App\Services\Contract\ContractFiles;
 use App\Support\Contract\BreakingChange;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -218,6 +219,101 @@ final class BreakingChangesTest extends TestCase
 
                 return $contract;
             }, ['stricter  addNote (POST /api/v1/notes)  body.minProperties  released (none)  generated 2']],
+            'an operation no longer for own records alone' => [static function (array $contract): array {
+                unset($contract['paths']['/api/v1/notes/{noteId}']['get']['x-ownRecords']);
+
+                return $contract;
+            }, ['stricter  readNote (GET /api/v1/notes/{noteId})  x-ownRecords  released true  generated false']],
+            'a webhook removed' => [static function (array $contract): array {
+                unset($contract['webhooks']['noteAdded']);
+
+                return $contract;
+            }, ['removed  deliverNote (WEBHOOK noteAdded POST)  webhook  released "WEBHOOK noteAdded POST"  generated (none)']],
+            'a header of a webhook removed' => [static function (array $contract): array {
+                $contract['webhooks']['noteAdded']['post']['parameters'] = [];
+
+                return $contract;
+            }, ['removed  deliverNote (WEBHOOK noteAdded POST)  parameters.header:mh-signature  released {"required":true,"schema":{"type":["string"],"pattern":"^[0-9a-f]{64}$"}}  generated (none)']],
+            'a webhook\'s body sending less' => [static function (array $contract): array {
+                unset($contract['components']['schemas']['noteDelivery']['properties']['text']);
+                $contract['components']['schemas']['noteDelivery']['properties']['at']['format'] = 'date';
+                $contract['components']['schemas']['noteDelivery']['required'] = ['at'];
+
+                return $contract;
+            }, [
+                'typeChanged  deliverNote (WEBHOOK noteAdded POST)  body.at  released {"type":["string"],"format":"date-time"}  generated {"type":["string"],"format":"date"}',
+                'removed  deliverNote (WEBHOOK noteAdded POST)  body.text  released {"type":["string"]}  generated (none)',
+                'madeOptional  deliverNote (WEBHOOK noteAdded POST)  body.hookId  released true  generated false',
+            ]],
+            'a named schema renamed' => [static function (array $contract): array {
+                $contract['components']['schemas']['noteSort'] = $contract['components']['schemas']['noteKind'];
+                unset($contract['components']['schemas']['noteKind']);
+                $contract['components']['schemas']['note']['properties']['kind']['$ref'] = '#/components/schemas/noteSort';
+
+                return $contract;
+            }, ['removed  components  components.schemas.noteKind  released "noteKind"  generated (none)']],
+            'a permission asking more of whoever holds it' => [static function (array $contract): array {
+                $contract['x-catalogues']['permissions']['members.person.view'] = ['area' => 'money', 'level' => 'manage', 'relationships' => ['own'], 'personOnly' => true, 'readsPersonalData' => true];
+                $contract['x-catalogues']['permissions']['members.person.create']['level'] = 'apart';
+                $contract['x-catalogues']['permissions']['members.person.list']['level'] = 'sometimes';
+                unset($contract['x-catalogues']['permissions']['members.person.list']['heldInGoodStanding']);
+                $contract['x-catalogues']['permissions']['members.person.list']['mayBeLimitedTo'][] = 'course';
+
+                return $contract;
+            }, [
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.view.area  released "members"  generated "money"',
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.view.level  released "view"  generated "manage"',
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.view.relationships  released ["own","payer"]  generated ["own"]',
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.view.personOnly  released false  generated true',
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.view.readsPersonalData  released false  generated true',
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.create.level  released "manage"  generated "apart"',
+                'typeChanged  x-catalogues  x-catalogues.permissions.members.person.list.level  released "view"  generated "sometimes"',
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.list.heldInGoodStanding  released true  generated false',
+                'stricter  x-catalogues  x-catalogues.permissions.members.person.list.mayBeLimitedTo  released ["mailingList"]  generated ["mailingList","course"]',
+            ]],
+            'a visibility class seen by fewer, a scope giving less, a limit counted by more, a refusal under another status' => [static function (array $contract): array {
+                $contract['x-catalogues']['visibilityClasses']['profile']['seenBy'] = ['relationships' => ['own'], 'permission' => 'members.person.viewProfile'];
+                $contract['x-catalogues']['scopes']['everything'] = ['carriesRoles' => false, 'canGiveFreshProof' => false];
+                $contract['x-catalogues']['rateLimitClasses']['admin']['countedBy'] = ['caller', 'target'];
+                $contract['x-catalogues']['refusalCodes']['takenByAnother']['status'] = 422;
+
+                return $contract;
+            }, [
+                'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.relationships  released ["own","guardian"]  generated ["own"]',
+                'stricter  x-catalogues  x-catalogues.visibilityClasses.profile.seenBy.permission  released "members.person.view"  generated "members.person.viewProfile"',
+                'stricter  x-catalogues  x-catalogues.scopes.everything.carriesRoles  released true  generated false',
+                'stricter  x-catalogues  x-catalogues.scopes.everything.canGiveFreshProof  released true  generated false',
+                'stricter  x-catalogues  x-catalogues.rateLimitClasses.admin.countedBy  released ["caller"]  generated ["caller","target"]',
+                'typeChanged  x-catalogues  x-catalogues.refusalCodes.takenByAnother.status  released 409  generated 422',
+            ]],
+            'a sign-in page moved, asking for another query, or gone' => [static function (array $contract): array {
+                $contract['x-signInPages']['signIn'] = ['address' => '/signIn/authorize', 'query' => ['clientId' => 'The client.', 'state' => 'A value.'], 'returnsTo' => 'returnAddress', 'returns' => ['state' => 'The value sent.']];
+                unset($contract['x-signInPages']['security']);
+
+                return $contract;
+            }, [
+                'typeChanged  x-signInPages  x-signInPages.signIn.address  released "/oauth/authorize"  generated "/signIn/authorize"',
+                'typeChanged  x-signInPages  x-signInPages.signIn.returnsTo  released "redirect_uri"  generated "returnAddress"',
+                'removed  x-signInPages  x-signInPages.signIn.query.client_id  released "client_id"  generated (none)',
+                'removed  x-signInPages  x-signInPages.signIn.returns.code  released "code"  generated (none)',
+                'removed  x-signInPages  x-signInPages.security  released "security"  generated (none)',
+            ]],
+            'a security scheme sent another way, or with a scope taken' => [static function (array $contract): array {
+                $contract['components']['securitySchemes']['integrationKey']['name'] = 'MH-Key';
+                $contract['components']['securitySchemes']['personToken']['flows']['authorizationCode']['tokenUrl'] = '/oauth/tokens';
+                unset($contract['components']['securitySchemes']['personToken']['flows']['authorizationCode']['scopes']['personalToken']);
+
+                return $contract;
+            }, [
+                'typeChanged  components  components.securitySchemes.integrationKey.name  released "MH-Integration-Key"  generated "MH-Key"',
+                'typeChanged  components  components.securitySchemes.personToken.flows.authorizationCode.tokenUrl  released "/oauth/token"  generated "/oauth/tokens"',
+                'removed  components  components.securitySchemes.personToken.flows.authorizationCode.scopes.personalToken  released "personalToken"  generated (none)',
+            ]],
+            'a security scheme removed' => [static function (array $contract): array {
+                unset($contract['components']['securitySchemes']['integrationKey']);
+
+                return $contract;
+            }, ['removed  components  components.securitySchemes.integrationKey  released "integrationKey"  generated (none)']],
             'the items of a list changed' => [static function (array $contract): array {
                 $contract['components']['schemas']['note']['properties']['items']['items']['type'] = 'integer';
 
@@ -265,6 +361,23 @@ final class BreakingChangesTest extends TestCase
         $grown['paths']['/api/v1/notes']['post']['requestBody']['content']['application/json']['schema']['properties']['tags']['additionalProperties'] = true;
         $grown['paths']['/api/v1/notes']['post']['x-freshProof'] = 'none';
         $grown['paths']['/api/v1/notes']['post']['responses']['409'] = ['description' => 'Conflict.', 'x-refusalCodes' => ['takenByAnother']];
+        $grown['paths']['/api/v1/notes']['post']['x-ownRecords'] = true;
+        $grown['webhooks']['noteRemoved'] = $grown['webhooks']['noteAdded'];
+        $grown['webhooks']['noteRemoved']['post']['operationId'] = 'deliverRemovedNote';
+        $grown['components']['schemas']['noteDelivery']['properties']['by'] = ['type' => 'string'];
+        $grown['components']['schemas']['noteDelivery']['required'][] = 'by';
+        $grown['components']['schemas']['noteCount'] = ['type' => 'integer'];
+        $grown['x-catalogues']['permissions']['members.person.view']['level'] = 'none';
+        $grown['x-catalogues']['permissions']['members.person.view']['relationships'][] = 'guardian';
+        $grown['x-catalogues']['permissions']['members.audit.view'] = ['area' => 'members', 'level' => 'view', 'personOnly' => true];
+        $grown['x-catalogues']['permissions']['system.globalAdmin']['level'] = 'manage';
+        $grown['x-catalogues']['permissions']['members.person.create']['heldInGoodStanding'] = true;
+        $grown['x-catalogues']['permissions']['members.person.list']['mayBeLimitedTo'] = [];
+        $grown['x-catalogues']['visibilityClasses']['profile']['seenBy']['relationships'][] = 'child';
+        $grown['x-catalogues']['rateLimitClasses']['admin']['countedBy'] = [];
+        $grown['x-signInPages']['signIn']['query']['scope'] = 'everything';
+        $grown['x-signInPages']['token'] = ['address' => '/oauth/token'];
+        $grown['components']['securitySchemes']['personToken']['flows']['authorizationCode']['scopes']['integration'] = 'Another.';
 
         $this->assertSame([], $this->find(self::released(), $grown));
     }
@@ -272,6 +385,13 @@ final class BreakingChangesTest extends TestCase
     public function test_a_contract_breaks_nothing_of_itself(): void
     {
         $this->assertSame([], $this->find(self::released(), self::released()));
+    }
+
+    public function test_the_committed_contract_breaks_nothing_of_itself(): void
+    {
+        $committed = ContractFiles::read(dirname(__DIR__, 4).'/api/openapi.json');
+
+        $this->assertSame([], $this->find($committed, $committed));
     }
 
     /**
@@ -299,8 +419,20 @@ final class BreakingChangesTest extends TestCase
             'openapi' => '3.1.0',
             'x-catalogues' => [
                 'areas' => ['members'],
-                'permissions' => ['members.person.view' => ['area' => 'members'], 'members.person.create' => ['area' => 'members']],
+                'permissions' => [
+                    'members.person.view' => ['area' => 'members', 'level' => 'view', 'relationships' => ['own', 'payer'], 'readsPersonalData' => false],
+                    'members.person.create' => ['area' => 'members', 'level' => 'manage'],
+                    'members.person.list' => ['area' => 'members', 'level' => 'view', 'heldInGoodStanding' => true, 'mayBeLimitedTo' => ['mailingList']],
+                    'system.globalAdmin' => ['area' => 'system', 'level' => 'apart'],
+                ],
+                'rateLimitClasses' => ['admin' => ['countedBy' => ['caller']]],
+                'scopes' => ['everything' => ['carriesRoles' => true, 'canGiveFreshProof' => true]],
+                'visibilityClasses' => ['profile' => ['seenBy' => ['relationships' => ['own', 'guardian'], 'permission' => 'members.person.view']]],
                 'refusalCodes' => ['notFound' => ['status' => 404], 'takenByAnother' => ['status' => 409]],
+            ],
+            'x-signInPages' => [
+                'signIn' => ['address' => '/oauth/authorize', 'query' => ['client_id' => 'The client.', 'state' => 'A value of the client\'s.'], 'returnsTo' => 'redirect_uri', 'returns' => ['code' => 'The code.', 'state' => 'The value sent.']],
+                'security' => ['address' => '/signIn/security', 'query' => ['client' => 'The client.'], 'returnsTo' => 'returnAddress'],
             ],
             'paths' => [
                 '/api/v1/notes' => [
@@ -318,25 +450,42 @@ final class BreakingChangesTest extends TestCase
                 ],
                 '/api/v1/notes/{noteId}' => [
                     'parameters' => [['name' => 'noteId', 'in' => 'path', 'required' => true, 'schema' => ['type' => 'string']]],
-                    'get' => ['operationId' => 'readNote', 'tags' => ['notes'], 'x-permission' => 'members.person.view', 'x-rateLimitClass' => 'signedInMember', 'x-freshProof' => 'none', 'x-scopes' => ['everything', 'personalToken'],
+                    'get' => ['operationId' => 'readNote', 'tags' => ['notes'], 'x-permission' => 'members.person.view', 'x-rateLimitClass' => 'signedInMember', 'x-freshProof' => 'none', 'x-scopes' => ['everything', 'personalToken'], 'x-ownRecords' => true,
                         'security' => [['personToken' => []], ['integrationKey' => []]],
                         'responses' => ['200' => $ok('note'), '404' => ['description' => 'Not found.', 'x-refusalCodes' => ['notFound']]]],
                 ],
             ],
-            'components' => ['schemas' => [
-                'note' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['id', 'text', 'kind', 'items'], 'properties' => [
-                    'id' => ['type' => 'string'],
-                    'text' => ['type' => 'string'],
-                    'kind' => ['$ref' => '#/components/schemas/noteKind'],
-                    'items' => ['type' => 'array', 'items' => ['type' => 'string']],
-                    'counts' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
+            'webhooks' => [
+                'noteAdded' => ['post' => ['operationId' => 'deliverNote', 'tags' => ['notes'], 'security' => [],
+                    'parameters' => [['name' => 'MH-Signature', 'in' => 'header', 'required' => true, 'schema' => ['type' => 'string', 'pattern' => '^[0-9a-f]{64}$']]],
+                    'requestBody' => ['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/noteDelivery']]]],
+                    'responses' => ['2XX' => ['description' => 'Delivered.']]]],
+            ],
+            'components' => [
+                'securitySchemes' => [
+                    'integrationKey' => ['type' => 'apiKey', 'in' => 'header', 'name' => 'MH-Integration-Key'],
+                    'personToken' => ['type' => 'oauth2', 'flows' => ['authorizationCode' => ['authorizationUrl' => '/oauth/authorize', 'tokenUrl' => '/oauth/token', 'refreshUrl' => '/oauth/token',
+                        'scopes' => ['everything' => 'Everything.', 'personalToken' => 'A personal token.']]]],
+                ],
+                'schemas' => [
+                    'note' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['id', 'text', 'kind', 'items'], 'properties' => [
+                        'id' => ['type' => 'string'],
+                        'text' => ['type' => 'string'],
+                        'kind' => ['$ref' => '#/components/schemas/noteKind'],
+                        'items' => ['type' => 'array', 'items' => ['type' => 'string']],
+                        'counts' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
+                    ]],
+                    'noteKind' => ['type' => 'string', 'enum' => ['plain', 'urgent']],
+                    'noteList' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['items', 'nextCursor'], 'properties' => [
+                        'items' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/note']],
+                        'nextCursor' => ['type' => ['string', 'null']],
+                    ]],
+                    'noteDelivery' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['hookId', 'text', 'at'], 'properties' => [
+                        'hookId' => ['type' => 'string'],
+                        'text' => ['type' => 'string'],
+                        'at' => ['type' => 'string', 'format' => 'date-time'],
+                    ]],
                 ]],
-                'noteKind' => ['type' => 'string', 'enum' => ['plain', 'urgent']],
-                'noteList' => ['type' => 'object', 'additionalProperties' => false, 'required' => ['items', 'nextCursor'], 'properties' => [
-                    'items' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/note']],
-                    'nextCursor' => ['type' => ['string', 'null']],
-                ]],
-            ]],
         ];
     }
 }

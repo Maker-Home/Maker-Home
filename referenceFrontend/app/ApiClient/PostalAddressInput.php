@@ -13,6 +13,7 @@ final readonly class PostalAddressInput
      * The fields, as the contract names them.
      *
      * @param  list<string>  $lines
+     * @param  string  $country  An ISO 3166 two-letter country code.
      */
     public function __construct(
         public array $lines,

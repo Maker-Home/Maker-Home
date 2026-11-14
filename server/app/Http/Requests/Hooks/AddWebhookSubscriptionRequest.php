@@ -6,6 +6,8 @@ namespace App\Http\Requests\Hooks;
 
 use App\Enums\Catalogue\HookName;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Example;
+use App\Support\Contract\InputDefault;
 use App\Support\Hooks\HookNames;
 use Illuminate\Validation\Rule;
 
@@ -14,6 +16,8 @@ use Illuminate\Validation\Rule;
  * and whether its deliveries carry personal data. Whether the address may be called, and whether the
  * caller may mark it as carrying personal data, are the operation's to answer.
  */
+#[InputDefault('carriesPersonalData', false)]
+#[Example(['address' => 'https://listener.example.org/hooks', 'hooks' => ['person.created', 'membership.lapsed']])]
 final class AddWebhookSubscriptionRequest extends ApiRequest
 {
     /**
@@ -57,6 +61,6 @@ final class AddWebhookSubscriptionRequest extends ApiRequest
      */
     public function carriesPersonalData(): bool
     {
-        return $this->validated('carriesPersonalData', false) === true;
+        return $this->validated('carriesPersonalData', InputDefault::of(self::class, 'carriesPersonalData')) === true;
     }
 }

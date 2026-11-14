@@ -6,8 +6,11 @@ namespace Tests\Unit\Contract\Samples;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
+use App\Support\Contract\InputDefault;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
+use App\Support\Settings\AnyObject;
 use Illuminate\Validation\Rule;
 
 /**
@@ -19,6 +22,9 @@ use Illuminate\Validation\Rule;
 #[Describes('A new sketch.')]
 #[Describes('What the sketch is called.', field: 'title')]
 #[NamedInput('place', 'sketchPlaceInput')]
+#[InputDefault('shared', false)]
+#[Describes('The room it is drawn in.', field: 'place.room')]
+#[Example(['title' => 'A sketch', 'kind' => 'draft', 'shared' => true])]
 final class MakeSketchRequest extends ApiRequest
 {
     /**
@@ -47,6 +53,7 @@ final class MakeSketchRequest extends ApiRequest
             'shared' => ['sometimes', 'boolean'],
             'ratio' => ['sometimes', 'numeric', 'between:0,1'],
             'level' => ['sometimes', 'string', Rule::in(['low', 'high'])],
+            'extras' => ['sometimes', new AnyObject],
         ];
     }
 }

@@ -10,6 +10,7 @@ use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\PermissionCatalogue;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\Roles\RoleForm;
 use App\Support\Admin\Roles\UnreadableAnswer;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -19,7 +20,9 @@ use Illuminate\Http\Response;
  * `GET /admin/roles/{roleId}`: one role, in the form that changes it, with who holds it a page at a time
  * (docs/design.md PRM-3, PRM-8), and the way to retire it. Who holds it is also what the dialog that sends
  * a change shows, so the person sees whose powers the change reaches before it is saved. An answer the
- * page cannot read is shown as the refusal `unexpected`, never as an error page.
+ * page cannot read is shown as the refusal `unexpected`, never as an error page: a role with a level the
+ * client does not know among them, since the form, which always sends every area's level, would save it
+ * as none.
  */
 final readonly class ShowRole
 {
@@ -47,6 +50,10 @@ final readonly class ShowRole
         $role = $this->api->readRole($roleId);
         if ($role instanceof Refusal) {
             return $this->answers->refusedPage($role, 'readRole', 'Role');
+        }
+        $unknown = RoleForm::unknownLevel($role->levels);
+        if ($unknown !== null) {
+            return $this->answers->refusedPage(UnreadableAnswer::of($unknown), 'readRole', $role->name);
         }
         $permissions = $this->catalogue->all();
         if ($permissions instanceof Refusal) {

@@ -14,7 +14,7 @@ final readonly class ScheduleJobRequest
      *
      * @param  string  $job  The key of a schedulable job.
      * @param  \DateTimeImmutable|null|Omitted  $runAt  When to run, where the schedule is once.
-     * @param  array<string, string|int|float|bool>|Omitted  $parameters
+     * @param  array<string, string|int|float|bool>|Omitted  $parameters  The values of the parameters the job declares, by name, each checked against what the job declares.
      */
     public function __construct(
         public string $job,

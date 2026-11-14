@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Imports;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Capability;
 use App\ApiClient\ImportRunList;
 use App\ApiClient\ImportRunState;
-use App\ApiClient\ListedCapability;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\ProviderList;
 use App\Services\Admin\AdminFeedback;
@@ -67,7 +67,7 @@ final readonly class ShowImportRuns
         }
         $filters = array_filter(['providerId' => $providerId, 'state' => $state?->value]);
         $sources = $this->permissions->holds(PermissionKey::SystemProviderView)
-            ? $this->api->listProviders(ListedCapability::ImportSource, null, null, self::MOST_SOURCES)
+            ? $this->api->listProviders(Capability::ImportSource, null, null, self::MOST_SOURCES)
             : null;
 
         return $this->views->make('admin.imports.index', [

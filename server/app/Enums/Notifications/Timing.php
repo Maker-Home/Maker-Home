@@ -9,7 +9,12 @@ namespace App\Enums\Notifications;
  */
 enum Timing: string
 {
+    /** At once. */
     case AtOnce = 'atOnce';
+
+    /** At a decent hour. */
     case DecentHour = 'decentHour';
+
+    /** In one summary a day. */
     case DailySummary = 'dailySummary';
 }

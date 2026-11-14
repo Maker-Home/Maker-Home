@@ -14,11 +14,11 @@ final readonly class MadePersonalToken
     /**
      * The fields, as the contract names them.
      *
-     * @param  PersonalToken  $personalToken  Its record.
+     * @param  PersonalToken|null  $personalToken  Its record.
      * @param  string  $token  The token.
      */
     public function __construct(
-        public PersonalToken $personalToken,
+        public ?PersonalToken $personalToken,
         public string $token,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class MadePersonalToken
     public static function fromArray(array $data): self
     {
         return new self(
-            personalToken: PersonalToken::fromArray(Decode::asObject(Decode::field($data, 'personalToken'))),
+            personalToken: ($data['personalToken'] ?? null) === null ? null : PersonalToken::fromArray(Decode::asObject($data['personalToken'] ?? null)),
             token: Decode::asString(Decode::field($data, 'token')),
         );
     }
@@ -45,7 +45,7 @@ final readonly class MadePersonalToken
     public function toArray(): array
     {
         $fields = [];
-        $fields['personalToken'] = $this->personalToken->toArray();
+        $fields['personalToken'] = $this->personalToken === null ? null : $this->personalToken->toArray();
         $fields['token'] = $this->token;
 
         return $fields;

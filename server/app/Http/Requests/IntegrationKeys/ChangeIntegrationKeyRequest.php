@@ -20,6 +20,7 @@ use Illuminate\Validation\Validator;
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed. A key\'s permissions are not changed. A key with other permissions is a new key.')]
+#[Describes('What the key is called; a key always has a name.', field: 'name', checkedBeyondRules: true)]
 final class ChangeIntegrationKeyRequest extends ApiRequest
 {
     /**

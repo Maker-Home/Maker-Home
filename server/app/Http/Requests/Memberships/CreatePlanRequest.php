@@ -6,6 +6,8 @@ namespace App\Http\Requests\Memberships;
 
 use App\Enums\Memberships\PlanTerm;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
@@ -17,6 +19,9 @@ use Illuminate\Validation\Rule;
  * memberships may be paused and whether the public can buy it. Numbers and flags are taken only as JSON numbers and booleans.
  */
 #[NamedInput('price', 'moneyInput')]
+#[Describes('A count of minor units.', field: 'price.amount')]
+#[Describes('An ISO 4217 currency code.', field: 'price.currency')]
+#[Example(['name' => 'Plan A', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 1209600, 'needsApproval' => false, 'allowsPause' => true, 'publicCanBuy' => true])]
 final class CreatePlanRequest extends ApiRequest
 {
     /**

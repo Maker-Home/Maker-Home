@@ -4,7 +4,7 @@
     recent faults, filtered as listProviders takes it, a page at a time.
 --}}
 @php
-    use App\ApiClient\ListedCapability;
+    use App\ApiClient\Capability;
     use App\ApiClient\ProviderState;
     use App\Support\Admin\IntegrationWords;
 @endphp
@@ -21,7 +21,7 @@
                     <label class="form-label" for="filterCapability">Capability</label>
                     <select class="form-select" id="filterCapability" name="capability">
                         <option value="">Every capability</option>
-                        @foreach (ListedCapability::cases() as $case)
+                        @foreach (Capability::cases() as $case)
                             <option value="{{ $case->value }}" @selected($capability === $case)>{{ IntegrationWords::capability($case) }}</option>
                         @endforeach
                     </select>

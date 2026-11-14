@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\Audience;
+use App\ApiClient\Capability;
 use App\ApiClient\Channel;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\IncomingWebhookState;
-use App\ApiClient\ListedCapability;
 use App\ApiClient\ProviderFaultKind;
 use App\ApiClient\ProviderState;
 use App\ApiClient\Timing;
@@ -24,22 +24,22 @@ final readonly class IntegrationWords
     /**
      * A capability.
      *
-     * @param  ListedCapability|string  $capability  The capability, or a value the client does not know.
+     * @param  Capability|string  $capability  The capability, or a value the client does not know.
      */
-    public static function capability(ListedCapability|string $capability): string
+    public static function capability(Capability|string $capability): string
     {
         return match ($capability) {
-            ListedCapability::PaymentProvider => 'Payments',
-            ListedCapability::MessageTransport => 'Messages',
-            ListedCapability::EventPublisher => 'Event publishing',
-            ListedCapability::ImportSource => 'Import source',
-            ListedCapability::StorageProvider => 'File storage',
-            ListedCapability::ChallengeProvider => 'Challenges',
-            ListedCapability::BackupDestination => 'Backup destination',
-            ListedCapability::LearningProvider => 'Learning',
-            ListedCapability::AccessController => 'Access control',
-            ListedCapability::AccountingExporter => 'Accounting export',
-            ListedCapability::AgreementSigner => 'Agreement signing',
+            Capability::PaymentProvider => 'Payments',
+            Capability::MessageTransport => 'Messages',
+            Capability::EventPublisher => 'Event publishing',
+            Capability::ImportSource => 'Import source',
+            Capability::StorageProvider => 'File storage',
+            Capability::ChallengeProvider => 'Challenges',
+            Capability::BackupDestination => 'Backup destination',
+            Capability::LearningProvider => 'Learning',
+            Capability::AccessController => 'Access control',
+            Capability::AccountingExporter => 'Accounting export',
+            Capability::AgreementSigner => 'Agreement signing',
             default => $capability,
         };
     }

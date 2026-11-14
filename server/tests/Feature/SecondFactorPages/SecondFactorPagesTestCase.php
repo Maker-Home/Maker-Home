@@ -45,6 +45,17 @@ abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
     /** @var array<string, list<int>> The time steps each app's codes were drawn for, by secret. */
     private array $stepsUsed = [];
 
+    /** The tables a secret could leak into. */
+    private const array LEAK_TABLES = ['audit_entries', 'audit_sensitive_values', 'log_entries', 'hook_outbox', 'security_events', 'authenticators', 'recovery_codes', 'jobs'];
+
+    /**
+     * Each leak table's highest id when the test began: the rows the run's earlier tests wrote are not
+     * this test's, and a six-digit code would turn up by chance among their timestamps.
+     *
+     * @var array<string, int>
+     */
+    private array $before = [];
+
     #[\Override]
     protected function setUp(): void
     {
@@ -60,6 +71,9 @@ abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
         }
         $this->factors = $this->app->make(SecondFactorService::class);
         $this->codes = new Google2FA;
+        foreach (self::LEAK_TABLES as $table) {
+            $this->before[$table] = (int) DB::table($table)->max('id');
+        }
     }
 
     /**
@@ -196,8 +210,9 @@ abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
     }
 
     /**
-     * Fail if any log line, any stored row a secret could leak into, or any of the pages given holds one of
-     * the values.
+     * Fail if any log line, any row this test stored where a secret could leak, or any of the pages given
+     * holds one of the values. A value is looked for as a whole word, not inside a longer run of letters
+     * and digits, so a six-digit code is not found by chance inside the hex of an audit entry's fingerprint.
      *
      * @param  list<string>  $values  The secrets and codes.
      * @param  list<string>  $pages  Bodies of pages.
@@ -205,12 +220,13 @@ abstract class SecondFactorPagesTestCase extends SignInPagesTestCase
     protected function assertNowhere(array $values, array $pages = []): void
     {
         $everything = [(string) json_encode($this->log->entries()), ...$pages];
-        foreach (['audit_entries', 'audit_sensitive_values', 'log_entries', 'hook_outbox', 'security_events', 'authenticators', 'recovery_codes', 'jobs'] as $table) {
-            $everything[] = (string) json_encode(DB::table($table)->get());
+        foreach (self::LEAK_TABLES as $table) {
+            $everything[] = (string) json_encode(DB::table($table)->where('id', '>', $this->before[$table])->get());
         }
         foreach ($values as $value) {
+            $word = '/(?<![A-Za-z0-9])'.preg_quote($value, '/').'(?![A-Za-z0-9])/';
             foreach ($everything as $text) {
-                $this->assertStringNotContainsString($value, $text);
+                $this->assertDoesNotMatchRegularExpression($word, $text, "The value {$value} is stored or shown.");
             }
         }
     }

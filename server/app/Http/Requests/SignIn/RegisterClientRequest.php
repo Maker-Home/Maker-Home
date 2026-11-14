@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Requests\SignIn;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Example;
 use App\Support\SignIn\ReturnAddress;
 
 /**
  * The input of registering a client (docs/design.md API-14): its name and the exact addresses it may
  * send people back to, each one {@see ReturnAddress} allows (R62).
  */
+#[Example(['name' => 'Reference frontend', 'returnAddresses' => ['https://frontend.example.org/signedIn']])]
 final class RegisterClientRequest extends ApiRequest
 {
     /**

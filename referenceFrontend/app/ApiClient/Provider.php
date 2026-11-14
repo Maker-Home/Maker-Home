@@ -16,7 +16,7 @@ final readonly class Provider
      *
      * @param  string  $id  Its id.
      * @param  string  $name  The name in its manifest.
-     * @param  ListedCapability|string  $capability  The capability it implements.
+     * @param  Capability|string  $capability  The capability it implements.
      * @param  string  $interfaceVersion  The version of the interface it was built for (INT-12).
      * @param  ProviderState|string  $state  Its state.
      * @param  bool  $fits  Whether the registry hands it out at all. A provider that does not fit is handed to nothing, whatever its state says: one built for another version of its interface, one whose folder has changed since an admin accepted it (an update waiting), and on a developer's machine one that may reach an outside system.
@@ -31,7 +31,7 @@ final readonly class Provider
     public function __construct(
         public string $id,
         public string $name,
-        public ListedCapability|string $capability,
+        public Capability|string $capability,
         public string $interfaceVersion,
         public ProviderState|string $state,
         public bool $fits,
@@ -56,7 +56,7 @@ final readonly class Provider
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             name: Decode::asString(Decode::field($data, 'name')),
-            capability: Decode::caseOrValue(ListedCapability::class, Decode::asString(Decode::field($data, 'capability'))),
+            capability: Decode::caseOrValue(Capability::class, Decode::asString(Decode::field($data, 'capability'))),
             interfaceVersion: Decode::asString(Decode::field($data, 'interfaceVersion')),
             state: Decode::caseOrValue(ProviderState::class, Decode::asString(Decode::field($data, 'state'))),
             fits: Decode::asBool(Decode::field($data, 'fits')),
@@ -80,7 +80,7 @@ final readonly class Provider
         $fields = [];
         $fields['id'] = $this->id;
         $fields['name'] = $this->name;
-        $fields['capability'] = ($this->capability instanceof ListedCapability ? $this->capability->value : $this->capability);
+        $fields['capability'] = ($this->capability instanceof Capability ? $this->capability->value : $this->capability);
         $fields['interfaceVersion'] = $this->interfaceVersion;
         $fields['state'] = ($this->state instanceof ProviderState ? $this->state->value : $this->state);
         $fields['fits'] = $this->fits;

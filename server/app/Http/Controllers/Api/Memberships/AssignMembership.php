@@ -17,8 +17,7 @@ use App\Support\Refusal;
 /**
  * Assign a membership without charge (docs/design.md MEM-11, MEM-5, D146): a sponsored, scholarship or
  * volunteer membership with a recorded reason and an optional end, started today with no invoice. On a
- * plan that needs approval the admin's assignment is the approval. Who may, and the fresh proof it asks
- * for, are the API layer's.
+ * plan that needs approval the admin's assignment is the approval.
  *
  * A person or a plan that does not exist, or a person merged into another, is `unknownReference`. The
  * operation is for a person only, so the caller always names the admin who assigns.

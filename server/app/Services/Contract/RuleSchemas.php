@@ -8,6 +8,8 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\DeclaresSchema;
 use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
+use App\Support\Contract\InputDefault;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Contract\OpaqueBodyRequest;
@@ -32,30 +34,35 @@ use Illuminate\Validation\Rules\Enum;
  * - Type: exactly one of `string`, `integer`, `numeric`, `boolean` (in a body; a query's is
  *   {@see QueryBoolean}, since the rule refuses the text `true`), `list` (items under `field.*`), or
  *   `array` (named fields under `field.name`, or values under `field.*`, which make a map), or an enum
- *   rule (`Rule::enum(Standing::class)`), or a rule object that {@see DeclaresSchema}.
+ *   rule (`Rule::enum(Standing::class)`), or a rule object that {@see DeclaresSchema}, where a free-form
+ *   object (`x-freeForm`) declares no fields.
  * - Bounds: `min`, `max`, `between`, `size`, read as lengths, numbers, items or fields by the type. A
  *   body that must carry some of its fields says so with {@see MinimumFields} on the form request.
  * - Values: `in` (and `Rule::in`), `email`, `url`, `regex:/.../` without flags, `distinct` on a list's
- *   items and nowhere else, `date_format:Y-m-d` (a day) and the ISO 8601 formats of a moment. Each but
+ *   items and nowhere else, `date_format:Y-m-d` (a day) and every ISO 8601 format of a moment at once. Each but
  *   `distinct` is kept by text alone, so it names the type where no other rule does.
+ * - Blanks: the API layer refuses a blank string in any field but the caller's own values, and
+ *   `required` and `required_with` refuse an empty text, list or object, so such a field is written with
+ *   a least length, number of items or number of fields of one. `sometimes` beside `required` stops it.
  * - Words: what a field means, which no rule can say, is {@see Describes} on the form request, for a
- *   field at the top of the query or the body, or for the body as a whole.
+ *   field of the query or the body, a key inside it, or the body as a whole. A request that checks its
+ *   input in `after()` says what it checks of each field it can fail, or stops the generator.
+ * - Defaults and examples: {@see InputDefault} is a field's `default`, and {@see Example} the body's
+ *   `examples`.
  * - Names: an object the request names with {@see NamedInput} is written once as a named schema, and
  *   referred to wherever an operation takes it.
  */
 final readonly class RuleSchemas
 {
-    /** The date formats with a translation, to the contract's format: a day, or a moment in ISO 8601. */
-    private const array DATE_FORMATS = [
-        'Y-m-d' => 'date',
-        'Y-m-d\TH:i:s\Z' => 'date-time',
-        'Y-m-d\TH:i:sP' => 'date-time',
-        'Y-m-d\TH:i:sp' => 'date-time',
-        'Y-m-d\TH:i:s.uP' => 'date-time',
-        'Y-m-d\TH:i:s.up' => 'date-time',
-        'Y-m-d\TH:i:s.vP' => 'date-time',
-        'Y-m-d\TH:i:s.vp' => 'date-time',
-    ];
+    /** The format of a day, the contract's `date`. */
+    private const string DAY_FORMAT = 'Y-m-d';
+
+    /**
+     * The formats a moment is taken in, which together are the contract's `date-time`: with an offset or
+     * `Z`, and with no fraction of a second, milliseconds or microseconds. A field takes all of them or
+     * is not a `date-time`.
+     */
+    private const array MOMENT_FORMATS = ['Y-m-d\TH:i:sP', 'Y-m-d\TH:i:sp', 'Y-m-d\TH:i:s.vP', 'Y-m-d\TH:i:s.vp', 'Y-m-d\TH:i:s.uP', 'Y-m-d\TH:i:s.up'];
 
     /** The rules that name a field's type, to the contract's type. */
     private const array TYPES = ['string' => 'string', 'integer' => 'integer', 'numeric' => 'number', 'boolean' => 'boolean', 'list' => 'array', 'array' => 'object'];
@@ -71,8 +78,8 @@ final readonly class RuleSchemas
      * @param  ?class-string<ApiRequest>  $request  Its form request; null when it takes none.
      * @param  string  $method  Its HTTP method.
      * @param  SchemaRegistry  $registry  Where named schemas go.
-     * @return array{query: list<array{name: string, required: bool, description?: string, schema: array<string, mixed>}>, body: ?array{required: bool, properties: array<string, array<string, mixed>>, names: list<string>, minProperties?: int, description?: string}, opaque: bool}
-     *                                                                                                                                                                                                                                                                                  The query parameters, or the body's fields (with the names of those required), and whether the body is opaque.
+     * @return array{query: list<array{name: string, required: bool, description?: string, schema: array<string, mixed>}>, body: ?array{required: bool, properties: array<string, array<string, mixed>>, names: list<string>, minProperties?: int, description?: string, examples?: list<array<string, mixed>>}, opaque: bool}
+     *                                                                                                                                                                                                                                                                                                                         The query parameters, or the body's fields (with the names of those required), and whether the body is opaque.
      *
      * @throws ContractError When a rule has no translation.
      */
@@ -113,10 +120,17 @@ final readonly class RuleSchemas
             }
         }
         $least = $this->leastFields($request, count($fields), $isQuery || $opaque);
-        [$words, $bodyWords, $misplaced] = $this->descriptions($request, array_map('strval', array_keys($fields)), $isQuery || $opaque || $fields === []);
-        $problems = [...$problems, ...$misplaced];
+        [$words, $bodyWords, $misplaced] = $this->descriptions($request, array_map('strval', array_keys($fields)), array_map('strval', array_keys($rules)), $isQuery || $opaque || $fields === []);
+        [$defaults, $misdefaulted] = $this->defaults($request, $fields, $required);
+        $problems = [...$problems, ...$misplaced, ...$misdefaulted, ...$this->checksBeyondRules($request)];
         if ($problems !== []) {
             throw new ContractError($problems);
+        }
+        foreach ($defaults as $field => $value) {
+            $fields[$field]['default'] = $value;
+        }
+        if (($isQuery || $opaque || $fields === []) && (new \ReflectionClass($request))->getAttributes(Example::class) !== []) {
+            throw new ContractError(["{$request}: an example is of a JSON body with fields, and the request takes none"]);
         }
         if ($isQuery) {
             $query = [];
@@ -149,6 +163,9 @@ final readonly class RuleSchemas
         if ($bodyWords !== null) {
             $body['description'] = $bodyWords;
         }
+        foreach ((new \ReflectionClass($request))->getAttributes(Example::class) as $example) {
+            $body['examples'] = [$example->newInstance()->value];
+        }
 
         return ['query' => [], 'body' => $body, 'opaque' => false];
     }
@@ -176,13 +193,15 @@ final readonly class RuleSchemas
      *
      * @param  class-string<ApiRequest>  $request  The form request.
      * @param  list<string>  $fields  The fields at the top of its query or body.
+     * @param  list<string>  $keys  Every key its rules declare, for a field inside the input.
      * @param  bool  $noBody  Whether there is no JSON body to describe as a whole: a query, an opaque body or none.
      * @return array{0: array<string, string>, 1: ?string, 2: list<string>} The words by field, the body's own,
      *                                                                      and a problem for each description out of place.
      */
-    private function descriptions(string $request, array $fields, bool $noBody): array
+    private function descriptions(string $request, array $fields, array $keys, bool $noBody): array
     {
         $words = [];
+        $nested = [];
         $bodyWords = null;
         $problems = [];
         foreach ((new \ReflectionClass($request))->getAttributes(Describes::class) as $attribute) {
@@ -193,6 +212,13 @@ final readonly class RuleSchemas
                 $problems[] = "{$request}: a description of the body as a whole is said once, of a JSON body with fields";
             } elseif ($described->field === null) {
                 $bodyWords = $described->text;
+            } elseif (str_contains($described->field, '.')) {
+                if (! in_array($described->field, $keys, true)) {
+                    $problems[] = "{$request}: a description names {$described->field}, which is not a key its rules declare";
+                } elseif (isset($nested[$described->field])) {
+                    $problems[] = "{$request}: the field {$described->field} is described twice";
+                }
+                $nested[$described->field] = true;
             } elseif (! in_array($described->field, $fields, true)) {
                 $problems[] = "{$request}: a description names {$described->field}, which is not a field its rules declare at the top of the input";
             } elseif (isset($words[$described->field])) {
@@ -203,6 +229,70 @@ final readonly class RuleSchemas
         }
 
         return [$words, $bodyWords, $problems];
+    }
+
+    /**
+     * What a form request says its fields are when left out ({@see InputDefault}), each of a field it
+     * may be left out of and of the field's type.
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @param  array<string, array<string, mixed>>  $fields  The schemas of the fields at the top of its input.
+     * @param  list<string>  $required  The fields that must be sent.
+     * @return array{0: array<string, string|int|float|bool>, 1: list<string>} The defaults by field, and a problem for each one out of place.
+     */
+    private function defaults(string $request, array $fields, array $required): array
+    {
+        $defaults = [];
+        $problems = [];
+        foreach ((new \ReflectionClass($request))->getAttributes(InputDefault::class) as $attribute) {
+            $declared = $attribute->newInstance();
+            $type = $fields[$declared->field]['type'] ?? null;
+            $types = is_array($type) ? $type : [$type];
+            $valueType = match (true) {
+                is_bool($declared->value) => 'boolean',
+                is_int($declared->value) => 'integer',
+                is_float($declared->value) => 'number',
+                default => 'string',
+            };
+            if (! isset($fields[$declared->field])) {
+                $problems[] = "{$request}: a default names {$declared->field}, which is not a field its rules declare at the top of the input";
+            } elseif (in_array($declared->field, $required, true) || isset($defaults[$declared->field])) {
+                $problems[] = "{$request}: a default of {$declared->field} is said once, of a field that may be left out";
+            } elseif (! in_array($valueType, $types, true) && ! ($valueType === 'integer' && in_array('number', $types, true))) {
+                $problems[] = "{$request}: the default of {$declared->field} is not of the field's type";
+            } else {
+                $defaults[$declared->field] = $declared->value;
+            }
+        }
+
+        return [$defaults, $problems];
+    }
+
+    /**
+     * Where a form request checks its input beyond its rules, in an `after()` hook, which no schema
+     * can say: what is wrong with how it says so ({@see Describes::$checkedBeyondRules}).
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @return list<string>
+     */
+    private function checksBeyondRules(string $request): array
+    {
+        $said = [];
+        foreach ((new \ReflectionClass($request))->getAttributes(Describes::class) as $attribute) {
+            $described = $attribute->newInstance();
+            if ($described->checkedBeyondRules) {
+                $said[] = $described->field ?? '';
+            }
+        }
+        $checks = method_exists($request, 'after');
+        if ($checks && $said === []) {
+            return ["{$request}: its after() checks its input beyond its rules, and no Describes says of a field, with checkedBeyondRules, what it checks"];
+        }
+        if (! $checks && $said !== []) {
+            return ["{$request}: a description says a field is checked beyond the rules, and the request has no after() that checks one"];
+        }
+
+        return in_array('', $said, true) ? ["{$request}: a check beyond the rules is said of a field, never of the body as a whole"] : [];
     }
 
     /**
@@ -289,6 +379,8 @@ final readonly class RuleSchemas
         $type = null;
         $schema = [];
         $required = false;
+        $refusesEmpty = false;
+        $sometimes = false;
         $requiredWith = null;
         $nullable = false;
         $bounds = [];
@@ -314,10 +406,11 @@ final readonly class RuleSchemas
             }
             [$name, $parameters] = array_pad(explode(':', $rule, 2), 2, '');
             match (true) {
-                in_array($name, ['required', 'present'], true) => $required = true,
-                in_array($name, ['required_with', 'present_with'], true) => $requiredWith = $parameters,
+                in_array($name, ['required', 'present'], true) => [$required, $refusesEmpty] = [true, $refusesEmpty || $name === 'required'],
+                in_array($name, ['required_with', 'present_with'], true) => [$requiredWith, $refusesEmpty] = [$parameters, $refusesEmpty || $name === 'required_with'],
                 $name === 'nullable' => $nullable = true,
-                in_array($name, ['sometimes', 'bail'], true) => null,
+                $name === 'sometimes' => $sometimes = true,
+                $name === 'bail' => null,
                 isset(self::TYPES[$name]) => [$type, $plainBoolean] = [$this->onlyType($type, self::TYPES[$name], $where), $plainBoolean || $name === 'boolean'],
                 in_array($name, ['min', 'max', 'size', 'between'], true) => $bounds[] = [$name, $parameters],
                 $name === 'in' => $schema['enum'] = self::values($parameters),
@@ -328,6 +421,9 @@ final readonly class RuleSchemas
                 $name === 'distinct' => $distinct = true,
                 default => throw new ContractError(["{$where}: the rule {$name} has no translation into the contract"]),
             };
+        }
+        if ($sometimes && $required) {
+            throw new ContractError(["{$where}: says both sometimes and required, so whether it may be left out is not declared"]);
         }
         if ($requiredWith !== null) {
             $this->checkRequiredWith($requiredWith, $required, $path, $where);
@@ -354,12 +450,17 @@ final readonly class RuleSchemas
         foreach ($bounds as [$name, $parameters]) {
             $schema = $this->bound($schema, $name, $parameters, $where);
         }
+        $schema = $this->blankRule($schema, $refusesEmpty, in_array(explode('.', $path)[0], self::ownValuesOf($request), true));
         if ($onlyWithParent && ! $required && ($schema['minProperties'] ?? 0) < 1) {
             throw new ContractError(["{$where}: its fields that say required_with:{$path} are not required in an empty {$path}, which is then accepted; give {$path} min:1"]);
         }
         if (isset($schema['minProperties']) && is_array($schema['required'] ?? null) && $schema['minProperties'] <= count($schema['required'])) {
             // The fields it requires already say it has at least that many.
             unset($schema['minProperties']);
+        }
+        $words = self::nestedWords($request)[$path] ?? null;
+        if ($words !== null) {
+            $schema['description'] = $words;
         }
         $name = self::inputNames($request)[$path] ?? null;
         if ($name !== null) {
@@ -370,6 +471,67 @@ final readonly class RuleSchemas
         }
 
         return ['schema' => $schema, 'required' => $required, 'requiredInParent' => $requiredWith !== null, 'distinct' => $distinct, 'plainBoolean' => $plainBoolean];
+    }
+
+    /**
+     * What the API layer refuses beside the rules, as the schema says it: a blank string in any field but
+     * one whose whole value is the caller's own ({@see ApiRequest::ownValues()}), so text is at least one
+     * character long; and an empty text, list or object where `required` or `required_with` asks for the
+     * field, as Laravel reads those rules.
+     *
+     * @param  array<string, mixed>  $schema  The field's schema, its bounds written.
+     * @param  bool  $refusesEmpty  Whether `required` or `required_with` asks for the field.
+     * @param  bool  $ownValue  Whether it is, or is inside, a field whose value is the caller's own.
+     * @return array<string, mixed>
+     */
+    private function blankRule(array $schema, bool $refusesEmpty, bool $ownValue): array
+    {
+        $type = $schema['type'] ?? null;
+        $least = match (true) {
+            ($type === 'string' || (is_array($type) && in_array('string', $type, true))) && ! $ownValue && ! isset($schema['enum']) => 'minLength',
+            $type === 'array' && $refusesEmpty => 'minItems',
+            $type === 'object' && $refusesEmpty => 'minProperties',
+            default => null,
+        };
+        if ($least !== null && (int) ($schema[$least] ?? 0) < 1) {
+            $schema[$least] = 1;
+        }
+
+        return $schema;
+    }
+
+    /**
+     * The fields a form request names as the caller's own ({@see ApiRequest::ownValues()}).
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @return list<string>
+     */
+    private static function ownValuesOf(string $request): array
+    {
+        $method = new \ReflectionMethod($request, 'ownValues');
+
+        /** @var list<string> */
+        return $method->invoke((new \ReflectionClass($request))->newInstance());
+    }
+
+    /**
+     * What a form request says of fields inside its input ({@see Describes} naming a key such as
+     * `wording.*.subject`), by the key as the rules write it.
+     *
+     * @param  class-string<ApiRequest>  $request  The form request.
+     * @return array<string, string>
+     */
+    private static function nestedWords(string $request): array
+    {
+        $words = [];
+        foreach ((new \ReflectionClass($request))->getAttributes(Describes::class) as $attribute) {
+            $described = $attribute->newInstance();
+            if ($described->field !== null && str_contains($described->field, '.')) {
+                $words[$described->field] = $described->text;
+            }
+        }
+
+        return $words;
     }
 
     /**
@@ -484,6 +646,10 @@ final readonly class RuleSchemas
 
             return [[...$schema, 'additionalProperties' => $values['schema']], false];
         }
+        if ($children === [] && ($schema['additionalProperties'] ?? null) === true && ($schema['x-freeForm'] ?? false) === true) {
+            // A free-form object a rule declares, whose properties belong to what it holds.
+            return [$schema, false];
+        }
         if ($children === []) {
             throw new ContractError(["{$where}: an array declares its fields, or its items with the list rule"]);
         }
@@ -597,24 +763,27 @@ final readonly class RuleSchemas
     }
 
     /**
-     * The contract's format of one or more date formats, which must all say the same.
+     * The contract's format of a `date_format` rule's formats: a day alone, or every format of a moment.
      *
      * @param  string  $parameters  The rule's formats, separated by commas.
      * @param  string  $where  The field, for an error.
      *
-     * @throws ContractError For a format with no translation, or formats that disagree.
+     * @throws ContractError For formats that are neither.
      */
     private function dateFormat(string $parameters, string $where): string
     {
-        $formats = array_unique(array_map(
-            static fn (string $format): string => self::DATE_FORMATS[$format] ?? throw new ContractError(["{$where}: the date format {$format} has no translation"]),
-            explode(',', $parameters),
-        ));
-        if (count($formats) !== 1) {
-            throw new ContractError(["{$where}: its date formats are a day and a moment both"]);
+        $formats = explode(',', $parameters);
+        if ($formats === [self::DAY_FORMAT]) {
+            return 'date';
+        }
+        $moments = self::MOMENT_FORMATS;
+        sort($formats);
+        sort($moments);
+        if ($formats !== $moments) {
+            throw new ContractError(["{$where}: a date_format is a day (".self::DAY_FORMAT.') or a moment in every one of the formats '.implode(',', self::MOMENT_FORMATS).', which the contract writes as date-time']);
         }
 
-        return $formats[array_key_first($formats)];
+        return 'date-time';
     }
 
     /**

@@ -88,6 +88,17 @@ abstract class SecondFactorTestCase extends ApiTestCase
     /** How many addresses this run has handed out. */
     private static int $addresses = 0;
 
+    /** The tables a secret could leak into. */
+    private const array LEAK_TABLES = ['audit_entries', 'audit_sensitive_values', 'log_entries', 'hook_outbox', 'security_events', 'authenticators', 'recovery_codes'];
+
+    /**
+     * Each leak table's highest id when the test began: the rows the run's earlier tests wrote are not
+     * this test's, and a six-digit code would turn up by chance among their timestamps.
+     *
+     * @var array<string, int>
+     */
+    private array $before = [];
+
     #[\Override]
     protected function setUp(): void
     {
@@ -128,6 +139,9 @@ abstract class SecondFactorTestCase extends ApiTestCase
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $n = self::$addresses++;
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:23:'.dechex($n + 1).'::1']);
+        foreach (self::LEAK_TABLES as $table) {
+            $this->before[$table] = (int) DB::table($table)->max('id');
+        }
     }
 
     /**
@@ -219,10 +233,9 @@ abstract class SecondFactorTestCase extends ApiTestCase
     }
 
     /**
-     * Fail if any stored row a secret could leak into, any log line or any of the answers holds one of
-     * the values. A value is looked for as a whole word, not inside a longer run of letters and digits: a
-     * six-digit code is otherwise found by chance inside the hex of an audit entry's fingerprint, the
-     * audit table holding every row the run has written.
+     * Fail if any row this test stored where a secret could leak, any log line or any of the answers holds
+     * one of the values. A value is looked for as a whole word, not inside a longer run of letters and
+     * digits, so a six-digit code is not found by chance inside the hex of an audit entry's fingerprint.
      *
      * @param  list<string>  $values  The secrets and codes.
      * @param  list<string>  $answers  Bodies of answers.
@@ -230,8 +243,8 @@ abstract class SecondFactorTestCase extends ApiTestCase
     protected function assertNowhere(array $values, array $answers = []): void
     {
         $everything = [(string) json_encode($this->log->entries()), ...$answers];
-        foreach (['audit_entries', 'audit_sensitive_values', 'log_entries', 'hook_outbox', 'security_events', 'authenticators', 'recovery_codes'] as $table) {
-            $everything[] = (string) json_encode(DB::table($table)->get());
+        foreach (self::LEAK_TABLES as $table) {
+            $everything[] = (string) json_encode(DB::table($table)->where('id', '>', $this->before[$table])->get());
         }
         foreach ($values as $value) {
             $word = '/(?<![A-Za-z0-9])'.preg_quote($value, '/').'(?![A-Za-z0-9])/';

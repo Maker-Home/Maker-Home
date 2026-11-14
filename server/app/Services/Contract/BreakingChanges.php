@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 use App\Enums\Catalogue\FreshProof;
+use App\Enums\Catalogue\Level;
 use App\Enums\Contract\BreakingKind;
 use App\Http\Middleware\CheckPermission;
 use App\Support\Contract\BreakingChange;
@@ -18,13 +19,30 @@ use App\Support\Contract\BreakingChange;
  * required; a field every answer carried made optional; a value removed from a list of allowed values,
  * or a key from one of the catalogues of `x-catalogues` (a refusal code, a permission, a scope, a queue
  * and the rest), which callers send and switch on; the permission, a scope, the fresh proof, the
- * credentials taken or a field's visibility made stricter; a status no longer answered. An input may grow
- * (another type, value or optional field) and an answer may grow (another field or value) without
- * breaking anyone, and so may a new operation, a new catalogue key, and an operation made public. A
- * refusal code no longer named under a status asks less of a caller, and is not a break.
+ * credentials taken or a field's visibility made stricter, and an operation that acted on the caller's
+ * own records alone (`x-ownRecords`) no longer doing so; a status no longer answered.
+ *
+ * Beyond the operations: a webhook the server sends removed, a header of it removed, or its body judged
+ * as an answer is (a field removed, a type changed, a field made optional); a named schema removed, or
+ * renamed, which is the old name removed, since a client generated from the file has a type of that
+ * name; a catalogue entry asking more of a caller (a permission's level raised or taken away, a
+ * relationship taken from a permission or from a visibility class, a permission made for a person only
+ * or one that reads personal data, no longer held in good standing or one whose holding may be limited
+ * to another kind of record, a visibility class seen with another permission, a scope that no
+ * longer carries roles or can no longer give a fresh proof, a rate limit class counted by more, a
+ * refusal code answered with another status); and a sign-in page or a security scheme removed, or its
+ * address, a query name, what it returns to or what it returns changed.
+ *
+ * An input may grow (another type, value or optional field) and an answer may grow (another field or
+ * value) without breaking anyone, and so may a new operation, webhook, schema or catalogue key, and an
+ * operation made public. A refusal code no longer named under a status asks less of a caller, and is not
+ * a break.
  */
 final readonly class BreakingChanges
 {
+    /** The level of a permission that stands apart from the levels, as the catalogue writes it. */
+    private const string LEVEL_APART = 'apart';
+
     /**
      * @param  CallerView  $view  Reads both contracts the same way.
      */
@@ -55,7 +73,387 @@ final readonly class BreakingChanges
             $changes = [...$changes, ...$this->declarations($label, $was, $is), ...$this->security($label, $was, $is), ...$this->inputs($label, $was, $is), ...$this->answers($label, $was, $is)];
         }
 
-        return [...$changes, ...$this->catalogues($released, $generated)];
+        return [...$changes, ...$this->webhooks($released, $generated), ...$this->catalogues($released, $generated), ...$this->catalogueFacts($released, $generated),
+            ...$this->schemaNames($released, $generated), ...$this->signInPages($released, $generated), ...$this->securitySchemes($released, $generated)];
+    }
+
+    /**
+     * The calls the server makes to outside addresses: a subscriber is a client of what it is sent, so a
+     * webhook, a header of it or a field of its body taken away breaks it, and the body is judged as an
+     * answer is.
+     *
+     * @param  array<string, mixed>  $released  The released contract.
+     * @param  array<string, mixed>  $generated  The contract the code generates.
+     * @return list<BreakingChange>
+     */
+    private function webhooks(array $released, array $generated): array
+    {
+        $now = $this->view->webhooks($generated);
+        $changes = [];
+        foreach ($this->view->webhooks($released) as $key => $was) {
+            $label = CallerView::label($key, $was);
+            $is = $now[$key] ?? null;
+            if ($is === null) {
+                $changes[] = $this->change(BreakingKind::Removed, $label, 'webhook', $key, null);
+
+                continue;
+            }
+            /** @var array<string, array{required: bool, schema: array<string, mixed>}> $before */
+            $before = $was['parameters'];
+            /** @var array<string, array{required: bool, schema: array<string, mixed>}> $after */
+            $after = $is['parameters'];
+            foreach ($before as $name => $parameter) {
+                if (! isset($after[$name])) {
+                    $changes[] = $this->change(BreakingKind::Removed, $label, 'parameters.'.$name, $parameter, null);
+
+                    continue;
+                }
+                if ($parameter['required'] && ! $after[$name]['required']) {
+                    $changes[] = $this->change(BreakingKind::MadeOptional, $label, 'parameters.'.$name, true, false);
+                }
+                $changes = [...$changes, ...$this->schema($label, 'parameters.'.$name, $parameter['schema'], $after[$name]['schema'], false)];
+            }
+            /** @var ?array{required: bool, content: list<string>, opaque: bool, schema: ?array<string, mixed>} $body */
+            $body = $was['body'];
+            /** @var ?array{required: bool, content: list<string>, opaque: bool, schema: ?array<string, mixed>} $newBody */
+            $newBody = $is['body'];
+            if ($body === null) {
+                continue;
+            }
+            if ($newBody === null) {
+                $changes[] = $this->change(BreakingKind::Removed, $label, 'body', $body['content'], null);
+
+                continue;
+            }
+            if ($body['content'] !== $newBody['content']) {
+                $changes[] = $this->change(BreakingKind::TypeChanged, $label, 'body.content', $body['content'], $newBody['content']);
+            } elseif ($body['schema'] !== null && $newBody['schema'] !== null) {
+                $changes = [...$changes, ...$this->schema($label, 'body', $body['schema'], $newBody['schema'], false)];
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * The facts of each catalogue entry both contracts have, each compared in the direction that asks
+     * more of a caller.
+     *
+     * @param  array<string, mixed>  $released  The released contract.
+     * @param  array<string, mixed>  $generated  The contract the code generates.
+     * @return list<BreakingChange>
+     */
+    private function catalogueFacts(array $released, array $generated): array
+    {
+        $changes = [];
+        foreach (['permissions', 'visibilityClasses', 'scopes', 'rateLimitClasses', 'refusalCodes'] as $name) {
+            $before = self::entries($released, $name);
+            $after = self::entries($generated, $name);
+            foreach ($before as $key => $was) {
+                $is = $after[$key] ?? null;
+                if ($is === null) {
+                    continue;
+                }
+                $where = "x-catalogues.{$name}.{$key}";
+                $changes = [...$changes, ...match ($name) {
+                    'permissions' => $this->permissionFacts($where, $was, $is),
+                    'visibilityClasses' => [
+                        ...$this->lost($where.'.seenBy.relationships', $was['seenBy']['relationships'] ?? [], $is['seenBy']['relationships'] ?? []),
+                        ...$this->differs(BreakingKind::Stricter, $where.'.seenBy.permission', $was['seenBy']['permission'] ?? null, $is['seenBy']['permission'] ?? null),
+                    ],
+                    'scopes' => [
+                        ...$this->turnedOff($where.'.carriesRoles', $was['carriesRoles'] ?? false, $is['carriesRoles'] ?? false),
+                        ...$this->turnedOff($where.'.canGiveFreshProof', $was['canGiveFreshProof'] ?? false, $is['canGiveFreshProof'] ?? false),
+                    ],
+                    'rateLimitClasses' => $this->lost($where.'.countedBy', $was['countedBy'] ?? [], $is['countedBy'] ?? [], true),
+                    default => $this->differs(BreakingKind::TypeChanged, $where.'.status', $was['status'] ?? null, $is['status'] ?? null),
+                }];
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * Where a permission asks more of whoever holds it: a level raised or taken away, its area changed,
+     * a relationship taken from it, made for a person only, made one that reads personal data, no longer
+     * held by being in good standing, or a kind of record a holding of it may be limited to added.
+     *
+     * @param  string  $where  The entry.
+     * @param  array<mixed>  $was  The released entry.
+     * @param  array<mixed>  $is  The generated entry.
+     * @return list<BreakingChange>
+     */
+    private function permissionFacts(string $where, array $was, array $is): array
+    {
+        $changes = $this->differs(BreakingKind::Stricter, $where.'.area', $was['area'] ?? null, $is['area'] ?? null);
+        $level = self::levelRank($was['level'] ?? null);
+        $newLevel = self::levelRank($is['level'] ?? null);
+        if (($was['level'] ?? null) !== ($is['level'] ?? null) && ($level === null || $newLevel === null || $newLevel > $level)) {
+            $changes[] = $this->change($level === null || $newLevel === null ? BreakingKind::TypeChanged : BreakingKind::Stricter, 'x-catalogues', $where.'.level', $was['level'] ?? null, $is['level'] ?? null);
+        }
+
+        return [
+            ...$changes,
+            ...$this->lost($where.'.relationships', $was['relationships'] ?? [], $is['relationships'] ?? []),
+            ...$this->turnedOn($where.'.personOnly', $was['personOnly'] ?? false, $is['personOnly'] ?? false),
+            ...$this->turnedOn($where.'.readsPersonalData', $was['readsPersonalData'] ?? false, $is['readsPersonalData'] ?? false),
+            ...$this->turnedOff($where.'.heldInGoodStanding', $was['heldInGoodStanding'] ?? false, $is['heldInGoodStanding'] ?? false),
+            ...$this->lost($where.'.mayBeLimitedTo', $was['mayBeLimitedTo'] ?? [], $is['mayBeLimitedTo'] ?? [], true),
+        ];
+    }
+
+    /**
+     * How much a permission's level asks of a role: each level above the ones below it, and a permission
+     * that stands apart from the levels above them all, since no level gives it. Null for a value that is
+     * neither, which is judged a change of type.
+     *
+     * @param  array<mixed>|scalar|null  $value  The entry's `level`.
+     */
+    private static function levelRank(mixed $value): ?int
+    {
+        if ($value === self::LEVEL_APART) {
+            return count(Level::cases());
+        }
+        $level = is_string($value) ? Level::tryFrom($value) : null;
+        $rank = $level === null ? false : array_search($level, Level::cases(), true);
+
+        return is_int($rank) ? $rank : null;
+    }
+
+    /**
+     * The named schemas the released contract has and the generated one lacks: a client generated from
+     * the file has a type of each name, so a schema removed, or renamed, breaks it.
+     *
+     * @param  array<string, mixed>  $released  The released contract.
+     * @param  array<string, mixed>  $generated  The contract the code generates.
+     * @return list<BreakingChange>
+     */
+    private function schemaNames(array $released, array $generated): array
+    {
+        $kept = self::section($generated, 'schemas');
+        $changes = [];
+        foreach (array_keys(self::section($released, 'schemas')) as $name) {
+            if (! array_key_exists($name, $kept)) {
+                $changes[] = $this->change(BreakingKind::Removed, 'components', 'components.schemas.'.$name, $name, null);
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * The sign-in pages a client sends a browser to: a page removed, or its address, a query name, what
+     * it returns to or a value it returns changed.
+     *
+     * @param  array<string, mixed>  $released  The released contract.
+     * @param  array<string, mixed>  $generated  The contract the code generates.
+     * @return list<BreakingChange>
+     */
+    private function signInPages(array $released, array $generated): array
+    {
+        $before = is_array($released['x-signInPages'] ?? null) ? $released['x-signInPages'] : [];
+        $after = is_array($generated['x-signInPages'] ?? null) ? $generated['x-signInPages'] : [];
+        $changes = [];
+        foreach ($before as $name => $page) {
+            $where = 'x-signInPages.'.$name;
+            $is = $after[$name] ?? null;
+            if (! is_array($page)) {
+                continue;
+            }
+            if (! is_array($is)) {
+                $changes[] = $this->change(BreakingKind::Removed, 'x-signInPages', $where, $name, null);
+
+                continue;
+            }
+            $changes = [
+                ...$changes,
+                ...$this->differs(BreakingKind::TypeChanged, $where.'.address', $page['address'] ?? null, $is['address'] ?? null, 'x-signInPages'),
+                ...$this->differs(BreakingKind::TypeChanged, $where.'.returnsTo', $page['returnsTo'] ?? null, $is['returnsTo'] ?? null, 'x-signInPages'),
+                ...$this->keysLost('x-signInPages', $where.'.query', $page['query'] ?? [], $is['query'] ?? []),
+                ...$this->keysLost('x-signInPages', $where.'.returns', $page['returns'] ?? [], $is['returns'] ?? []),
+            ];
+        }
+
+        return $changes;
+    }
+
+    /**
+     * The security schemes: one removed, or how a credential is sent changed, or a scope taken from it.
+     *
+     * @param  array<string, mixed>  $released  The released contract.
+     * @param  array<string, mixed>  $generated  The contract the code generates.
+     * @return list<BreakingChange>
+     */
+    private function securitySchemes(array $released, array $generated): array
+    {
+        $after = self::section($generated, 'securitySchemes');
+        $changes = [];
+        foreach (self::section($released, 'securitySchemes') as $name => $scheme) {
+            $where = 'components.securitySchemes.'.$name;
+            $is = $after[$name] ?? null;
+            if (! is_array($is)) {
+                $changes[] = $this->change(BreakingKind::Removed, 'components', $where, $name, null);
+
+                continue;
+            }
+            foreach (['type', 'in', 'name', 'scheme', 'bearerFormat'] as $word) {
+                $changes = [...$changes, ...$this->differs(BreakingKind::TypeChanged, $where.'.'.$word, $scheme[$word] ?? null, $is[$word] ?? null, 'components')];
+            }
+            $flows = is_array($scheme['flows'] ?? null) ? $scheme['flows'] : [];
+            $newFlows = is_array($is['flows'] ?? null) ? $is['flows'] : [];
+            foreach ($flows as $flowName => $flow) {
+                $place = $where.'.flows.'.$flowName;
+                $newFlow = $newFlows[$flowName] ?? null;
+                if (! is_array($flow)) {
+                    continue;
+                }
+                if (! is_array($newFlow)) {
+                    $changes[] = $this->change(BreakingKind::Removed, 'components', $place, $flowName, null);
+
+                    continue;
+                }
+                foreach (['authorizationUrl', 'tokenUrl', 'refreshUrl'] as $word) {
+                    $changes = [...$changes, ...$this->differs(BreakingKind::TypeChanged, $place.'.'.$word, $flow[$word] ?? null, $newFlow[$word] ?? null, 'components')];
+                }
+                $changes = [...$changes, ...$this->keysLost('components', $place.'.scopes', $flow['scopes'] ?? [], $newFlow['scopes'] ?? [])];
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * One catalogue's entries, by key; none for a catalogue that is a list or is missing.
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @param  string  $name  The catalogue.
+     * @return array<string, array<mixed>>
+     */
+    private static function entries(array $contract, string $name): array
+    {
+        $catalogue = is_array($contract['x-catalogues'] ?? null) ? ($contract['x-catalogues'][$name] ?? null) : null;
+        if (! is_array($catalogue) || array_is_list($catalogue)) {
+            return [];
+        }
+        $entries = [];
+        foreach ($catalogue as $key => $entry) {
+            $entries[(string) $key] = is_array($entry) ? $entry : [];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * One section of a contract's components, by name.
+     *
+     * @param  array<string, mixed>  $contract  The contract.
+     * @param  string  $section  Such as `schemas`.
+     * @return array<string, mixed>
+     */
+    private static function section(array $contract, string $section): array
+    {
+        $components = is_array($contract['components'] ?? null) ? $contract['components'] : [];
+        $found = is_array($components[$section] ?? null) ? $components[$section] : [];
+        $named = [];
+        foreach ($found as $name => $value) {
+            $named[(string) $name] = $value;
+        }
+
+        return $named;
+    }
+
+    /**
+     * A change where a value is not what it was.
+     *
+     * @param  BreakingKind  $kind  What kind of change it is.
+     * @param  string  $where  Where.
+     * @param  array<mixed>|scalar|null  $was  The released value.
+     * @param  array<mixed>|scalar|null  $is  The generated value.
+     * @param  string  $label  What the place belongs to.
+     * @return list<BreakingChange>
+     */
+    private function differs(BreakingKind $kind, string $where, mixed $was, mixed $is, string $label = 'x-catalogues'): array
+    {
+        return $was === $is ? [] : [$this->change($kind, $label, $where, $was, $is)];
+    }
+
+    /**
+     * A change where a list that gives a caller something lost a value, or, where more values ask more
+     * of a caller, gained one.
+     *
+     * @param  string  $where  Where.
+     * @param  array<mixed>|scalar|null  $was  The released list.
+     * @param  array<mixed>|scalar|null  $is  The generated list.
+     * @param  bool  $gained  Whether a value added is what asks more.
+     * @return list<BreakingChange>
+     */
+    private function lost(string $where, mixed $was, mixed $is, bool $gained = false): array
+    {
+        $before = is_array($was) ? array_values($was) : [];
+        $after = is_array($is) ? array_values($is) : [];
+        [$from, $to] = $gained ? [$after, $before] : [$before, $after];
+
+        return array_diff(array_map(self::fact(...), $from), array_map(self::fact(...), $to)) === []
+            ? [] : [$this->change(BreakingKind::Stricter, 'x-catalogues', $where, $before, $after)];
+    }
+
+    /**
+     * A change where an object lost a key.
+     *
+     * @param  string  $label  What the place belongs to.
+     * @param  string  $where  Where.
+     * @param  array<mixed>|scalar|null  $was  The released object.
+     * @param  array<mixed>|scalar|null  $is  The generated object.
+     * @return list<BreakingChange>
+     */
+    private function keysLost(string $label, string $where, mixed $was, mixed $is): array
+    {
+        $kept = is_array($is) ? array_map('strval', array_keys($is)) : [];
+        $changes = [];
+        foreach (is_array($was) ? array_map('strval', array_keys($was)) : [] as $key) {
+            if (! in_array($key, $kept, true)) {
+                $changes[] = $this->change(BreakingKind::Removed, $label, $where.'.'.$key, $key, null);
+            }
+        }
+
+        return $changes;
+    }
+
+    /**
+     * A change where a flag that gave a caller something no longer does.
+     *
+     * @param  string  $where  Where.
+     * @param  array<mixed>|scalar|null  $was  Whether it gave it in the released contract.
+     * @param  array<mixed>|scalar|null  $is  Whether it gives it now.
+     * @return list<BreakingChange>
+     */
+    private function turnedOff(string $where, mixed $was, mixed $is): array
+    {
+        return $was === true && $is !== true ? [$this->change(BreakingKind::Stricter, 'x-catalogues', $where, true, false)] : [];
+    }
+
+    /**
+     * A change where a flag that asks more of a caller is now set.
+     *
+     * @param  string  $where  Where.
+     * @param  array<mixed>|scalar|null  $was  Whether it was set in the released contract.
+     * @param  array<mixed>|scalar|null  $is  Whether it is set now.
+     * @return list<BreakingChange>
+     */
+    private function turnedOn(string $where, mixed $was, mixed $is): array
+    {
+        return $was !== true && $is === true ? [$this->change(BreakingKind::Stricter, 'x-catalogues', $where, false, true)] : [];
+    }
+
+    /**
+     * A fact as text, to compare lists of them.
+     *
+     * @param  array<mixed>|scalar|null  $value  The fact.
+     */
+    private static function fact(mixed $value): string
+    {
+        return is_scalar($value) ? (string) $value : (string) json_encode($value);
     }
 
     /**
@@ -137,6 +535,10 @@ final readonly class BreakingChanges
         // A public operation takes no scope, and asks less of every caller than one that lists some.
         if ($was['x-permission'] !== CheckPermission::PUBLIC && ! $public && array_diff($scopes, $kept) !== []) {
             $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-scopes', $scopes, $kept);
+        }
+        // An operation for own records alone answers a caller who holds its permission by a relationship; without the mark it refuses one.
+        if ($was['x-ownRecords'] === true && $is['x-ownRecords'] !== true && ! $public) {
+            $changes[] = $this->change(BreakingKind::Stricter, $label, 'x-ownRecords', true, false);
         }
         $proof = self::proofRank($is['x-freshProof']);
         $wasProof = self::proofRank($was['x-freshProof']);

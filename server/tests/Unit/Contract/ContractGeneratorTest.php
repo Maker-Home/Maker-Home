@@ -30,6 +30,10 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame('admin', $make['x-rateLimitClass']);
         $this->assertSame('recent', $make['x-freshProof']);
         $this->assertSame(['everything'], $make['x-scopes']);
+        $this->assertArrayNotHasKey('x-ownRecords', $make);
+        $list = $this->contract()['paths']['/api/v1/sketches']['get'];
+        $this->assertSame(['x-permission', 'x-rateLimitClass', 'x-freshProof', 'x-scopes', 'x-ownRecords'], array_values(array_filter(array_keys($list), static fn (int|string $key): bool => str_starts_with((string) $key, 'x-'))), 'A permission held for the caller\'s own records alone says so.');
+        $this->assertTrue($list['x-ownRecords']);
         $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []]], $make['security'], 'A key alone gives no fresh proof.');
         $this->assertSame([['$ref' => '#/components/parameters/idempotencyKey'], ['$ref' => '#/components/parameters/callerAddress']], $make['parameters']);
         $this->assertSame(['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/makeSketchRequest']]]], $make['requestBody']);
@@ -39,21 +43,35 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame('Read one sketch', $read['summary'], 'A reference into the documents is not a caller\'s.');
     }
 
+    public function test_the_header_after_its_first_sentence_is_the_operations_description(): void
+    {
+        $make = $this->contract()['paths']['/api/v1/sketches']['post'];
+        $read = $this->contract()['paths']['/api/v1/sketches/{sketchId}']['get'];
+
+        $this->assertSame('A body, an idempotency key, refusals of its own and a status of its own.', $make['description']);
+        $this->assertSame('Read one sketch', $read['summary'], 'The summary ends at the first colon.');
+        $this->assertSame("The one its path names. Its path names a record, as SketchAnswer says.\n\nA sketch nobody may see is not found.", $read['description'], 'Paragraphs stay apart; a class in brackets is left out and one in the text is named short.');
+        $this->assertSame(['tags', 'summary', 'description', 'operationId'], array_slice(array_keys($read), 0, 4));
+    }
+
     public function test_the_answers_follow_the_declarations_and_the_refusals_each_go_under_the_status_of_their_kind(): void
     {
         $responses = $this->contract()['paths']['/api/v1/sketches']['post']['responses'];
 
-        $this->assertSame(['201', '400', '401', '403', '409', '422', '429'], array_map('strval', array_keys($responses)));
+        $this->assertSame(['201', '400', '401', '403', '409', '413', '422', '429', '500', '503'], array_map('strval', array_keys($responses)));
         $this->assertSame(['$ref' => '#/components/schemas/sketchAnswer'], $responses['201']['content']['application/json']['schema']);
         $this->assertSame(['Cache-Control', 'MH-Request-Id'], array_keys($responses['201']['headers']));
         $this->assertSame(['$ref' => '#/components/responses/malformed'], $responses['400']);
-        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'freshProofNeeded', 'roleHolder'], $responses['403']['x-refusalCodes']);
-        $this->assertSame(['takenByAnother'], $responses['409']['x-refusalCodes']);
+        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'freshProofNeeded', 'addressBlocked', 'roleHolder'], $responses['403']['x-refusalCodes']);
+        $this->assertSame(['idempotencyKeyReused', 'idempotencyKeyInFlight', 'takenByAnother'], $responses['409']['x-refusalCodes'], 'The layer\'s refusals are under the operation that can give them.');
+        $this->assertSame(['$ref' => '#/components/responses/requestTooLarge'], $responses['413']);
+        $this->assertSame(['$ref' => '#/components/responses/unexpected'], $responses['500']);
         $this->assertSame(['unknownReference'], $responses['422']['x-refusalCodes']);
         $this->assertSame(['$ref' => '#/components/schemas/refusal'], $responses['422']['content']['application/json']['schema']);
 
         $remove = $this->contract()['paths']['/api/v1/sketches/{sketchId}']['delete']['responses'];
-        $this->assertSame(['204', '400', '401', '403', '404', '409', '429'], array_map('strval', array_keys($remove)), 'null|Refusal answers with no body, or a refusal.');
+        $this->assertSame(['204', '400', '401', '403', '404', '409', '413', '429', '500', '503'], array_map('strval', array_keys($remove)), 'null|Refusal answers with no body, or a refusal.');
+        $this->assertSame(['permissionMissing', 'scopeExcludes', 'secondFactorNeeded', 'addressBlocked'], $remove['403']['x-refusalCodes'], 'No fresh proof is asked, so none is refused.');
         $this->assertArrayNotHasKey('content', $remove['204']);
         $this->assertSame(['takenByAnother'], $remove['409']['x-refusalCodes']);
     }
@@ -65,11 +83,13 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame([[]], $receive['security']);
         $this->assertSame([], $receive['x-scopes']);
         $this->assertSame(['required' => true, 'content' => ['*/*' => ['x-opaqueBody' => true, 'schema' => ['type' => 'string', 'format' => 'binary']]]], $receive['requestBody']);
-        $this->assertSame(['204', '400', '401', '429'], array_map('strval', array_keys($receive['responses'])));
+        $this->assertSame(['204', '400', '401', '403', '413', '429', '500', '503'], array_map('strval', array_keys($receive['responses'])));
         $this->assertSame(['MH-Request-Id'], array_keys($receive['responses']['204']['headers']), 'A public answer is not marked no-store.');
 
         $kind = $this->contract()['paths']['/api/v1/sketchKinds/{sketchKind}']['get'];
         $this->assertSame([[], ['integrationKey' => []]], $kind['security'], 'A public operation without an opaque body takes a key.');
+        $this->assertSame(['$ref' => '#/components/responses/noCredential'], $kind['responses']['401'], 'A key it takes may be unknown or ended.');
+        $this->assertSame(['addressBlocked'], $kind['responses']['403']['x-refusalCodes']);
     }
 
     public function test_a_permission_only_a_person_holds_takes_no_key_alone(): void
@@ -96,26 +116,28 @@ final class ContractGeneratorTest extends TestCase
             'required' => ['title', 'kind'],
             'minProperties' => 3,
             'description' => 'A new sketch.',
+            'examples' => [['title' => 'A sketch', 'kind' => 'draft', 'shared' => true]],
             'properties' => [
                 'title' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 100, 'description' => 'What the sketch is called.'],
-                'note' => ['type' => ['string', 'null'], 'maxLength' => 500],
+                'note' => ['type' => ['string', 'null'], 'maxLength' => 500, 'minLength' => 1],
                 'kind' => ['$ref' => '#/components/schemas/sketchKind'],
-                'labels' => ['type' => 'array', 'uniqueItems' => true, 'items' => ['type' => 'string'], 'maxItems' => 5],
+                'labels' => ['type' => 'array', 'uniqueItems' => true, 'items' => ['type' => 'string', 'minLength' => 1], 'maxItems' => 5],
                 'place' => ['$ref' => '#/components/schemas/sketchPlaceInput'],
-                'dueOn' => ['type' => 'string', 'format' => 'date'],
-                'link' => ['type' => 'string', 'format' => 'uri'],
-                'contact' => ['type' => 'string', 'format' => 'email'],
-                'code' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$'],
+                'dueOn' => ['type' => 'string', 'format' => 'date', 'minLength' => 1],
+                'link' => ['type' => 'string', 'format' => 'uri', 'minLength' => 1],
+                'contact' => ['type' => 'string', 'format' => 'email', 'minLength' => 1],
+                'code' => ['type' => 'string', 'pattern' => '^[A-Z]{3}$', 'minLength' => 1],
                 'weights' => ['type' => 'object', 'additionalProperties' => ['type' => 'integer']],
-                'shared' => ['type' => 'boolean'],
+                'shared' => ['type' => 'boolean', 'default' => false],
                 'ratio' => ['type' => 'number', 'minimum' => 0, 'maximum' => 1],
                 'level' => ['type' => 'string', 'enum' => ['low', 'high']],
+                'extras' => ['type' => 'object', 'x-freeForm' => true, 'additionalProperties' => true],
             ],
         ], $this->contract()['components']['schemas']['makeSketchRequest']);
         $this->assertSame(['type' => 'object', 'additionalProperties' => false, 'required' => ['room'], 'properties' => [
-            'room' => ['type' => 'string', 'maxLength' => 40],
+            'room' => ['type' => 'string', 'maxLength' => 40, 'minLength' => 1, 'description' => 'The room it is drawn in.'],
             'row' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 99],
-        ]], $this->contract()['components']['schemas']['sketchPlaceInput'], 'A named input is written once, as its rules say.');
+        ]], $this->contract()['components']['schemas']['sketchPlaceInput'], 'A named input is written once, as its rules say, with what is said of a field inside it.');
     }
 
     public function test_a_query_is_parameters_and_the_page_fields_are_the_shared_ones(): void
@@ -137,7 +159,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
-            'required' => ['id', 'title', 'note', 'kind', 'createdAt', 'dueOn', 'tags', 'labels', 'owner', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
+            'required' => ['id', 'title', 'note', 'kind', 'createdAt', 'dueOn', 'tags', 'labels', 'views', 'ratio', 'shared', 'parentId', 'counts', 'extras', 'setting'],
             'description' => 'A sketch as an answer: a field of every kind an answer can carry.',
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The sketch\'s id.'],
@@ -158,8 +180,8 @@ final class ContractGeneratorTest extends TestCase
                 'setting' => ['type' => ['string', 'number', 'boolean', 'null'], 'description' => 'The value its drawer chose.'],
                 'source' => ['type' => 'string', 'description' => 'Where it was drawn from; left out when it was drawn from nothing.'],
             ],
-        ], $schemas['sketchAnswer'], 'A map, a free-form object, a value of several plain types, a field that may be left out, and the class\'s first sentence.');
-        $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final'], 'description' => 'How far a sketch is, for the contract\'s tests.'], $schemas['sketchKind']);
+        ], $schemas['sketchAnswer'], 'A map, a free-form object, a value of several plain types, a field that may be left out, a person\'s record that may not be given and so is not required, and the class\'s first sentence.');
+        $this->assertSame(['type' => 'string', 'enum' => ['draft', 'final'], 'description' => "How far a sketch is, for the contract's tests.\n\n- `draft`: Still being drawn.\n- `final`: Done."], $schemas['sketchKind'], 'An enum says what each of its values means.');
         $this->assertSame([
             'type' => 'object',
             'additionalProperties' => false,
@@ -179,6 +201,7 @@ final class ContractGeneratorTest extends TestCase
             'x-personRecord' => true,
             'required' => ['id', 'name'],
             'description' => 'The person who drew a sketch: a person\'s record, every field with its visibility class, and the id and the name, which every caller of a sketch sees, always there.',
+            'examples' => [['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person']],
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The person\'s id.', 'x-visibility' => 'name'],
                 'name' => ['type' => 'string', 'description' => 'The person\'s name.', 'x-visibility' => 'name'],
@@ -236,7 +259,7 @@ final class ContractGeneratorTest extends TestCase
 
         $this->expectException(ContractError::class);
         $this->expectExceptionMessage('listSketches (GET /api/v1/sketches): its tag sketches is not one of the contract frame\'s tags');
-        $this->app->make(ContractGenerator::class)->generate($routes, new ContractFrame);
+        $this->app->make(ContractGenerator::class)->generate($routes, new ContractFrame, everyWebhook: false);
     }
 
     /**
@@ -257,6 +280,6 @@ final class ContractGeneratorTest extends TestCase
      */
     private function bytes(): string
     {
-        return ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame()));
+        return ContractFiles::encode($this->app->make(ContractGenerator::class)->generate(SampleSketches::register($this->app), SampleSketches::frame(), everyWebhook: false));
     }
 }

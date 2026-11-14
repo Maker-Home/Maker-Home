@@ -10,9 +10,16 @@ namespace App\Enums\Imports;
  */
 enum ImportRunState: string
 {
+    /** Taken, and waiting for a worker. */
     case Waiting = 'waiting';
+
+    /** A worker is reading the source. */
     case Running = 'running';
+
+    /** Ended, with its counts and its comparison with the source. */
     case Finished = 'finished';
+
+    /** Stopped by a failure, with what it had done kept. */
     case Failed = 'failed';
 
     /**

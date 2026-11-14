@@ -11,6 +11,9 @@ final readonly class SharedPlaceInput
 {
     /**
      * The fields, as the contract names them.
+     *
+     * @param  string  $providerId  The message transport that reaches the place.
+     * @param  string  $place  The transport's own name or id for the place.
      */
     public function __construct(
         public string $providerId,

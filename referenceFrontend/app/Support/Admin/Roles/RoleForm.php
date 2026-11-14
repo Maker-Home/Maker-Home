@@ -8,6 +8,7 @@ use App\ApiClient\Area;
 use App\ApiClient\Level;
 use App\ApiClient\RoleLevels;
 use App\ApiClient\RoleLevelsInput;
+use App\ApiClient\UnexpectedAnswer;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
@@ -52,6 +53,25 @@ final class RoleForm
             reports: $levels[Area::Reports->value],
             system: $levels[Area::System->value],
         );
+    }
+
+    /**
+     * What the role form cannot draw: the first area whose level the client does not know, which the form
+     * would otherwise show as no choice and save as none.
+     *
+     * @param  RoleLevels  $levels  The role's levels.
+     * @return ?UnexpectedAnswer Null when the client knows every level.
+     */
+    public static function unknownLevel(RoleLevels $levels): ?UnexpectedAnswer
+    {
+        foreach (Area::cases() as $area) {
+            $level = self::levelIn($levels, $area);
+            if (Level::tryFrom($level) === null) {
+                return new UnexpectedAnswer("The role's level in {$area->value} is '{$level}', which the role form does not know.");
+            }
+        }
+
+        return null;
     }
 
     /**

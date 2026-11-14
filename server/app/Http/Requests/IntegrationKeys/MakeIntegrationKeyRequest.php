@@ -6,6 +6,8 @@ namespace App\Http\Requests\IntegrationKeys;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
+use App\Support\Contract\Describes;
+use App\Support\Contract\Example;
 use App\Support\IntegrationKeys\IntegrationKeyFields;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
@@ -18,6 +20,8 @@ use Psr\Clock\ClockInterface;
  * expected to call, if it is. Beyond the rules, an end is still to come. Whether the maker may give
  * those permissions is the operation's to answer.
  */
+#[Describes('When the key ends by itself, where it should: a moment later than now.', field: 'endsAt', checkedBeyondRules: true)]
+#[Example(['name' => 'Frontend key', 'permissions' => ['system.callerAddress.state']])]
 final class MakeIntegrationKeyRequest extends ApiRequest
 {
     /**

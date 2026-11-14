@@ -10,9 +10,16 @@ namespace App\Enums\Notifications;
  */
 enum Audience: string
 {
+    /** The person the notification is about. */
     case Person = 'person';
+
+    /** The person who pays for them. */
     case Payer = 'payer';
+
+    /** The holders of a role. */
     case Role = 'role';
+
+    /** A shared place, where nothing personal is sent. */
     case Channel = 'channel';
 
     /**

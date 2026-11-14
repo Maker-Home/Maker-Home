@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Scheduling;
 
 /**
- * The type of a parameter a schedulable job declares (the contract's `schedulableJob.parameters.type`).
+ * The type of a parameter a schedulable job declares.
  */
 enum JobParameterType: string
 {

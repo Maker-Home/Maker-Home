@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Api\Declarations;
+
+use Tests\Unit\Api\RouteWalkTest;
+
+/**
+ * What each operation of the tag `memberships` declares, written by hand: the table the route walk holds
+ * every route of the tag to ({@see RouteWalkTest}). An operation added to the tag adds its row here,
+ * and a declaration changed on a route is changed here too, on purpose.
+ */
+final class Memberships
+{
+    /** @var array<string, array{permission: string, rateLimitClass: string, freshProof: string, scopes: list<string>, ownRecords: bool, idempotencyKey: bool, refusals: list<string>}> */
+    public const array OPERATIONS = [
+        'assignMembership' => [
+            'permission' => 'members.membership.assign',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['notFound', 'stillDependedOn', 'unknownReference'],
+        ],
+        'changePlan' => [
+            'permission' => 'money.plan.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['stillDependedOn'],
+        ],
+        'createPlan' => [
+            'permission' => 'money.plan.manage',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'endMembership' => [
+            'permission' => 'members.membership.assign',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'recent',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => ['endOnlyEarlier', 'inChargeElsewhere', 'notAssigned'],
+        ],
+        'listMemberships' => [
+            'permission' => 'members.membership.list',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listPersonMemberships' => [
+            'permission' => 'members.membership.view',
+            'rateLimitClass' => 'signedInMember',
+            'freshProof' => 'none',
+            'scopes' => ['everything', 'personalToken'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'listPlans' => [
+            'permission' => 'members.plan.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readMembership' => [
+            'permission' => 'members.membership.view',
+            'rateLimitClass' => 'signedInMember',
+            'freshProof' => 'none',
+            'scopes' => ['everything', 'personalToken'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+        'readPlan' => [
+            'permission' => 'members.plan.view',
+            'rateLimitClass' => 'admin',
+            'freshProof' => 'none',
+            'scopes' => ['everything'],
+            'ownRecords' => false,
+            'idempotencyKey' => false,
+            'refusals' => [],
+        ],
+    ];
+}

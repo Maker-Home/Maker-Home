@@ -21,6 +21,8 @@ use Illuminate\Validation\Rule;
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('price', 'moneyInput')]
+#[Describes('A count of minor units.', field: 'price.amount')]
+#[Describes('An ISO 4217 currency code.', field: 'price.currency')]
 final class ChangePlanRequest extends ApiRequest
 {
     /**

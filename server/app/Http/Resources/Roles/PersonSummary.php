@@ -9,6 +9,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Example;
 use App\Support\PublicId;
 
 /**
@@ -16,6 +17,7 @@ use App\Support\PublicId;
  * visibility class `name`. It is always whole: an answer that carries it is given only to a caller who may
  * see the name, and the answer writer leaves out any other (R129).
  */
+#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person'])]
 final readonly class PersonSummary implements PersonRecordAnswer
 {
     /**

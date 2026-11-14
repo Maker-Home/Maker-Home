@@ -36,6 +36,9 @@ final readonly class KeepIdempotency
     /** The header. */
     public const string HEADER = 'Idempotency-Key';
 
+    /** What a key is: 16 to 128 printable ASCII characters, no space among them. */
+    public const string KEY_PATTERN = '^[\x21-\x7E]{16,128}$';
+
     /** How long a second use of a key waits for the first to finish, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
 
@@ -63,7 +66,7 @@ final readonly class KeepIdempotency
         if ($key === null || ! $route instanceof Route) {
             return $next($request);
         }
-        if (preg_match('/^[\x21-\x7E]{16,128}$/', $key) !== 1) {
+        if (preg_match('/'.self::KEY_PATTERN.'/', $key) !== 1) {
             return new RefusalResponse(StandardRefusals::malformed([self::HEADER => 'An idempotency key is 16 to 128 printable characters.']));
         }
         $claim = new IdempotencyClaim(

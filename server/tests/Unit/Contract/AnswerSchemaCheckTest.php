@@ -78,18 +78,30 @@ final class AnswerSchemaCheckTest extends TestCase
         $this->assertSame(['body: has no error', 'body: has code, which its schema does not declare'], $this->check('POST api/v1/sketches', 422, ['code' => 'unknownReference']));
     }
 
-    public function test_malformed_and_no_credential_pass_only_where_the_operation_declares_them(): void
+    public function test_the_layers_refusals_pass_where_the_operation_can_give_them_and_nowhere_else(): void
     {
         $this->assertSame([], $this->check('POST api/v1/sketchNotices', 401, $this->refusal('noCredential')), 'Declared by the route.');
         $this->assertSame([], $this->check('GET api/v1/sketches', 401, $this->refusal('noCredential')));
+        $this->assertSame([], $this->check('GET api/v1/sketchKinds/{sketchKind}', 401, $this->refusal('noCredential')), 'A key sent to a public operation that is unknown or ended.');
+        $this->assertSame([], $this->check('GET api/v1/sketchKinds/{sketchKind}', 403, $this->refusal('addressBlocked')), 'The layer may refuse any operation so.');
+        $this->assertSame([], $this->check('GET api/v1/sketches', 413, $this->refusal('requestTooLarge')));
         $this->assertSame(
-            ['readSketchKind (GET /api/v1/sketchKinds/{sketchKind}) refused with noCredential under 401, which its contract does not name there'],
-            $this->check('GET api/v1/sketchKinds/{sketchKind}', 401, $this->refusal('noCredential')),
-            'A public operation that does not declare it.',
+            ['readSketchKind (GET /api/v1/sketchKinds/{sketchKind}) refused with addressBlocked under 404, which its contract does not name there'],
+            $this->check('GET api/v1/sketchKinds/{sketchKind}', 404, $this->refusal('addressBlocked')),
         );
         $this->assertSame(
             ['removeSketch (DELETE /api/v1/sketches/{sketchId}) refused with malformed under 422, which its contract does not name there'],
             $this->check('DELETE api/v1/sketches/{sketchId}', 422, $this->refusal('malformed')),
+        );
+        $this->assertSame(
+            ['listSketches (GET /api/v1/sketches) refused with freshProofNeeded under 403, which its contract does not name there'],
+            $this->check('GET api/v1/sketches', 403, $this->refusal('freshProofNeeded')),
+            'It asks for no fresh proof.',
+        );
+        $this->assertSame(
+            ['listSketches (GET /api/v1/sketches) refused with notFound under 404, which its contract does not name there'],
+            $this->check('GET api/v1/sketches', 404, $this->refusal('notFound')),
+            'Its path names no record.',
         );
         $this->assertSame([], $this->check('POST api/v1/sketches', 409, $this->refusal('idempotencyKeyReused')), 'It takes an idempotency key.');
         $this->assertSame(
@@ -97,7 +109,6 @@ final class AnswerSchemaCheckTest extends TestCase
             $this->check('DELETE api/v1/sketches/{sketchId}', 409, $this->refusal('idempotencyKeyReused')),
             'It takes no idempotency key.',
         );
-        $this->assertSame([], $this->check('GET api/v1/sketchKinds/{sketchKind}', 403, $this->refusal('addressBlocked')), 'The layer may refuse any operation so.');
     }
 
     /**

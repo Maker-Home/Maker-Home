@@ -11,9 +11,16 @@ namespace App\Enums\Memberships;
  */
 enum MembershipSort: string
 {
+    /** By the last day paid for, first to last. */
     case PaidThrough = 'paidThrough';
+
+    /** By the last day paid for, last to first. */
     case PaidThroughDescending = '-paidThrough';
+
+    /** By the day it started, first to last. */
     case StartedOn = 'startedOn';
+
+    /** By the day it started, last to first. */
     case StartedOnDescending = '-startedOn';
 
     /**

@@ -26,7 +26,8 @@ The others:
 | `x-personRecord` | A schema | The record belongs to a person. Every one of its properties carries `x-visibility` |
 | `x-visibility` | A property | Its visibility class. An answer carries only the properties whose class the caller may see |
 | `x-refusalCodes` | A response | The refusal codes the response can carry |
-| `x-freeForm` | A property of a request body | Its shape belongs to something else, such as one setting, and the server checks it against that |
+| `x-freeForm` | A property of a request body or of an answer | Its shape belongs to what it holds, such as one setting's value, and not to this file. In a request body the server checks it against that |
+| `x-ownRecords` | An operation | Present, and true, where the permission is one a caller may hold through a relationship on record and the operation acts on the caller's own records alone. Such a caller is then not refused where the path names no record: the operation answers only what is theirs. Where it is absent, a caller who holds the permission only through a relationship is refused where the path names no record |
 | `x-opaqueBody` | A request body | The body is stored as it arrives and is not JSON that this file describes. Only the incoming webhook has one |
 
 A permission's row in `x-catalogues` says how it is held: its area and level, the relationships on record that also give it on one record, whether it is for a person only, whether it reads the personal data of more than one person, whether a person holds it by being in good standing (`heldInGoodStanding`), and the kinds of record a holding of it may be limited to (`mayBeLimitedTo`).

@@ -14,19 +14,21 @@ use Tests\TestCase;
 
 /**
  * The code breaks no client built on the released contract (docs/design.md API-2, D171): the contract it
- * generates is held to `api/openapi.released.json`. Until `mh api release` first writes that file there
- * is nothing to hold it to.
+ * generates is held to `api/openapi.released.json`. Until the first release there is nothing to hold it
+ * to; that a release was made is read from `ContractFiles::RELEASED`, so a released file deleted fails
+ * here and never reads as never released.
  */
 final class ReleasedContractTest extends TestCase
 {
     public function test_the_code_breaks_no_client_of_the_released_contract(): void
     {
         $files = $this->app->make(ContractFiles::class);
-        if (! is_file($files->releasedPath())) {
-            $this->assertFileDoesNotExist($files->releasedPath(), 'Until the first release there is nothing to compare with.');
+        if (! $files->released()) {
+            $this->assertFileDoesNotExist($files->releasedPath(), 'A contract was released: set ContractFiles::RELEASED to true.');
 
             return;
         }
+        $this->assertFileExists($files->releasedPath(), 'A contract was released, and its file is gone.');
         $generated = $this->app->make(ContractGenerator::class)->generate($this->app->make(Router::class)->getRoutes()->getRoutes(), new ContractFrame);
 
         $changes = $this->app->make(BreakingChanges::class)->find(ContractFiles::read($files->releasedPath()), ContractFiles::decode(ContractFiles::encode($generated)));
